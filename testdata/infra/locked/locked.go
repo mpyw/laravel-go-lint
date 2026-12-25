@@ -11,65 +11,6 @@ import (
 // Name is the name of the lock that each case takes.
 const Name = "reports"
 
-const (
-	seconds               = 10
-	brief                 = 10 * time.Second
-	named   time.Duration = 5000000000
-)
-
-// Lifetimes take the lock, and leave it. One with a want leaves it free for others.
-var Lifetimes = []func(ctx context.Context) error{
-	func(ctx context.Context) error { return cache.Lock(Name, 10).Block(ctx, time.Second) },              // want `^this lifetime of 10ns is over as soon as the lock is taken, so the lock keeps nobody out, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
-	func(ctx context.Context) error { return cache.Use("memory").Lock(Name, 1).Block(ctx, time.Second) }, // want `^this lifetime of 1ns is over`
-	func(ctx context.Context) error { return cache.Lock(Name, seconds*6).Block(ctx, time.Second) },       // want `^this lifetime of 60ns is over`
-	func(ctx context.Context) error {
-		return (cache.Lock(Name, time.Duration(seconds))).Block(ctx, time.Second) // want `^this lifetime of 10ns is over`
-	},
-	func(ctx context.Context) error {
-		lock := cache.Lock(Name, 10) // want `^this lifetime of 10ns is over`
-
-		return lock.Block(ctx, time.Second)
-	},
-	func(ctx context.Context) error {
-		return take(ctx, cache.Lock(Name, 10)) // want `^this lifetime of 10ns is over`
-	},
-	func(ctx context.Context) error {
-		lock := cache.Lock(Name, time.Minute)
-		if err := lock.Block(ctx, time.Second); err != nil {
-			return err
-		}
-		_, err := lock.RefreshFor(ctx, 60) // want `^this lifetime of 60ns is over`
-
-		return err
-	},
-
-	func(ctx context.Context) error { return cache.Lock(Name, seconds*time.Second).Block(ctx, time.Second) },
-	func(ctx context.Context) error { return cache.Lock(Name, brief).Block(ctx, time.Second) },
-	func(ctx context.Context) error { return cache.Lock(Name, named).Block(ctx, time.Second) },
-	func(ctx context.Context) error { return cache.Lock(Name, 60_000_000_000).Block(ctx, time.Second) },
-	// The lifetime of the lock is that of RefreshFor.
-	func(ctx context.Context) error {
-		_, err := cache.Lock(Name, 1).RefreshFor(ctx, time.Minute)
-
-		return err
-	},
-}
-
-// Waits wait for the lock, which another holds and soon releases. One with a want fails.
-var Waits = []func(ctx context.Context) error{
-	func(ctx context.Context) error {
-		return cache.Lock(Name, time.Minute).Block(ctx, 5) // want `^this wait of 5ns is over at once, so Block fails whenever another holds the lock, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
-	},
-	func(ctx context.Context) error {
-		return (cache.Lock(Name, time.Minute).BlockRun)(ctx, 5, idle) // want `^this wait of 5ns is over at once, so BlockRun fails`
-	},
-
-	func(ctx context.Context) error { return cache.Lock(Name, time.Minute).Block(ctx, 5*time.Second) },
-	func(ctx context.Context) error {
-		return cache.Lock(Name, time.Minute).BlockRun(ctx, 5*time.Second, idle)
-	},
-}
-
 // Releases take the lock and release it. One with a want leaves it held.
 var Releases = []func(ctx context.Context) error{
 	func(ctx context.Context) error {

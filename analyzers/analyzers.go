@@ -17,6 +17,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/durationunit"
 	"github.com/mpyw/laravel-go-lint/event"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
@@ -80,4 +81,5 @@ var All = []*analysis.Analyzer{
 	cachelock.Analyzer,
 	queuedmessage.Analyzer,
 	slackaction.Analyzer,
+	durationunit.Analyzer,
 }

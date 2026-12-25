@@ -105,7 +105,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
-| | [`cachelock`](docs/infra.md#cachelock) | Cache locks that keep nobody out, or that are never released |
+| | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |
+| | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 

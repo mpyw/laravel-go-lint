@@ -9462,33 +9462,81 @@ control --in-place "a listener for a user has a want" testdata/event/signedin/si
 control "a lock of a test has a report" internal/infra/lock/lock.go \
     's/if !dispatch\.InTest\(c\.pass, n\.Pos\(\)\) \{/if !dispatch.InTest(c.pass, n.Pos()) || true {/' \
     go test -count=1 ./cachelock
-control "a lock of a named store isn't read" internal/infra/lock/lock.go \
-    's/== cache\+"Lock" \|\| fn\.FullName\(\) == "[^"]*"/== cache+"Lock"/' \
-    go test -count=1 ./cachelock
-control "a lock that nobody takes needs a lifetime" internal/infra/lock/lock.go \
-    's/return !slices\.Contains\(idle, u\.method\)/return true/' \
-    go test -count=1 ./cachelock
-control "a lifetime with a unit has none" internal/infra/lock/lock.go \
-    's/if unit \|\| time/if time/' \
-    go test -count=1 ./cachelock
-control "a long lifetime in nanoseconds has no unit" internal/infra/lock/lock.go \
-    's/>= time\.Millisecond \{/>= time.Hour {/' \
-    go test -count=1 ./cachelock
-control "a lifetime below zero is short" internal/infra/lock/lock.go \
-    's/short > 0/short != 0/g' \
-    go test -count=1 ./cachelock
-control "one call that gives the arguments of a lock has several" internal/infra/lock/lock.go \
-    's/if at >= len\(call\.Args\) \{/if false {/' \
-    go test -count=1 ./cachelock
-control "the lifetime of RefreshFor isn't read" internal/infra/lock/lock.go \
-    's/== held\+"RefreshFor"/== held+"Refresh"/' \
-    go test -count=1 ./cachelock
-control "the wait of BlockRun isn't one" internal/infra/lock/lock.go \
-    's/\t\theld \+ "BlockRun": 1,\n//' \
-    go test -count=1 ./internal/infra/lock
 control "Refresh doesn't take a lock" internal/infra/lock/lock.go \
     's/"BlockRun", "Refresh", /"BlockRun", /' \
     go test -count=1 ./internal/infra/lock
+control "a lock of a named store isn't new" internal/infra/lock/lock.go \
+    's/== cache\+"Lock" \|\| fn\.FullName\(\) == "[^"]*"/== cache+"Lock"/' \
+    go test -count=1 ./cachelock
+control "a duration of a test has a report" internal/infra/duration/duration.go \
+    's/if dispatch\.InTest\(pass, n\.Pos\(\)\) \{/if dispatch.InTest(pass, n.Pos()) \&\& false {/' \
+    go test -count=1 ./durationunit
+control "a function of any package needs a unit" internal/infra/duration/duration.go \
+    's/if !ok \|\| !ours\(fn\) \{/if !ok || fn.Pkg() == nil {/' \
+    go test -count=1 ./durationunit
+control "a field of any package needs a unit" internal/infra/duration/duration.go \
+    's/v\.IsField\(\) && ours\(v\) && /v.IsField() \&\& /' \
+    go test -count=1 ./durationunit
+control "a method through an interface isn't read" internal/infra/duration/duration.go \
+    's/if !ok \|\| !ours\(fn\) \{/if !ok || !ours(fn) || typeutil.StaticCallee(r.pass.TypesInfo, call) == nil {/' \
+    go test -count=1 ./durationunit
+control "only the first of the last durations is read" internal/infra/duration/duration.go \
+    's/params\.At\(min\(i, params\.Len\(\)-1\)\)/params.At(i)/' \
+    go test -count=1 ./durationunit
+control "a list of durations is one" internal/infra/duration/duration.go \
+    's/ \|\| spelled == "\[\]"\+typeName//' \
+    go test -count=1 ./durationunit
+control "a duration that is assigned isn't read" internal/infra/duration/duration.go \
+    's/n\.Tok == token\.ASSIGN \|\| //' \
+    go test -count=1 ./durationunit
+control "the precision of a database needs a unit" internal/infra/duration/duration.go \
+    's/ && v\.Name\(\) != "TimePrecision"//' \
+    go test -count=1 ./durationunit
+control "a lock that nobody takes needs a lifetime" internal/infra/duration/duration.go \
+    's/return r\.idle\[call\]/return false/' \
+    go test -count=1 ./durationunit
+control "no lock needs a lifetime" internal/infra/lock/lock.go \
+    's/out\[l\.made\] = !slices/out[l.made] = true || !slices/' \
+    go test -count=1 ./durationunit
+control "a duration with a unit has none" internal/infra/duration/duration.go \
+    's/ \|\| r\.hasUnit\(e\) \{/ {/' \
+    go test -count=1 ./durationunit
+control "a constant hides its unit" internal/infra/duration/duration.go \
+    's/found = found \|\| r\.hasUnit\(value\)/_ = value/' \
+    go test -count=1 ./durationunit
+control "a typed constant of another package has no unit" internal/infra/duration/duration.go \
+    's/\t\t\t\tfound = true\n/\t\t\t\tfound = false\n/' \
+    go test -count=1 ./durationunit
+control "each constant has a unit" internal/infra/duration/duration.go \
+    's/!ok \|\| basic\.Info\(\)&types\.IsUntyped == 0/basic != nil || !ok/' \
+    go test -count=1 ./durationunit
+control "a number of times is a duration" internal/infra/duration/duration.go \
+    's/ && \(n\.Tok == token\.ASSIGN \|\| .*?token\.SUB_ASSIGN\) \{/ \&\& n.Tok != token.DEFINE {/' \
+    go test -count=1 ./durationunit
+control "a time that is added isn't read" internal/infra/duration/duration.go \
+    's/ \|\| n\.Tok == token\.ADD_ASSIGN//' \
+    go test -count=1 ./durationunit
+control "a key of a map is a field" internal/infra/duration/duration.go \
+    's/if key, ok := entry\.Key\.\(\*ast\.Ident\); ok \{\n/if selector, ok := entry.Key.(*ast.SelectorExpr); ok {\n\t\t\t\t\t\tr.field(selector.Sel, entry.Value)\n\t\t\t\t\t} else if key, ok := entry.Key.(*ast.Ident); ok {\n/' \
+    go test -count=1 ./durationunit
+control "a zero or less needs a unit" internal/infra/duration/duration.go \
+    's/if n <= 0 \|\| /if n == 0 || /; s/d > 0 \{/d != 0 {/' \
+    go test -count=1 ./durationunit
+control "a month in seconds is meant in nanoseconds" internal/infra/duration/duration.go \
+    's/ && \(n > years \|\| n%day != 0\)//' \
+    go test -count=1 ./durationunit
+control "a million of nanoseconds is a mistake" internal/infra/duration/duration.go \
+    's/n > years \|\| n%day != 0/n > years/' \
+    go test -count=1 ./durationunit
+control "ten years of seconds are a mistake" internal/infra/duration/duration.go \
+    's/n > years \|\| n%day != 0/n%day != 0/' \
+    go test -count=1 ./durationunit
+control --in-place "a value without a unit has no want" testdata/infra/unitless/unitless.go \
+    's/(cache\.Put\(ctx, Name, 1, 60\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAValueWithoutAUnitIsGone ./oracle'
+control --in-place "a value with a unit has a want" testdata/infra/unitless/unitless.go \
+    's/(cache\.Put\(ctx, Name, 1, 60\*time\.Second\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAValueWithoutAUnitIsGone ./oracle'
 control "a lock that another function gets is still free" internal/infra/lock/lock.go \
     's/(u\.method != "ForceRelease":\n\t+)return/$1continue/' \
     go test -count=1 ./cachelock
@@ -9499,7 +9547,7 @@ control "a lock that a function is given is new" internal/infra/lock/lock.go \
     's/ && c\.made\[v\] != nil//' \
     go test -count=1 ./cachelock
 control "a restored lock is new" internal/infra/lock/lock.go \
-    's/call != nil && c\.isNew\(call\)/call != nil/' \
+    's/call != nil && IsNew\(pass, call\)/call != nil/' \
     go test -count=1 ./cachelock
 control "one Acquire of two is the only one" internal/infra/lock/lock.go \
     's/if len\(took\) != 1 \|\|/if len(took) == 0 ||/' \
@@ -9531,13 +9579,13 @@ control "a call that gives two values gives the second alone" internal/infra/loc
 control "a method of a lock that a call is given is called" internal/infra/lock/lock.go \
     's/if !ok \|\| call\.Fun != stack\[i\] \{/if !ok {/' \
     go test -count=1 ./cachelock
-control --in-place "a lifetime without a unit has no want" testdata/infra/locked/locked.go \
+control --in-place "a lifetime without a unit has no want" testdata/infra/unitless/unitless.go \
     's/(Lock\(Name, 1\)\.Block\(ctx, time\.Second\) \},) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle'
-control --in-place "a lifetime with a unit has a want" testdata/infra/locked/locked.go \
+control --in-place "a lifetime with a unit has a want" testdata/infra/unitless/unitless.go \
     's/(Lock\(Name, brief\)\.Block\(ctx, time\.Second\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle'
-control --in-place "a wait without a unit has no want" testdata/infra/locked/locked.go \
+control --in-place "a wait without a unit has no want" testdata/infra/unitless/unitless.go \
     's/(Block\(ctx, 5\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAWaitWithoutAUnitFails ./oracle'
 control --in-place "a release by another lock has no want" testdata/infra/locked/locked.go \
@@ -9549,8 +9597,8 @@ control --in-place "work without the lock has no want" testdata/infra/locked/loc
 control --in-place "work with the lock has a want" testdata/infra/locked/locked.go \
     's/(ok, err := lock\.Acquire\(ctx\))/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkRunsWithoutTheLock ./oracle'
-control "the storage page shows a lock's report that cachelock doesn't give" docs/infra.md \
-    's/<code>this wait of 5ns is over/<code>this wait of 6ns is over/' \
+control "the storage page shows a duration's report that durationunit doesn't give" docs/infra.md \
+    's/<code>cache\.Put gets a duration of 60ns/<code>cache.Put gets a duration of 61ns/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "a text message has no queue" internal/event/placement/placement.go \
     's/\t"go\.laravel\.com\/sms": [^\n]*\n//' \
