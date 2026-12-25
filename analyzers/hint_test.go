@@ -37,11 +37,42 @@ func TestNoWantLeavesOutAHint(t *testing.T) {
 			})
 		}
 	}
+	hints := 0
+	for _, group := range hintRuns(pkgs) {
+		hints += checkHints(t, group)
+	}
+	if hints < 100 {
+		t.Errorf("only %d reports have a hint", hints)
+	}
+}
+
+// hintRuns gives the packages of each call of checker.Analyze. With the race detector, each
+// folder of fixtures has its own: in one call for all, the detector misses a write to a
+// result that two analyzers share, since the goroutines of the other packages run between
+// the two. Without it, one call is for all, since each call reads the framework's
+// packages again.
+func hintRuns(pkgs []*packages.Package) [][]*packages.Package {
+	if once.Runs {
+		return [][]*packages.Package{pkgs}
+	}
+	folders := map[string][]*packages.Package{}
+	for _, p := range pkgs {
+		// The folder of a fixture is testdata/<area>/<name>.
+		parts := strings.Split(strings.TrimPrefix(p.PkgPath, "example.com/app/"), "/")
+		folder := strings.Join(parts[:min(2, len(parts))], "/")
+		folders[folder] = append(folders[folder], p)
+	}
+
+	return slices.Collect(maps.Values(folders))
+}
+
+// checkHints runs every analyzer on pkgs, and gives the number of reports with a hint.
+func checkHints(t *testing.T, pkgs []*packages.Package) (hints int) {
+	t.Helper()
 	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	hints := 0
 	for action := range graph.All() {
 		if !action.IsRoot {
 			continue
@@ -65,9 +96,8 @@ func TestNoWantLeavesOutAHint(t *testing.T) {
 			}
 		}
 	}
-	if hints < 100 {
-		t.Errorf("only %d reports have a hint", hints)
-	}
+
+	return hints
 }
 
 var hintComment = regexp.MustCompile(`// want (.*)$`)
