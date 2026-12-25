@@ -531,15 +531,27 @@ import (
 	"go.laravel.com/event"
 	"go.laravel.com/log"
 	"go.laravel.com/middleware"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
 	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
 
+type Order struct{ ID int64 }
+
+type Post struct {
+	ID   int64
+	Slug string
+}
+
+func answer(any, error) *web.Response { return nil }
+
 type SignedUp struct{ Name string }
 
 var (
+	_ model.Request
+
 	ctx      context.Context
 	id       int64
 	post     struct{ ID int64 }

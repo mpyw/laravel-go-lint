@@ -38,6 +38,11 @@ func several() {
 	_, _ = (*http.Client).Do(requested())
 }
 
+func named() (*web.Request, string) { return nil, "page" }
+
+// A handler that reads a parameter with such a call.
+func read(r *web.Request) *web.Response { return web.Text((*web.Request).PathValue(named())) }
+
 // Import has a JobOptions that the queue never calls, whose literal has no fields.
 type Import struct{}
 
