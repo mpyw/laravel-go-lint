@@ -872,6 +872,62 @@ A query that is meant to reach the rows of other parents starts at `model.Query`
 
 The check reads a loop over the call itself. An iterator that a variable holds, and one that a function of your own returns, have no report.
 
+#### A `Chunk` whose loop changes what the query matches
+
+`Chunk` reads each page with an offset. When the loop takes the rows that it read out of what the query matches, as by deleting them, the next page skips as many rows as were taken out. Nothing fails, and a table with fewer rows than a page passes. `ChunkByID` pages past the last ID instead.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-for posts, err := range model.Query[Post]().WhereEq("title", "draft").Chunk(ctx, 100) {
++for posts, err := range model.Query[Post]().WhereEq("title", "draft").ChunkByID(ctx, 100) {
+ 	if err != nil {
+ 		return
+ 	}
+ 	for i := range posts {
+ 		if err := model.Update(ctx, &posts[i], db.Values{"title": "published"}); err != nil {
+ 			return
+ 		}
+ 	}
+ }
+```
+
+</td>
+<td><code>the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-for posts, err := range model.Query[Post]().Chunk(ctx, 100) {
++for posts, err := range model.Query[Post]().ChunkByID(ctx, 100) {
+ 	if err != nil {
+ 		return
+ 	}
+ 	for i := range posts {
+ 		if err := model.Delete(ctx, &posts[i]); err != nil {
+ 			return
+ 		}
+ 	}
+ }
+```
+
+</td>
+<td><code>the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead</code></td>
+</tr>
+</tbody>
+</table>
+
+A write has this report when it is certain to take its row out: a `Delete` of a row of the page, or an update that gives a column that a `WhereEq`, a `Where` with `=`, a `WhereNull`, or a `WhereNotNull` of the query tests a value that the condition refuses. `ChunkByID` orders the rows by their ID, so the report names it only for a query that has no other order.
+
+There is no report when the loop may stop early, with `break` or a `return` that isn't for an error, when a loop around it may read the rows again, when the query or the page isn't written in the function, or when the values aren't constants.
+
 ### dbmigrate
 
 | What it checks | Where | What a mistake does |

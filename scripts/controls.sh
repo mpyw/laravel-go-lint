@@ -992,6 +992,57 @@ control "the iterators of any package are a query's" internal/database/iterated/
 control "any value of a query's function is an iterator" internal/database/iterated/iterated.go \
     's/!strings\.HasPrefix\(types/strings.Count("", "") < 0 \&\& !strings.HasPrefix(types/' \
     go test -count=1 ./dbquery
+control "a loop around a Chunk doesn't read again" internal/database/paged/paged.go \
+    's/!slices\.ContainsFunc\(stack\[:len\(stack\)-1\], isLoop\)/!slices.ContainsFunc(stack[:0], isLoop)/' \
+    go test -count=1 ./dbquery
+control "any method may narrow a paged query" internal/database/paged/paged.go \
+    's/return !kept\(l\.Name\)/return !kept(l.Name) \&\& l.Name == ""/' \
+    go test -count=1 ./dbquery
+control "a loop that may stop reads each page" internal/database/paged/paged.go \
+    's/r\.leaves\(loop\.Body\) \{/r.leaves(loop.Body) \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a return for an error stops a paged loop" internal/database/paged/paged.go \
+    's/return b\.Pos\(\) <= n\.Pos\(\) && n\.End\(\) <= b\.End\(\)/return b == nil/' \
+    go test -count=1 ./dbquery
+control "a page that is given other rows is the query's" internal/database/paged/paged.go \
+    's/len\(r\.values\[b\.page\]\) > 0/len(r.values[b.page]) < 0/' \
+    go test -count=1 ./dbquery
+control "a write in a function literal is in the loop" internal/database/paged/paged.go \
+    's/case \*ast\.FuncLit, \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.GoStmt:/' \
+    go test -count=1 ./dbquery
+control "a row that is given another is the page's" internal/database/paged/paged.go \
+    's/len\(r\.values\[r\.info\.Defs\[row\]\]\) == 0/len(r.values[r.info.Defs[row]]) >= 0/' \
+    go test -count=1 ./dbquery
+control "a paged query with or passes each condition" internal/database/paged/paged.go \
+    's/return strings\.HasPrefix\(l\.Name, "OrWhere"\) \|\|/return false \&\& strings.HasPrefix(l.Name, "OrWhere") ||/' \
+    go test -count=1 ./dbquery
+control "raw SQL of a paged query is a condition" internal/database/paged/paged.go \
+    's/ \|\| l\.Name == "WhereRaw"//' \
+    go test -count=1 ./dbquery
+control "an Updating hook changes no paged value" internal/database/paged/paged.go \
+    's/updating != nil \{/updating != nil \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a write of any table takes a row out" internal/database/paged/paged.go \
+    's/q\.table != b\.query\.table \|\| //' \
+    go test -count=1 ./dbquery
+control "a write of any rows is of one row" internal/database/paged/paged.go \
+    's/len\(q\.links\) != 1 \|\| !b\.byID\(q\.links\[0\]\)/len(q.links) == 0/' \
+    go test -count=1 ./dbquery
+control "the ID of any value is a row's" internal/database/paged/paged.go \
+    's/"ID" && b\.row\(field\.X\)/"ID" \&\& field.X != nil/' \
+    go test -count=1 ./dbquery
+control "text is compared by its case in a paged query" internal/database/paged/paged.go \
+    's/!strings\.EqualFold\(strings\.TrimRight\(constant\.StringVal\(a\), " "\), strings\.TrimRight\(constant\.StringVal\(b\), " "\)\)/constant.StringVal(a) != constant.StringVal(b)/' \
+    go test -count=1 ./dbquery
+control "a NULL takes a row out of WhereNull" internal/database/paged/paged.go \
+    's/return b\.notNull\(value\)/return true/' \
+    go test -count=1 ./dbquery
+control "an order of another column keeps the ChunkByID fix" internal/database/paged/paged.go \
+    's/return l\.Name != "OrderBy" \|\| !ok \|\| column != "id"/return l.Name != "OrderBy" \&\& ok \&\& column != "id"/' \
+    go test -count=1 ./dbquery
+control "a field that is set first is written by Update" internal/database/paged/paged.go \
+    's/if b\.sets \{/if b.sets \&\& false {/' \
+    go test -count=1 ./dbquery
 control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
     's/if or == nil && conditioned && ors/if or == nil \&\& ors/' \
     go test -count=1 ./dbquery

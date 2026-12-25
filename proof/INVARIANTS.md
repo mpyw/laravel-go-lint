@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 357 |
+| Oracle | 358 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 556 |
+| Total | 557 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -468,6 +468,7 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q50 | A report of `dbnotfound` means that the comparison is false, or with `!=` true, for a row that the query didn't find: every value that the error can have is nil or the error of a function that returns a `*db.NotFoundError` for a missing row (`db/scan.go:682`, `db/read.go:697`, `model/query.go:674`), whose `Is` method matches `sql.ErrNoRows` for `errors.Is` alone (`db/db.go:977`). An error of another call, of a variable that a function literal shares, of a function of the application, and of one that runs hooks, such as `model.Delete`, has no report, nor has a comparison in a test. | Oracle | `database/missing/missing.go`, whose cases `TestAMissingRowIsNotErrNoRowsExactlyWhereItIsReported` runs on an empty table, with `unsure.go` (analysistest only). Controls "a comparison with any value of database/sql is one with ErrNoRows", "an error that may be of another call is one of a query", "a nil error is one of a query", "any function is a query", "model.Delete, which runs hooks, is a query", "a comparison in a test of ErrNoRows is reported". |
 | Q51 | A report on an `Or` method of `model.Builder` means that the query matches rows that the relationship of `model.Related` does not hold: `Related` adds the key as a plain condition (`model/relation.go:1094`), and the `Or` method joins at the same level (`db/query.go:453`). It is reported only after a condition that is always added, and only in a chain that ends in a call that runs it. It is not when it, or a later condition of the chain, names a key or a column that may hold a user (`keyed`), has a value whose name says that it is an ID, uses a value of the parent's model type, also by way of variables, or has a column, relationship, or function that is not written in the call: the first may widen on purpose, and a later one may add the key again, as in "key and a or b and key". Nor is it in a chain with a `JoinOn`. The report says to group only the alternatives, since a filter in the group is passed over by the `or` too. `TestOrsAreTheFrameworks` holds the list of the `Or` methods. | Oracle | `TestAnOrBesideARelationshipKeyReachesOtherParents` asks each case of `widened/widened.go` for the posts of one user of two. `Filtered` has the fix with a filter outside the group, which gives neither another user's post nor one that the filter leaves out, and `Overgrouped` the one with the filter inside, which gives the latter. Controls "an or with nothing before it but the key is reported", "an or that names a key is reported", "an or that uses the parent is reported", "a condition after an or isn't read", "a query that other code gets is whole", "a join leaves other parents' rows", "a having before an or isn't read", "a column of a user is no key", "a value called an ID is no key". |
 | Q52 | A report on a loop over a query's iterator means that a query that fails runs the body once with the zero value, and ends the loop with no error: a failed query yields the zero value with the error and returns (`db/read.go:1189`, `model/query.go:797`), and the loop has no variable for the error. The iterators are those of `db` and `model` that give an `iter.Seq2`, read from their types. | Oracle | `TestAFailedQueryEndsALoopThatDropsItsErrorAsIfItWereDone` runs each case of `iterated/iterated.go` on a database without the table. Controls "a loop with a blank error is taken to read it", "a loop without a second variable is not read", "the iterators of any package are a query's", "any value of a query's function is an iterator". |
+| Q53 | A report on a write in a loop over `Chunk` means that the next page skips a row: `Chunk` reads each page with `offset += n` (`db/read.go:1137`), and the write takes a row of the page out of what the query matches, by deleting it or by writing a value that a condition of `WhereEq`, `Where` with `=`, `WhereNull`, or `WhereNotNull` refuses. An update counts only for constants of one kind, and text only when it differs without regard to case and spaces at its end. There is none when a loop may stop or be run again, or the query or the page is another's. | Oracle | `TestAChunkWhoseLoopChangesItsMatchSkipsRows` runs each case of `paged/paged.go` on five rows, with pages of two. Controls "a loop around a Chunk doesn't read again", "any method may narrow a paged query", "a loop that may stop reads each page", "a return for an error stops a paged loop", "a page that is given other rows is the query's", "a write in a function literal is in the loop", "a row that is given another is the page's", "a paged query with or passes each condition", "raw SQL of a paged query is a condition", "an Updating hook changes no paged value", "a write of any table takes a row out", "a write of any rows is of one row", "the ID of any value is a row's", "text is compared by its case in a paged query", "a NULL takes a row out of WhereNull", "an order of another column keeps the ChunkByID fix", "a field that is set first is written by Update". |
 
 ## R. Routes
 
@@ -5158,6 +5159,23 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a loop without a second variable is not read |
 | the iterators of any package are a query's |
 | any value of a query's function is an iterator |
+| a loop around a Chunk doesn't read again |
+| any method may narrow a paged query |
+| a loop that may stop reads each page |
+| a return for an error stops a paged loop |
+| a page that is given other rows is the query's |
+| a write in a function literal is in the loop |
+| a row that is given another is the page's |
+| a paged query with or passes each condition |
+| raw SQL of a paged query is a condition |
+| an Updating hook changes no paged value |
+| a write of any table takes a row out |
+| a write of any rows is of one row |
+| the ID of any value is a row's |
+| text is compared by its case in a paged query |
+| a NULL takes a row out of WhereNull |
+| an order of another column keeps the ChunkByID fix |
+| a field that is set first is written by Update |
 | a job with a DebounceID is reported |
 | a job that another embeds is reported |
 | a debounced job that embeds a struct is reported |
