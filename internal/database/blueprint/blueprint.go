@@ -2,12 +2,18 @@
 // go.laravel.com/db refuses whatever the database is, such as an Enum without
 // values, or a Foreign that references no table. The blueprint keeps the
 // error, and the Create or Alter that made it returns it before any SQL runs.
+//
+// It also reports a column that is given a place in a new table, with After or
+// First. The framework writes the place into the create table statement
+// (db/schema_grammar.go:426), where MySQL and MariaDB have no such words. SQLite
+// and PostgreSQL get none, so a test on SQLite passes.
 package blueprint
 
 import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -29,6 +35,9 @@ const (
 	indexFormat   = "an index on `%s` needs at least one column"
 	foreignFormat = "the foreign key `%s` references no table: call References or Constrained"
 )
+
+// Ours, of a place in a new table, with the method's name and what to do.
+const placeFormat = "%s makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: %s"
 
 // fixedHints follow fixedFormat, by the method that adds the column. A Char has a fixed
 // length without Fixed (db/schema_blueprint.go:203).
@@ -116,14 +125,49 @@ func (d definition) call(c call.Call) {
 		if add, name, ok := call.ColumnOf(d.pass.TypesInfo, c.Receiver); ok && d.owns(add) {
 			d.pass.ReportRangef(c.Selector, changeFormat, name)
 		}
+	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
+		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
+			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
+		}
 	case !d.owns(c):
 	case c.Name == "After" && len(c.Args) == 2:
+		if d.creating && d.names(c.Args[0]) && d.adds(c.Args[1]) {
+			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to where they belong among the others")
+		}
 		d.check(c.Args[1])
 	case indexes[c.Name] && len(c.Args) == 0:
 		if table, ok := call.Text(d.pass.TypesInfo, d.table); ok {
 			d.pass.ReportRangef(c.Selector, indexFormat, table)
 		}
 	}
+}
+
+// names reports whether e is certain to name a column. The framework writes no
+// place for "" (db/schema_grammar.go:426).
+func (d definition) names(e ast.Expr) bool {
+	name, ok := call.Text(d.pass.TypesInfo, e)
+
+	return ok && name != ""
+}
+
+// adds reports whether define, the function that After is given, adds a column with
+// a statement of its own, which every run of it reaches.
+func (d definition) adds(define ast.Expr) bool {
+	lit, ok := ast.Unparen(define).(*ast.FuncLit)
+	if !ok {
+		return false
+	}
+	own := definition{pass: d.pass, blueprint: d.pass.TypesInfo.TypeOf(lit).(*types.Signature).Params().At(0)}
+
+	return slices.ContainsFunc(lit.Body.List, func(stmt ast.Stmt) bool {
+		s, ok := stmt.(*ast.ExprStmt)
+		if !ok {
+			return false
+		}
+		c, ok := call.Start(d.pass.TypesInfo, s.X)
+
+		return ok && c.Adds() && own.owns(c)
+	})
 }
 
 // owns reports whether c is a call on the function's own blueprint.

@@ -57,7 +57,9 @@ func TestCallsAreTheFrameworks(t *testing.T) {
 		call.SchemaBuilder + ".blueprint": `{ if s.db.err != nil { return nil, s.db.err } ` +
 			`b := &Blueprint{table: table, dialect: s.db.dialect, creating: creating, timePrecision: s.db.digits} ` +
 			`define(b) return b, b.finish() }`,
-		foreignKey + ".Name": `{ f.name = name return f }`,
+		call.Column + ".After": `{ c.after = column return c }`,
+		call.Column + ".First": `{ c.first = true return c }`,
+		foreignKey + ".Name":   `{ f.name = name return f }`,
 	} {
 		if got[name] != want {
 			t.Errorf("%s is\n%s\nnot\n%s", name, got[name], want)
