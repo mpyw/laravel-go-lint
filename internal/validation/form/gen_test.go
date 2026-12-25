@@ -10,29 +10,28 @@ package form
 import (
 	"fmt"
 	"go/types"
-	"math/rand/v2"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"golang.org/x/tools/go/packages"
+	"pgregory.net/rapid"
+
+	"github.com/mpyw/laravel-go-lint/internal/generated"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // The generator of forms that TestWalkAgreesWithLean,
 // TestAuthorizeWalkAgreesWithLean, TestAuthorizeOnNilAgreesWithLean,
 // TestBindWalkAgreesWithLean, and TestWalkAgreesWithTheFramework share. It writes
-// a package of struct types that hold one another, with a Sometimes in the wrong
-// place now and then.
+// a small package of struct types that hold one another, with a Sometimes in the
+// wrong place now and then. Each test takes genPackages of them for each seed.
 
 const (
-	genForms    = 60
-	genGenerics = 10
-	genTrees    = 5
-	genDotted   = 6
-	genGuarded  = 16
-	genBounds   = 24
-	genNils     = 16
+	genPackages = 6
+	genForms    = 10
+	genGenerics = 2
+	genGuarded  = 3
+	genBounds   = 4
+	genNils     = 3
 )
 
 // genDecls declares what the generated types use, besides one another.
@@ -113,23 +112,21 @@ var genBound = []string{
 // A gen writes types to src. The struct types are named F0, F1, and so on,
 // or f3 when unexported.
 type gen struct {
-	r      *rand.Rand
+	r      random.Rand
 	src    strings.Builder
 	names  []string
 	shapes map[string]int
 }
 
-func (g *gen) oneIn(n int) bool { return g.r.IntN(n) == 0 }
-
 // genTyp writes a type. A type that a struct holds by value must be declared
 // before it, at a place before limit. open is a type parameter that the
 // type may use, or "".
 func (g *gen) genTyp(limit int, byValue bool, depth int, open string) string {
-	if depth > 0 && g.oneIn(25) {
+	if depth > 0 && g.r.OneIn(25) {
 		g.shapes["misplaced"]++
 		return "validation.Sometimes[" + g.genTyp(limit, byValue, depth+1, open) + "]"
 	}
-	if open != "" && g.oneIn(5) {
+	if open != "" && g.r.OneIn(5) {
 		return open
 	}
 	inner := func(byValue bool) string {
@@ -138,7 +135,7 @@ func (g *gen) genTyp(limit int, byValue bool, depth int, open string) string {
 		}
 		return g.genTyp(limit, byValue, depth+1, open)
 	}
-	switch g.r.IntN(16) {
+	switch 15 - g.r.IntN(16) {
 	case 0, 1:
 		return "*" + inner(false)
 	case 2, 3:
@@ -165,7 +162,7 @@ func (g *gen) genTyp(limit int, byValue bool, depth int, open string) string {
 		return "Placed[" + inner(byValue) + "]"
 	}
 
-	if g.oneIn(80) {
+	if g.r.OneIn(80) {
 		// Input can't be bound to it.
 		return "func()"
 	}
@@ -187,30 +184,30 @@ func (g *gen) genFields(i int, open string) {
 		g.src.WriteString("\tE int\n")
 	case i < 3:
 		embed("F0")
-	case g.oneIn(8):
+	case g.r.OneIn(8):
 		// The struct holds F0 twice at one depth, so E has two claims.
 		g.shapes["embedded twice"]++
 		embed("F1", "F2")
 	}
 	for range 1 + g.r.IntN(5) {
 		var name, typ string
-		switch k := g.r.IntN(12); {
+		switch k := 11 - g.r.IntN(12); {
 		case k < 2 && i > 0:
 			typ = g.names[g.r.IntN(i)]
 			name = typ
 		case k == 2 && open == "":
 			typ = g.names[g.r.IntN(len(g.names))]
 			name, typ = typ, "*"+typ
-		case k == 3 && g.oneIn(4):
+		case k == 3 && g.r.OneIn(4):
 			name, typ = "Sometimes", "validation.Sometimes[string]"
 			g.shapes["embedded Sometimes"]++
-		case k == 4 && g.oneIn(3):
+		case k == 4 && g.r.OneIn(3):
 			name, typ = "Ruled", "Ruled"
 			g.shapes["embedded Ruled"]++
 		default:
 			name = []string{"A", "B", "C", "D", "a"}[g.r.IntN(5)]
 			typ = g.genTyp(i, true, 0, open)
-			if g.oneIn(4) {
+			if g.r.OneIn(4) {
 				typ = "validation.Sometimes[" + g.genTyp(i, true, 1, open) + "]"
 			}
 			typ = name + " " + typ
@@ -220,7 +217,7 @@ func (g *gen) genFields(i int, open string) {
 		}
 		used[name] = true
 		tag := ""
-		switch g.r.IntN(24) {
+		switch 23 - g.r.IntN(24) {
 		case 0:
 			tag = " `json:\"-\"`"
 		case 1, 2, 3:
@@ -228,11 +225,11 @@ func (g *gen) genFields(i int, open string) {
 		case 4:
 			tag = " `json:\",omitzero\"`"
 		case 5:
-			if g.oneIn(3) {
+			if g.r.OneIn(3) {
 				tag = fmt.Sprintf(" `json:%q`", []string{"a.b", "*"}[g.r.IntN(2)])
 			}
 		case 6:
-			if g.oneIn(3) {
+			if g.r.OneIn(3) {
 				tag = fmt.Sprintf(" `transform:%q`", []string{"lowercase", "title"}[g.r.IntN(2)])
 			}
 		}
@@ -243,7 +240,7 @@ func (g *gen) genFields(i int, open string) {
 // genMethods gives the struct type name the methods that the walks ask for,
 // now and then.
 func (g *gen) genMethods(name string) {
-	switch g.r.IntN(30) {
+	switch 29 - g.r.IntN(30) {
 	case 0, 1, 2:
 		fmt.Fprintf(&g.src, "func (*%s) Rules() validation.Rules { return validation.Rules{} }\n\n", name)
 	case 3:
@@ -261,10 +258,10 @@ func (g *gen) genMethods(name string) {
 		g.shapes["Rules of a request"]++
 		fmt.Fprintf(&g.src, "func (*%s) Rules(*web.Request) (validation.Rules, error) { return validation.Rules{}, nil }\n\n", name)
 	}
-	if g.oneIn(20) {
+	if g.r.OneIn(20) {
 		fmt.Fprintf(&g.src, "func (*%s) Authorize(*web.Request) error { return nil }\n\n", name)
 	}
-	if g.oneIn(12) {
+	if g.r.OneIn(12) {
 		fmt.Fprintf(&g.src, "func (*%s) UnmarshalText([]byte) error { return nil }\n\n", name)
 	}
 }
@@ -275,7 +272,7 @@ func (g *gen) genGuard(name string, earlier []string) {
 	fmt.Fprintf(&g.src, "type %s struct {\n", name)
 	for i, at := range g.r.Perm(len(genAuthorizers))[:g.r.IntN(3)] {
 		tag := ""
-		switch g.r.IntN(8) {
+		switch 7 - g.r.IntN(8) {
 		case 0:
 			tag = " `json:\"-\"`"
 		case 1:
@@ -283,12 +280,12 @@ func (g *gen) genGuard(name string, earlier []string) {
 		}
 		fmt.Fprintf(&g.src, "\t%s%s\n", genAuthorizers[at], tag)
 	}
-	if g.oneIn(3) {
+	if g.r.OneIn(3) {
 		held := append([]string{"Guard", "[]*Desk", "map[string]Wrapped", "validation.Sometimes[Guard]", "[2]Ignored"}, earlier...)
 		fmt.Fprintf(&g.src, "\tHeld %s\n", held[g.r.IntN(len(held))])
 	}
 	g.src.WriteString("}\n\n")
-	switch g.r.IntN(5) {
+	switch 4 - g.r.IntN(5) {
 	case 0:
 		fmt.Fprintf(&g.src, "func (*%s) Authorize(*web.Request) error { return nil }\n\n", name)
 	case 1:
@@ -309,18 +306,18 @@ func (g *gen) genBinds(name string, i int, earlier []string) {
 		g.src.WriteString("\t*Desk\n}\n\n")
 		return
 	}
-	if len(earlier) > 0 && g.oneIn(4) {
+	if len(earlier) > 0 && g.r.OneIn(4) {
 		inner := earlier[g.r.IntN(len(earlier))]
 		g.src.WriteString([]string{"\t" + inner, "\t*" + inner, "\tHeld []" + inner}[g.r.IntN(3)] + "\n")
 	}
 	wraps := []string{"%s", "%s", "*%s", "**%s", "[]%s", "[2]%s", "map[string]%s", "map[key][]%s", "map[int]%s", "validation.Sometimes[%s]", "validation.Sometimes[[]*%s]"}
 	for k := range 1 + g.r.IntN(3) {
 		typ := genBound[g.r.IntN(len(genBound))]
-		if g.oneIn(3) {
+		if g.r.OneIn(3) {
 			typ = genUnbound[g.r.IntN(len(genUnbound))]
 		}
 		tag := ""
-		switch g.r.IntN(9) {
+		switch 8 - g.r.IntN(9) {
 		case 0:
 			tag = " `json:\"-\" transform:\"trim\"`"
 		case 1:
@@ -346,17 +343,17 @@ func (g *gen) genNil(name string, earlier []string) {
 	types := append([]string{"Policy", "Guard", "Desk", "Wrapped", "Plain", "Filled", "Copied"}, earlier...)
 	for _, at := range g.r.Perm(len(types))[:1+g.r.IntN(3)] {
 		typ := types[at]
-		if typ != "Policy" && g.oneIn(4) {
+		if typ != "Policy" && g.r.OneIn(4) {
 			typ = "*" + typ
 		}
 		tag := ""
-		if g.oneIn(5) {
+		if g.r.OneIn(5) {
 			tag = " `json:\"-\"`"
 		}
 		fmt.Fprintf(&g.src, "\t%s%s\n", typ, tag)
 	}
 	g.src.WriteString("}\n\n")
-	if g.oneIn(3) {
+	if g.r.OneIn(3) {
 		receiver := []string{"", "*"}[g.r.IntN(2)] + name
 		fmt.Fprintf(&g.src, "func (%s) Authorize(*web.Request) error { return nil }\n\n", receiver)
 	}
@@ -370,8 +367,18 @@ type genForm struct {
 	loops bool
 }
 
-// write writes a package of forms.
-func (g *gen) write() []genForm {
+// A genPackage is the source of a package of forms.
+type genPackage struct {
+	src   string
+	forms []genForm
+}
+
+// GoString is all that a failure needs.
+func (p genPackage) GoString() string { return p.src }
+
+// genFormsOf writes a package of forms, and counts its rare shapes.
+func genFormsOf(r random.Rand, shapes map[string]int) genPackage {
+	g := &gen{r: r, shapes: shapes}
 	for i := range genForms {
 		name := fmt.Sprintf("F%d", i)
 		if i%5 == 4 {
@@ -397,28 +404,18 @@ func (g *gen) write() []genForm {
 		arg := []string{"int", "validation.Sometimes[bool]", g.names[g.r.IntN(genForms)]}[g.r.IntN(3)]
 		forms = append(forms, genForm{name, name + "[" + arg + "]", false})
 	}
-	for i := range genTrees {
-		name := fmt.Sprintf("T%d", i)
-		fmt.Fprintf(&g.src, "type %s struct {\n\tTree Tree\n", name)
-		g.genFields(genForms, "")
-		g.src.WriteString("}\n\n")
-		forms = append(forms, genForm{name, name, true})
-	}
+	g.src.WriteString("type T0 struct {\n\tTree Tree\n")
+	g.genFields(genForms, "")
+	g.src.WriteString("}\n\n")
+	forms = append(forms, genForm{"T0", "T0", true})
 	// A name with path syntax is rare in the fields above, and another problem
 	// often comes first.
-	for i := range genDotted {
-		name, field := fmt.Sprintf("D%d", i), "\tDotted string `json:\"dotted.name\"`\n"
-		fmt.Fprintf(&g.src, "type %s struct {\n", name)
-		if i%2 == 0 {
-			g.src.WriteString(field)
-		}
-		g.genFields(genForms, "")
-		if i%2 == 1 {
-			g.src.WriteString(field)
-		}
-		g.src.WriteString("}\n\n")
-		forms = append(forms, genForm{name, name, false})
-	}
+	dotted := []string{"\tDotted string `json:\"dotted.name\"`\n", ""}
+	first := g.r.IntN(2)
+	g.src.WriteString("type D0 struct {\n" + dotted[first])
+	g.genFields(genForms, "")
+	g.src.WriteString(dotted[1-first] + "}\n\n")
+	forms = append(forms, genForm{"D0", "D0", false})
 	// So is each way to have an Authorize method.
 	var guarded []string
 	for i := range genGuarded {
@@ -449,50 +446,26 @@ func (g *gen) write() []genForm {
 		forms = append(forms, genForm{name, name, false})
 	}
 
-	return forms
+	return genPackage{g.src.String(), forms}
 }
 
-// genModule makes a module in dir that can import the framework, with the
-// package of g's forms, to which it adds more. It returns the type of each
-// form.
-func genModule(t *testing.T, dir string, g *gen, forms []genForm, more string) []types.Type {
+// genImports loads what the forms import.
+func genImports(t *testing.T) generated.Imports {
 	t.Helper()
-	for _, f := range []string{"go.mod", "go.sum"} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", f))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.MkdirAll(filepath.Join(dir, "forms"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	for name, src := range map[string]string{"forms.go": g.src.String(), "more.go": "package forms\n" + more} {
-		if err := os.WriteFile(filepath.Join(dir, "forms", name), []byte(src), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	env := append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedTypes | packages.NeedName | packages.NeedSyntax | packages.NeedTypesInfo | packages.NeedImports, Dir: dir, Env: env}, "./forms")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(pkgs) != 1 || len(pkgs[0].Errors) > 0 {
-		t.Fatalf("loading the generated package: %v\n%s", pkgs[0].Errors, g.src.String())
-	}
-	out := make([]types.Type, len(forms))
-	for i, f := range forms {
-		out[i] = pkgs[0].Types.Scope().Lookup(f.name).Type()
+
+	return generated.Load(t, "time", "go.laravel.com/validation", "go.laravel.com/web")
+}
+
+// types gives the type of each form.
+func (p genPackage) types(t rapid.TB, imports generated.Imports) []types.Type {
+	t.Helper()
+	scope := imports.Check(t, "example.com/app/forms", p.src).Types.Scope()
+	out := make([]types.Type, len(p.forms))
+	for i, f := range p.forms {
+		out[i] = scope.Lookup(f.name).Type()
 	}
 
 	return out
-}
-
-// genSeed is a generator for a seed, which counts into shapes.
-func genSeed(seed uint64, shapes map[string]int) *gen {
-	return &gen{r: rand.New(rand.NewPCG(seed, 41)), shapes: shapes}
 }
 
 // genFloor fails the test when a kind of outcome or of field came up less

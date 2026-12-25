@@ -8,16 +8,16 @@
 package form
 
 import (
-	"encoding/json"
 	"fmt"
 	"go/types"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/mpyw/laravel-go-lint/internal/generated"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 const oracleMain = `package main
@@ -28,12 +28,12 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"slices"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"example.com/app/forms"
-)
+%s)
 
 type outcome struct {
 	Bind     string ` + "`json:\"bind\"`" + `
@@ -54,7 +54,7 @@ func panicOf(run func()) (message string) {
 
 func main() {
 	out := []outcome{}
-	for _, form := range forms.Cases {
+	for _, form := range slices.Concat(%s) {
 		o := outcome{Bind: panicOf(func() { form.Bind(web.NewRequest(httptest.NewRequest("GET", "/", nil))) })}
 		if form.Validate != nil {
 			o.Request = panicOf(func() { form.Request(web.NewRequest(httptest.NewRequest("GET", "/", nil))) })
@@ -71,7 +71,8 @@ var _ validation.Rules
 // oracleCases gives each form to the framework.
 func oracleCases(forms []genForm) string {
 	var b strings.Builder
-	b.WriteString(`
+	b.WriteString(`package forms
+
 import (
 	"context"
 
@@ -79,7 +80,7 @@ import (
 	"go.laravel.com/web"
 )
 
-type Case struct {
+type Case = struct {
 	Bind     func(*web.Request)
 	Request  func(*web.Request)
 	Validate func(context.Context)
@@ -101,31 +102,29 @@ var Cases = []Case{
 }
 
 // oracleSeeds is how many seeds each oracle runs.
-func oracleSeeds() uint64 {
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+func oracleSeeds() int {
+	if n, err := strconv.Atoi(os.Getenv("LGL_ORACLE_SEEDS")); err == nil {
 		return n
 	}
 
 	return 10
 }
 
-// oracleRun runs the program src in the module that genModule made in dir, and
-// reads the JSON that it prints into out.
-func oracleRun(t *testing.T, dir, src string, out any) {
+// oracleRun runs the program src, whose places are the imports of the packages,
+// and the variable cases of each. It reads the JSON that src prints into out. A
+// package has the forms, and more, which gives them to the framework.
+func oracleRun(t *testing.T, packages []genPackage, more func(genPackage) string, src, cases string, out any) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o600); err != nil {
-		t.Fatal(err)
+	files := map[string]string{}
+	var imports, all strings.Builder
+	for i, p := range packages {
+		at := fmt.Sprintf("forms%d", i)
+		files[at+"/forms.go"], files[at+"/more.go"] = p.src, more(p)
+		fmt.Fprintf(&imports, "\t%s \"example.com/app/%s\"\n", at, at)
+		fmt.Fprintf(&all, "%s.%s, ", at, cases)
 	}
-	cmd := exec.Command("go", "run", ".")
-	cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-	cmd.Stderr = os.Stderr
-	b, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("the generated program in %s failed: %v", dir, err)
-	}
-	if err := json.Unmarshal(b, out); err != nil {
-		t.Fatal(err)
-	}
+	files["main.go"] = fmt.Sprintf(src, imports.String(), all.String())
+	generated.Run(t, files, out)
 }
 
 // oracleWords matches the panics that a Problem holds.
@@ -163,19 +162,30 @@ func oracleValidate(t types.Type) (*Problem, bool) {
 // It runs the framework, so it builds with the schemaoracle tag, and needs
 // go.laravel.com in the module cache.
 func TestWalkAgreesWithTheFramework(t *testing.T) {
-	seeds := oracleSeeds()
+	seeds, imports := oracleSeeds(), genImports(t)
 	counts := map[string]int{}
-	for seed := range seeds {
-		g := genSeed(seed, counts)
-		forms := g.write()
-		dir := t.TempDir()
-		read := genModule(t, dir, g, forms, oracleCases(forms))
+	packages := func(r random.Rand) genPackage { return genFormsOf(r, counts) }
+	random.Batch(t, seeds, genPackages, packages, func(packages []genPackage, fail random.Fail) {
+		type form struct {
+			genForm
+			pkg int
+			typ types.Type
+		}
+		var forms []form
+		for i, p := range packages {
+			for k, typ := range p.types(t, imports) {
+				forms = append(forms, form{p.forms[k], i, typ})
+			}
+		}
 		var framework []struct{ Bind, Request, Validate string }
-		oracleRun(t, dir, oracleMain, &framework)
+		oracleRun(t, packages, func(p genPackage) string { return oracleCases(p.forms) }, oracleMain, "Cases", &framework)
 		if len(framework) != len(forms) {
-			t.Fatalf("seed %d: the program ran %d of %d forms", seed, len(framework), len(forms))
+			t.Fatalf("the program ran %d of %d forms", len(framework), len(forms))
 		}
 		for i, f := range forms {
+			wrong := func(format string, args ...any) {
+				fail(f.pkg, "%s, in\n%s", fmt.Sprintf(format, args...), packages[f.pkg].src)
+			}
 			for _, call := range []struct {
 				name string
 				walk oracleWalk
@@ -185,11 +195,11 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 				if !binds && f.loops {
 					continue
 				}
-				found, stopped := call.walk(read[i])
+				found, stopped := call.walk(f.typ)
 				ours := oracleWords.MatchString(call.got)
 				kind := call.name
 				switch {
-				case found != nil && (found.Words() == "" || f.name != f.instance && types.Identical(found.Type, read[i])):
+				case found != nil && (found.Words() == "" || f.name != f.instance && types.Identical(found.Type, f.typ)):
 					// The words name the type parameter, or the generic form
 					// itself, which no call can give without type arguments.
 					kind += " unspelled"
@@ -218,12 +228,12 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 						kind += " found"
 					}
 					if want := prefix + found.Words(); call.got != want {
-						t.Errorf("seed %d: %s of %s: the walk finds %q, but the framework says %q", seed, call.name, f.instance, want, call.got)
+						wrong("%s of %s: the walk finds %q, but the framework says %q", call.name, f.instance, want, call.got)
 					}
 				case !stopped:
 					kind += " clean"
 					if ours || !binds && call.got != "" {
-						t.Errorf("seed %d: %s of %s: the walk finds nothing, but the framework says %q", seed, call.name, f.instance, call.got)
+						wrong("%s of %s: the walk finds nothing, but the framework says %q", call.name, f.instance, call.got)
 					}
 				case ours:
 					kind += " doubt, and a problem of ours first"
@@ -234,16 +244,12 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 				}
 				counts[kind]++
 				if binds && stopped && found == nil && f.name == f.instance {
-					t.Errorf("seed %d: the walk stops on %s, which has no type parameter", seed, f.name)
+					wrong("the walk stops on %s, which has no type parameter", f.name)
 				}
 			}
 		}
-		if t.Failed() {
-			t.Logf("seed %d source:\n%s", seed, g.src.String())
-			return
-		}
-	}
-	genFloor(t, int(seeds), counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request nil", "request clean", "request doubt, and other words", "request doubt, and a problem of ours first",
+	})
+	genFloor(t, seeds, counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request nil", "request clean", "request doubt, and other words", "request doubt, and a problem of ours first",
 		"validate found", "validate refused", "validate twice", "validate syntax", "validate clean", "validate doubt, and other words",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

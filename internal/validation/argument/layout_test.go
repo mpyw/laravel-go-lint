@@ -1,10 +1,13 @@
 package argument
 
 import (
-	"math/rand/v2"
 	"strings"
 	"testing"
 	"time"
+
+	"pgregory.net/rapid"
+
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // layoutElements are the elements that time finds in a layout (nextStdChunk in
@@ -33,14 +36,9 @@ func TestTheProbeWritesNoElementAsItself(t *testing.T) {
 func TestALayoutWithoutAnElementReadsItselfAlone(t *testing.T) {
 	other := time.Date(1999, time.December, 31, 11, 59, 58, 876543210, time.UTC)
 	parts := append([]string{"Y", "-", "m", "d", "/", " ", ":", "T", "J", "Ja", "Mo", "P", "0", "00", "_", "7", "8", "9", ".", "Janus", "%"}, layoutElements...)
-	rng := rand.New(rand.NewPCG(1, 2))
 	alone, read := 0, 0
-	for range 20000 {
-		var b strings.Builder
-		for range 1 + rng.IntN(4) {
-			b.WriteString(parts[rng.IntN(len(parts))])
-		}
-		layout := b.String()
+	random.Check(t, 20000, func(t *rapid.T) {
+		layout := strings.Join(rapid.SliceOfN(rapid.SampledFrom(parts), 1, 4).Draw(t, "parts"), "")
 		again := other.Format(layout) == layout
 		if layoutProbe.Format(layout) != layout {
 			read++
@@ -48,7 +46,7 @@ func TestALayoutWithoutAnElementReadsItselfAlone(t *testing.T) {
 				t.Errorf("another time gives %q as it is, but the probe doesn't", layout)
 			}
 
-			continue
+			return
 		}
 		alone++
 		if !again {
@@ -57,7 +55,8 @@ func TestALayoutWithoutAnElementReadsItselfAlone(t *testing.T) {
 		if _, err := time.Parse(layout, layout); err != nil {
 			t.Errorf("Parse doesn't read %q by itself: %v", layout, err)
 		}
-	}
+	})
+	t.Logf("%d layouts without an element, and %d with one", alone, read)
 	if alone < 500 || read < 500 {
 		t.Errorf("only %d layouts without an element, and %d with one", alone, read)
 	}

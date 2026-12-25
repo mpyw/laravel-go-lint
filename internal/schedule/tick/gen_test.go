@@ -8,22 +8,18 @@
 package tick
 
 import (
-	"encoding/json"
 	"fmt"
-	"math/rand/v2"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // The generator of tick lists that TestTicksAgreeWithLean and
 // TestLeanTicksAgreeWithTheFramework share. A list is Go source, one tick
-// on each line, and the Lean model's request for it: each field as its
-// value, or null for one the analyzer can't read.
+// on each line, and the Lean model's ticks: each field as its value, or
+// null for one the analyzer can't read.
 
 // genVars declares what the generated ticks use. The variables are values
 // the analyzer can't read.
@@ -67,7 +63,7 @@ var (
 )
 
 type gen struct {
-	r *rand.Rand
+	random.Rand
 	// known leaves out the values the analyzer can't read, for the runtime
 	// oracle, which needs the value of each.
 	known bool
@@ -75,7 +71,7 @@ type gen struct {
 
 func (g gen) pick(vs []genValue) genValue {
 	for {
-		if v := vs[g.r.IntN(len(vs))]; v.v != nil || !g.known {
+		if v := random.Pick(g.Rand, vs...); v.v != nil || !g.known {
 			return v
 		}
 	}
@@ -83,7 +79,7 @@ func (g gen) pick(vs []genValue) genValue {
 
 // tick is one tick of a list, and the Lean model's Literal of it.
 func (g gen) tick() (string, map[string]any) {
-	if !g.known && g.r.IntN(12) == 0 {
+	if !g.known && g.OneIn(12) {
 		return "vtick", map[string]any{"name": nil, "run": nil, "every": nil, "jitter": nil}
 	}
 	name, run, every, jitter := g.pick(genNames), g.pick(genRuns), g.pick(genEverys), g.pick(genJitters)
@@ -94,7 +90,7 @@ func (g gen) tick() (string, map[string]any) {
 		return code
 	}
 	var code string
-	if g.r.IntN(5) == 0 {
+	if g.OneIn(5) {
 		code = fmt.Sprintf("%s, %s, %s, false, false, nil, %s", or(name.code, `""`), or(every.code, "0"), or(jitter.code, "0"), or(run.code, "nil"))
 	} else {
 		var parts []string
@@ -109,61 +105,49 @@ func (g gen) tick() (string, map[string]any) {
 	return "laravel.Tick{" + code + "}", map[string]any{"name": name.v, "run": run.v, "every": every.v, "jitter": jitter.v}
 }
 
-// lists generates n lists of up to 5 ticks, and the Lean model's requests
-// for them.
-func (g gen) lists(n int, fn string) (lists [][]string, requests []map[string]any) {
-	for range n {
-		lines, ticks := []string{}, []map[string]any{}
-		for range g.r.IntN(6) {
-			line, tick := g.tick()
-			lines, ticks = append(lines, line), append(ticks, tick)
-		}
-		lists = append(lists, lines)
-		requests = append(requests, map[string]any{"fn": fn, "ticks": ticks})
-	}
-
-	return lists, requests
+// A genList is a list of up to 5 ticks, and how an application gets it.
+type genList struct {
+	form  [2]string
+	lines []string
+	ticks []map[string]any
 }
 
-// writeModule makes a module in dir that can import the framework, with
-// the package pkg of the lists: Cases returns each as the options of an
-// application, whose ticks are Options.Ticks, or are given to
-// Registrar.Ticks one by one or as a slice, in turn. after(i, j) is
-// appended to the line of list i's tick j.
-func writeModule(t *testing.T, dir, pkg string, lists [][]string, after func(i, j int) string) {
-	t.Helper()
-	for _, f := range []string{"go.mod", "go.sum"} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", f))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
-			t.Fatal(err)
-		}
+// genForms are the ends of the options of an application that a list goes
+// between: its ticks are Options.Ticks, or are given to Registrar.Ticks one by
+// one or as a slice.
+var genForms = [][2]string{
+	{"Ticks: []laravel.Tick{", "}"},
+	{genRegister, ")\nreturn nil\n}"},
+	{genRegister + "[]laravel.Tick{", "}...)\nreturn nil\n}"},
+}
+
+const genRegister = "Register: func(app *laravel.Registrar) error {\napp.Ticks("
+
+func (g gen) list() genList {
+	l := genList{form: random.Pick(g.Rand, genForms...), ticks: []map[string]any{}}
+	for range g.IntN(6) {
+		line, tick := g.tick()
+		l.lines, l.ticks = append(l.lines, line), append(l.ticks, tick)
 	}
-	const register = "Register: func(app *laravel.Registrar) error {\napp.Ticks("
-	forms := [][2]string{
-		{"Ticks: []laravel.Tick{", "}"},
-		{register, ")\nreturn nil\n}"},
-		{register + "[]laravel.Tick{", "}...)\nreturn nil\n}"},
-	}
+
+	return l
+}
+
+// genSource is the package of the lists: Cases returns each as the options of
+// an application. The ticks of a list are the lines of a file called list.
+func genSource(lists ...genList) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "package %s\n\nimport (\n\t\"context\"\n\t\"time\"\n\n\t\"go.laravel.com\"\n)\n%s\nvar Cases = []func() laravel.Options{\n", pkg, genVars)
-	for i, lines := range lists {
-		form := forms[i%len(forms)]
-		b.WriteString("func() laravel.Options {\nreturn laravel.Options{" + form[0] + "\n")
-		for j, line := range lines {
-			b.WriteString(line + "," + after(i, j) + "\n")
+	b.WriteString("package w0\n\nimport (\n\t\"context\"\n\t\"time\"\n\n\t\"go.laravel.com\"\n)\n" + genVars + "\nvar Cases = []func() laravel.Options{\n")
+	for _, l := range lists {
+		b.WriteString("func() laravel.Options {\nreturn laravel.Options{" + l.form[0] + "\n//line list:1\n")
+		for _, line := range l.lines {
+			b.WriteString(line + ",\n")
 		}
-		b.WriteString(form[1] + "}\n},\n")
+		b.WriteString(l.form[1] + "}\n},\n")
 	}
 	b.WriteString("}\n")
-	if err := os.MkdirAll(filepath.Join(dir, pkg), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, pkg, pkg+".go"), []byte(b.String()), 0o600); err != nil {
-		t.Fatal(err)
-	}
+
+	return b.String()
 }
 
 // A leanError is what the Lean model says of a tick, tickErrors in
@@ -186,35 +170,19 @@ func (e leanError) message() string {
 	return fmt.Sprintf(format, e.Name, problem)
 }
 
-// askLean returns what the Lean model says of each tick of each list, nil
-// for nothing.
-func askLean(t *testing.T, requests []map[string]any) [][]*leanError {
-	t.Helper()
-	out := make([][]*leanError, len(requests))
-	for i, answer := range leanmodel.Ask(t, requests) {
-		if err := json.Unmarshal(answer, &out[i]); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	return out
-}
-
 // requireEveryOutcome fails when the lists never reached an outcome, so
 // that the comparison covers less than it claims.
-func requireEveryOutcome(t *testing.T, all [][]*leanError) {
+func requireEveryOutcome(t *testing.T, all []*leanError) {
 	t.Helper()
 	counts := map[string]int{}
-	for _, errs := range all {
-		for _, e := range errs {
-			switch {
-			case e == nil:
-				counts["none"]++
-			case e.Kind == "jitter" && e.Jitter < 0:
-				counts["jitter below zero"]++
-			default:
-				counts[e.Kind]++
-			}
+	for _, e := range all {
+		switch {
+		case e == nil:
+			counts["none"]++
+		case e.Kind == "jitter" && e.Jitter < 0:
+			counts["jitter below zero"]++
+		default:
+			counts[e.Kind]++
 		}
 	}
 	t.Logf("outcomes: %v", counts)

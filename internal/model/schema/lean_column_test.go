@@ -11,59 +11,56 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/types"
-	"math/rand/v2"
 	"slices"
 	"testing"
 
+	"pgregory.net/rapid"
+
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 func TestDedupeColumnsAgreesWithLean(t *testing.T) {
-	r := rand.New(rand.NewPCG(7, 8))
-	names := []string{"id", "name", "user_id", "title"}
-	var requests []map[string]any
-	var inputs [][]column
-	for range 3000 {
-		var cs []column
+	model := leanmodel.Start(t)
+	columns := rapid.SliceOfN(rapid.Custom(func(t *rapid.T) column {
+		return column{
+			name:  rapid.SampledFrom([]string{"id", "name", "user_id", "title"}).Draw(t, "name"),
+			depth: rapid.IntRange(0, 3).Draw(t, "depth"),
+			index: rapid.SliceOfN(rapid.IntRange(0, 4), 2, 2).Draw(t, "index"),
+		}
+	}), 0, 6)
+	random.Check(t, 3000, func(t *rapid.T) {
+		cs := columns.Draw(t, "columns")
 		encoded := []any{}
-		for range r.IntN(7) {
-			c := column{name: names[r.IntN(len(names))], depth: r.IntN(4), index: []int{r.IntN(5), r.IntN(5)}}
-			cs = append(cs, c)
+		for _, c := range cs {
 			encoded = append(encoded, []any{c.name, []any{c.depth, c.index}})
 		}
-		inputs = append(inputs, cs)
-		requests = append(requests, map[string]any{"fn": "dedupe", "columns": encoded})
-	}
-	for i, answer := range leanmodel.Ask(t, requests) {
-		var want []column
 		var raw [][2]json.RawMessage
-		if err := json.Unmarshal(answer, &raw); err != nil {
-			t.Fatal(err)
-		}
+		model.Ask(t, map[string]any{"fn": "dedupe", "columns": encoded}, &raw)
+		var want []column
 		for _, pair := range raw {
 			var c column
 			var rest [2]json.RawMessage
 			if json.Unmarshal(pair[0], &c.name) != nil || json.Unmarshal(pair[1], &rest) != nil ||
 				json.Unmarshal(rest[0], &c.depth) != nil || json.Unmarshal(rest[1], &c.index) != nil {
-				t.Fatalf("the Lean model gave %s", answer)
+				t.Fatalf("the Lean model gave %s", raw)
 			}
 			want = append(want, c)
 		}
-		got := dedupeColumns(inputs[i])
-		same := len(got) == len(want)
-		for k := 0; same && k < len(got); k++ {
-			same = got[k].name == want[k].name && got[k].depth == want[k].depth && slices.Equal(got[k].index, want[k].index)
+		same := func(a, b column) bool {
+			return a.name == b.name && a.depth == b.depth && slices.Equal(a.index, b.index)
 		}
-		if !same {
-			t.Errorf("dedupeColumns(%+v) = %+v, but the Lean model gives %+v", inputs[i], got, want)
+		if got := dedupeColumns(cs); !slices.EqualFunc(got, want, same) {
+			t.Errorf("dedupeColumns(%+v) = %+v, but the Lean model gives %+v", cs, got, want)
 		}
-	}
+	})
 }
 
 // leanColumnGraph builds named struct types T0, T1, ... whose fields the graph
 // lists: a field with a target embeds that type, by value or by pointer,
 // and a field without one is an int64. Pointers allow cycles.
-func leanColumnGraph(r *rand.Rand, size int) ([]*types.Named, []any) {
+func leanColumnGraph(r random.Rand) ([]*types.Named, []any) {
+	size := 1 + r.IntN(6)
 	pkg := types.NewPackage("example.com/graph", "graph")
 	named := make([]*types.Named, size)
 	for i := range named {
@@ -75,15 +72,15 @@ func leanColumnGraph(r *rand.Rand, size int) ([]*types.Named, []any) {
 		encoded := []any{}
 		used := map[string]bool{}
 		for range r.IntN(4) {
-			if r.IntN(2) == 0 {
+			if r.OneIn(2) {
 				target := r.IntN(size)
 				name := fmt.Sprintf("T%d", target)
-				if used[name] || (target <= i && r.IntN(3) != 0) {
+				if used[name] || (target <= i && !r.OneIn(3)) {
 					continue
 				}
 				used[name] = true
 				var typ types.Type = named[target]
-				if target <= i || r.IntN(3) == 0 {
+				if target <= i || r.OneIn(3) {
 					// A value can't embed its own type, or one that embeds it.
 					typ = types.NewPointer(typ)
 				}
@@ -92,7 +89,7 @@ func leanColumnGraph(r *rand.Rand, size int) ([]*types.Named, []any) {
 				continue
 			}
 			name := []string{"ID", "Name"}[r.IntN(2)]
-			if i == 0 && r.IntN(4) != 0 {
+			if i == 0 && !r.OneIn(4) {
 				// A root without its own key searches its embeds.
 				name = "Name"
 			}
@@ -111,28 +108,26 @@ func leanColumnGraph(r *rand.Rand, size int) ([]*types.Named, []any) {
 }
 
 func TestFieldByNameAgreesWithLean(t *testing.T) {
-	r := rand.New(rand.NewPCG(9, 10))
-	var requests []map[string]any
-	var roots []*types.Named
+	model := leanmodel.Start(t)
 	found := 0
-	for range 3000 {
-		named, graph := leanColumnGraph(r, 1+r.IntN(6))
-		roots = append(roots, named[0])
-		requests = append(requests, map[string]any{"fn": "fieldByName", "types": graph, "root": 0, "name": "ID"})
-	}
-	for i, answer := range leanmodel.Ask(t, requests) {
+	random.Check(t, 3000, func(t *rapid.T) {
+		var root *types.Named
+		request := rapid.Custom(func(t *rapid.T) map[string]any {
+			named, graph := leanColumnGraph(random.From(t))
+			root = named[0]
+			return map[string]any{"fn": "fieldByName", "types": graph, "root": 0, "name": "ID"}
+		}).Draw(t, "request")
 		var want []int
-		if err := json.Unmarshal(answer, &want); err != nil {
-			t.Fatal(err)
-		}
-		got, ok := columnFieldByName(roots[i], "ID")
+		model.Ask(t, request, &want)
+		got, ok := columnFieldByName(root, "ID")
 		if ok != (want != nil) || !slices.Equal(got, want) {
-			t.Errorf("columnFieldByName(%s) = %v %v, but the Lean model gives %v (graph %v)", roots[i].Underlying(), got, ok, want, requests[i]["types"])
+			t.Errorf("columnFieldByName(%s) = %v %v, but the Lean model gives %v", root.Underlying(), got, ok, want)
 		}
 		if ok && len(got) > 1 {
 			found++
 		}
-	}
+	})
+	t.Logf("%d of the graphs find the key through an embed", found)
 	// Most of the value is in keys found through embeds.
 	if found < 300 {
 		t.Errorf("only %d of the graphs find the key through an embed", found)

@@ -3,19 +3,16 @@
 package schema
 
 import (
-	"encoding/json"
 	"fmt"
 	"go/types"
-	"math/rand/v2"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"golang.org/x/tools/go/packages"
+	"github.com/mpyw/laravel-go-lint/internal/generated"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // The schema oracle generates struct types at random, has the framework
@@ -48,7 +45,7 @@ var oracleNames = []string{"ID", "Name", "UserID", "UserId", "Title", "HTTPCode"
 var oracleColumns = []string{"id", "name", "user_id", "title", "amount", "code"}
 
 type oracleGen struct {
-	r     *rand.Rand
+	r     random.Rand
 	src   strings.Builder
 	embed []string // embeddable struct types declared so far
 	// shapes counts the fields written of each shape that the coverage
@@ -66,7 +63,7 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 		g.src.WriteString("\tID int64\n")
 	}
 	for range g.r.IntN(5) {
-		switch k := g.r.IntN(12); {
+		switch k := 11 - g.r.IntN(12); {
 		case k < 2 && len(g.embed) > 0, k == 3 && len(g.embed) > 0:
 			e := g.embed[g.r.IntN(len(g.embed))]
 			if used[e] {
@@ -74,7 +71,7 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 			}
 			used[e] = true
 			star := ""
-			if g.r.IntN(3) == 0 {
+			if g.r.OneIn(3) {
 				star = "*"
 			}
 			// An embedded struct tagged db:",embed" is flattened like
@@ -96,11 +93,11 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 			}
 			used["Model"] = true
 			star := ""
-			if g.r.IntN(3) == 0 {
+			if g.r.OneIn(3) {
 				star = "*"
 			}
 			tag := ""
-			if g.r.IntN(4) == 0 {
+			if g.r.OneIn(4) {
 				tag = " `db:\",embed\"`"
 			}
 			g.shapes[star+"model.Model"]++
@@ -112,7 +109,7 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 			}
 			used["Time"] = true
 			star := ""
-			if g.r.IntN(2) == 0 {
+			if g.r.OneIn(2) {
 				star = "*"
 			}
 			g.shapes[star+"time.Time"]++
@@ -133,14 +130,14 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 			used[f] = true
 			typ := []string{"int64", "string", "time.Time", "*int64"}[g.r.IntN(4)]
 			tag := ""
-			switch g.r.IntN(8) {
+			switch 7 - g.r.IntN(8) {
 			case 0:
 				tag = " `db:\"-\"`"
 			case 1, 2:
 				tag = fmt.Sprintf(" `db:%q`", oracleColumns[g.r.IntN(len(oracleColumns))])
 			case 3:
 				// Rare, since it breaks every model it reaches.
-				if g.r.IntN(6) == 0 {
+				if g.r.OneIn(6) {
 					tag = " `db:\",embed\"`"
 				}
 			}
@@ -158,7 +155,24 @@ type oracleFramework struct {
 	Indices [][]int  `json:"indices"`
 }
 
-const oracleMain = `
+const oracleMain = `package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+%s)
+
+func main() {
+	_ = json.NewEncoder(os.Stdout).Encode([][]result{
+%s	})
+}
+
 func read[T any]() (got result) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -180,123 +194,78 @@ type result struct {
 }
 `
 
+// oracleCase is a package of models, and of the types that they embed.
+type oracleCase struct {
+	src    string
+	models []string
+}
+
+const (
+	// oracleCases is how many packages each seed has.
+	oracleCases  = 10
+	oracleModels = 10
+)
+
+func oracleCaseOf(r random.Rand, shapes map[string]int) oracleCase {
+	g := &oracleGen{r: r, shapes: shapes}
+	g.src.WriteString("package w0\n\nimport (\n\t\"time\"\n\n\t\"go.laravel.com/model\"\n)\n\nvar (\n\t_ time.Time\n\t_ model.Model\n)\n\n")
+	for _, name := range []string{"E0", "E1", "e2", "E3"} {
+		g.oracleStruct(name, false)
+		g.embed = append(g.embed, name)
+	}
+	c := oracleCase{}
+	for i := range oracleModels {
+		name := fmt.Sprintf("M%d", i)
+		// Most models have a key of their own, so that the framework
+		// gets past it and reads their columns.
+		g.oracleStruct(name, !g.r.OneIn(4))
+		c.models = append(c.models, name)
+	}
+	c.src = g.src.String()
+
+	return c
+}
+
 func TestReaderAgreesWithTheFramework(t *testing.T) {
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	sum, err := os.ReadFile(filepath.Join(root, "testdata", "go.sum"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	seeds := uint64(10)
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+	seeds := 10
+	if n, err := strconv.Atoi(os.Getenv("LGL_ORACLE_SEEDS")); err == nil {
 		seeds = n
 	}
 	total := map[string]int{}
 	shapes := map[string]int{}
-	for seed := range seeds {
-		g := &oracleGen{r: rand.New(rand.NewPCG(seed, 7)), shapes: shapes}
-		g.src.WriteString("package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\t\"reflect\"\n\t\"time\"\n\n\t\"go.laravel.com/db\"\n\t\"go.laravel.com/model\"\n)\n\nvar _ time.Time\n\n")
-		for i := range 12 {
-			name := fmt.Sprintf("E%d", i)
-			if i%4 == 3 {
-				name = fmt.Sprintf("e%d", i)
+	imports := generated.Load(t, "time", "go.laravel.com/model")
+	draw := func(r random.Rand) oracleCase { return oracleCaseOf(r, shapes) }
+	random.Batch(t, seeds, oracleCases, draw, func(cases []oracleCase, fail random.Fail) {
+		files := map[string]string{}
+		var list, reads strings.Builder
+		for i, c := range cases {
+			files[fmt.Sprintf("w%d/w0.go", i)] = c.src
+			fmt.Fprintf(&list, "\tw%d \"example.com/app/w%d\"\n", i, i)
+			reads.WriteString("\t\t{")
+			for _, name := range c.models {
+				fmt.Fprintf(&reads, "read[w%d.%s](), ", i, name)
 			}
-			g.oracleStruct(name, false)
-			g.embed = append(g.embed, name)
+			reads.WriteString("},\n")
 		}
-		var models []string
-		for i := range 100 {
-			name := fmt.Sprintf("M%d", i)
-			// Most models have a key of their own, so that the framework
-			// gets past it and reads their columns.
-			g.oracleStruct(name, g.r.IntN(4) != 0)
-			models = append(models, name)
-		}
-		g.src.WriteString(oracleMain)
-		g.src.WriteString("\nfunc main() {\n\tout := map[string]result{}\n")
-		for _, m := range models {
-			fmt.Fprintf(&g.src, "\tout[%q] = read[%s]()\n", m, m)
-		}
-		g.src.WriteString("\t_ = json.NewEncoder(os.Stdout).Encode(out)\n}\n")
-
-		dir := t.TempDir()
-		files := map[string]string{
-			"go.mod":  "module oracle\n\ngo 1.27.0\n\nrequire go.laravel.com v0.5.0\n",
-			"go.sum":  string(sum),
-			"main.go": g.src.String(),
-		}
-		for name, body := range files {
-			if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
-				t.Fatal(err)
-			}
-		}
-		env := append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		cmd := exec.Command("go", "run", ".")
-		cmd.Dir, cmd.Env = dir, env
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("seed %d: the generated program failed: %v\n%s", seed, err, g.src.String())
-		}
-		var framework map[string]oracleFramework
-		if err := json.Unmarshal(out, &framework); err != nil {
-			t.Fatal(err)
-		}
-
-		pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedTypes | packages.NeedName, Dir: dir, Env: env}, ".")
-		if err != nil || len(pkgs) != 1 || len(pkgs[0].Errors) > 0 {
-			t.Fatalf("seed %d: loading the generated package: %v %v", seed, err, pkgs)
-		}
-		reader := NewReader(nil)
-		outcomes := map[string]int{}
-		for _, name := range models {
-			outcome := "reads"
-			if p := framework[name].Panic; p != "" {
-				outcome, _, _ = strings.Cut(p, " is ")
-				if strings.HasPrefix(p, "db: ") {
-					outcome = "db embed"
-				}
-			}
-			outcomes[outcome]++
-			m := reader.Read(pkgs[0].Types.Scope().Lookup(name).Type())
-			want := framework[name]
-			found := m.Issues
-			if m.Problem != "" {
-				found = append(found, Issue{Message: m.Problem})
-			}
-			messages := make([]string, len(found))
-			for i, is := range found {
-				messages[i] = is.Message
-			}
-			panicked := strings.TrimPrefix(strings.TrimPrefix(want.Panic, "model: "), "db: ")
-			// The framework panics at the first problem, so the Reader's
-			// first must be that one, not merely one of them.
-			switch {
-			case want.Panic == "" && (len(messages) > 0 || m.opaque):
-				t.Errorf("seed %d %s: the Reader finds %q, opaque %v, but the framework reads it", seed, name, messages, m.opaque)
-			case want.Panic != "" && (len(messages) == 0 || messages[0] != panicked):
-				t.Errorf("seed %d %s: the framework panics with %q, but the Reader finds %q first", seed, name, want.Panic, messages)
-			case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):
-				t.Errorf("seed %d %s: the framework reads the columns %q, but the Reader reads %q", seed, name, want.Columns, m.Columns)
-			case want.Panic == "":
-				if got := oracleColumnIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
-					t.Errorf("seed %d %s: the framework's columns %q have the indices %v, but the Reader's have %v", seed, name, want.Columns, want.Indices, got)
+		files["main.go"] = fmt.Sprintf(oracleMain, list.String(), reads.String())
+		var framework [][]oracleFramework
+		generated.Run(t, files, &framework)
+		for i, c := range cases {
+			scope := imports.Check(t, "example.com/app/w0", c.src).Types.Scope()
+			reader := NewReader(nil)
+			for k, name := range c.models {
+				want := framework[i][k]
+				total[oracleOutcome(want.Panic)]++
+				if wrong := oracleCompare(reader.Read(scope.Lookup(name).Type()), want); wrong != "" {
+					fail(i, "%s: %s, in\n%s", name, wrong, c.src)
 				}
 			}
 		}
-		t.Logf("seed %d: %v", seed, outcomes)
-		for k, v := range outcomes {
-			total[k] += v
-		}
-		if t.Failed() {
-			t.Logf("seed %d source:\n%s", seed, g.src.String())
-			return
-		}
-	}
+	})
+	t.Logf("outcomes: %v, shapes: %v", total, shapes)
 	// A generator that drifts so that every model panics, or none does,
 	// would pass while comparing nothing.
-	n := int(seeds) * 100
+	n := seeds * oracleCases * oracleModels
 	if total["reads"] < n/2 || total["model: a model's key"] == 0 || total["db embed"] == 0 {
 		t.Errorf("the generated models cover too little: %v of %d", total, n)
 	}
@@ -305,4 +274,47 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 			t.Errorf("no generated field is a %s, as the coverage asks: %v", shape, shapes)
 		}
 	}
+}
+
+// oracleOutcome names what the framework did by its panic.
+func oracleOutcome(p string) string {
+	if p == "" {
+		return "reads"
+	}
+	if strings.HasPrefix(p, "db: ") {
+		return "db embed"
+	}
+	outcome, _, _ := strings.Cut(p, " is ")
+
+	return outcome
+}
+
+// oracleCompare says how what the Reader finds in a model differs from what the
+// framework does, or gives "".
+func oracleCompare(m *Model, want oracleFramework) string {
+	found := m.Issues
+	if m.Problem != "" {
+		found = append(found, Issue{Message: m.Problem})
+	}
+	messages := make([]string, len(found))
+	for i, is := range found {
+		messages[i] = is.Message
+	}
+	panicked := strings.TrimPrefix(strings.TrimPrefix(want.Panic, "model: "), "db: ")
+	// The framework panics at the first problem, so the Reader's
+	// first must be that one, not merely one of them.
+	switch {
+	case want.Panic == "" && (len(messages) > 0 || m.opaque):
+		return fmt.Sprintf("the Reader finds %q, opaque %v, but the framework reads it", messages, m.opaque)
+	case want.Panic != "" && (len(messages) == 0 || messages[0] != panicked):
+		return fmt.Sprintf("the framework panics with %q, but the Reader finds %q first", want.Panic, messages)
+	case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):
+		return fmt.Sprintf("the framework reads the columns %q, but the Reader reads %q", want.Columns, m.Columns)
+	case want.Panic == "":
+		if got := oracleColumnIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
+			return fmt.Sprintf("the framework's columns %q have the indices %v, but the Reader's have %v", want.Columns, want.Indices, got)
+		}
+	}
+
+	return ""
 }

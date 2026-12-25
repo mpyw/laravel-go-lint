@@ -9,52 +9,75 @@ package leanmodel
 import (
 	"bufio"
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
-	"strings"
 	"testing"
+
+	"pgregory.net/rapid"
 )
 
-// Ask sends each request to the Lean model and returns its answers, in
-// order. A request is a JSON object with "fn" naming the model's function.
-func Ask(t *testing.T, requests []map[string]any) []json.RawMessage {
+// A Model is a running Lean model. It answers one request at a time.
+type Model struct {
+	in  *json.Encoder
+	out *bufio.Reader
+}
+
+// Start starts the Lean model, which ends with the test.
+func Start(t *testing.T) *Model {
 	t.Helper()
 	bin := os.Getenv("LGL_LEAN_MODEL")
 	if bin == "" {
 		t.Fatal("LGL_LEAN_MODEL is not set: build it with `lake build` in proof/ and set it to proof/.lake/build/bin/lglmodel")
 	}
-	var in strings.Builder
-	for _, r := range requests {
-		line, err := json.Marshal(r)
-		if err != nil {
-			t.Fatal(err)
-		}
-		in.Write(line)
-		in.WriteByte('\n')
-	}
 	cmd := exec.Command(bin)
-	cmd.Stdin = strings.NewReader(in.String())
 	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
+	in, err := cmd.StdinPipe()
 	if err != nil {
-		t.Fatalf("the Lean model failed: %v", err)
+		t.Fatal(err)
 	}
-	var answers []json.RawMessage
-	sc := bufio.NewScanner(strings.NewReader(string(out)))
-	sc.Buffer(nil, 1<<24)
-	for sc.Scan() {
-		line := json.RawMessage(append([]byte(nil), sc.Bytes()...))
-		var failed struct {
-			Error *string `json:"error"`
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	m := &Model{json.NewEncoder(in), bufio.NewReader(out)}
+	t.Cleanup(func() {
+		// The model ends when it has read its last request.
+		if err := in.Close(); err != nil {
+			t.Error(err)
 		}
-		if json.Unmarshal(line, &failed) == nil && failed.Error != nil {
-			t.Fatalf("the Lean model refused a request: %s", *failed.Error)
+		if rest, err := io.ReadAll(m.out); err != nil || len(rest) > 0 {
+			t.Errorf("the Lean model gave more than its answers: %q, %v", rest, err)
 		}
-		answers = append(answers, line)
-	}
-	if len(answers) != len(requests) {
-		t.Fatalf("the Lean model answered %d of %d requests", len(answers), len(requests))
-	}
+		if err := cmd.Wait(); err != nil {
+			t.Errorf("the Lean model failed: %v", err)
+		}
+	})
 
-	return answers
+	return m
+}
+
+// Ask sends a request to the Lean model, and reads its answer into answer. A
+// request is a JSON object with "fn" naming the model's function.
+func (m *Model) Ask(t rapid.TB, request map[string]any, answer any) {
+	t.Helper()
+	if err := m.in.Encode(request); err != nil {
+		t.Fatalf("the Lean model takes no request: %v", err)
+	}
+	line, err := m.out.ReadBytes('\n')
+	if err != nil {
+		t.Fatalf("the Lean model gave no answer: %v", err)
+	}
+	var failed struct {
+		Error *string `json:"error"`
+	}
+	if json.Unmarshal(line, &failed) == nil && failed.Error != nil {
+		t.Fatalf("the Lean model refused a request: %s", *failed.Error)
+	}
+	if err := json.Unmarshal(line, answer); err != nil {
+		t.Fatalf("the Lean model gave %s: %v", line, err)
+	}
 }

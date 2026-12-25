@@ -11,13 +11,14 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
-	"math/rand/v2"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // lookupCircle is what a case that Finite stops panics with.
@@ -29,9 +30,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 
-	"example.com/app/forms"
-)
+%s)
 
 func panicOf(run func()) (message string) {
 	defer func() {
@@ -46,8 +47,8 @@ func panicOf(run func()) (message string) {
 
 func main() {
 	out := []string{}
-	for i, run := range forms.Lookups {
-		out = append(out, panicOf(func() { run(forms.NewWorld(uint64(i))) }))
+	for i, run := range slices.Concat(%s) {
+		out = append(out, panicOf(func() { run(uint64(i)) }))
 	}
 	_ = json.NewEncoder(os.Stdout).Encode(out)
 }
@@ -56,7 +57,8 @@ func main() {
 // lookupWorld fills the variables of a case, so that no pointer to a struct
 // that is close to them is nil, and so that many lead to a part of a variable,
 // or to the same value as another.
-const lookupWorld = `
+const lookupWorld = `package forms
+
 import (
 	"math/rand/v2"
 	"reflect"
@@ -195,9 +197,9 @@ type lookup struct {
 	src   string
 }
 
-// lookups writes the cases of one seed.
+// lookups writes the cases of a package.
 type lookups struct {
-	r     *rand.Rand
+	r     random.Rand
 	pkg   *types.Package
 	cases []lookup
 }
@@ -287,37 +289,37 @@ func (l *lookups) add(t types.Type, all []types.Type) {
 // source declares the cases as the generated package's Lookups.
 func (l *lookups) source() string {
 	var b strings.Builder
-	b.WriteString(lookupWorld + "var Lookups = []func(*World){\n")
+	b.WriteString(lookupWorld + "var Lookups = []func(uint64){\n")
 	for _, c := range l.cases {
-		fmt.Fprintf(&b, "\tfunc(w *World) {\n\t\t%s\n\t},\n", c.src)
+		fmt.Fprintf(&b, "\tfunc(seed uint64) {\n\t\tw := NewWorld(seed)\n\t\t%s\n\t},\n", c.src)
 	}
 	b.WriteString("}\n")
 
 	return b.String()
 }
 
-// genLookups writes the cases of a seed, and the module that runs them, to dir.
-// It returns the source of the forms too.
-func genLookups(t *testing.T, dir string, seed uint64) ([]lookup, string) {
+// A lookupPackage is a package of forms, and the cases of pointers to them.
+type lookupPackage struct {
+	genPackage
+	lookups
+}
+
+// lookupsOf draws a package of forms, reads its types, and writes the cases.
+func lookupsOf(t *testing.T, imports generated.Imports, r random.Rand) lookupPackage {
 	t.Helper()
-	g := genSeed(seed, map[string]int{})
-	forms := g.write()
-	// The first load gives the types that the cases are written from.
-	read := genModule(t, t.TempDir(), g, forms, "")
-	l := lookups{r: rand.New(rand.NewPCG(seed, 42))}
+	p := lookupPackage{genFormsOf(r, map[string]int{}), lookups{r: r}}
 	var all []types.Type
-	for i, f := range forms {
-		if f.name == f.instance {
-			l.pkg = read[i].(*types.Named).Obj().Pkg()
-			all = append(all, read[i])
+	for i, typ := range p.types(t, imports) {
+		if f := p.forms[i]; f.name == f.instance {
+			p.pkg = typ.(*types.Named).Obj().Pkg()
+			all = append(all, typ)
 		}
 	}
 	for _, form := range all {
-		l.add(form, all)
+		p.add(form, all)
 	}
-	genModule(t, dir, g, forms, l.source())
 
-	return l.cases, g.src.String()
+	return p
 }
 
 // lookupKinds are parts of the framework's refusals, by a name of each.
@@ -353,16 +355,29 @@ func lookupKind(message string) string {
 // A case whose pointer goes past a nil pointer never gets to the framework, and
 // Finite keeps those from it that it never ends on.
 func TestLookupAgreesWithTheFramework(t *testing.T) {
-	seeds := oracleSeeds()
+	seeds, imports := oracleSeeds(), genImports(t)
 	counts := map[string]int{}
 	sizes := types.SizesFor("gc", runtime.GOARCH)
-	for seed := range seeds {
-		dir := t.TempDir()
-		cases, src := genLookups(t, dir, seed)
+	draw := func(r random.Rand) lookupPackage { return lookupsOf(t, imports, r) }
+	random.Batch(t, seeds, genPackages, draw, func(drawn []lookupPackage, fail random.Fail) {
+		var packages []genPackage
+		sources := map[string]string{}
+		type placed struct {
+			lookup
+			pkg int
+		}
+		var cases []placed
+		for i, p := range drawn {
+			packages = append(packages, p.genPackage)
+			sources[p.src] = p.source()
+			for _, c := range p.cases {
+				cases = append(cases, placed{c, i})
+			}
+		}
 		var framework []string
-		oracleRun(t, dir, lookupMain, &framework)
+		oracleRun(t, packages, func(p genPackage) string { return sources[p.src] }, lookupMain, "Lookups", &framework)
 		if len(framework) != len(cases) {
-			t.Fatalf("seed %d: the program ran %d of %d cases", seed, len(framework), len(cases))
+			t.Fatalf("the program ran %d of %d cases", len(framework), len(cases))
 		}
 		for i, c := range cases {
 			got, isPanic := strings.CutPrefix(framework[i], "validation: ")
@@ -375,7 +390,7 @@ func TestLookupAgreesWithTheFramework(t *testing.T) {
 				continue
 			}
 			if got != "" && !isPanic {
-				t.Fatalf("seed %d: the case panics with %q:\n\t\t%s", seed, got, c.src)
+				t.Fatalf("a case panics with %q:\n\t\t%s", got, c.src)
 			}
 			field, refusal, _ := c.form.Lookup(sizes, c.v, c.index)
 			want := refusal
@@ -392,14 +407,10 @@ func TestLookupAgreesWithTheFramework(t *testing.T) {
 				counts[lookupKind(refusal)]++
 			}
 			if got != want {
-				t.Errorf("seed %d: the lookup gives %q, but the framework says %q, of\n\t\t%s", seed, want, got, c.src)
+				fail(c.pkg, "the lookup gives %q, but the framework says %q, of\n\t\t%s\nin\n%s", want, got, c.src, packages[c.pkg].src)
 			}
 		}
-		if t.Failed() {
-			t.Logf("seed %d source:\n%s", seed, src)
-			return
-		}
-	}
-	genFloor(t, int(seeds), counts, "field", "path syntax", "past a pointer", "in a scalar", "outside", "no field",
+	})
+	genFloor(t, seeds, counts, "field", "path syntax", "past a pointer", "in a scalar", "outside", "no field",
 		"unsure, and taken", "unsure, and no field")
 }
