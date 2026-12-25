@@ -6870,7 +6870,7 @@ control "the site list leaves out the console package" internal/sites/sites_test
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The keys and values of a log and a trace, the keyvalue analyzer.
 control "a key without a value has one" internal/app/pair/pair.go \
-    's/return args\[i\], why/return nil, why/' \
+    's/return args\[i\], "no value/return nil, "no value/' \
     go test -count=1 ./keyvalue
 control "an attribute is no key with its value" internal/app/pair/pair.go \
     's/slogAttr, otelAttr/slogAttr/' \
