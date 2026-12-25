@@ -9173,7 +9173,7 @@ control "one Acquire of two is the only one" internal/infra/lock/lock.go \
     's/if len\(took\) != 1 \|\|/if len(took) == 0 ||/' \
     go test -count=1 ./cachelock
 control "a mark that is never released guards work" internal/infra/lock/lock.go \
-    's/if len\(took\) != 1 \|\| len\(released\) == 0 \{/if len(took) != 1 {/' \
+    's/ \|\| len\(released\) == 0 \|\| / || /' \
     go test -count=1 ./cachelock
 control "an Acquire on a line of its own is read" internal/infra/lock/lock.go \
     's/\(alone \|\| dropsFirst\(took\[0\]\.around\)\)/dropsFirst(took[0].around)/' \
