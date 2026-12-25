@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -144,19 +145,43 @@ func (r reader) function(typ *ast.FuncType, body *ast.BlockStmt, migration strin
 }
 
 // asks reports whether body asks a connection for its database, or whether it is
-// in a transaction, and so may build the index only where it can.
+// in a transaction, itself or in a function of the application, such as isMySQL(c),
+// and so may build the index only where it can. It may call the framework's method
+// later, as a value.
 func (r reader) asks(body *ast.BlockStmt) bool {
 	found := false
 	ast.Inspect(body, func(n ast.Node) bool {
-		if expr, ok := n.(*ast.CallExpr); ok {
-			c := call.Of(r.pass.TypesInfo, expr)
-			found = found || c.Name == "Dialect" || c.Name == "InTransaction"
+		switch n := n.(type) {
+		case *ast.Ident:
+			if fn, ok := r.pass.TypesInfo.Uses[n].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == call.DB {
+				found = found || fn.Name() == "Dialect" || fn.Name() == "InTransaction"
+			}
+		case *ast.CallExpr:
+			found = found || r.tells(n)
 		}
 
 		return !found
 	})
 
 	return found
+}
+
+// tells reports whether expr gives a context or a connection to a function that isn't
+// the framework's, and that gives something else than an error for it.
+func (r reader) tells(expr *ast.CallExpr) bool {
+	if strings.HasPrefix(call.Of(r.pass.TypesInfo, expr).Owner, "go.laravel.com/") {
+		return false
+	}
+	sig, ok := r.pass.TypesInfo.TypeOf(expr.Fun).Underlying().(*types.Signature)
+	if !ok || sig.Results().Len() == 0 || sig.Results().At(0).Type().String() == "error" {
+		return false
+	}
+
+	return slices.ContainsFunc(expr.Args, func(arg ast.Expr) bool {
+		t := types.TypeString(r.pass.TypesInfo.TypeOf(arg), nil)
+
+		return t == "context.Context" || t == "*"+call.DB+".DB"
+	})
 }
 
 // only reports whether body does nothing but alter and to return its error, written

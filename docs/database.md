@@ -1795,7 +1795,7 @@ func indexPostsSlug(ctx context.Context) error {
 ```
 
 </td>
-<td>The function asks for the database, or whether it is in a transaction, so it may build the index only where it can.</td>
+<td>The function asks for the database, or whether it is in a transaction, itself or with a function of yours, such as <code>isPostgres(ctx)</code>. So it may build the index only where it can.</td>
 </tr>
 <tr>
 <td>

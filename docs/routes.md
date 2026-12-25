@@ -1215,7 +1215,7 @@ _ = laravel.Routes{Web: Web}
 ```
 
 </td>
-<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error. So does one that drops the error of <code>FromRoute</code> with <code>_</code>, or looks at its kind.</td>
+<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error. It may do so where the analyzer doesn't follow the value or its error, such as in a field, a <code>switch</code> on the value, a pointer that it reads again after a call, or a function of yours that gives back no error. So does one that drops the error of <code>FromRoute</code> with <code>_</code>, or looks at its kind. One that reads a value of <code>PathValue</code> can answer in another way for one kind of error, as <code>if db.IsNotFound(err) { return web.Text("none") }</code> does. With a 404 there, it is reported.</td>
 </tr>
 <tr>
 <td>

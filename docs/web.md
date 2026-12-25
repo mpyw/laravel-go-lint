@@ -1020,7 +1020,7 @@ func rename(r *web.Request) error {
 ```
 
 </td>
-<td>The package calls the method itself. The same goes for another method of the form that is given the request. A form that the package validates anywhere isn't reported either, and none is in a package that names an interface with an <code>Authorize</code> method, since the form may be in it. Nor is one that a middleware reads, since the handler may validate it.</td>
+<td>The package calls the method itself. The same goes for another method of the form that is given the request. It goes too for a call that validates a form of any type, such as <code>r.ValidateInto(form)</code> in a function with a parameter <code>form any</code>, or for <code>validate := r.ValidateInto</code>, a method that is called later. A form that the package validates anywhere isn't reported either, and none is in a package that names an interface with an <code>Authorize</code> method, since the form may be in it. Nor is one that a middleware reads, since the handler may validate it.</td>
 </tr>
 <tr>
 <td>

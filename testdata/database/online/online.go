@@ -98,6 +98,16 @@ var Migrations = []db.Migration{
 		}
 		return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: move the index to a migration of its own, with NoTransaction: true$"
 	}},
+	{Name: "after_settings", Run: func(c context.Context) (err error) {
+		s := settings{Dialect: "none"}
+		if s.Dialect == s.InTransaction || count(1) == 0 {
+			return nil
+		}
+		if err := fill(c, s); err != nil {
+			return err
+		}
+		return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: move the index to a migration of its own, with NoTransaction: true$"
+	}},
 	{Name: "of_a_new_table", Run: func(c context.Context) error {
 		return schema.Create(c, "tags", func(t T) { t.ID(); t.Text("name"); t.Index("name").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: remove Online, which the index of a new table doesn't need$"
 	}},
@@ -120,6 +130,32 @@ var Migrations = []db.Migration{
 		}
 		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
 	}},
+	{Name: "asks_the_database_later", Run: func(c context.Context) error {
+		dialect := db.From(c).Dialect
+		if dialect() == db.MySQL {
+			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
+		}
+		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
+	}},
+	{Name: "asks_a_function", Run: func(c context.Context) error {
+		if isMySQL(c) {
+			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
+		}
+		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
+	}},
+	{Name: "asks_a_function_of_the_connection", Run: func(c context.Context) error {
+		mysql, transaction := of(db.From(c))
+		if mysql && !transaction {
+			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
+		}
+		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
+	}},
+	{Name: "asks_for_the_transaction_of_a_context", Run: func(c context.Context) error {
+		if !db.InTransaction(c) {
+			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
+		}
+		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
+	}},
 	{Name: "asks_for_a_transaction", Run: func(c context.Context) error {
 		if !db.From(c).InTransaction() {
 			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
@@ -130,6 +166,19 @@ var Migrations = []db.Migration{
 }
 
 func both(_, _ *db.Index) {}
+
+func isMySQL(c context.Context) bool { return db.From(c).Dialect() == db.MySQL }
+
+func of(conn *db.DB) (mysql, transaction bool) {
+	return conn.Dialect() == db.MySQL, conn.InTransaction()
+}
+
+// A settings has fields of the application's, which ask nothing.
+type settings struct{ Dialect, InTransaction string }
+
+func fill(context.Context, settings) error { return nil }
+
+func count(posts int) int { return posts }
 
 func indexSlug(c context.Context) error {
 	return (schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: add NoTransaction: true to the db.Migration that runs indexSlug$"

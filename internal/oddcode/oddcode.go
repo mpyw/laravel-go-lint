@@ -104,14 +104,14 @@ func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packa
 	for _, v := range variants {
 		pkgs, of[v.Types] = append(pkgs, v.Package), v
 	}
-	panics, err := run(analyzers, pkgs)
+	_, panics, err := Analyze(analyzers, pkgs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, p := range panics {
-		v := of[p.pkg]
+		v := of[p.Pkg]
 		if v == nil {
-			t.Errorf("%s panics on %s: %s", p.analyzer, p.pkg.Path(), p.words)
+			t.Errorf("%s panics on %s: %s", p.Analyzer, p.Pkg.Path(), p.Words)
 			continue
 		}
 		dir := filepath.Join(t.ArtifactDir(), v.Change, strconv.Itoa(i))
@@ -123,23 +123,24 @@ func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packa
 				t.Fatal(err)
 			}
 		}
-		t.Errorf("%s panics on %s with %s, as written in %s: %s", p.analyzer, p.pkg.Path(), v.Change, dir, p.words)
+		t.Errorf("%s panics on %s with %s, as written in %s: %s", p.Analyzer, p.Pkg.Path(), v.Change, dir, p.Words)
 	}
 
 	return len(panics) == 0
 }
 
-// panicked is what an analyzer did on a package.
-type panicked struct {
-	analyzer string
-	pkg      *types.Package
-	words    string // the value, and where it was raised
+// Panic is what an analyzer did on a package.
+type Panic struct {
+	Analyzer string
+	Pkg      *types.Package
+	Words    string // the value, and where it was raised
 }
 
-// run runs the analyzers, and gives each panic of one of them, or of one that
-// they require. It fails when one doesn't run. An analyzer that never returns, or that overflows the stack, ends
-// the test itself.
-func run(analyzers []*analysis.Analyzer, pkgs []*packages.Package) (all []panicked, err error) {
+// Analyze runs the analyzers on the packages, and gives their graph, with each
+// panic of one of them, or of one that they require. It fails when one doesn't
+// run. An analyzer that never returns, or that overflows the stack, ends the
+// test itself.
+func Analyze(analyzers []*analysis.Analyzer, pkgs []*packages.Package) (graph *checker.Graph, all []Panic, err error) {
 	var mu sync.Mutex
 	runs := map[*analysis.Analyzer]func(*analysis.Pass) (any, error){}
 	defer func() {
@@ -160,7 +161,7 @@ func run(analyzers []*analysis.Analyzer, pkgs []*packages.Package) (all []panick
 				if value := recover(); value != nil {
 					mu.Lock()
 					defer mu.Unlock()
-					all = append(all, panicked{a.Name, pass.Pkg, fmt.Sprintf("%v, at %s", value, raised(string(debug.Stack())))})
+					all = append(all, Panic{a.Name, pass.Pkg, fmt.Sprintf("%v, at %s", value, raised(string(debug.Stack())))})
 					err = fmt.Errorf("panic: %v", value)
 				}
 			}()
@@ -174,18 +175,18 @@ func run(analyzers []*analysis.Analyzer, pkgs []*packages.Package) (all []panick
 	for _, a := range analyzers {
 		watch(a)
 	}
-	graph, err := checker.Analyze(analyzers, pkgs, nil)
+	graph, err = checker.Analyze(analyzers, pkgs, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// A panic is an error too, and one of each analyzer that requires this one.
 	for act := range graph.All() {
 		if act.Err != nil && len(all) == 0 {
-			return nil, fmt.Errorf("%s: %w", act, act.Err)
+			return nil, nil, fmt.Errorf("%s: %w", act, act.Err)
 		}
 	}
 
-	return all, nil
+	return graph, all, nil
 }
 
 // raised gives the lines of a stack from where the panic was raised on, without

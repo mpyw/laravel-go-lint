@@ -109,6 +109,12 @@ var Comparisons = []Comparison{
 		return line == before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
 	},
 	func(a, b numeric.Decimal) bool {
+		var kept, last struct{ before Line }
+		line := Line{Amount: a}
+		kept.before, last.before = line, Line{Amount: b}
+		return line == last.before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+	},
+	func(a, b numeric.Decimal) bool {
 		before := a
 		a = b
 		return a == before // want `: write a\.Equal\(before\)$`
@@ -251,6 +257,116 @@ var Snapshots = []func(line Line, edit func(*Line)) (changed bool){
 		var before = *at
 		edit(at)
 		return !(before == (*at))
+	},
+	func(line Line, edit func(*Line)) bool {
+		var before Line
+		before = line
+		edit(&line)
+		return line != before
+	},
+	func(line Line, edit func(*Line)) bool {
+		var kept struct{ before Line }
+		(kept.before) = line
+		edit(&line)
+		return line != kept.before
+	},
+}
+
+// An Edit is a line, and the line that was stored.
+type Edit struct{ line, stored Line }
+
+// Dirty asks whether the line was assigned since Save.
+func (e *Edit) Dirty() bool { return e.line != e.stored }
+
+// Save stores the line.
+func (e *Edit) Save() { e.stored = e.line }
+
+// Later ask the same of a copy that is made after the comparison, by another function or in the
+// round before.
+var Later = []func(line Line, edit func(*Line)) (changed bool){
+	func(line Line, edit func(*Line)) bool {
+		e := &Edit{line: line}
+		e.Save()
+		edit(&e.line)
+		return e.Dirty()
+	},
+	func(line Line, edit func(*Line)) bool {
+		var before Line
+		changed := func() bool { return line != before }
+		before = line
+		edit(&line)
+		return changed()
+	},
+	func(line Line, edit func(*Line)) (changed bool) {
+		var before Line
+		for range 2 {
+			changed = line != before
+			before = line
+			edit(&line)
+		}
+		return changed
+	},
+}
+
+// Repeats say whether the second of two equal lines is one more, and keep the last one for the
+// next comparison.
+var Repeats = []func(lines [2]Line) (repeated bool){
+	func(lines [2]Line) (repeated bool) {
+		var last Line
+		for _, line := range lines {
+			if line == last { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+				repeated = true
+				continue
+			}
+			last = line
+		}
+		return repeated
+	},
+	func(lines [2]Line) (repeated bool) {
+		var last Line
+		for i := range lines {
+			if lines[i] == last { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+				repeated = true
+			}
+			last = lines[i]
+		}
+		return repeated
+	},
+	func(lines [2]Line) bool {
+		kept := struct{ last, other Line }{last: lines[0]}
+		if lines[1] == kept.last { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+			return true
+		}
+		kept.last = lines[1]
+		return false
+	},
+	func(lines [2]Line) bool {
+		kept := Edit{line: lines[0], stored: lines[1]}
+		if kept.line == kept.stored { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+			return true
+		}
+		kept.stored = kept.line
+		return false
+	},
+	func(lines [2]Line) bool {
+		stored := []Line{lines[0]}
+		if stored[0] == lines[1] { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+			return true
+		}
+		stored[0] = lines[1]
+		return false
+	},
+	func(lines [2]Line) bool {
+		var stored [2]Line
+		i := 0
+		stored[i] = lines[i]
+		i++
+		stored[i] = lines[0]
+		return stored[i] == lines[i] // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+	},
+	func(lines [2]Line) bool {
+		one, other := Edit{line: lines[0]}, Edit{stored: lines[1]}
+		return one.line == other.stored // want `^== takes two equal values of equality\.Line .* in Amount holds$`
 	},
 }
 
