@@ -3459,6 +3459,12 @@ control "a time is no value to a driver" internal/database/bound/bound.go \
 control "a Value method of any result is a Valuer's" internal/database/bound/bound.go \
     's/ &&\n\t\ttypes\.TypeString\(signature\.Results\(\)\.At\(0\)\.Type\(\), nil\) == "database\/sql\/driver\.Value"//' \
     go test -count=1 -run TestAnalyzer ./dbquery
+control "an option of pgx is a value" internal/database/bound/bound.go \
+    's/ \|\| jobtype\.Method\(t, "RewriteQuery"\) != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a QueryExecMode is a value" internal/database/bound/bound.go \
+    's/pgx\/v5\.QueryExecMode"/pgx\/v5.QueryMode"/' \
+    go test -count=1 -run TestOptionsArePgxs ./internal/database/bound
 control --in-place "a query with a surplus value that fails has no want" testdata/database/bound/surplus.go \
     's/byName, name\)\) \},/byName)) },/' \
     sh -c 'cd testdata && go test -count=1 -run TestSQLiteRunsAQueryWithAValueWithoutAPlaceholder ./oracle'
@@ -10200,6 +10206,12 @@ control "a type assertion hides the client" internal/infra/redis/redis.go \
     go test -count=1 ./redisclient
 control "a conversion hides the client" internal/infra/redis/redis.go \
     's/return at == 0 && c\.holds\(e\.Args\[0\], 0, seen, wanted\)/return false/' \
+    go test -count=1 ./redisclient
+control "a package that replaces a connection has a report" internal/infra/redis/redis.go \
+    's/methods \+ "Add", //' \
+    go test -count=1 ./redisclient
+control "a package that removes a connection has a report" internal/infra/redis/redis.go \
+    's/, methods \+ "Remove"\}/}/' \
     go test -count=1 ./redisclient
 control --in-place "a close that the oracle sees has no want" testdata/infra/closed/closed.go \
     's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \

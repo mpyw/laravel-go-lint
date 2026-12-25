@@ -14,5 +14,6 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, redisclient.Analyzer, "example.com/app/infra/closed", "example.com/app/infra/closed/daemon")
+	analysistest.Run(t, dir, redisclient.Analyzer, "example.com/app/infra/closed", "example.com/app/infra/closed/daemon",
+		"example.com/app/infra/replaced", "example.com/app/infra/removed")
 }

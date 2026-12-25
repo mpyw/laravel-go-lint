@@ -6,8 +6,13 @@
 //
 // go.laravel.com/redis keeps one client for each connection and gives it to each
 // caller (redis/redis.go:127), among them the cache and session stores, and the
-// application closes them all when it closes. Line numbers are those of
-// go.laravel.com v0.5.0.
+// application closes them all when it closes.
+//
+// Connections.Add takes a client that it replaces out of the registry, and leaves
+// it open until the application closes (redis/redis.go:153-175), and Remove
+// closes it (:181-193). Code that calls either may be closing such a client, so a
+// package that does has no report. Line numbers are those of go.laravel.com
+// v0.5.0.
 package redis
 
 import (
@@ -26,15 +31,19 @@ import (
 
 const (
 	redis = "go.laravel.com/redis."
-	// lookup is the method of a registry of clients that gives one of them.
-	lookup = "(*go.laravel.com/redis.Connections).Client"
+	// manager is the function that gives the application's registry of clients.
+	manager = redis + "Manager"
+	// methods start the full name of each method of a registry, and lookup is
+	// the one that gives a client.
+	methods = "(*go.laravel.com/redis.Connections)."
+	lookup  = methods + "Client"
 )
 
 // clients are the functions that give a client of the application's registry, and
-// registries those that give the registry.
+// changes the methods that take a client out of it.
 var (
-	clients    = []string{redis + "From", redis + "Connection"}
-	registries = []string{redis + "Manager", "(*go.laravel.com.App).Redis"}
+	clients = []string{redis + "From", redis + "Connection"}
+	changes = []string{methods + "Add", methods + "Remove"}
 )
 
 const words = "every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close"
@@ -60,6 +69,9 @@ type checker struct {
 // close one to make its commands fail, and the end of main closes them anyway,
 // so neither has a report.
 func Run(pass *analysis.Pass) {
+	if changesRegistry(pass.TypesInfo) {
+		return
+	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	c := collect(pass, in)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
@@ -75,6 +87,18 @@ func Run(pass *analysis.Pass) {
 
 		return true
 	})
+}
+
+// changesRegistry reports whether the package uses Add or Remove of a registry,
+// also as a value.
+func changesRegistry(info *types.Info) bool {
+	for _, used := range info.Uses {
+		if fn, ok := used.(*types.Func); ok && slices.Contains(changes, fn.FullName()) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // inMain reports whether stack is in the main function of a program.
@@ -178,7 +202,7 @@ func (c checker) isShared(e ast.Expr) bool {
 // clients, or nil.
 func (c checker) isRegistry(e ast.Expr, seen map[*types.Var]bool) bool {
 	return c.holds(e, 0, seen, func(call *ast.CallExpr, at int, _ map[*types.Var]bool) bool {
-		return at == 0 && slices.Contains(registries, c.callee(call))
+		return at == 0 && c.callee(call) == manager
 	})
 }
 

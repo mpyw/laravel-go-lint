@@ -133,6 +133,32 @@ var UnsureSurplus = []func(ctx context.Context) error{
 	func(ctx context.Context) error { return only(tags().WhereRaw("id = 1", values...).Exists(ctx)) },
 }
 
+// Methods of pgx's QueryRewriter, on types that a driver would take for values.
+type (
+	rewriter int
+	renamed  = rewriter
+	// A pointer has this method, and pgx doesn't find it on a value.
+	byPointer int
+)
+
+func (rewriter) RewriteQuery() {}
+
+func (*byPointer) RewriteQuery() {}
+
+// Options are queries with a value that pgx takes for an option, so PostgreSQL
+// runs them. The oracle doesn't run them.
+var Options = []func(ctx context.Context) error{
+	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byName, rewriter(1), name)) },
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("name = ?", name, renamed(1)).Exists(ctx))
+	},
+}
+
+// A value whose method pgx doesn't find.
+func unrewritten(ctx context.Context) error {
+	return only(tags().WhereRaw("name = ?", name, byPointer(1)).Exists(ctx)) // want `^SQLite drops byPointer\(1\), `
+}
+
 // ofType has a value of a type that isn't known, which may be a db.Expr.
 func ofType[T any](ctx context.Context, v T) error {
 	return only(tags().WhereRaw("id = 1", v).Exists(ctx))

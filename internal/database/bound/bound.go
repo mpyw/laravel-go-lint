@@ -14,7 +14,8 @@
 //
 // SQLite's driver doesn't count them, so it runs the query and drops the last
 // values, or gives them to a later ? of the query. MySQL's and PostgreSQL's
-// refuse it.
+// refuse it. PostgreSQL's takes some of the first arguments as options of the
+// query, and not as values, so a call with such an option has no report.
 package bound
 
 import (
@@ -66,6 +67,10 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		args, lists := c.Args[place+1:], placeholders(sql)
+		// An option leaves it unknown which value a placeholder gets.
+		if slices.ContainsFunc(args, func(arg ast.Expr) bool { return isOption(pass.TypesInfo.TypeOf(arg)) }) {
+			return
+		}
 		if len(args) > len(lists) && countable(sql) && bindable(pass.TypesInfo, args) {
 			extra := args[len(lists)]
 			pass.ReportRangef(extra, surplus, types.ExprString(ast.Unparen(extra)), len(lists), len(args))
@@ -136,6 +141,17 @@ func bindable(info *types.Info, args []ast.Expr) bool {
 	return !slices.ContainsFunc(args, func(arg ast.Expr) bool {
 		return !isScalar(info.TypeOf(arg))
 	})
+}
+
+// mode is a type of pgx, which the driver of PostgreSQL is.
+const mode = "github.com/jackc/pgx/v5.QueryExecMode"
+
+// isOption reports whether pgx may take a value of type t for an option of the
+// query. It takes a QueryExecMode and a value with a RewriteQuery method from the
+// front of the arguments (conn.go of pgx v5.12.0, in exec and Query). The other
+// two that Query takes there, a slice and a map, aren't values to isScalar.
+func isOption(t types.Type) bool {
+	return types.TypeString(types.Unalias(t), nil) == mode || jobtype.Method(t, "RewriteQuery") != nil
 }
 
 // isScalar reports whether database/sql takes a value of type t: a boolean, a

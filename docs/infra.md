@@ -459,6 +459,8 @@ After a `Close`, every command on the connection fails with `redis: client is cl
 
 The analyzer reads the client of `redis.From`, of `redis.Connection`, and of `Client` of `redis.Manager(ctx)`, also through a local variable that holds nothing else.
 
+A `defer client.Close()` in a helper that `main` calls has a report too. The application closes the client when it closes, so removing the line is harmless there as well.
+
 ### durationunit
 
 A `time.Duration` counts nanoseconds, and Go takes a plain number for one. Laravel for PHP takes a plain number in many of the same places, and each place has its unit: `Cache::put('report', $team, 60)` counts seconds, `cookie('seen', '1', 60)` and the lifetime of a session count minutes, and the sleep of `Http::retry(3, 100)` counts milliseconds. The same 60 in Go compiles, and is over at once. The framework takes it as it is, and in most places nothing says so.
@@ -794,7 +796,7 @@ _ = closing(redis.From(r))
 </tbody>
 </table>
 
-A file of a test has no report: it may close a client to make its commands fail. Nor has the `main` function of a program, which ends right after. A client in a field or a package variable has none, and neither has one of a registry that `redis.New` makes.
+A package that calls `Add` or `Remove` of `redis.Manager(ctx)` anywhere has no report: `Add` leaves a replaced client open, so closing it is right. A file of a test has no report: it may close a client to make its commands fail. Nor has the `main` function of a program, which ends right after. A client in a field or a package variable has none, and neither has one of a registry that `redis.New` makes.
 
 The cases are in [`closed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/closed/closed.go).
 

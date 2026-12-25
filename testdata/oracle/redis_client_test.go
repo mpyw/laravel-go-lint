@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"testing"
 
 	"go.laravel.com"
@@ -13,14 +14,16 @@ import (
 	"go.laravel.com/redis"
 
 	"example.com/app/infra/closed"
+	"example.com/app/infra/replaced"
 )
 
-// TestAClosedClientFailsEveryLaterCommand runs each case of package closed on an
-// application of its own, and then sends a command on each of its two Redis
-// connections. After a case with a want, one of them must be closed, and after no
-// other. No server listens, so a command on an open client fails to connect.
+// TestAClosedClientFailsEveryLaterCommand runs each case of the packages closed
+// and replaced on an application of its own, and then sends a command on each of
+// its two Redis connections. After a case with a want, one of them must be closed,
+// and after no other. No server listens, so a command on an open client fails to
+// connect.
 func TestAClosedClientFailsEveryLaterCommand(t *testing.T) {
-	for _, c := range closed.Clients {
+	for _, c := range slices.Concat(closed.Clients, replaced.Clients) {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprint(line), func(t *testing.T) {
 			cfg := appConfig()

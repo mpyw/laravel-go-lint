@@ -181,7 +181,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Durations](../testdata/oracle/lock_test.go) | The oracle stores values and takes locks without a unit. Each must be gone at once, or give up its wait. The places are found from their types, so no list of them can be out of date. |
 | [Decimals compared with `==`](../testdata/infra/equality) | The oracle gives each case two equal amounts, made in seven ways, and a copy. A case with a report must take the two for different ones, and one without must find them equal. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
-| [Redis clients](../testdata/oracle/redis_client_test.go) | The oracle runs each case of [`closed`](../testdata/infra/closed) on an application with two connections, then sends a command on each. After a case with a report, one must fail with `redis: client is closed`, and after no other. |
+| [Redis clients](../testdata/oracle/redis_client_test.go) | The oracle runs each case of [`closed`](../testdata/infra/closed) and [`replaced`](../testdata/infra/replaced) on an application with two connections, then sends a command on each. After a case with a report, one must fail with `redis: client is closed`, and after no other. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
 
