@@ -125,6 +125,19 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.
 
+## AI
+
+| Check | What it shows |
+| --- | --- |
+| [Settings](../testdata/ai/settings) | The oracle runs each case with the fakes of `aitest`. It reads the requests that a model is given for their timeout, which provider is asked when all are overloaded, and the tables of conversations, after a resumed run too. A case with a report must lose the setting. |
+| [Sub-agents](../testdata/ai/subagent/subagent.go) | Both models call their tools. With a report, the parent model reads an empty answer, or a zero value such as `{"Refunded":false}`, and the tool that needs approval never runs. Another test runs the fix, whose run asks for the approval. |
+| [Enums](../testdata/ai/typed/typed.go) | The model answers with the values that would set each field. A case with a report must refuse every one of them for the enum, and each case without one must accept one of them. So must the agents of [another package](../testdata/ai/leaving), which it gives another schema. |
+| [Streams](../testdata/app/streamed/streamed.go) | The oracle serves each handler. One with a report must send no text, and one without must send the model's. Another test shows that a tool of a stream can't query with a transaction that has ended. |
+| [The timeout](../internal/ai/chain/chain_test.go) | A test reads the framework's source, and fails when something reads the timeout of a run. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The reports are in our words, since the framework says nothing, or, for an enum, names the answer and not the tag. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families AI and O.
+
 ## Application context
 
 | Check | What it shows |

@@ -11122,6 +11122,210 @@ control "a package that removes a connection has a report" internal/infra/redis/
 control --in-place "a close that the oracle sees has no want" testdata/infra/closed/closed.go \
     's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
+
+# The aiagent and aischema analyzers, and the streams of backgroundctx.
+control "a Timeout of a tool is read by nothing" internal/ai/chain/chain.go \
+    's/if c\.of != "Definition" && c\.of != "Pending" \{/if false {/' \
+    go test -count=1 ./aiagent
+control "a Timeout of zero loses a limit" internal/ai/chain/chain.go \
+    's/constant\.Sign\(v\) <= 0/constant.Sign(v) < -1000000000000/' \
+    go test -count=1 ./aiagent
+control "a Timeout has one fix whatever ends the chain" internal/ai/chain/chain.go \
+    's/if runs\(pass\.TypesInfo, stack\) \{/if true {/' \
+    go test -count=1 ./aiagent
+control "a change of the type keeps the provider" internal/ai/chain/chain.go \
+    's/ok \|\| !types\.Identical\(info\.TypeOf\(before\.expr\)[^\n]*\{/ok {/' \
+    go test -count=1 ./aiagent
+control "the same call twice undoes the first" internal/ai/chain/chain.go \
+    's/case before\.name\(\) == c\.name\(\):/case false:/' \
+    go test -count=1 ./aiagent
+control "an empty list asks nobody" internal/ai/chain/chain.go \
+    's/ \|\| len\(list\.expr\.Args\) == 0 \{/ {/' \
+    go test -count=1 ./aiagent
+control "a list that has the first provider loses it" internal/ai/chain/chain.go \
+    's/return !ok \|\| other == name/return !ok || other == ""/' \
+    go test -count=1 ./aiagent
+control "a target that isn't written names no provider" internal/ai/chain/chain.go \
+    's/return !ok \|\| other == name/return ok \&\& other == name/' \
+    go test -count=1 ./aiagent
+control "a target's methods hide its provider" internal/ai/chain/chain.go \
+    's/c\.of == "ProviderTarget"/false/' \
+    go test -count=1 ./aiagent
+control "a stored prompt keeps no setting" internal/ai/chain/chain.go \
+    's/!slices\.Contains\(stores, c\.name\(\)\)/true/' \
+    go test -count=1 ./aiagent
+control "a prompt from a variable stores nothing" internal/ai/chain/chain.go \
+    's/if !adHoc\(info, e\) \{/if false {/' \
+    go test -count=1 ./aiagent
+control "an ad-hoc prompt may store" internal/ai/chain/chain.go \
+    's/fn != nil && fn\.Pkg\(\) != nil && fn\.Pkg\(\)\.Path\(\) == pkg && fn\.Signature\(\)\.Recv\(\) == nil && \(fn\.Name\(\) == "Prompt" \|\| fn\.Name\(\) == "Structured"\)/fn != nil \&\& false/' \
+    go test -count=1 ./aiagent
+control "a prompt that ContinueWith resumes has a fix" internal/ai/chain/chain.go \
+    's/resumes = resumes \|\| c\.name\(\) == "ContinueWith"/_ = resumes/' \
+    go test -count=1 ./aiagent
+control "a prompt that Approvals resumes has a fix" internal/ai/chain/chain.go \
+    's/resumes = resumes \|\| c\.name\(\) == "Approvals"/_ = resumes/' \
+    go test -count=1 ./aiagent
+control "a variable that is set again is read" internal/ai/subagent/subagent.go \
+    's/if variable\.Changed\(info, file, v\) \{/if false \&\& variable.Changed(info, file, v) {/' \
+    go test -count=1 ./aiagent
+control "a PrepareStep keeps the tools" internal/ai/subagent/subagent.go \
+    's/if slices\.Contains\(rebuilds, name\) \{/if false {/' \
+    go test -count=1 ./aiagent
+control "an OnStepStart keeps the tools" internal/ai/subagent/subagent.go \
+    's/"OnStepStart", //' \
+    go test -count=1 ./aiagent
+control "an agent that isn't known has no tools" internal/ai/subagent/subagent.go \
+    's/return nil, false\n\}\n\n\/\/ function/return nil, true\n}\n\n\/\/ function/' \
+    go test -count=1 ./aiagent
+control "WithOutput drops the tools" internal/ai/subagent/subagent.go \
+    's/return r\.tools\(call\.Args\[0\]\)/return nil, call != nil/' \
+    go test -count=1 ./aiagent
+control "a later tool of one name adds a tool" internal/ai/subagent/subagent.go \
+    's/ \&\& r\.stays\(tool, tools\[i\+1:\]\) \{/ \&\& (i >= 0 || r.stays(tool, tools[i+1:])) {/' \
+    go test -count=1 ./aiagent
+control "a later tool without a known name has another" internal/ai/subagent/subagent.go \
+    's/name == "" \|\| other == "" \|\| other == name/other != "" \&\& other == name/' \
+    go test -count=1 ./aiagent
+control "a tool's methods hide its name" internal/ai/subagent/subagent.go \
+    's/return r\.name\(on\)/return r.name(on)[:0]/' \
+    go test -count=1 ./aiagent
+control "a shortened literal is a fix" internal/ai/subagent/subagent.go \
+    's/!strings\.Contains\(written, "literal\)"\) && !strings\.Contains\(written, "…"\)/!strings.Contains(written, "?")/' \
+    go test -count=1 ./aiagent
+control "NeedsApprovalWhen needs approval" internal/ai/subagent/subagent.go \
+    's/case "NeedsApprovalWhen":\n\t\t\treturn false/case "NeedsApprovalWhen":\n\t\t\treturn true/' \
+    go test -count=1 ./aiagent
+control "a variable of another variable is its own tool" internal/ai/subagent/subagent.go \
+    's/(\t\tr\.seen = append\(r\.seen, v\)\n\t\te = value\n)/\t\tr.seen = append(r.seen, v)\n\t\treturn base\n/' \
+    go test -count=1 ./aiagent
+control "an enum is read where a schema replaces it" internal/ai/enum/enum.go \
+    's/ok \|\| replaced\[m\.override\]/!ok || false/; s/!ok \|\| !ok \|\| false/!ok/' \
+    go test -count=1 ./aischema
+control "a type that gives its schema is read" internal/ai/enum/enum.go \
+    's/if gives\(kind\) \{/if false \&\& gives(kind) {/' \
+    go test -count=1 ./aischema
+control "a nil pointer gives its schema" internal/ai/enum/enum.go \
+    's/return nil, !ok \|\| !provides\(p\.Elem\(\)\)/return nil, true || ok \&\& p != nil/' \
+    go test -count=1 ./aischema
+control "a slice of bytes is a list" internal/ai/enum/enum.go \
+    's/return isByte\(u\.Elem\(\)\)/return false/' \
+    go test -count=1 ./aischema
+control "a time is an object" internal/ai/enum/enum.go \
+    's/return isTime\(t\)\n/return false\n/' \
+    go test -count=1 ./aischema
+control "an unexported field is in the schema" internal/ai/enum/enum.go \
+    's/if !f\.Exported\(\) \{\n\t\t\tcontinue/if false {\n\t\t\tcontinue/' \
+    go test -count=1 ./aischema
+control "a field that JSON skips is in the schema" internal/ai/enum/enum.go \
+    's/if json == "-" \{/if false {/' \
+    go test -count=1 ./aischema
+control "an embedded struct with a name is flattened" internal/ai/enum/enum.go \
+    's/ok && json == "" \{/ok {/' \
+    go test -count=1 ./aischema
+control "a tag that panics is skipped" internal/ai/enum/enum.go \
+    's/values, ok := parse\(tag\.Get\("ai"\)\)\n\t\tif !ok \{/values, ok := parse(tag.Get("ai"))\n\t\tif !ok \&\& false {/' \
+    go test -count=1 ./aischema
+control "a type that panics has an enum" internal/ai/enum/enum.go \
+    's/reports, ok := w\.node\(t\)\n\t\tif !ok \{/reports, ok := w.node(t)\n\t\tif !ok \&\& false {/' \
+    go test -count=1 ./aischema
+control "an earlier field of a name keeps its report" internal/ai/enum/enum.go \
+    's/\*props = slices\.Delete\(\*props, i, i\+1\)/_ = i/' \
+    go test -count=1 ./aischema
+control "the last field of a name has a fix" internal/ai/enum/enum.go \
+    's/p\.reports\[j\]\.fix = ""/_ = j/' \
+    go test -count=1 ./aischema
+control "a number that is read from text has a fix" internal/ai/enum/enum.go \
+    's/w\.special\(t, map\[string\]bool\{\}\) \|\| //' \
+    go test -count=1 ./aischema
+control "a duration has a fix" internal/ai/enum/enum.go \
+    's/ \|\| encode\.Find\(t\) != nil \{/ || encode.Find(t) != nil \&\& false {/' \
+    go test -count=1 ./aischema
+control "a list of lists has a fix" internal/ai/enum/enum.go \
+    's/if _, ok := item\.Underlying\(\)\.\(\*types\.Basic\); !ok \{/if _, ok := item.Underlying().(*types.Basic); !ok \&\& false {/' \
+    go test -count=1 ./aischema
+control "a space around a value is trimmed" internal/ai/enum/enum.go \
+    's/if strings\.TrimSpace\(v\) != v \{/if false {/' \
+    go test -count=1 ./aischema
+control "a stream in a function that doesn't return is answered" internal/app/work/work.go \
+    's/if !returned\(info, stack\) \{/if !returned(info, stack) \&\& stack == nil {/' \
+    go test -count=1 ./backgroundctx
+control "a stream that nothing cancels is over" internal/app/work/work.go \
+    's/l, ok := c\.made\[variableOf\(info, ast\.Unparen\(arg\)\)\]\n\tif !ok \{/l, ok := c.made[variableOf(info, ast.Unparen(arg))]\n\tif !ok \&\& l.from != nil {/' \
+    go test -count=1 ./backgroundctx
+control "any parent of a context is a fix" internal/app/work/work.go \
+    's/&& parameter\(info, params, from\)/\&\& (true || parameter(info, params, from))/' \
+    go test -count=1 ./backgroundctx
+control "the context of a transaction is a fix" internal/app/work/work.go \
+    's/ && ended\.Is\(from\.Type\(\), ended\.Request\)\s*\{/ {/' \
+    go test -count=1 ./backgroundctx
+control "a stream that is set again is its first" internal/app/work/work.go \
+    's/ && !variable\.Changed\(c\.pass\.TypesInfo, c\.body, v, s\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "an ai package without SchemaProvider has it" internal/ai/enum/enum.go \
+    's/(w := walker\{pass: pass, [^\n]*\n)/$1\t\t_ = fn.Pkg().Scope().Lookup("SchemaProvider").Type()\n/' \
+    go test -count=1 -run TestNoAnalyzerPanicsUnderGoVet ./internal/oddcode
+control "a Schema method of any signature gives the schema" internal/ai/enum/enum.go \
+    's/if signature\.Params\(\)\.Len\(\) != 0 \|\| /if /' \
+    go test -count=1 ./aischema
+control "a tag on a field of any type has a fix" internal/ai/enum/enum.go \
+    's/ && types\.Identical\(f\.Type\(\), f\.Origin\(\)\.Type\(\)\)//' \
+    go test -count=1 ./aischema
+control "an exported agent keeps its schema" internal/ai/kept/kept.go \
+    's/ \|\| v\.Kind\(\) == types\.PackageVar && v\.Exported\(\) && !sealed\(v\.Type\(\)\) \{/ {/' \
+    go test -count=1 ./aischema
+control "an agent that an exported function returns keeps its schema" internal/ai/kept/kept.go \
+    's/\(fn\.Exported\(\) \|\| /(/' \
+    go test -count=1 ./aischema
+control "an agent that a method returns keeps its schema" internal/ai/kept/kept.go \
+    's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil//' \
+    go test -count=1 ./aischema
+control "an agent in a named result keeps its schema" internal/ai/kept/kept.go \
+    's/ \|\| v\.Kind\(\) == types\.ResultVar//' \
+    go test -count=1 ./aischema
+control "an agent that another package is given keeps its schema" internal/ai/kept/kept.go \
+    's/if fn\.Pkg\(\) != w\.pass\.Pkg \|\| /if /' \
+    go test -count=1 ./aischema
+control "an agent keeps its schema with another output" internal/ai/kept/kept.go \
+    's/return !replaces\(fn\)/return true/' \
+    go test -count=1 ./aischema
+control "an exported tool variable may take another schema" internal/ai/kept/kept.go \
+    's/ && !sealed\(v\.Type\(\)\)//' \
+    go test -count=1 ./aischema
+control "a tool that an exported function returns may take another schema" internal/ai/kept/kept.go \
+    's/ && !sealed\(results\.At\(0\)\.Type\(\)\)//' \
+    go test -count=1 ./aischema
+control "a list of tools may take another schema" internal/ai/kept/kept.go \
+    's/t = list\.Elem\(\)/_ = list/' \
+    go test -count=1 ./aischema
+control "each type of ai keeps its tools" internal/ai/kept/kept.go \
+    's/ \&\& named\.Obj\(\)\.Name\(\) == "Tool"//' \
+    go test -count=1 ./aischema
+control "a type named Tool is that of ai" internal/ai/kept/kept.go \
+    's/ofAI\(named\.Obj\(\)\) \&\& named/named/' \
+    go test -count=1 ./aischema
+control "the Spec of a tool leaves its schema" internal/ai/kept/kept.go \
+    's/s\.Obj\(\)\.Name\(\) == "Spec"/false/' \
+    go test -count=1 ./aischema
+control "a method of a generic type has no use" internal/ai/kept/kept.go \
+    's/obj = fn\.Origin\(\)/_ = fn/' \
+    go test -count=1 ./aischema
+control "the default provider is one without a name" internal/ai/chain/chain.go \
+    's/v == nil \|\| constant\.StringVal\(v\) == ""/v == nil/' \
+    go test -count=1 ./aiagent
+control "an exported tool never changes" internal/ai/subagent/subagent.go \
+    's/!ok \|\| v\.Exported\(\) \|\| /!ok || /' \
+    go test -count=1 ./aiagent
+control "a stream that a function reads in the return is returned" internal/app/work/work.go \
+    's/(\t\tdefault:\n\t\t\treturn false\n\t\t\}\n\t\}\n\}\n\n\/\/ parameter)/\t\tcase *ast.CallExpr:\n$1/' \
+    go test -count=1 ./backgroundctx
+control "WithBody keeps the stream" internal/app/work/work.go \
+    's/"Then", "WithBody"/"Then"/' \
+    go test -count=1 ./backgroundctx
+control "OnFinish ends a chain" internal/app/work/work.go \
+    's/e = on\.Fun\n/return nil\n/' \
+    go test -count=1 ./backgroundctx
+
 # The locks, the messages that are sent at once, and the Slack actions: the cachelock,
 # queuedmessage, and slackaction analyzers.
 control "a lock of a test has a report" internal/infra/lock/lock.go \

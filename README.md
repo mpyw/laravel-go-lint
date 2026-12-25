@@ -108,6 +108,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
 | | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that do nothing, since their action isn't listed |
 | | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
+| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
+| | [`aischema`](docs/ai.md#aischema) | Enums of `ai` tags that refuse every answer, or keep spaces |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
 | | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |

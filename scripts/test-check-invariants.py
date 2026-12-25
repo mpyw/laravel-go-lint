@@ -50,6 +50,14 @@ class FamilyTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("A77 is under '## B. Embeds", errors[0])
 
+    def test_a_repeated_id_fails(self):
+        self.assertIn("B1 repeats line", self.errors("\n| B2 |", "\n| B1 |")[0])
+
+    def test_a_repeated_id_of_a_missed_report_fails(self):
+        errors = self.errors("\n| MR541 |", "\n| MR540 |")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("MR540 repeats line", errors[0])
+
 
 class ControlTests(unittest.TestCase):
     def errors(self, old: str, new: str) -> list[str]:

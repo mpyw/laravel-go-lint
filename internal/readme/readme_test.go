@@ -749,6 +749,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/ai"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/console"
@@ -773,6 +774,8 @@ type Base struct{}
 func (Base) Name() string                                { return "drafts:prune" }
 func (Base) Description() string                         { return "Delete old drafts" }
 func (Base) Run(context.Context, *console.Console) error { return nil }
+
+var _ = ai.Prompt
 
 var (
 	order Order
@@ -1046,6 +1049,30 @@ type setting struct {
 	fn         string
 }
 
+// The ai preamble declares what the AI page's examples use.
+const aiPreamble = `package %s
+
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/ai"
+)
+
+type input struct{}
+
+var (
+	ctx     context.Context
+	q, id   string
+	support ai.Definition[string]
+	refund  ai.FunctionTool[input]
+	lookup  ai.Tool
+	trim    ai.StepStartHookFn
+	owner   ai.Owner
+	_       = []any{ctx, q, id, support, refund, lookup, trim, owner, time.Second}
+)
+`
+
 // settings has a setting for each page with examples.
 //
 // On the models page, an example that declares a method of Land needs its
@@ -1128,6 +1155,7 @@ var (
 	"search.md":      {searchPreamble, nil, "func _(r *web.Request) {\n"},
 	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
 	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},
+	"ai.md":          {aiPreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -1144,6 +1172,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
+			strings.HasPrefix(line, "var Scoring = "),
 			strings.HasPrefix(line, "var vat = "),
 			strings.HasPrefix(line, "var orderCount = "),
 			strings.HasPrefix(line, "var search = "),

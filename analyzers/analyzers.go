@@ -5,6 +5,8 @@ package analyzers
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/aiagent"
+	"github.com/mpyw/laravel-go-lint/aischema"
 	"github.com/mpyw/laravel-go-lint/appcontext"
 	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
@@ -102,4 +104,6 @@ var All = []*analysis.Analyzer{
 	durationunit.Analyzer,
 	modelwrite.Analyzer,
 	sessionvalue.Analyzer,
+	aiagent.Analyzer,
+	aischema.Analyzer,
 }
