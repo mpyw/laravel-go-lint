@@ -16,8 +16,8 @@ type T = *schema.Blueprint
 // Migrations are the cases. A database has the table posts when one runs, with the
 // columns slug and title.
 var Migrations = []db.Migration{
-	{Name: "named", Run: indexSlug},
-	{Name: "again", Run: (indexSlug)},
+	{Name: "named", Run: (indexSlug)},
+	{Name: "again", Run: indexSlug},
 	{Name: "written_out", NoTransaction: false, Run: func(c context.Context) error {
 		return schema.Alter(c, "posts", func(t T) { t.Unique("slug").Name("slugs").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: add NoTransaction: true to this db.Migration$"
 	}},
@@ -58,7 +58,7 @@ var Migrations = []db.Migration{
 		}
 		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
 	}},
-	{Name: "without_an_index", Run: func(context.Context) error { return nil }},
+	{Name: "without_an_index", Run: func(c context.Context) error { return schema.DropIfExists(c, "tags") }},
 }
 
 func indexSlug(c context.Context) error {

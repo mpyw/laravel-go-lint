@@ -3,5 +3,8 @@ package shared
 
 import "context"
 
-// Users does nothing.
-func Users(context.Context) error { return nil }
+// Ran counts the runs of each function.
+var Ran = map[string]int{}
+
+// Users only counts its runs.
+func Users(context.Context) error { Ran["shared"]++; return nil }

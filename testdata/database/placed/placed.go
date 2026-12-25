@@ -115,6 +115,12 @@ var Unsure = []func(c context.Context, name string) error{
 	},
 	func(c context.Context, _ string) error { return schema.Create(c, "posts", define) },
 	func(c context.Context, _ string) error {
+		return schema.Create(c, "posts", func(t T) { t.ID(); t.After("id", func(t T) { add(t) }) })
+	},
+	func(c context.Context, _ string) error {
+		return schema.Create(c, "posts", func(t T) { t.ID(); t.After("id", func(T) { t.Text("a") }) })
+	},
+	func(c context.Context, _ string) error {
 		return schema.Create(c, "posts", func(t T) { t.ID(); (*db.Column).After(both(t)) })
 	},
 }

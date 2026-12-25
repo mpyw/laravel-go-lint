@@ -1,6 +1,10 @@
 package seeded
 
-import "go.laravel.com"
+import (
+	"context"
+
+	"go.laravel.com"
+)
 
 var (
 	key   = "users"
@@ -35,8 +39,16 @@ func Choose(big bool) laravel.Seeder {
 }
 
 // A form has a field of the same name.
-type form struct{ Seeders []string }
+type form struct {
+	Seeders []struct {
+		Name string
+		Run  func(context.Context) error
+	}
+}
 
-var _ = form{Seeders: []string{"users", "users"}}
+var _ = form{Seeders: []struct {
+	Name string
+	Run  func(context.Context) error
+}{{Name: "users", Run: users}, {Name: "users", Run: teams}}}
 
 var _ = map[string][]laravel.Seeder{"Seeders": {{Name: "users", Run: users}, {Name: "users", Run: teams}}}

@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -148,7 +149,7 @@ func (r reader) asks(body *ast.BlockStmt) bool {
 	ast.Inspect(body, func(n ast.Node) bool {
 		if expr, ok := n.(*ast.CallExpr); ok {
 			c := call.Of(r.pass.TypesInfo, expr)
-			found = found || c.Owner == call.Conn && (c.Name == "Dialect" || c.Name == "InTransaction")
+			found = found || c.Name == "Dialect" || c.Name == "InTransaction"
 		}
 
 		return !found
@@ -161,7 +162,7 @@ func (r reader) asks(body *ast.BlockStmt) bool {
 func returns(body *ast.BlockStmt, alter *ast.CallExpr) bool {
 	ret, ok := body.List[0].(*ast.ReturnStmt)
 
-	return ok && len(ret.Results) == 1 && ast.Unparen(ret.Results[0]) == alter
+	return ok && slices.ContainsFunc(ret.Results, func(e ast.Expr) bool { return ast.Unparen(e) == alter })
 }
 
 // indexes reports each index that define, the function that Create or Alter calls
@@ -185,8 +186,7 @@ func (r reader) indexes(define *ast.FuncLit, fix string) {
 		if c.Name != "Online" {
 			return true
 		}
-		add, ok := call.Start(r.pass.TypesInfo, c.Receiver)
-		if ok && add.Name != "Primary" && r.is(add.Receiver, blueprint) {
+		if add, _ := call.Start(r.pass.TypesInfo, c.Receiver); add.Name != "Primary" && r.is(add.Receiver, blueprint) {
 			r.pass.ReportRangef(c.Selector, format, fix)
 		}
 

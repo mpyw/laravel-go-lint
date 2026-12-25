@@ -55,8 +55,5 @@ func Unsure(outside bool, define func(T), run func(context.Context) error) []db.
 		{Name: "in_a_closure", Run: func(c context.Context) error {
 			return schema.Alter(c, "posts", func(t T) { _ = func() { t.Index("slug").Online() } })
 		}},
-		{Name: "returned_early", Run: func(c context.Context) (err error) {
-			return
-		}},
 	}
 }

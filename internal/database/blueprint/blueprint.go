@@ -125,8 +125,8 @@ func (d definition) call(c call.Call) {
 		if add, name, ok := call.ColumnOf(d.pass.TypesInfo, c.Receiver); ok && d.owns(add) {
 			d.pass.ReportRangef(c.Selector, changeFormat, name)
 		}
-	case c.Owner == call.Column && d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
-		if add, ok := call.Start(d.pass.TypesInfo, c.Receiver); ok && d.owns(add) {
+	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
+		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
 		}
 	case !d.owns(c):
@@ -154,15 +154,19 @@ func (d definition) names(e ast.Expr) bool {
 // a statement of its own, which every run of it reaches.
 func (d definition) adds(define ast.Expr) bool {
 	lit, ok := ast.Unparen(define).(*ast.FuncLit)
+	if !ok {
+		return false
+	}
+	own := definition{pass: d.pass, blueprint: d.pass.TypesInfo.TypeOf(lit).(*types.Signature).Params().At(0)}
 
-	return ok && slices.ContainsFunc(lit.Body.List, func(stmt ast.Stmt) bool {
+	return slices.ContainsFunc(lit.Body.List, func(stmt ast.Stmt) bool {
 		s, ok := stmt.(*ast.ExprStmt)
 		if !ok {
 			return false
 		}
 		c, ok := call.Start(d.pass.TypesInfo, s.X)
 
-		return ok && c.Adds()
+		return ok && c.Adds() && own.owns(c)
 	})
 }
 

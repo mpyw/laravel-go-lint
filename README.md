@@ -74,7 +74,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
 | | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder, the database, or the driver refuses |
-| | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, or that never run |
+| | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the application from booting |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
@@ -175,6 +175,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
+| A migration that `dbmigrate` says fails on MySQL or PostgreSQL | Pass on SQLite, and give that database the SQL that its manual rules out |
+| A seeder that `dbmigrate` reports | Never run it in `db:seed` |
 | A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.

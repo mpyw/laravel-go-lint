@@ -11,7 +11,7 @@ import (
 )
 
 // Ran counts the runs of each function.
-var Ran = map[string]int{}
+var Ran = shared.Ran
 
 func users(context.Context) error { Ran["users"]++; return nil }
 
