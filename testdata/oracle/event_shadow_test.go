@@ -23,8 +23,8 @@ import (
 )
 
 // TestAnEarlierChannelDecides subscribes to the channel of each case of package shadowed.
-// Without a want, the callback that is meant must decide, and with one, the callback that
-// the want names.
+// Without a want, the callback that is meant must decide, and with one, another callback,
+// which is the one that the want names, if it names one.
 func TestAnEarlierChannelDecides(t *testing.T) {
 	for i, c := range shadowed.Cases {
 		t.Run(fmt.Sprintf("%d:%s", i, c.Subscribe), func(t *testing.T) {
@@ -48,7 +48,7 @@ func TestAnEarlierChannelDecides(t *testing.T) {
 			for _, want := range wants {
 				words := want.String()
 				meant = meant || strings.Contains(words, " channel "+regexp.QuoteMeta(c.Meant)+" ")
-				if decides := "so the callback of " + regexp.QuoteMeta(billing.Asked) + " decides"; !strings.Contains(words, decides) {
+				if decides := "so the callback of " + regexp.QuoteMeta(billing.Asked) + " decides"; strings.Contains(words, "so the callback of ") && !strings.Contains(words, decides) {
 					t.Errorf("the callback of %s decides, but an analyzer says %q", billing.Asked, words)
 				}
 			}

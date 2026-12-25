@@ -103,7 +103,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/json/run` | The check of what a workflow stores: the workflow, the results of its steps, its output, and the values that it is resumed with |
 | `internal/event/given` | The events that a package dispatches or broadcasts, and the listeners that it makes |
 | `internal/event/optional` | The check of the optional methods of an event, and of `ShouldQueue`, that the framework never calls, since they have another signature or a pointer receiver. It reads the methods with `internal/queue/jobtype` |
-| `internal/event/listener` | The check of the listeners for an event of the `model` or the `auth` package that it never dispatches |
+| `internal/event/listener` | The check of the listeners for an event of the `model` or the `auth` package that it never dispatches, and an analyzer that finds, across packages, those that an application dispatches itself |
 | `internal/event/pattern` | The check of the patterns that `routing.Channels` refuses, and of those that no subscription reaches |
 | `internal/event/parameter` | An analyzer that finds, across packages, the functions that register an application's channels, and reports a callback that reads a parameter that its pattern doesn't have |
 | `internal/event/shadow` | An analyzer that finds, across packages, the channels that functions register, in their order, and reports one that an earlier one takes the names of, or that is registered twice |

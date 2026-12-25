@@ -8190,7 +8190,7 @@ control "a private channel takes the names of a presence channel" internal/event
     's/return e\.Private == later\.Private && covers/return covers/' \
     go test -count=1 ./broadcastchannel
 control "a private and a presence channel of one pattern stop the boot" internal/event/shadow/shadow.go \
-    's/return e\.Private == later\.Private && e\.Pattern/return e.Pattern/' \
+    's/return e\.Sure && e\.Private == later\.Private && e\.Pattern/return e.Sure \&\& e.Pattern/' \
     go test -count=1 ./broadcastchannel
 control "a channel that is registered twice only comes too late" internal/event/shadow/shadow.go \
     's/if slices\.ContainsFunc\(earlier, same\) \{/if slices.ContainsFunc(earlier, same) \&\& false {/' \
@@ -8211,16 +8211,16 @@ control "a channel that comes too late is reported in each caller" internal/even
     's/if place < 0 \|\| later\.Dead \{/if place < 0 {/' \
     go test -count=1 ./broadcastchannel
 control "a channel in an if is always there" internal/event/shadow/shadow.go \
-    's/if ch\.Sure && certain \{/if ch.Sure {/' \
+    's/ch\.Sure = ch\.Sure && certain\n/ch.Sure = ch.Sure || certain\n/' \
     go test -count=1 ./broadcastchannel
 control "a channel that a function may not register is always there" internal/event/shadow/shadow.go \
-    's/if ch\.Sure && certain \{/if certain {/' \
+    's/ch\.Sure = ch\.Sure && certain\n/ch.Sure = certain\n/' \
     go test -count=1 ./broadcastchannel
 control "a function that may return registers all its channels" internal/event/shadow/shadow.go \
-    's/ch\.Sure && certain && !w\.left/ch.Sure \&\& certain/' \
+    's/ch\.Sure && !w\.left/ch.Sure/' \
     go test -count=1 ./broadcastchannel
 control "a package that may register no channel does" internal/event/shadow/shadow.go \
-    's/return !ch\.Sure \}/return false \&\& !ch.Sure }/' \
+    's/return e\.Sure && takes\(e\)/return takes(e)/' \
     go test -count=1 ./broadcastchannel
 control "a goto passes no channel" internal/event/shadow/shadow.go \
     's/if jumps \{/if jumps \&\& false {/' \
@@ -8302,6 +8302,33 @@ control "a laravel.Users is no guard" internal/event/listener/listener.go \
     go test -count=1 ./event
 control "a guard for one type is one for all" internal/event/listener/listener.go \
     's/types\.Identical\(instance\.TypeArgs\.At\(0\), t\)/instance.TypeArgs != nil \&\& t != nil/' \
+    go test -count=1 ./event
+control "a channel that may be there decides nothing" internal/event/shadow/shadow.go \
+    's/if !slices\.ContainsFunc\(earlier\[:place\], takes\) \{/if true {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel that comes later takes the names first" internal/event/shadow/shadow.go \
+    's/earlier\[:place\], takes/earlier[place+1:], takes/' \
+    go test -count=1 ./broadcastchannel
+control "a call that registers channels again has a report for each" internal/event/shadow/shadow.go \
+    's/if !twice \{/if true {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel in an if stops the boot" internal/event/shadow/shadow.go \
+    's/return e\.Sure && e\.Private/return e.Private/' \
+    go test -count=1 ./broadcastchannel
+control "a dispatch of an imported package isn't seen" internal/event/listener/listener.go \
+    's/\t\tif imported\[key\(l\.Event\)\] \{/\t\tif imported[key(l.Event)] \&\& false {/' \
+    go test -count=1 ./event
+control "a dispatch of a package that an imported one imports isn't seen" internal/event/listener/listener.go \
+    's/all := maps\.Clone\(imported\)/all := Dispatched{}/' \
+    go test -count=1 ./event
+control "an alias of an event is another event in a fact" internal/event/listener/listener.go \
+    's/switch t := types\.Unalias\(t\)\.\(type\)/switch t := t.(type)/' \
+    go test -count=1 ./event
+control "a pointer to an event is the event in a fact" internal/event/listener/listener.go \
+    's/return "\*" \+ key/return key/' \
+    go test -count=1 ./event
+control "a package that dispatches one event of a type dispatches all" internal/event/listener/listener.go \
+    's/ \+ "\[" \+ key\(t\.TypeArgs\(\)\.At\(0\)\) \+ "\]"//' \
     go test -count=1 ./event
 control "the events page shows a report that broadcastchannel doesn't give" docs/events.md \
     's/<code>the callback of the private channel orders\.latest/<code>the callback of the private channel orders.first/' \

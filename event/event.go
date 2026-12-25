@@ -19,7 +19,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "event",
 	Doc:      "report optional methods of an event, such as BroadcastWith or AtDispatch, and the ShouldQueue method of a queued listener's job, that the framework never calls, since they have another signature or a pointer receiver, and listeners for an event of the model or the auth package that it never dispatches, such as model.Created[*models.User]",
 	URL:      "https://mpyw.github.io/laravel-go-lint/events/#event",
-	Requires: []*analysis.Analyzer{inspect.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, listener.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		events, listeners := given.Events(pass), given.Listeners(pass)
 		optional.Run(pass, events, listeners)

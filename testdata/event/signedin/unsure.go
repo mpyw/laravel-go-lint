@@ -6,7 +6,11 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/event"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
+
+	"example.com/app/event/token"
+	"example.com/app/event/token/api"
 )
 
 // The oracle runs nothing of this file.
@@ -49,6 +53,9 @@ func welcome(ctx context.Context, guest *Guest) error {
 	return event.Dispatch(ctx, auth.LoggedIn[*Guest]{User: guest})
 }
 
+// visit logs in through a package that dispatches the events with a pointer.
+var visit = api.Visit
+
 func listen[U any]() []laravel.Listener {
 	return []laravel.Listener{
 		laravel.Listen(run[auth.LoggedIn[U]]),
@@ -63,6 +70,10 @@ var Unsure = append(listen[User](),
 	laravel.Listen(run[auth.LoggedIn[*Editor]]),
 	laravel.Listen(run[auth.LoggedIn[*Guest]]),
 	laravel.Listen(run[auth.LoggedIn[auth.Authenticatable]]),
+	laravel.Listen(run[auth.LoggedIn[*token.Owner]]),
+	laravel.Listen(run[*auth.LoggedOut[token.Owner]]),
+	laravel.Listen(run[model.Updated[*token.Owner]]),
+	laravel.Listen(run[auth.PasswordReset[*token.Owner]]), // want `^the listener for auth\.PasswordReset\[\*token\.Owner\] never runs, since the auth package dispatches auth\.PasswordReset\[token\.Owner\]: declare the listener's event as auth\.PasswordReset\[token\.Owner\]$`
 	// The application dispatches this event itself.
 	laravel.Listen(run[auth.Registered[*User]]),
 )

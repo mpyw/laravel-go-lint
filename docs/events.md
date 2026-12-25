@@ -534,7 +534,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.{id} is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides</code>. A parameter's name makes no difference. If you need both checks, write them in one callback</td>
+<td><code>the callback of the private channel orders.{id} is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 <tr>
 <td>
@@ -547,12 +547,12 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot</td>
+<td><code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 </tbody>
 </table>
 
-Before you move a channel, read its callback. From then on, it alone decides who may join, and the check of the wider pattern no longer applies to its names.
+Before you move a channel, read its callback. From then on, it alone decides who may join, and the check of the wider pattern no longer applies to its names. Put it directly before the channel that the report names. Further up, it could take names from a third one.
 
 The channels of a package come before those of your application, whatever the order in `laravel.Options`. So your application can't take over a name that a package's pattern matches. The report is then at `Channels: routes.Channels`, gives the file and the line of both channels, and names no fix. Give your channel a name that the package doesn't match.
 
@@ -854,7 +854,7 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td>The package dispatches the event itself. The same goes for a package that only makes one, since a helper may dispatch it. One in another package isn't seen, and there the report is wrong</td>
+<td>The package dispatches the event itself. The same goes for a package that only makes one, since a helper may dispatch it, and for a package that it imports, at any depth. One in any other package isn't seen, and there the report is wrong</td>
 </tr>
 <tr>
 <td>
@@ -890,7 +890,7 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td>The package logs in a pointer itself. That works with a <code>laravel.Users</code> of your own only. When only another package does so, the report is wrong</td>
+<td>The package logs in a pointer itself. That works with a <code>laravel.Users</code> of your own only. When only another package does so, the report is wrong. It is wrong too when a package that this one doesn't import dispatches the event itself with a pointer, as a login by token may</td>
 </tr>
 </tbody>
 </table>

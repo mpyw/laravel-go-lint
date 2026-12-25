@@ -203,7 +203,7 @@ type walk struct {
 	*checker
 	on    *types.Var
 	found []Channel
-	// earlier are the channels that no later statement runs without.
+	// earlier are the channels so far. No later statement runs without those that are Sure.
 	earlier []Channel
 	// left is whether the function may have returned.
 	left bool
@@ -240,10 +240,9 @@ func (w *walk) call(call *ast.CallExpr, certain bool) bool {
 	at, added := w.registered(call)
 	w.compare(at, w.earlier, added, true)
 	for _, ch := range added {
-		if ch.Sure && certain {
-			w.earlier = append(w.earlier, ch)
-		}
-		ch.Sure = ch.Sure && certain && !w.left
+		ch.Sure = ch.Sure && certain
+		w.earlier = append(w.earlier, ch)
+		ch.Sure = ch.Sure && !w.left
 		w.found = append(w.found, ch)
 	}
 
@@ -347,7 +346,7 @@ func (c *checker) application(literal *ast.CompositeLit) {
 	add := func(at ast.Expr, added []Channel) {
 		added = elsewhere(added)
 		c.compare(at, earlier, added, false)
-		earlier = append(earlier, slices.DeleteFunc(added, func(ch Channel) bool { return !ch.Sure })...)
+		earlier = append(earlier, added...)
 	}
 	if packages, ok := field(literal, "Packages").(*ast.CompositeLit); ok {
 		for _, e := range packages.Elts {
@@ -377,16 +376,21 @@ func field(literal *ast.CompositeLit, name string) ast.Expr {
 }
 
 // compare reports each of added that one of earlier keeps from deciding, and marks it as
-// Dead. The earlier ones are certain to be registered before it. An application can't
-// register a channel before those of its packages, so there none is movable.
+// Dead. Only a channel that is Sure does so for certain. An application can't register a
+// channel before those of its packages, so there none is movable.
 func (c *checker) compare(at ast.Expr, earlier, added []Channel, movable bool) {
+	twice := false
 	for i := range added {
 		later := &added[i]
-		same := func(e Channel) bool { return e.Private == later.Private && e.Pattern == later.Pattern }
-		first := func(e Channel) bool { return e.Private == later.Private && covers(e.Pattern, later.Pattern) }
+		same := func(e Channel) bool { return e.Sure && e.Private == later.Private && e.Pattern == later.Pattern }
+		takes := func(e Channel) bool { return e.Private == later.Private && covers(e.Pattern, later.Pattern) }
+		first := func(e Channel) bool { return e.Sure && takes(e) }
 		if slices.ContainsFunc(earlier, same) {
-			c.report(at, fmt.Sprintf("the broadcast channel %s is registered twice", later.Pattern))
-			later.Dead = true
+			// The framework panics for the first one of a call, and registers no other.
+			if !twice {
+				c.report(at, fmt.Sprintf("the broadcast channel %s is registered twice", later.Pattern))
+			}
+			twice, later.Dead = true, true
 		}
 		place := slices.IndexFunc(earlier, first)
 		if place < 0 || later.Dead {
@@ -402,10 +406,14 @@ func (c *checker) compare(at ast.Expr, earlier, added []Channel, movable bool) {
 		if later.Private {
 			kind = "private"
 		}
-		words := fmt.Sprintf("the callback of the %s channel %s%s is never asked who may join, since %s%s is registered before it and matches each of its names, so the callback of %[4]s decides", kind, later.Pattern, later.place(), e.Pattern, e.place())
-		// Of two patterns with the same names, either may be the one that is meant.
-		if movable && !covers(later.Pattern, e.Pattern) {
-			words += fmt.Sprintf(": register %s before %s", later.Pattern, e.Pattern)
+		words := fmt.Sprintf("the callback of the %s channel %s%s is never asked who may join, since %s%s is registered before it and matches each of its names", kind, later.Pattern, later.place(), e.Pattern, e.place())
+		// One that may be there before both decides when it is, wherever later goes.
+		if !slices.ContainsFunc(earlier[:place], takes) {
+			words += fmt.Sprintf(", so the callback of %s decides", e.Pattern)
+			// Of two patterns with the same names, either may be the one that is meant.
+			if movable && !covers(later.Pattern, e.Pattern) {
+				words += fmt.Sprintf(": register %s before %s", later.Pattern, e.Pattern)
+			}
 		}
 		c.report(at, words)
 	}

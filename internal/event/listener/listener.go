@@ -8,6 +8,9 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
+	"reflect"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -46,11 +49,76 @@ var authEvents = map[string]bool{
 	"go.laravel.com/auth.EmailVerified":          true,
 }
 
+// A Fact holds the events of modelEvents and authEvents that a package dispatches or makes
+// itself, or that a package that it imports does, at any depth, each as key writes it.
+type Fact struct{ Events []string }
+
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
+
+// Dispatched are the events in the facts of the packages that a package imports.
+type Dispatched map[string]bool
+
+// Analyzer records the Fact of each package.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelevents",
+	Doc:        "find the events of the model and the auth package that other packages dispatch",
+	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	Run:        func(pass *analysis.Pass) (any, error) { return record(pass), nil },
+	FactTypes:  []analysis.Fact{new(Fact)},
+	ResultType: reflect.TypeFor[Dispatched](),
+}
+
+func record(pass *analysis.Pass) Dispatched {
+	imported, reads := Dispatched{}, false
+	for _, p := range pass.Pkg.Imports() {
+		reads = reads || p.Path() == "go.laravel.com/auth" || p.Path() == "go.laravel.com/model"
+		var fact Fact
+		pass.ImportPackageFact(p, &fact)
+		for _, event := range fact.Events {
+			imported[event] = true
+		}
+	}
+	all := maps.Clone(imported)
+	// Reading each package that a program is built from would take long.
+	if reads {
+		var own typeutil.Map
+		for _, e := range given.Events(pass) {
+			own.Set(e.Type, true)
+		}
+		made(pass, &own)
+		own.Iterate(func(t types.Type, _ any) {
+			if event, ok := pointee(t).(*types.Named); ok && (modelEvents[jobtype.Spell(event)] || authEvents[jobtype.Spell(event)]) {
+				all[key(t)] = true
+			}
+		})
+	}
+	if len(all) > 0 {
+		pass.ExportPackageFact(&Fact{slices.Sorted(maps.Keys(all))})
+	}
+
+	return imported
+}
+
+// key writes the type of an event, so that each name of one type gives the same text.
+func key(t types.Type) string {
+	switch t := types.Unalias(t).(type) {
+	case *types.Pointer:
+		return "*" + key(t.Elem())
+	case *types.Named:
+		if t.TypeArgs().Len() == 1 {
+			return jobtype.Spell(t) + "[" + key(t.TypeArgs().At(0)) + "]"
+		}
+	}
+
+	return types.TypeString(t, nil)
+}
+
 // Run reports each of listeners that waits for an event of the model or the auth package
-// that it never dispatches. A listener for a type that isn't an interface runs only for events
-// of exactly that type (event/event.go:107). So there is no report on a type that one
-// of events has, which the package dispatches itself, or of which it makes a value,
-// which a function may dispatch.
+// that it never dispatches. A listener for a type that isn't an interface runs only for
+// events of exactly that type (event/event.go:107). So there is no report on a type that
+// one of events has, which the package dispatches itself, or of which it makes a value,
+// which a function may dispatch, nor on one that a package that it imports dispatches.
 func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) {
 	if len(listeners) == 0 {
 		return
@@ -60,8 +128,12 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) 
 		own.Set(e.Type, true)
 	}
 	made(pass, &own)
+	imported := pass.ResultOf[Analyzer].(Dispatched)
 	for _, l := range listeners {
 		event, ok := pointee(l.Event).(*types.Named)
+		if imported[key(l.Event)] {
+			continue
+		}
 		if ok && authEvents[jobtype.Spell(event)] && own.At(l.Event) == nil {
 			if words := user(pass, l.Event, event); words != "" {
 				pass.ReportRangef(l.At, "the listener for %s never runs, since the auth package dispatches %s", given.Name(l.Event), words)

@@ -4,12 +4,24 @@ import (
 	"go/ast"
 	"go/types"
 	"maps"
+	"reflect"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
+
+// A driver keeps only the facts that an analyzer lists.
+func TestAnalyzerListsItsFact(t *testing.T) {
+	var fact analysis.Fact = new(Fact)
+	fact.AFact()
+	if len(Analyzer.FactTypes) != 1 || reflect.TypeOf(Analyzer.FactTypes[0]) != reflect.TypeOf(fact) {
+		t.Errorf("the analyzer lists the facts %v, without %T", Analyzer.FactTypes, fact)
+	}
+}
 
 // TestModelEventsAreTheFrameworks holds modelEvents to the framework's source: they are
 // the types that the model package gives (*event.Dispatcher).Dispatch, each as a value
