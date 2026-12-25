@@ -20,6 +20,8 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"example.com/app/ai/leaving"
+	"example.com/app/ai/leaving/replacing"
 	"example.com/app/ai/settings"
 	"example.com/app/ai/subagent"
 	"example.com/app/ai/typed"
@@ -173,8 +175,11 @@ func TestAResumedRunHasNoConversation(t *testing.T) {
 }
 
 // TestASubAgentThatPausesAnswersNothing gives each sub-agent to a parent, and has both
-// models call their tools.
+// models call their tools. The test changes the exported variables, as another package may.
 func TestASubAgentThatPausesAnswersNothing(t *testing.T) {
+	approved, billing := subagent.Approved, subagent.Billing
+	subagent.Approved, subagent.Billing = subagent.Refund, ai.Agent("billing").Tools(subagent.Refund)
+	defer func() { subagent.Approved, subagent.Billing = approved, billing }()
 	for _, c := range slices.Concat(subagent.Pausing, subagent.Running) {
 		eachAgent(t, "SubAgents", c, func(t *testing.T, client *laraveltest.Client, reported bool) {
 			refunded := false
@@ -218,7 +223,7 @@ func TestTheAgentOfTheHandlerAsksForTheApproval(t *testing.T) {
 // TestAnEnumThatNoAnswerPasses answers each case with the answers that set its field.
 // The framework must refuse each one of a case with a want, and pass the others.
 func TestAnEnumThatNoAnswerPasses(t *testing.T) {
-	for _, c := range slices.Concat(typed.Refused, typed.Passing) {
+	for _, c := range slices.Concat(typed.Refused, typed.Instantiated, typed.Passing, leaving.Kept, replacing.Replaced) {
 		eachAgent(t, "Outputs", c.Run, func(t *testing.T, client *laraveltest.Client, reported bool) {
 			var answer string
 			aitest.New(client).RespondFunc(func(aitest.RecordedRequest) (aitest.Reply, error) { return aitest.Text(answer), nil })
@@ -240,11 +245,11 @@ func TestAnEnumThatNoAnswerPasses(t *testing.T) {
 // TestAnEnumOfAToolThatNoArgumentsPass has a model call each tool.
 func TestAnEnumOfAToolThatNoArgumentsPass(t *testing.T) {
 	for _, c := range typed.Tools {
-		eachAgent(t, "Tools", c.Tool, func(t *testing.T, client *laraveltest.Client, reported bool) {
+		eachAgent(t, "Tools", c.Give, func(t *testing.T, client *laraveltest.Client, reported bool) {
 			fake := aitest.New(client)
 			for _, a := range c.Answers {
 				fake.For("parent", aitest.Call("order", jsontext.Value(a)), aitest.Text("done"))
-				res, err := ai.Agent("parent").Tools(c.Tool()).Prompt("go").Run(client.Context())
+				res, err := c.Give(ai.Agent("parent")).Prompt("go").Run(client.Context())
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -253,6 +258,20 @@ func TestAnEnumOfAToolThatNoArgumentsPass(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestAToolOfAnotherPackageTakesAnotherSchema has a model call a tool whose enum no
+// arguments pass, and whose schema another package replaces.
+func TestAToolOfAnotherPackageTakesAnotherSchema(t *testing.T) {
+	client := laraveltest.New(t, agentOptions())
+	aitest.New(client).For("parent", aitest.Call("order", map[string]any{"level": 1}), aitest.Text("done"))
+	res, err := replacing.Tool(ai.Agent("parent")).Prompt("go").Run(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.ToolResults) != 1 || res.ToolResults[0].IsError {
+		t.Errorf("the call gives %v", res.ToolResults)
 	}
 }
 
@@ -266,6 +285,16 @@ func TestAStreamWithACanceledContextSendsNoAnswer(t *testing.T) {
 	}}
 	client := laraveltest.New(t, options)
 	aitest.New(client).RespondFunc(func(aitest.RecordedRequest) (aitest.Reply, error) { return aitest.Text("hello"), nil })
+
+	streamed.Body = func(_ *web.Request, res *web.Response) *web.Response {
+		options := agentOptions()
+		options.Routes = laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+			route.Post("/", func(*web.Request) *web.Response { return res })
+		}}
+
+		return web.Text(laraveltest.New(t, options).Post("/", nil).Body)
+	}
+	defer func() { streamed.Body = nil }()
 
 	check := func(origin any, run web.Handler) {
 		file, line := placeOf(origin)

@@ -1139,6 +1139,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
+			strings.HasPrefix(line, "var Scoring = "),
 			strings.HasPrefix(line, "var vat = "),
 			strings.HasPrefix(line, ") "), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):

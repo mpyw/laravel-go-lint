@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, aischema.Analyzer, "example.com/app/ai/typed")
+	analysistest.Run(t, dir, aischema.Analyzer, "example.com/app/ai/typed", "example.com/app/ai/leaving", "example.com/app/ai/leaving/loosen", "example.com/app/ai/leaving/replacing")
 }

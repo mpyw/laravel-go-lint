@@ -82,6 +82,23 @@ type earlier struct {
 	Base
 }
 
+// Size has a Schema that ai never calls, and the others are like it.
+type Size int
+
+// Schema isn't that of ai.SchemaProvider.
+func (Size) Schema() string { return "size" }
+
+// Width has a Schema with a parameter.
+type Width int
+
+// Schema isn't that of ai.SchemaProvider.
+func (Width) Schema(int) ai.Schema { return ai.Schema{} }
+
+type sized struct {
+	Size  Size  `json:"size" ai:"enum=1"`
+	Width Width `json:"width" ai:"enum=1"`
+}
+
 // Points is a number that is read from text.
 type Points int
 
@@ -109,6 +126,18 @@ type branch struct {
 
 type orderInput struct {
 	Level int `json:"level" ai:"enum=1|2"`
+}
+
+// Boxed has a field of any type, whose tag every instantiation has.
+type Boxed[T any] struct {
+	Item  T   `json:"item" ai:"enum=1"`
+	Items []T `json:"items"`
+	Level int `json:"level"`
+}
+
+// Labeled has values with a space.
+type Labeled[T any] struct {
+	Item T `json:"item" ai:"enum=a |b"`
 }
 
 func run[T any](ctx context.Context) error {
@@ -154,6 +183,11 @@ var Refused = []Case{
 
 		return err
 	}},
+	{[]string{`{"size":1,"width":1}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[sized]("typed").Prompt("q").Run(ctx) // want `every answer that sets sized\.Size is refused, since the values of an enum are strings and Size has the type Size: use min and max in place of the enum, or make Size a string` `every answer that sets sized\.Width is refused, since the values of an enum are strings and Width has the type Width: use min and max in place of the enum, or make Width a string`
+
+		return err
+	}},
 	{[]string{`{"level":1}`, `{"level":"a"}`, `{"level":"1"}`}, func(ctx context.Context) error {
 		_, err := ai.AgentOf[earlier]("typed").Prompt("q").Run(ctx) // want `every answer that sets Base\.Level is refused, since the values of an enum are strings and Level has the type int$`
 
@@ -166,19 +200,38 @@ var Refused = []Case{
 	}},
 }
 
+// Instantiated each fill in the type of a field, which has no fix of its own.
+var Instantiated = []Case{
+	{[]string{`{"item":1,"items":[1],"level":1}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[Boxed[int]]("typed").Prompt("q").Run(ctx) // want `every answer that sets Boxed\.Item is refused, since the values of an enum are strings and Item has the type int$`
+
+		return err
+	}},
+	{[]string{`{"item":"a"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[Labeled[string]]("typed").Prompt("q").Run(ctx) // want `the enum of Labeled\.Item allows "a ", since ai splits it at \| without trimming$`
+
+		return err
+	}},
+	{[]string{`{"item":"1","items":["1"],"level":1}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[Boxed[string]]("typed").Prompt("q").Run(ctx)
+
+		return err
+	}},
+}
+
 func order(context.Context, orderInput) (string, error) { return "ok", nil }
 
-// Tools each make a tool whose input has an enum that no arguments pass. The answers are
-// the arguments of the call.
+// Tools each give an agent a tool whose input has an enum that no arguments pass. The
+// answers are the arguments of the call.
 var Tools = []struct {
 	Answers []string
-	Tool    func() ai.Tool
+	Give    func(agent ai.Definition[string]) ai.Definition[string]
 }{
-	{[]string{`{"level":1}`, `{"level":"1"}`}, func() ai.Tool {
-		return ai.Function("order", "Orders.", order) // want `every answer that sets orderInput\.Level is refused, since the values of an enum are strings and Level has the type int: use min and max in place of the enum, or make Level a string`
+	{[]string{`{"level":1}`, `{"level":"1"}`}, func(agent ai.Definition[string]) ai.Definition[string] {
+		return agent.Tools(ai.Function("order", "Orders.", order)) // want `every answer that sets orderInput\.Level is refused, since the values of an enum are strings and Level has the type int: use min and max in place of the enum, or make Level a string`
 	}},
-	{[]string{`{"level":1}`, `{"level":"1"}`}, func() ai.Tool {
-		return ai.Function[orderInput, string]("order", "Orders.", order) // want `every answer that sets orderInput\.Level is refused, since the values of an enum are strings and Level has the type int: use min and max in place of the enum, or make Level a string`
+	{[]string{`{"level":1}`, `{"level":"1"}`}, func(agent ai.Definition[string]) ai.Definition[string] {
+		return agent.Tools(ai.Function[orderInput, string]("order", "Orders.", order)) // want `every answer that sets orderInput\.Level is refused, since the values of an enum are strings and Level has the type int: use min and max in place of the enum, or make Level a string`
 	}},
 }
 

@@ -304,7 +304,7 @@ _ = ai.AgentTool("billing", "Handles refunds.", billing)
 ```
 
 </td>
-<td>A local variable isn't followed: only what the call writes, or a package variable that nothing sets again.</td>
+<td>A local variable isn't followed: only what the call writes, or an unexported package variable that nothing sets again. Another package may change an exported one.</td>
 </tr>
 <tr>
 <td>
@@ -397,7 +397,21 @@ _ = ai.AgentOf[Number]("numbers").Schema(ai.Schema{})
 ```
 
 </td>
-<td>A package that replaces a schema, with <code>Schema</code> or <code>WithSchema</code>, may replace this one. It isn't read for that method in the whole package.</td>
+<td>The agent gets another schema. In a package that calls <code>Schema</code>, the analyzer reads no agent and no prompt, and in one that calls <code>WithSchema</code>, no tool.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Score struct {
+	Score int `json:"score" ai:"enum=1|2"`
+}
+
+var Scoring = ai.AgentOf[Score]("scores")
+```
+
+</td>
+<td>Another package may give the agent another schema. The same goes for an agent, a prompt, or a tool that an exported function returns, or that a function of another package is given. The analyzer reports one that it can follow to its use in the package.</td>
 </tr>
 <tr>
 <td>

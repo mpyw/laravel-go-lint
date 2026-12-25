@@ -134,22 +134,19 @@ func answered(pass *analysis.Pass, functions *ended.Functions, stack []ast.Node)
 	if fn := typeutil.StaticCallee(info, call); fn == nil || !slices.Contains(answers, fn.Origin().FullName()) {
 		return
 	}
+	if !returned(info, stack) {
+		return
+	}
 	// The blocks of the function that returns the response. One around it returns
 	// later, or not at all, and the cancel of its context does so too.
-	first, returned := len(stack)-1, false
+	first := len(stack) - 1
 	for ; first > 0; first-- {
-		if _, ok := stack[first].(*ast.ReturnStmt); ok {
-			returned = true
-		}
 		if _, ok := stack[first].(*ast.FuncDecl); ok {
 			break
 		}
 		if _, ok := stack[first].(*ast.FuncLit); ok {
 			break
 		}
-	}
-	if !returned {
-		return
 	}
 	c := check{pass: pass, functions: functions, made: map[*types.Var]lapse{}}
 	var params *ast.FieldList
@@ -181,6 +178,29 @@ func answered(pass *analysis.Pass, functions *ended.Functions, stack []ast.Node)
 		words += ": give Stream " + from.Name() + " instead"
 	}
 	pass.ReportRangef(arg, "%s", words)
+}
+
+// returned reports whether the response of the call that ends stack is what a return
+// gives, itself or through methods of the response that give it on. A function that is
+// given the response may read the stream before the return, as a test does.
+func returned(info *types.Info, stack []ast.Node) bool {
+	for i := len(stack) - 2; ; i-- {
+		switch n := stack[i].(type) {
+		case *ast.ParenExpr:
+		case *ast.SelectorExpr:
+			// Cause and Cookies give no response, WithBody takes the stream away, and the
+			// function of Then may do so too.
+			call, ok := stack[i-1].(*ast.CallExpr)
+			if !ok || call.Fun != n || slices.Contains([]string{"Then", "WithBody"}, n.Sel.Name) || types.TypeString(info.TypeOf(call), nil) != "*go.laravel.com/web.Response" {
+				return false
+			}
+			i--
+		case *ast.ReturnStmt:
+			return true
+		default:
+			return false
+		}
+	}
 }
 
 // parameter reports whether v is one of params.

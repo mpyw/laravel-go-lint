@@ -84,6 +84,9 @@ func Unsure(ctx context.Context, name string, first ai.ProviderTarget, list []ai
 	_, _ = ai.Prompt("q").Provider(ai.Provider("openai")).Failover(list...).Run(ctx)
 	_, _ = ai.Prompt("q").Provider(ai.Provider("openai")).Failover().Run(ctx)
 	_, _ = ai.Prompt("q").Provider(ai.OpenAI(name)).Failover(ai.Provider("anthropic")).Run(ctx)
+	// An empty name is that of the default provider, whatever it is.
+	_, _ = ai.Prompt("q").Provider(ai.Provider("")).Failover(ai.Provider("anthropic")).Run(ctx)
+	_, _ = ai.Prompt("q").Provider(ai.Provider("openai")).Failover(ai.Provider(""), ai.Provider("anthropic")).Run(ctx)
 	// The same call twice, and no Failover before it.
 	_, _ = ai.Prompt("q").Provider(ai.Provider("openai")).Provider(ai.Provider("anthropic")).Run(ctx)
 	_, _ = override(ai.Prompt("q").Provider(ai.Provider("openai"))).Failover(ai.Provider("anthropic")).Run(ctx)

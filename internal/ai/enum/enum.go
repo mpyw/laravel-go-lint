@@ -24,6 +24,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/ai/kept"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
@@ -53,13 +54,14 @@ var makers = map[string]maker{
 // Run reports the enums of the types that the package gives to makers.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	// A schema that replaces the one of the type may be given anywhere.
+	// A schema that replaces the one of the type may be given anywhere in the package.
 	replaced := map[string]bool{}
 	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node) {
 		if fn, ok := pass.TypesInfo.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == pkg && fn.Signature().Recv() != nil {
 			replaced[fn.Name()] = true
 		}
 	})
+	keeper := kept.New(pass)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
@@ -84,8 +86,11 @@ func Run(pass *analysis.Pass) {
 			id = sel.Sel
 		}
 		args := pass.TypesInfo.Instances[id].TypeArgs
-		w := walker{pass: pass, provider: provider(fn.Pkg()), seen: map[string]bool{}}
+		w := walker{pass: pass, seen: map[string]bool{}}
 		reports, _ := w.node(elem(args.At(m.arg)))
+		if len(reports) == 0 || !keeper.Keeps(call) {
+			return
+		}
 		for _, r := range reports {
 			if r.fix != "" {
 				r.words += ": " + r.fix
@@ -95,14 +100,8 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
-// provider is ai.SchemaProvider, of the ai package.
-func provider(ai *types.Package) *types.Interface {
-	return ai.Scope().Lookup("SchemaProvider").Type().Underlying().(*types.Interface)
-}
-
 type walker struct {
-	pass     *analysis.Pass
-	provider *types.Interface
+	pass *analysis.Pass
 	// Seen holds the structs that the walk is in, by their words.
 	seen  map[string]bool
 	depth int
@@ -134,8 +133,23 @@ func elem(t types.Type) types.Type {
 }
 
 // gives reports whether t gives its own schema.
-func (w *walker) gives(t types.Type) bool {
-	return types.Implements(t, w.provider) || types.Implements(types.NewPointer(t), w.provider)
+func gives(t types.Type) bool { return provides(t) || provides(types.NewPointer(t)) }
+
+// provides reports whether t is an ai.SchemaProvider: it has the method Schema() ai.Schema.
+// The interface itself can't be looked up in the ai package. When the package doesn't
+// import ai, go vet knows only the parts of ai that the package's imports refer to.
+func provides(t types.Type) bool {
+	method := types.NewMethodSet(t).Lookup(nil, "Schema")
+	if method == nil {
+		return false
+	}
+	signature := method.Obj().(*types.Func).Signature()
+	if signature.Params().Len() != 0 || signature.Results().Len() != 1 {
+		return false
+	}
+	result, ok := types.Unalias(signature.Results().At(0).Type()).(*types.Named)
+
+	return ok && result.Obj().Name() == "Schema" && result.Obj().Pkg() != nil && result.Obj().Pkg().Path() == pkg
 }
 
 // node walks t as buildSchemaNode does (ai/schema.go:91), and returns the reports of the
@@ -149,12 +163,12 @@ func (w *walker) node(t types.Type) ([]report, bool) {
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok || w.depth > deepest {
 		return nil, false
 	}
-	if w.gives(t) {
+	if gives(t) {
 		// The framework calls Schema on a nil pointer for a method of the value, and
 		// panics (ai/schema.go:93).
 		p, ok := t.Underlying().(*types.Pointer)
 
-		return nil, !ok || !types.Implements(p.Elem(), w.provider)
+		return nil, !ok || !provides(p.Elem())
 	}
 	switch u := t.Underlying().(type) {
 	case *types.Pointer:
@@ -285,15 +299,16 @@ func set(props *[]property, p property) {
 func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []string) []report {
 	// The type itself gives a schema when what it points to does.
 	kind := elem(t)
-	if w.gives(kind) {
+	if gives(kind) {
 		return nil
 	}
 	field, at := f.Name(), f.Name()
 	if named, ok := types.Unalias(owner).(*types.Named); ok {
 		at = named.Obj().Name() + "." + field
 	}
-	// The tag of another module's type isn't the user's to change.
-	ours := hint.Ours(w.pass, f.Pkg())
+	// The tag of another module's type isn't the user's to change. One on a field whose
+	// type an instantiation chooses, such as T, is there for the other instantiations too.
+	ours := hint.Ours(w.pass, f.Pkg()) && types.Identical(f.Type(), f.Origin().Type())
 	if !takesText(kind) {
 		fix := ""
 		if ours {
@@ -369,7 +384,7 @@ func (w *walker) fix(field string, t types.Type) string {
 func (w *walker) special(t types.Type, seen map[string]bool) bool {
 	key := types.TypeString(t, nil)
 	switch {
-	case isTime(t) || w.gives(t) || seen[key]:
+	case isTime(t) || gives(t) || seen[key]:
 		return false
 	case decode.Itself(t):
 		return true

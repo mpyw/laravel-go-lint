@@ -27,7 +27,7 @@ var Canceled = []func(r *web.Request) *web.Response{
 		defer stop()
 		stream := agent.Prompt("q").Stream(ctx) // want `ctx is canceled by defer stop\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
 
-		return stream.Vercel().WithHeader("X-Test", "1")
+		return (stream.Vercel()).WithHeader("X-Test", "1").WithStatus(200)
 	},
 	func(r *web.Request) *web.Response {
 		if r != nil {
@@ -96,11 +96,52 @@ var Live = []func(r *web.Request) *web.Response{
 
 		return agent.Prompt("q").Stream(r).Response()
 	},
+	// The function that is given the stream's response reads it before the return.
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return Body(r, agent.Prompt("q").Stream(ctx).Response())
+	},
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return web.Text("old").WithBody(Body(r, agent.Prompt("q").Stream(ctx).Response().WithHeader("X-Test", "1")))
+	},
+	// The stream isn't sent.
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return agent.Prompt("q").Stream(ctx).Response().WithBody(web.Text("hello"))
+	},
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return agent.Prompt("q").Stream(ctx).Response().Then(func(_ *web.Request, res *web.Response) error {
+			*res = *web.Text("hello")
+
+			return nil
+		})
+	},
+}
+
+// Body sends the response, and returns what it says, as a test does. The oracle sets it.
+var Body func(r *web.Request, res *web.Response) *web.Response
+
+// Causes reads the stream's response in the return, and gives none on.
+func Causes(r *web.Request) (error, func(int) *web.Response) {
+	ctx, cancel := context.WithTimeout(r, time.Minute)
+	defer cancel()
+
+	return agent.Prompt("q").Stream(ctx).Response().Cause(), agent.Prompt("q").Stream(ctx).Response().WithStatus
 }
 
 // Unsure are streams whose context isn't known to be over when they start. The oracle
 // runs none.
-func Unsure(r *web.Request, given *ai.Stream[string], make func() *ai.Stream[string]) []*web.Response {
+func Unsure(r *web.Request, given *ai.Stream[string], make func() *ai.Stream[string]) *web.Response {
 	ctx, cancel := context.WithTimeout(r, time.Minute)
 	defer cancel()
 	// Nothing returns the response here.
@@ -109,8 +150,20 @@ func Unsure(r *web.Request, given *ai.Stream[string], make func() *ai.Stream[str
 	stream := agent.Prompt("q").Stream(ctx)
 	stream = agent.Prompt("q").Stream(r)
 	outer := func() *web.Response { return agent.Prompt("q").Stream(ctx).Response() }
+	switch r.PathValue("which") {
+	case "response":
+		return response
+	case "stream":
+		return stream.Response()
+	case "given":
+		return given.Response()
+	case "made":
+		return make().Response()
+	case "outer":
+		return outer()
+	}
 
-	return []*web.Response{response, stream.Response(), given.Response(), make().Response(), outer(), helper(r).Response()}
+	return helper(r).Response()
 }
 
 func helper(ctx context.Context) *ai.Stream[string] { return agent.Prompt("q").Stream(ctx) }

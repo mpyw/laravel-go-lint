@@ -72,7 +72,8 @@ type reader struct {
 
 // written is the expression that e is written as: e itself, or the value that a
 // variable of the package starts with and nothing changes. It returns nil for a
-// variable that it can't tell, and for a variable that it is already reading.
+// variable that it can't tell, such as an exported one, which another package may change,
+// and for a variable that it is already reading.
 func (r *reader) written(e ast.Expr) (ast.Expr, *types.Var) {
 	id, ok := ast.Unparen(e).(*ast.Ident)
 	if !ok {
@@ -80,7 +81,7 @@ func (r *reader) written(e ast.Expr) (ast.Expr, *types.Var) {
 	}
 	info := r.pass.TypesInfo
 	v, ok := info.Uses[id].(*types.Var)
-	if !ok || slices.Contains(r.seen, v) {
+	if !ok || v.Exported() || slices.Contains(r.seen, v) {
 		return nil, nil
 	}
 	var value ast.Expr

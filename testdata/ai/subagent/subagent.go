@@ -13,6 +13,9 @@ var Refunded = func() {}
 
 type input struct{}
 
+// Refund is the tool without an approval.
+var Refund = refund
+
 var refund = ai.Function("refund", "Refunds an order.", func(context.Context, input) (string, error) {
 	Refunded()
 
@@ -43,6 +46,12 @@ var another = ai.Function("refund", "Refunds an order at once.", refunds)
 var lookup = ai.Function("lookup", "Looks an order up.", func(context.Context, input) (string, error) { return "", nil })
 
 var changed = ai.Agent("billing").Tools(approved)
+
+// Approved and Billing are exported, so another package may change them.
+var Approved = refund.NeedsApproval()
+
+// Billing is the agent of another package too.
+var Billing = ai.Agent("billing").Tools(approved)
 
 func init() { changed = ai.Agent("billing") }
 
@@ -135,6 +144,13 @@ var Running = []func() ai.DynamicTool{
 	},
 	func() ai.DynamicTool {
 		return freed(billing.PrepareStep(free))
+	},
+	// The oracle takes the approval of each away, as any package may.
+	func() ai.DynamicTool {
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(Approved))
+	},
+	func() ai.DynamicTool {
+		return ai.AgentTool("billing", "Handles refunds.", Billing)
 	},
 	func() ai.DynamicTool {
 		return freed(ai.WithOutput[outcome](prepared))

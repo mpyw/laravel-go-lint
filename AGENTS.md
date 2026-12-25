@@ -122,6 +122,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/ai/chain` | The checks of one chain of calls: `Timeout`, `Provider` with `Failover`, and `Meta` and `ConversationTitle`. A test fails when the framework begins to read the timeout of a run |
 | `internal/ai/subagent` | The check of the agent that `ai.AgentTool` is given |
 | `internal/ai/enum` | The framework's walk over a type that it makes a schema of, mirrored, and the check of each `enum` |
+| `internal/ai/kept` | Whether an agent, a prompt, or a tool is certain to keep the schema that it is made with: it follows the value through its package |
 | `internal/appcontext/table` | The functions and methods of the framework that panic for a context without the application, and the name that each panic gives. `unbound.go` holds the methods that do so only on a receiver without an application, such as a query of `db.Table`, with what makes and gives such receivers. A test makes the tables from the framework's source, and `go test ./internal/appcontext/table -args -update` writes them. The oracle needs a call of each entry |
 | `internal/appcontext/root` | Whether a context is certain to have no application, from where it starts |
 | `internal/appcontext/receiver` | Whether what a method is called on is certain to have no application, from where it starts |
@@ -154,7 +155,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/hint` | Adds a hint of ours to a report in the framework's words, for any area |
 | `internal/printed` | What the framework's words hold for a constant, for any area |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
-| `internal/oddcode` | Writes the fixtures and the docs' examples in forms that hardly anyone uses, for the tests that no analyzer panics on. Add a change there when a panic is found that none of them shows, and its smallest code to `testdata/oddcode` |
+| `internal/oddcode` | Writes the fixtures and the docs' examples in forms that hardly anyone uses, for the tests that no analyzer panics on. Add a change there when a panic is found that none of them shows, and its smallest code to `testdata/oddcode`. Another test runs the linter under `go vet` on `testdata/through`, where the types of the framework come from export data. Add a call there when an analyzer looks a name up in a package of the framework |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/ai/chain`, `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/rows`, `internal/database/bound`, `internal/database/cursor`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, `internal/route/table`, `internal/route/pathvalue`, and `internal/appcontext/table` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests, as one process for each test |
 | `internal/random` | Runs a test on random inputs, the same in each run, and makes the one that fails small. It is over `pgregory.net/rapid` |
@@ -177,6 +178,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `testdata/appcontext` | The fixtures of `appcontext` |
 | `testdata/json` | The JSON area's fixtures |
 | `testdata/infra` | The infrastructure area's fixtures |
+| `testdata/through` | A package that uses the framework through another one, without importing it, for the test of `go vet` in `internal/oddcode` |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
 | `proof/LaravelGoLint/Model` | Lean: proofs that the model area's checks are sound and complete, over a model of them |

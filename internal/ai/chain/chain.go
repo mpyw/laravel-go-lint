@@ -205,8 +205,10 @@ func named(info *types.Info, e ast.Expr) (string, bool) {
 	if fn == nil || fn.FullName() != pkg+".Provider" {
 		return "", false
 	}
+	// An empty name stands for the default provider (ai/provider.go:142), whose name the
+	// configuration gives.
 	v := info.Types[expr.Args[0]].Value
-	if v == nil {
+	if v == nil || constant.StringVal(v) == "" {
 		return "", false
 	}
 

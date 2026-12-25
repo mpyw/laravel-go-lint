@@ -10204,10 +10204,10 @@ control "an enum is read where a schema replaces it" internal/ai/enum/enum.go \
     's/ok \|\| replaced\[m\.override\]/!ok || false/; s/!ok \|\| !ok \|\| false/!ok/' \
     go test -count=1 ./aischema
 control "a type that gives its schema is read" internal/ai/enum/enum.go \
-    's/if w\.gives\(kind\) \{/if false \&\& w.gives(kind) {/' \
+    's/if gives\(kind\) \{/if false \&\& gives(kind) {/' \
     go test -count=1 ./aischema
 control "a nil pointer gives its schema" internal/ai/enum/enum.go \
-    's/return nil, !ok \|\| !types\.Implements\(p\.Elem\(\), w\.provider\)/return nil, true || ok \&\& p != nil/' \
+    's/return nil, !ok \|\| !provides\(p\.Elem\(\)\)/return nil, true || ok \&\& p != nil/' \
     go test -count=1 ./aischema
 control "a slice of bytes is a list" internal/ai/enum/enum.go \
     's/return isByte\(u\.Elem\(\)\)/return false/' \
@@ -10249,7 +10249,7 @@ control "a space around a value is trimmed" internal/ai/enum/enum.go \
     's/if strings\.TrimSpace\(v\) != v \{/if false {/' \
     go test -count=1 ./aischema
 control "a stream in a function that doesn't return is answered" internal/app/work/work.go \
-    's/if !returned \{\n\t\treturn\n\t\}/_ = returned/' \
+    's/if !returned\(info, stack\) \{/if !returned(info, stack) \&\& stack == nil {/' \
     go test -count=1 ./backgroundctx
 control "a stream that nothing cancels is over" internal/app/work/work.go \
     's/l, ok := c\.made\[variableOf\(info, ast\.Unparen\(arg\)\)\]\n\tif !ok \{/l, ok := c.made[variableOf(info, ast.Unparen(arg))]\n\tif !ok \&\& l.from != nil {/' \
@@ -10262,6 +10262,45 @@ control "the context of a transaction is a fix" internal/app/work/work.go \
     go test -count=1 ./backgroundctx
 control "a stream that is set again is its first" internal/app/work/work.go \
     's/ && !variable\.Changed\(c\.pass\.TypesInfo, c\.body, v, s\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "an ai package without SchemaProvider has it" internal/ai/enum/enum.go \
+    's/(w := walker\{pass: pass, [^\n]*\n)/$1\t\t_ = fn.Pkg().Scope().Lookup("SchemaProvider").Type()\n/' \
+    go test -count=1 -run TestNoAnalyzerPanicsUnderGoVet ./internal/oddcode
+control "a Schema method of any signature gives the schema" internal/ai/enum/enum.go \
+    's/if signature\.Params\(\)\.Len\(\) != 0 \|\| /if /' \
+    go test -count=1 ./aischema
+control "a tag on a field of any type has a fix" internal/ai/enum/enum.go \
+    's/ && types\.Identical\(f\.Type\(\), f\.Origin\(\)\.Type\(\)\)//' \
+    go test -count=1 ./aischema
+control "an exported agent keeps its schema" internal/ai/kept/kept.go \
+    's/ \|\| v\.Kind\(\) == types\.PackageVar && v\.Exported\(\) \{/ {/' \
+    go test -count=1 ./aischema
+control "an agent that an exported function returns keeps its schema" internal/ai/kept/kept.go \
+    's/if fn\.Exported\(\) \|\| /if /' \
+    go test -count=1 ./aischema
+control "an agent that a method returns keeps its schema" internal/ai/kept/kept.go \
+    's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil//' \
+    go test -count=1 ./aischema
+control "an agent in a named result keeps its schema" internal/ai/kept/kept.go \
+    's/ \|\| v\.Kind\(\) == types\.ResultVar//' \
+    go test -count=1 ./aischema
+control "an agent that another package is given keeps its schema" internal/ai/kept/kept.go \
+    's/if fn\.Pkg\(\) != w\.pass\.Pkg \|\| /if /' \
+    go test -count=1 ./aischema
+control "an agent keeps its schema with another output" internal/ai/kept/kept.go \
+    's/return !replaces\(fn\)/return true/' \
+    go test -count=1 ./aischema
+control "the default provider is one without a name" internal/ai/chain/chain.go \
+    's/v == nil \|\| constant\.StringVal\(v\) == ""/v == nil/' \
+    go test -count=1 ./aiagent
+control "an exported tool never changes" internal/ai/subagent/subagent.go \
+    's/!ok \|\| v\.Exported\(\) \|\| /!ok || /' \
+    go test -count=1 ./aiagent
+control "a stream that a function reads in the return is returned" internal/app/work/work.go \
+    's/(\t\tdefault:\n\t\t\treturn false\n\t\t\}\n\t\}\n\}\n\n\/\/ parameter)/\t\tcase *ast.CallExpr:\n$1/' \
+    go test -count=1 ./backgroundctx
+control "WithBody keeps the stream" internal/app/work/work.go \
+    's/"Then", "WithBody"/"Then"/' \
     go test -count=1 ./backgroundctx
 control "OnFinish ends a chain" internal/app/work/work.go \
     's/e = on\.Fun\n/return nil\n/' \
