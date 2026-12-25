@@ -390,12 +390,15 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	fixtures "example.com/app/auth/column"
@@ -422,6 +425,27 @@ func (a Account) AuthRememberToken() string { return "" }
 
 func prepare(*Account) {}
 
+type Join struct{ Email, Password string }
+
+func (f *Join) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Password, rule.Required))
+}
+
+type Imported struct{ PasswordHash string }
+
+type Profile struct {
+	ID             int64
+	Name, Password string
+}
+
+func (p Profile) AuthIdentifier() string    { return "" }
+func (p Profile) AuthPassword() string      { return p.Password }
+func (p Profile) AuthRememberToken() string { return "" }
+
+func find(*web.Request) *Profile { return nil }
+
+func prepareProfile(*Profile) {}
+
 func UpdateTeam(team *Team) auth.Ability[Member] {
 	return func(_ context.Context, member *Member) error {
 		return auth.Allow(member.ID == team.OwnerID)
@@ -442,6 +466,7 @@ var (
 	_      model.Model
 	_      = fmt.Sprint
 	_      = hash.Check
+	_      = strings.HasPrefix
 )
 `
 
@@ -956,6 +981,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
@@ -996,6 +1022,7 @@ var (
 	_      queue.Options
 	_      = urls.Route
 	_      *web.Request
+	_      laravel.Options
 )
 
 var order, invoice Bill
@@ -1113,13 +1140,19 @@ var (
 	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":    {databasePreamble, nil, ""},
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"app.md":         {appPreamble, nil, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
+	"app.md":         {appPreamble, map[string]string{"func bootstrap(": inProgram(appPreamble, "")}, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
 	"search.md":      {searchPreamble, nil, "func _(r *web.Request) {\n"},
 	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
-	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},
+	"infra.md":       {infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"},
+}
+
+// inProgram gives the preamble as that of package main, whose main function has the code: some
+// analyzers report only there.
+func inProgram(preamble, code string) string {
+	return strings.Replace(preamble, "package %s", "package main // %s", 1) + "\nfunc main() { " + code + " }\n"
 }
 
 // split cuts an example into the declarations it opens with and the

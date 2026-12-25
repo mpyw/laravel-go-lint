@@ -7706,26 +7706,92 @@ control "the words of backgroundctx need a row in SITES.md" internal/sites/sites
 control "a Creating hook hashes nothing" internal/auth/stored/stored.go \
     's/"Creating", "Updating"/"Updating"/' \
     go test -count=1 ./userpassword
-control "a function that gets a model hashes nothing" internal/auth/stored/stored.go \
-    's/return pointer\n\}/return pointer \&\& false\n}/' \
+control "code with the address of a user hashes nothing" internal/auth/stored/stored.go \
+    's/return parent\.Op == token\.AND/return false/' \
+    go test -count=1 ./userpassword
+control "a pointer to a variable of the function is no alias of it" internal/auth/stored/stored.go \
+    's/\{ return r\.alias \}/{ return false }/' \
     go test -count=1 ./userpassword
 control "a later Update keeps the password" internal/auth/stored/stored.go \
     's/call\.Pos\(\) > write \&\& /false \&\& /' \
     go test -count=1 ./userpassword
-control "a field of a form that is set holds the input" internal/auth/stored/stored.go \
-    's/return f\.untouched\(form, selection\.Obj\(\)\.\(\*types\.Var\), sel\)/return true/' \
+control "a condition on the password asks only whether it is empty" internal/auth/stored/stored.go \
+    's/typed = typed \&\& f\.asksEmpty\(sel, stack\[:len\(stack\)-1\]\)/typed = typed \&\& (f.asksEmpty(sel, stack[:len(stack)-1]) || true)/' \
     go test -count=1 ./userpassword
-control "a relationship of a model is loaded" internal/auth/exposed/exposed.go \
-    's/model \&\& !field\.Embedded\(\)/model \&\& false/' \
+control "a function that gets the form reads no password" internal/auth/stored/stored.go \
+    's/typed = false\n\n\t\t\treturn/return/' \
     go test -count=1 ./userpassword
-control "a query with a Select has every column" internal/auth/exposed/exposed.go \
-    's/strings\.HasPrefix\(fn\.Name\(\), "Select"\)/false/' \
+control "a field named for a hash holds a typed password" internal/auth/stored/stored.go \
+    's/hashed\.MatchString\(field\.Name\(\)\) \|\| //' \
     go test -count=1 ./userpassword
-control "a type that writes its own JSON sends every field" internal/auth/exposed/exposed.go \
-    's/if marshals\(t\) \{\n\t\treturn nil\n\t\}\n\tswitch/switch/' \
+control "a field whose JSON name says it is encrypted holds a typed password" internal/auth/stored/stored.go \
+    's/hashed\.MatchString\(tag\)/tag == "-"/' \
     go test -count=1 ./userpassword
-control "an emptied field holds its secret" internal/auth/exposed/exposed.go \
-    's/slices\.ContainsFunc\(n\.Lhs, isField\)/false/' \
+control "a form named for an import holds a typed password" internal/auth/stored/stored.go \
+    's/imported\.MatchString\(name\)/name == "-"/' \
+    go test -count=1 ./userpassword
+control "a function named for an import stores a typed password" internal/auth/stored/stored.go \
+    's/ \&\& !imported\.MatchString\(decl\.Name\.Name\)//' \
+    go test -count=1 ./userpassword
+control "a rule that a hash passes says nothing" internal/auth/stored/stored.go \
+    's/ \|\| slices\.Contains\(rules\.Odd, field\.Name\(\)\)//' \
+    go test -count=1 ./userpassword
+control "rules that are made elsewhere say nothing" internal/auth/stored/stored.go \
+    's/rules\.Unknown \|\| //' \
+    go test -count=1 ./userpassword
+control "every password that a request leaves out is hashed" internal/auth/stored/stored.go \
+    's/return f\.forms\[form\]\.checks \&\& slices\.Contains\(f\.rules\(form, t\)\.Required, field\)/return true/' \
+    go test -count=1 ./userpassword
+control "Bind checks the rules of a form" internal/auth/stored/stored.go \
+    's/checked = \[\]string\{/checked = []string{"Bind", "JSON", /' \
+    go test -count=1 ./userpassword
+control "a unique rule says nothing of a hash" internal/auth/credential/credential.go \
+    's/if !slices\.Contains\(typed, name\) \{/if name != "" \&\& !slices.Contains(typed, name) {/' \
+    go test -count=1 ./internal/auth/credential
+control "a method that calls another on a field empties nothing" internal/auth/credential/credential.go \
+    's/(isRecv\(n\.X\)\n\t\t\t\t)written\(n\.X\)/$1/' \
+    go test -count=1 ./internal/auth/credential
+control "a query with a Select has every column" internal/auth/origin/origin.go \
+    's/(modelPath \+ "\.Find": +true,)/$1 "(*go.laravel.com\/db.Query).Get": true,/' \
+    go test -count=1 ./userpassword
+control "a function of the program gives whole users" internal/auth/origin/origin.go \
+    's/case !reads\[fn\.FullName\(\)\]:\n\t\treturn nil/case false:/' \
+    go test -count=1 ./userpassword
+control "a second read of the logged-in user gives another one" internal/auth/origin/origin.go \
+    's/f\.logins\(\) > 1/f.logins() > 9/' \
+    go test -count=1 ./userpassword
+control "a type that writes its own JSON sends every field" internal/auth/origin/origin.go \
+    's/if marshals\(t\) \|\| !credential/if !credential/' \
+    go test -count=1 ./userpassword
+control "a literal without a password has one" internal/auth/origin/origin.go \
+    's/if value == nil \{\n\t\t\tcontinue\n\t\t\}/if value == nil {\n\t\t\tsecrets = append(secrets, Secret{t, field.Path, kind.words})\n\t\t\tcontinue\n\t\t}/' \
+    go test -count=1 ./userpassword
+control "any password of a literal is a hash" internal/auth/origin/origin.go \
+    's/len\(field\.Path\) == 1 \&\& f\.hash\(value\)/len(field.Path) == 1/' \
+    go test -count=1 ./userpassword
+control "an emptied field holds its secret" internal/auth/origin/origin.go \
+    's/(\/\/ An address\.)/$1/; s/(switch at := p\.\(type\) \{\n\tcase \*ast\.AssignStmt:\n\t\tif slices\.Contains\(at\.Lhs, x\) \{\n\t\t\treturn )true/$1false/' \
+    go test -count=1 ./userpassword
+control "a method that empties the secret leaves it" internal/auth/origin/origin.go \
+    's/return f\.Facts\.SetsField\(fn, v\.Name\(\)\)/return false/' \
+    go test -count=1 ./userpassword
+control "a function that gets the address of a user leaves its secrets" internal/auth/origin/origin.go \
+    's/return !ok \|\| !f\.keeps\(call\)/return false \&\& (!ok || !f.keeps(call))/' \
+    go test -count=1 ./userpassword
+control "a function of the program keeps what it is given" internal/auth/origin/origin.go \
+    's/ \|\| !program\.Framework\(fn\.Pkg\(\)\) \{/ {/' \
+    go test -count=1 ./userpassword
+control "a user is there when its error is" internal/auth/origin/origin.go \
+    's/there = !there/there = there/' \
+    go test -count=1 ./userpassword
+control "a user holds its secret before it is read" internal/auth/origin/origin.go \
+    's/if a\.at\.End\(\) > use\.Pos\(\) \{\n\t\treturn false/if false {\n\t\treturn false/' \
+    go test -count=1 ./userpassword
+control "a field of the same name above hides no secret" internal/auth/origin/origin.go \
+    's/if shadowed\(current/if false \&\& shadowed(current/' \
+    go test -count=1 ./userpassword
+control "a test that sends a user has a report" internal/auth/exposed/exposed.go \
+    's/_test\.go/_none.go/' \
     go test -count=1 ./userpassword
 control --in-place "a stored password has no want" testdata/auth/password/stored/stored.go \
     's/ \/\/ want `[^\n]*//' \
@@ -8220,7 +8286,7 @@ control "OriginOnly loosens a CSRF check" internal/app/stack/stack.go \
     's/"Except", "AllowSameSite"\}/"Except", "AllowSameSite", "OriginOnly"}/' \
     go test -count=1 ./middlewarestack
 control "a default middleware that is removed still runs" internal/app/stack/stack.go \
-    's/ \|\| slices\.Contains\(gone, kind\)//' \
+    's/ \|\| slices\.Contains\(own\.Types, first\.kind\)//' \
     go test -count=1 ./middlewarestack
 control "a function that gets m keeps the defaults" internal/app/stack/stack.go \
     's/\|\| used\[n\]\)/|| used[n] || true)/' \
@@ -8228,13 +8294,49 @@ control "a function that gets m keeps the defaults" internal/app/stack/stack.go 
 control "an empty Except loosens" internal/app/stack/stack.go \
     's/return !ok \|\| len\(lit\.Elts\) > 0/return !ok || len(lit.Elts) >= 0/' \
     go test -count=1 ./middlewarestack
-control "another package removes no middleware" internal/app/removed/removed.go \
-    's/range pass\.AllPackageFacts\(\)/range pass.AllPackageFacts()[:0]/' \
+control "another package removes no middleware" internal/app/stack/stack.go \
+    's/case slices\.Contains\(others, l\.Kind\), /case /' \
+    go test -count=1 ./internal/app/stack
+control "a package's fact leaves out what its imports do" internal/app/stack/stack.go \
+    's/pass\.ExportPackageFact\(fact\)/pass.ExportPackageFact(\&Fact{[]Package{packages[pass.Pkg.Path()]}})/' \
+    go test -count=1 ./internal/app/stack
+control "a program may read the function of its options" internal/app/stack/stack.go \
+    's/if p\.Read \|\| /if /' \
+    go test -count=1 ./internal/app/stack
+control "a program may set a stack" internal/app/stack/stack.go \
+    's/if p\.Read \|\| p\.Others\.All \{/if p.Read {/' \
+    go test -count=1 ./internal/app/stack
+control "an option that is assigned replaces no other" internal/app/stack/stack.go \
+    's/if assigned \&\& given > 1 \{/if false {/' \
+    go test -count=1 ./internal/app/stack
+control "a function that another calls runs first" internal/app/stack/stack.go \
+    's/, slices\.Contains\(calls, l\.Func\):/:/' \
+    go test -count=1 ./internal/app/stack
+control "each of two middleware of a type has a fix of its own" internal/app/stack/stack.go \
+    's/seen\[first\.kind\] = true/seen[first.kind] = false/' \
     go test -count=1 ./middlewarestack
+control "one Replace stands for two under different conditions" internal/app/stack/stack.go \
+    's/ \&\& other\.in == first\.in//' \
+    go test -count=1 ./middlewarestack
+control "one Replace stands for a stricter middleware" internal/app/stack/stack.go \
+    's/other\.settings != nil \&\& //' \
+    go test -count=1 ./middlewarestack
+control "one Replace stands for two stacks" internal/app/stack/stack.go \
+    's/other\.stack == first\.stack \&\& //' \
+    go test -count=1 ./middlewarestack
+control "a middleware of another module is the user's" internal/app/stack/stack.go \
+    's/case hint\.Ours\(/case true || hint.Ours(/' \
+    go test -count=1 ./internal/app/stack
+control "a stack in a variable is no application's" internal/app/removed/removed.go \
+    's/(!= "Middleware" \{\n\t\treturn )fn\.Name\(\), "", sel\.X/$1"", "", nil/' \
+    go test -count=1 ./internal/app/stack
 control "the API group checks CSRF tokens" internal/app/stack/stack.go \
     's/(\[\]string\{"Except", "AllowSameSite"[^}]*\}, \[\]string\{"Web")/$1, "API"/' \
     go test -count=1 ./middlewarestack
-control --in-place "a second middleware has no want" testdata/app/loosened/beside/beside.go \
+control "the program that go test writes is the user's" internal/program/program.go \
+    's/pkg\.Name\(\) != "main" \|\| strings\.HasSuffix\(pkg\.Path\(\), "\.test"\)/pkg.Name() != "main"/' \
+    go test -count=1 ./internal/program
+control --in-place "a second middleware has no want" testdata/app/loosened/loosens/loosens.go \
     's/ \/\/ want `[^\n]*//' \
     sh -c 'cd testdata && go test -count=1 -run TestAMiddlewareBesideADefaultOneLoosensNothing ./oracle'
 # The writes of models, the modelwrite analyzer.
@@ -10455,8 +10557,20 @@ control "an error that nobody reads is missed" internal/infra/unread/unread.go \
     's/!read\(pass, body, result, lhs\[1\]\)/!read(pass, body, result, lhs[1]) \&\& false/' \
     go test -count=1 ./httpresult
 control "the application sets no options on its client" internal/infra/unread/unread.go \
-    's/app \&\& options \{/app \&\& options \&\& false {/' \
+    's/== "HTTP"/== "http"/' \
     go test -count=1 ./httpresult
+control "a program knows only the options of its direct imports" internal/infra/unread/unread.go \
+    's/pass\.ExportPackageFact\(\&fact\)/pass.ExportPackageFact(\&Fact{customized, application, shared})/' \
+    go test -count=1 ./internal/infra/unread
+control "a program without an application has a client of its own" internal/infra/unread/unread.go \
+    's/main == nil \|\| !fact\.Application/main == nil/' \
+    go test -count=1 ./httpresult
+control "a write that two imports know of has two reports" internal/infra/unread/unread.go \
+    's/return a\.Place == b\.Place/return false/' \
+    go test -count=1 ./internal/infra/unread
+control "a write of another module is the user's" internal/infra/unread/unread.go \
+    's/else if hint\.Ours\(/else if true || hint.Ours(/' \
+    go test -count=1 ./internal/infra/unread
 control "New gives a client with the options of the application" internal/infra/unread/unread.go \
     's/return fn\.Name\(\) != "New", true/return true, true/' \
     go test -count=1 ./httpresult
@@ -10464,6 +10578,9 @@ control "a Get writes" internal/infra/unread/unread.go \
     's/"Post", "Put", "Patch"\}/"Post", "Put", "Patch", "Get"}/' \
     go test -count=1 ./httpresult
 control --in-place "a refused write has no want" testdata/infra/response/dropped/dropped.go \
+    's/ \/\/ want `[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestARefusedWriteGivesNoError ./oracle'
+control --in-place "a refused write of a package has no want" testdata/infra/response/unheard/unheard.go \
     's/ \/\/ want `[^\n]*//' \
     sh -c 'cd testdata && go test -count=1 -run TestARefusedWriteGivesNoError ./oracle'
 # The paths that a disk is given, and the texts that are read as a decimal: the

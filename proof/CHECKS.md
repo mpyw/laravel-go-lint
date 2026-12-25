@@ -138,7 +138,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Methods of a command](../testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
 | [Options](../testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
 | [Keys and values](../testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
-| [Middleware beside a default one](../testdata/app/loosened) | The oracle sends a request to an application with each case. One with a report must answer as without the setting, and must work once the middleware is given to `Replace`. |
+| [Middleware beside a default one](../testdata/app/loosened) | The oracle sends a request to an application with each case. One with a report must answer as without the setting, and must work as the report says to write it. The reports are in package `main`, so a test runs whole programs as `go vet` does. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
@@ -151,7 +151,7 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 
 The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
-The oracle runs each case of `userpassword` on SQLite, and reads what is stored. The text that a request sends must be in the database after each case of [`stored.go`](../testdata/auth/password/stored/stored.go) with a report, and a hash of it after each case that hashes. It serves each case of [`exposed.go`](../testdata/auth/password/exposed/exposed.go): the response of one with a report must hold the hash or the token that the report names.
+The oracle runs each case of `userpassword` on SQLite, and reads what is stored. The text that a request sends must be in the database after each case of [`stored.go`](../testdata/auth/password/stored/stored.go) with a report, and a hash of it after each case that hashes. It serves each case of [`exposed.go`](../testdata/auth/password/exposed/exposed.go): the response of one with a report must hold the hash or the token that the report names, and that of a case in `Clean` neither.
 
 ## Database
 
@@ -180,7 +180,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Paths](../testdata/infra/disk) | The oracle runs each case on an application with local disks. Each one with a report must fail with its words, and each one without must pass. |
 | [The framework's check of a path](../internal/infra/path/path_test.go) | The analyzer has a copy of it. A test compares the copy, and the list of the functions that take a path, with the framework's source. |
 | [Decimals](../testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
-| [Dropped responses](../testdata/infra/response) | The oracle runs each case against a server that answers 500. One with a report must give no error. |
+| [Dropped responses](../testdata/infra/response) | The oracle runs each case against a server that answers 500. One with a report must give no error, and give one as the report says to write it. A test runs whole programs as `go vet` does. |
 | [Locks](../testdata/oracle/lock_test.go) | The oracle runs each case on the `memory` store, beside another that wants the same lock. The other waits in vain, or the work runs beside it, just where a report says so. |
 | [Durations](../testdata/oracle/lock_test.go) | The oracle stores values and takes locks without a unit. Each must be gone at once, or give up its wait. The places are found from their types, so no list of them can be out of date. |
 | [Decimals compared with `==`](../testdata/infra/equality) | The oracle gives each case two equal amounts, made in seven ways, and a copy. A case with a report must take the two for different ones, and one without must find them equal. |
