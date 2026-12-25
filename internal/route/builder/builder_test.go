@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/ssa/ssautil"
+
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
@@ -21,7 +23,10 @@ var update = flag.Bool("update", false, "write table.go and others.golden from t
 // derive can't read. When it does nothing that a program can see, add the effect to
 // harmless with the reason.
 func TestBuildersAreTheFrameworks(t *testing.T) {
-	d := derive(framework.All(t), harmless)
+	pkgs := framework.All(t)
+	prog, _ := ssautil.Packages(pkgs, 0)
+	prog.Build()
+	d := derive(prog, pkgs, harmless)
 	for _, unused := range d.unused {
 		t.Errorf("harmless has an effect that the framework doesn't have: %s", unused)
 	}

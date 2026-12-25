@@ -11,7 +11,6 @@ import (
 
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/ssa"
-	"golang.org/x/tools/go/ssa/ssautil"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
@@ -111,9 +110,7 @@ type derived struct {
 
 // derive reads the functions of every package but those that no program calls, and
 // those of the packages whose checks are planned together.
-func derive(pkgs []*packages.Package, harmless map[string]map[string]string) derived {
-	prog, _ := ssautil.Packages(pkgs, 0)
-	prog.Build()
+func derive(prog *ssa.Program, pkgs []*packages.Package, harmless map[string]map[string]string) derived {
 	read := newEffects(prog, harmless)
 	copies, makers := candidates(pkgs)
 	fns := map[string]*ssa.Function{}

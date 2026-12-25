@@ -42,9 +42,6 @@ func runUnread(pass *analysis.Pass) {
 			}
 		}
 	})
-	if len(changed) == 0 {
-		return
-	}
 	for id, obj := range pass.TypesInfo.Uses {
 		if v, ok := obj.(*types.Var); ok && !own[id] {
 			delete(changed, v)
@@ -66,10 +63,11 @@ func startOf(pass *analysis.Pass, call *ast.CallExpr) *ast.Ident {
 		if !ok || b.Makes || !quiet(pass, call, fn, b) {
 			return nil
 		}
+		// Each builder that isn't a method is given the value that it copies first.
 		var from ast.Expr
-		if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && pass.TypesInfo.Selections[sel] != nil {
+		if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil {
 			from = sel.X
-		} else if len(call.Args) > 0 {
+		} else {
 			from = call.Args[0]
 		}
 		switch x := ast.Unparen(from).(type) {
