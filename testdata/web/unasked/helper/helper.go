@@ -30,6 +30,9 @@ type Gate interface {
 // Asking does too.
 type Asking func(r *web.Request, form Asker) error
 
+// Maker gives one.
+func Maker() Asking { return func(r *web.Request, form Asker) error { return form.Authorize(r) } }
+
 // Holder holds a form.
 type Holder struct{ Form Asker }
 

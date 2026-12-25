@@ -3995,6 +3995,256 @@ control --in-place "a missed query runs inside its transaction" testdata/databas
 control "the words of txbypass need a row in SITES.md" internal/sites/sites_test.go \
     's/, "transaction"\}/}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# Handlers that read a parameter that none of their routes has.
+control "a handler isn't read with its route" internal/route/table/table.go \
+    's/if r\.Handler != nil \{/if r.Handler != nil \&\& false {/' \
+    go test -count=1 ./routetable
+control "the handlers of a Resource aren't read" internal/route/table/table.go \
+    's/\t\t\t\tw\.resource\(call\)\n//' \
+    go test -count=1 ./routetable
+control "a Resource's parameter keeps its hyphens" internal/route/table/table.go \
+    's/(str\.Singular\(name\), "-"), "_"\)/$1, "-")/' \
+    go test -count=1 ./routetable
+control "a Resource always names its parameter after itself" internal/route/table/table.go \
+    's/if e := given\["Parameter"\]; e != nil \{/if e := given["Parameter"]; e != nil \&\& false {/' \
+    go test -count=1 ./routetable
+control "a Resource's parameter in a variable has its default name" internal/route/table/table.go \
+    's/(parameter, ok = registration\.Text\(w\.info, e\)); !ok \{/$1; !ok \&\& false {/' \
+    go test -count=1 ./routetable
+control "an action of a Resource has another path" internal/route/table/table.go \
+    's/(http\.MethodPatch\}, )"\/\*"\}/$1""}/' \
+    go test -count=1 -run TestActionsAreTheFrameworks ./internal/route/table
+control "the functions that are given a router aren't read" internal/route/table/table.go \
+    's/\t\t\t\tw\.pass\(call\)\n//' \
+    go test -count=1 ./routetable
+control "the function that Group is given isn't read" internal/route/table/table.go \
+    's/; name == "Group" \{\n\t\tif fn/; name == "group" {\n\t\tif fn/' \
+    go test -count=1 ./routetable
+control "a router that starts in a literal is lost around it" internal/route/table/table.go \
+    's/; !ok \|\| w\.info\.Defs\[id\] == nil \{/; !ok || id != nil {/' \
+    go test -count=1 ./routetable
+control "a handler that a middleware gives a parameter has none" internal/route/handler/handler.go \
+    's/if pass\.ResultOf\[pathvalue\.Analyzer\]\.\(bool\) \|\| /if /' \
+    go test -count=1 ./routetable
+control "a package has only its own handlers" internal/route/handler/handler.go \
+    's/p := packages\[path\]\n/p := packages[path]\n\t\tif path != own.Path {\n\t\t\tcontinue\n\t\t}\n/' \
+    go test -count=1 -run TestFactHasTheHandlersOfIndirectImports ./internal/route/handler
+control "a function that the program uses elsewhere has only the routers it is seen to get" internal/route/handler/handler.go \
+    's/if (p\.loose\[slot\[[^\n]*\]\]) \{/if $1 \&\& false {/' \
+    go test -count=1 ./routetable
+control "a handler that the program uses elsewhere has only the routes it is seen to have" internal/route/handler/handler.go \
+    's/if p\.loose\[handler\] \{/if p.loose[handler] \&\& false {/' \
+    go test -count=1 ./routetable
+control "the prefix of a function's router is left out" internal/route/handler/handler.go \
+    's/uri\.Joined\(up\.path, m\.Path\)/m.Path/' \
+    go test -count=1 ./routetable
+control "the domain of a function's router is left out" internal/route/handler/handler.go \
+    's/cmp\.Or\(m\.Domain, up\.domain\)/m.Domain/' \
+    go test -count=1 ./routetable
+control "one known router of a function is enough" internal/route/handler/handler.go \
+    's/if len\(more\) == 0 \|\| len\(all\) > most \{/if len(all) > most {/' \
+    go test -count=1 ./routetable
+control "a router of which nothing is known adds nothing" internal/route/handler/handler.go \
+    's/case m\.Unknown:/case m.Unknown \&\& false:/' \
+    go test -count=1 ./routetable
+control "a handler has its first route only" internal/route/handler/handler.go \
+    's/ContainsFunc\(routes, func\(s serving\) bool \{ return slices\.Contains\(s\.params, read/ContainsFunc(routes[:1], func(s serving) bool { return slices.Contains(s.params, read/' \
+    go test -count=1 ./routetable
+control "a parameter that a handler reads twice has two reports" internal/route/handler/handler.go \
+    's/if said\[read\.Name\] \|\| /if /' \
+    go test -count=1 ./routetable
+control "a report on another package's route is there" internal/route/handler/handler.go \
+    's/if s\.Package == own\.Path \{/if s.at != nil {/' \
+    go test -count=1 -run TestReportsAreInTheirPackage ./internal/route/handler
+control "a route that the framework refuses has no parameters" internal/route/handler/handler.go \
+    's/uri\.Paths\(m\.domain, m\.path\)\n\t\t\tif !ok \{/uri.Paths(m.domain, m.path)\n\t\t\tif !ok \&\& false {/' \
+    go test -count=1 ./routetable
+control "a test gives the program its routes" internal/route/handler/handler.go \
+    's/if pathvalue\.InTest\(r\.pass, n\) \{/if pathvalue.InTest(r.pass, n) \&\& false {/' \
+    go test -count=1 ./routetable
+control "a test that uses a function hides a report" internal/route/handler/handler.go \
+    's/ && !pathvalue\.InTest\(r\.pass, id\) && \(/ \&\& (/' \
+    go test -count=1 ./routetable
+control "a route of a test is the program's" internal/route/handler/handler.go \
+    's/if name == "" \|\| pathvalue\.InTest\(r\.pass, s\.Handler\) \{/if name == "" {/' \
+    go test -count=1 ./routetable
+control "a router of a test is the program's" internal/route/handler/handler.go \
+    's/if !pathvalue\.InTest\(r\.pass, m\.Name\) \{/if m.Name != nil {/' \
+    go test -count=1 ./routetable
+control "the routes of an API have no prefix" internal/route/handler/handler.go \
+    's/cmp\.Or\(prefix, "\/api"\)/cmp.Or(prefix, "\/")/' \
+    go test -count=1 ./routetable
+control "the prefix of an API is always known" internal/route/handler/handler.go \
+    's/(cmp\.Or\(prefix, "\/api"\)), !ok\)/$1, !ok \&\& false)/' \
+    go test -count=1 ./routetable
+control "the prefix that an application gives its API isn't read" internal/route/handler/handler.go \
+    's/fields\["APIPrefix"\]; e != nil/fields["Prefix"]; e != nil/' \
+    go test -count=1 ./routetable
+control "a package knows the prefix of its API" internal/route/handler/handler.go \
+    's/give\(n\.Args\[0\], "", true\)/give(n.Args[0], "", false)/' \
+    go test -count=1 ./routetable
+control "the routes that a package registers aren't read" internal/route/handler/handler.go \
+    's/case registrar \+ "Web", /case /' \
+    go test -count=1 ./routetable
+control "the bare routes of an application aren't read" internal/route/handler/handler.go \
+    's/\[\]string\{"Web", "Bare"\}/[]string{"Web"}/' \
+    go test -count=1 ./routetable
+control "a router from anywhere is the application's" internal/route/handler/handler.go \
+    's/m\.Unknown = m\.From == ""/m.Unknown = false/' \
+    go test -count=1 ./routetable
+control "a function's router is its first parameter" internal/route/handler/handler.go \
+    's/slot\(name, i\)\n\t\t\ti\+\+/slot(name, i)/' \
+    go test -count=1 ./routetable
+control "a function that takes a model.Request has no request" internal/route/reads/reads.go \
+    's/name == Request \|\| name == laravel\+"\/model\.Request"/name == Request/' \
+    go test -count=1 ./routetable
+control "a function that a handler calls isn't read" internal/route/reads/reads.go \
+    's/w\.sources = append\(w\.sources, source\{call, reads, certain\}\)/_ = reads/' \
+    go test -count=1 ./routetable
+control "a function that may read a parameter reads it" internal/route/reads/reads.go \
+    's/\.Carried = carried && s\.certain/.Carried = carried/' \
+    go test -count=1 ./routetable
+control "a branch always runs" internal/route/reads/reads.go \
+    's/w\.some\(false, n\.Body, n\.Else\)/w.some(certain, n.Body, n.Else)/' \
+    go test -count=1 ./routetable
+control "a loop always runs" internal/route/reads/reads.go \
+    's/w\.some\(certain, n\.X\)\n\t\t\tw\.some\(false, n\.Body\)/w.some(certain, n.X, n.Body)/' \
+    go test -count=1 ./routetable
+control "a loop with a counter always runs" internal/route/reads/reads.go \
+    's/w\.some\(false, n\.Post, n\.Body\)/w.some(certain, n.Post, n.Body)/' \
+    go test -count=1 ./routetable
+control "a case always runs" internal/route/reads/reads.go \
+    's/w\.node\(e, false\)\n\t\t\t\}\n\t\t\tw\.block\(n\.Body, false\)/w.node(e, false)\n\t\t\t}\n\t\t\tw.block(n.Body, certain)/' \
+    go test -count=1 ./routetable
+control "a case of a select always runs" internal/route/reads/reads.go \
+    's/w\.some\(false, n\.Comm\)\n\t\t\tw\.block\(n\.Body, false\)/w.some(false, n.Comm)\n\t\t\tw.block(n.Body, certain)/' \
+    go test -count=1 ./routetable
+control "what comes after a return always runs" internal/route/reads/reads.go \
+    's/certain = certain && !w\.leaves\(stmt\)/_ = w.leaves/' \
+    go test -count=1 ./routetable
+control "what comes after an error's return may not run" internal/route/reads/reads.go \
+    's/value != nil && fault\(w/value != nil \&\& !fault(w/' \
+    go test -count=1 ./routetable
+control "a value that is compared with nothing is needed" internal/route/reads/reads.go \
+    's/nothing\(n\.Y\) && mentions\(n\.X\) \|\| //' \
+    go test -count=1 ./routetable
+control "nothing that is compared with a value is needed" internal/route/reads/reads.go \
+    's/nothing\(n\.X\) && mentions\(n\.Y\) \|\| //' \
+    go test -count=1 ./routetable
+control "a value that is compared with 0 is needed" internal/route/reads/reads.go \
+    's/value\.ExactString\(\) == `""` \|\| constant\.Compare/value.ExactString() == `""` \&\& constant.Compare/' \
+    go test -count=1 ./routetable
+control "a value without an error is needed" internal/route/reads/reads.go \
+    's/ \|\| err != nil && isError\(info\.TypeOf\(err\)\) && mentions\(err\)\n/ || err == nil \&\& false\n/' \
+    go test -count=1 ./routetable
+control "a value whose error has a default is needed" internal/route/reads/reads.go \
+    's/ && !slices\.ContainsFunc\(n\.Body\.List, leaving\)/ \&\& false/' \
+    go test -count=1 ./routetable
+control "a value with a case for nothing is needed" internal/route/reads/reads.go \
+    's/found = found \|\| slices\.ContainsFunc\(n\.List, nothing\)/_ = n/' \
+    go test -count=1 ./routetable
+control "a value that cmp.Or is given is needed" internal/route/reads/reads.go \
+    's/fn\.FullName\(\) == "cmp\.Or"/fn.FullName() == "cmp.Ors"/' \
+    go test -count=1 ./routetable
+control "a value that a variable holds is another" internal/route/reads/reads.go \
+    's/hold\(n\.Lhs, n\.Rhs\)/_ = n/' \
+    go test -count=1 ./routetable
+control "a value that a declaration holds is another" internal/route/reads/reads.go \
+    's/hold\(names, n\.Values\)/_ = names/' \
+    go test -count=1 ./routetable
+control "a changed request is that of the route" internal/route/reads/reads.go \
+    's/if variable\.Changed\(f\.pass\.TypesInfo, body, v\) \{/if variable.Changed(f.pass.TypesInfo, body, v) \&\& false {/' \
+    go test -count=1 ./routetable
+control "any request is that of the route" internal/route/reads/reads.go \
+    's/if is\(read\.From\) \{/if read.From != nil {/' \
+    go test -count=1 ./routetable
+control "a method has no alias for a receiver" internal/route/reads/reads.go \
+    's/types\.Unalias\(p\.Elem\(\)\)/p.Elem()/' \
+    go test -count=1 ./routetable
+control "a function that many handlers call is changed for one" internal/route/handler/handler.go \
+    's/\(r\.Below \|\| r\.Func != read\.Func\)/r.Func != read.Func/' \
+    go test -count=1 ./routetable
+control "a parameter that is read in two ways is changed in one" internal/route/handler/handler.go \
+    's/\(r\.Below \|\| r\.Func != read\.Func\)/r.Below/' \
+    go test -count=1 ./routetable
+control "a text that a function reads is one that its caller needs" internal/route/reads/reads.go \
+    's/bool \{ return !r\.Carried \}/bool { return false }/' \
+    go test -count=1 ./routetable
+control "a function that leaves with nil fails" internal/route/reads/reads.go \
+    's/return fault\(info\.TypeOf\(last\.Results\[len\(last\.Results\)-1\]\)\)/return true/' \
+    go test -count=1 ./routetable
+control "a function that looks at the kind of an error fails" internal/route/reads/reads.go \
+    's/if _, ok := stmt\.\(\*ast\.ExprStmt\); !ok \{/if _, ok := stmt.(*ast.ExprStmt); !ok \&\& false {/' \
+    go test -count=1 ./routetable
+control "an error that another function gets is the caller's" internal/route/reads/reads.go \
+    's/carried = carried \|\| is\(result\.Results\[0\]\)/carried = carried || ok || is(result.Results[0])/' \
+    go test -count=1 ./routetable
+control "what a literal returns is what the function returns" internal/route/reads/reads.go \
+    's/case \*ast\.FuncLit:\n\t\t\treturn false\n\t\tcase \*ast\.BlockStmt/case *ast.FuncLit:\n\t\t\treturn true\n\t\tcase *ast.BlockStmt/' \
+    go test -count=1 ./routetable
+control "a handler without the error of a read needs what it gives" internal/route/reads/reads.go \
+    's/needed, carried := f\.fails\(body, s\.call\)/_, carried := f.fails(body, s.call)\n\t\tneeded := true/' \
+    go test -count=1 ./routetable
+control "a short name is a typo of another one" internal/route/handler/handler.go \
+    's/const short = 6/const short = 4/' \
+    go test -count=1 ./routetable
+control "the name of a model has a typo" internal/route/handler/handler.go \
+    's/return !read\.Inferred && /return /' \
+    go test -count=1 ./routetable
+control "a parameter that no one reads doesn't matter" internal/route/handler/handler.go \
+    's/if len\(left\) != 1 \|\|/if len(left) == 0 ||/' \
+    go test -count=1 ./routetable
+control "a parameter that the handler reads is meant by another read" internal/route/handler/handler.go \
+    's/return slices\.ContainsFunc\(reader\.Reads, func\(r reads\.Read\) bool \{ return r\.Name == param \}\)\n/return false\n/' \
+    go test -count=1 ./routetable
+control "a read means the parameter of the last route" internal/route/handler/handler.go \
+    's/ \|\| i > 0 && left\[0\] != name \|\|/ ||/; s/for i, s := range routes \{\n\t\tleft/for _, s := range routes {\n\t\tleft/' \
+    go test -count=1 ./routetable
+control "a segment with a field holds an ID" internal/route/handler/handler.go \
+    's/case field != "":/case field != "" \&\& plain(field) == plain(read.Name):/' \
+    go test -count=1 ./routetable
+control "a field of a segment isn't what a read means" internal/route/handler/handler.go \
+    's/return plain\(field\) == plain\(read\.Name\)/return false/' \
+    go test -count=1 ./routetable
+control "FromRouteBy looks for the ID" internal/route/handler/handler.go \
+    's/case read\.Func == "FromRouteBy", /case /' \
+    go test -count=1 ./routetable
+control "a model with a route key is found by its ID" internal/route/handler/handler.go \
+    's/, strings\.HasSuffix\(plain\(param\), "id"\) && finds && !read\.ByID:/:/' \
+    go test -count=1 ./routetable
+control "a name without its ID is another" internal/route/handler/handler.go \
+    's/case plain\(param\) == plain\(read\.Name\)\+"id", /case /' \
+    go test -count=1 ./routetable
+control "any ID is that of the model" internal/route/handler/handler.go \
+    's/return plain\(str\.Singular\(after\)\) == plain\(read\.Name\)/return after != \"\"/' \
+    go test -count=1 ./routetable
+control "a handler's package doesn't tell what its ID is of" internal/route/handler/handler.go \
+    's/return plain\(str\.Singular\(reader\.Package\)\) == plain\(param\)/return false/' \
+    go test -count=1 ./routetable
+control "the model of FromRoute doesn't tell what its parameter is" internal/route/handler/handler.go \
+    's/case finds && param == read\.Model:/case false:/' \
+    go test -count=1 ./routetable
+control "a response that refuses a request hides what comes after" internal/route/reads/reads.go \
+    's/ \|\| types\.TypeString\(t, nil\) == "\*"\+laravel\+"\/web\.Response"//' \
+    go test -count=1 ./routetable
+control "a value that is found may be nothing" internal/route/reads/reads.go \
+    's/ && \(!fails \|\| id == last\)//; s/fails := ok/_ = ok/' \
+    go test -count=1 ./routetable
+control "a near name isn't meant" internal/route/handler/handler.go \
+    's/, near\(read, param\):/:/' \
+    go test -count=1 ./routetable
+control "a read in the literal of the report has a place" internal/route/handler/handler.go \
+    's/if reader\.Literal && /if reader.Literal \&\& false \&\& /' \
+    go test -count=1 ./routetable
+control --in-place "a parameter that no route of the handler has has no want" testdata/route/handled/handled.go \
+    's/(route\.Get\("\/orders\/\{id\}", byModel\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReportedHandlerGetsNoParameter ./oracle'
+control --in-place "a parameter that the handler can do without has a want" testdata/route/handled/handled.go \
+    's/(route\.Get\("\/orders", compared\) \}\})/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReportedHandlerGetsNoParameter ./oracle'
+control --in-place "a handler whose route is in another package has no want" testdata/route/handled/mounts/mounts.go \
+    's/(Bare: sites\.Lines\} \}\},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReportedHandlerGetsNoParameter ./oracle'
 # No analyzer panics on code that compiles, however odd.
 control "the parent of a relationship is one of the arguments" internal/model/check/check.go \
     's/if at >= len\(c\.Expr\.Args\) \{/if false {/' \
@@ -4011,7 +4261,10 @@ control "a JobOptions of any signature returns the options" internal/queue/optio
 control "a form with a type parameter has a size" internal/validation/form/pointer.go \
     's/ \|\| schema\.HasTypeParam\(at\.around\[0\]\)//' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
-control "a model with type arguments has a name" internal/event/parameter/parameter.go \
+control "a call gives PathValue its name as its first argument" internal/route/pathvalue/pathvalue.go \
+    's/if !ok \|\| len\(args\) == 0 \{/if !ok || at > len(args) {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a model with type arguments has a name" internal/route/pathvalue/pathvalue.go \
     's/if m == nil \|\| /if /' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 # The paths of routes, the routetable analyzer's first check.
@@ -4135,7 +4388,7 @@ control "the router of a group sets no other" internal/route/table/table.go \
     's/w\.skip\(on\)/_ = on/' \
     go test -count=1 ./routetable
 control "an assignment that may not run sets no router" internal/route/table/table.go \
-    's/w\.lose\(n\.Lhs\.\.\.\)/_ = n.Lhs/' \
+    's/\tw\.lose\(e\)\n/\t_ = e\n/' \
     go test -count=1 ./routetable
 control "a loop sets no router" internal/route/table/table.go \
     's/w\.lose\(n\.Key, n\.Value\)/_ = n.Key/' \
@@ -4349,7 +4602,7 @@ control "the router that a function is given has no prefix" internal/route/table
     's/if on\.whole \{/if true {/' \
     go test -count=1 ./routetable
 control "a constraint is checked before the route's redirect" internal/route/table/table.go \
-    's/(\tif added\.Redirect )/\tif on.whole {\n\t\tw.whole[call] = params\n\t}\n$1/' \
+    's/(\tif added\.Redirect )/\tif on.whole {\n\t\tw.Whole[call] = params\n\t}\n$1/' \
     go test -count=1 ./routetable
 control --in-place "a constraint's want isn't what the framework says" testdata/route/constraint/constraint.go \
     's/but the route has no such parameter/but it has no such parameter/' \
@@ -6344,7 +6597,7 @@ control "a user type has the methods of its pointer" internal/auth/usertype/user
     's/types\.Implements\(user, /types.Implements(types.NewPointer(user), /' \
     go test -count=1 ./authuser
 control "a type that a guard can log in is reported" internal/auth/usertype/usertype.go \
-    's/(if types\.Implements\(user, authenticatable\)) \{/$1 \&\& false {/' \
+    's/if user == nil \|\| types\.Implements\(user, authenticatable\) \{/if user == nil {/' \
     go test -count=1 ./authuser
 control "a read whose words aren't known is reported" internal/auth/usertype/usertype.go \
     's/; words != "" \{/; words != "" || true {/' \
@@ -8670,19 +8923,19 @@ control --in-place "a pattern that no one can subscribe to has no want" testdata
 control --in-place "a pattern that repeats the prefix has a want" testdata/event/subscribed/subscribed.go \
     's/(channel\.PrivateRequest\("private-orders[^\n]*\}\))/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
-control "a function that reads a parameter isn't listed" internal/event/parameter/parameter.go \
+control "a function that reads a parameter isn't listed" internal/route/pathvalue/pathvalue.go \
     's/\t"\(\*go\.laravel\.com\/web\.Request\)\.PathInt": [^\n]*\n//' \
-    go test -count=1 -run TestReadersAreTheFrameworks ./internal/event/parameter
+    go test -count=1 -run TestReadersAreTheFrameworks ./internal/route/pathvalue
 control "the channels of a package aren't read" internal/event/parameter/parameter.go \
     's/\.Registrar\)\.Channels"/.Registrar).Channel"/' \
     go test -count=1 ./broadcastchannel
 control "the channels of laravel.Routes aren't read" internal/event/parameter/parameter.go \
     's/== "Channels" \{/== "Channel" {/' \
     go test -count=1 ./broadcastchannel
-control "the parameter that FromRoute infers isn't known" internal/event/parameter/parameter.go \
+control "the parameter that FromRoute infers isn't known" internal/route/pathvalue/pathvalue.go \
     's/return str\.Snake\(m\.Name\)/return str.Snake("")/' \
     go test -count=1 ./broadcastchannel
-control "a model's route key hides its parameter" internal/event/parameter/parameter.go \
+control "a model's route key hides its parameter" internal/route/pathvalue/pathvalue.go \
     's/return "id", true/return "", false/' \
     go test -count=1 ./broadcastchannel
 control "a report on a function's channels stays in its package" internal/event/parameter/parameter.go \
@@ -8709,8 +8962,8 @@ control "a pattern can have a parameter of any name" internal/event/parameter/pa
 control "a callback that reads the pattern's parameter means that one" internal/event/parameter/parameter.go \
     's/\t\t\treads = true\n/\t\t\t_ = reads\n/' \
     go test -count=1 ./broadcastchannel
-control "a package imports what its tests do" internal/event/parameter/parameter.go \
-    's/if inTest\(pass, file\) \{/if inTest(pass, file) \&\& false {/' \
+control "a package imports what its tests do" internal/route/pathvalue/pathvalue.go \
+    's/if InTest\(pass, file\) \{/if InTest(pass, file) \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "one of several parameters is renamed" internal/event/parameter/parameter.go \
     's/case len\(quoted\) == 1 && /case len(quoted) > 0 \&\& /' \
@@ -8739,26 +8992,26 @@ control "a function of another package registers the channels of an application 
 control "a function of the package registers the channels of an application only" internal/event/parameter/parameter.go \
     's/decl\.Body == nil \|\| len\(served\[fn\]\) != c\.uses\[fn\]/decl.Body == nil/' \
     go test -count=1 ./broadcastchannel
-control "a package that sets a parameter doesn't" internal/event/parameter/parameter.go \
+control "a package that sets a parameter doesn't" internal/route/pathvalue/pathvalue.go \
     's/Request\)\.SetPathValue"/Request).SetPathValues"/' \
     go test -count=1 ./broadcastchannel
 control "a package without channels has some" internal/event/parameter/parameter.go \
-    's/if !imports\(imported\(pass\), laravel, /if imports(imported(pass), laravel, /' \
+    's/ \|\| !pathvalue\.Imports\(/ || pathvalue.Imports(/' \
     go test -count=1 ./broadcastchannel
-control "a package that imports one that sets a parameter doesn't" internal/event/parameter/parameter.go \
+control "a package that imports one that sets a parameter doesn't" internal/route/pathvalue/pathvalue.go \
     's/if slices\.ContainsFunc\(packages, (func\(p \*types\.Package\) bool \{ return pass[^\n]*)\) \{/if slices.ContainsFunc(packages, $1) \&\& false {/' \
     go test -count=1 ./broadcastchannel
-control "a middleware's package isn't read" internal/event/parameter/parameter.go \
+control "a middleware's package isn't read" internal/route/pathvalue/pathvalue.go \
     's/laravel\+"\/web"\) \{/laravel+"\/webs") {/' \
     go test -count=1 ./broadcastchannel
-control "a test that sets a parameter hides a report" internal/event/parameter/parameter.go \
-    's/SetPathValue" && !inTest\(pass, id\)/SetPathValue" \&\& id != nil/' \
+control "a test that sets a parameter hides a report" internal/route/pathvalue/pathvalue.go \
+    's/SetPathValue" && !InTest\(pass, id\)/SetPathValue" \&\& id != nil/' \
     go test -count=1 ./broadcastchannel
 control "a test that calls a callback hides its report" internal/event/parameter/parameter.go \
-    's/ok && !inTest\(pass, id\) \{\n\t\t\tc\.uses/ok \&\& id != nil {\n\t\t\tc.uses/' \
+    's/ok && !pathvalue\.InTest\(pass, id\) \{\n\t\t\tc\.uses/ok \&\& id != nil {\n\t\t\tc.uses/' \
     go test -count=1 ./broadcastchannel
 control "a test serves the channels of the program" internal/event/parameter/parameter.go \
-    's/if inTest\(pass, n\) \{/if inTest(pass, n) \&\& false {/' \
+    's/if pathvalue\.InTest\(pass, n\) \{/if pathvalue.InTest(pass, n) \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "a parameter that is read twice has two reports in another package" internal/event/parameter/parameter.go \
     's/if said\[\[2\]string\{l\.pattern, l\.name\}\] \{/if said[[2]string{l.pattern, l.name}] \&\& false {/' \
@@ -8766,8 +9019,8 @@ control "a parameter that is read twice has two reports in another package" inte
 control "a call gives a package's channels as its first argument" internal/event/parameter/parameter.go \
     's/; len\(args\) > 0 \{/; len(args) >= 0 {/' \
     go test -count=1 ./broadcastchannel
-control "a call gives a FromRoute its request as its first argument" internal/event/parameter/parameter.go \
-    's/if !ok \|\| at > len\(args\) \{/if !ok {/' \
+control "a call gives a FromRoute its request as its first argument" internal/route/pathvalue/pathvalue.go \
+    's/if !ok \|\| len\(args\) == 0 \{/if !ok {/' \
     go test -count=1 ./broadcastchannel
 control "a function that no application is seen to get is given to one" internal/event/parameter/parameter.go \
     's/\} else if len\(own\) > 0 \{/} else if reports = append(reports, here(own)...); len(own) > 0 {/' \
@@ -8785,7 +9038,7 @@ control "a method is a callback of its registrations only" internal/event/parame
     's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil \{/ {/' \
     go test -count=1 ./broadcastchannel
 control "any channels are the application's" internal/event/parameter/parameter.go \
-    's/ \|\| !c\.is\(pattern\.Receiver\(call\), channel\) \{/ {/' \
+    's/ \|\| !c\.is\(pathvalue\.Receiver\(call\), channel\) \{/ {/' \
     go test -count=1 ./broadcastchannel
 control "a callback of a pattern that isn't constant is read" internal/event/parameter/parameter.go \
     's/!r\.Constant \|\| //' \
@@ -8797,15 +9050,15 @@ control "a changed request or channels is the one given" internal/event/paramete
     's/if variable\.Changed\(c\.info, body, v\) \{/if variable.Changed(c.info, body, v) \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "another request is the callback's" internal/event/parameter/parameter.go \
-    's/case !c\.is\(from, request\):/case !c.is(from, request) \&\& false:/' \
+    's/case !ok \|\| !c\.is\(read\.From, request\):/case !ok:/' \
     go test -count=1 ./broadcastchannel
-control "a FromRoute with two names reads the first" internal/event/parameter/parameter.go \
-    's/case fn\.Name\(\) == "FromRoute" && /case fn.Name() == "" \&\& /' \
+control "a FromRoute with two names reads the first" internal/route/pathvalue/pathvalue.go \
+    's/case r\.Func == "FromRoute" && /case r.Func == "" \&\& /' \
     go test -count=1 ./broadcastchannel
-control "a FromRoute of no model reads a parameter" internal/event/parameter/parameter.go \
+control "a FromRoute of no model reads a parameter" internal/route/pathvalue/pathvalue.go \
     's/!m\.Usable\(\) \{/!m.Usable() \&\& false {/' \
     go test -count=1 ./broadcastchannel
-control "a type parameter is a model" internal/event/parameter/parameter.go \
+control "a type parameter is a model" internal/route/pathvalue/pathvalue.go \
     's/if m == nil \|\| /if /' \
     go test -count=1 ./broadcastchannel
 control "the events page shows a report that event doesn't give" docs/events.md \
@@ -8864,7 +9117,7 @@ control "channels that are set again keep what they had" internal/event/shadow/s
     's/ \|\| variable\.Changed\(c\.pass\.TypesInfo, body, v\) \{/ || variable.Changed(c.pass.TypesInfo, body, v) \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "two tables of channels are one" internal/event/shadow/shadow.go \
-    's/if !w\.is\(pattern\.Receiver\(call\)\) \|\| /if /' \
+    's/if !w\.is\(pathvalue\.Receiver\(call\)\) \|\| /if /' \
     go test -count=1 ./broadcastchannel
 control "a pattern that isn't constant takes names" internal/event/shadow/shadow.go \
     's/!r\.Constant \|\| r\.Problem/r.Problem/' \
@@ -8885,7 +9138,7 @@ control "a package's channels aren't compared" internal/event/shadow/shadow.go \
     's/\+registrar\+"\)\.Channels"/+registrar+").Channel"/' \
     go test -count=1 ./broadcastchannel
 control "another registrar's channels are the package's" internal/event/shadow/shadow.go \
-    's/\)\.Channels" && w\.is\(pattern\.Receiver\(call\)\) \{/).Channels" {/' \
+    's/\)\.Channels" && w\.is\(pathvalue\.Receiver\(call\)\) \{/).Channels" {/' \
     go test -count=1 ./broadcastchannel
 control "a helper registers channels on another table" internal/event/shadow/shadow.go \
     's/if w\.is\(args\[0\]\) \{/if true {/' \

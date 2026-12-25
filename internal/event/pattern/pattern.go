@@ -57,17 +57,6 @@ func Of(info *types.Info, call *ast.CallExpr) (r Registration, ok bool) {
 	return r, true
 }
 
-// Receiver returns what a method is called on, or its type for a method expression's
-// call.
-func Receiver(call *ast.CallExpr) ast.Expr {
-	fun := ast.Unparen(call.Fun)
-	if index, ok := fun.(*ast.IndexExpr); ok {
-		fun = ast.Unparen(index.X)
-	}
-
-	return fun.(*ast.SelectorExpr).X
-}
-
 // Problem returns why the callback of a constant pattern never runs, or "": the
 // framework's words for a pattern that it can't read, which stops the boot, or ours for
 // one that no subscription reaches.

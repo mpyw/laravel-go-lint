@@ -35,6 +35,7 @@ var unrun = map[string][]string{
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Kept", "app/background.Shared"},
 	"its event has a type without a name":         {"event/method.Unnamed"},
 	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
+	"a package registers its routes":              {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
 	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "queue/concurrent/worker.Handle", "validation/command.form"},
 	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/named.Stubs"},

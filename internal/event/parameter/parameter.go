@@ -14,7 +14,6 @@ import (
 	"cmp"
 	"fmt"
 	"go/ast"
-	"go/constant"
 	"go/types"
 	"path/filepath"
 	"reflect"
@@ -22,14 +21,13 @@ import (
 	"strconv"
 	"strings"
 
-	"go.laravel.com/str"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
-	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
@@ -44,13 +42,6 @@ type Fact struct{ Reports []string }
 // AFact marks Fact as an analysis fact.
 func (*Fact) AFact() {}
 
-// Sets is the fact of a package that sets a parameter of a request, as a middleware may,
-// or that imports such a package.
-type Sets struct{}
-
-// AFact marks Sets as an analysis fact.
-func (*Sets) AFact() {}
-
 // Reports are the reports on a package.
 type Reports []analysis.Diagnostic
 
@@ -59,9 +50,9 @@ type Reports []analysis.Diagnostic
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelchannels",
 	Doc:        "find the callbacks of broadcast channels that read a parameter that their pattern doesn't have",
-	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	Requires:   []*analysis.Analyzer{inspect.Analyzer, pathvalue.Analyzer},
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
-	FactTypes:  []analysis.Fact{new(Fact), new(Sets)},
+	FactTypes:  []analysis.Fact{new(Fact)},
 	ResultType: reflect.TypeFor[Reports](),
 }
 
@@ -74,18 +65,13 @@ func Run(pass *analysis.Pass) {
 }
 
 func check(pass *analysis.Pass) (reports Reports) {
-	if sets(pass) {
-		// A callback may read a parameter that no pattern has.
-		pass.ExportPackageFact(new(Sets))
-
-		return nil
-	}
-	if !imports(imported(pass), laravel, laravel+"/routing") {
+	// Where a package sets a parameter, a callback may read one that no pattern has.
+	if pass.ResultOf[pathvalue.Analyzer].(bool) || !pathvalue.Imports(pathvalue.Imported(pass), laravel, laravel+"/routing") {
 		return nil
 	}
 	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}
 	for id, obj := range c.info.Uses {
-		if fn, ok := obj.(*types.Func); ok && !inTest(pass, id) {
+		if fn, ok := obj.(*types.Func); ok && !pathvalue.InTest(pass, id) {
 			c.uses[fn]++
 		}
 	}
@@ -93,7 +79,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
 		// A test may serve the channels in a way of its own, and call a callback.
-		if inTest(pass, n) {
+		if pathvalue.InTest(pass, n) {
 			return
 		}
 		if decl, ok := n.(*ast.FuncDecl); ok {
@@ -153,53 +139,6 @@ func check(pass *analysis.Pass) (reports Reports) {
 	})
 
 	return reports
-}
-
-// sets reports whether a package, or one that it imports, sets a parameter of a request
-// outside its tests. The framework does so only for the patterns of its routes and
-// channels.
-func sets(pass *analysis.Pass) bool {
-	if pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
-		return false
-	}
-	packages := imported(pass)
-	if slices.ContainsFunc(packages, func(p *types.Package) bool { return pass.ImportPackageFact(p, new(Sets)) }) {
-		return true
-	}
-	// Reading each package that a program is built from would take long.
-	if !imports(packages, "net/http", laravel+"/web") {
-		return false
-	}
-	for id, obj := range pass.TypesInfo.Uses {
-		if fn, ok := obj.(*types.Func); ok && fn.FullName() == "(*net/http.Request).SetPathValue" && !inTest(pass, id) {
-			return true
-		}
-	}
-
-	return false
-}
-
-// imported returns the packages that a package imports outside its tests.
-func imported(pass *analysis.Pass) (packages []*types.Package) {
-	for _, file := range pass.Files {
-		if inTest(pass, file) {
-			continue
-		}
-		for _, spec := range file.Imports {
-			packages = append(packages, pass.TypesInfo.PkgNameOf(spec).Imported())
-		}
-	}
-
-	return packages
-}
-
-// imports reports whether packages has one of paths.
-func imports(packages []*types.Package, paths ...string) bool {
-	return slices.ContainsFunc(packages, func(p *types.Package) bool { return slices.Contains(paths, p.Path()) })
-}
-
-func inTest(pass *analysis.Pass, n ast.Node) bool {
-	return strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go")
 }
 
 type checker struct {
@@ -292,7 +231,7 @@ func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (lacks []lack)
 			return true
 		}
 		r, ok := pattern.Of(c.info, call)
-		if !ok || !r.Constant || r.Problem() != "" || !c.is(pattern.Receiver(call), channel) {
+		if !ok || !r.Constant || r.Problem() != "" || !c.is(pathvalue.Receiver(call), channel) {
 			return true
 		}
 		if literal, ok := ast.Unparen(r.Callback).(*ast.FuncLit); ok {
@@ -328,12 +267,12 @@ func (c *checker) callback(fn *ast.FuncType, body *ast.BlockStmt, patterns ...st
 		if !ok {
 			return true
 		}
-		switch name, inferred := c.read(call, request); {
-		case name == "":
-		case slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), name) }):
+		switch read, ok := pathvalue.Of(c.info, call); {
+		case !ok || !c.is(read.From, request):
+		case slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), read.Name) }):
 			reads = true
 		default:
-			lacks = append(lacks, lack{call: call, pattern: patterns[0], name: name, inferred: inferred})
+			lacks = append(lacks, lack{call: call, pattern: patterns[0], name: read.Name, inferred: read.Inferred})
 		}
 
 		return true
@@ -396,65 +335,4 @@ func (l lack) words(place string) string {
 	}
 
 	return fmt.Sprintf("the callback of the channel %s always gets an empty %q%s, since the pattern has %s%s", l.pattern, l.name, place, has, fix)
-}
-
-// readers are the functions that read a parameter of a request, with the place of its
-// name among the arguments. The request is the receiver when that is 0, and the first
-// argument otherwise. TestReadersAreTheFrameworks reads the framework's source for them.
-var readers = map[string]int{
-	"(*net/http.Request).PathValue":                  0,
-	"(*go.laravel.com/web.Request).PathInt":          0,
-	"go.laravel.com/model.FromRoute":                 1,
-	"go.laravel.com/model.FromRouteBy":               1,
-	"(*go.laravel.com/model.Builder[T]).FromRoute":   1,
-	"(*go.laravel.com/model.Builder[T]).FromRouteBy": 1,
-}
-
-// read returns the name of the parameter that call reads from request, or "", and
-// whether the name is that of FromRoute's model.
-func (c *checker) read(call *ast.CallExpr, request *types.Var) (name string, inferred bool) {
-	fn := typeutil.StaticCallee(c.info, call)
-	if fn == nil {
-		return "", false
-	}
-	at, ok := readers[fn.Origin().FullName()]
-	args := entry.Args(c.info, call)
-	// One call may give all the arguments of a method expression.
-	if !ok || at > len(args) {
-		return "", false
-	}
-	var from ast.Expr
-	if at == 0 {
-		from = pattern.Receiver(call)
-	} else {
-		from = args[0]
-	}
-	switch {
-	case !c.is(from, request):
-		return "", false
-	case len(args) == at:
-		// The first result of a FromRoute is the model.
-		return parameterOf(c.info.TypeOf(call).(*types.Tuple).At(0).Type()), true
-	case fn.Name() == "FromRoute" && len(args) > at+1:
-		// It panics for two names.
-		return "", false
-	}
-	if value := c.info.Types[args[at]].Value; value != nil {
-		return constant.StringVal(value), false
-	}
-
-	return "", false
-}
-
-// parameterOf returns the name of the parameter that FromRoute reads for a model that
-// isn't told one (model/route.go:95), or "" when the framework may not get that far. What
-// the model's TableName and RouteKeyName return makes no difference to the name.
-func parameterOf(t types.Type) string {
-	// Read gives nil for a type parameter, and for a type with type arguments.
-	m := schema.NewReader(func(*types.Func) (string, bool) { return "id", true }).Read(t)
-	if m == nil || !m.Usable() {
-		return ""
-	}
-
-	return str.Snake(m.Name)
 }

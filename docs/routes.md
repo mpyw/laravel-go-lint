@@ -4,7 +4,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 | Analyzer | Reports |
 | --- | --- |
-| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), and [constraints that stop the boot](#constraints-that-stop-the-boot) |
+| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), and [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`log.With(r, "tenant", id)`](#a-dropped-context) as a statement of its own |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 
@@ -16,7 +16,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 
 ### routetable
 
-`laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
+`laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words. Its last check is of routes that boot.
 
 #### Paths
 
@@ -292,6 +292,102 @@ A report leaves out what the function can't see. When its router has a prefix, s
 
 > [!NOTE]
 > The Go version that built the linter decides which patterns compile, and the words after `routing.Matches:`. Build the linter and your application with the same Go version when a report seems wrong.
+
+#### Parameters that a handler reads
+
+A handler can read only the parameters of its route. `r.PathValue` gives `""` for any other name, `r.PathInt` gives a 404, and so does `model.FromRoute` when it finds no row. No message says why. `model.FromRoute[Order](r)` reads the parameter `order`, whatever the route calls it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func Web(route *routing.Router, _ *config.Config) {
+ 	route.Get("/orders/{id}", func(r *web.Request) *web.Response {
+-		order, err := model.FromRoute[Order](r)
++		order, err := model.FromRoute[Order](r, "id")
+ 		return answer(order, err)
+ 	})
+ }
+
+ _ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td><code>the handler always gets an empty "order", since its route GET /orders/{id} has only {id}: pass "id" to FromRoute</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func Web(route *routing.Router, _ *config.Config) {
+ 	route.Get("/posts/{post}", func(r *web.Request) *web.Response {
+-		id, err := r.PathInt("postId")
++		id, err := r.PathInt("post")
+ 		return answer(id, err)
+ 	})
+ }
+
+ _ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td><code>the handler always gets an empty "postId", since its route GET /posts/{post} has only {post}: read "post"</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func Web(route *routing.Router, _ *config.Config) {
+-	route.Get("/posts/{slug}", func(r *web.Request) *web.Response {
++	route.Get("/posts/{post:slug}", func(r *web.Request) *web.Response {
+ 		post, err := model.FromRoute[Post](r)
+ 		return answer(post, err)
+ 	})
+ }
+
+ _ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td><code>the handler always gets an empty "post", since its route GET /posts/{slug} has only {slug}</code>. <code>FromRoute</code> looks for the ID, unless the path names a column, so <code>slug</code> as its parameter would find nothing</td>
+</tr>
+</tbody>
+</table>
+
+The report says what to read only when the names show it, as `{id}` after `/orders` does for an order, and when the handler reads every other parameter of the route. Otherwise the handler may be on the wrong route, or leave out whose order it is.
+
+> [!WARNING]
+> Before this change, the handler refused every request. Now it answers, so check that the user may see what it finds. For a path such as `/teams/{team}/orders/{id}`, find the team first, and look the order up through it: `model.Related[Order](&team, "orders").FromRoute(r, "id")`.
+
+Most often the handler, the route, and the application are in three packages. Then the report is where the application is given the routes, since a function that registers routes doesn't show the prefix that its router has:
+
+```go
+// handlers/orders/orders.go
+func Show(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r)
+
+// routes/web.go
+func Web(route *routing.Router, cfg *config.Config) {
+	route.Get("/orders/{id}", orders.Show)
+}
+
+// bootstrap/app.go
+Routes: laravel.Routes{Web: routes.Web},
+```
+
+```text
+bootstrap/app.go:2:29: orders.Show always gets an empty "order" at app/handlers/orders/orders.go:3, since its route GET /orders/{id} at app/routes/web.go:3 has only {id}: pass "id" to FromRoute
+```
+
+The analyzer follows a router into the functions that it is given to, also those of other packages, and a request into the functions that the handler calls. Of those, it counts a read whose error the function gives back at once.
+
+> [!NOTE]
+> A package that calls `r.SetPathValue`, as a middleware may, gives a handler parameters that no route has. When the package that gives the routes, or one that it imports, does so, there is no report on any handler. Tests don't count. The analyzer can't see any other package. So a report can be wrong when only such a package sets the parameter, or registers the handler on a route that has it.
 
 ### builderresult
 
@@ -869,6 +965,115 @@ route.Get("/posts/{slug}", show).Where("slug", routing.Matches(path))
 
 The cases are in [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go), [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/unsure.go).
 
+On a parameter that a handler reads:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	list := func(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) }
+	route.Get("/orders/{id}", list)
+}
+
+_ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td>The handler is in a variable. Neither is one that a call gives checked, such as <code>orders.Show(services)</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	route.Get("/orders/{id}", showOrder)
+	route.Get("/shop/{order}", showOrder)
+}
+
+func showOrder(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) }
+
+_ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td>One route of the handler has the parameter. The same holds when the package that gives the routes, or one that it imports, calls the handler, or gives it to a function of its own.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	route.Get("/orders", func(r *web.Request) *web.Response {
+		if order := r.PathValue("order"); order != "" {
+			return web.Text(order)
+		}
+		return web.Text("all")
+	})
+}
+
+_ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error. So does one that drops the error of <code>FromRoute</code> with <code>_</code>, or looks at its kind.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	route.Get("/orders", func(r *web.Request) *web.Response { return web.JSON(sidebar(r)) })
+}
+
+func sidebar(r *web.Request) map[string]any {
+	return map[string]any{"open": r.PathValue("order")}
+}
+
+_ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td>The text is read in a function that the handler calls. Such a function may serve routes with the parameter and without it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	route.Get("/orders/{id}", func(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) })
+}
+```
+
+</td>
+<td>No application is seen to be given <code>Web</code>. Another package may give it a router with the prefix <code>/{order}</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	if debug {
+		route.Get("/orders/{id}", func(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) })
+	}
+}
+
+_ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td>The route may not be registered. Those of a loop, a path that isn't a constant, and a fallback are left out too.</td>
+</tr>
+</tbody>
+</table>
+
+The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
+
 ### Silent cases of `builderresult`
 
 <table>
@@ -1067,6 +1272,7 @@ The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | [Proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Route/Path.lean) | A Lean model of the parser proves that a reported path is rejected under every prefix, and in the same words under a prefix that is fine and shares no parameter with it. A differential test holds the model to the Go code. |
 | [Two routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go) and [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
 | [Constraints](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and must panic with the report. |
+| [Parameters that a handler reads](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_handled_test.go) | The framework boots an application with the routes of each case of [`handled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/handled), and sends it a request. The handler of a case with a report must answer with a 404, though the row that it looks for is there, and one without a report with a 200. |
 | [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For each case of [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), it compares what the context holds. |
 | [The list of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
 | [URLs of named routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
@@ -1080,5 +1286,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 - The paths of `Resource` and `Singleton`
 - Two routes that can't stand together when `Resource` or `Singleton` registers one
 - The name of a route that isn't there
+- A column in a path, such as `slug` in `{post:slug}`, that the model of the handler doesn't have
 
 The plan is in [mpyw/laravel-go-lint#7](https://github.com/mpyw/laravel-go-lint/issues/7), which lists every planned check, in order of value.
