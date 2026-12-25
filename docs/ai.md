@@ -1,0 +1,365 @@
+# AI
+
+These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that answers with nothing, and an `enum` that no answer can pass. Each compiles, and then says nothing, or has every answer of a paid model refused. The linter reports them before the first call.
+
+| Analyzer | Reports |
+| --- | --- |
+| [`aiagent`](#aiagent) | A [`Timeout`](#a-timeout-that-nothing-reads) that nothing reads, a [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, and a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses) |
+| [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces) |
+
+Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, and `owner` is an `ai.Owner`.
+
+A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](app.md#work-that-uses-a-canceled-context).
+
+## What it reports
+
+### aiagent
+
+The framework says nothing about these mistakes, so the reports are in the analyzer's own words.
+
+#### A timeout that nothing reads
+
+`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step.
+
+The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
++tctx, cancel := context.WithTimeout(ctx, 45*time.Second)
++defer cancel()
+-_, _ = ai.Prompt(q).Timeout(45 * time.Second).Run(ctx)
++_, _ = ai.Prompt(q).Run(tctx)
+```
+
+</td>
+<td><code>Timeout is never read by ai, so it limits nothing: give Run a context from context.WithTimeout instead</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A Provider and a Failover in one chain
+
+`Failover(targets...)` is `Provider(ai.Failover(targets...))`, so each of the two takes the place of the other.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, _ = support.Prompt(q).Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Run(ctx)
++_, _ = support.Prompt(q).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td><code>"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai.Provider("openai") first</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = support.Prompt(q).Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx)
++_, _ = support.Prompt(q).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td><code>Failover's list is never used, since the Provider after it takes its place: put that provider first in the list of Failover, and remove Provider</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A setting of a conversation that isn't stored
+
+`Meta` and `ConversationTitle` are read only when the conversation is stored, which `ForUser`, `Remember`, `Continue`, `Conversation`, and `Resume` set.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, _ = support.Prompt(q).Meta("ticket", id).Run(ctx)
++_, _ = support.Prompt(q).Meta("ticket", id).ForUser(owner).Run(ctx)
+```
+
+</td>
+<td><code>Meta is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = ai.Prompt(q).ConversationTitle("Refunds").Run(ctx)
++_, _ = ai.Prompt(q).ConversationTitle("Refunds").Remember().Run(ctx)
+```
+
+</td>
+<td><code>ConversationTitle is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A sub-agent that pauses
+
+A run that reaches a tool with `NeedsApproval` pauses, and returns an empty answer, a token, and no error. `AgentTool` passes only the answer on, so the parent model reads nothing, nobody can give the approval, and the tool never runs. Give the tool that needs approval to the agent that the handler runs, or run the sub-agent yourself and handle its pause.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ agent := ai.Agent("support").Tools(
+-	ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval())),
++	refund.NeedsApproval(),
+ )
+ _ = agent
+```
+
+</td>
+<td><code>this sub-agent answers with nothing once it calls refund, since refund needs approval, and AgentTool drops the pause that asks for it</code></td>
+</tr>
+</tbody>
+</table>
+
+### aischema
+
+The values of an `enum` are strings, and `ai` compares them with the answer as it is decoded from JSON. A number, a bool, or a list never equals a string, so the run ends in `*ai.InvalidOutputError`, after a paid try at a repair, and a tool answers each such call with an error. The analyzer reads the output type of `ai.AgentOf`, `ai.Structured`, `ai.WithOutput`, `ai.Output`, and `Output`, and the input type of `ai.Function`.
+
+#### An enum on another type
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Invoice struct {
+-	Priority int `json:"priority" ai:"enum=1|2|3"`
++	Priority int `json:"priority" ai:"min=1,max=3"`
+ }
+
+ _ = ai.AgentOf[Invoice]("invoices")
+```
+
+</td>
+<td><code>every answer that sets Invoice.Priority is refused, since the values of an enum are strings and Priority has the type int: use min and max in place of the enum, or make Priority a string</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
++type Label string
++
++func (Label) Schema() ai.Schema {
++	return ai.Schema{Raw: map[string]any{"type": "string", "enum": []any{"billing", "shipping"}}}
++}
++
+ type Ticket struct {
+-	Labels []string `json:"labels" ai:"enum=billing|shipping"`
++	Labels []Label `json:"labels"`
+ }
+
+ _ = ai.AgentOf[Ticket]("triage")
+```
+
+</td>
+<td><code>every answer that sets Ticket.Labels is refused, since the values of an enum are strings and Labels has the type []string: move the enum to a type of the item's own with a Schema method</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Refund struct {
+-	Approved bool `json:"approved" ai:"enum=true"`
++	Approved bool `json:"approved"`
+ }
+
+ _ = ai.AgentOf[Refund]("refunds")
+```
+
+</td>
+<td><code>every answer that sets Refund.Approved is refused, since the values of an enum are strings and Approved has the type bool: remove the enum</code></td>
+</tr>
+</tbody>
+</table>
+
+#### An enum with spaces
+
+`ai` splits an `enum` at `|` without trimming the values, so `open | closed` allows `"open "` and `" closed"`. An answer of `open` is refused, and one that follows the schema keeps the space.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type State struct {
+-	Status string `json:"status" ai:"enum=open | closed"`
++	Status string `json:"status" ai:"enum=open|closed"`
+ }
+
+ _ = ai.AgentOf[State]("states")
+```
+
+</td>
+<td><code>the enum of State.Status allows "open " and " closed", since ai splits it at | without trimming: remove the spaces around each |</code></td>
+</tr>
+</tbody>
+</table>
+
+## When it stays silent
+
+### Silent cases of `aiagent`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_ = refund.Timeout(time.Minute)
+_, _ = ai.Image("a cat").Timeout(time.Minute).Run(ctx)
+```
+
+</td>
+<td>These are read: those of tools, images, audio, transcriptions, embeddings, and classifications.</td>
+</tr>
+<tr>
+<td>
+
+```go
+agent := support.Provider(ai.Provider("openai"))
+_, _ = agent.Prompt(q).Failover(ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td>A prompt may replace its agent's provider on purpose. The two calls are only read together when one chain holds them, on one type.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = ai.Prompt(q).Provider(ai.Provider(q)).Failover(ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td>The first provider isn't written out, so the list may have it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+pending := ai.Prompt(q)
+_, _ = pending.Meta("ticket", id).Run(ctx)
+```
+
+</td>
+<td>The chain starts at a variable, which may store its conversation already.</td>
+</tr>
+<tr>
+<td>
+
+```go
+billing := ai.Agent("billing").Tools(refund.NeedsApproval())
+_ = ai.AgentTool("billing", "Handles refunds.", billing)
+```
+
+</td>
+<td>A local variable isn't followed: only what the call writes, or a package variable that nothing sets again.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(
+	refund.NeedsApprovalWhen(func(context.Context, input) (bool, error) { return false, nil }),
+))
+```
+
+</td>
+<td>The check may answer no.</td>
+</tr>
+</tbody>
+</table>
+
+### Silent cases of `aischema`
+
+A type that gives its own `Schema` isn't read, nor is a type that makes the framework panic when it makes the agent or the tool, whose words are clear.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Choice struct {
+	Name string  `json:"name" ai:"enum=a|b"`
+	Raw  []byte  `json:"raw" ai:"enum=YQ=="`
+	Any  any     `json:"any" ai:"enum=a"`
+}
+
+_ = ai.AgentOf[Choice]("choices")
+```
+
+</td>
+<td>A string, a <code>[]byte</code>, an interface, or a <code>time.Time</code> can hold one of the values.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Number struct {
+	Level int `json:"level" ai:"enum=1"`
+}
+
+_ = ai.AgentOf[Number]("numbers").Schema(ai.Schema{})
+```
+
+</td>
+<td>A package that replaces a schema, with <code>Schema</code> or <code>WithSchema</code>, may replace this one. It isn't read for that method in the whole package.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level struct {
+	Level int `json:"level" ai:"enum=1"`
+}
+
+_, _ = ai.SchemaOf[Level]()
+```
+
+</td>
+<td><code>SchemaOf</code> only makes the schema, which the caller may change before a model gets it.</td>
+</tr>
+</tbody>
+</table>

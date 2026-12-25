@@ -30,6 +30,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `keyvalue` | The application area's analyzer of the keys and values that `log.With` and `tracing.Start` are given. Its reports are in our words. It is an analyzer of its own since it reads the arguments of one call, as `go vet`'s check of `log/slog` does, which doesn't know these functions |
 | `searchmodel` | The search area's analyzer of the models that `laravel.Options.Searchable` lists: those that stop the boot, and those with a `SearchIndexed` that a search ignores, in our words |
 | `searchquery` | The search area's analyzer of searches. It is an analyzer of its own since a mistake there fails one call, not the boot, and since it doesn't see the list. Its report of a limit is in our words. The checks of a search's lists and numbers that are planned belong here |
+| `aiagent` | The AI area's analyzer of the chains of agents, prompts, and media: a setting that nothing reads or that a later call undoes, a setting of a conversation that isn't stored, and a sub-agent whose tool needs an approval. Its reports are in our words |
+| `aischema` | The AI area's analyzer of the types that a model answers with: an `enum` that no answer passes, or that keeps spaces. Its reports are in our words. It is an analyzer of its own since it reads types and tags, not calls |
 | `appcontext` | The analyzer of the contexts that have no application. It belongs to no area: one analyzer checks the functions of every package of the framework, so that no area's repeats it |
 | `notification` | The events area's analyzer of notifications: those that panic when they are sent. It takes the name of the framework's package, and other checks of notifications belong here too. Those of events, broadcasting, and mail go to analyzers of their own |
 | `jsontype` | The JSON area's analyzer of the values that the framework stores as JSON: those that `encoding/json/v2` can't encode, those that it encodes and can't decode, and those that lose a field. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`, and what `workflow` stores of a run, and the columns of a model that both lose. Its reports are in our words |
@@ -105,7 +107,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/auth/usertype` | Which functions of `auth`, `web`, and `routing` read the logged-in user as a type that may be any, and the check that a guard can log in that type |
 | `internal/auth/enforce` | The functions of `auth`, `urls`, and `web` that check who may go on or make a refusal, and the check that a statement doesn't drop what they give |
 | `internal/app/ended` | An analyzer that finds, across packages, the functions that fail when the context that they are given has ended, or its transaction has, and the parameter that a context comes from |
-| `internal/app/work` | Which calls run work after the response, a commit, or the handler, and the check that the work doesn't use the request, the transaction, or a context that is canceled by then |
+| `internal/app/work` | Which calls run work after the response, a commit, or the handler, or answer with a stream of `ai`, and the check that the work doesn't use the request, the transaction, or a context that is canceled by then |
 | `internal/app/services` | An analyzer that finds, across packages, the types that services are registered as and asked for as, and reports a `laravel.BuildServices` that keeps another type than the one asked for |
 | `internal/app/prompt` | The check of the options that a prompt is given: the types of its defaults and its checks, and a default of a search |
 | `internal/app/command` | The check of the optional methods of a console command that the framework never calls, since they have another signature or a pointer receiver. It reads the methods with `internal/queue/jobtype` |
@@ -117,6 +119,9 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/search/chain` | A search read as a whole, from `search.Query` to the method that runs it, with what each `When` adds |
 | `internal/search/rank` | The check of the options for a search's ranking, such as `Semantic` and `MinSimilarity`, against each other and against the terms |
 | `internal/search/limit` | The check of a limit that a paginator ignores |
+| `internal/ai/chain` | The checks of one chain of calls: `Timeout`, `Provider` with `Failover`, and `Meta` and `ConversationTitle`. A test fails when the framework begins to read the timeout of a run |
+| `internal/ai/subagent` | The check of the agent that `ai.AgentTool` is given |
+| `internal/ai/enum` | The framework's walk over a type that it makes a schema of, mirrored, and the check of each `enum` |
 | `internal/appcontext/table` | The functions and methods of the framework that panic for a context without the application, and the name that each panic gives. `unbound.go` holds the methods that do so only on a receiver without an application, such as a query of `db.Table`, with what makes and gives such receivers. A test makes the tables from the framework's source, and `go test ./internal/appcontext/table -args -update` writes them. The oracle needs a call of each entry |
 | `internal/appcontext/root` | Whether a context is certain to have no application, from where it starts |
 | `internal/appcontext/receiver` | Whether what a method is called on is certain to have no application, from where it starts |
@@ -150,7 +155,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/printed` | What the framework's words hold for a constant, for any area |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
 | `internal/oddcode` | Writes the fixtures and the docs' examples in forms that hardly anyone uses, for the tests that no analyzer panics on. Add a change there when a panic is found that none of them shows, and its smallest code to `testdata/oddcode` |
-| `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/rows`, `internal/database/bound`, `internal/database/cursor`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, `internal/route/table`, `internal/route/pathvalue`, and `internal/appcontext/table` with the framework |
+| `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/ai/chain`, `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/rows`, `internal/database/bound`, `internal/database/cursor`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, `internal/route/table`, `internal/route/pathvalue`, and `internal/appcontext/table` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output, and that the fix of each diff leaves none |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
@@ -166,6 +171,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `testdata/app` | The application area's fixtures |
 | `testdata/event` | The events area's fixtures |
 | `testdata/search` | The search area's fixtures |
+| `testdata/ai` | The AI area's fixtures. Those of its streams are in `testdata/app` |
 | `testdata/appcontext` | The fixtures of `appcontext` |
 | `testdata/json` | The JSON area's fixtures |
 | `testdata/infra` | The infrastructure area's fixtures |

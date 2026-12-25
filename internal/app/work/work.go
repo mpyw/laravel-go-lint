@@ -18,7 +18,9 @@
 // returned, and with it each transaction that it opened.
 //
 // A context that a function cancels as it returns, with defer cancel(), is over for
-// the same work.
+// the same work. It is over for a stream of go.laravel.com/ai too, when the function
+// returns the response that the stream is answered with: the run starts from
+// web.EventStream, after the handler has returned (ai/stream.go:201, :226, :415).
 package work
 
 import (
@@ -104,6 +106,7 @@ func Run(pass *analysis.Pass) {
 		if !push {
 			return true
 		}
+		answered(pass, functions, stack)
 		work, _ := works.given(n.(*ast.CallExpr))
 		if work == nil {
 			return true
@@ -117,6 +120,120 @@ func Run(pass *analysis.Pass) {
 
 		return true
 	})
+}
+
+// answers are the methods of a stream that make a response, which starts the run when
+// it is sent.
+var answers = []string{"(*go.laravel.com/ai.Stream[T]).AGUI", "(*go.laravel.com/ai.Stream[T]).Response", "(*go.laravel.com/ai.Stream[T]).Vercel"}
+
+// answered reports a stream whose context the function cancels as it returns, when the
+// call that ends stack makes a response of the stream that the function returns.
+func answered(pass *analysis.Pass, functions *ended.Functions, stack []ast.Node) {
+	info := pass.TypesInfo
+	call := stack[len(stack)-1].(*ast.CallExpr)
+	if fn := typeutil.StaticCallee(info, call); fn == nil || !slices.Contains(answers, fn.Origin().FullName()) {
+		return
+	}
+	// The blocks of the function that returns the response. One around it returns
+	// later, or not at all, and the cancel of its context does so too.
+	first, returned := len(stack)-1, false
+	for ; first > 0; first-- {
+		if _, ok := stack[first].(*ast.ReturnStmt); ok {
+			returned = true
+		}
+		if _, ok := stack[first].(*ast.FuncDecl); ok {
+			break
+		}
+		if _, ok := stack[first].(*ast.FuncLit); ok {
+			break
+		}
+	}
+	if !returned {
+		return
+	}
+	c := check{pass: pass, functions: functions, made: map[*types.Var]lapse{}}
+	var params *ast.FieldList
+	// A return stands in a function.
+	switch fn := stack[first].(type) {
+	case *ast.FuncDecl:
+		c.body, params = fn.Body, fn.Type.Params
+	case *ast.FuncLit:
+		c.body, params = fn.Body, fn.Type.Params
+	}
+	for i := first; i < len(stack)-1; i++ {
+		if block, ok := stack[i].(*ast.BlockStmt); ok {
+			c.lapse(block, stack[i+1])
+		}
+	}
+	arg := c.streamed(call)
+	if arg == nil {
+		return
+	}
+	l, ok := c.made[variableOf(info, ast.Unparen(arg))]
+	if !ok {
+		return
+	}
+	words := types.ExprString(arg) + " is canceled by defer " + l.by + " as this function returns, and the stream runs after that, so the visitor gets no answer"
+	from := variableOf(info, ast.Unparen(l.from.Args[0]))
+	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) {
+		words += ": give Stream " + from.Name() + " instead"
+	}
+	pass.ReportRangef(arg, "%s", words)
+}
+
+// parameter reports whether v is one of params.
+func parameter(info *types.Info, params *ast.FieldList, v *types.Var) bool {
+	return slices.ContainsFunc(params.List, func(f *ast.Field) bool {
+		return slices.ContainsFunc(f.Names, func(n *ast.Ident) bool { return info.Defs[n] == v })
+	})
+}
+
+// streamed is the context that gave the stream that call makes a response of: that of
+// Pending.Stream in the chain, or in the statement that starts the variable of the stream.
+func (c *check) streamed(call *ast.CallExpr) ast.Expr {
+	info := c.pass.TypesInfo
+	e := call.Fun
+	for {
+		// The methods of a stream aren't generic, so a selector calls each.
+		x := ast.Unparen(ast.Unparen(e).(*ast.SelectorExpr).X)
+		if v := variableOf(info, x); v != nil {
+			x = c.started(v)
+		}
+		on, ok := x.(*ast.CallExpr)
+		if !ok {
+			return nil
+		}
+		fn := typeutil.StaticCallee(info, on)
+		if fn == nil {
+			return nil
+		}
+		switch fn.Origin().FullName() {
+		case "(go.laravel.com/ai.Pending[T]).Stream":
+			return on.Args[0]
+		case "(*go.laravel.com/ai.Stream[T]).OnAbort", "(*go.laravel.com/ai.Stream[T]).OnFinish":
+			e = on.Fun
+		default:
+			return nil
+		}
+	}
+}
+
+// started is what v is declared with, when nothing changes it after.
+func (c *check) started(v *types.Var) ast.Expr {
+	var value ast.Expr
+	ast.Inspect(c.body, func(n ast.Node) bool {
+		if s, ok := n.(*ast.AssignStmt); ok && s.Tok == token.DEFINE && len(s.Lhs) == len(s.Rhs) {
+			for i, lhs := range s.Lhs {
+				if id, ok := lhs.(*ast.Ident); ok && c.pass.TypesInfo.Defs[id] == v && !variable.Changed(c.pass.TypesInfo, c.body, v, s) {
+					value = ast.Unparen(s.Rhs[i])
+				}
+			}
+		}
+
+		return true
+	})
+
+	return value
 }
 
 // A works finds the function literals of a package that run later. Kept are those whose

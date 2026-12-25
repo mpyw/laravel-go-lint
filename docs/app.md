@@ -4,7 +4,7 @@ Work that runs later, the types of services, the prompts and the methods of a co
 
 | Analyzer | Reports |
 | --- | --- |
-| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit or after the handler](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, [cleanup](#cleanup-that-uses-the-request) that uses the request, and [work](#work-that-uses-a-canceled-context) that uses a context after its `defer cancel()` |
+| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit or after the handler](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, [cleanup](#cleanup-that-uses-the-request) that uses the request, and [work](#work-that-uses-a-canceled-context), or a stream of an agent, that uses a context after its `defer cancel()` |
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
@@ -286,6 +286,31 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 </table>
 
 The analyzer reads the functions of `context` that give a `cancel`, such as `context.WithTimeout`, with the `defer` right after. It assumes that the function doesn't wait for the work that it starts. In background work it reports only a context with a deadline, since a function may cancel one of `context.WithCancel` to stop the work.
+
+A stream of `go.laravel.com/ai` starts when its response is sent, which is after the handler has returned. So a stream that a function returns as a response, with `Response`, `Vercel`, or `AGUI`, and that was given a context which the function cancels, asks nothing. The visitor gets an answer without text. Give `Stream` the request. A stream that the function reads itself, as with `Events`, `Text`, `Finish`, or `Broadcast`, is fine.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = func(r *web.Request) *web.Response {
+-	ctx, cancel := context.WithTimeout(r, time.Minute)
+-	defer cancel()
+-	return ai.Prompt("Summarize the order").Stream(ctx).Response()
++	return ai.Prompt("Summarize the order").Stream(r).Response()
+ }
+```
+
+</td>
+<td><code>ctx is canceled by defer cancel() as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead</code></td>
+</tr>
+</tbody>
+</table>
 
 ### servicetype
 

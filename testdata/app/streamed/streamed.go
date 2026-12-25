@@ -1,0 +1,100 @@
+// Package streamed holds handlers that answer with a stream whose context they cancel,
+// for the analyzer backgroundctx. The wants are its words, since the visitor gets no
+// answer, and nothing fails.
+package streamed
+
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/ai"
+	"go.laravel.com/web"
+)
+
+var agent = ai.Agent("support")
+
+// Canceled each answer with a stream whose context is over when it starts.
+var Canceled = []func(r *web.Request) *web.Response{
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
+	},
+	func(r *web.Request) *web.Response {
+		ctx, stop := context.WithCancel(r)
+		defer stop()
+		stream := agent.Prompt("q").Stream(ctx) // want `ctx is canceled by defer stop\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
+
+		return stream.Vercel().WithHeader("X-Test", "1")
+	},
+	func(r *web.Request) *web.Response {
+		if r != nil {
+			ctx, cancel := context.WithTimeout(r, time.Minute)
+			defer cancel()
+
+			return ai.Prompt("q").Stream(ctx).OnFinish(nil).OnAbort(nil).AGUI() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
+		}
+
+		return nil
+	},
+	func(r *web.Request) *web.Response {
+		parent := context.WithValue(r, key{}, 1)
+		ctx, cancel := context.WithTimeout(parent, time.Minute)
+		defer cancel()
+
+		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+	},
+}
+
+type key struct{}
+
+// Answer is a helper that returns the response of the handler's stream.
+func Answer(ctx context.Context) *web.Response {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+
+	return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+}
+
+// Live each answer with a stream whose context isn't over, or read it in the function.
+var Live = []func(r *web.Request) *web.Response{
+	func(r *web.Request) *web.Response { return agent.Prompt("q").Stream(r).Response() },
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+		for _, err := range agent.Prompt("q").Stream(ctx).Events() {
+			if err != nil {
+				return nil
+			}
+		}
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+		if _, err := agent.Prompt("q").Stream(ctx).Finish(); err != nil {
+			return nil
+		}
+
+		return agent.Prompt("q").Stream(r).Response()
+	},
+}
+
+// Unsure are streams whose context isn't known to be over when they start. The oracle
+// runs none.
+func Unsure(r *web.Request, given *ai.Stream[string], make func() *ai.Stream[string]) []*web.Response {
+	ctx, cancel := context.WithTimeout(r, time.Minute)
+	defer cancel()
+	// Nothing returns the response here.
+	agent.Prompt("q").Stream(ctx).Response()
+	response := agent.Prompt("q").Stream(ctx).Response()
+	stream := agent.Prompt("q").Stream(ctx)
+	stream = agent.Prompt("q").Stream(r)
+	outer := func() *web.Response { return agent.Prompt("q").Stream(ctx).Response() }
+
+	return []*web.Response{response, stream.Response(), given.Response(), make().Response(), outer(), helper(r).Response()}
+}
+
+func helper(ctx context.Context) *ai.Stream[string] { return agent.Prompt("q").Stream(ctx) }

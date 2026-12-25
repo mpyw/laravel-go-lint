@@ -10121,6 +10121,118 @@ control --in-place "a listener for a pointer to a user has no want" testdata/eve
 control --in-place "a listener for a user has a want" testdata/event/signedin/signedin.go \
     's/(return laravel\.Listen\(run\[LoggedIn\]\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle'
+
+# The aiagent and aischema analyzers, and the streams of backgroundctx.
+control "a Timeout of a tool is read by nothing" internal/ai/chain/chain.go \
+    's/if c\.of != "Definition" && c\.of != "Pending" \{/if false {/' \
+    go test -count=1 ./aiagent
+control "a Timeout of zero loses a limit" internal/ai/chain/chain.go \
+    's/constant\.Sign\(v\) <= 0/constant.Sign(v) < -1000000000000/' \
+    go test -count=1 ./aiagent
+control "a Timeout has one fix whatever ends the chain" internal/ai/chain/chain.go \
+    's/if runs\(pass\.TypesInfo, stack\) \{/if true {/' \
+    go test -count=1 ./aiagent
+control "a change of the type keeps the provider" internal/ai/chain/chain.go \
+    's/ok \|\| !types\.Identical\(info\.TypeOf\(before\.expr\)[^\n]*\{/ok {/' \
+    go test -count=1 ./aiagent
+control "the same call twice undoes the first" internal/ai/chain/chain.go \
+    's/case before\.name\(\) == c\.name\(\):/case false:/' \
+    go test -count=1 ./aiagent
+control "an empty list asks nobody" internal/ai/chain/chain.go \
+    's/ \|\| len\(list\.expr\.Args\) == 0 \{/ {/' \
+    go test -count=1 ./aiagent
+control "a list that has the first provider loses it" internal/ai/chain/chain.go \
+    's/return !ok \|\| other == name/return !ok || other == ""/' \
+    go test -count=1 ./aiagent
+control "a target that isn't written names no provider" internal/ai/chain/chain.go \
+    's/return !ok \|\| other == name/return ok \&\& other == name/' \
+    go test -count=1 ./aiagent
+control "a target's methods hide its provider" internal/ai/chain/chain.go \
+    's/c\.of == "ProviderTarget"/false/' \
+    go test -count=1 ./aiagent
+control "a stored prompt keeps no setting" internal/ai/chain/chain.go \
+    's/!slices\.Contains\(stores, c\.name\(\)\)/true/' \
+    go test -count=1 ./aiagent
+control "a prompt from a variable stores nothing" internal/ai/chain/chain.go \
+    's/if !adHoc\(info, e\) \{/if false {/' \
+    go test -count=1 ./aiagent
+control "an ad-hoc prompt may store" internal/ai/chain/chain.go \
+    's/fn != nil && fn\.Pkg\(\) != nil && fn\.Pkg\(\)\.Path\(\) == pkg && fn\.Signature\(\)\.Recv\(\) == nil && \(fn\.Name\(\) == "Prompt" \|\| fn\.Name\(\) == "Structured"\)/fn != nil \&\& false/' \
+    go test -count=1 ./aiagent
+control "a variable that is set again is read" internal/ai/subagent/subagent.go \
+    's/if variable\.Changed\(info, file, v\) \{/if false \&\& variable.Changed(info, file, v) {/' \
+    go test -count=1 ./aiagent
+control "a PrepareStep keeps the tools" internal/ai/subagent/subagent.go \
+    's/case slices\.Contains\(rebuilds, name\):/case false:/' \
+    go test -count=1 ./aiagent
+control "tools that aren't written are read" internal/ai/subagent/subagent.go \
+    's/if call\.Ellipsis\.IsValid\(\) \{/if false {/' \
+    go test -count=1 ./aiagent
+control "WithOutput drops the tools" internal/ai/subagent/subagent.go \
+    's/return r\.join\(r\.approval\(call\.Args\[0\]\), tools\)/return nil/' \
+    go test -count=1 ./aiagent
+control "a later tool of one name adds a tool" internal/ai/subagent/subagent.go \
+    's/!r\.replaced\(tool, tools\[i\+1:\]\)/(i >= 0 || !r.replaced(tool, tools[i+1:]))/' \
+    go test -count=1 ./aiagent
+control "a later tool of one name doesn't replace an earlier agent's" internal/ai/subagent/subagent.go \
+    's/had != nil && !r\.replaced\(had, tools\)/had != nil/' \
+    go test -count=1 ./aiagent
+control "NeedsApprovalWhen needs approval" internal/ai/subagent/subagent.go \
+    's/case "NeedsApprovalWhen":\n\t\t\treturn false/case "NeedsApprovalWhen":\n\t\t\treturn true/' \
+    go test -count=1 ./aiagent
+control "a variable of another variable is its own tool" internal/ai/subagent/subagent.go \
+    's/(\t\tr\.seen = append\(r\.seen, v\)\n\t\te = value\n)/\t\tr.seen = append(r.seen, v)\n\t\treturn base\n/' \
+    go test -count=1 ./aiagent
+control "an enum is read where a schema replaces it" internal/ai/enum/enum.go \
+    's/ok \|\| replaced\[m\.override\]/!ok || false/; s/!ok \|\| !ok \|\| false/!ok/' \
+    go test -count=1 ./aischema
+control "a type that gives its schema is read" internal/ai/enum/enum.go \
+    's/if w\.gives\(kind\) \{/if false \&\& w.gives(kind) {/' \
+    go test -count=1 ./aischema
+control "a nil pointer gives its schema" internal/ai/enum/enum.go \
+    's/return !ok \|\| !types\.Implements\(p\.Elem\(\), w\.provider\)/return true || ok \&\& p != nil/' \
+    go test -count=1 ./aischema
+control "a slice of bytes is a list" internal/ai/enum/enum.go \
+    's/if !isByte\(u\.Elem\(\)\) \{/if true {/' \
+    go test -count=1 ./aischema
+control "a time is an object" internal/ai/enum/enum.go \
+    's/if !isTime\(kind\) \{/if true {/' \
+    go test -count=1 ./aischema
+control "an unexported field is in the schema" internal/ai/enum/enum.go \
+    's/if !f\.Exported\(\) \{\n\t\t\tcontinue/if false {\n\t\t\tcontinue/' \
+    go test -count=1 ./aischema
+control "a field that JSON skips is in the schema" internal/ai/enum/enum.go \
+    's/if json == "-" \{/if false {/' \
+    go test -count=1 ./aischema
+control "an embedded struct with a name is flattened" internal/ai/enum/enum.go \
+    's/ok && json == "" \{/ok {/' \
+    go test -count=1 ./aischema
+control "a tag that panics is skipped" internal/ai/enum/enum.go \
+    's/values, ok := parse\(tag\.Get\("ai"\)\)\n\t\tif !ok \{/values, ok := parse(tag.Get("ai"))\n\t\tif !ok \&\& false {/' \
+    go test -count=1 ./aischema
+control "a type that panics has an enum" internal/ai/enum/enum.go \
+    's/if w\.node\(elem\(args\.At\(m\.arg\)\)\) \{/if w.node(elem(args.At(m.arg))) || true {/' \
+    go test -count=1 ./aischema
+control "a space around a value is trimmed" internal/ai/enum/enum.go \
+    's/if strings\.TrimSpace\(v\) != v \{/if false {/' \
+    go test -count=1 ./aischema
+control "a stream in a function that doesn't return is answered" internal/app/work/work.go \
+    's/if !returned \{\n\t\treturn\n\t\}/_ = returned/' \
+    go test -count=1 ./backgroundctx
+control "a stream that nothing cancels is over" internal/app/work/work.go \
+    's/l, ok := c\.made\[variableOf\(info, ast\.Unparen\(arg\)\)\]\n\tif !ok \{/l, ok := c.made[variableOf(info, ast.Unparen(arg))]\n\tif !ok \&\& l.from != nil {/' \
+    go test -count=1 ./backgroundctx
+control "any parent of a context is a fix" internal/app/work/work.go \
+    's/&& parameter\(info, params, from\)/\&\& (true || parameter(info, params, from))/' \
+    go test -count=1 ./backgroundctx
+control "a stream that is set again is its first" internal/app/work/work.go \
+    's/ && !variable\.Changed\(c\.pass\.TypesInfo, c\.body, v, s\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "OnFinish ends a chain" internal/app/work/work.go \
+    's/e = on\.Fun\n/return nil\n/' \
+    go test -count=1 ./backgroundctx
+
+
 # The locks, the messages that are sent at once, and the Slack actions: the cachelock,
 # queuedmessage, and slackaction analyzers.
 control "a lock of a test has a report" internal/infra/lock/lock.go \

@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 310 |
-| Test | 126 |
+| Oracle | 317 |
+| Test | 127 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 501 |
+| Total | 509 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -579,6 +579,7 @@ The application area, `go.laravel.com` and its commands. The `backgroundctx` ana
 | O11 | A function in a variable is work when `:=` makes it, alone, and the call that gives it to Laravel is its one use. `dbtransaction` reads the same ones, so that one mistake has one report (O6). It is read once, with that call. | Oracle | The cases with `work`, `clean`, and `rows` in `background/canceled.go`, `background/background.go`, and `outlived/returned.go`. Controls "a function in a variable isn't work", "a function that its own function calls is only work", "a function in a field has a variable", "dbtransaction follows a function beside another value", "work that work starts is reported twice". |
 | O12 | A context given to `http.NewRequestWithContext` must be live when the request, in a variable that nothing assigns, is given to `Do` of an `*http.Client`: that call fails with `context canceled`. The report names `Do`, at the context. | Oracle | `TestWorkWithTheRequestFailsAfterTheResponse` runs each case of `Requests` in `background/background.go`. Controls "http.NewRequestWithContext is a function of the application", "no request of net/http is sent", "each request of net/http is sent", "any function that gives a request gives it its context", "a request that gets another context keeps its own", "a request that is no variable is one", "a request of net/http that fails has no want". |
 | O13 | A fix names the context of the work in place of another only when both have their values from one parameter, or, in a function of `Then` or `inertia`, when the other has them from a request. A context holds more than a deadline and a transaction: its connection, its user, its tenant, and what `log.With` or `broadcast.ToOthers` adds. `db.Transaction` and the functions of `context` with a deadline add none, and the framework gives work the values of the context that comes with it (`finish.go:63`, `background.go:140`, `db/tx.go:469`). So in the function of `laravel.OnFinish(r, ...)`, a query with a transaction of `db.Connection(r, "reports")` has no hint: with the function's own context it would write to the default database. A canceled context or request of other values gets `context.WithoutCancel`. So does one whose values aren't known, since two such contexts may differ. | Test | `Elsewhere` in `background/canceled.go` and in `outlived/returned.go`, and `background/unknown.go`. Controls "a context of an unknown one has no values", "two contexts whose values aren't known have the same", "a savepoint has another connection", "work has other values than its context", "the props of a page have the values of any context", "the props of a page have values of their own", "the context of work replaces a request of another connection", "a transaction in the work can't be used in it", "a request is live after its cleanup", "a request is live as it finishes", "any parameter is a request that is live", "a live request has its name anywhere", "a request gives its work no values", "a method expression is called on its package". |
+| O14 | A report on the context of `Stream` of `go.laravel.com/ai` means that the function cancels it, with a `defer` right after the statement that makes it, and returns the stream's `Response`, `Vercel`, or `AGUI`. The run starts from `web.EventStream`, after the handler has returned (`ai/stream.go:201`, `:226`, `:415`), so the canceled context ends it before its first event, and the visitor gets no answer. A stream that the function reads itself, or doesn't return, has none. The fix names the context that the canceled one is made of, only when that is a parameter of the function. | Oracle | `TestAStreamWithACanceledContextSendsNoAnswer` serves each handler of `streamed/streamed.go`, under `testdata/app/`, and reads what the visitor gets. `Unsure` there. Controls "a stream in a function that doesn't return is answered", "a stream that nothing cancels is over", "any parent of a context is a fix", "a stream that is set again is its first", "OnFinish ends a chain". |
 
 ## M. Services, prompts, commands, keys and values
 
@@ -720,6 +721,20 @@ The search area, `go.laravel.com/search`. The `searchmodel` analyzer reports wha
 | SE15 | `Paginate` and `SimplePaginate` don't read the limit (`search/query.go:285`, `:312`), so a report says that it has no effect, in our words. There is none when another method runs the search too, or may, since the builder is in a variable with another use, and none on a limit below 1, which the framework refuses. The report names no fix, since the number may be the size of a page or the most of all pages. | Oracle | `TestAPaginatorIgnoresALimit` runs each case of `limited/limited.go` on five rows. Controls "each method that runs a search ignores the limit", "SimplePaginate keeps the limit", "a limit that another method uses has no effect", "a limit that the framework refuses is ignored", "a limit that a paginator ignores has no want", "a limit that is kept has a want". |
 | SE16 | `laravel.New` and each sync take a `SearchIndexed` of a pointer to a struct that embeds the model's `Builder` (`scopeOf`, `model/relation.go:604`), and a search asks for the exact signature (`indexedQuery`, `search/query.go:480`), and says nothing. So a search on the `database` engine finds the rows that the method leaves out. The words are ours. There is no report on a struct that embeds something else too, or a pointer to the builder, on which the boot panics, or a struct that embeds the builder. | Oracle | `TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder` searches a table with a hidden row, with each case of `filtered/filtered.go`. `filtered/unsure.go` (analysistest only). Controls "a SearchIndexed of a struct with a builder is right", "a struct that embeds two has the methods of the builder", "a SearchIndexed that a search ignores has no want", "a SearchIndexed that a search calls has a want". |
 | SE17 | SE13 to SE15 read a search only when each method from `search.Query` to the one that runs it is known: in one chain, in a local variable that gets one value, or in the function of a `When`, as a method expression or a literal of one `return`. | Test | `TestTerminalsAreTheFrameworks` finds the methods that run a search in the framework's source. `limited/unsure.go`. Controls "a method that runs a search is not read", "a When with a constant condition is a choice", "a function that gives another search is read", "a method of a value is one of the builder", "a function of several statements gives its last", "a variable that changes holds its first value", "a variable of the package never changes". |
+
+## AI. Agents and types
+
+The AI area, `go.laravel.com/ai`, whose analyzers `aiagent` and `aischema` report in our words. There is no Lean model: `aiagent` reads one method chain, and the walk of `aischema` is the framework's own, on types. Line numbers are those of go.laravel.com v0.5.0, and fixture paths are under `testdata/ai/`.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| AI1 | A report of `aiagent` on `Timeout` of an `ai.Definition` or an `ai.Pending` means that no provider is given the timeout: the two methods set `runConfig.timeout` (`ai/agent.go:389`, `:754`), nothing reads it, and the request of a step is built without a `Timeout` (`ai/loop.go:845`). It is a bug of the framework, and holds for v0.5.0. A `Timeout` that is a constant of zero or less loses nothing. The fix, to give `Run` a context with a deadline, is only for a chain that goes on to `Run`. | Oracle | `TestATimeoutNeverReachesTheProvider` reads each request that a fake model is given. `TestNothingReadsTheTimeoutOfARun` (`internal/ai/chain`) fails when the framework begins to read the field. Controls "a Timeout of a tool is read by nothing", "a Timeout of zero loses a limit", "a Timeout has one fix whatever ends the chain". |
+| AI2 | A report on a `Provider` or a `Failover` means that the other one, later in the chain, takes its place: `Failover(targets...)` is `Provider(Failover(targets...))` (`ai/agent.go:170`, `:528`, `ai/image.go:307`, `ai/audio.go:208`, `ai/transcription.go:135`, `ai/classification.go:450`). A `Provider` before a `Failover` has a report only when it is written as `ai.Provider` of a constant, and the list is written out, names a provider each time, and leaves it out. The two calls are on values of one type in one chain, since a prompt may replace its agent's provider. | Oracle | `TestALaterCallTakesTheProvidersPlace` overloads every provider, and reads which a fake is asked for. `Unsure` of `settings/provider.go`. Controls "a change of the type keeps the provider", "the same call twice undoes the first", "an empty list asks nobody", "a list that has the first provider loses it", "a target that isn't written names no provider", "a target's methods hide its provider". |
+| AI3 | A report on `Meta` or `ConversationTitle` means that the prompt stores no conversation, so nothing reads them: only `flushConversation` does, and it returns at once without `remember` (`ai/loop.go:136`), which `Resume`, `ForUser`, `Remember`, `Continue`, and `Conversation` set. The chain goes from `Prompt`, `Messages`, `ContinueWith`, `ai.Prompt`, or `ai.Structured` to `Run` or `Stream`, without any of them. A prompt from a variable, a parameter, or a function may store already. | Oracle | `TestASettingOfAConversationThatIsntStoredIsLost` reads the tables of conversations. `Elsewhere` of `settings/stored.go`. Controls "a stored prompt keeps no setting", "a prompt from a variable stores nothing", "an ad-hoc prompt may store". |
+| AI4 | A report on the agent that `ai.AgentTool` is given means that a run of it that calls the tool pauses, and returns a response with an empty `Output` and no error (`ai/loop.go:559`), of which `AgentTool` gives only the `Output` on (`ai/tool.go:357`). The agent and the tool are written in the call, or in a package variable that nothing sets again. The last of `NeedsApproval` and `NeedsApprovalWhen` counts, and a later tool of one name takes the place of an earlier one. There is none on an agent with `PrepareStep`, `Use`, or `ToolChoice`, after which a step may have other tools. | Oracle | `TestASubAgentThatPausesAnswersNothing` has both models call their tools. `Unknown` of `subagent.go`. Controls "a variable that is set again is read", "a PrepareStep keeps the tools", "tools that aren't written are read", "WithOutput drops the tools", "a later tool of one name adds a tool", "a later tool of one name doesn't replace an earlier agent's", "NeedsApprovalWhen needs approval", "a variable of another variable is its own tool". |
+| AI5 | A report of `aischema` that every answer that sets a field is refused means that its `enum` holds strings (`ai/schema.go:272`), compared with `reflect.DeepEqual` (`:436`), and the field is a number, a bool, a list, a map, or a struct. The type is the output of `ai.AgentOf`, `ai.Structured`, `ai.WithOutput`, `ai.Output`, or `Output`, or the input of `ai.Function`, which checks the arguments of a call too (`ai/tool.go:105`). | Oracle | `TestAnEnumThatNoAnswerPasses` and `TestAnEnumOfAToolThatNoArgumentsPass` answer with the values that would set each field. Controls "a slice of bytes is a list", "a time is an object". |
+| AI6 | A report that an `enum` allows a value with a space means that `applyAITag` splits the values at each vertical bar and doesn't trim them (`ai/schema.go:272`), though it trims the whole list. | Oracle | `TestAnEnumThatNoAnswerPasses`. Control "a space around a value is trimmed". |
+| AI7 | The walk over a type follows `buildSchemaNode` and `collectStructFields` (`ai/schema.go:91`, `:177`): a type that gives its own `Schema` isn't read, an unexported field and one that JSON skips aren't in the schema, and an embedded struct without a `json` name is read in place. There is no report on a type that the framework panics on when it makes the agent or the tool, on a type parameter, or in a package that replaces a schema with `Schema` or `WithSchema`. | Test | `Passing` and `Panicking` of `typed.go`. Controls "an enum is read where a schema replaces it", "a type that gives its schema is read", "a nil pointer gives its schema", "an unexported field is in the schema", "a field that JSON skips is in the schema", "an embedded struct with a name is flattened", "a tag that panics is skipped", "a type that panics has an enum". |
 
 ## MW. Writes of models
 
@@ -1842,6 +1857,42 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a canceled context is reported twice in a transaction |
 | a canceled context may be replaced by itself |
 | the context of the work is named where it is another |
+| a Timeout of a tool is read by nothing |
+| a Timeout of zero loses a limit |
+| a Timeout has one fix whatever ends the chain |
+| a change of the type keeps the provider |
+| the same call twice undoes the first |
+| an empty list asks nobody |
+| a list that has the first provider loses it |
+| a target that isn't written names no provider |
+| a target's methods hide its provider |
+| a stored prompt keeps no setting |
+| a prompt from a variable stores nothing |
+| an ad-hoc prompt may store |
+| a variable that is set again is read |
+| a PrepareStep keeps the tools |
+| tools that aren't written are read |
+| WithOutput drops the tools |
+| a later tool of one name adds a tool |
+| a later tool of one name doesn't replace an earlier agent's |
+| NeedsApprovalWhen needs approval |
+| a variable of another variable is its own tool |
+| an enum is read where a schema replaces it |
+| a type that gives its schema is read |
+| a nil pointer gives its schema |
+| a slice of bytes is a list |
+| a time is an object |
+| an unexported field is in the schema |
+| a field that JSON skips is in the schema |
+| an embedded struct with a name is flattened |
+| a tag that panics is skipped |
+| a type that panics has an enum |
+| a space around a value is trimmed |
+| a stream in a function that doesn't return is answered |
+| a stream that nothing cancels is over |
+| any parent of a context is a fix |
+| a stream that is set again is its first |
+| OnFinish ends a chain |
 | a context that may keep the ended transaction is a fix |
 | an HTTP request needs a context without the transaction |
 | a context of the request may keep the ended transaction |
@@ -4688,12 +4739,6 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR318 | Nor is a name that `fs.ValidPath` refuses, such as `/logo.png`, given to a disk's `Open`, to a function of `io/fs` with a disk, or to `mail.AttachDisk` (`storage/file.go:72`). The framework says only `invalid argument`. |
 | MR319 | Nor is a path with `..` or a backslash that the images and the audio of `ai` are stored under, whose slashes at the start the framework drops (`ai/media.go:58`), or one given to `ai.FromStorage`, which fails once the prompt is sent (`ai/message.go:312`). |
 | MR320 | A text that is no decimal isn't reported in a variable, or given to `Decimal`'s `UnmarshalText`, `UnmarshalJSON`, or `Scan` (SD6). |
-| MR540 | `cache.Increment` on a key that nobody added gives `0, false, nil` (`cache/memory.go:93`), so a counter whose `bool` is dropped never starts. It isn't reported, since a package that this one doesn't import may add the key. The public code has it only with a negative amount, where a missing key is right. |
-| MR541 | Decimals that a generic function compares aren't reported, nor are those behind a pointer, in `maps.Equal`, or in a function of another module that takes a `comparable` (SD14). |
-| MR542 | A comparison of a `time.Time` with `==` isn't reported. It is false for one instant in two zones, as for a column, which is in UTC, and `date.Now`, which is in the server's. But whether the two have one zone isn't known from the types. |
-| MR543 | A report on a struct that holds a decimal may be on code that compares one with an earlier copy of it in a field, or in a variable that is assigned later (SD15). `==` is right for that, unless an equal amount was assigned. A comparison with the zero value has no report, though the code may mean an amount of zero, for which `IsZero` is right. |
-| MR544 | Options that do nothing aren't reported in a literal that `JobOptions` changes or keeps in a variable, or that a job carries in a field (J32). |
-| MR545 | A session value isn't followed from `All`, into a function or a field, or to the cases of a `switch` (W22). |
 | MR325 | The errors that depend on the search engine, which `SEARCH_ENGINE` names, aren't reported: `Raw` and `Options` on the `database` engine (`search/query.go:246`, `:363`), a document's field that is no column there (`:373`, `:393`), a semantic search of a model or on a database that can't have one there (`search/semantic.go:143`, `:150`), and an engine that doesn't exist (`search/search.go:163`). #2 lists them under "Not planned". |
 | MR326 | A model's name that `search:import` and the commands like it don't know (`search/search.go:318`, `:325`) isn't reported when `App.Call` gets it as a constant. |
 | MR327 | `Latest` and `Oldest` of a `search.Builder` with two columns or more aren't reported, though they panic (`internal/queryarg/queryarg.go:17`), as those of `model.Builder` are (E24). |
