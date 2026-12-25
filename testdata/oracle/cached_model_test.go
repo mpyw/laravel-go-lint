@@ -1,6 +1,7 @@
 package oracle_test
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
@@ -25,7 +26,7 @@ func TestAModelFromTheCacheLosesItsHiddenColumns(t *testing.T) {
 	if _, err := db.Exec(ctx, "create table users (id integer primary key, name text not null, password text not null)"); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range slices.Concat(fetched.Cases, fetched.Right) {
+	for _, c := range slices.Concat(fetched.Cases, []func(context.Context) error{fetched.Declared}, fetched.Right) {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("cached:%d", line), func(t *testing.T) {
 			for _, statement := range []string{"delete from users", "insert into users (id, name, password) values (1, 'one', 'hash')"} {

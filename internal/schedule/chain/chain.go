@@ -892,7 +892,7 @@ func dueElsewhere(info *types.Info, st state, calls []*ast.CallExpr) (int, strin
 		return 0, "", false
 	}
 	for _, find := range []func(*types.Info, state, []*ast.CallExpr, [5]string) (int, string, bool){
-		dueNever, dueReplaced, dueEither, dueEveryMinute,
+		dueNever, dueEither, dueReplaced, dueEveryMinute,
 	} {
 		if at, message, ok := find(info, st, calls, texts); ok {
 			return at, message, true
@@ -995,7 +995,7 @@ func dueWrites(info *types.Info, call *ast.CallExpr) []dueWrite {
 
 // dueReplaced is a value that the caller chose, and that a later frequency method writes
 // over (schedule/frequencies.go:128-229).
-func dueReplaced(info *types.Info, st state, calls []*ast.CallExpr, _ [5]string) (int, string, bool) {
+func dueReplaced(info *types.Info, st state, calls []*ast.CallExpr, texts [5]string) (int, string, bool) {
 	var fields [5]dueWrite
 	// at is the call that last wrote each field, or 0.
 	var at [5]int
@@ -1017,7 +1017,9 @@ func dueReplaced(info *types.Info, st state, calls []*ast.CallExpr, _ [5]string)
 				continue
 			}
 			message := fmt.Sprintf("%s replaces the %s that %s gives the task %s, since the last call wins", name, dueFields[w.field], chosen, st.name.v)
-			if keeps {
+			// The other way round, a task of days of the month and of the week still runs on
+			// both, and one of HourlyAt runs every hour.
+			if keeps && chosen != "HourlyAt" && (texts[2] == "*" || texts[4] == "*") {
 				message += fmt.Sprintf(": call %s after %s", chosen, name)
 			}
 

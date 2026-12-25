@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -92,9 +93,7 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
 	}
 	for _, statement := range statements {
 		if d, ok := statement.(*ast.DeferStmt); ok {
-			if name := written(info, d.Call); name != "" {
-				pending = append(pending, write{d.Call, name, true})
-			}
+			pending = append(pending, deferredWrites(info, d.Call)...)
 
 			continue
 		}
@@ -113,6 +112,31 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
 			return
 		}
 	}
+}
+
+// deferredWrites are the writes that a deferred call is certain to make: itself, or each
+// that the function literal that it calls gets to.
+func deferredWrites(info *types.Info, deferred *ast.CallExpr) []write {
+	if name := written(info, deferred); name != "" {
+		return []write{{deferred, name, true}}
+	}
+	literal, ok := ast.Unparen(deferred.Fun).(*ast.FuncLit)
+	if !ok {
+		return nil
+	}
+	var writes []write
+	for _, statement := range literal.Body.List {
+		if call := direct(statement); call != nil {
+			if name := written(info, call); name != "" {
+				writes = append(writes, write{call, name, true})
+			}
+		}
+		if !goesOn(info, statement) {
+			break
+		}
+	}
+
+	return writes
 }
 
 func report(pass *analysis.Pass, w write, until string) {
@@ -149,13 +173,94 @@ func direct(statement ast.Stmt) *ast.CallExpr {
 	return call
 }
 
+// written is the name of the write that call is, or "". A query that may ask for the column
+// that it counts in may find no row the second time.
 func written(info *types.Info, call *ast.CallExpr) string {
 	fn := typeutil.StaticCallee(info, call)
 	if fn == nil {
 		return ""
 	}
+	name := writes[fn.Origin().FullName()]
+	if (name == "Increment" || name == "Decrement") && mayAskForCounted(info, call) {
+		return ""
+	}
 
-	return writes[fn.Origin().FullName()]
+	return name
+}
+
+// mayAskForCounted reports whether the query that call counts with isn't certain to leave
+// the counted column alone: one that isn't built in the call, or one with that column, or
+// with a column or a function that isn't written out.
+func mayAskForCounted(info *types.Info, call *ast.CallExpr) bool {
+	if len(call.Args) < 2 {
+		// The arguments are the results of one call.
+		return true
+	}
+	counted := info.Types[call.Args[1]].Value
+	if counted == nil {
+		return true
+	}
+	query := calledOn(call)
+	if !builtHere(info, query) {
+		return true
+	}
+	column := constant.StringVal(counted)
+	column = column[strings.LastIndex(column, ".")+1:]
+
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(query)), func(n ast.Node) bool {
+		c, ok := n.(*ast.CallExpr)
+
+		return ok && slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
+			t := info.Types[arg]
+			if t.Value != nil {
+				return t.Value.Kind() == constant.String && strings.Contains(constant.StringVal(t.Value), column)
+			}
+			switch t.Type.Underlying().(type) {
+			case *types.Signature:
+				_, literal := ast.Unparen(arg).(*ast.FuncLit)
+
+				return !literal
+			case *types.Pointer:
+				// Another query, which is read too when it is built here.
+				return !builtHere(info, arg)
+			case *types.Basic:
+				// A column that isn't a constant may be the counted one.
+				return arg == c.Args[0] && types.Identical(t.Type, types.Typ[types.String])
+			}
+
+			return false
+		})
+	})
+}
+
+// builtHere reports whether query is a chain of calls that begins with a function of the
+// framework, such as db.Table, so that each of its conditions is in it.
+func builtHere(info *types.Info, query ast.Expr) bool {
+	for {
+		call, ok := ast.Unparen(query).(*ast.CallExpr)
+		if !ok {
+			return false
+		}
+		fn := typeutil.StaticCallee(info, call)
+		if fn == nil {
+			return false
+		}
+		if fn.Signature().Recv() == nil {
+			return strings.HasPrefix(fn.FullName(), framework)
+		}
+		query = calledOn(call)
+	}
+}
+
+// calledOn is what the method of call is called on. A method is only called through a
+// selector, once its type arguments are off.
+func calledOn(call *ast.CallExpr) ast.Expr {
+	fun := ast.Unparen(call.Fun)
+	if instance, ok := fun.(*ast.IndexExpr); ok {
+		fun = ast.Unparen(instance.X)
+	}
+
+	return fun.(*ast.SelectorExpr).X
 }
 
 // suspends is the name of the operation of r that call is, when it is certain to suspend

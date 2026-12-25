@@ -8,6 +8,7 @@ package replaced
 import (
 	"go/ast"
 	"go/constant"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,11 +22,23 @@ import (
 // engine ignores an option of another's name, so each report names the engine.
 var filters = map[string]string{"filter": "Meilisearch", "filter_by": "Typesense"}
 
+// A condition of each option, and what joins two, that a Where method says too.
+var conditions = map[string]struct{ and, one *regexp.Regexp }{
+	"filter": {
+		and: regexp.MustCompile(`(?i)\s+AND\s+`),
+		one: regexp.MustCompile(`^\s*\w+\s*(=|!=|<=?|>=?)\s*("[^"\\]*"|'[^'\\]*'|-?[\w.]+)\s*$`),
+	},
+	"filter_by": {
+		and: regexp.MustCompile(`&&`),
+		one: regexp.MustCompile("^\\s*\\w+:(=|!=|<=?|>=?)\\s*(`[^`]*`|-?[\\w.]+)\\s*$"),
+	},
+}
+
 // Run reports each filter option of a search that a Where method filters whenever the
 // option is given.
 func Run(pass *analysis.Pass, chains []chain.Chain) {
 	for _, c := range chains {
-		for _, option := range c.Steps {
+		for i, option := range c.Steps {
 			if option.Name != "Options" {
 				continue
 			}
@@ -37,13 +50,30 @@ func Run(pass *analysis.Pass, chains []chain.Chain) {
 				pair := element.(*ast.KeyValueExpr)
 				key, ok := stringOf(pass, pair.Key)
 				engine := filters[key]
-				if !ok || engine == "" {
+				if !ok || engine == "" || slices.ContainsFunc(c.Steps[i+1:], func(later chain.Step) bool {
+					return later.With(option) && maySet(pass, later, key)
+				}) {
 					continue
 				}
 				report(pass, c, option, pair, key, engine)
 			}
 		}
 	}
+}
+
+// maySet reports whether step may set the option called key, in the place of one before it
+// (search/query.go:197-206).
+func maySet(pass *analysis.Pass, step chain.Step, key string) bool {
+	if step.Name != "Options" {
+		return false
+	}
+	literal, ok := ast.Unparen(step.Args[0]).(*ast.CompositeLit)
+
+	return !ok || slices.ContainsFunc(literal.Elts, func(element ast.Expr) bool {
+		set, ok := stringOf(pass, element.(*ast.KeyValueExpr).Key)
+
+		return !ok || set == key
+	})
 }
 
 // report reports pair when it replaces a condition of the search. A filter that names the
@@ -80,7 +110,22 @@ func report(pass *analysis.Pass, c chain.Chain, option chain.Step, pair *ast.Key
 	if len(columns) > 1 {
 		what, are, them = "the conditions on "+strings.Join(columns, " and "), "are", "them"
 	}
-	pass.ReportRangef(pair.Key, "%s %s never sent to %s, since the option %s replaces the filter built of %s: write %s into %s", what, are, engine, strconv.Quote(key), them, them, strconv.Quote(key))
+	pass.ReportRangef(pair.Key, "%s %s never sent to %s, since the option %s replaces the filter built of %s: %s", what, are, engine, strconv.Quote(key), them, fix(key, filter, constantFilter))
+}
+
+// fix is what to do about the option called key. A Where method escapes its value, so its
+// condition stays one, and it joins the others.
+func fix(key, filter string, constantFilter bool) string {
+	if !constantFilter {
+		// It is nil.
+		return "remove the option"
+	}
+	says := conditions[key]
+	if slices.ContainsFunc(says.and.Split(filter, -1), func(one string) bool { return !says.one.MatchString(one) }) {
+		return "put the rest of the option in parentheses, and join each condition to it with " + map[string]string{"filter": "AND", "filter_by": "&&"}[key] + ", its value escaped"
+	}
+
+	return "remove the option, and call a Where method for each condition in it"
 }
 
 // stringOf is the string that e is, when it is a constant.

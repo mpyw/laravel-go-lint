@@ -318,7 +318,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 These chains pass `Check`, and the scheduler follows them. It runs the task at other times than the chain reads, or never, without a word. The reports are in the analyzer's own words.
 
 - A window such as `Between` is asked at the due minute only, and `Daily` is due at 00:00.
-- Each frequency method writes its fields again, so the last call wins.
+- Each frequency method writes its fields again, so the last call wins. The report says to call the two the other way round only where the task then runs at the times that both name. After `HourlyAt`, a method such as `Daily` has no such order: the task runs once a day, or every hour.
 - A task that restricts both the day of the month and the day of the week runs on a day that matches either.
 - A method such as `Mondays` picks a day and no time, so the task runs every minute of that day. Call `EveryMinute` to say that you mean it.
 

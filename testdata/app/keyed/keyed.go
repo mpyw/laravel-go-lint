@@ -4,6 +4,7 @@ package keyed
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -24,8 +25,15 @@ func (u User) AuthIdentifier() string    { return strconv.FormatInt(u.ID, 10) }
 func (u User) AuthPassword() string      { return "" }
 func (u User) AuthRememberToken() string { return "" }
 
+// A Report counts for everyone, and names who made it.
+type Report struct {
+	Total int
+	By    string
+}
+
 var (
 	key   = "dashboard"
+	none  = 0
 	named = func(ctx context.Context) (string, error) { return auth.ID(ctx), nil }
 )
 
@@ -34,6 +42,11 @@ var Own = cache.New(cache.NewMemoryStore(), "own:")
 
 // statsOf is the statistics of one user.
 func statsOf(_ context.Context, id string) (string, error) { return "stats of " + id, nil }
+
+func statsNow(_ context.Context, id string) string { return "stats of " + id }
+
+// titled is the name of a user on a page.
+func titled(user *User) string { return "The " + user.Name }
 
 // all is what everyone may see.
 func all(context.Context) (string, error) { return "all", nil }
@@ -101,6 +114,109 @@ var Ranged = []func(r *web.Request) (string, error){
 			}
 			return all, nil
 		})
+	},
+}
+
+// Made store what is made of one visitor beside what isn't.
+var Made = []func(r *web.Request) (string, error){
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "page", time.Hour, func(ctx context.Context) (Report, error) { // want `every user gets what the first one cached under "page", since the function reads auth.ID`
+			of, err := statsOf(ctx, auth.ID(ctx))
+			return Report{Total: 3, By: of}, err
+		})
+		return report.By, err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "whole", time.Hour, func(ctx context.Context) (Report, error) { // want `every user gets what the first one cached under "whole", since the function reads auth.User`
+			user := auth.User[User](ctx)
+			return Report{Total: int(user.ID), By: user.Name}, nil
+		})
+		return report.By, err
+	},
+	func(r *web.Request) (string, error) {
+		names, err := cache.Remember(r, "list", time.Hour, func(ctx context.Context) ([]string, error) { // want `every user gets what the first one cached under "list", since the function reads auth.ID`
+			return []string{"all", auth.ID(ctx)}, nil
+		})
+		return strings.Join(names, " "), err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "basket", time.Hour, func(context.Context) (map[string]any, error) { // want `every visitor gets what the first one cached under "basket", since the function reads r.Session\(\)`
+			return map[string]any{"total": 3, "items": r.Session().Get("cart")}, nil
+		})
+		items, _ := report["items"].(string)
+		return items, err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "token", time.Hour, func(context.Context) (Report, error) { // want `every visitor gets what the first one cached under "token", since the function reads r.Session\(\)`
+			return Report{Total: 3, By: r.Session().Token()}, nil
+		})
+		return report.By, err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "literal", time.Hour, func(ctx context.Context) (Report, error) { // want `every user gets what the first one cached under "literal", since the function reads auth.ID`
+			return Report{Total: 3, By: statsNow(ctx, auth.ID(ctx))}, nil
+		})
+		return report.By, err
+	},
+	func(r *web.Request) (string, error) {
+		long, err := cache.Remember(r, "long", time.Hour, func(ctx context.Context) (bool, error) { // want `every user gets what the first one cached under "long", since the function reads auth.User`
+			return len(auth.User[User](ctx).Name) > 3, nil
+		})
+		return strconv.FormatBool(long), err
+	},
+}
+
+// Same are values that are the same for every visitor, but for who made one.
+var Same = []func(r *web.Request) (string, error){
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "made", time.Hour, func(ctx context.Context) (Report, error) {
+			return Report{Total: 3, By: auth.ID(ctx)}, nil
+		})
+		return strconv.Itoa(report.Total), err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "joined", time.Hour, func(ctx context.Context) (Report, error) {
+			return Report{Total: 3, By: "made by " + auth.ID(ctx)}, nil
+		})
+		return strconv.Itoa(report.Total), err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "pointed", time.Hour, func(ctx context.Context) (*Report, error) {
+			user := auth.User[User](ctx)
+			made := &Report{3, strings.TrimSpace(strconv.FormatInt(int64((*user).ID), 10))}
+			return made, nil
+		})
+		return strconv.Itoa(report.Total), err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "mapped", time.Hour, func(ctx context.Context) (map[string]any, error) {
+			return map[string]any{"total": 3, "by": auth.User[User](ctx).AuthIdentifier()}, nil
+		})
+		return fmt.Sprint(report["total"]), err
+	},
+	func(r *web.Request) (string, error) {
+		report, err := cache.Remember(r, "titled", time.Hour, func(ctx context.Context) (Report, error) {
+			return Report{Total: 3, By: titled(auth.User[User](ctx))}, nil
+		})
+		return strconv.Itoa(report.Total), err
+	},
+	// The variable gets the user after the call.
+	func(r *web.Request) (string, error) {
+		who := "all"
+		value, err := cache.Remember(r, "before", time.Hour, func(context.Context) (string, error) {
+			return who, nil
+		})
+		who = auth.ID(r)
+		_ = who
+		return value, err
+	},
+	func(r *web.Request) (string, error) {
+		value, err := cache.Remember(r, "length", time.Hour, func(ctx context.Context) (bool, error) {
+			id := auth.ID(ctx)
+			n := len(id)
+			return n > none && len(id) > 0 && 0 < len(id) && len(id) >= 1 && 1 <= len(id) && !(len(id) == 0), nil
+		})
+		return strconv.FormatBool(value), err
 	},
 }
 

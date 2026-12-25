@@ -1716,6 +1716,15 @@ control "the same value set again is a replaced one" internal/schedule/chain/cha
 control "a task of a period may pick a day of the week" internal/schedule/chain/chain.go \
     's/!slices\.Contains\(duePeriods, period\) \|\| !/!/' \
     go test -count=1 ./schedule
+control "a task of two kinds of days has an order" internal/schedule/chain/chain.go \
+    's/ && \(texts\[2\] == "\*" \|\| texts\[4\] == "\*"\)//' \
+    go test -count=1 ./schedule
+control "a replaced time comes before the days" internal/schedule/chain/chain.go \
+    's/dueNever, dueEither, dueReplaced,/dueNever, dueReplaced, dueEither,/' \
+    go test -count=1 ./schedule
+control "HourlyAt has an order with a longer period" internal/schedule/chain/chain.go \
+    's/ && chosen != "HourlyAt"//' \
+    go test -count=1 ./schedule
 control "Weekdays alone is a task of every minute" internal/schedule/chain/chain.go \
     's/"Sundays", "Days",\n\}/"Sundays", "Days", "Weekdays",\n}/' \
     go test -count=1 ./schedule
@@ -7413,6 +7422,33 @@ control "a deferred send runs once" internal/queue/replayed/replayed.go \
 control "a Handle with a goto is in order" internal/queue/replayed/replayed.go \
     's/return ok \&\& b\.Tok == token\.GOTO/return ok \&\& b.Tok == token.GOTO \&\& false/' \
     go test -count=1 ./workflow
+control "a deferred function sends nothing" internal/queue/replayed/replayed.go \
+    's/writes = append\(writes, write\{call, name, true\}\)/_ = name/' \
+    go test -count=1 ./workflow
+control "a deferred function that returns is read on" internal/queue/replayed/replayed.go \
+    's/if !goesOn\(info, statement\) \{\n\t\t\tbreak/if false {\n\t\t\tbreak/' \
+    go test -count=1 ./workflow
+control "an increment that asks for its count runs again" internal/queue/replayed/replayed.go \
+    's/ && strings\.Contains\(constant\.StringVal\(t\.Value\), column\)/ \&\& false/' \
+    go test -count=1 ./workflow
+control "a query of a variable has no condition" internal/queue/replayed/replayed.go \
+    's/if !builtHere\(info, query\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "a scope has no condition" internal/queue/replayed/replayed.go \
+    's/return !literal\n\t\t\tcase/return !literal \&\& false\n\t\t\tcase/' \
+    go test -count=1 ./workflow
+control "another query has no condition" internal/queue/replayed/replayed.go \
+    's/return !builtHere\(info, arg\)/return false/' \
+    go test -count=1 ./workflow
+control "a column that a workflow is given is another" internal/queue/replayed/replayed.go \
+    's/return arg == c\.Args\[0\] && /return false \&\& /' \
+    go test -count=1 ./workflow
+control --in-place "a workflow that sends again has no want" testdata/queue/replayed/replayed.go \
+    's/(defer mail\.Send\(run, welcome\(\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./oracle'
+control --in-place "a workflow that sends once has a want" testdata/queue/replayed/replayed.go \
+    's/(return mail\.Send\(run, welcome\(\)\)\n)/return mail.Send(run, welcome()) \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./oracle'
 control "a Handle that another calls ends the run" internal/queue/bare/bare.go \
     's/ \|\| jobtype\.Called\(pass, handle\)//' \
     go test -count=1 ./workflow
@@ -9698,7 +9734,7 @@ control "a value that lasts no time is stored" internal/app/shared/shared.go \
     's/constant\.Sign\(ttl\) <= 0/constant.Sign(ttl) < 0/' \
     go test -count=1 ./sharedwrite
 control "a check of who is signed in is the user" internal/app/shared/shared.go \
-    's/return n\.Op != token\.EQL/return true || n.Op != token.EQL/' \
+    's/return !r\.asksForAnyone\(n\)/return true/' \
     go test -count=1 ./sharedwrite
 control "a call after a guard has a key for all" internal/app/shared/shared.go \
     's/reads\.guarded\(cachedOutermost\(stack\), call\.Pos\(\)\)/false/' \
@@ -9714,6 +9750,24 @@ control "the session is nobody's" internal/app/shared/shared.go \
     go test -count=1 ./sharedwrite
 control "what a function inside returns is the value" internal/app/shared/shared.go \
     's/(ast\.Inspect\(fill\.Body, func\(n ast\.Node\) bool \{\n\t\tif _, ok := n\.\(\*ast\.FuncLit\); ok \{\n\t\t\treturn )false/$1true/' \
+    go test -count=1 ./sharedwrite
+control "a value that names its maker is the maker's" internal/app/shared/shared.go \
+    's/return !r\.namesMaker\(n\)/return true/' \
+    go test -count=1 ./sharedwrite
+control "what a function makes of a user names the maker" internal/app/shared/shared.go \
+    's/\} else if !r\.isUser\(element\) \{/} else if false {/' \
+    go test -count=1 ./sharedwrite
+control "a variable holds the user itself" internal/app/shared/shared.go \
+    's/return r\.computed\[r\.info\.Uses\[n\]\]/return false/' \
+    go test -count=1 ./sharedwrite
+control "a value of the user alone names the maker" internal/app/shared/shared.go \
+    's/shared := false/shared := true/' \
+    go test -count=1 ./sharedwrite
+control "a variable that gets the user later holds it" internal/app/shared/shared.go \
+    's/n != nil && n\.Pos\(\) > end/false/' \
+    go test -count=1 ./sharedwrite
+control "a length says who the user is" internal/app/shared/shared.go \
+    's/types\.Universe\.Lookup\("len"\)/types.Universe.Lookup("cap")/' \
     go test -count=1 ./sharedwrite
 control "Markup has a style called info" internal/app/markup/markup.go \
     's/\t"info": +"<fg=green>",\n//' \
@@ -13355,6 +13409,18 @@ control "a WhereEqIf that adds nothing is replaced" internal/search/replaced/rep
 control "an order is a condition" internal/search/replaced/replaced.go \
     's/strings\.HasPrefix\(where\.Name, "Where"\)/strings.HasPrefix(where.Name, "")/' \
     go test -count=1 ./searchquery
+control "an option that a later one replaces is sent" internal/search/replaced/replaced.go \
+    's/return later\.With\(option\) && maySet\(pass, later, key\)/return false/' \
+    go test -count=1 ./searchquery
+control "an option for some replaces one for all" internal/search/replaced/replaced.go \
+    's/return later\.With\(option\) && /return /' \
+    go test -count=1 ./searchquery
+control "a Where method says an OR" internal/search/replaced/replaced.go \
+    's/return !says\.one\.MatchString\(one\)/return false/' \
+    go test -count=1 ./searchquery
+control --in-place "a text in a filter isn't escaped" testdata/search/replaced/replaced.go \
+    's/escaper\.Replace\(status\)/status/' \
+    sh -c 'cd testdata && go test -count=1 -run TestATextInAFilterStaysAText ./oracle'
 control --in-place "a limit that a paginator ignores has no want" testdata/search/limited/limited.go \
     's/(Limit\(2\)\.Paginate\([^\n]*\}\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle'

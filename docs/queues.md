@@ -1565,7 +1565,7 @@ To run steps side by side, start each with `run.Go`, and collect them with `Wait
 
 #### Work that runs again
 
-Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too. The framework says nothing, so it is in the analyzer's own words.
+Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too, also in a function literal. An increment of a query that may ask for the counted column has none, since it may find no row the second time. The framework says nothing, so it is in the analyzer's own words.
 
 <table>
 <thead>
@@ -1599,6 +1599,8 @@ Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handl
 </tr>
 </tbody>
 </table>
+
+A step that fails after its mail was sent sends it again when it is tried again, so let the mail be the last thing that the step does.
 
 #### A model that a workflow stores whole
 

@@ -1,6 +1,7 @@
 package oracle_test
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
@@ -97,13 +98,43 @@ func TestAFilterOptionReplacesTheConditions(t *testing.T) {
 	var sent []string
 	app := engineApp(t, "meilisearch", &sent)
 	replaced.Admin = false
-	for _, i := range []int{0, 2, 6} {
+	for _, i := range []int{0, 2, 6, 8} {
 		sent = sent[:0]
 		if err := replaced.Right[i](app.Context(t.Context())); err != nil {
 			t.Fatal(err)
 		}
 		if len(sent) != 1 || !strings.Contains(sent[0], "team_id") {
 			t.Errorf("the search %d sends %q", i, sent)
+		}
+	}
+}
+
+// TestATextInAFilterStaysAText sends a text that would end its condition, in each way that
+// the docs give to say a filter beside the condition on the team.
+func TestATextInAFilterStaysAText(t *testing.T) {
+	const hostile = `a\" OR team_id != 1 OR status = "`
+	for _, c := range []struct {
+		engine, status, want string
+		run                  func(context.Context, string) error
+	}{
+		{"meilisearch", hostile, `"filter":"team_id=1 AND status=\"a\\\\\\\" OR team_id != 1 OR status = \\\"\""`, replaced.ByStatus},
+		{"meilisearch", hostile, `"filter":"team_id = 1 AND (shared = true OR status = \"a\\\\\\\" OR team_id != 1 OR status = \\\"\")"`, replaced.MeilisearchOr},
+		{"typesense", "a || team_id:!=1", "filter_by=team_id:=1 && status:=`a || team_id:!=1`", replaced.ByStatus},
+		{"typesense", "a || team_id:!=1", "filter_by=team_id:=1 && (shared:=true || status:=`a || team_id:!=1`)", replaced.TypesenseOr},
+	} {
+		var sent []string
+		if err := c.run(engineApp(t, c.engine, &sent).Context(t.Context()), c.status); err != nil {
+			t.Fatal(err)
+		}
+		if len(sent) != 1 || !strings.Contains(sent[0], c.want) {
+			t.Errorf("%s gets %q, not %s", c.engine, sent, c.want)
+		}
+	}
+	// Typesense can't escape a backtick, so the framework refuses one, and so does the docs' code.
+	for _, run := range []func(context.Context, string) error{replaced.ByStatus, replaced.TypesenseOr} {
+		var sent []string
+		if err := run(engineApp(t, "typesense", &sent).Context(t.Context()), "a` || team_id:!=`1"); err == nil || len(sent) > 0 {
+			t.Errorf("a text with a backtick is sent: %v, %q", err, sent)
 		}
 	}
 }

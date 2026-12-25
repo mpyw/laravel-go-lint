@@ -79,6 +79,36 @@ var Cases = []func(context.Context, *schedule.Schedule){
 		s.Call("s", run).QuarterlyOn(1, "14:00").Weekends() // want `the task s runs on the days that QuarterlyOn names and on those that Weekends names, since cron takes a day that matches either`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s2", run).WeeklyOn(time.Monday, "08:00").Monthly() // want `the task s2 runs on the days that Monthly names and on those that WeeklyOn names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s3", run).WeeklyOn(time.Friday, "08:00").Quarterly() // want `the task s3 runs on the days that Quarterly names and on those that WeeklyOn names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s4", run).WeeklyOn(time.Monday, "08:00").Yearly() // want `the task s4 runs on the days that Yearly names and on those that WeeklyOn names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s5", run).MonthlyOn(1, "08:00").Weekly() // want `the task s5 runs on the days that MonthlyOn names and on those that Weekly names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s6", run).QuarterlyOn(1, "08:00").Weekly() // want `the task s6 runs on the days that QuarterlyOn names and on those that Weekly names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s7", run).YearlyOn(time.July, 1, "08:00").Weekly() // want `the task s7 runs on the days that YearlyOn names and on those that Weekly names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s8", run).LastDayOfMonth("08:00").Weekly() // want `the task s8 runs on the days that LastDayOfMonth names and on those that Weekly names, since cron takes a day that matches either$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s9", run).TwiceMonthly(1, 15, "08:00").Weekly() // want `Weekly replaces the time that TwiceMonthly gives the task s9, since the last call wins$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s10", run).HourlyAt(30).Daily() // want `Daily replaces the time that HourlyAt gives the task s10, since the last call wins$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
+		s.Call("s11", run).HourlyAt(30).Weekly() // want `Weekly replaces the time that HourlyAt gives the task s11, since the last call wins$`
+	},
+	func(_ context.Context, s *schedule.Schedule) {
 		s.Call("t", run).Mondays() // want `the task t runs every minute of every Monday, since Mondays picks no time: give it one, as in At\("08:00"\), or call EveryMinute if each minute is meant`
 	},
 	func(_ context.Context, s *schedule.Schedule) {

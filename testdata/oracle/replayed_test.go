@@ -63,6 +63,12 @@ func TestWorkOutsideAStepRunsAgain(t *testing.T) {
 			}
 			count := int(stat.Count)
 			name := reflect.TypeOf(flow).Name()
+			// A want in the Handle of a workflow says that it does its work again.
+			method, _ := reflect.TypeOf(flow).MethodByName("Handle")
+			file, line := placeOf(method.Func.Interface())
+			if wants := len(wantsWithin(t, file, line)); wants != map[bool]int{true: 1}[i < len(replayed.Cases)] {
+				t.Errorf("%d wants in the Handle of %s", wants, name)
+			}
 			done := sent + count
 			t.Log(name, done)
 			if i < len(replayed.Cases) {

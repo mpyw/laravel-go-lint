@@ -45,7 +45,9 @@ var Cases = []any{
 	Built{},
 	Between{},
 	Deferring{},
+	Closing{},
 	Ending{},
+	Grouped{},
 }
 
 // Right do their work once.
@@ -61,6 +63,11 @@ var Right = []any{
 	Computed{},
 	Afterwards{},
 	Retried{},
+	Closed{},
+	Finishing{},
+	Capped{},
+	Grouping{},
+	Stored{},
 }
 
 // Unsure may do their work twice, which the analyzer doesn't know.
@@ -74,6 +81,14 @@ var Unsure = []any{
 	Claiming{},
 	Aliased{},
 	Spread{},
+	Scoped{},
+	Named{},
+	Given{},
+	Counting{},
+	Expressed{},
+	Together{},
+	Within{},
+	Held{},
 }
 
 // Welcome sends before it sleeps.
@@ -185,6 +200,209 @@ func (Deferring) Handle(run *workflow.Run) error {
 		return err
 	}
 	return nil
+}
+
+// Closing sends in a deferred function before it sleeps.
+type Closing struct{}
+
+// Handle runs the workflow.
+func (Closing) Handle(run *workflow.Run) error {
+	defer func() {
+		Deferred++
+		if err := mail.Send(run, welcome()); err != nil { // want `the deferred mail.Send runs at the end of every advance of the run, such as the one that run.Sleep suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after run.Sleep$`
+			return
+		}
+	}()
+	if err := run.Sleep(day); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Closed sends in a deferred function once the sleep is over.
+type Closed struct{}
+
+// Handle runs the workflow.
+func (Closed) Handle(run *workflow.Run) error {
+	slept := false
+	defer func() {
+		if slept {
+			_ = mail.Send(run, welcome())
+		}
+	}()
+	if err := run.Sleep(day); err != nil {
+		return err
+	}
+	slept = true
+	return nil
+}
+
+// Finishing leaves the deferred function until the sleep is over.
+type Finishing struct{}
+
+// Handle runs the workflow.
+func (Finishing) Handle(run *workflow.Run) error {
+	slept := false
+	defer func() {
+		if !slept {
+			return
+		}
+		_ = mail.Send(run, welcome())
+	}()
+	if err := run.Sleep(day); err != nil {
+		return err
+	}
+	slept = true
+	return nil
+}
+
+// Capped counts to one, however often it runs.
+type Capped struct{}
+
+// Handle runs the workflow.
+func (Capped) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Where("id", "=", 1).WhereLt("stats.count", 1).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := model.Query[Stat]().WhereEq("count", 0).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Grouping asks for the counted column in a group.
+type Grouping struct{}
+
+// Handle runs the workflow.
+func (Grouping) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereGroup(func(q *db.Query) *db.Query { return q.WhereLt("count", 1) }).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Stored asks with a query that a variable holds.
+type Stored struct{}
+
+// Handle runs the workflow.
+func (Stored) Handle(run *workflow.Run) error {
+	fresh := db.Table("stats").WhereLt("count", 1)
+	if _, err := fresh.Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Grouped asks for another column in a group.
+type Grouped struct{}
+
+// Handle runs the workflow.
+func (Grouped) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereGroup(func(q *db.Query) *db.Query { return q.WhereEq("id", 1) }).WhereExists(db.Table("stats").Select("id")).WhereIn("id", []int64{1}).Increment[int](run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+		return err
+	}
+	return run.Sleep(day)
+}
+
+func fresh(q *db.Query) *db.Query { return q.WhereLt("count", 1) }
+
+func stats() *db.Query { return fresh(db.Table("stats")) }
+
+func counter() (context.Context, string, int) { return context.Background(), "count", 1 }
+
+// Scoped counts with a function that may ask for the counted column.
+type Scoped struct{}
+
+// Handle runs the workflow.
+func (Scoped) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Scope(fresh).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Named asks for a column that it is given, and Given counts in one.
+type Named struct{ Column string }
+
+// Handle runs the workflow.
+func (w Named) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq(w.Column, 0).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Given counts in a column that it is given.
+type Given struct{ Column string }
+
+// Handle runs the workflow.
+func (w Given) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).Increment(run, w.Column, 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Counting counts with a query of a function.
+type Counting struct{}
+
+// Handle runs the workflow.
+func (Counting) Handle(run *workflow.Run) error {
+	if _, err := stats().Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Expressed builds its query with a method expression.
+type Expressed struct{}
+
+// Handle runs the workflow.
+func (Expressed) Handle(run *workflow.Run) error {
+	if _, err := (*db.Query).WhereLt(db.Table("stats"), "count", 1).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereExists(stats()).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	where := db.Table("stats").WhereLt
+	if _, err := where("count", 1).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Together gives the count its arguments from one call.
+type Together struct{}
+
+// Handle runs the workflow.
+func (Together) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Increment(counter()); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Within asks with another query.
+type Within struct{}
+
+// Handle runs the workflow.
+func (Within) Handle(run *workflow.Run) error {
+	none := db.Table("stats").Select("id").WhereEq("count", 0)
+	if _, err := db.Table("stats").WhereExists(none).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Held defers a function that a variable holds.
+type Held struct{}
+
+// Handle runs the workflow.
+func (Held) Handle(run *workflow.Run) error {
+	done := func() { _ = mail.Send(run, welcome()) }
+	defer done()
+	return run.Sleep(day)
 }
 
 // Stepped sends in a step.

@@ -20,9 +20,9 @@ import (
 
 // TestTheCacheGivesTheSecondUserTheFirstOnesValue asks for the value of each case of
 // package cached as one user, and then as another. One with a want gives the second what
-// it gave the first.
+// it gave the first. One of Same has a value for everyone, and no want.
 func TestTheCacheGivesTheSecondUserTheFirstOnesValue(t *testing.T) {
-	cases := slices.Concat(keyed.Cases, keyed.Ranged, keyed.Right[:1])
+	cases := slices.Concat(keyed.Cases, keyed.Ranged, keyed.Made, keyed.Right[:1], keyed.Same)
 	client := laraveltest.New(t, laravel.Options{
 		Config:  appConfig(),
 		Drivers: []db.Driver{sqlite.Driver},
@@ -60,7 +60,9 @@ func TestTheCacheGivesTheSecondUserTheFirstOnesValue(t *testing.T) {
 				got = append(got, string(response.Body))
 			}
 			reported := len(wantsWithin(t, file, line)) > 0
-			if reported != (got[0] == got[1]) {
+			// Each value of Same is one for everyone.
+			same := i >= len(cases)-len(keyed.Same)
+			if same && (reported || got[0] != got[1]) || !same && reported != (got[0] == got[1]) {
 				t.Errorf("an analyzer reports the key: %t, and the two users get %q", reported, got)
 			}
 		})

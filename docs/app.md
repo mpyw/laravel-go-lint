@@ -769,6 +769,8 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 
 `cache.Remember` and `cache.Flexible` run their function only when the key has no value. So the first visitor's value is what every visitor gets until it expires. The report is of a constant key whose function returns what it reads of `auth.ID`, `auth.User`, `r.User`, or `r.Session()`. The framework says nothing, so it is in the analyzer's own words.
 
+`auth.ID` is an ID alone. When two types of users log in, such as customers and administrators, two of them may have the same ID, so add the type to the key too, as in `"orders:customer:"+auth.ID(r)`.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -1454,6 +1456,19 @@ cache.Remember(r, "stats", time.Hour, func(ctx context.Context) (int, error) {
 
 </td>
 <td>The user is only asked for, and no part of what is stored.</td>
+</tr>
+<tr>
+<td>
+
+```go
+cache.Remember(r, "report", time.Hour, func(ctx context.Context) (map[string]any, error) {
+	total, err := countOrdersOf(ctx, "")
+	return map[string]any{"total": total, "by": auth.ID(ctx)}, err
+})
+```
+
+</td>
+<td>The value may be for everyone, and only name who made it. A struct or a map has no report when a field or an element of it holds the user, a part of it, or a text of it, and another holds nothing of the user.</td>
 </tr>
 <tr>
 <td>

@@ -293,9 +293,10 @@ func cachedCall(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 	if ttl := pass.TypesInfo.Types[call.Args[len(call.Args)-2]].Value; ttl != nil && constant.Sign(ttl) <= 0 {
 		return
 	}
-	reads := cachedReads{info: pass.TypesInfo, tainted: map[types.Object]string{}}
-	// The variables around the call, and those of the function.
-	reads.follow(cachedOutermost(stack))
+	reads := cachedReads{info: pass.TypesInfo, tainted: map[types.Object]string{}, computed: map[types.Object]bool{}, lengths: map[types.Object]bool{}}
+	// The variables around the call, and those of the function. One that gets the user
+	// after the call may hold nobody in it.
+	reads.follow(cachedOutermost(stack), call.End())
 	// A call that runs only for some visitors may have a key for them alone.
 	if cachedConditional(stack) || reads.guarded(cachedOutermost(stack), call.Pos()) {
 		return
@@ -358,37 +359,67 @@ type cachedReads struct {
 	info *types.Info
 	// tainted are the variables that hold such a value, each with what it was read with.
 	tainted map[types.Object]string
+	// computed are those that may hold what something else made of the user.
+	computed map[types.Object]bool
+	// lengths are those that hold a length.
+	lengths map[types.Object]bool
 }
 
-// follow marks the variables of code that get such a value, however they get it.
-func (r cachedReads) follow(code ast.Node) {
+// follow marks the variables of code that get such a value before end, however they get it.
+func (r cachedReads) follow(code ast.Node, end token.Pos) {
+	r.each(code, end, func(v types.Object, value ast.Expr) bool {
+		grew := !r.lengths[v] && r.isLength(value)
+		r.lengths[v] = r.lengths[v] || grew
+
+		return grew
+	})
+	r.each(code, end, func(v types.Object, value ast.Expr) (grew bool) {
+		read := r.source(value)
+		if read == "" {
+			return false
+		}
+		if r.tainted[v] == "" {
+			r.tainted[v], grew = read, true
+		}
+		if !r.computed[v] && !r.isUser(value) {
+			r.computed[v], grew = true, true
+		}
+
+		return grew
+	})
+}
+
+// each gives mark each variable of code with each value that it gets before end, until mark
+// learns nothing new.
+func (r cachedReads) each(code ast.Node, end token.Pos, mark func(v types.Object, value ast.Expr) bool) {
 	for grew := true; grew; {
 		grew = false
-		mark := func(to []ast.Expr, from []ast.Expr) {
+		pairs := func(to []ast.Expr, from []ast.Expr) {
 			for i, e := range to {
 				id, ok := ast.Unparen(e).(*ast.Ident)
 				if !ok || len(from) == 0 {
 					continue
 				}
-				v := r.info.ObjectOf(id)
-				read := r.source(from[min(i, len(from)-1)])
-				if v != nil && read != "" && r.tainted[v] == "" {
-					r.tainted[v], grew = read, true
+				if v := r.info.ObjectOf(id); v != nil && mark(v, from[min(i, len(from)-1)]) {
+					grew = true
 				}
 			}
 		}
 		ast.Inspect(code, func(n ast.Node) bool {
+			if n != nil && n.Pos() > end {
+				return false
+			}
 			switch n := n.(type) {
 			case *ast.AssignStmt:
-				mark(n.Lhs, n.Rhs)
+				pairs(n.Lhs, n.Rhs)
 			case *ast.ValueSpec:
 				names := make([]ast.Expr, len(n.Names))
 				for i, name := range n.Names {
 					names[i] = name
 				}
-				mark(names, n.Values)
+				pairs(names, n.Values)
 			case *ast.RangeStmt:
-				mark([]ast.Expr{n.Key, n.Value}, []ast.Expr{n.X})
+				pairs([]ast.Expr{n.Key, n.Value}, []ast.Expr{n.X})
 			}
 
 			return true
@@ -397,7 +428,7 @@ func (r cachedReads) follow(code ast.Node) {
 }
 
 // source is the call that e's value comes from, such as auth.ID, or "". A comparison with
-// nobody and a check of auth give no user.
+// nobody and a check of auth give no user, and nor does a value that only names its maker.
 func (r cachedReads) source(e ast.Expr) (read string) {
 	ast.Inspect(e, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -405,7 +436,9 @@ func (r cachedReads) source(e ast.Expr) (read string) {
 			return false
 		case *ast.BinaryExpr:
 			// Whether anyone is signed in says nothing of who.
-			return n.Op != token.EQL && n.Op != token.NEQ || !r.isNobody(n.X) && !r.isNobody(n.Y)
+			return !r.asksForAnyone(n)
+		case *ast.CompositeLit:
+			return !r.namesMaker(n)
 		case *ast.Ident:
 			if read == "" {
 				read = r.tainted[r.info.Uses[n]]
@@ -429,6 +462,92 @@ func (r cachedReads) source(e ast.Expr) (read string) {
 	})
 
 	return read
+}
+
+// namesMaker reports whether e is a struct or a map that is the same for everyone, but for
+// who made it: each field that holds a user holds the user itself, or a text of it, and
+// another holds none, as in Report{Total: n, By: auth.ID(ctx)}.
+func (r cachedReads) namesMaker(e *ast.CompositeLit) bool {
+	switch r.info.TypeOf(e).Underlying().(type) {
+	case *types.Struct, *types.Map:
+	default:
+		return false
+	}
+	shared := false
+	for _, element := range e.Elts {
+		if pair, ok := element.(*ast.KeyValueExpr); ok {
+			element = pair.Value
+		}
+		if r.source(element) == "" {
+			shared = true
+		} else if !r.isUser(element) {
+			return false
+		}
+	}
+
+	return shared
+}
+
+// isUser reports whether e, which is made of a user, is only the user, a part of it, or a
+// text of one. A function that is given the user and a context may ask for anything of the
+// user, such as orders, and what a session holds is the visitor's own.
+func (r cachedReads) isUser(e ast.Expr) bool {
+	return !slices.ContainsFunc(slices.Collect(ast.Preorder(e)), func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.Ident:
+			return r.computed[r.info.Uses[n]]
+		case *ast.CallExpr:
+			switch nameOf(r.info, n) {
+			case cachedAuth + "ID", cachedAuth + "User":
+				return false
+			case cachedRequest + "Session":
+				return true
+			}
+			given := append([]ast.Expr{n.Fun}, n.Args...)
+
+			return slices.ContainsFunc(n.Args, r.isContext) && slices.ContainsFunc(given, func(part ast.Expr) bool { return r.source(part) != "" })
+		}
+
+		return false
+	})
+}
+
+// isContext reports whether e is a context, as a *web.Request is too.
+func (r cachedReads) isContext(e ast.Expr) bool {
+	deadline, _, _ := types.LookupFieldOrMethod(r.info.TypeOf(e), true, nil, "Deadline")
+
+	return deadline != nil
+}
+
+// asksForAnyone reports whether b compares with nobody: with nil or "", or the length of
+// a text with 0, or with 1 as in len(id) >= 1, or with a number that isn't known.
+func (r cachedReads) asksForAnyone(b *ast.BinaryExpr) bool {
+	number := func(e ast.Expr, n int64) bool {
+		v := r.info.Types[e].Value
+
+		return v == nil || constant.Compare(constant.ToInt(v), token.EQL, constant.MakeInt64(n))
+	}
+	switch b.Op {
+	case token.EQL, token.NEQ:
+		if r.isNobody(b.X) || r.isNobody(b.Y) {
+			return true
+		}
+	case token.LSS, token.LEQ, token.GTR, token.GEQ:
+	default:
+		return false
+	}
+
+	return r.isLength(b.X) && (number(b.Y, 0) || number(b.Y, 1) && (b.Op == token.LSS || b.Op == token.GEQ)) ||
+		r.isLength(b.Y) && (number(b.X, 0) || number(b.X, 1) && (b.Op == token.GTR || b.Op == token.LEQ))
+}
+
+// isLength reports whether e is a length, or is made of one.
+func (r cachedReads) isLength(e ast.Expr) bool {
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(e)), func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+
+		return ok && (r.info.Uses[id] == types.Universe.Lookup("len") || r.lengths[r.info.Uses[id]])
+	})
 }
 
 // isNobody reports whether e is nil or "", which stand for a guest.
@@ -480,7 +599,7 @@ func (r cachedReads) guarded(code ast.Node, pos token.Pos) (guarded bool) {
 func (r cachedReads) anyone(cond ast.Expr) bool {
 	switch x := ast.Unparen(cond).(type) {
 	case *ast.BinaryExpr:
-		return (x.Op == token.EQL || x.Op == token.NEQ) && (r.isNobody(x.X) || r.isNobody(x.Y))
+		return r.asksForAnyone(x)
 	case *ast.UnaryExpr:
 		call, ok := ast.Unparen(x.X).(*ast.CallExpr)
 

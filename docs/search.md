@@ -712,18 +712,36 @@ An option has the place of the parameter of its name. Meilisearch's `filter` and
 ```diff
  search.Query[models.Post](terms).
  	WhereEq("user_id", 1).
--	Options(map[string]any{"filter": "views > 100"}).
-+	Options(map[string]any{"filter": "user_id = 1 AND views > 100"}).
+-	Options(map[string]any{"filter": `slug = "hello"`}).
++	WhereEq("slug", "hello").
  	Get(r)
 ```
 
 </td>
-<td><code>the condition on user_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: write it into "filter"</code></td>
+<td><code>the condition on user_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option, and call a Where method for each condition in it</code></td>
 </tr>
 </tbody>
 </table>
 
-A filter that names the column of each condition has no report. Neither has a filter that isn't a constant, or a condition whose column isn't one, since either may be anything.
+The `Where` methods are the safe way to say a filter: they join their conditions with AND, and they escape each value. Some filters need the option, such as an OR of two columns. Then the report says to join each condition to the rest with AND, or with `&&` for Typesense, and to put the rest in parentheses. Without them, a document that passes the other side of the OR is found without your condition.
+
+> [!WARNING]
+> Never write a text of a request into the option unescaped. It can end its condition and add an OR, which finds the rows of every tenant.
+
+| Engine | A text in the option |
+| --- | --- |
+| Meilisearch | Put it in double quotes, with a `\` before each `\` and each `"` in it |
+| Typesense | Put it in backticks, and refuse a text that has a backtick, since Typesense can't escape one |
+
+For Meilisearch, with `status` a text of the request:
+
+```go
+var escaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+
+filter := fmt.Sprintf(`team_id = %d AND (shared = true OR status = "%s")`, teamID, escaper.Replace(status))
+```
+
+A filter that names the column of each condition has no report. Neither has a filter that isn't a constant, a condition whose column isn't one, since either may be anything, or an option that a later `Options` may set again.
 
 ## When it stays silent
 
