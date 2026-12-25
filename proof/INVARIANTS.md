@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 292 |
-| Test | 114 |
+| Oracle | 296 |
+| Test | 116 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 471 |
+| Total | 477 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -517,6 +517,8 @@ The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that
 | W18 | A hint of `webform` or a fix of `inertiapage` works, and is there only when the analyzer knows it. The framework says to call an `Authorize` method from the form's own, and panics all the same as long as the type that has it is inside the form, or embedded where the framework can't call it (`web/validate.go:272-321`). So the field needs a type without the method. A hint doesn't say to take the method off the type, which may be a form of its own that everyone could then send. The framework looks for no method of a field with a name whose type isn't a struct, so there the hint starts with the call, which is all that runs the method then. An upload binds to a `*web.Upload` or a `[]*web.Upload` alone (`web/bind.go:289`). `Validate`, `ValidateIn`, and `Query` make the form, so what it embeds is nil, and only the functions that are given a form can have it filled. There is no hint for an embedded struct that isn't exported, since a field with a name would lose its input and its rules, and the framework says to export it. Nor is there one for an embedded pointer, which may be nil when the form calls it, for a type with a `Rules` method, which nothing would run, for a type inside a struct that is itself inside the form, for a type argument of the call, and for a field of another module. A prop function has a fix when it gives one value beside its errors, and, for a scroll prop, one with a `ScrollMetadata` method (`inertia/resolve.go:210`). It has none when the value is a function, which the code may have to call first. A page's field has one when the user can declare it with that type. | Oracle | `authorize/authorize.go` (`shared.Asked`, `shared.Vetted`, `shared.Menu`), `authorize/nil.go` (a filled form), `binding/binding.go` (`*web.Upload`), `target/target.go` (a struct for a query), `propfunc/propfunc.go` (`Loaded`, and a call of `loadLater`), which the oracle runs. `TestNoHintAsksToEditAnotherModule`. Controls "a prop function of several values gives the last", "the error of a prop function is its value", "a prop function gives a function", "a scroll prop takes any value", "a scroll prop's function always gives a value", "a field of a function without a value can be declared", "an embedded function can be declared as a field", "a field of a type argument can be declared", "a field of another module can be declared", "the field to declare is of another type", "a pointer to a pointer to a pointer is one to a form", "the call makes the pointer that it is given", "the call is given the pointer that it makes", "a form without a pointer has another struct to declare", "a nil is a query's destination of another type", "a body needs a struct as a query does", "a form that the call is given has a nil to fill", "any problem of a form is an interface that is nil", "ValidateIn takes a form without its bag", "Query makes a form for ValidateInto", "a call of the method of a type inside the form is enough", "a type argument has a field to give another type", "an interface inside the form has no field to change", "a type that isn't exported has no field to name", "an embedded list has no field to name", "a field for an upload has no other type", "a list of any interface holds uploads", "a map holds uploads in a list", "the file of a multipart form is no upload", "an embedded pointer isn't nil when the form calls it", "the rules of a type run in any field", "a struct inside the form calls an Authorize method", "a type of another package has no package in a hint", "a type has its own package in a hint", "an upload's field of another module can be edited", "an embedded field of another module can be edited", "the field of a nested struct of another module can be edited". |
 | W19 | A report of `webform` on a call that only reads a form means that the call never runs the form's `Authorize` method. `BindInto` goes to `check` without `authorize` (`web/bind.go:50`), and `JSONInto` to `encoding/json/v2` (`web/body.go:104`), while `ValidateIntoBag` authorizes first (`web/validate.go:130`). The report is there only when the call that it names would run the method: the form is a struct, and no walk of `Validate` panics on it. | Oracle | `unasked/unasked.go`, whose forms refuse everyone, and `unasked/validated/validated.go`, which follows its reports: `TestAReadFormIsNotAuthorized` counts the runs of their methods. Controls "a form that is only bound is authorized", "a form that is read as JSON is authorized", "a form that Validate panics on is reported as never authorized", "a list that Validate refuses is a form", "a form that is authorized has a want", "the call that a report names authorizes nothing", "the words of a form that is never authorized need a row in SITES.md". |
 | W20 | There is no such report when the method may run another way. The package validates the same type anywhere. Or it names a method of the form that is given the request, `Authorize` included. Or it names a type, a function, a field, or a variable that holds an interface with an `Authorize` method that is given the request, for the form may be in it. That is told from the types within four steps, for the whole package, so one such name makes each form of the package silent. Nor is there a report in a middleware, after which the handler may validate the form, or in a test. A method that another package finds in an `any` that it is given isn't seen, so a form that is authorized in that way alone has a report. | Test | `unasked/unsure.go`, the packages of `unasked/through`, one for each way into the interface, and `unasked/unasked_test.go`. Controls "a method that the package calls never runs", "the validation of another form authorizes this one", "a function that takes any value authorizes it", "a form that a middleware reads is never authorized", "a form that a test binds is reported", "a form that the package validates elsewhere is never authorized", "a method of a form that is given no request may authorize it", "a form in an interface is never authorized", "a function that takes several forms authorizes none", "a function takes no form that it authorizes", "a function gives no form that it authorizes", "a struct holds no form that is authorized". |
+| W21 | A report on an assertion or a comparison of a session value means that it never holds, in the request that puts the value and in each later one. `Put`, `Flash`, `Now`, and `FlashInput` keep what `json.Unmarshal` gives an `any` (`jsonCopy`, `session/session.go:228`), and a stored session is read from JSON (`:80`). So the type of the value is `string`, `float64`, `bool`, `[]any`, or `map[string]any`, or it is nil. Go asserts and compares the exact type, and none of these has a method. The words are ours, since the assertion gives a zero value, or panics without saying why. They name `Value` as the fix only when JSON keeps every part of the type: `Value` decodes the JSON into it (`:161`). A number above 2^53 loses digits, which the page says. | Oracle | `TestASessionHoldsOnlyWhatJSONGives` puts the value of each case of `held/held.go` in a session, and reads it there and in the one of the next request. The cases without a want have the fix of each type. Controls "a session value that never holds has no want", "a session value that holds has a want". |
+| W22 | The analyzer reads `Get` and the first result of `OldInput`, in place or through a variable that starts with it, that nothing changes, and that has no other assertion and no type switch. With several, the code tries one type after another. | Test | `held/held.go`, with `unsure` (analysistest only). Controls "the old input of a session isn't read", "a function in a variable reads a session", "a type switch on a session value is an assertion", "only == compares a session value", "a session value is compared on the left alone", "each of several assertions on a session value is reported", "a variable keeps its session value", "a field that is assigned a session value is a variable", "the first of several values that are defined is read", "a session gives back no string", "a session gives back no number", "a session gives back no bool", "a session gives back no nil", "a session gives back any list", "a session gives back a map with any key", "a session gives back a map of any type", "a session value may have methods", "Value reads the old input", "a method expression names the session", "Value gives back what only writes itself", "Value gives back a time.Duration", "a session gives back a time.Duration as a number", "a type that writes itself comes back as its fields", "Value gives back a map with any key", "Value gives back an unexported field", "Value gives back an embedded field", "Value gives back a field that JSON leaves out", "Value gives back each field", "Value gives back no type that holds itself", "a list of bytes comes back as a list", "a type is named with its own package". |
 
 ## J. Jobs and workflows
 
@@ -549,6 +551,8 @@ The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job th
 | J23 | There is no report on a callback that can't be one or a job, which stops the boot or isn't known, on one whose type isn't known where it is given, on one whose pointer has the method with another signature, which is two mistakes, on one that J18 reports at the same place, whose error comes first, or on words that aren't known (G4). A generic callback, and one of a function, have a report without a fix, since the type that the call names can't declare a method. | Test | `callback/unsure.go`, `uncaught/uncaught.go` (`Boxed`). Controls "a value that is no callback lacks a method", "a callback's pointer has a method of any signature", "a generic callback is told to declare a method", "a chain's callback whose words aren't known is reported", "a batch's callback whose words aren't known is reported", "a callback in the form that isn't listed has two reports". |
 | J24 | A report on a sleep or a token of a workflow is the error that a run fails with when it gets there (`workflow/run.go:613`, `:690`): `Go` has raised the count of the outstanding tasks (`:543`), and only `Wait` lowers it. The run fails also when the code drops the error, and for `NewToken`, which gives none, since `endLocked` keeps it. The task starts in a statement before the operation, in the same block or in one around it, and nothing between the two names its variable, so nothing has waited for it. A task without a variable is never waited for. The words begin with the name of the workflow, which is its type's (`workflow/workflow.go:263`), with `main` for the path of a command, or the constant that its `WorkflowName` returns. | Oracle | `queue/concurrent.Cases` runs each workflow of `concurrent/concurrent.go`. `concurrent/worker` (analysistest only). Controls "a sleep beside two tasks has two reports", "a workflow with a name of its own has that of its type", "a workflow of a command has the path of its package", "the statements of a case start no task", "the statements of a select start no task", "a task with its type argument has no run", "a run that sleeps beside a task has no want", "a run that waits for its task has a want". |
 | J25 | There is no report when something may have waited for the task: when its variable is named between the two, in a loop around the operation, or in the operation's arguments, or was there before the task, so that a function may hold it. Nor is there one on an operation in a function literal, a `go`, or a `defer`, after a label, which a `goto` may get to, or on a sleep with an option, which may name it, also one from a call that gives all the arguments. Nor is there when the run is another variable, when the name of the workflow isn't known, as for a type that another one of the package embeds, or outside `Handle`, whose helpers don't tell which workflow runs them. | Oracle | The cases of `concurrent/concurrent.go` without a want. `concurrent/unsure.go` (analysistest only). Controls "a sleep with an option has no name", "a task that was waited for is outstanding", "a loop waits for no task in the pass before", "a function that is called at once waits for no task", "a function literal sleeps where it is written", "a deferred sleep runs where it is written", "a goto starts the task that it jumps over", "the time of a sleep waits for no task", "another variable holds the same run", "a workflow has the name that only its pointer gives", "a job sleeps as a workflow does", "any method of a workflow is its Handle", "a variable from before holds no task", "a task beside another value is read", "any operation of a run starts a task", "a call that gives a sleep its arguments gives no name", "a workflow has the name of the type that it embeds". |
+| J31 | A report on a `Backoff` or a `MaxErrors` means that the option changes nothing for a job with the options that the method returns there. They have no `Tries` above 1 and no `RetryFor`, as in J16. On the first error, `outOfRetries` (`queue/worker.go:259`) is true whatever `MaxErrors` says, and the worker reads the wait only when it isn't (`:221`). `withinRetryFor` reads it too, but only for a `RetryFor` above zero (`queue/attempt.go:283`). A release has a delay of its own. A worker reads the options once in each run, from the job, so another `return` of the method doesn't matter. | Oracle | `TestAJobWithASingleTryIgnoresTheseOptions` runs a worker on each case of `unread/unread.go`, which fails. One with a want runs once, and one without again. Controls "options that a single try ignores have no want", "options that a job reads have a want". |
+| J32 | There is no report on a literal that isn't what a `JobOptions` method returns, on one with a `Tries` or a `RetryFor` that isn't constant, on a `Backoff` that is `nil` or empty, on a `MaxErrors` of 1, or on a method that its package calls itself, which may add the tries, as for a type that embeds the job. Nor is there in a test. | Test | `unread/unsure.go` and `unread/unread_test.go`. Controls "the options of a test's job are reported", "options that the package changes itself are reported", "a JobOptions method may have two results", "a JobOptions method may return anything", "a function called JobOptions gives the options of a job", "any method gives the options of a job", "a function in JobOptions returns the options of the job", "each return of JobOptions has a value", "options in parentheses aren't read", "options of several tries are reported", "an empty Backoff is reported", "a nil Backoff is reported", "the literal of an empty Backoff is reported", "a MaxErrors of one is reported", "a MaxErrors that isn't constant is read". |
 
 ## O. Background work
 
@@ -663,7 +667,7 @@ The values that the framework stores as JSON with `encoding/json/v2`, in every a
 
 ## SD. Storage and decimals
 
-The infrastructure area. The `storagepath` analyzer reports a path that every disk of `go.laravel.com/storage` refuses (SD1 to SD4), and `numeric` a text that `go.laravel.com/numeric` can't read (SD5, SD6). `internal/infra/path` and `internal/infra/decimal` hold the two checks. Fixture paths are under `testdata/infra/`. There is no Lean model. The first check is the framework's own function, whose source a test compares, and the second calls the framework's function. What is the analyzer's own, the unknown part of a path, is a claim about each text that may stand there, and a test puts many there.
+The infrastructure area. The `storagepath` analyzer reports a path that every disk of `go.laravel.com/storage` refuses (SD1 to SD4), and `numeric` a text that `go.laravel.com/numeric` can't read (SD5, SD6), and decimals compared with `==` (SD14, SD15). `internal/infra/path`, `internal/infra/decimal`, and `internal/infra/equality` hold the three checks. Fixture paths are under `testdata/infra/`. There is no Lean model. The first check is the framework's own function, whose source a test compares, and the second calls the framework's function. What is the analyzer's own, the unknown part of a path, is a claim about each text that may stand there, and a test puts many there.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -673,6 +677,8 @@ The infrastructure area. The `storagepath` analyzer reports a path that every di
 | SD4 | There is no report on a path in a variable, in a value of another function, such as `path.Join`, or in the arguments of `fmt.Sprintf`, on a call through a variable or by a method expression, or on arguments that are one call of several results. Nor is there on what `fs.ValidPath` refuses, in words that don't say why (`storage/file.go:72`), or on the paths of `mail` and `ai`. | Test | `disk/unsure.go`. In `disk/disk.go`, a call of several results. Controls "any function formats a path", "a function in a variable that makes a path names one", "a function in a variable that takes a path names one", "one call that gives the arguments of a disk has several", "one call that gives the arguments of an upload has several". |
 | SD5 | A report on a text is the panic of `numeric.MustParse`, and the error of `numeric.Parse`, without the prefix `numeric: ` (`numeric/numeric.go:113`). The analyzer asks `numeric.Parse` of the version in `go.mod`, which reads nothing but the text, so both say the same. The panic of a package-level variable ends the program as it starts. | Oracle | `decimal/decimal.go`, which the oracle runs. `rate/rate.go` (analysistest only), since a program that imports it ends. Controls "numeric.Parse isn't read", "a report of a decimal keeps its prefix", "a decimal's want isn't what the framework says", "a text that is no decimal has no want". |
 | SD6 | There is no report on a text that isn't a constant where it is read, or on another function or method called `MustParse`. | Test | `decimal/decimal.go`, with `unsure` (analysistest only). Controls "any function reads a decimal", "a text that isn't constant is a decimal", "a function in a variable that reads a decimal names one". |
+| SD14 | A report on `==`, `!=`, a `case`, a map, or a function of `slices` means that two equal amounts are different there, unless one is a copy of the other. A `Decimal` is a pointer to a `big.Int` and a scale (`numeric/numeric.go:41`), and Go compares both. `Parse`, `New`, `FromInt`, the arithmetic, a scan, and JSON each make a new `big.Int`. A value of another type is different in the same way when a `Decimal` is in it: in a field that has a name, or in an element of an array, at any depth, but not behind a pointer or in an interface. The words are ours, since nothing fails. A fix is there only for two values of the type itself, which have the method `Equal`. `Equal` compares the numbers (`:254`), so the fix also finds 1.5 and 1.50 equal. | Oracle | `TestEqualAmountsAreDifferentForGo` gives each case of `equality/equality.go` two equal amounts, made in each of seven ways, and a copy. Controls "only == compares two decimals", "a switch compares no decimals", "a switch without a value compares decimals", "a map compares no decimals", "a comparison with the zero value is one of two amounts", "the zero value of a decimal is looked for on one side", "a struct that was never set is a decimal of zero", "two zero values are compared", "a variable that gets an amount holds none", "any variable holds the zero value of a decimal", "a literal with an amount is the zero value", "a decimal isn't compared with an interface", "an interface has the method Equal", "the fix of != is that of ==", "the argument of Equal keeps its parentheses", "what a pointer points to has its method without parentheses", "what a chan gives has its method without parentheses", "a field without a name is compared", "an array without elements holds a decimal", "a type declared as a decimal holds none", "the place of a decimal is a field's alone", "a dot stands before an index", "one call that gives a list and an amount has a fix", "a function of two amounts is given one", "a list of structs has a decimal's method", "any function compares the elements of a list", "a function in a variable that compares a list names one", "a list of a type parameter's type is a slice", "a type of its own is called a numeric.Decimal", "two amounts that == takes for different ones have no want", "two amounts that are found equal have a want". |
+| SD15 | A report on a comparison with the zero value, `numeric.Decimal{}` or a variable that is declared without a value and that the package never assigns, means that no zero that was parsed, read, or computed is equal to it: its pointer is nil, and each function that makes a `Decimal` sets one. `IsZero` is true for both, so code that means to tell an amount that was never set from a zero needs a pointer or another field. There is no report for a struct that holds a `Decimal`, or for a type declared as one: there the comparison asks whether the value was ever set, and answers it. | Oracle | `Zeros` and `Unset` of `equality/equality.go`, with an amount that was never set, three zeros, and 12.50. Control "a zero that == doesn't find has no want", and those of SD14. |
 
 ## SE. Search
 
@@ -2060,6 +2066,88 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a report of a decimal keeps its prefix |
 | a decimal's want isn't what the framework says |
 | a text that is no decimal has no want |
+| only == compares two decimals |
+| a switch compares no decimals |
+| a switch without a value compares decimals |
+| a map compares no decimals |
+| a comparison with the zero value is one of two amounts |
+| the zero value of a decimal is looked for on one side |
+| a struct that was never set is a decimal of zero |
+| two zero values are compared |
+| a zero that == doesn't find has no want |
+| a variable that gets an amount holds none |
+| any variable holds the zero value of a decimal |
+| a literal with an amount is the zero value |
+| a decimal isn't compared with an interface |
+| an interface has the method Equal |
+| the fix of != is that of == |
+| the argument of Equal keeps its parentheses |
+| what a pointer points to has its method without parentheses |
+| what a chan gives has its method without parentheses |
+| a field without a name is compared |
+| an array without elements holds a decimal |
+| a type declared as a decimal holds none |
+| the place of a decimal is a field's alone |
+| a dot stands before an index |
+| one call that gives a list and an amount has a fix |
+| a function of two amounts is given one |
+| a list of structs has a decimal's method |
+| any function compares the elements of a list |
+| a function in a variable that compares a list names one |
+| a list of a type parameter's type is a slice |
+| a type of its own is called a numeric.Decimal |
+| two amounts that == takes for different ones have no want |
+| two amounts that are found equal have a want |
+| the options of a test's job are reported |
+| options that the package changes itself are reported |
+| a JobOptions method may have two results |
+| a JobOptions method may return anything |
+| a function called JobOptions gives the options of a job |
+| any method gives the options of a job |
+| a function in JobOptions returns the options of the job |
+| each return of JobOptions has a value |
+| options in parentheses aren't read |
+| options of several tries are reported |
+| an empty Backoff is reported |
+| a nil Backoff is reported |
+| the literal of an empty Backoff is reported |
+| a MaxErrors of one is reported |
+| a MaxErrors that isn't constant is read |
+| options that a single try ignores have no want |
+| options that a job reads have a want |
+| the old input of a session isn't read |
+| a function in a variable reads a session |
+| a type switch on a session value is an assertion |
+| only == compares a session value |
+| a session value is compared on the left alone |
+| each of several assertions on a session value is reported |
+| a variable keeps its session value |
+| a field that is assigned a session value is a variable |
+| the first of several values that are defined is read |
+| a session gives back no string |
+| a session gives back no number |
+| a session gives back no bool |
+| a session gives back no nil |
+| a session gives back any list |
+| a session gives back a map with any key |
+| a session gives back a map of any type |
+| a session value may have methods |
+| Value reads the old input |
+| a method expression names the session |
+| Value gives back what only writes itself |
+| Value gives back a time.Duration |
+| a session gives back a time.Duration as a number |
+| a type that writes itself comes back as its fields |
+| Value gives back a map with any key |
+| Value gives back an unexported field |
+| Value gives back an embedded field |
+| Value gives back a field that JSON leaves out |
+| Value gives back each field |
+| Value gives back no type that holds itself |
+| a list of bytes comes back as a list |
+| a type is named with its own package |
+| a session value that never holds has no want |
+| a session value that holds has a want |
 | the storage page shows a report the analyzer doesn't give |
 | the reasons of a refused path need a row in SITES.md |
 | a notifiable in an interface can't receive a channel |
@@ -4231,6 +4319,12 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR318 | Nor is a name that `fs.ValidPath` refuses, such as `/logo.png`, given to a disk's `Open`, to a function of `io/fs` with a disk, or to `mail.AttachDisk` (`storage/file.go:72`). The framework says only `invalid argument`. |
 | MR319 | Nor is a path with `..` or a backslash that the images and the audio of `ai` are stored under, whose slashes at the start the framework drops (`ai/media.go:58`), or one given to `ai.FromStorage`, which fails once the prompt is sent (`ai/message.go:312`). |
 | MR320 | A text that is no decimal isn't reported in a variable, or given to `Decimal`'s `UnmarshalText`, `UnmarshalJSON`, or `Scan` (SD6). |
+| MR540 | `cache.Increment` on a key that nobody added gives `0, false, nil` (`cache/memory.go:93`), so a counter whose `bool` is dropped never starts. It isn't reported, since a package that this one doesn't import may add the key. The public code has it only with a negative amount, where a missing key is right. |
+| MR541 | Decimals that a generic function compares aren't reported, nor are those behind a pointer, in `maps.Equal`, or in a function of another module that takes a `comparable` (SD14). |
+| MR542 | A comparison of a `time.Time` with `==` isn't reported. It is false for one instant in two zones, as for a column, which is in UTC, and `date.Now`, which is in the server's. But whether the two have one zone isn't known from the types. |
+| MR543 | A report on a struct that holds a decimal may be on code that compares one with an earlier copy of it, to see whether anything was assigned (SD14). `==` is right for that, unless an equal amount was assigned. |
+| MR544 | Options that do nothing aren't reported in a literal that `JobOptions` changes or keeps in a variable, or that a job carries in a field (J32). |
+| MR545 | A session value isn't followed from `All`, into a function or a field, or to the cases of a `switch` (W22). |
 | MR325 | The errors that depend on the search engine, which `SEARCH_ENGINE` names, aren't reported: `Raw` and `Options` on the `database` engine (`search/query.go:246`, `:363`), a document's field that is no column there (`:373`, `:393`), a semantic search of a model or on a database that can't have one there (`search/semantic.go:143`, `:150`), and an engine that doesn't exist (`search/search.go:163`). #2 lists them under "Not planned". |
 | MR326 | A model's name that `search:import` and the commands like it don't know (`search/search.go:318`, `:325`) isn't reported when `App.Call` gets it as a constant. |
 | MR327 | `Latest` and `Oldest` of a `search.Builder` with two columns or more aren't reported, though they panic (`internal/queryarg/queryarg.go:17`), as those of `model.Builder` are (E24). |

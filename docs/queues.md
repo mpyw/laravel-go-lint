@@ -4,7 +4,7 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), and a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch` |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, and a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch` |
 | [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
 
 ## What it reports
@@ -754,6 +754,60 @@ Only `JobOptions` sets the tries of a job. No flag of `queue:work`, no connectio
 
 The analyzer reads a job that its package dispatches, or lists in any `[]any{...}` of a variable or of `laravel.Options`. A method, or a middleware, has one report, at its first release. A release in a `_test.go` file has none.
 
+#### Options that only matter to a job that runs again
+
+In PHP, `queue:work --tries=3` gives each job three tries, so `$backoff = 10` on a job is enough. Here only `JobOptions` gives a job more than one. Without `Tries` or `RetryFor`, the first error is the last. The queue records the job as failed, and never reads its `Backoff`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type SyncStock struct{}
+
+ func (SyncStock) Handle(ctx context.Context) error { return nil }
+
+ func (SyncStock) JobOptions() queue.Options {
+ 	return queue.Options{
++		Tries: 3,
+ 		Backoff: []time.Duration{
+ 			10 * time.Second, time.Minute,
+ 		},
+ 	}
+ }
+```
+
+</td>
+<td><code>the queue never waits for this Backoff, since these options allow a single try, and a Backoff is the wait before the next: set Tries to 2 or more beside it, or RetryFor, such as time.Hour</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type SyncStock struct{}
+
+ func (SyncStock) Handle(ctx context.Context) error { return nil }
+
+ func (SyncStock) JobOptions() queue.Options {
+ 	return queue.Options{
++		RetryFor: time.Hour,
+ 		MaxErrors: 3,
+ 	}
+ }
+```
+
+</td>
+<td><code>this MaxErrors changes nothing, since these options allow a single try, so the first error is the last: set Tries to 3 or more beside it, or RetryFor, such as time.Hour</code><br>With a <code>RetryFor</code>, the job runs again until it has failed three times, or until the hour is over.</td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads a literal that a `JobOptions` method returns. A method in a `_test.go` file has no report. Nor has one that its package calls itself, since the caller may add the tries.
+
 #### A callback that never runs
 
 The `Catch` of a chain takes a callback: a type with a method `Catch`, which runs when a job of the chain fails for good. It takes a job as well, and says nothing. When a job of the chain fails, the callback doesn't run, and nothing tells why.
@@ -1483,6 +1537,25 @@ queue.Dispatch(r, ProcessPodcast{})
 
 </td>
 <td>The options depend on the job. They are read only when <code>JobOptions</code> returns a literal with constants, in the package of the job.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SyncStock struct{ Tries int }
+
+func (SyncStock) Handle(ctx context.Context) error { return nil }
+
+func (j SyncStock) JobOptions() queue.Options {
+	return queue.Options{
+		Tries:   j.Tries,
+		Backoff: []time.Duration{time.Minute},
+	}
+}
+```
+
+</td>
+<td>The job says how many tries it has. With one, the <code>Backoff</code> does nothing.</td>
 </tr>
 <tr>
 <td>

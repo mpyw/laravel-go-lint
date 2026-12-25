@@ -4,7 +4,7 @@
 // fails, and an optional method, such as JobOptions, is never called. A listed job
 // that the framework refuses stops the boot, and one that is listed as a value isn't
 // known when it is dispatched as a pointer. A job that releases itself and has a
-// single try never runs again. A callback without the method that its place calls, such
+// single try never runs again, and never reads the Backoff of its options. A callback without the method that its place calls, such
 // as the Catch of a chain, never runs.
 package queuejob
 
@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/known"
 	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
 	"github.com/mpyw/laravel-go-lint/internal/queue/release"
+	"github.com/mpyw/laravel-go-lint/internal/queue/unread"
 )
 
 // Analyzer reports jobs that the queue can't run or doesn't know, listed jobs that stop
@@ -35,6 +36,7 @@ var Analyzer = &analysis.Analyzer{
 		boot.Jobs(pass, jobs)
 		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
 		release.Run(pass, append(jobs, dispatch.Variables(pass)...))
+		unread.Run(pass)
 		optional.Jobs(pass, known.Jobs(pass, jobs))
 
 		return nil, nil

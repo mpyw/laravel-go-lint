@@ -1,11 +1,12 @@
 # Web requests and responses
 
-Two analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails.
+Three analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
+| [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -830,6 +831,93 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 | Which templates are read | A constant in the literal that `head.Merge` is given, when the same block then returns `inertia.Render` or `inertia.RenderPage` |
 | What may come between | Anything but a call that may merge another template: one that is given the request or a context, or one of a function in a variable |
 
+### sessionvalue
+
+#### A type that a session never gives back
+
+`Session().Get` gives an `any`. In PHP, it is what was put there. In Laravel Go, a session keeps each value as JSON, also in the request that puts it. So an `int64` comes back as a `float64`, a string of your own type as a `string`, a list as an `[]any`, and a struct as a `map[string]any`. An assertion to any other type never holds. With `, _`, it gives a zero value, and without, it panics.
+
+`Session().Value[T]` decodes the value into the type that you ask for. It also says whether there is one.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-id, _ := r.Session().Get("cart_id").(int64)
++id, _ := r.Session().Value[int64]("cart_id")
+ fmt.Println(id)
+```
+
+</td>
+<td><code>this assertion never holds, since a session keeps its values as JSON, and gives back no int64, but a float64: read it with r.Session().Value[int64]&#40;"cart_id")</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-if r.Session().Get("step") == 2 {
++step, _ := r.Session().Value[int]("step")
++if step == 2 {
+ 	fmt.Println("payment")
+ }
+```
+
+</td>
+<td><code>this comparison is always false, since a session keeps its values as JSON, and gives back no int, but a float64: read it with r.Session().Value[int]&#40;"step")</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Plan string
+
+ func plan(r *web.Request) Plan {
+-	value := r.Session().Get("plan")
+-	if plan, ok := value.(Plan); ok {
++	plan, ok := r.Session().Value[Plan]("plan")
++	if ok {
+ 		return plan
+ 	}
+
+ 	return "free"
+ }
+```
+
+</td>
+<td><code>this assertion never holds, since a session keeps its values as JSON, and gives back no Plan, but a string: read it with r.Session().Value[Plan]&#40;"plan")</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Cart struct{ Items []int64 }
+
+ func cart(r *web.Request) Cart {
+-	cart, _ := r.Session().Get("cart").(Cart)
++	cart, _ := r.Session().Value[Cart]("cart")
+
+ 	return cart
+ }
+```
+
+</td>
+<td><code>this assertion never holds, since a session keeps its values as JSON, and gives back no Cart, but a map[string]any: read it with r.Session().Value[Cart]&#40;"cart")</code></td>
+</tr>
+</tbody>
+</table>
+
+| Question | Answer |
+| --- | --- |
+| Which types are right | `string`, `float64`, `bool`, `[]any`, `map[string]any`, and an interface without methods |
+| What else is read | `OldInput`. What a visitor typed in a form is a string, so convert it, as with `strconv.Atoi` |
+| When does the report name no `Value` | When JSON loses a part of the type, such as an unexported field, or has no form for it. Put another type in the session then |
+| Is `Value[int64]` always right | Not for a number above 2^53, as some generated IDs are. The session loses its last digits. Put it in as a string |
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1171,6 +1259,62 @@ func show(r *web.Request) *web.Response {
 </table>
 
 The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/unsure.go) for functions, in [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go) for names, and in [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go) for title templates.
+
+### Silent cases of `sessionvalue`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+switch id := r.Session().Get("cart_id").(type) {
+case int64:
+	fmt.Println(id)
+case float64:
+	fmt.Println(int64(id))
+}
+```
+
+</td>
+<td>A type switch names each type that the value may have, and this one has the right one. The <code>int64</code> is never there. The same holds for several assertions on one variable.</td>
+</tr>
+<tr>
+<td>
+
+```go
+count, _ := r.Session().All()["count"].(int)
+fmt.Println(count)
+```
+
+</td>
+<td>This never holds either, but only <code>Get</code> and <code>OldInput</code> are read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func step(value any) int {
+	step, _ := value.(int)
+
+	return step
+}
+
+func show(r *web.Request) int {
+	return step(r.Session().Get("step"))
+}
+```
+
+</td>
+<td>This never holds. The analyzer doesn't follow a session value into another function, a field, or a variable that is assigned later.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`held.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/held/held.go).
 
 ## What is still planned
 

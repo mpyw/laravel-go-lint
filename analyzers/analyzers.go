@@ -32,6 +32,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/searchmodel"
 	"github.com/mpyw/laravel-go-lint/searchquery"
 	"github.com/mpyw/laravel-go-lint/servicetype"
+	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
@@ -74,4 +75,5 @@ var All = []*analysis.Analyzer{
 	consolecommand.Analyzer,
 	keyvalue.Analyzer,
 	authresult.Analyzer,
+	sessionvalue.Analyzer,
 }

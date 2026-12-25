@@ -101,7 +101,7 @@ func once(pass *analysis.Pass, t types.Type) bool {
 	}
 	for _, element := range literal.Elts {
 		field, ok := element.(*ast.KeyValueExpr)
-		if !ok || !single(field.Key.(*ast.Ident).Name, pass.TypesInfo.Types[field.Value].Value) {
+		if !ok || !Single(field.Key.(*ast.Ident).Name, pass.TypesInfo.Types[field.Value].Value) {
 			return false
 		}
 	}
@@ -109,9 +109,9 @@ func once(pass *analysis.Pass, t types.Type) bool {
 	return true
 }
 
-// single reports whether a job is known to have a single try with value, or nil when
+// Single reports whether a job is known to have a single try with value, or nil when
 // it isn't a constant, in the field of queue.Options called field.
-func single(field string, value constant.Value) bool {
+func Single(field string, value constant.Value) bool {
 	switch field {
 	case "Tries":
 		return value != nil && constant.Compare(value, token.LEQ, constant.MakeInt64(1))

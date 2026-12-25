@@ -445,6 +445,7 @@ const webPreamble = `package %s
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/netip"
 
@@ -458,6 +459,7 @@ import (
 
 var (
 	_ context.Context
+	_ = fmt.Sprintf
 	_ validation.Rules
 	_ rule.Check
 	_ auth.Denial
@@ -867,6 +869,7 @@ const infraPreamble = `package %s
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"go.laravel.com/laraveltest"
@@ -877,6 +880,8 @@ import (
 
 type Form struct{ Avatar *web.Upload }
 
+type Bill struct{ Total numeric.Decimal }
+
 var (
 	form   Form
 	client *laraveltest.Client
@@ -885,13 +890,17 @@ var (
 	name   string
 	id     int64
 	input  string
+	prices []numeric.Decimal
 	_      = fmt.Sprintf
 	_      = path.Join
+	_      = slices.Contains[[]string]
 	_      = strings.TrimPrefix
 	_      numeric.Decimal
 	_      storage.File
 	_      *web.Request
 )
+
+var order, invoice Bill
 `
 
 // The search preamble declares what the search page's examples use. The request is
