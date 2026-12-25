@@ -1,6 +1,6 @@
-// Package listed lists the arguments of commands. The oracle runs each command
+// Package arguments lists the arguments of commands. The oracle runs each command
 // of Cases with its arguments.
-package listed
+package arguments
 
 import (
 	"context"

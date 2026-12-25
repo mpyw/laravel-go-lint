@@ -48,3 +48,10 @@ func Unsure(status int) []*web.Response {
 
 	return []*web.Response{web.Abort(status), web.Abortf(status, "%w", errNone), web.Fail(web.Errorf(status, "x")), abort(200)}
 }
+
+// Silent says nothing: its StatusCode has no result, and no statement.
+type Silent struct{}
+
+func (Silent) Error() string { return "silent" }
+
+func (Silent) StatusCode() {}

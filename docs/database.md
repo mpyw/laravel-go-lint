@@ -1,12 +1,13 @@
 # Database
 
-The code that uses `go.laravel.com/db` is checked today, by three analyzers. A mistake in any of the things they check compiles.
+The code that uses `go.laravel.com/db` is checked today, by four analyzers. A mistake in any of the things they check compiles.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, [more values than placeholders](#more-values-than-placeholders), and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
+| [`dbnotfound`](#dbnotfound) | [Comparisons with `sql.ErrNoRows`](#a-comparison-with-sqlerrnorows) that a missing row never matches |
 
 ## What it reports
 
@@ -1254,6 +1255,38 @@ It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `
 > [!NOTE]
 > txbypass reads other libraries too, such as `database/sql` and pgx, which an application may use beside the framework. Its [README](https://github.com/mpyw/txbypass#supported-libraries) lists them. If you run txbypass on its own as well, turn this one off with `laravelgolint -dbtransaction=false ./...`, or each report comes twice. The settings of txbypass, such as `-invokes`, don't reach this analyzer.
 
+### dbnotfound
+
+#### A comparison with `sql.ErrNoRows`
+
+A query of `go.laravel.com/db` or `go.laravel.com/model` that finds no row returns a `*db.NotFoundError`. It matches `sql.ErrNoRows` for `errors.Is`, and isn't equal to it. So `err == sql.ErrNoRows` is never true for a missing row, and `err != sql.ErrNoRows` always is. The code that was meant for a missing row doesn't run. The report is in our words. `db.IsNotFound(err)` is right too.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func nameOf(ctx context.Context, id int64) (string, error) {
+ 	user, err := model.Find[User](ctx, id)
+-	if err == sql.ErrNoRows {
++	if errors.Is(err, sql.ErrNoRows) {
+ 		return "guest", nil
+ 	}
+
+ 	return user.Name, err
+ }
+```
+
+</td>
+<td><code>this never matches a missing row, since model.Find returns a *db.NotFoundError, not sql.ErrNoRows itself: use errors.Is(err, sql.ErrNoRows)</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `dbquery`
@@ -1965,6 +1998,43 @@ A callback that isn't a function literal isn't read, and neither is a function t
 One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
 
 The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction), and the rest in txbypass's own repository.
+
+### Silent cases of `dbnotfound`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func count(ctx context.Context, conn *sql.DB) bool {
+	var total int
+	err := conn.QueryRowContext(ctx, "select count(*) from users").Scan(&total)
+
+	return err == sql.ErrNoRows
+}
+```
+
+</td>
+<td><code>database/sql</code> returns <code>sql.ErrNoRows</code> itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func missing(err error) bool { return err == sql.ErrNoRows }
+```
+
+</td>
+<td>Where the error comes from isn't known.</td>
+</tr>
+</tbody>
+</table>
+
+It is silent too on an error that a function of yours returns, on a variable that a function literal shares, on a comparison in a test, and on the error of a function that can't find a row missing, or that runs your code, such as `model.Delete` with its hooks. The cases are in [`missing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/missing).
 
 ## What is still planned
 

@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, consolecommand.Analyzer, "example.com/app/app/ignored", "example.com/app/app/copied", "example.com/app/app/listed")
+	analysistest.Run(t, dir, consolecommand.Analyzer, "example.com/app/app/ignored", "example.com/app/app/copied", "example.com/app/app/arguments")
 }

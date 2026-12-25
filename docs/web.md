@@ -1,13 +1,13 @@
 # Web requests and responses
 
-Four analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes.
+Four analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
-| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error), which answers with a 500 |
+| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500 |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -955,6 +955,52 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 </tbody>
 </table>
 
+#### A status that answers with a 500
+
+Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.StatusFound)`, `web.Errorf(200, ...)`, and an error whose `StatusCode` method returns 302 answer with a 500. To send the visitor elsewhere, return `web.Redirect`. The report is in our words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func finish(r *web.Request) *web.Response {
+ 	if err := save(r); err != nil {
+ 		return web.Fail(err)
+ 	}
+
+-	return web.Abort(http.StatusFound)
++	return web.Redirect("/")
+ }
+```
+
+</td>
+<td><code>web.Abort answers with a 500, not a 302, since the framework keeps a status from 400 to 599 alone: give it such a status</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Expired struct{}
+
+ func (Expired) Error() string { return "expired" }
+
+ func (Expired) StatusCode() int {
+-	return 200
++	return http.StatusGone
+ }
+```
+
+</td>
+<td><code>this error answers with a 500, not a 200, since the framework keeps a status from 400 to 599 alone: return such a status</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1397,6 +1443,40 @@ func update(r *web.Request) *web.Response {
 </table>
 
 The analyzer is silent too on a call in a test, and on a call that `go` or `defer` makes. The cases are in [`failnil`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/failnil).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func abort(status int) *web.Response { return web.Abort(status) }
+```
+
+</td>
+<td>The status isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Unstated struct{}
+
+func (Unstated) Error() string { return "unstated" }
+
+func (Unstated) StatusCode() int { return 0 }
+```
+
+</td>
+<td>A method may return 0 to say that it has no status.</td>
+</tr>
+</tbody>
+</table>
+
+A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status).
 
 ## What is still planned
 

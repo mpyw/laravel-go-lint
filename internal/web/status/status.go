@@ -81,6 +81,9 @@ func method(pass *analysis.Pass, decl *ast.FuncDecl) {
 		!slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return p.Path() == "go.laravel.com/web" }) {
 		return
 	}
+	if len(decl.Body.List) == 0 {
+		return
+	}
 	result, ok := decl.Body.List[0].(*ast.ReturnStmt)
 	if !ok || len(result.Results) != 1 {
 		return

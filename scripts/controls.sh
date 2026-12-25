@@ -9271,22 +9271,22 @@ control "the site list leaves out the console package" internal/sites/sites_test
     's/"slack", "console", /"slack", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The arguments of a command that the framework reads otherwise than they are listed.
-control "Many on the last argument is reported" internal/app/command/arguments.go \
+control "Many on the last argument is reported" internal/app/command/command.go \
     's/ \&\& i < len\(all\)-1//' \
     go test -count=1 ./consolecommand
-control "a required argument before the optional ones is reported" internal/app/command/arguments.go \
+control "a required argument before the optional ones is reported" internal/app/command/command.go \
     's/i >= required/i >= 0/' \
     go test -count=1 ./consolecommand
-control "an argument that may be required is counted as optional" internal/app/command/arguments.go \
+control "an argument that may be required is counted as optional" internal/app/command/command.go \
     's/counted \&\& one\.required\.at/one.required.at/' \
     go test -count=1 ./consolecommand
-control "a list with indexes is read in order" internal/app/command/arguments.go \
+control "a list with indexes is read in order" internal/app/command/command.go \
     's/; indexed \{/; indexed \&\& false {/' \
     go test -count=1 ./consolecommand
-control "a Many that is false is one" internal/app/command/arguments.go \
+control "a Many that is false is one" internal/app/command/command.go \
     's/if !constant\.BoolVal\(value\) \{/if !constant.BoolVal(value) \&\& false {/' \
     go test -count=1 ./consolecommand
-control "the arguments of a command in a test are reported" internal/app/command/arguments.go \
+control "the arguments of a command in a test are reported" internal/app/command/command.go \
     's/ \|\| c\.inTest\(fn\)//' \
     go test -count=1 ./consolecommand
 # The keys and values of a log and a trace, the keyvalue analyzer.

@@ -11,14 +11,14 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 
-	"example.com/app/app/listed"
+	"example.com/app/app/arguments"
 )
 
 // TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported runs each command
-// of listed.Cases. A command with a want rejects what its list allows, or runs
+// of arguments.Cases. A command with a want rejects what its list allows, or runs
 // without an argument that it requires.
 func TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported(t *testing.T) {
-	for _, c := range listed.Cases {
+	for _, c := range arguments.Cases {
 		typ := reflect.TypeOf(c.Command)
 		if typ.Kind() == reflect.Pointer {
 			typ = typ.Elem()
@@ -29,7 +29,7 @@ func TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			listed.Ran = nil
+			arguments.Ran = nil
 			got := ""
 			if err := app.Call(t.Context(), console.New(nil, io.Discard, io.Discard), append([]string{c.Command.Name()}, c.Args...)...); err != nil {
 				got, _, _ = strings.Cut(err.Error(), "\n")
@@ -41,7 +41,7 @@ func TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported(t *testing.T) {
 			// rejects a third value, or runs with too few.
 			wanted := len(wantsAt(t, file, line)) > 0
 			if odd := c.Fails != "" || typ.Name() != "Ordered"; wanted != odd {
-				t.Errorf("reported is %t, and %v ran with %v", wanted, listed.Ran, c.Args)
+				t.Errorf("reported is %t, and %v ran with %v", wanted, arguments.Ran, c.Args)
 			}
 		})
 	}
