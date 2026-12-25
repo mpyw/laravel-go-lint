@@ -4,6 +4,7 @@ package webhooks
 
 import (
 	"context"
+	"net/http"
 
 	"go.laravel.com/httpclient"
 	"go.laravel.com/web"
@@ -29,3 +30,17 @@ func Detached(ctx context.Context, url string) error {
 
 // Path reads the request, and runs nothing.
 func Path(r *web.Request) string { return r.URL.Path }
+
+// Ping gets url with net/http.
+func Ping(ctx context.Context, url string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+
+	return res.Body.Close()
+}

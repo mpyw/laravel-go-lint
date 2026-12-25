@@ -5,6 +5,8 @@ package background
 
 import (
 	"context"
+	"net/http"
+	"net/http/httputil"
 	"time"
 
 	"go.laravel.com"
@@ -331,6 +333,115 @@ var Handlers = []web.Handler{
 	},
 }
 
+// Requests are sent with net/http in background work.
+var Requests = []web.Handler{
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+			req, err := http.NewRequestWithContext(r, http.MethodGet, URL, nil) // want `^r is canceled once the response is sent, and this work may still run then, so http\.Client\.Do fails: use ctx instead$`
+			if err != nil {
+				return err
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				return err
+			}
+
+			return res.Body.Close()
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+
+			return webhooks.Ping(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so http\.Client\.Do in webhooks\.Ping fails: use ctx instead$`
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+
+			return webhooks.Ping(ctx, URL)
+		})
+
+		return web.NoContent()
+	},
+	// The function that makes the request gives it another context.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+			req, err := detached(r, URL)
+			if err != nil {
+				return err
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				return err
+			}
+
+			return res.Body.Close()
+		})
+
+		return web.NoContent()
+	},
+	// The request isn't sent.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+			req, err := http.NewRequestWithContext(r, http.MethodGet, URL, nil)
+			if err != nil {
+				return err
+			}
+			_, err = httputil.DumpRequest(req, false)
+
+			return err
+		})
+
+		return web.NoContent()
+	},
+	// The request is sent with another context.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+			req, err := http.NewRequestWithContext(r, http.MethodGet, URL, nil)
+			if err != nil {
+				return err
+			}
+			req = req.WithContext(ctx)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				return err
+			}
+
+			return res.Body.Close()
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			Sent()
+			var req *http.Request
+			var err error
+			if req, err = http.NewRequestWithContext(r, http.MethodGet, URL, nil); err != nil {
+				return err
+			}
+			res, err := http.DefaultClient.Do(req.WithContext(ctx))
+			if err != nil {
+				return err
+			}
+
+			return res.Body.Close()
+		})
+
+		return web.NoContent()
+	},
+}
+
 // Cleanups give the request functions to run after the response. Its context is
 // canceled by then, each time.
 var Cleanups = []web.Handler{
@@ -381,6 +492,20 @@ var Cleanups = []web.Handler{
 
 				return model.Create(r, &Order{}) // want `^r is canceled before this function runs, so model\.Create fails: use tx instead$`
 			}))
+		})
+
+		return web.NoContent()
+	},
+	// The function is in a variable, in the work around the call.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			clean := func() {
+				Sent()
+				Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+			}
+			r.AfterResponse(clean)
+
+			return nil
 		})
 
 		return web.NoContent()
@@ -451,6 +576,10 @@ var Refreshes = []web.Handler{
 
 		return web.JSON(n)
 	},
+}
+
+func detached(r *web.Request, url string) (*http.Request, error) {
+	return http.NewRequestWithContext(context.WithoutCancel(r), http.MethodGet, url, nil)
 }
 
 // run calls f. The oracle finds the wants of f by where it starts, which it can't

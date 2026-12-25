@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/inertia"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -33,13 +34,16 @@ import (
 // A case of Refreshes is a request twice. The first one runs the function at once,
 // where it must pass, with a want too: such a mistake doesn't fail each time.
 //
-// A case of Cleanups doesn't wait: the request returns after its function has run.
-// Laravel gets no error of that function, so background.Cleaned is given it.
+// A case of Cleanups or Finished doesn't wait: the request returns after its function has
+// run. Laravel gets no error of some of these functions, so background.Cleaned is given it.
 func TestWorkWithTheRequestFailsAfterTheResponse(t *testing.T) {
 	endpoint := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer endpoint.Close()
 	background.URL = endpoint.URL
-	for group, handlers := range map[string][]web.Handler{"Handlers": background.Handlers, "Refreshes": background.Refreshes, "Cleanups": background.Cleanups} {
+	for group, handlers := range map[string][]web.Handler{
+		"Handlers": background.Handlers, "Requests": background.Requests, "Refreshes": background.Refreshes,
+		"Cleanups": background.Cleanups, "Canceled": background.Canceled, "Finished": background.Finished,
+	} {
 		if len(handlers) == 0 {
 			t.Errorf("%s has no cases", group)
 		}
@@ -78,7 +82,7 @@ func TestWorkWithTheRequestFailsAfterTheResponse(t *testing.T) {
 						failures.WriteString(err.Error())
 					}
 				}
-				if group == "Cleanups" {
+				if group == "Cleanups" || group == "Finished" {
 					close(sent)
 					request()
 				} else {
@@ -105,7 +109,8 @@ func TestWorkWithTheRequestFailsAfterTheResponse(t *testing.T) {
 
 // TestWorkWithAnEndedTransactionFails runs each case of package outlived in an
 // application. The work runs after the commit. One with a want must then fail each
-// time, with the framework's words, and one without must pass.
+// time, with the framework's words, and one without must pass. That of Returned runs when
+// the handler has returned.
 func TestWorkWithAnEndedTransactionFails(t *testing.T) {
 	endpoint := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer endpoint.Close()
@@ -113,21 +118,11 @@ func TestWorkWithAnEndedTransactionFails(t *testing.T) {
 	if len(outlived.Handlers) == 0 {
 		t.Error("Handlers has no cases")
 	}
-	for _, handler := range outlived.Handlers {
-		_, line := placeOf(handler)
-		t.Run(fmt.Sprintf("Handlers:%d", line), func(t *testing.T) {
+	check := func(group string, origin any, handler web.Handler) {
+		_, line := placeOf(origin)
+		t.Run(fmt.Sprintf("%s:%d", group, line), func(t *testing.T) {
 			var failures bytes.Buffer
-			app := backgroundApp(t, func(r *web.Request) *web.Response {
-				// The cache holds an old value, so that Flexible refreshes it in work.
-				if _, err := cache.Flexible(r, "orders", 0, time.Hour, func(context.Context) (int, error) { return 0, nil }); err != nil {
-					return web.Fail(err)
-				}
-				if err := handler(r); err != nil {
-					return web.Fail(err)
-				}
-
-				return web.NoContent()
-			}, slog.New(slog.NewTextHandler(&failures, &slog.HandlerOptions{Level: slog.LevelError})))
+			app := backgroundApp(t, handler, slog.New(slog.NewTextHandler(&failures, &slog.HandlerOptions{Level: slog.LevelError})))
 			var works []place
 			outlived.Ran = func() {
 				// The wants of a function are read by the line it starts on.
@@ -136,8 +131,18 @@ func TestWorkWithAnEndedTransactionFails(t *testing.T) {
 				file, line := fn.FileLine(fn.Entry())
 				works = append(works, place{file, line})
 			}
+			outlived.Cleaned = func(err error) {
+				if err != nil {
+					failures.WriteString(err.Error())
+				}
+			}
+			// Inertia computes the props that a visit like this asks for.
+			visit := httptest.NewRequest("GET", "/orders/1", nil)
+			for name, value := range map[string]string{"X-Inertia": "true", "X-Inertia-Version": "v1", "X-Inertia-Partial-Component": "Orders", "X-Inertia-Partial-Data": "count"} {
+				visit.Header.Set(name, value)
+			}
 			response := httptest.NewRecorder()
-			app.ServeHTTP(response, httptest.NewRequest("GET", "/orders/1", nil))
+			app.ServeHTTP(response, visit)
 			if response.Code >= 400 {
 				t.Fatalf("the request fails with %d: %s", response.Code, failures.String())
 			}
@@ -158,6 +163,33 @@ func TestWorkWithAnEndedTransactionFails(t *testing.T) {
 				t.Errorf("the work fails with %q, which isn't what the analyzer says, %v", words, wants)
 			}
 		})
+	}
+	for _, handler := range outlived.Handlers {
+		check("Handlers", handler, func(r *web.Request) *web.Response {
+			// The cache holds an old value, so that Flexible refreshes it in work.
+			if _, err := cache.Flexible(r, "orders", 0, time.Hour, func(context.Context) (int, error) { return 0, nil }); err != nil {
+				return web.Fail(err)
+			}
+			if err := handler(r); err != nil {
+				return web.Fail(err)
+			}
+
+			return web.NoContent()
+		})
+	}
+	if len(outlived.Returned) == 0 {
+		t.Error("Returned has no cases")
+	}
+	pages := inertia.Middleware{Version: func(*web.Request) string { return "v1" }}
+	for _, handler := range outlived.Returned {
+		check("Returned", handler, web.Handler(func(r *web.Request) *web.Response {
+			response, err := handler(r)
+			if err != nil {
+				return web.Fail(err)
+			}
+
+			return response
+		}).Through(pages))
 	}
 }
 
