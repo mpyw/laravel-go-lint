@@ -241,3 +241,18 @@ func (Columnless) TableName() string { return "users" }
 func (u Columnless) AuthIdentifier() string    { return strconv.FormatInt(u.ID, 10) }
 func (u Columnless) AuthPassword() string      { return u.Password }
 func (u Columnless) AuthRememberToken() string { return "" }
+
+// Ref is another name of a pointer to a user, which its methods take.
+type Ref = *User
+
+// Conceal empties each secret of a user.
+func (u Ref) Conceal() { u.Password, u.RememberToken = "", nil }
+
+// Veil empties them by another method.
+func (u *User) Veil() { u.Conceal() }
+
+// HasPassword tells whether the user may log in with one.
+func (u User) HasPassword() bool { return u.Password != "" }
+
+// Greet reads nothing of the user.
+func (*User) Greet() {}

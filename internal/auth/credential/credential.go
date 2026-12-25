@@ -69,21 +69,26 @@ func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			method, ok := decl.(*ast.FuncDecl)
-			if !ok || method.Recv == nil || method.Body == nil || len(method.Recv.List[0].Names) == 0 {
+			if !ok || method.Recv == nil || method.Body == nil {
 				continue
 			}
 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
+			if len(method.Recv.List[0].Names) == 0 {
+				if Pointed(fn) {
+					pass.ExportObjectFact(fn, &Sets{})
+				}
+
+				continue
+			}
 			recv := pass.TypesInfo.Defs[method.Recv.List[0].Names[0]].(*types.Var)
-			_, pointer := recv.Type().(*types.Pointer)
+			pointer := Pointed(fn)
 			if name := fn.Name(); !pointer && (name == Password || name == Token) {
 				if field := returned(pass.TypesInfo, method.Body, recv); field != "" {
 					pass.ExportObjectFact(fn, &Returns{field})
 				}
 			}
 			if pointer {
-				if fact := set(pass.TypesInfo, method, recv); fact.All || len(fact.Fields) > 0 {
-					pass.ExportObjectFact(fn, fact)
-				}
+				pass.ExportObjectFact(fn, set(pass.TypesInfo, method, recv))
 			}
 			if fn.Name() == "Rules" {
 				pass.ExportObjectFact(fn, ruled(pass.TypesInfo, method.Body, recv))
@@ -103,6 +108,13 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	return facts, nil
+}
+
+// Pointed reports whether the method fn has a pointer receiver, by its type or by an alias.
+func Pointed(fn *types.Func) bool {
+	_, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer)
+
+	return pointer
 }
 
 // returned gives the field of recv that body returns, when it does nothing else: return
@@ -238,7 +250,7 @@ func set(info *types.Info, method *ast.FuncDecl, recv *types.Var) *Sets {
 			if selection == nil || selection.Kind() != types.MethodVal || rules {
 				break
 			}
-			if _, pointer := selection.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer); pointer {
+			if Pointed(selection.Obj().(*types.Func)) {
 				fact.All = fact.All || isRecv(n.X)
 				written(n.X)
 			}
@@ -423,9 +435,10 @@ func (f *Facts) Field(t types.Type, name string) (Field, bool) {
 	return found, len(found.Path) > 0
 }
 
-// SetsField reports whether the method fn may set the field name of its receiver.
+// SetsField reports whether the method fn, which has a pointer receiver, may set the field
+// name of it. One without a fact may set any.
 func (f *Facts) SetsField(fn *types.Func, name string) bool {
 	fact := f.sets[fn]
 
-	return fact != nil && (fact.All || slices.Contains(fact.Fields, name))
+	return fact == nil || fact.All || slices.Contains(fact.Fields, name)
 }

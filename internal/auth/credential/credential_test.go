@@ -67,6 +67,9 @@ func TestFacts(t *testing.T) {
 			t.Errorf("a method of logins may set %s: %t", field, got)
 		}
 	}
+	if !facts.SetsField(types.NewFunc(0, nil, "Hide", nil), "Password") {
+		t.Error("a method without a fact sets nothing")
+	}
 	for name, want := range map[string]credential.Rules{
 		"required":  {Required: []string{"Name", "Email"}, Odd: []string{"Email"}},
 		"panicking": {Unknown: true},

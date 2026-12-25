@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -20,6 +21,9 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"example.com/app/auth/password/claims"
+	"example.com/app/auth/password/claims/claimed"
+	"example.com/app/auth/password/claims/whole"
 	"example.com/app/auth/password/exposed"
 	"example.com/app/auth/password/models"
 	"example.com/app/auth/password/stored"
@@ -226,5 +230,59 @@ func TestAResponseSendsTheSecretsOfAUser(t *testing.T) {
 				t.Errorf("the response is %s", got)
 			}
 		})
+	}
+}
+
+// TestAGuardLogsInAUserWithoutSecrets serves what the packages of claims answer with the user
+// that their guards log in. One that package claims makes has no secret, and one that package
+// whole reads has both, as the wants say.
+func TestAGuardLogsInAUserWithoutSecrets(t *testing.T) {
+	const token = "THE-REMEMBER-TOKEN"
+	pointed := auth.Via(func(r *web.Request) (*models.Pointed, error) {
+		user, err := model.Find[models.Pointed](r, 1)
+
+		return auth.Found(&user, err)
+	})
+	guards := map[string]web.Middleware{"claims": claims.Guard, "claimed": claimed.Guard, "whole": whole.Guard, "pointed": pointed}
+	answers := map[string]func(*web.Request) *web.Response{"claims": claims.Me, "claimed": claimed.Me, "whole": whole.Me, "pointed": claimed.Pointed}
+	app, err := laravel.New(laravel.Options{
+		Config:  appConfig(),
+		Drivers: []db.Driver{sqlite.Driver},
+		Logger:  slog.New(slog.DiscardHandler),
+		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+			for name, guard := range guards {
+				route.Middleware(guard).Get("/"+name, answers[name])
+			}
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+	for _, statement := range []string{
+		"create table users (id integer primary key, name text not null default '', email text not null default '', password text not null, remember_token text)",
+		"insert into users (id, password, remember_token) values (1, '$2y$hash', '" + token + "')",
+		"create table pointeds (id integer primary key, password text)",
+		"insert into pointeds (id, password) values (1, '$2y$hash')",
+	} {
+		if _, err := db.Exec(app.Context(t.Context()), statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, answer := range answers {
+		recorder := httptest.NewRecorder()
+		app.ServeHTTP(recorder, httptest.NewRequest("GET", "/"+name, nil))
+		body := recorder.Body.String()
+		if recorder.Code != 200 {
+			t.Fatalf("%s answers with %d: %s", name, recorder.Code, body)
+		}
+		file, line := startOf(answer)
+		wants := wantsAt(t, file, line)
+		for secret, field := range map[string]string{"$2y$": "Password", token: "RememberToken"} {
+			sends := slices.ContainsFunc(wants, func(want *regexp.Regexp) bool { return strings.Contains(want.String(), field) })
+			if strings.Contains(body, secret) != sends {
+				t.Errorf("an analyzer reports the %s of %s: %t, but the response is %s", field, name, sends, body)
+			}
+		}
 	}
 }

@@ -1193,6 +1193,22 @@ func bootstrap() laravel.Options {
 <td>
 
 ```go
+func bootstrap(paths []string) laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		for _, path := range paths {
+			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{path}})
+		}
+	}}
+}
+```
+
+</td>
+<td>Of one `Replace` for each path, only the last would stay.</td>
+</tr>
+<tr>
+<td>
+
+```go
 func bootstrap() laravel.Options {
 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		configure(m)

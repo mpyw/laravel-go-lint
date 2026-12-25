@@ -20,7 +20,7 @@ import (
 type Case func(r *web.Request) error
 
 // Plain are the cases whose user has the password that the request sent.
-var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm}
+var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm, fresh, elsewhere}
 
 func literal(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -239,13 +239,13 @@ func repointed(r *web.Request) error {
 }
 
 // Enclosed are cases like Plain whose write is in a function inside the case.
-var Enclosed = []Case{transaction}
+var Enclosed = []Case{transaction, outside}
 
 // Rehashed are the cases that store a hash.
-var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer}
+var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer, secondName, thirdName, namedForm, builtForm, loopedForm, parameterForm, returnedUser, loopedUser, concealed}
 
 // Hashed are the cases that store a hash, or that the analyzer can't decide.
-var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater}
+var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, unboundForm}
 
 func hashed(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -881,4 +881,213 @@ func checkedForm(r *web.Request) error {
 	}
 
 	return model.Create(r, &models.User{Email: "a@example.com", Password: form.Password}) // want `leave the field alone when none was`
+}
+
+// A form that only one name has is as good as a plain one.
+func fresh(r *web.Request) error {
+	form := &requests.Register{}
+	if err := r.ValidateInto(form); err != nil {
+		return err
+	}
+	password := models.User{Password: form.Password} // want `store what hash\.Make\(r, form\.Password\) returns$`
+
+	return model.Create(r.Context(), &password)
+}
+
+// The report names no context when none that it knows has a name here.
+func elsewhere(r *web.Request) error {
+	var form requests.Register
+	if err := r.WithContext(r.Context()).ValidateInto(&form); err != nil {
+		return err
+	}
+
+	return model.Create(r.Context(), &models.User{Password: form.Password}) // want `: hash form\.Password with hash\.Make, and store what that returns$`
+}
+
+// The context of the transaction has no name where the password is set.
+func outside(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Password: form.Password} // want `store what hash\.Make\(r, form\.Password\) returns$`
+
+	return db.Transaction(r, func(ctx context.Context) error { return model.Create(ctx, &user) })
+}
+
+// The next cases read the form by one name, and hash its password by another.
+func secondName(r *web.Request) error {
+	var form requests.Register
+	p := &form
+	if err := r.ValidateInto(p); err != nil {
+		return err
+	}
+	var err error
+	if form.Password, err = hash.Make(r, form.Password); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: p.Password})
+}
+
+func thirdName(r *web.Request) error {
+	first := &requests.Register{}
+	var second, err = first, error(nil)
+	if err := r.ValidateInto(second); err != nil {
+		return err
+	}
+	if first.Password, err = hash.Make(r, first.Password); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: second.Password})
+}
+
+type registerForm = *requests.Register
+
+func namedForm(r *web.Request) error {
+	var form requests.Register
+	var p registerForm = &form
+	if err := r.ValidateInto(p); err != nil {
+		return err
+	}
+	if err := hashForm(r, &form); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: p.Password})
+}
+
+func same[T any](value T) (T, error) { return value, nil }
+
+func builtForm(r *web.Request) error {
+	var form requests.Register
+	var p, err = same(&form)
+	if err != nil {
+		return err
+	}
+	if err := r.ValidateInto(p); err != nil {
+		return err
+	}
+	if err := hashForm(r, &form); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: p.Password})
+}
+
+func loopedForm(r *web.Request) error {
+	var form requests.Register
+	for _, p := range []*requests.Register{&form} {
+		if err := r.ValidateInto(p); err != nil {
+			return err
+		}
+		if err := hashForm(r, &form); err != nil {
+			return err
+		}
+		if err := model.Create(r, &models.User{Password: p.Password}); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func parameterForm(r *web.Request) error {
+	var form requests.Register
+	read := func(p *requests.Register) error {
+		if err := r.ValidateInto(p); err != nil {
+			return err
+		}
+		if err := hashForm(r, &form); err != nil {
+			return err
+		}
+
+		return model.Create(r, &models.User{Password: p.Password})
+	}
+
+	return read(&form)
+}
+
+// The next cases do the same with the user.
+func returnedUser(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	var user models.User
+	p, err := same(&user)
+	if err != nil {
+		return err
+	}
+	p.Password = form.Password
+	if err := rehash(r, &user); err != nil {
+		return err
+	}
+
+	return model.Create(r, p)
+}
+
+func loopedUser(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	var user models.User
+	for _, p := range []*models.User{&user} {
+		p.Password = form.Password
+		if err := rehash(r, &user); err != nil {
+			return err
+		}
+		if err := model.Create(r, p); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// account is a user whose methods take another name of the pointer.
+type account struct {
+	models.User
+}
+
+// TableName is that of the users.
+func (account) TableName() string { return "users" }
+
+type accountRef = *account
+
+func (a accountRef) secure(ctx context.Context) (err error) {
+	a.Password, err = hash.Make(ctx, a.Password)
+
+	return err
+}
+
+func concealed(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := account{User: models.User{Email: form.Email}}
+	user.Password = form.Password
+	if err := user.secure(r); err != nil {
+		return err
+	}
+
+	return model.Create(r, &user)
+}
+
+// A form that a switch gives a name.
+func unboundForm(r *web.Request) error {
+	var value any = &requests.Register{}
+	switch form := value.(type) {
+	case *requests.Register:
+		if err := r.ValidateInto(form); err != nil {
+			return err
+		}
+
+		return model.Create(r, &models.User{Password: form.Password})
+	}
+
+	return nil
 }

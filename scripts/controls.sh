@@ -975,7 +975,7 @@ control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
 control "the fix that a diff shows still has the report" docs/app.md \
-    's/(\+\t_, err := httpclient\.Post\()ctx,/$1r.Context(),/' \
+    's/(\+\t_, err := httpclient\.EnsureSuccessful\(\)\.Post\()ctx,/$1r.Context(),/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the fix that a diff shows doesn't build" docs/app.md \
     's/\+\treturn Services\{\}/+\treturn \&Services{}/' \
@@ -7710,7 +7710,7 @@ control "code with the address of a user hashes nothing" internal/auth/stored/st
     's/return parent\.Op == token\.AND/return false/' \
     go test -count=1 ./userpassword
 control "a pointer to a variable of the function is no alias of it" internal/auth/stored/stored.go \
-    's/\{ return r\.alias \}/{ return false }/' \
+    's/return f\.alias\(v, r\.value\)/return false/' \
     go test -count=1 ./userpassword
 control "a later Update keeps the password" internal/auth/stored/stored.go \
     's/call\.Pos\(\) > write \&\& /false \&\& /' \
@@ -7793,12 +7793,54 @@ control "a field of the same name above hides no secret" internal/auth/origin/or
 control "a test that sends a user has a report" internal/auth/exposed/exposed.go \
     's/_test\.go/_none.go/' \
     go test -count=1 ./userpassword
+control "an alias of a pointer is no pointer" internal/auth/credential/credential.go \
+    's/types\.Unalias\((fn\.Signature\(\)\.Recv\(\)\.Type\(\))\)/$1/' \
+    go test -count=1 ./userpassword
+control "a method without a fact sets nothing" internal/auth/credential/credential.go \
+    's/return fact == nil \|\| fact\.All \|\| /return fact != nil \&\& /' \
+    go test -count=1 ./internal/auth/credential
+control "a form has a single name" internal/auth/stored/stored.go \
+    's/if !f\.own\(form\) \|\| /if /' \
+    go test -count=1 ./userpassword
+control "a call gives no pointer back" internal/auth/stored/stored.go \
+    's/return !ok \|\| slices\.ContainsFunc\(call\.Args/return !ok || false \&\& slices.ContainsFunc(call.Args/' \
+    go test -count=1 ./userpassword
+control "a report names a context that has no name there" internal/auth/stored/stored.go \
+    's/seen != f\.pass\.TypesInfo\.Uses\[id\]/seen == nil \&\& false/' \
+    go test -count=1 ./userpassword
+control "a condition on a secret says nothing of it" internal/auth/origin/origin.go \
+    's/ \|\| f\.asks\(v, s\)//' \
+    go test -count=1 ./userpassword
+control "a condition on a copy of a user says nothing of its secret" internal/auth/origin/origin.go \
+    's/append\(f\.copies\(v\), v\)/[]*types.Var{v}/' \
+    go test -count=1 ./userpassword
+control "rows without a password have one" internal/auth/origin/origin.go \
+    's/f\.Row\(held\(t\)\), f\.filtered\)/f.Row(held(t)), func(Secret) bool { return false })/' \
+    go test -count=1 ./userpassword
+control "a struct whose field hides a method hides no secret" internal/auth/origin/origin.go \
+    's/\(user \|\| credential\.Authenticatable\(field\.Type\(\)\)\)/user/' \
+    go test -count=1 ./userpassword
+control "a login leaves the logged-in user as it was" internal/auth/origin/origin.go \
+    's/\(f\.calls\(call, logins\) \|\| [^\n]*\) \{/f.calls(call, logins) {/' \
+    go test -count=1 ./userpassword
+control "every guard logs in whole users" internal/auth/origin/origin.go \
+    's/return f\.Lacks\[Any\] \|\| f\.Lacks\[s\.Name\(\)\]/return false/' \
+    go test -count=1 ./userpassword
+control "a function that logs in anyone knows the secrets" internal/auth/login/login.go \
+    's/return \[\]string\{origin\.Any\}/return nil/' \
+    go test -count=1 ./userpassword
+control "a test logs in the users of the program" internal/auth/login/login.go \
+    's/_test\.go/_none.go/' \
+    go test -count=1 ./userpassword
 control --in-place "a stored password has no want" testdata/auth/password/stored/stored.go \
     's/ \/\/ want `[^\n]*//' \
     sh -c 'cd testdata && go test -count=1 -run TestAPasswordIsStoredAsItIsGiven ./oracle'
 control --in-place "a sent secret has no want" testdata/auth/password/exposed/exposed.go \
     's/ \/\/ want `[^\n]*//' \
     sh -c 'cd testdata && go test -count=1 -run TestAResponseSendsTheSecretsOfAUser ./oracle'
+control --in-place "a user that a guard reads whole has no want" testdata/auth/password/claims/whole/whole.go \
+    's/ \/\/ want `[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestAGuardLogsInAUserWithoutSecrets ./oracle'
 # The types of services, the servicetype analyzer.
 control "BuildServices registers what its function returns" internal/app/services/services.go \
     's/fact\.register\(types\.NewPointer\(returned\)\)/fact.register(returned)/' \
@@ -8335,6 +8377,27 @@ control "the API group checks CSRF tokens" internal/app/stack/stack.go \
     go test -count=1 ./middlewarestack
 control "the program that go test writes is the user's" internal/program/program.go \
     's/pkg\.Name\(\) != "main" \|\| strings\.HasSuffix\(pkg\.Path\(\), "\.test"\)/pkg.Name() != "main"/' \
+    go test -count=1 ./internal/program
+control "a loop adds a single middleware" internal/app/stack/stack.go \
+    's/if !repeats\(stack\) \{/if true {/' \
+    go test -count=1 ./middlewarestack
+control "a stack that is set through a pointer stays" internal/app/removed/removed.go \
+    's/return target != nil \&\& stacks\([^\n]*/return false/' \
+    go test -count=1 ./internal/app/stack
+control "a function that takes any slice leaves a stack" internal/app/removed/removed.go \
+    's/set\.All = set\.All \|\| lends\(pass, n\)\n//' \
+    go test -count=1 ./internal/app/stack
+control "a method that a variable holds is never called" internal/app/removed/removed.go \
+    's/ok \&\& !called\[n\] \&\& /false \&\& ok \&\& /' \
+    go test -count=1 ./internal/app/stack
+control "a program imports what its tests import" internal/program/program.go \
+    's/_test\.go/_none.go/' \
+    go test -count=1 ./middlewarestack ./httpresult
+control "go vet gives every package the options" internal/program/program.go \
+    's/if options == nil \{/if false {/' \
+    go test -count=1 ./internal/program
+control "a method that Go declares has a package" internal/program/program.go \
+    's/return pkg != nil \&\& \(/return (/' \
     go test -count=1 ./internal/program
 control --in-place "a second middleware has no want" testdata/app/loosened/loosens/loosens.go \
     's/ \/\/ want `[^\n]*//' \

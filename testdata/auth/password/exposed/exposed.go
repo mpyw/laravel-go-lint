@@ -56,7 +56,7 @@ type Referred struct {
 }
 
 // Sent are the cases whose response holds the password hash and the remember token.
-var Sent = []Case{single, created, value, direct, list, listed, mapped, paginated, items, resource, wrapped, held, literal, unkeyed, props, assigned, shared, rendered, wrappedProp, referred, copied, declared, checked, otherwise, looped, touched, inserted, pointed, nested, chained, twins}
+var Sent = []Case{single, created, value, direct, list, listed, mapped, paginated, items, resource, wrapped, held, literal, unkeyed, props, assigned, shared, rendered, wrappedProp, referred, copied, declared, checked, otherwise, looped, touched, inserted, pointed, nested, chained, twins, verified, registered}
 
 func single(r *web.Request) *web.Response {
 	user := auth.User[models.User](r)
@@ -315,7 +315,7 @@ func twins(r *web.Request) *web.Response {
 }
 
 // Clean are the cases whose response holds no secret.
-var Clean = []Case{hidden, marshaled, shadowed, dropped, relation, unset, public, copiedOut, fromFunction, fromList, createdEmpty, nilField, filled, emptied, emptiedOne, emptiedPointer, forgotten, hiddenBy, selected, scrubbed, replaced, element, ranged, aliased, addressed, reassigned, failed, absent, notFound, caseFailed, constant, emptyList, restricted, mappedPage, itemsEmptied, early, embeddedOut, columnless}
+var Clean = []Case{hidden, marshaled, shadowed, dropped, relation, unset, public, copiedOut, fromFunction, fromList, createdEmpty, nilField, filled, emptied, emptiedOne, emptiedPointer, forgotten, hiddenBy, selected, scrubbed, replaced, element, ranged, aliased, addressed, reassigned, failed, absent, notFound, caseFailed, constant, emptyList, restricted, mappedPage, itemsEmptied, early, embeddedOut, columnless, concealed, veiled, replacedMethod, withoutPassword, withoutToken, askedMethod, askedFunction, askedBefore, askedSwitch, askedLater, askedCopy, askedItem, askedLoop, emptiedToken, unfilled}
 
 func hidden(r *web.Request) *web.Response {
 	hidden, err := model.Find[models.Hidden](r, 1)
@@ -684,7 +684,7 @@ var packaged Case = func(r *web.Request) *web.Response {
 }
 
 // Unsure are the cases that the analyzer can't tell.
-var Unsure = []Case{packaged, scrubbedLogin, unexported, token, plain, numbered, interfaced, parameter, linked, tree, escaped, methodValue, given, stored, printed, masked, rehashed, conditional, formed, spread, itself, typed, bound, compound, rangedOver, rangedField, rangedMap, throughMethod, throughMap, pointers, indexed, anonymous}
+var Unsure = []Case{packaged, scrubbedLogin, unexported, token, plain, numbered, interfaced, parameter, linked, tree, escaped, methodValue, given, stored, printed, masked, rehashed, conditional, formed, spread, itself, typed, bound, compound, rangedOver, rangedField, rangedMap, throughMethod, throughMap, pointers, indexed, anonymous, failure, loggedIn, enclosing}
 
 func unexported(r *web.Request) *web.Response {
 	user, _ := model.Find[models.Unexported](r, 1)
@@ -910,4 +910,221 @@ func indexed(r *web.Request) *web.Response {
 	users[id] = models.User{}
 
 	return web.JSON(users)
+}
+
+// hash.Check fails for an empty hash, and a condition on another field says nothing.
+func verified(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 1)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !hash.Check("secret", user.Password) || user.Name == "Abigail" {
+		return web.NoContent()
+	}
+	user.Greet()
+
+	return web.JSON(user) // want `models\.User\.Password` `models\.User\.RememberToken`
+}
+
+func concealed(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	user.Conceal()
+
+	return web.JSON(user)
+}
+
+func veiled(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 1)
+	if err != nil {
+		return web.Fail(err)
+	}
+	user.Veil()
+
+	return web.JSON(user)
+}
+
+// Profile has fields in the place of a method and of the secrets of its user.
+type Profile struct {
+	models.User
+	AuthPassword  string  `json:"-"`
+	Password      string  `json:"password,omitempty"`
+	RememberToken *string `json:"remember_token,omitempty"`
+}
+
+func replacedMethod(r *web.Request) *web.Response {
+	return web.JSON(Profile{User: *r.User[models.User]()})
+}
+
+// The next cases send only a user whose secret is empty, and the row 1 has one.
+func withoutPassword(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 1)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if (user.Password) == "" && user.RememberToken == nil {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func withoutToken(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	if user.RememberToken != nil || len(user.Password) > 0 {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
+func askedMethod(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	if !user.HasPassword() {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func hasPassword(user models.User) bool { return user.Password != "" }
+
+func askedFunction(r *web.Request) *web.Response {
+	if user := r.User[models.User](); !hasPassword(*user) {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func askedBefore(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	kept, token := user.Password, user.AuthRememberToken()
+	if kept != "" || token != "" {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
+func askedSwitch(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	switch users[0].Password[:0] + users[0].AuthRememberToken() {
+	case "":
+		return web.JSON(users)
+	}
+
+	return web.NoContent()
+}
+
+func askedLater(r *web.Request) *web.Response {
+	response := Wrapped{Owner: *r.User[models.User]()}
+	switch response.Owner.Password + response.Owner.AuthRememberToken() {
+	case "":
+		return web.JSON(response)
+	}
+
+	return web.NoContent()
+}
+
+type answered struct {
+	User models.User `json:"user"`
+	Err  error       `json:"-"`
+}
+
+// Go itself declares the method of an error, in no package.
+func failure(r *web.Request) *web.Response {
+	page := answered{User: *r.User[models.User]()}
+	if page.Err != nil {
+		log(page.Err.Error())
+	}
+
+	return web.JSON(page)
+}
+
+// A login changes who the logged-in user is.
+func loggedIn(r *web.Request) *web.Response {
+	if err := auth.Login(r, &models.User{ID: 1}, false); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(r.User[models.User]())
+}
+
+// A struct in the place of the user may have fields that hide its secrets.
+func enclosing(r *web.Request) *web.Response {
+	return web.JSON(struct {
+		models.User
+		AuthPassword int
+	}{User: *r.User[models.User]()})
+}
+
+func askedCopy(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	var found models.User = *user
+	if found.HasPassword() {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
+func askedItem(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if first := (users)[0]; first.Password != "" || first.RememberToken != nil {
+		return web.NoContent()
+	}
+
+	return web.JSON(users)
+}
+
+func askedLoop(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	for _, user := range users {
+		if hasPassword(user) {
+			return web.NoContent()
+		}
+	}
+
+	return web.JSON(users)
+}
+
+// A copy of a user has the same token, behind a pointer.
+func emptiedToken(r *web.Request) *web.Response {
+	hidden := r.User[models.User]()
+	hidden.Password = ""
+	found := *hidden
+	*found.RememberToken = ""
+
+	return web.JSON(hidden)
+}
+
+// The rows may be those without a secret.
+func unfilled(r *web.Request) *web.Response {
+	query := model.Query[models.User]().WhereNull("remember_token")
+	users, err := query.WhereEq("password", "").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+// The names of columns that aren't given to a query say nothing.
+func registered(r *web.Request) *web.Response {
+	log(r.FormValue("password"))
+	users, err := model.Query[models.User]().WhereEq("name", "").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users) // want `models\.User\.Password` `models\.User\.RememberToken`
 }

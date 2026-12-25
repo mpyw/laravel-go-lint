@@ -58,12 +58,16 @@ func Inside(pass *analysis.Pass, fn Function) *Set {
 // scan adds the middleware that code gives to methods of an application's stacks, but for
 // the code of but.
 func (set *Set) scan(pass *analysis.Pass, code ast.Node, but []ast.Node, methods ...string) {
+	// called are the methods that a call names.
+	called := map[ast.Expr]bool{}
 	ast.Inspect(code, func(n ast.Node) bool {
 		if slices.Contains(but, n) {
 			return false
 		}
 		switch n := n.(type) {
 		case *ast.CallExpr:
+			called[ast.Unparen(n.Fun)] = true
+			set.All = set.All || lends(pass, n)
 			if name, _, _ := Method(pass, n); !slices.Contains(methods, name) {
 				break
 			}
@@ -75,24 +79,64 @@ func (set *Set) scan(pass *analysis.Pass, code ast.Node, but []ast.Node, methods
 					set.Types = append(set.Types, kind)
 				}
 			}
-		case *ast.AssignStmt:
-			for _, lhs := range n.Lhs {
-				lhs = ast.Unparen(lhs)
-				if index, ok := lhs.(*ast.IndexExpr); ok {
-					lhs = ast.Unparen(index.X)
-				}
-				if star, ok := lhs.(*ast.StarExpr); ok && Named(pass.TypesInfo.TypeOf(star.X), laravelPath) == "Middleware" {
-					set.All = true
-				}
-				sel, ok := lhs.(*ast.SelectorExpr)
-				if ok && Named(pass.TypesInfo.TypeOf(sel.X), laravelPath) == "Middleware" && Named(pass.TypesInfo.TypeOf(sel), webPath) == "Stack" {
-					set.All = true
-				}
+		case *ast.SelectorExpr:
+			// A method that is kept may be called with any middleware.
+			if fn, ok := pass.TypesInfo.Uses[n.Sel].(*types.Func); ok && !called[n] && fn.Signature().Recv() != nil && stacks(fn.Signature().Recv().Type()) != "" {
+				set.All = true
 			}
+		case *ast.AssignStmt:
+			set.All = set.All || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return assigned(pass, e) })
+		case *ast.RangeStmt:
+			set.All = set.All || assigned(pass, n.Key) || assigned(pass, n.Value)
 		}
 
 		return true
 	})
+}
+
+// stacks gives the name of t, or of what t points to, when it is a stack or holds those of an
+// application.
+func stacks(t types.Type) string {
+	if name := Named(t, webPath); name == "Stack" {
+		return name
+	}
+	if name := Named(t, laravelPath); name == "Middleware" {
+		return name
+	}
+
+	return ""
+}
+
+// assigned reports whether target, which code assigns, is a stack or one of its middleware.
+func assigned(pass *analysis.Pass, target ast.Expr) bool {
+	if index, ok := ast.Unparen(target).(*ast.IndexExpr); ok {
+		target = index.X
+	}
+
+	return target != nil && stacks(pass.TypesInfo.TypeOf(target)) != ""
+}
+
+// lends reports whether call gives a stack to code that knows it under another type, such as
+// slices.Delete or copy, and may change it there.
+func lends(pass *analysis.Pass, call *ast.CallExpr) bool {
+	var signature *types.Signature
+	if !pass.TypesInfo.Types[call.Fun].IsBuiltin() {
+		signature, _ = pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature)
+	}
+	if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
+		signature = fn.Origin().Signature()
+	}
+	for i, arg := range call.Args {
+		name := stacks(pass.TypesInfo.TypeOf(arg))
+		if name == "" {
+			continue
+		}
+		if signature == nil || stacks(signature.Params().At(min(i, signature.Params().Len()-1)).Type()) != name {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Named gives the name of t, or of what t points to, when the package path declares it.

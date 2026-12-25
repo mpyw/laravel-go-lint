@@ -110,6 +110,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/auth/credential` | An analyzer that finds, across packages, the methods that return a user's password or remember token, those that set a field, and the rules that a form gives its fields |
 | `internal/auth/stored` | The check of the passwords that a model stores as a form gave them |
 | `internal/auth/exposed` | The check of the password hashes and remember tokens that a response sends |
+| `internal/auth/login` | An analyzer that finds, across packages, the users that `auth.Via` and `auth.WithUser` are given, and which of their secrets may be missing |
 | `internal/auth/origin` | The secrets that a value is certain to hold, by where the function gets it and what it does with it |
 | `internal/app/removed` | The middleware that code takes out of an application's stacks, and the functions that `laravel.Options.Middleware` names |
 | `internal/app/stack` | An analyzer that finds, across packages, the middleware that is added beside a default one and loosens nothing, and what may take the default one out, and reports in package `main` |

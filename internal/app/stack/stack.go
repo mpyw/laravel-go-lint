@@ -91,12 +91,12 @@ func Run(pass *analysis.Pass) {
 }
 
 func check(pass *analysis.Pass) (reports program.Reports) {
-	// The router takes middleware out of the stack of one route.
-	if program.ReadsOptions(pass.Pkg) || pass.Pkg.Path() == "go.laravel.com/routing" {
+	// The router takes middleware out of the stack of one route, and web declares the stacks.
+	if path := pass.Pkg.Path(); program.ReadsOptions(pass.Pkg) || path == "go.laravel.com/routing" || path == "go.laravel.com/web" {
 		return nil
 	}
 	packages := map[string]Package{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		for _, p := range f.Fact.(*Fact).Packages {
 			packages[p.Path] = p
 		}
@@ -222,7 +222,7 @@ func option(pass *analysis.Pass, id *ast.Ident) bool {
 
 // An addition is a middleware that a function adds to a stack. Kind is its type, or "" for
 // one that isn't of the framework, and settings those that it has, or nil when it does more
-// than to loosen. In is the block of the call.
+// than to loosen, or is added in code that may run again. In is the block of the call.
 type addition struct {
 	arg         ast.Expr
 	kind, stack string
@@ -295,7 +295,11 @@ func additions(pass *analysis.Pass, fn removed.Function) (added []addition, know
 				for _, arg := range n.Args {
 					known = known && !types.IsInterface(pass.TypesInfo.TypeOf(arg))
 					kind := removed.Named(pass.TypesInfo.TypeOf(arg), removed.MiddlewarePath)
-					added = append(added, addition{arg, kind, on, settings(pass, on, arg), block(stack)})
+					var loosens []string
+					if !repeats(stack) {
+						loosens = settings(pass, on, arg)
+					}
+					added = append(added, addition{arg, kind, on, loosens, block(stack)})
 				}
 			case "Remove", "Replace":
 				use(of)
@@ -313,6 +317,19 @@ func additions(pass *analysis.Pass, fn removed.Function) (added []addition, know
 	})
 
 	return added, known
+}
+
+// repeats reports whether the code inside stack may run more than once, in a loop or in a
+// function. It may add one middleware each time, and of several Replace only the last stays.
+func repeats(stack []ast.Node) bool {
+	return slices.ContainsFunc(stack, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.ForStmt, *ast.RangeStmt, *ast.FuncLit:
+			return true
+		}
+
+		return false
+	})
 }
 
 // block gives the innermost node of stack that holds statements.

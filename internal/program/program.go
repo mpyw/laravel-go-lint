@@ -44,18 +44,51 @@ func ReadsOptions(pkg *types.Package) bool {
 	return pkg.Path() == framework || pkg.Path() == framework+"/laraveltest"
 }
 
-// Framework reports whether pkg is one of the framework's.
-func Framework(pkg *types.Package) bool {
-	return pkg.Path() == framework || strings.HasPrefix(pkg.Path(), framework+"/")
+// Facts gives the facts of the packages that a file of the program itself imports. One that
+// only a test imports is no part of the program. Each fact holds what is below its package,
+// so those of the packages further down, which some drivers give too, add nothing.
+func Facts(pass *analysis.Pass) (facts []analysis.PackageFact) {
+	imported := map[string]bool{}
+	for _, file := range pass.Files {
+		if strings.HasSuffix(pass.Fset.File(file.Pos()).Name(), "_test.go") {
+			continue
+		}
+		for _, spec := range file.Imports {
+			if name := pass.TypesInfo.PkgNameOf(spec); name != nil {
+				imported[name.Imported().Path()] = true
+			}
+		}
+	}
+	for _, f := range pass.AllPackageFacts() {
+		if imported[f.Package.Path()] {
+			facts = append(facts, f)
+		}
+	}
+
+	return facts
 }
 
-// Option gives the name of the field of laravel.Options that id names, or "".
+// Framework reports whether pkg is one of the framework's. A nil is the package of what Go
+// itself declares, such as the method of an error.
+func Framework(pkg *types.Package) bool {
+	return pkg != nil && (pkg.Path() == framework || strings.HasPrefix(pkg.Path(), framework+"/"))
+}
+
+// Option gives the name of the field of laravel.Options that id names, or "". Without the
+// options, it gives that of any field of the package.
 func Option(info *types.Info, id *ast.Ident) string {
 	field, ok := info.Uses[id].(*types.Var)
 	if !ok || !field.IsField() || field.Pkg() == nil || field.Pkg().Path() != framework {
 		return ""
 	}
-	for option := range field.Pkg().Scope().Lookup("Options").Type().Underlying().(*types.Struct).Fields() {
+	options := field.Pkg().Scope().Lookup("Options")
+	if options == nil {
+		// go vet gives a package only the parts of the framework that its imports refer to.
+		// So the field is of another struct, or of a type that is declared as the options
+		// are. Its name tells, since no other struct has a field HTTP or Middleware.
+		return field.Name()
+	}
+	for option := range options.Type().Underlying().(*types.Struct).Fields() {
 		if option == field {
 			return field.Name()
 		}

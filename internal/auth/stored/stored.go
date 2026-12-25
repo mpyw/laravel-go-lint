@@ -53,11 +53,12 @@ func Run(pass *analysis.Pass, facts *credential.Facts) {
 	}
 }
 
-// A source is how a form gets the input: whether the framework checks its rules, and the
-// rules that the call gives in place of those of the form's method.
+// A source is how a form gets the input: from which request, whether the framework checks its
+// rules, and the rules that the call gives in place of those of the form's method.
 type source struct {
-	checks bool
-	fields []ast.Expr
+	request ast.Expr
+	checks  bool
+	fields  []ast.Expr
 }
 
 // function is one function's body.
@@ -141,7 +142,15 @@ func (f *function) collect() {
 // known to be checked.
 func (f *function) read(v *types.Var, call *ast.CallExpr, fields []ast.Expr) {
 	again := f.forms[v] != nil
-	f.forms[v] = &source{!again && slices.Contains(checked, f.callee(call).Name()), fields}
+	fun := ast.Unparen(call.Fun)
+	if instance, ok := fun.(*ast.IndexExpr); ok {
+		fun = ast.Unparen(instance.X)
+	}
+	s := &source{checks: !again && slices.Contains(checked, f.callee(call).Name()), fields: fields}
+	if sel, ok := fun.(*ast.SelectorExpr); ok {
+		s.request = sel.X
+	}
+	f.forms[v] = s
 }
 
 // decoder gives the place of the pointer that call decodes input into, -1 when it returns
@@ -242,7 +251,7 @@ func (f *function) given(write *ast.CallExpr, arg ast.Expr, field *types.Var) (s
 		return set{}, false
 	}
 	// A pointer to a variable of the function changes both.
-	if slices.ContainsFunc(replaced, func(r replacement) bool { return r.alias }) {
+	if slices.ContainsFunc(replaced, func(r replacement) bool { return f.alias(v, r.value) }) {
 		return set{}, false
 	}
 	// The whole variable may be assigned before the password is set, but not after.
@@ -253,37 +262,64 @@ func (f *function) given(write *ast.CallExpr, arg ast.Expr, field *types.Var) (s
 	return s, !f.escapes(v, write.Pos()) && !f.updated(v, write.Pos())
 }
 
-// A replacement assigns a variable as a whole. It is an alias when the variable then points
-// to what another name stands for.
+// A replacement assigns a variable as a whole. Its value is nil when the assignment doesn't
+// show it, and the call for a variable that takes one of its results.
 type replacement struct {
 	at    token.Pos
-	alias bool
+	value ast.Expr
 }
 
-// alias reports whether value is a pointer that another name has.
-func (f *function) alias(value ast.Expr) bool {
-	if value == nil {
-		return false
-	}
-	if _, pointer := f.pass.TypesInfo.TypeOf(value).Underlying().(*types.Pointer); !pointer {
-		return false
-	}
-	switch v := ast.Unparen(value).(type) {
-	case *ast.CallExpr:
-		return false
-	case *ast.UnaryExpr:
-		_, literal := ast.Unparen(v.X).(*ast.CompositeLit)
+// pointer reports whether v is a pointer, which another name may have too.
+func pointer(v *types.Var) bool {
+	_, ok := v.Type().Underlying().(*types.Pointer)
 
-		return !literal
-	}
+	return ok
+}
 
-	return true
+// alias reports whether v points, once it has value, to what another name stands for. A
+// call may give back a pointer that it is given.
+func (f *function) alias(v *types.Var, value ast.Expr) bool {
+	if !pointer(v) || fresh(value) {
+		return false
+	}
+	call, ok := ast.Unparen(value).(*ast.CallExpr)
+
+	return !ok || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+		return types.Identical(f.pass.TypesInfo.TypeOf(arg), v.Type())
+	})
+}
+
+// fresh reports whether value is a pointer to a literal.
+func fresh(value ast.Expr) bool {
+	u, ok := ast.Unparen(value).(*ast.UnaryExpr)
+	if !ok {
+		return false
+	}
+	_, literal := ast.Unparen(u.X).(*ast.CompositeLit)
+
+	return literal
+}
+
+// own reports whether no other name has the form v: it is no pointer, or each pointer that
+// it gets is to a literal, from new, or what the framework reads. A parameter is a name for
+// what the caller has.
+func (f *function) own(v *types.Var) bool {
+	if !pointer(v) {
+		return true
+	}
+	_, replaced := f.sets(v, nil)
+
+	return len(replaced) > 0 && !slices.ContainsFunc(replaced, func(r replacement) bool {
+		call, ok := ast.Unparen(r.value).(*ast.CallExpr)
+
+		return !fresh(r.value) && (!ok || !f.pass.TypesInfo.Types[call.Fun].IsBuiltin() && f.decoder(call) != -1)
+	})
 }
 
 // sets gives each value that the function gives the field of v, and each place that
 // assigns v as a whole.
 func (f *function) sets(v *types.Var, field *types.Var) (sets []set, replaced []replacement) {
-	assign := func(at token.Pos, lhs, rhs ast.Expr) {
+	assign := func(at token.Pos, lhs, rhs, whole ast.Expr) {
 		if f.variable(lhs) == v {
 			if rhs != nil {
 				if value, ok := f.literal(rhs, field); ok {
@@ -291,12 +327,12 @@ func (f *function) sets(v *types.Var, field *types.Var) (sets []set, replaced []
 						sets = append(sets, set{at, value})
 					}
 					// A later literal replaces what was set.
-					replaced = append(replaced, replacement{at, f.alias(rhs)})
+					replaced = append(replaced, replacement{at, rhs})
 
 					return
 				}
 			}
-			replaced = append(replaced, replacement{at, f.alias(rhs)})
+			replaced = append(replaced, replacement{at, whole})
 
 			return
 		}
@@ -317,15 +353,23 @@ func (f *function) sets(v *types.Var, field *types.Var) (sets []set, replaced []
 		case *ast.AssignStmt:
 			for i, lhs := range n.Lhs {
 				var rhs ast.Expr
+				whole := n.Rhs[0]
 				if len(n.Lhs) == len(n.Rhs) && (n.Tok == token.ASSIGN || n.Tok == token.DEFINE) {
-					rhs = n.Rhs[i]
+					rhs, whole = n.Rhs[i], n.Rhs[i]
 				}
-				assign(n.Pos(), lhs, rhs)
+				assign(n.Pos(), lhs, rhs, whole)
 			}
+		case *ast.RangeStmt:
+			assign(n.Pos(), n.Key, nil, nil)
+			assign(n.Pos(), n.Value, nil, nil)
 		case *ast.ValueSpec:
 			for i, name := range n.Names {
-				if i < len(n.Values) && len(n.Names) == len(n.Values) {
-					assign(n.Pos(), name, n.Values[i])
+				switch len(n.Values) {
+				case 0:
+				case len(n.Names):
+					assign(n.Pos(), name, n.Values[i], n.Values[i])
+				default:
+					assign(n.Pos(), name, nil, n.Values[0])
 				}
 			}
 		case *ast.UnaryExpr:
@@ -367,23 +411,20 @@ func (f *function) leaves(v *types.Var, id *ast.Ident, stack []ast.Node) bool {
 			parent = stack[i]
 		}
 	}
-	_, pointer := v.Type().Underlying().(*types.Pointer)
 	switch parent := parent.(type) {
 	case *ast.SelectorExpr:
 		selection := f.pass.TypesInfo.Selections[parent]
 		if selection == nil || selection.Kind() != types.MethodVal {
 			return false
 		}
-		_, takes := selection.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer)
-
-		return takes
+		return credential.Pointed(selection.Obj().(*types.Func))
 	case *ast.UnaryExpr:
 		return parent.Op == token.AND
 	case *ast.BinaryExpr:
 		return false
 	}
 
-	return pointer
+	return pointer(v)
 }
 
 // escapes reports whether v leaves the function before write, to anything but the writes. A
@@ -453,7 +494,7 @@ func (f *function) input(value ast.Expr) bool {
 }
 
 // typed reports whether field of form holds a password as a person typed it: neither a name
-// nor a rule says that it may be a hash, nothing sets it, and the function does nothing else
+// nor a rule says that it may be a hash, no other name has the form, nothing sets it, and the function does nothing else
 // with it than to ask whether it is empty, but for the use at given.
 func (f *function) typed(form *types.Var, field *types.Var, given ast.Expr) bool {
 	t := form.Type()
@@ -472,7 +513,7 @@ func (f *function) typed(form *types.Var, field *types.Var, given ast.Expr) bool
 		name = named.Obj().Name()
 	}
 	rules := f.rules(form, t)
-	if hashed.MatchString(field.Name()) || hashed.MatchString(tag) || imported.MatchString(name) ||
+	if !f.own(form) || hashed.MatchString(field.Name()) || hashed.MatchString(tag) || imported.MatchString(name) ||
 		rules.Unknown || slices.Contains(rules.Odd, field.Name()) {
 		return false
 	}
@@ -540,6 +581,19 @@ func (f *function) asksEmpty(e ast.Expr, stack []ast.Node) bool {
 	}
 }
 
+// visible gives the name of the variable that e is, when it stands for the same one at pos.
+func (f *function) visible(e ast.Expr, pos token.Pos) string {
+	id, ok := ast.Unparen(e).(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	if _, seen := f.pass.Pkg.Scope().Innermost(pos).LookupParent(id.Name, pos); seen != f.pass.TypesInfo.Uses[id] {
+		return ""
+	}
+
+	return id.Name
+}
+
 // report names the field, and says how to hash the input. A password that may be missing has
 // no hash: that of "" would let in whoever types nothing.
 func (f *function) report(write *ast.CallExpr, model types.Type, field *types.Var, value ast.Expr) {
@@ -553,17 +607,19 @@ func (f *function) report(write *ast.CallExpr, model types.Type, field *types.Va
 	sel := input.(*ast.SelectorExpr)
 	fix := "hash a password that was sent with hash.Make, and leave the field alone when none was"
 	if f.required(f.variable(sel.X), sel.Sel.Name) {
-		ctx := "ctx"
-		if id, ok := ast.Unparen(write.Args[0]).(*ast.Ident); ok {
-			if _, seen := f.pass.Pkg.Scope().Innermost(value.Pos()).LookupParent(id.Name, value.Pos()); seen == f.pass.TypesInfo.Uses[id] {
-				ctx = id.Name
-			}
-		}
 		text := types.ExprString(input)
 		if _, ok := f.pass.TypesInfo.TypeOf(input).Underlying().(*types.Pointer); ok {
 			text = "*" + text
 		}
-		fix = fmt.Sprintf("store what hash.Make(%s, %s) returns", ctx, text)
+		fix = fmt.Sprintf("hash %s with hash.Make, and store what that returns", text)
+		// The context of the write, or the request that the form is from.
+		for _, e := range []ast.Expr{write.Args[0], f.forms[f.variable(sel.X)].request} {
+			if ctx := f.visible(e, value.Pos()); ctx != "" {
+				fix = fmt.Sprintf("store what hash.Make(%s, %s) returns", ctx, text)
+
+				break
+			}
+		}
 	}
 	name := types.TypeString(model, (*types.Package).Name)
 	f.pass.Reportf(value.Pos(), "%s.%s is stored as the request sent it, since nothing hashes a password on a write: %s", name, field.Name(), fix)

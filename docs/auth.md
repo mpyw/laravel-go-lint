@@ -782,6 +782,19 @@ _ = web.JSON(profile)
 <td>
 
 ```go
+profile := r.User[Profile]()
+if profile.Password == "" {
+	_ = web.JSON(profile)
+}
+```
+
+</td>
+<td>The code asks whether the secret is empty, so it may send only a profile without one.</td>
+</tr>
+<tr>
+<td>
+
+```go
 form, err := r.Bind[Imported]()
 fmt.Println(err)
 _ = model.Create(r, &Account{Password: form.PasswordHash})
@@ -807,9 +820,9 @@ if strings.HasPrefix(form.Password, "$2") {
 </tbody>
 </table>
 
-A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them.
+A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them. A form in a pointer that another name may have, such as `p := &form`, isn't checked.
 
-A response isn't checked where its value comes from a parameter, another function, or a query with selected columns, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
+A response isn't checked where its value comes from a parameter, another function, or a query with selected columns, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
 ## What is still planned
 

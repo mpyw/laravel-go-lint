@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
+	"github.com/mpyw/laravel-go-lint/internal/auth/login"
 	"github.com/mpyw/laravel-go-lint/internal/auth/origin"
 )
 
@@ -33,8 +34,9 @@ var senders = map[string]struct {
 	inertiaPath + ".RenderPage": {"the page", 0},
 }
 
-// Run reports each value that a response sends with a user's secret in it.
-func Run(pass *analysis.Pass, facts *credential.Facts) {
+// Run reports each value that a response sends with a user's secret in it. The logged-in user
+// may be without those of lacks.
+func Run(pass *analysis.Pass, facts *credential.Facts, lacks login.Lacks) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for n := range in.PreorderSeq((*ast.FuncDecl)(nil)) {
 		body := n.(*ast.FuncDecl).Body
@@ -42,7 +44,7 @@ func Run(pass *analysis.Pass, facts *credential.Facts) {
 			continue
 		}
 		whats, values := sent(pass, body)
-		f := &origin.Function{Pass: pass, Facts: facts, Body: body, Sent: values}
+		f := &origin.Function{Pass: pass, Facts: facts, Body: body, Sent: values, Lacks: lacks}
 		for i, value := range values {
 			report(pass, whats[i], value, f.Secrets(value))
 		}

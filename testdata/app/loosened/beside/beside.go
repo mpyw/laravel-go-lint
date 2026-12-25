@@ -166,6 +166,22 @@ var Silent = []laravel.Options{
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Global.Append(middleware.TrimStrings{[]string{"bio"}})
 	}},
+	// Of a Replace for each run of the code, only the last stays.
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		for _, path := range webhooks {
+			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{path}})
+		}
+	}},
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		for i := 0; i < len(webhooks); i++ {
+			m.Web.Append(middleware.ValidateCSRFToken{Except: webhooks[i:]})
+		}
+	}},
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		leave := func(path string) { m.Web.Append(middleware.ValidateCSRFToken{Except: []string{path}}) }
+		leave("webhooks/*")
+		leave("hooks/*")
+	}},
 }
 
 func configure(*laravel.Middleware) {}

@@ -82,7 +82,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		return nil
 	}
 	var fact Fact
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		below := f.Fact.(*Fact)
 		fact.Customized = fact.Customized || below.Customized
 		fact.Application = fact.Application || below.Application

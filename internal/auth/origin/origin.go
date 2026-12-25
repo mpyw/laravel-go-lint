@@ -7,6 +7,7 @@ package origin
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"reflect"
@@ -51,6 +52,9 @@ var logins = map[string]bool{
 	"(*" + webPath + ".Request).User": true,
 }
 
+// login is the function that logs a user in for the rest of the request.
+const login = "go.laravel.com/auth.Login"
+
 // hashes are the functions that hash a password.
 var hashes = map[string]bool{
 	hashPath + ".Make":               true,
@@ -60,13 +64,16 @@ var hashes = map[string]bool{
 // copies are the methods of a page that give it, or its items, with the same models.
 var copies = []string{"Items", "WithQueryString", "Appends", "WithPath", "OnEachSide"}
 
-// wrappers are the functions that give a prop around the value that they are given.
+// wrappers are the functions that give a prop around the value that they are given, or the
+// value itself.
 var wrappers = map[string]bool{
 	inertiaPath + ".Always":    true,
 	inertiaPath + ".Merge":     true,
 	inertiaPath + ".DeepMerge": true,
 	inertiaPath + ".Once":      true,
 	inertiaPath + ".Live":      true,
+
+	"go.laravel.com/auth.Found": true,
 }
 
 // kinds are the methods of a user that give what no response may hold.
@@ -84,6 +91,20 @@ type Secret struct {
 	Words string
 }
 
+// Any is the name of every secret.
+const Any = "*"
+
+// Name tells the secret from those of other types, in every package. It is one for every
+// instance of a generic type.
+func (s Secret) Name() string {
+	owner := types.Unalias(s.Owner)
+	if named, ok := owner.(*types.Named); ok {
+		return named.Obj().Pkg().Path() + "." + named.Obj().Name() + "." + s.Field().Name()
+	}
+
+	return types.TypeString(owner, nil) + "." + s.Field().Name()
+}
+
 // Field is the field itself.
 func (s Secret) Field() *types.Var { return s.Path[len(s.Path)-1] }
 
@@ -94,6 +115,8 @@ type Function struct {
 	Facts *credential.Facts
 	Body  *ast.BlockStmt
 	Sent  []ast.Expr
+	// Lacks are the names of the secrets that a logged-in user may be without.
+	Lacks map[string]bool
 	// visited are the variables that are being read.
 	visited map[*types.Var]bool
 }
@@ -150,6 +173,8 @@ func (f *Function) called(call *ast.CallExpr) []Secret {
 		if f.logins() > 1 {
 			return nil
 		}
+
+		return slices.DeleteFunc(f.Row(held(f.Pass.TypesInfo.TypeOf(call))), func(s Secret) bool { return f.Lacks[Any] || f.Lacks[s.Name()] })
 	case !reads[fn.FullName()]:
 		return nil
 	}
@@ -158,15 +183,40 @@ func (f *Function) called(call *ast.CallExpr) []Secret {
 		t = results.At(0).Type()
 	}
 
-	return f.columns(held(t))
+	return slices.DeleteFunc(f.Row(held(t)), f.filtered)
 }
 
-// logins counts the reads of the logged-in user.
+// filtered reports whether the function gives a method of a query the name of the column of
+// s, as WhereNull("password") does, so that the rows may be those without it.
+func (f *Function) filtered(s Secret) bool {
+	found := false
+	if f.Body != nil {
+		ast.Inspect(f.Body, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			if fn := f.callee(call); fn == nil || fn.Pkg().Path() != modelPath {
+				return true
+			}
+			for _, arg := range call.Args {
+				value := f.Pass.TypesInfo.Types[arg].Value
+				found = found || value != nil && value.Kind() == constant.String && strings.EqualFold(strings.ReplaceAll(constant.StringVal(value), "_", ""), s.Field().Name())
+			}
+
+			return true
+		})
+	}
+
+	return found
+}
+
+// logins counts the reads of the logged-in user, and the calls that log one in.
 func (f *Function) logins() int {
 	count := 0
 	if f.Body != nil {
 		ast.Inspect(f.Body, func(n ast.Node) bool {
-			if call, ok := n.(*ast.CallExpr); ok && f.calls(call, logins) {
+			if call, ok := n.(*ast.CallExpr); ok && (f.calls(call, logins) || f.calls(call, map[string]bool{login: true})) {
 				count++
 			}
 
@@ -196,8 +246,8 @@ func held(t types.Type) types.Type {
 	}
 }
 
-// columns gives the secrets of a model that was read whole from its row.
-func (f *Function) columns(t types.Type) []Secret {
+// Row gives the secrets of a model that was read whole from its row.
+func (f *Function) Row(t types.Type) []Secret {
 	if marshals(t) || !credential.Authenticatable(t) {
 		return nil
 	}
@@ -247,8 +297,9 @@ func (f *Function) literal(lit *ast.CompositeLit) []Secret {
 			}
 			values[field.Origin()] = value
 			// The secrets of an embedded user are those of the struct around it, which
-			// has its methods.
-			if !field.Exported() && !field.Embedded() || dropped(fields, field) || field.Embedded() && user {
+			// has its methods. One with a field in the place of a method may have one in
+			// the place of a secret too.
+			if !field.Exported() && !field.Embedded() || dropped(fields, field) || field.Embedded() && (user || credential.Authenticatable(field.Type())) {
 				continue
 			}
 		}
@@ -353,7 +404,7 @@ func (f *Function) variable(id *ast.Ident) []Secret {
 		return nil
 	}
 
-	return slices.DeleteFunc(secrets, func(s Secret) bool { return f.changes(v, s) })
+	return slices.DeleteFunc(secrets, func(s Secret) bool { return f.changes(v, s) || f.asks(v, s) })
 }
 
 // An assignment gives a variable a value, which is a bad expression when it isn't known,
@@ -492,9 +543,18 @@ func (f *Function) reaches(a assignment, v *types.Var, use *ast.Ident) bool {
 // something on the way to it, calls a method that does, or gives a pointer, a slice, or an
 // address to code that may.
 func (f *Function) changes(v *types.Var, s Secret) bool {
-	// A copy of a plain value has a secret of its own.
-	plain := types.Identical(held(v.Type()), s.Owner) && !indirect(s.Path)
-	changed := false
+	return f.uses(v, func(id *ast.Ident, stack []ast.Node) bool { return f.mayChange(id, stack, s, plain(v, s)) })
+}
+
+// plain reports whether a copy of what v holds has a secret of its own.
+func plain(v *types.Var, s Secret) bool {
+	return types.Identical(held(v.Type()), s.Owner) && !indirect(s.Path)
+}
+
+// uses reports whether is holds for a place where the function names v, with the nodes
+// around it, but for the values that are sent.
+func (f *Function) uses(v *types.Var, is func(id *ast.Ident, stack []ast.Node) bool) bool {
+	found := false
 	var stack []ast.Node
 	ast.Inspect(f.Body, func(n ast.Node) bool {
 		if n == nil {
@@ -503,14 +563,136 @@ func (f *Function) changes(v *types.Var, s Secret) bool {
 			return true
 		}
 		if id, ok := n.(*ast.Ident); ok && f.Pass.TypesInfo.Uses[id] == v && !f.sent(id) {
-			changed = changed || f.mayChange(id, stack, s, plain)
+			found = found || is(id, stack)
 		}
 		stack = append(stack, n)
 
 		return true
 	})
 
-	return changed
+	return found
+}
+
+// asks reports whether the function may know if the secret s of what v holds is empty: it
+// compares the field, of v or of a copy of it, keeps it or an answer about it, or has a
+// condition on it or on what its own code says of the user. Where the value is sent, the
+// secret may then be empty.
+func (f *Function) asks(v *types.Var, s Secret) bool {
+	for _, v := range append(f.copies(v), v) {
+		if f.uses(v, func(id *ast.Ident, stack []ast.Node) bool { return f.asked(id, stack, s, plain(v, s)) }) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// copies gives the variables that the function gives v, what v points to, or an item of v.
+func (f *Function) copies(v *types.Var) (all []*types.Var) {
+	add := func(target, value ast.Expr) {
+		for {
+			switch at := ast.Unparen(value).(type) {
+			case *ast.StarExpr:
+				value = at.X
+
+				continue
+			case *ast.IndexExpr:
+				value = at.X
+
+				continue
+			}
+
+			break
+		}
+		if id, ok := target.(*ast.Ident); ok && f.names(value, v) {
+			if other, ok := f.Pass.TypesInfo.ObjectOf(id).(*types.Var); ok && types.Identical(held(other.Type()), held(v.Type())) {
+				all = append(all, other)
+			}
+		}
+	}
+	ast.Inspect(f.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for i, target := range n.Lhs {
+				if len(n.Lhs) == len(n.Rhs) {
+					add(target, n.Rhs[i])
+				}
+			}
+		case *ast.ValueSpec:
+			for i, target := range n.Names {
+				if len(n.Names) == len(n.Values) {
+					add(target, n.Values[i])
+				}
+			}
+		case *ast.RangeStmt:
+			add(n.Value, n.X)
+		}
+
+		return true
+	})
+
+	return all
+}
+
+// asked reads one use of a variable, inside stack.
+func (f *Function) asked(id *ast.Ident, stack []ast.Node, s Secret, plain bool) bool {
+	info := f.Pass.TypesInfo
+	var x ast.Expr = id
+	// tells is whether x says something of the secret.
+	tells := false
+	for i := len(stack) - 1; ; i-- {
+		switch at := stack[i].(type) {
+		case *ast.SelectorExpr:
+			switch object := info.Uses[at.Sel].(type) {
+			case *types.Func:
+				if program.Framework(object.Pkg()) {
+					return false
+				}
+				tells = true
+			case *types.Var:
+				if !slices.ContainsFunc(s.Path, func(v *types.Var) bool { return v.Origin() == object.Origin() }) {
+					if plain {
+						return false
+					}
+
+					break
+				}
+				tells = true
+			}
+		case *ast.CallExpr:
+			if at.Fun == x {
+				break
+			}
+			if fn := f.callee(at); fn != nil && program.Framework(fn.Pkg()) {
+				// Such as hash.Check, which an empty secret fails.
+				return false
+			}
+			// A function of the program may look at a user, and only len at a list.
+			if _, isStruct := info.TypeOf(x).Underlying().(*types.Struct); isStruct {
+				tells = true
+			}
+		case *ast.IndexExpr:
+			if at.X != x {
+				return false
+			}
+		case *ast.BinaryExpr, *ast.IfStmt, *ast.SwitchStmt, *ast.CaseClause, *ast.ForStmt:
+			return tells
+		case *ast.AssignStmt, *ast.ValueSpec:
+			if assign, ok := at.(*ast.AssignStmt); ok && slices.Contains(assign.Lhs, x) {
+				// Only what a pointer leads to is that of the user too, and not of a copy.
+				_, through := ast.Unparen(x).(*ast.StarExpr)
+
+				return tells && through
+			}
+			_, basic := info.TypeOf(x).Underlying().(*types.Basic)
+
+			return tells && basic
+		case *ast.ParenExpr, *ast.StarExpr, *ast.UnaryExpr, *ast.SliceExpr:
+		default:
+			return false
+		}
+		x, _ = stack[i].(ast.Expr)
+	}
 }
 
 func (f *Function) sent(id *ast.Ident) bool {
@@ -611,7 +793,7 @@ func (f *Function) methodMayChange(fn *types.Func, call *ast.CallExpr, s Secret,
 	if program.Framework(fn.Pkg()) {
 		return call == nil || !f.keeps(call)
 	}
-	if _, pointer := fn.Signature().Recv().Type().(*types.Pointer); !pointer {
+	if !credential.Pointed(fn) {
 		return !plain
 	}
 
