@@ -199,9 +199,13 @@ func (r reader) refused(in transaction, loop *ast.RangeStmt) (queries []ast.Node
 	visit = func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit, *ast.GoStmt, *ast.DeferStmt:
+			// Its queries may run once the loop has ended, but what it says of
+			// the error may decide what runs before.
+			unsure = r.uses(n, failure) || unsure
+
 			return false
 		case *ast.Ident:
-			unsure = unsure || failure != nil && r.pass.TypesInfo.Uses[n] == failure
+			unsure = unsure || r.uses(n, failure)
 		case *ast.AssignStmt:
 			// An assignment to the loop's error isn't a use of it.
 			for _, value := range n.Rhs {
@@ -241,6 +245,19 @@ func (r reader) refused(in transaction, loop *ast.RangeStmt) (queries []ast.Node
 	}
 
 	return queries
+}
+
+// uses reports whether n uses failure, the error of a loop, or nil.
+func (r reader) uses(n ast.Node, failure types.Object) bool {
+	found := false
+	ast.Inspect(n, func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+		found = found || ok && failure != nil && r.pass.TypesInfo.Uses[id] == failure
+
+		return !found
+	})
+
+	return found
 }
 
 // isFailure reports whether cond is failure != nil.

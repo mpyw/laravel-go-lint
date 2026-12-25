@@ -3571,7 +3571,7 @@ control "a query that a defer puts off is refused" internal/database/cursor/curs
     's/, \*ast\.DeferStmt//' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a loop that uses its error in any way is read" internal/database/cursor/cursor.go \
-    's/unsure = unsure \|\| failure/unsure = unsure \&\& failure/' \
+    's/unsure = unsure \|\| r/unsure = unsure \&\& r/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "an assignment to the loop's error is a use of it" internal/database/cursor/cursor.go \
     's/for _, value := range n\.Rhs/for _, value := range append(n.Lhs, n.Rhs...)/' \
@@ -3595,7 +3595,10 @@ control "any value that isn't nil is a failure" internal/database/cursor/cursor.
     's/return ok && r\.pass\.TypesInfo\.Uses\[id\] == failure/return ok \&\& id != nil/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a loop without an error uses it" internal/database/cursor/cursor.go \
-    's/unsure \|\| failure != nil && /unsure || /' \
+    's/ok && failure != nil && /ok \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a use of the loop's error in a function literal isn't seen" internal/database/cursor/cursor.go \
+    's/unsure = r\.uses\(n, failure\) \|\| unsure/_ = r.uses/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a nested cursor isn't refused" internal/database/cursor/cursor.go \
     's/queries = append\(queries, n\.X\)//' \

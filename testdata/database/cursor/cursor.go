@@ -314,6 +314,16 @@ var Transactions = []Case{
 			return nil
 		})
 	},
+	func(ctx context.Context) error {
+		return db.Transaction(ctx, func(tx context.Context) error {
+			for _, err := range db.Cursor[member](tx, "select missing from members") {
+				if func() bool { return err != nil }() {
+					return rename(tx, 1)
+				}
+			}
+			return nil
+		})
+	},
 	// Work that the loop puts off until it has ended.
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
