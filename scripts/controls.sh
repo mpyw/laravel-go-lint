@@ -11605,6 +11605,34 @@ control "a method expression is read" internal/event/locale/locale.go \
 control "a type is reported at each recipient" internal/event/locale/locale.go \
     's/if read\.At\(t\) == nil \{/if read.At(t) == nil || true {/' \
     go test -count=1 ./notification
+# The translation analyzer.
+control "a placeholder that starts with a digit is one" internal/localization/placeholder/placeholder.go \
+    's/\(first\|0x20\) < '\''a'\''/false/' \
+    go test -count=1 ./translation
+control "Choice has no count of its own" internal/localization/placeholder/placeholder.go \
+    's/own: "count"/own: ""/' \
+    go test -count=1 ./translation
+control "a name fills only as it is written" internal/localization/placeholder/placeholder.go \
+    's/ \|\| placeholder == strings\.ToUpper\(name\)//' \
+    go test -count=1 ./translation
+control "a text without a space is checked" internal/localization/placeholder/placeholder.go \
+    's/if !strings\.Contains\(key, " "\) \{/if key == "" {/' \
+    go test -count=1 ./translation
+control "names that are all used are reported" internal/localization/placeholder/placeholder.go \
+    's/len\(unused\) == 0 \|\| len\(left\) == 0/len(left) == 0/; s/if len\(unused\) > 1 \{/if len(unused) != 1 {/' \
+    go test -count=1 ./translation
+control "a translation that reads the name is ignored" internal/localization/placeholder/placeholder.go \
+    's/ \|\| read\.fills\(key, unused\)//' \
+    go test -count=1 ./translation
+control "a broken file is skipped" internal/localization/placeholder/placeholder.go \
+    's/err != nil \|\| !t\.add\(data\) \{\n\t\t\treturn false/err != nil || !t.add(data) {\n\t\t\tcontinue/' \
+    go test -count=1 ./translation
+control "a package without files is checked" internal/localization/placeholder/placeholder.go \
+    's/!read\.readable \|\| //' \
+    go test -count=1 ./translation
+control "a file that starts with a dot is read" internal/localization/placeholder/placeholder.go \
+    's/ \|\| name\[0\] == '\''\.'\''//' \
+    go test -count=1 ./translation
 # The aiagent and aischema analyzers, and the streams of backgroundctx.
 control "a limit of MaxSteps isn't read" internal/ai/chain/chain.go \
     's/case c\.name\(\) == "MaxSteps" && limit == nil:/case c.name() == "MaxStepz" \&\& limit == nil:/' \

@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 343 |
-| Test | 133 |
+| Oracle | 347 |
+| Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 541 |
+| Total | 546 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -785,6 +785,15 @@ The model area's writes that go wrong without a message, which the `modelwrite` 
 | MW6 | A report of `modelwrite` on a delete means that `Delete`, `Destroy`, or the `Delete` of a query removes the rows of a model with a `deleted_at` column (`model/write.go:437`, `:568`, `model/query.go:852`). The framework makes the column (`db/schema_blueprint.go:432`), and no other code of it names it. | Oracle | `TestDeleteRemovesARowThatHasDeletedAt` runs each delete that the command `server` has a report on, and looks for the row. Control "a delete that is reported removes no row". |
 | MW7 | The report is only for a program in whose packages no code sets `deleted_at`: none assigns the field `DeletedAt` or takes its address, as a method such as `Scan` does, gives it a value in a literal, by its name or its place, or has the column's name in a place that may write it. Only a name that a function of the framework reads, that is compared, or that is the key for the field's own value, and SQL without `set`, `insert`, and the like, count as reads. There is none on a delete whose function names the column, or has a name such as `ForceDelete`, or on a model with a `Deleting` hook. | Test | `TestCodeThatSetsDeletedAt` runs the analyzer on an application for each. `trashed/handlers`. Controls "a query that filters sets the column", "a text of SQL that reads sets the column", "the JSON of a model sets the column", "Upsert reads the columns that it is given", "the address of a field sets nothing", "a ForceDelete is a mistake", "a Deleting hook keeps nothing". |
 | MW8 | What a package deletes and sets is a fact, which holds what its imports delete and set too, since `go vet` gives a package only the facts of its direct imports. The report is in package `main` alone, at the delete when that package has it, and else at the `main` function, with each place: a package with the `laravel.Options` may not import all that the program does. One of these packages has to make an application. The deletes of another module have no report, nor has the program that `go test` writes. | Test | `TestFactHasTheDeletesOfIndirectImports`, `TestOnlyThePackagesOfThePrograms`. `trashed/server`. Controls "a package that sets deleted_at counts only for itself", "a delete that two imports know of is two", "the user can change the code of another module", "each delete of a model is reported", "only the first delete of a model is named", "empty options make an application". |
+
+## LC. Localization
+
+The localization area, `go.laravel.com/lang`, whose analyzer `translation` reports in our words. There is no Lean model: the check reads one call and the language files. Line numbers are those of go.laravel.com v0.5.0, and fixture paths are under `testdata/localization/`.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| LC1 | A report means that the text that `lang.Get` or `lang.Choice` gives shows the placeholder for a language without a translation of the key: a name fills a placeholder only as it is written, with its first letter in capitals, or all in capitals, and any other placeholder stays (`internal/translations/replace.go:49`, `:68`). `Choice` fills `count` itself. There is one only when a name that is given fills nothing and a placeholder that starts with a letter is left, for constant texts with a space and constant names of the type `string`, written out in pairs. | Oracle | `TestAPlaceholderThatNoNameFillsIsShown` writes each case of `shop/pages/pages.go`. Controls "a placeholder that starts with a digit is one", "Choice has no count of its own", "a name fills only as it is written", "a text without a space is checked", "names that are all used are reported". |
+| LC2 | There is no report when a translation of the key reads an unused name: the files are those of the `lang` folders from the package's folder up to its module's that are named for a language (`internal/translations/files.go:62`), whose values are strings or objects of plural forms (`:80`). There is none without such a file, or with one that can't be read. A `laravel.Options.Translations` of another folder is not seen. | Test | `TestAnalyzer` of `translation`, on `shop`, `broken`, and `bare`. Controls "a translation that reads the name is ignored", "a broken file is skipped", "a package without files is checked", "a file that starts with a dot is read". |
 
 ## Violations found
 
@@ -1944,6 +1953,33 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a canceled context is reported twice in a transaction |
 | a canceled context may be replaced by itself |
 | the context of the work is named where it is another |
+| a dropped agent has no want |
+| the builders of ai are not read |
+| a method that the sender calls is reported |
+| a method that its own package calls is reported |
+| a chain with Locale is reported |
+| a chain after To with Locale is reported |
+| a pointer receiver is wrong |
+| a slice of SendAll is one recipient |
+| a method expression is read |
+| a type is reported at each recipient |
+| a placeholder that starts with a digit is one |
+| Choice has no count of its own |
+| a name fills only as it is written |
+| a text without a space is checked |
+| names that are all used are reported |
+| a translation that reads the name is ignored |
+| a broken file is skipped |
+| a package without files is checked |
+| a file that starts with a dot is read |
+| a limit of MaxSteps isn't read |
+| a repair adds no step |
+| another condition stops nothing |
+| a count that equals the limit fails |
+| a threshold of 1 is never passed |
+| a tag of any field is read |
+| a tag without a question is read |
+| a field that JSON skips is asked |
 | a Timeout of a tool is read by nothing |
 | a Timeout of zero loses a limit |
 | a Timeout has one fix whatever ends the chain |
@@ -5235,7 +5271,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR398 | A context that its function cancels isn't reported when the `defer` isn't the next statement or calls `cancel` in a function literal, when `signal.NotifyContext` or a function of the application gives it, when it is used through another variable or `log.With`, or when `cancel()` is called without a `defer` (O10). |
 | MR399 | A request of `net/http` isn't reported when another function sends it, when it is sent in another way than `Do` of an `*http.Client`, or in a package that imports none of the framework and none that needs a live context (O12). |
 | MR400 | The request in a function of `laravel.OnFinish` isn't reported, though a query with it fails there with `context canceled` for most routes: a route with a timeout gives its handler a request of its own, and cancels it as the handler answers, unless with a stream (`web/web.go:181`), before the kernel runs these functions (`web/kernel.go:212`). Each route has a timeout by default (`routing/limits.go:83`), and `Timeout(0)` takes it away. The function's own context is live. The package of the handler can't tell which it is. The route, or a router above it, has the timeout, and is mostly in a package that imports the handler's. The response may come from any function, which may make a stream. The routes that `routetable` joins with a handler (R33) could give the timeout of some, and not the kind of the response. |
-| MR427 | A dropped `lang.WithLocale(ctx, "es")` isn't reported, though it has no effect (R11). Nor is `lang.Get(r, "Welcome, :name!", "user", name)`, whose name no placeholder has, so that the page shows `:name` (`internal/translations/replace.go:50`). The checks of `lang` are left for later. |
+| MR427 | A dropped `lang.WithLocale(ctx, "es")` is reported by `builderresult` (R11). Of the texts of `lang`, only a placeholder is checked while a name that is given fills nothing (LC1): a `lang.Get(r, "Welcome, :name!")` with no name at all shows `:name`, and has no report, since code may fill the text afterwards. |
 | MR428 | Keys and values given to `(*web.Kernel).Report` aren't reported when they are wrong. It adds pairs of its own after them (`web/error.go:424-426`), so a key without a value takes the next key as its value. |
 | MR429 | A wrong pair after an argument whose type isn't known isn't reported, such as `log.With(ctx, key, id, "plan")` with an `any` called `key`, nor is one in a slice, as in `log.With(ctx, pairs...)` (M19). |
 | MR430 | An `Once` or an `OnceFor` that calls itself with the same key panics at its first call, with a clear text (`internal/scope/once.go:71`). No analyzer reports it. |

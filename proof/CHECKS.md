@@ -142,6 +142,16 @@ A call with several mistakes panics at the first. So each other mistake also has
 
 The reports are in our words, since the framework says nothing, or, for an enum, names the answer and not the tag. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families AI and O.
 
+## Localization
+
+| Check | What it shows |
+| --- | --- |
+| [Placeholders](../testdata/localization/shop/pages/pages.go) | [The oracle](../testdata/oracle/localization_test.go) writes each text in an application with the same language files. A case with a report must show a placeholder, and the texts that a translation fills must show none in its language. |
+| [Language files](../testdata/localization) | Packages without a `lang` folder, or with a file that the framework refuses, have no report (analysistest only). |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The reports are in our words, since the framework says nothing. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family LC.
+
 ## Application context
 
 | Check | What it shows |
