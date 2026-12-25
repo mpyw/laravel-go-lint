@@ -27,6 +27,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -259,7 +260,7 @@ func (w *walk) registered(call *ast.CallExpr) (at ast.Expr, added []Channel) {
 		return nil, nil
 	}
 	if r, ok := pattern.Of(info, call); ok {
-		if !w.is(pattern.Receiver(call)) || !r.Constant || r.Problem() != "" {
+		if !w.is(pathvalue.Receiver(call)) || !r.Constant || r.Problem() != "" {
 			return nil, nil
 		}
 		place := w.pass.Fset.Position(call.Pos())
@@ -269,7 +270,7 @@ func (w *walk) registered(call *ast.CallExpr) (at ast.Expr, added []Channel) {
 			At: fmt.Sprintf("%s/%s:%d", w.pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
 		}}
 	}
-	if fn.FullName() == "(*"+registrar+").Channels" && w.is(pattern.Receiver(call)) {
+	if fn.FullName() == "(*"+registrar+").Channels" && w.is(pathvalue.Receiver(call)) {
 		return call, elsewhere(w.given(args[0]))
 	}
 	if w.is(args[0]) {

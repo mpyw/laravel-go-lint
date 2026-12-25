@@ -65,6 +65,9 @@ type Registration struct {
 	// fallback, it is "/", and At is the call.
 	Path string
 	At   ast.Expr
+	// Handler is the argument that holds the route's web.Handler, or nil for a
+	// method that takes none.
+	Handler ast.Expr
 }
 
 // Of reads call as a registration of a route with a constant path. It
@@ -94,7 +97,12 @@ func Of(info *types.Info, call *ast.CallExpr) (Registration, bool) {
 		}
 	}
 
-	return Registration{Method: name, Router: on, Path: path, At: own}, true
+	r := Registration{Method: name, Router: on, Path: path, At: own}
+	if m.handler {
+		r.Handler = call.Args[len(call.Args)-1]
+	}
+
+	return r, true
 }
 
 // Run reports each registration whose constant path, with the constant
