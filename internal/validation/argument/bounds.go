@@ -34,7 +34,14 @@ func Bounds(info *types.Info, function string, call *ast.CallExpr) string {
 				name, reason = "DecimalBetween", "no number has fewer than zero decimal places"
 			}
 		case constant.Compare(low, token.GTR, high):
-			return fmt.Sprintf("rule.%s fails for every value, since its min, %s, is more than its max, %s: swap them", function[len(boundsRules):], low, high)
+			// A max of 0 may be meant as none, and swapping the two would then let in
+			// what the min keeps out.
+			fix := ""
+			if constant.Sign(high) > 0 {
+				fix = ": swap them"
+			}
+
+			return fmt.Sprintf("rule.%s fails for every value, since its min, %s, is more than its max, %s%s", function[len(boundsRules):], low, high, fix)
 		}
 	case boundsRules + "Digits", boundsRules + "MaxDigits":
 		if below(values[0], 1) {

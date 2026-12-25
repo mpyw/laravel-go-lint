@@ -114,11 +114,11 @@ func TestAValueOfOnceCalledWhereItIsMadeIsNotShared(t *testing.T) {
 }
 
 // TestAWriteOfARequestIsSeenByTheNext serves a request with each case of package
-// serving, and then reads the configuration and the flag as the next request does.
+// writing, and then reads the configuration and the flag as the next request does.
 func TestAWriteOfARequestIsSeenByTheNext(t *testing.T) {
 	for _, c := range writing.Cases {
 		file, line := placeOf(c)
-		t.Run(fmt.Sprintf("serving:%d", line), func(t *testing.T) {
+		t.Run(fmt.Sprintf("writing:%d", line), func(t *testing.T) {
 			cfg := appConfig()
 			cfg.App.SignedURLIgnore = []string{"utm"}
 			options := laravel.Options{Config: cfg, Drivers: []db.Driver{sqlite.Driver}}
@@ -174,6 +174,7 @@ func TestAnUnknownTagIsPrinted(t *testing.T) {
 		})
 	}
 	for text, want := range map[string]string{
+		"Use <comment>...</comment> tags":                          "Use <comment>...</comment> tags\n",
 		"usage: build <error> <fg=red>required</>":                 "usage: build <error> required\n",
 		`write <fg=NAME>, as in <fg=red>\<fg=red>x\</></>`:         "write <fg=NAME>, as in <fg=red>x</>\n",
 		"write <fg=green>Done</> for what <info>Done</info> is in": "write Done for what <info>Done</info> is in\n",

@@ -670,7 +670,7 @@ Keep the function in a package variable when its value is the same for the whole
 
 An application has one `config.Config`, and a feature flag in a package variable is one too. A handler that writes to either changes what every request reads, and may race with those that read it. The framework says nothing, so the reports are in the analyzer's own words.
 
-A write is reported in a function with a `*web.Request` parameter. To change a value for one request, change a copy. A value that comes from a variable of the function, such as the request, can't be set before the application starts, so the report then ends before the colon.
+A write is reported in a function with a `*web.Request` parameter. To change a value for one request, change a copy. To change it for every request, set it before the application starts, but look at the conditions around the write first: one such as `if user.Admin` doesn't hold there, so the change would be for everyone. The report can't tell which you mean, so it names no fix.
 
 <table>
 <thead>
@@ -688,7 +688,7 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 ```
 
 </td>
-<td><code>this changes the configuration of every request, since they all share one Config: set it before the application starts</code></td>
+<td><code>this changes the configuration of every request, since they all share one Config</code></td>
 </tr>
 <tr>
 <td>
@@ -704,7 +704,7 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 ```
 
 </td>
-<td><code>this changes search for every request, since they all share the flag: call ForGuests where the flag is defined</code></td>
+<td><code>this changes search for every request, since they all share the flag</code></td>
 </tr>
 </tbody>
 </table>
@@ -1309,6 +1309,16 @@ c.Markup("usage: app greet <name>")
 
 </td>
 <td>Nothing closes the tag, so it may be meant as text.</td>
+</tr>
+<tr>
+<td>
+
+```go
+c.Markup("Use <comment>...</comment> tags")
+```
+
+</td>
+<td>No letter or digit stands between the tags, so they may be meant as text.</td>
 </tr>
 <tr>
 <td>

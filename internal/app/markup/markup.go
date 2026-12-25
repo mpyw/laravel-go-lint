@@ -49,22 +49,23 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
-// A tag is one that text opens, with where it stands.
+// A tag is one that text opens, with where it stands: from at, to before end.
 type tag struct {
-	at   int
-	name string
+	at, end int
+	name    string
 }
 
 // printed is the report of the first tag of text that is meant as one and prints as
 // text, or "". A tag is meant as one when text closes it, with the </> that render pairs
 // with it, or with a closing tag of its own name. One that nothing closes may be meant as
-// text, as in <name>. It reads the tags as render does (console/markup.go:80-160): a
+// text, as in <name>, and so may one with no word before the tag that closes it, as in
+// <info>...</info>. It reads the tags as render does (console/markup.go:80-160): a
 // backslash keeps the next < or \ from being read, a </> closes the last tag that is open,
 // and any other tag opens one, whether it is known or not, </info> too.
 func printed(text string) string {
 	first, words := len(text), ""
-	closed := func(t tag) {
-		if w := unknown(t.name); w != "" && t.at < first {
+	closed := func(t tag, end int) {
+		if w := unknown(t.name); w != "" && t.at < first && strings.ContainsFunc(text[t.end:end], isWord) {
 			first, words = t.at, w
 		}
 	}
@@ -82,11 +83,11 @@ func printed(text string) string {
 		if end < 0 {
 			break
 		}
-		t := tag{i, text[i+1 : i+end]}
+		t := tag{i, i + end + 1, text[i+1 : i+end]}
 		i += end
 		if t.name == "/" {
 			if len(open) > 0 {
-				closed(open[len(open)-1])
+				closed(open[len(open)-1], t.at)
 				open = open[:len(open)-1]
 			}
 
@@ -94,7 +95,7 @@ func printed(text string) string {
 		}
 		for _, o := range open {
 			if t.name == "/"+o.name {
-				closed(o)
+				closed(o, t.at)
 			}
 		}
 		open = append(open, t)
@@ -102,6 +103,9 @@ func printed(text string) string {
 
 	return words
 }
+
+// isWord reports whether r is of a word or a number.
+func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // unknown is the report of a tag that Markup doesn't know, though it is one of Laravel's
 // styles or has a key of Markup's, or "".

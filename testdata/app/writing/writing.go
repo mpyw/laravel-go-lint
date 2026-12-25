@@ -21,7 +21,7 @@ var NewAPI = feature.Define("new_api", func(context.Context, feature.Global) (bo
 // Cases are handlers that each write once.
 var Cases = []func(*web.Request){
 	func(r *web.Request) {
-		config.From(r).App.Name = "a" // want `this changes the configuration of every request, since they all share one Config: set it before the application starts`
+		config.From(r).App.Name = "a" // want `this changes the configuration of every request, since they all share one Config$`
 	},
 	func(r *web.Request) {
 		config.From(r).App.Name += "a" // want `this changes the configuration of every request`
@@ -35,18 +35,18 @@ var Cases = []func(*web.Request){
 	func(r *web.Request) {
 		(*config.From(r)).App.Name = "a" // want `this changes the configuration of every request`
 	},
-	func(*web.Request) { NewAPI.ForGuests() }, // want `this changes NewAPI for every request, since they all share the flag: call ForGuests where the flag is defined`
+	func(*web.Request) { NewAPI.ForGuests() }, // want `this changes NewAPI for every request, since they all share the flag$`
 	func(r *web.Request) {
-		NewAPI.Before(hook).ForGuests() // want `this changes NewAPI for every request, since they all share the flag: call ForGuests where the flag is defined` `this changes NewAPI for every request, since they all share the flag: call Before where the flag is defined`
+		NewAPI.Before(hook).ForGuests() // want `this changes NewAPI for every request, since they all share the flag$` `this changes NewAPI for every request, since they all share the flag$`
 	},
 	func(r *Request) {
 		func() {
 			config.From(r).Server.Port++ // want `this changes the configuration of every request`
 		}()
 	},
-	func(*web.Request) { flags.Search.ForGuests() }, // want `this changes Search for every request, since they all share the flag: call ForGuests where the flag is defined`
+	func(*web.Request) { flags.Search.ForGuests() }, // want `this changes Search for every request, since they all share the flag$`
 	func(r *web.Request) {
-		config.From(r.Context()).App.Name = "a" // want `this changes the configuration of every request, since they all share one Config: set it before the application starts`
+		config.From(r.Context()).App.Name = "a" // want `this changes the configuration of every request, since they all share one Config$`
 	},
 	func(r *web.Request) {
 		config.From(r).App.Name = r.Method + "a" // want `this changes the configuration of every request, since they all share one Config$`
@@ -56,17 +56,27 @@ var Cases = []func(*web.Request){
 		config.From(r).App.SignedURLIgnore[i] = "page" // want `this changes the configuration of every request, since they all share one Config$`
 	},
 	func(r *web.Request) {
-		config.From(r).App.Name = func() string { name := http.MethodGet; return name }() // want `this changes the configuration of every request, since they all share one Config: set it before the application starts`
+		config.From(r).App.Name = func() string { name := http.MethodGet; return name }() // want `this changes the configuration of every request, since they all share one Config$`
 	},
 	func(r *web.Request) {
-		config.From(r).App.Name = defaults.name // want `this changes the configuration of every request, since they all share one Config: set it before the application starts`
+		config.From(r).App.Name = defaults.name // want `this changes the configuration of every request, since they all share one Config$`
 	},
 	func(r *web.Request) {
 		on := r.Method != ""
 		NewAPI.Before(func(context.Context, feature.Global) (bool, bool) { return on, true }) // want `this changes NewAPI for every request, since they all share the flag$`
 	},
+	func(r *web.Request) {
+		if r.Method == http.MethodGet {
+			config.From(r).App.Debug = true // want `this changes the configuration of every request, since they all share one Config$`
+		}
+	},
+	func(r *web.Request) {
+		if r.UserAgent() == "" {
+			NewAPI.ForGuests() // want `this changes NewAPI for every request, since they all share the flag$`
+		}
+	},
 	func(*web.Request) {
-		once.Do(func() { NewAPI.ForGuests() }) // want `this changes NewAPI for every request, since they all share the flag: call ForGuests where the flag is defined`
+		once.Do(func() { NewAPI.ForGuests() }) // want `this changes NewAPI for every request, since they all share the flag$`
 	},
 }
 

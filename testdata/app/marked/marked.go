@@ -20,7 +20,7 @@ var Cases = []func(*console.Console){
 		c.Markup("<question>y</question>") // want `Markup prints <question> as text, since it has no style of that name: write <fg=black;bg=cyan> before`
 	},
 	func(c *console.Console) {
-		c.Markup("<warning>!</warning>") // want `Markup prints <warning> as text`
+		c.Markup("<warning>7</warning>") // want `Markup prints <warning> as text`
 	},
 	func(c *console.Console) {
 		c.Markup(grey) // want `Markup prints <fg=grey> as text, since it doesn't know fg=grey`
@@ -73,14 +73,16 @@ var Silent = []func(*console.Console){
 		c.Markup("<fg=sky-400>x</> <bg=bright-blue>y</> <fg=#FF8800>z</> <fg=#f80>w</>")
 	},
 	func(c *console.Console) { c.Markup("app greet <name>") },
+	func(c *console.Console) { c.Markup("Use <comment>...</comment> tags") },
+	func(c *console.Console) { c.Markup("Use <info></info> or <fg=grey>…</> tags") },
 	func(c *console.Console) { c.Markup("usage: build <error>") },
 	func(c *console.Console) { c.Markup("write <fg=NAME> to color text") },
 	func(c *console.Console) { c.Markup("usage: build <error> <fg=red>required</>") },
 	func(c *console.Console) { c.Markup(`write <fg=NAME>, as in <fg=red>\<fg=red>x\</></>`) },
 	func(c *console.Console) { c.Markup("write <fg=COLOR;options=...>text</>") },
-	func(c *console.Console) { c.Markup("build <error> <name></>") },
+	func(c *console.Console) { c.Markup("build <error> <name>x</>") },
 	func(c *console.Console) { c.Markup("</> <error>") },
-	func(c *console.Console) { c.Markup("build <info> </comment>") },
+	func(c *console.Console) { c.Markup("build <info> x </comment>") },
 	func(c *console.Console) { c.Markup("build <error> </comment></>") },
 	func(c *console.Console) { c.Markup(`\<info>x</info>`) },
 	func(c *console.Console) { c.Markup("<a href=x>y</a>") },
