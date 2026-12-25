@@ -272,9 +272,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
-    # When all controls run, a shard took 15 to 29 minutes. The plan makes them
-    # even, but some runners take 1.5 times as long as others.
-    timeout-minutes: 45
+    # When all 4150 controls ran, a shard took 32 to 48 minutes. The plan makes
+    # them even, but some runners take 1.5 times as long as others.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}

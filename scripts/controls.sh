@@ -15,6 +15,8 @@ export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
 # A control asks only whether a test fails, so none makes its case smaller.
 export RAPID_SHRINKTIME=0s
+# Nor does one need the tests after the first that fails.
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-failfast"
 
 # LGL_CONTROLS_PLACES, such as "12 7 40", runs only the controls at these places
 # in this file, counting from 1, and starts them in this order. CI's plan,
@@ -8959,6 +8961,12 @@ control "an alias of a pointer is no pointer" internal/auth/credential/credentia
     go test -count=1 ./userpassword
 control "a method without a fact sets nothing" internal/auth/credential/credential.go \
     's/return fact == nil \|\| fact\.All \|\| /return fact != nil \&\& /' \
+    go test -count=1 ./internal/auth/credential
+control "each method of the framework has a fact" internal/auth/credential/credential.go \
+    's/if program\.Framework\(pass\.Pkg\) \{\n\t\treturn false/if program.Framework(pass.Pkg) {\n\t\treturn true/' \
+    go test -count=1 ./internal/auth/credential
+control "a user without the framework has no facts" internal/auth/credential/credential.go \
+    's/(id\.Name == Token) \{\n\t\t\treturn true/$1 {\n\t\t\treturn false/' \
     go test -count=1 ./internal/auth/credential
 control "a form has a single name" internal/auth/stored/stored.go \
     's/if !f\.own\(form\) \|\| /if /' \

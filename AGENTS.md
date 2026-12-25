@@ -303,7 +303,7 @@ What a command reads is found in the code: the packages that its tests are built
 
 - When all controls run, the job "What the controls read" runs each command in a copy that holds only the files that it is said to read. When it fails, the plan misses a file, and pull requests may have left out controls wrongly. Write the file's path as a string in the test, or teach `Repo.reads`. It can't see a test that passes without a file that it does read, as one that skips when the file is missing does, so don't write such a test.
 - To see the plan of a branch, run `python3 -I scripts/plan-controls.py plan --base origin/main` with the branch checked out.
-- The seconds of each control come from the logs of `main`'s last green run. They only make the shards even, and the minutes in the summary are for a runner as fast as those were. With all controls, shards planned for 15 minutes took 15 to 29, on runners of different speed.
+- The seconds of each control come from the logs of `main`'s last green run. They only make the shards even, and the minutes in the summary are for a runner as fast as those were. With all controls, 4150 controls in 8 shards took 32 to 48 minutes each, on runners of different speed.
 
 > [!WARNING]
 > Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The pull request ran only a part of the controls. You may cancel the run of a commit that a newer one has replaced, since the newer one's run has all the controls too.
