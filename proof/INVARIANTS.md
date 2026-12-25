@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 312 |
+| Oracle | 315 |
 | Test | 127 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 504 |
+| Total | 507 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -322,7 +322,7 @@ T32 to T34 are of the functions of `go.laravel.com/task`, which panic for their 
 
 ## U. Authentication
 
-The auth area, `go.laravel.com/auth`. `modelcolumn` checks the column of a login (U1 to U7), `authuser` the type that the logged-in user is read as (U8 to U11), and `authresult` the checks whose result is dropped (U12 to U15). `ModelUsers` finds the user of a login with a query of the model area, so the check of its `Username` is modelcolumn's, through `calls.Of`. Fixture paths in this family are under `testdata/auth/`. It has no Lean theorem of its own: once `calls.Of` has read `Username`, the check is Where's, whose theorems are `Column.soundWhere` and `Column.completeWhere` (E13, E14), and reading a literal rests on go/types, which is outside the Lean model. So does `authuser`, which asks go/types whether a type implements an interface.
+The auth area, `go.laravel.com/auth`. `modelcolumn` checks the column of a login (U1 to U7), `authuser` the type that the logged-in user is read as (U8 to U11), `authresult` the checks whose result is dropped (U12 to U15), and `authlookup` how auth finds its users (U16, U17). `ModelUsers` finds the user of a login with a query of the model area, so the check of its `Username` is modelcolumn's, through `calls.Of`. Fixture paths in this family are under `testdata/auth/`. It has no Lean theorem of its own: once `calls.Of` has read `Username`, the check is Where's, whose theorems are `Column.soundWhere` and `Column.completeWhere` (E13, E14), and reading a literal rests on go/types, which is outside the Lean model. So does `authuser`, which asks go/types whether a type implements an interface.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -341,6 +341,8 @@ The auth area, `go.laravel.com/auth`. `modelcolumn` checks the column of a login
 | U13 | The error of `Can`, `Allows`, and `Allowed` is nil for a denial (`allowed`, `auth/policy.go:149`). So code that drops the answer and keeps the error lets in everyone whom the ability denies, and there is a report. Code that keeps the answer has none, whatever it does with the error, since the answer is false when the check fails. `Validate` (`auth/guard.go:201`) and `ValidateResetToken` (`auth/passwords.go:128`) say no by a nil user with a nil error, so there is a report when the user is dropped. The other functions of `auth` that give a user, and `rate.Attempt` and `rate.Check`, say no by an error, so there is none on `_, err := rate.Attempt(…)`. | Oracle | `unenforced/unenforced.go` (`Handlers`), `unenforced/unsure.go`. Controls "the error of auth.Can is a denial", "a user that is nil for a wrong password may be dropped", "the user of a reset token may be dropped", "a case that drops the user follows its report", "the second result of a check is always dropped", "a check whose result has a name is dropped". |
 | U14 | Code that does only what a report of `authresult` names lets in whom the check allows, and nobody else. So the fix depends on what the function around the call returns, and there is none where a return doesn't stop the code that the check is for: in a function literal without a result, and after `go` or `defer`. A dropped `Allow` is to be returned only when it isn't nil, since conditions may follow it. The errors of both `Verify` have no status (`urls/signed.go:19`), and `web.Fail` would answer a tampered link with a 500, so the fix gives a 403, as `middleware.ValidateSignature` does. The oracle compares the status. | Oracle | `unenforced/unenforced.go` (each `Kept`, and `NoFix`, which only analysistest runs). Controls "a check that defer runs has a fix", "a check that go runs has a fix", "a return in a function literal stops the function around it", "a case that follows a report lets everyone in", "a link that fails its check gets a 500". |
 | U15 | There is no report where a dropped result may be meant: on `auth.Check`, which code calls to see whether there is a guard, on `hash.Check` and `Hasher.CheckLogin`, which take as long for an unknown user as for a known one, in a test, and outside a function. Nor is there one on a check in a variable, or on an error that has a name and is never read. | Test | `unenforced/unsure.go`, `unenforced/unenforced_test.go`. Controls "a call of auth.Check is a check of the user", "a check that a test drops is reported", "a check outside a function is reported". |
+| U16 | A report of `authlookup` on a lookup means that a user who no row holds gets the query's 404. `model.Find` and `Builder.First`, `Find`, and `Sole` give a `*db.NotFoundError` then (`model/query.go:626`), whose status is 404 (`db/db.go:974`), and `Session`, the guards of `auth.Via`, `Attempt`, and `SendResetLink` return any error that a lookup gives (`auth/guard.go:312`, `:394`, `auth/middleware.go:176`, `auth/passwords.go:75`), though `auth.Users` asks for nil and nil (`auth/users.go:20`). | Oracle | `lookup/lookup.go`. `TestALookupThatGivesTheNotFoundErrorAnswers404`, `TestAUserWhoIsGoneGetsA404`, and `TestAGuardThatGivesTheNotFoundErrorAnswers404`. Controls "a query of many models finds one", "a lookup with a want gives nil and nil". |
+| U17 | A report of `authlookup` is on the return that the function is certain to reach once the query finds no user, and there is none when some code may handle the error or know the user: any statement between the two that names the error or the user, other than a comparison of the error with nil, or that may leave the statements around it, a `defer`, an `&err`, a function literal that uses the error, an error that the function doesn't declare, or a call before the query that takes a context, but for a guard's query of another model. Nor is there one on a query of another model than the user, on a method that the package calls itself or on an interface, or in a function that isn't a method of an `auth.Users` of an `auth.Authenticatable` and isn't given to `auth.Via` or `RequestGuard.Or`. The fix is `auth.Found` only when the return gives that user already, or gives nil where the error is never nil: `auth.Found` gives the user for a nil error (`auth/users.go:122`), so elsewhere it would log in a user whom the code refuses. | Oracle | `lookup/lookup.go`, `lookup/wrapper/wrapper.go`. `TestALookupThatGivesTheNotFoundErrorAnswers404`, `TestTheAdviceKeepsABannedMemberOut`. Controls "a lookup with a defer is read", "an error branch may answer otherwise", "auth.Found is asked for where the error may be nil". |
 
 ## K. Validation
 
@@ -655,6 +657,7 @@ The `event` and `broadcastchannel` analyzers follow. `event` reports in our word
 | Z20 | A report of `queuedmessage` means that the message is delivered at once, and that the calls named in it have no effect. Only `Queue`, `QueueEmail`, and what a `Notifier` queues with read what `Delay`, `OnQueue`, and `OnConnection` set (`mail/queue.go:112`, `notification/queue.go:94`, `sms/sms.go:307`). The method that the report names takes the same arguments. The calls and the `Send` are one chain. One that is given a constant zero, or an empty name, sets nothing, and isn't named. A file of a test has no report. | Oracle | `TestAMessageWithADelayIsSentAtOnce` runs each case of `delayed/delayed.go` with fakes for the providers. `TestOnlyTheQueueReadsThePlacement` reads the framework's source. Controls "a text message has no queue", "any call before Send places a message", "a delay of zero is lost", "the empty queue is a queue", "the delays of a test are read", "the calls before Send are named from the last", "two calls before Send are one", "the fix for a SendAll is Queue", "OnQueue doesn't place a message", "a delayed email that is sent has no want", "a queued email has a want". |
 | Z21 | A report of `slackaction` means that a click runs nothing. `Bot.interaction` looks the action up by the name that Slack sends back (`slack/action.go:337`), and an application has only the actions of `Options.SlackActions` and of `Registrar.SlackActions` (`laravel.go:563`). The name is what `ActionName` returns, or the path and the name of the type, without the `*` of a pointer (`slack/action.go:413`). A fact says what each package uses and lists, with all that it imports. A button of another package is reported at the list, with its file and line, and each action once. The report names no fix when the options are those of another package, which may not be able to import the action. | Oracle | `TestAClickOnAnUnlistedActionDoesNothing` posts each button and menu of `clicked` and clicks it. Then it lists the reported actions, and each must run. `TestCarriersAreTheFrameworks` finds the types with an `Action`. `TestReportsAreInTheirPackage` runs the analyzer with the facts that `go vet` gives. Controls "an unlisted action has no want", "a package without Slack isn't read for its options", "the name of another package's action isn't known", "a pointer to an action has a name of its own", "an ActionName with an argument names an action", "a package lists no actions", "a list of another package isn't found", "a nil list of actions isn't known", "a spread list of actions is one action", "a users menu has no action", "a package passes on nothing of its imports", "a button is reported in another package", "each button of an action has a report", "the fix lists a value for a pointer", "the fix lists an action in a package that can't import it", "the fix names an unexported action", "the fix writes a number as a struct". |
 | Z22 | There is no report when the action may be listed: when any list of the application isn't read, as one that a function returns, that code changes, or that has an action whose type or name isn't known. Nor is there one for an action without a known type or name, in a file of a test, or when no package has the options of an application. Options without a list count only when they have `Routes`, since those of a command answer no click. | Test | The packages under `clicked/unread` and `clicked/notifications`. Controls "a list of actions that init adds to is whole", "a list that is assigned later is whole", "an action of any type is known", "a listed action without a known name is another", "one unknown list leaves the others certain", "an action of a type without a name has a declaration", "an ActionName without a body returns a name", "a bare return of an ActionName has a value", "a number is a name of an action", "a computed name of an action is a constant", "a button of a test is posted", "the options of a command answer clicks", "a button without an application does nothing". |
+| Z23 | A report of `mailbody` means that the field's text is in no email. `bodies` sets the HTML from `View` over `HTML` when `View` isn't empty, and renders `TextView` only when `Text` is empty (`mail/mail.go:458-477`). `Render` reads no other field of the message's bodies. There is no report when the winning field may be empty, or when code may change the message before the framework gets it, as any code may that builds a mailable through an interface, or reads one with a type assertion. | Oracle | `mailbody/mailbody.go`, `mailbody/decorated/decorated.go`, `mailbody/opened/opened.go`. `TestABodyThatAnotherReplacesIsNotSent`. Controls "a View that may be empty replaces the HTML", "a Build that the package calls is read". |
 
 ## Y. JSON values
 
@@ -1672,6 +1675,33 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a case that follows a report lets everyone in |
 | the auth page shows a check in words the analyzer doesn't give |
 | the words of authresult need a row in SITES.md |
+| a lookup with a defer is read |
+| a lookup that asks first whether the row is there is read |
+| a guard that finds the user twice is read |
+| a method of Users finds another model whose user may be gone |
+| an error that other code reads is given back as it is |
+| a user that other code reads says nothing |
+| a return before the one of the error answers nothing |
+| an error branch may answer otherwise |
+| an else branch may answer otherwise |
+| an error compared with sql.ErrNoRows is compared with nil |
+| an error that a function literal changes is given back as it is |
+| an error whose address is taken is given back as it is |
+| an error that the lookup doesn't declare is given back as it is |
+| auth.Found is asked for where the error may be nil |
+| auth.Found is asked for in place of a changed user |
+| a query of many models finds one |
+| a query of another model finds a user |
+| a query of the route is one of the user |
+| a query of another package finds a model |
+| a user that no guard logs in has Users |
+| a type with some methods of Users is one |
+| a lookup by a number is one of Users |
+| a guard given to Or isn't read |
+| a lookup that the package calls itself is read |
+| a lookup that the package calls on an interface is read |
+| a lookup with a want gives nil and nil |
+| the advice lets a banned member in |
 | a form that is only bound is authorized |
 | a form that is read as JSON is authorized |
 | a method that the package calls never runs |
@@ -2307,6 +2337,21 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a package passes on nothing of its imports |
 | an unlisted action has no want |
 | the events page shows an action's report that slackaction doesn't give |
+| an empty HTML is a body |
+| a View that may be empty replaces the HTML |
+| a Sprintf of a verb holds text |
+| any call may hold text |
+| a sum holds no text |
+| a Build that the package calls is read |
+| any method that returns a message is read |
+| a function with two results gives a message |
+| a function of the application gets the message as it is |
+| the Mail of any struct is a notification's |
+| a Build of another signature is a mailable's |
+| a mailable that wraps another changes nothing |
+| a mailable that a type assertion reads is sent as it is |
+| the Mail of a notification that is read is sent as it is |
+| a body with a want is sent |
 | a method of a disk takes no path |
 | web.DiskFile takes no path |
 | an upload is stored under no directory |

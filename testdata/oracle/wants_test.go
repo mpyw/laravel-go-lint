@@ -34,7 +34,7 @@ var unrun = map[string][]string{
 	"it lists a command as another case does":     {"app/ignored.Registered"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Kept", "app/background.Shared"},
 	"its event has a type without a name":         {"event/method.Unnamed"},
-	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
+	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started", "auth/lookup.Via"},
 	"it panics in a goroutine of its own":         {"queue/instep.Waiting"},
 	"another case loses the same column":          {"json/hidden.Handle"},
 	"a package registers its routes":              {"route/handled/mounts.Register", "route/handled/mounts.routes"},

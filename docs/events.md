@@ -9,6 +9,7 @@ A notification can compile and still have no way to reach its recipient. An even
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
 | [`queuedmessage`](#queuedmessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
 | [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
+| [`mailbody`](#mailbody) | An HTML beside a `View`, or a `TextView` beside a `Text`, which the email never holds |
 
 In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in. `customer` is an address, `shipped` is an email, and `paid` is a notification. `Approve` and `Refund` are Slack actions.
 
@@ -727,6 +728,50 @@ A button of a package that imports that of the options has the report without th
 
 An action is found by its name, which is that of its type, or what its `ActionName` method returns. So a button with the type of an old name has no report when a listed action has that name.
 
+### mailbody
+
+A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
+
+The report is in our words, since the framework says nothing.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = mail.To(customer).Send(r, mail.Message{
+ 	Subject: "Your order has shipped",
+ 	View:    "mails.shipped",
+-	HTML:    "<p>Your order has shipped.</p>",
+ })
+```
+
+</td>
+<td><code>this HTML is never sent, since View is set, and what the view renders replaces it: remove HTML, or View</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _ = mail.To(customer).Send(r, mail.Message{
+ 	Subject:  "Your order has shipped",
+ 	Text:     "Your order has shipped.",
+-	TextView: "mails.shipped",
+ })
+```
+
+</td>
+<td><code>this TextView is never rendered, since Text is set, and is the plain-text body already: remove TextView, or Text</code></td>
+</tr>
+</tbody>
+</table>
+
+A literal is read where the framework gets it as it is written: returned by the `Build` method of a mailable, or as a `mail.Mailable`, given to a function of Laravel, or set as the `Mail` of a `notification.Messages`.
+
 ## When it stays silent
 
 ### Silent cases of `notification`
@@ -1212,6 +1257,63 @@ func button(action slack.Action) slack.Button {
 </table>
 
 Nor is there a report for an action whose `ActionName` returns anything but a constant, for a button in a file of a test, or for options without `Routes` and without a list, as those of a command. The cases are in [`clicked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/clicked).
+
+### Silent cases of `mailbody`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func withNote(note string) mail.Mailable {
+	return mail.Message{
+		Text:     note,
+		TextView: "mails.shipped",
+	}
+}
+```
+
+</td>
+<td><code>note</code> may be empty, and the view is then the plain-text body</td>
+</tr>
+<tr>
+<td>
+
+```go
+func withView(view string) mail.Mailable {
+	return mail.Message{
+		View: view,
+		HTML: "<p>Your order has shipped.</p>",
+	}
+}
+```
+
+</td>
+<td><code>view</code> may be empty, and the HTML is then sent</td>
+</tr>
+<tr>
+<td>
+
+```go
+message := mail.Message{
+	View: "mails.shipped",
+	HTML: "<p>Your order has shipped.</p>",
+}
+message.View = ""
+_ = mail.To(customer).Send(r, message)
+```
+
+</td>
+<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that the package calls itself isn't read. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/mailbody.go), [`decorated`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/decorated/decorated.go), and [`opened`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/opened/opened.go).
 
 ## What is still planned
 
