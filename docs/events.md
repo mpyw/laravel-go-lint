@@ -1308,12 +1308,12 @@ _ = mail.To(customer).Send(r, message)
 ```
 
 </td>
-<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that the package calls itself isn't read</td>
+<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that the package calls itself isn't read. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read</td>
 </tr>
 </tbody>
 </table>
 
-The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/mailbody.go).
+The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/mailbody.go), [`decorated`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/decorated/decorated.go), and [`opened`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/opened/opened.go).
 
 ## What is still planned
 

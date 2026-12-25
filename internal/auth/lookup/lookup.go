@@ -21,9 +21,9 @@ const (
 	modelPath = "go.laravel.com/model"
 )
 
-// gone says, for each lookup, what a user sees when it gives the not-found error. The
+// words says, for each lookup, what a user sees when it gives the not-found error. The
 // key "" is a guard of auth.Via.
-var gone = map[string]string{
+var words = map[string]string{
 	"Find":         "a session of a user who is gone gets a 404 on every page instead of being logged out, since Find",
 	"FindForLogin": "a login that no user matches gets a 404 instead of an error on its form, since FindForLogin",
 	"FindByEmail":  "a password reset for an address that no user has gets a 404, since FindByEmail",
@@ -32,15 +32,17 @@ var gone = map[string]string{
 
 // A lookup is a function that auth gets a user from.
 type lookup struct {
-	// kind is a key of gone.
+	// kind is a key of words.
 	kind string
 	// user is the type of the users that the function gives.
 	user types.Type
-	body *ast.BlockStmt
+	// start is where the function starts, with its results.
+	start token.Pos
+	body  *ast.BlockStmt
 }
 
 // Run reports each lookup of the package that returns the error of a query that finds one
-// model, as it got it.
+// user, as it got it.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for _, found := range lookups(pass, in) {
@@ -52,17 +54,17 @@ func Run(pass *analysis.Pass) {
 // auth.Via and RequestGuard.Or are given.
 func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
 	var found []lookup
+	called := calls(pass.TypesInfo, in)
 	declared := map[types.Object]*ast.FuncDecl{}
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		decl := n.(*ast.FuncDecl)
 		method := pass.TypesInfo.Defs[decl.Name].(*types.Func)
 		declared[method] = decl
-		if _, ok := gone[method.Name()]; !ok || decl.Body == nil {
+		if _, ok := words[method.Name()]; !ok || decl.Body == nil {
 			return
 		}
-		signature := method.Type().(*types.Signature)
-		if user := provided(signature); user != nil {
-			found = append(found, lookup{method.Name(), user, decl.Body})
+		if user := provided(method.Signature()); user != nil && !called(method) {
+			found = append(found, lookup{method.Name(), user, decl.Pos(), decl.Body})
 		}
 	})
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -80,7 +82,7 @@ func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
 		var object types.Object
 		switch guard := guard.(type) {
 		case *ast.FuncLit:
-			found = append(found, lookup{"", user, guard.Body})
+			found = append(found, lookup{"", user, guard.Pos(), guard.Body})
 			return
 		case *ast.Ident:
 			object = pass.TypesInfo.Uses[guard]
@@ -88,13 +90,33 @@ func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
 			object = pass.TypesInfo.Uses[guard.Sel]
 		}
 		if decl := declared[object]; decl != nil && decl.Body != nil {
-			found = append(found, lookup{"", user, decl.Body})
+			found = append(found, lookup{"", user, decl.Pos(), decl.Body})
 			// A function that several guards are given is one lookup.
 			delete(declared, object)
 		}
 	})
 
 	return found
+}
+
+// calls returns a function that reports whether the package refers to a lookup itself, by
+// its own type or by an interface, such as auth.Users. What calls one may give its error
+// to auth.Found.
+func calls(info *types.Info, in *inspector.Inspector) func(*types.Func) bool {
+	methods := map[*types.Func]bool{}
+	names := map[string]bool{}
+	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node) {
+		fn, ok := info.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func)
+		if !ok {
+			return
+		}
+		methods[fn.Origin()] = true
+		if recv := fn.Signature().Recv(); recv != nil && types.IsInterface(recv.Type()) && userResult(fn.Signature()) != nil {
+			names[fn.Name()] = true
+		}
+	})
+
+	return func(method *types.Func) bool { return methods[method] || names[method.Name()] }
 }
 
 // guards reports whether call gives auth.Via or RequestGuard.Or its function.
@@ -154,193 +176,227 @@ func takesText(signature *types.Signature) bool {
 	return types.Identical(params.At(1).Type(), types.Typ[types.String])
 }
 
-// report reports the first return of each query's not-found error that found gives back.
+// report reports the returns of found that give back the not-found error of a query of the
+// user.
 func report(pass *analysis.Pass, found lookup) {
-	// A function that asks first whether the row is there, or that may change its error
-	// after it returns, is left alone.
-	handled := false
-	var queries []*ast.AssignStmt
 	ast.Inspect(found.body, func(n ast.Node) bool {
 		switch n := n.(type) {
-		case *ast.DeferStmt:
-			handled = true
-		case *ast.SelectorExpr:
-			switch n.Sel.Name {
-			case "Exists", "DoesntExist", "Count":
-				handled = true
-			}
 		case *ast.FuncLit:
 			return false
-		case *ast.AssignStmt:
-			if len(n.Rhs) == 1 && len(n.Lhs) == 2 && findsOne(pass.TypesInfo, n.Rhs[0]) {
-				queries = append(queries, n)
+		case *ast.BlockStmt:
+			for i, stmt := range n.List {
+				if query, ok := stmt.(*ast.AssignStmt); ok {
+					reportQuery(pass, found, query, n.List[i+1:])
+				}
 			}
 		}
 
 		return true
 	})
-	if handled {
-		return
-	}
-	for _, query := range queries {
-		model, ok := query.Lhs[0].(*ast.Ident)
-		failure, named := query.Lhs[1].(*ast.Ident)
-		if !ok || !named || failure.Name == "_" {
-			continue
-		}
-		// A Users may ask for another row once it has the user, which a guard does the
-		// other way round, such as a token before its user.
-		ofUser := types.Identical(pass.TypesInfo.TypeOf(query.Lhs[0]), found.user)
-		if found.kind != "" && !ofUser {
-			continue
-		}
-		object := pass.TypesInfo.ObjectOf(failure)
-		at := givenBack(pass.TypesInfo, found.body, query, object)
-		if at == nil {
-			continue
-		}
-		fix := "return nil, nil where errors.Is(" + failure.Name + ", sql.ErrNoRows)"
-		if ofUser && model.Name != "_" {
-			fix = "return auth.Found(&" + model.Name + ", " + failure.Name + ")"
-		}
-		pass.Reportf(at.Pos(), "%s returns the query's not-found error: %s", gone[found.kind], fix)
-	}
 }
 
-// findsOne reports whether value is a call that gives one model, or a *db.NotFoundError
-// when there is none.
-func findsOne(info *types.Info, value ast.Expr) bool {
+// reportQuery reports the return that gives back the not-found error of query, which the
+// statements of after follow, when query finds one user of found and no code may handle
+// the error.
+func reportQuery(pass *analysis.Pass, found lookup, query *ast.AssignStmt, after []ast.Stmt) {
+	info := pass.TypesInfo
+	if len(query.Rhs) != 1 || !types.Identical(finds(info, query.Rhs[0]), found.user) {
+		return
+	}
+	user, ok := query.Lhs[0].(*ast.Ident)
+	failure, named := query.Lhs[1].(*ast.Ident)
+	if !ok || !named {
+		return
+	}
+	gone := missing{info, info.ObjectOf(user), info.ObjectOf(failure)}
+	if gone.user == nil || gone.failure == nil || !gone.certain(found, query) {
+		return
+	}
+	at, failed := gone.follow(after)
+	if at == nil {
+		return
+	}
+	// auth.Found gives the user when the error is nil. So it is right only where the error
+	// is never nil, or where the code gives that user already.
+	fix := "return nil, nil where errors.Is(" + failure.Name + ", sql.ErrNoRows)"
+	if gone.gives(at.Results[0]) || failed && info.Types[at.Results[0]].IsNil() {
+		fix = "return auth.Found(&" + user.Name + ", " + failure.Name + ")"
+	}
+	pass.Reportf(at.Pos(), "%s returns the query's not-found error: %s", words[found.kind], fix)
+}
+
+// finds returns T when value is a call that gives one T, or a *db.NotFoundError when there
+// is none, or nil.
+func finds(info *types.Info, value ast.Expr) types.Type {
 	call, ok := ast.Unparen(value).(*ast.CallExpr)
 	if !ok {
-		return false
+		return nil
 	}
 	fn := typeutil.StaticCallee(info, call)
 	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != modelPath {
-		return false
-	}
-	recv := fn.Type().(*types.Signature).Recv()
-	if recv == nil {
-		return fn.Name() == "Find"
-	}
-
-	return fn.Name() == "First" || fn.Name() == "Find" || fn.Name() == "Sole"
-}
-
-// givenBack returns the first return statement after query that returns failure as the
-// function's error, when nothing else can read it: every use of it is a comparison with
-// nil, or such a return, and no branch for it answers otherwise. It returns nil when some
-// code may handle the error.
-func givenBack(info *types.Info, body *ast.BlockStmt, query *ast.AssignStmt, failure types.Object) *ast.ReturnStmt {
-	// used holds the identifiers of failure that are allowed.
-	used := map[*ast.Ident]bool{}
-	allow := func(expr ast.Expr) {
-		if ident, ok := expr.(*ast.Ident); ok && info.ObjectOf(ident) == failure {
-			used[ident] = true
-		}
-	}
-	var first *ast.ReturnStmt
-	handled := false
-	// Past the next write of failure, it holds the error of something else.
-	end := nextWrite(info, body, query, failure)
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.FuncLit:
-			return false
-		case *ast.ReturnStmt:
-			if len(n.Results) == 2 && n.Pos() > query.End() && n.Pos() < end {
-				if ident, ok := n.Results[1].(*ast.Ident); ok && info.ObjectOf(ident) == failure {
-					used[ident] = true
-					if first == nil {
-						first = n
-					}
-				}
-			}
-		case *ast.IfStmt:
-			compared, operator := comparedWithNil(info, n.Cond, failure)
-			if compared == nil || n.Pos() < query.Pos() || n.Pos() > end {
-				return true
-			}
-			used[compared] = true
-			// The branch that runs when the query fails must give the error back.
-			switch {
-			case operator == token.NEQ:
-				handled = handled || !endsWith(info, n.Body, failure)
-			case n.Else != nil:
-				block, ok := n.Else.(*ast.BlockStmt)
-				handled = handled || !ok || !endsWith(info, block, failure)
-			}
-		}
-
-		return true
-	})
-	ast.Inspect(body, func(n ast.Node) bool {
-		if assign, ok := n.(*ast.AssignStmt); ok {
-			for _, lhs := range assign.Lhs {
-				allow(lhs)
-			}
-		}
-
-		return true
-	})
-	for ident, object := range info.Uses {
-		if object == failure && ident.Pos() > query.End() && ident.End() <= end && !used[ident] {
-			handled = true
-		}
-	}
-	if handled {
 		return nil
 	}
+	switch fn.Name() {
+	case "First", "Find", "Sole":
+		return info.TypeOf(call).(*types.Tuple).At(0).Type()
+	}
 
-	return first
+	return nil
 }
 
-// nextWrite returns the end of the next statement after query that assigns failure, and
-// allows no other use in it than what it writes, or the end of body when there is none.
-func nextWrite(info *types.Info, body *ast.BlockStmt, query *ast.AssignStmt, failure types.Object) token.Pos {
-	end := body.End()
-	ast.Inspect(body, func(n ast.Node) bool {
-		assign, ok := n.(*ast.AssignStmt)
-		if !ok || assign.Pos() <= query.End() || assign.End() >= end {
-			return true
-		}
-		for _, lhs := range assign.Lhs {
-			if ident, ok := lhs.(*ast.Ident); ok && info.ObjectOf(ident) == failure {
-				end = assign.End()
+// missing is a run of a lookup in which a query finds no user.
+type missing struct {
+	info *types.Info
+	// user and failure are the variables that the query writes.
+	user, failure types.Object
+}
+
+// certain reports whether nothing may change the error out of sight, as a defer, a function
+// literal, or any code when the function doesn't declare it may, and nothing may know before query that the user is there.
+// Any call before query that takes a context may know it. A guard may find another model
+// first, such as a token, whose user may be gone.
+func (m missing) certain(found lookup, query *ast.AssignStmt) bool {
+	certain := m.failure.Pos() >= found.start && m.failure.Pos() < found.body.End()
+	ast.Inspect(found.body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.DeferStmt:
+			certain = false
+		case *ast.FuncLit:
+			certain = certain && !m.uses(n, m.failure)
+		case *ast.UnaryExpr:
+			if n.Op == token.AND && m.is(n.X, m.failure) {
+				certain = false
+			}
+		case *ast.CallExpr:
+			if n.End() > query.Pos() || !takesContext(m.info, n) {
+				return true
+			}
+			other := finds(m.info, n)
+			if found.kind != "" || other == nil || types.Identical(other, found.user) {
+				certain = false
 			}
 		}
 
 		return true
 	})
 
-	return end
+	return certain
 }
 
-// comparedWithNil returns the use of failure in cond, and the operator, when cond is
-// failure != nil or failure == nil.
-func comparedWithNil(info *types.Info, cond ast.Expr, failure types.Object) (*ast.Ident, token.Token) {
-	binary, ok := cond.(*ast.BinaryExpr)
-	if !ok || binary.Op != token.NEQ && binary.Op != token.EQL || !info.Types[binary.Y].IsNil() {
-		return nil, token.ILLEGAL
-	}
-	ident, ok := binary.X.(*ast.Ident)
-	if !ok || info.Uses[ident] != failure {
-		return nil, token.ILLEGAL
+// takesContext reports whether call is given a context, which a *web.Request is too.
+func takesContext(info *types.Info, call *ast.CallExpr) bool {
+	for _, arg := range call.Args {
+		if method, _, _ := types.LookupFieldOrMethod(info.TypeOf(arg), true, nil, "Deadline"); method != nil {
+			return true
+		}
 	}
 
-	return ident, binary.Op
+	return false
 }
 
-// endsWith reports whether the last statement of block returns failure as the function's
-// error.
-func endsWith(info *types.Info, block *ast.BlockStmt, failure types.Object) bool {
+// follow returns the return statement among stmts that is certain to run and to give the
+// error of the query, or nil. failed says that the error is never nil there, whether or
+// not the query found a user.
+func (m missing) follow(stmts []ast.Stmt) (at *ast.ReturnStmt, failed bool) {
+	for _, stmt := range stmts {
+		switch stmt := stmt.(type) {
+		case *ast.ReturnStmt:
+			if len(stmt.Results) != 2 || !m.is(stmt.Results[1], m.failure) {
+				return nil, false
+			}
+
+			return stmt, failed
+		case *ast.IfStmt:
+			switch m.comparedWithNil(stmt) {
+			case token.NEQ:
+				at, _ = m.follow(stmt.Body.List)
+
+				return at, true
+			case token.EQL:
+				// The body runs only when there is a user.
+				if stmt.Else != nil {
+					block, ok := stmt.Else.(*ast.BlockStmt)
+					if !ok {
+						return nil, false
+					}
+					at, _ = m.follow(block.List)
+
+					return at, false
+				}
+				failed = failed || returns(stmt.Body)
+
+				continue
+			}
+		}
+		if m.mayAnswer(stmt) {
+			return nil, false
+		}
+	}
+
+	return nil, false
+}
+
+// mayAnswer reports whether stmt may leave the statements around it, or reads or writes
+// the user or the error.
+func (m missing) mayAnswer(stmt ast.Stmt) bool {
+	may := m.uses(stmt, m.user) || m.uses(stmt, m.failure)
+	ast.Inspect(stmt, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.ReturnStmt, *ast.BranchStmt, *ast.LabeledStmt:
+			may = true
+		}
+
+		return true
+	})
+
+	return may
+}
+
+// uses reports whether node names object.
+func (m missing) uses(node ast.Node, object types.Object) bool {
+	found := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		if ident, ok := n.(*ast.Ident); ok && m.info.ObjectOf(ident) == object {
+			found = true
+		}
+
+		return true
+	})
+
+	return found
+}
+
+// is reports whether expr is object, and nothing else.
+func (m missing) is(expr ast.Expr, object types.Object) bool {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+
+	return ok && m.info.ObjectOf(ident) == object
+}
+
+// gives reports whether expr is the address of the user.
+func (m missing) gives(expr ast.Expr) bool {
+	unary, ok := ast.Unparen(expr).(*ast.UnaryExpr)
+
+	return ok && unary.Op == token.AND && m.is(unary.X, m.user)
+}
+
+// comparedWithNil returns the operator when the condition of stmt is failure != nil or
+// failure == nil, or token.ILLEGAL.
+func (m missing) comparedWithNil(stmt *ast.IfStmt) token.Token {
+	binary, ok := stmt.Cond.(*ast.BinaryExpr)
+	if !ok || stmt.Init != nil || !m.is(binary.X, m.failure) || !m.info.Types[binary.Y].IsNil() {
+		return token.ILLEGAL
+	}
+
+	return binary.Op
+}
+
+// returns reports whether block ends with a return.
+func returns(block *ast.BlockStmt) bool {
 	if len(block.List) == 0 {
 		return false
 	}
-	ret, ok := block.List[len(block.List)-1].(*ast.ReturnStmt)
-	if !ok || len(ret.Results) != 2 {
-		return false
-	}
-	ident, ok := ret.Results[1].(*ast.Ident)
+	_, ok := block.List[len(block.List)-1].(*ast.ReturnStmt)
 
-	return ok && info.Uses[ident] == failure
+	return ok
 }

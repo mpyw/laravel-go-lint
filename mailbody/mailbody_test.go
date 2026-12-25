@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, mailbody.Analyzer, "example.com/app/event/mailbody")
+	analysistest.Run(t, dir, mailbody.Analyzer, "example.com/app/event/mailbody", "example.com/app/event/mailbody/decorated", "example.com/app/event/mailbody/opened")
 }

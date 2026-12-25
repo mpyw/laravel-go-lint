@@ -16,6 +16,8 @@ import (
 	"go.laravel.com/notification"
 
 	"example.com/app/event/mailbody"
+	"example.com/app/event/mailbody/decorated"
+	"example.com/app/event/mailbody/opened"
 )
 
 // TestABodyThatAnotherReplacesIsNotSent sends each email of package mailbody, with views
@@ -69,4 +71,14 @@ func TestABodyThatAnotherReplacesIsNotSent(t *testing.T) {
 	check("Trimmed", mailbody.Trimmed, send(mailbody.Trimmed()), "", "text view")
 	check("Plain", mailbody.Plain.Build, send(mailbody.Plain{}), "<p>html</p>", "")
 	check("Changed", mailbody.Changed.Build, send(mailbody.Changed{}), "<p>html</p>", "")
+	check("Builder", mailbody.Builder.Build, func(ctx context.Context) error {
+		message := mailbody.Builder{}.Build("")
+		message.View = ""
+
+		return send(message)(ctx)
+	}, "<p>html</p>", "")
+	check("decorated.Welcome", decorated.Welcome.Build, send(decorated.Fallback{Mailable: decorated.Welcome{}}), "<p>html</p>", "")
+	check("decorated.Goodbye", decorated.Goodbye, send(decorated.Fallback{Mailable: decorated.Goodbye()}), "<p>html</p>", "")
+	check("opened.Welcome", opened.Welcome, send(opened.Welcome()), "<p>html</p>", "")
+	check("opened.Paid", opened.Paid, send(opened.Paid()), "<p>html</p>", "")
 }

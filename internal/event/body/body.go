@@ -89,10 +89,11 @@ func nonEmpty(pass *analysis.Pass, value ast.Expr) bool {
 }
 
 // handed reports whether the framework gets the literal at cur as it is written, with no
-// code in between that can change it: the literal is returned by a Build method that the
-// package doesn't call itself, or as a mail.Mailable, is given to a function of the
-// framework as one, or is the Mail of a notification.Messages.
-func handed(pass *analysis.Pass, cur inspector.Cursor, rebuilt map[types.Object]bool) bool {
+// code in between that can change it: the literal is returned by a Build method, or as
+// a mail.Mailable, that the package doesn't build itself, is given to a function of the
+// framework as one, or is the Mail of a notification.Messages, unless the package opens
+// some mail.Mailable.
+func handed(pass *analysis.Pass, cur inspector.Cursor, rebuilt func(types.Object) bool) bool {
 	for {
 		if _, ok := cur.Parent().Node().(*ast.ParenExpr); !ok {
 			break
@@ -120,7 +121,7 @@ func handed(pass *analysis.Pass, cur inspector.Cursor, rebuilt map[types.Object]
 			return false
 		}
 
-		return isNamed(pass.TypesInfo.TypeOf(cur.Parent().Parent().Node().(ast.Expr)), notificationPath, "Messages")
+		return !rebuilt(nil) && isNamed(pass.TypesInfo.TypeOf(cur.Parent().Parent().Node().(ast.Expr)), notificationPath, "Messages")
 	}
 
 	return false
@@ -128,7 +129,7 @@ func handed(pass *analysis.Pass, cur inspector.Cursor, rebuilt map[types.Object]
 
 // returned reports whether the framework gets what the return statement that holds the
 // literal at cur gives.
-func returned(pass *analysis.Pass, cur inspector.Cursor, rebuilt map[types.Object]bool) bool {
+func returned(pass *analysis.Pass, cur inspector.Cursor, rebuilt func(types.Object) bool) bool {
 	// A return statement is in a function, and the first that encloses it is its own.
 	var outer inspector.Cursor
 	for outer = range cur.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
@@ -143,27 +144,47 @@ func returned(pass *analysis.Pass, cur inspector.Cursor, rebuilt map[types.Objec
 	case *ast.FuncLit:
 		signature = pass.TypesInfo.TypeOf(fn).(*types.Signature)
 	}
-	if signature.Results().Len() != 1 {
+	if signature.Results().Len() != 1 || rebuilt(method) {
 		return false
 	}
 	if isNamed(signature.Results().At(0).Type(), mailPath, "Mailable") {
 		return true
 	}
 
-	return method != nil && signature.Recv() != nil && method.Name() == "Build" && !rebuilt[method]
+	return method != nil && method.Name() == "Build" && builds(signature)
 }
 
-// builtAgain holds the Build methods that the package refers to itself. What calls one
-// may change the message before the framework gets it.
-func builtAgain(pass *analysis.Pass, in *inspector.Inspector) map[types.Object]bool {
+// builds reports whether signature is that of the Build method of a mail.Mailable.
+func builds(signature *types.Signature) bool {
+	params, results := signature.Params(), signature.Results()
+
+	return signature.Recv() != nil && params.Len() == 1 && types.TypeString(params.At(0).Type(), nil) == "context.Context" &&
+		results.Len() == 1 && isNamed(results.At(0).Type(), mailPath, "Message")
+}
+
+// builtAgain returns a function that reports whether the package may build what a function
+// returns itself, and change the message before the framework gets it: it refers to that
+// Build method, or it opens some mail.Mailable, which may be any. For nil, only the second
+// counts. It opens one with a
+// Build of an interface, as a mailable that wraps another does, or with a type assertion.
+func builtAgain(pass *analysis.Pass, in *inspector.Inspector) func(types.Object) bool {
 	used := map[types.Object]bool{}
-	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node) {
-		if fn, ok := pass.TypesInfo.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func); ok && fn.Name() == "Build" {
+	anyOf := false
+	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil), (*ast.TypeAssertExpr)(nil)}, func(n ast.Node) {
+		switch n := n.(type) {
+		case *ast.SelectorExpr:
+			fn, ok := pass.TypesInfo.Uses[n.Sel].(*types.Func)
+			if !ok || fn.Name() != "Build" || !builds(fn.Signature()) {
+				return
+			}
 			used[fn.Origin()] = true
+			anyOf = anyOf || types.IsInterface(fn.Signature().Recv().Type())
+		case *ast.TypeAssertExpr:
+			anyOf = anyOf || isNamed(pass.TypesInfo.TypeOf(n.X), mailPath, "Mailable")
 		}
 	})
 
-	return used
+	return func(method types.Object) bool { return anyOf || used[method] }
 }
 
 // isNamed reports whether t is the type name of the package at path.

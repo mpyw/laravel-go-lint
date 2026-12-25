@@ -117,6 +117,33 @@ func (p Plain) Build(ctx context.Context) mail.Message {
 	return message
 }
 
+// A Builder has a Build of another signature, so it is no mail.Mailable, and what calls it
+// may change its message.
+type Builder struct{}
+
+func (Builder) Build(string) mail.Message {
+	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html}
+}
+
+// A Maker takes no context.
+type Maker struct{}
+
+func (Maker) Build() mail.Message {
+	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html}
+}
+
+// A Boxer gives any value.
+type Boxer struct{}
+
+func (Boxer) Build(context.Context) any {
+	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html}
+}
+
+// Build is a function, not a method.
+func Build(context.Context) mail.Message {
+	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html}
+}
+
 // Changed changes its message before it gives it.
 type Changed struct{}
 
@@ -153,7 +180,7 @@ func Enveloped() envelope {
 }
 
 // Draft is a method of a mailable that isn't Build.
-func (Welcome) Draft() mail.Message {
+func (Welcome) Draft(context.Context) mail.Message {
 	return mail.Message{View: view, HTML: html}
 }
 

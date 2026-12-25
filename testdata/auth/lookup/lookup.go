@@ -71,15 +71,16 @@ func (Keyed) Find(ctx context.Context, id string) (*Member, error) {
 	return &user, err // want `a session of a user who is gone gets a 404`
 }
 
-// Guard reads a token, and then its member.
+// Guard reads a token, and then its member, who may be gone. The query of the token has no
+// report, since the guard may mean its 404.
 func Guard(r *web.Request) (*Member, error) {
 	token, err := model.Query[Token]().Where("secret", "=", r.BearerToken()).First(r.Context())
 	if err != nil {
-		return nil, err // want `a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+		return nil, err
 	}
 	member, err := model.Find[Member](r.Context(), token.ID)
 
-	return &member, err // want `this guard of auth.Via returns the query's not-found error: return auth.Found\(&member, err\)`
+	return &member, err // want `a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via returns the query's not-found error: return auth.Found\(&member, err\)`
 }
 
 // Via gives Guard, a function literal, and a method value to auth.
@@ -124,7 +125,425 @@ func (Recorded) Find(ctx context.Context, id string) (*Member, error) {
 
 func record(context.Context) error { return nil }
 
+// Refusing gives nil and the error of the query for a banned member too, whose error is
+// nil. auth.Found would log that member in.
+type Refusing struct{ auth.ModelUsers[Member] }
+
+func (Refusing) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+	if err == nil {
+		if !member.Banned {
+			return &member, nil
+		}
+	}
+
+	return nil, err // want `since Find returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+}
+
+func (Refusing) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
+	if err != nil {
+		return nil, err // want `since FindForLogin returns the query's not-found error: return auth.Found\(&member, err\)`
+	}
+	if member.Banned {
+		return nil, err
+	}
+
+	return &member, nil
+}
+
+func (Refusing) FindByEmail(ctx context.Context, email string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", email).First(ctx)
+	if err == nil {
+		if member.Banned {
+			return nil, err
+		}
+
+		return &member, nil
+	}
+
+	return nil, err // want `since FindByEmail returns the query's not-found error: return auth.Found\(&member, err\)`
+}
+
+// Advised is Refusing with the change that each report asks for.
+type Advised struct{ auth.ModelUsers[Member] }
+
+func (Advised) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+	if err == nil {
+		if !member.Banned {
+			return &member, nil
+		}
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+
+	return nil, err
+}
+
+func (Advised) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
+	if err != nil {
+		return auth.Found(&member, err)
+	}
+	if member.Banned {
+		return nil, err
+	}
+
+	return &member, nil
+}
+
+func (Advised) FindByEmail(ctx context.Context, email string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", email).First(ctx)
+	if err == nil {
+		if member.Banned {
+			return nil, err
+		}
+
+		return &member, nil
+	}
+
+	return auth.Found(&member, err)
+}
+
+// Masked changes the member that it gives, which auth.Found wouldn't.
+type Masked struct{ auth.ModelUsers[Member] }
+
+func masked(member *Member) *Member {
+	member.Password = ""
+
+	return member
+}
+
+func (Masked) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+
+	return masked(&member), err // want `since Find returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+}
+
+func (Masked) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
+	if err == nil {
+		return masked(&member), nil
+	} else {
+		return nil, err // want `since FindForLogin returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+	}
+}
+
 // The lookups below have no report.
+
+func (Masked) FindByEmail(ctx context.Context, email string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", email).First(ctx)
+	if err == nil {
+		_ = member
+	}
+
+	return nil, err // want `since FindByEmail returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+}
+
+// Marked changes the member that it gives beside the error.
+type Marked struct{ auth.ModelUsers[Member] }
+
+func (Marked) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+	if err != nil {
+		return masked(&member), err // want `since Find returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+	}
+
+	return &member, nil
+}
+
+// Tested finds that no member matches by the member that the query gives then.
+type Tested struct{ auth.ModelUsers[Member] }
+
+func (Tested) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+	if member.ID == 0 {
+		return nil, nil
+	}
+
+	return &member, err
+}
+
+func (Tested) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
+	if err != nil {
+		if member.ID == 0 {
+			return nil, nil
+		}
+
+		return nil, err
+	}
+
+	return &member, nil
+}
+
+func (Tested) FindByEmail(ctx context.Context, email string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", email).First(ctx)
+	switch member.ID {
+	case 0:
+		return nil, nil
+	}
+
+	return &member, err
+}
+
+// Left stops before it gives the error, for a member who isn't there or an empty login.
+type Left struct{ auth.ModelUsers[Member] }
+
+func (Left) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+	mustExist(&member)
+
+	return &member, err
+}
+
+func (Left) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
+	if login == "nobody@example.com" {
+		return nil, nil
+	}
+
+	return &member, err
+}
+
+func mustExist(member *Member) {
+	if member.ID == 0 {
+		panic(auth.ErrUnauthenticated)
+	}
+}
+
+// Looped gives a member that no query wrote when it has no column to ask for.
+type Looped struct{ auth.ModelUsers[Member] }
+
+func (Looped) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	var member Member
+	var err error
+	for _, column := range columns {
+		member, err = model.Query[Member]().Where(column, "=", login).First(ctx)
+		if err == nil {
+			break
+		}
+	}
+
+	return &member, err
+}
+
+var columns []string
+
+// Hidden changes the error through a function or a pointer that it makes before the query.
+type Hidden struct{ auth.ModelUsers[Member] }
+
+func (Hidden) Find(ctx context.Context, id string) (*Member, error) {
+	var member Member
+	var err error
+	forgive := func() {
+		if errors.Is(err, sql.ErrNoRows) {
+			err = nil
+		}
+	}
+	member, err = model.Find[Member](ctx, id)
+	forgive()
+	if err == nil {
+		return nil, nil
+	}
+
+	return &member, err
+}
+
+func (Hidden) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	var member Member
+	var err error
+	failure := &err
+	member, err = model.Query[Member]().Where("email", "=", login).First(ctx)
+	*failure = hide(*failure)
+	if err == nil {
+		return nil, nil
+	}
+
+	return &member, err
+}
+
+func (Hidden) FindByEmail(ctx context.Context, email string) (*Member, error) {
+	var member Member
+	member, failure = model.Query[Member]().Where("email", "=", email).First(ctx)
+	forget()
+
+	return found(member), failure
+}
+
+var failure error
+
+func forget() { failure = hide(failure) }
+
+func found(member Member) *Member {
+	if member.ID == 0 {
+		return nil
+	}
+
+	return &member
+}
+
+// Result writes the error to a result that has a name.
+type Result struct{ auth.ModelUsers[Member] }
+
+func (Result) Find(ctx context.Context, id string) (_ *Member, err error) {
+	member, err := model.Find[Member](ctx, id)
+
+	return &member, err // want `since Find returns the query's not-found error: return auth.Found\(&member, err\)`
+}
+
+// A row gives the error as it is, and isn't given to auth: Wrapping passes it to
+// auth.Found.
+type row struct{ auth.ModelUsers[Member] }
+
+func (row) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+
+	return &member, err
+}
+
+// Wrapping adapts a row.
+type Wrapping struct{ row }
+
+func (w Wrapping) Find(ctx context.Context, id string) (*Member, error) {
+	return auth.Found(w.row.Find(ctx, id))
+}
+
+// Fetched knows that the member is there before it looks the member up.
+type Fetched struct{ auth.ModelUsers[Member] }
+
+func (Fetched) Find(ctx context.Context, id string) (*Member, error) {
+	if !known(ctx, id) {
+		return nil, nil
+	}
+	member, err := model.Find[Member](ctx, id)
+
+	return &member, err
+}
+
+// Asked asks for the member in a function literal first.
+type Asked struct{ auth.ModelUsers[Member] }
+
+func (Asked) Find(ctx context.Context, id string) (*Member, error) {
+	exists := func() bool { return known(ctx, id) }
+	if !exists() {
+		return nil, nil
+	}
+	member, err := model.Find[Member](ctx, id)
+
+	return &member, err
+}
+
+func known(ctx context.Context, id string) bool {
+	exists, err := model.Query[Member]().Where("id", "=", id).Exists(ctx)
+
+	return err == nil && exists
+}
+
+func (Fetched) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	token, err := model.Query[Token]().Where("secret", "=", login).First(ctx)
+	if err != nil {
+		return nil, nil
+	}
+	member, err := model.Find[Member](ctx, token.ID)
+
+	return &member, err
+}
+
+func (Fetched) FindByEmail(ctx context.Context, email string) (*Member, error) {
+	members, err := model.Query[Member]().Where("email", "=", email).Get(ctx)
+	if err != nil || len(members) == 0 {
+		return nil, err
+	}
+	member, err := model.Find[Member](ctx, members[0].ID)
+
+	return &member, err
+}
+
+// Empty has a branch for the member that does nothing.
+type Empty struct{ auth.ModelUsers[Member] }
+
+func (Empty) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+	if err == nil {
+	}
+
+	return &member, err // want `since Find returns the query's not-found error: return auth.Found\(&member, err\)`
+}
+
+// Host is a guard that means the 404 of a host without a tenant.
+func Host(r *web.Request) (*Member, error) {
+	_, err := model.Query[Token]().Where("secret", "=", r.Host).First(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	member, err := model.Query[Member]().First(r.Context())
+
+	return auth.Found(&member, err)
+}
+
+// Listed is a guard whose query gives no error for no rows.
+func Listed(r *web.Request) (*Member, error) {
+	members, err := model.Query[Member]().Where("email", "=", r.BearerToken()).Get(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	if len(members) == 0 {
+		return nil, nil
+	}
+
+	return &members[0], nil
+}
+
+// Refetched is a guard that finds the member twice.
+func Refetched(r *web.Request) (*Member, error) {
+	first, err := model.Query[Member]().First(r.Context())
+	if err != nil {
+		return auth.Found(&first, err)
+	}
+	second, err := model.Find[Member](r.Context(), first.ID)
+
+	return &second, err
+}
+
+// Named is a guard of a route that names its member, whose 404 is meant.
+func Named(r *web.Request) (*Member, error) {
+	member, err := model.Query[Member]().FromRoute(r, "member")
+
+	return &member, err
+}
+
+// Silent gives the guards without a report to auth.
+func Silent() []web.Middleware {
+	return []web.Middleware{auth.Via(Host), auth.Via(Listed), auth.Via(Refetched), auth.Via(Named)}
+}
+
+// Kept writes the error to a field.
+type Kept struct{ auth.ModelUsers[Member] }
+
+func (Kept) Find(ctx context.Context, id string) (*Member, error) {
+	var state struct{ err error }
+	member, err := Member{}, error(nil)
+	member, state.err = model.Find[Member](ctx, id)
+	if state.err != nil {
+		return nil, nil
+	}
+
+	return &member, err
+}
+
+func (Kept) FindForLogin(ctx context.Context, login string) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
+	if err == nil {
+		return &member, nil
+	} else if login != "" {
+		return nil, nil
+	}
+
+	return nil, err
+}
 
 // Compared compares the error with more than nil. That of FindByEmail is never equal, since
 // the query gives a *db.NotFoundError that wraps sql.ErrNoRows, but the analyzer doesn't tell.

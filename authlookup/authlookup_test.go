@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, authlookup.Analyzer, "example.com/app/auth/lookup", "example.com/app/auth/username", "example.com/app/auth/username/twice", "example.com/app/auth/username/promoted", "example.com/app/auth/username/dotted")
+	analysistest.Run(t, dir, authlookup.Analyzer, "example.com/app/auth/lookup", "example.com/app/auth/lookup/wrapper")
 }

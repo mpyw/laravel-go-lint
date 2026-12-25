@@ -14,11 +14,12 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"example.com/app/auth/lookup"
-	"example.com/app/auth/username"
+	"example.com/app/auth/lookup/wrapper"
 )
 
 // The cases of authlookup aren't an area of the oracle: the report is in words of ours,
@@ -64,7 +65,34 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 
 	check("Cached.Find", lookup.Cached.Find, func() (*lookup.Member, error) { return lookup.Cached{}.Find(ctx, "9") })
 
-	// A guard reads a request, so each runs in one, without a token.
+	check("Refusing.Find", lookup.Refusing.Find, func() (*lookup.Member, error) { return lookup.Refusing{}.Find(ctx, "9") })
+	check("Refusing.FindForLogin", lookup.Refusing.FindForLogin, func() (*lookup.Member, error) { return lookup.Refusing{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Refusing.FindByEmail", lookup.Refusing.FindByEmail, func() (*lookup.Member, error) { return lookup.Refusing{}.FindByEmail(ctx, "nobody@example.com") })
+	check("Advised.Find", lookup.Advised.Find, func() (*lookup.Member, error) { return lookup.Advised{}.Find(ctx, "9") })
+	check("Advised.FindForLogin", lookup.Advised.FindForLogin, func() (*lookup.Member, error) { return lookup.Advised{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Advised.FindByEmail", lookup.Advised.FindByEmail, func() (*lookup.Member, error) { return lookup.Advised{}.FindByEmail(ctx, "nobody@example.com") })
+	check("Masked.Find", lookup.Masked.Find, func() (*lookup.Member, error) { return lookup.Masked{}.Find(ctx, "9") })
+	check("Masked.FindForLogin", lookup.Masked.FindForLogin, func() (*lookup.Member, error) { return lookup.Masked{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Masked.FindByEmail", lookup.Masked.FindByEmail, func() (*lookup.Member, error) { return lookup.Masked{}.FindByEmail(ctx, "nobody@example.com") })
+	check("Empty.Find", lookup.Empty.Find, func() (*lookup.Member, error) { return lookup.Empty{}.Find(ctx, "9") })
+	check("Asked.Find", lookup.Asked.Find, func() (*lookup.Member, error) { return lookup.Asked{}.Find(ctx, "9") })
+	check("Marked.Find", lookup.Marked.Find, func() (*lookup.Member, error) { return lookup.Marked{}.Find(ctx, "9") })
+	check("Left.FindForLogin", lookup.Left.FindForLogin, func() (*lookup.Member, error) { return lookup.Left{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Tested.Find", lookup.Tested.Find, func() (*lookup.Member, error) { return lookup.Tested{}.Find(ctx, "9") })
+	check("Tested.FindForLogin", lookup.Tested.FindForLogin, func() (*lookup.Member, error) { return lookup.Tested{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Tested.FindByEmail", lookup.Tested.FindByEmail, func() (*lookup.Member, error) { return lookup.Tested{}.FindByEmail(ctx, "nobody@example.com") })
+	check("Hidden.Find", lookup.Hidden.Find, func() (*lookup.Member, error) { return lookup.Hidden{}.Find(ctx, "9") })
+	check("Hidden.FindForLogin", lookup.Hidden.FindForLogin, func() (*lookup.Member, error) { return lookup.Hidden{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Hidden.FindByEmail", lookup.Hidden.FindByEmail, func() (*lookup.Member, error) { return lookup.Hidden{}.FindByEmail(ctx, "nobody@example.com") })
+	check("Result.Find", lookup.Result.Find, func() (*lookup.Member, error) { return lookup.Result{}.Find(ctx, "9") })
+	check("Wrapping.Find", lookup.Wrapping.Find, func() (*lookup.Member, error) { return lookup.Wrapping{}.Find(ctx, "9") })
+	check("Fetched.Find", lookup.Fetched.Find, func() (*lookup.Member, error) { return lookup.Fetched{}.Find(ctx, "9") })
+	check("Fetched.FindForLogin", lookup.Fetched.FindForLogin, func() (*lookup.Member, error) { return lookup.Fetched{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Fetched.FindByEmail", lookup.Fetched.FindByEmail, func() (*lookup.Member, error) { return lookup.Fetched{}.FindByEmail(ctx, "nobody@example.com") })
+	check("wrapper.Rows.Find", wrapper.Rows.Find, func() (*lookup.Member, error) { return wrapper.Users().Find(ctx, "9") })
+
+	// A guard reads a request, so each runs in one, without a token. The empty one is in the
+	// table, and its member is gone.
 	request := func(guard func(r *web.Request) (*lookup.Member, error)) func() (*lookup.Member, error) {
 		return func() (user *lookup.Member, err error) {
 			visit(t, func(r *web.Request) { user, err = guard(r) })
@@ -73,7 +101,36 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 		}
 	}
 	check("Guard", lookup.Guard, request(lookup.Guard))
+	check("Listed", lookup.Listed, request(lookup.Listed))
+	check("Refetched", lookup.Refetched, request(lookup.Refetched))
 	check("Keys.Member", lookup.Keys.Member, request(lookup.Keys{}.Member))
+}
+
+// TestTheAdviceKeepsABannedMemberOut runs the lookups of lookup.Refusing for a banned
+// member, whom they refuse, and those of lookup.Advised, which are changed as the reports
+// ask. auth.Found, in place of the return of Refusing.Find, would let the member in.
+func TestTheAdviceKeepsABannedMemberOut(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
+	ctx := client.Context()
+	createTables(t, client, "members")
+	if _, err := db.Exec(ctx, "insert into members (id, email, password, banned) values (5, 'eve@example.com', '', 1)"); err != nil {
+		t.Fatal(err)
+	}
+	for name, users := range map[string]auth.Users[lookup.Member]{"Refusing": lookup.Refusing{}, "Advised": lookup.Advised{}} {
+		for method, run := range map[string]func() (*lookup.Member, error){
+			"Find":         func() (*lookup.Member, error) { return users.Find(ctx, "5") },
+			"FindForLogin": func() (*lookup.Member, error) { return users.FindForLogin(ctx, "eve@example.com") },
+			"FindByEmail":  func() (*lookup.Member, error) { return users.FindByEmail(ctx, "eve@example.com") },
+		} {
+			if user, err := run(); user != nil || err != nil {
+				t.Errorf("%s.%s gives %v, %v for a banned member", name, method, user, err)
+			}
+		}
+	}
+	member, err := model.Find[lookup.Member](ctx, 5)
+	if user, err := auth.Found(&member, err); user == nil || err != nil {
+		t.Errorf("auth.Found gives %v, %v for a banned member", user, err)
+	}
 }
 
 // TestAUserWhoIsGoneGetsA404 takes the Users of package lookup through an application: a
@@ -156,12 +213,13 @@ func TestAGuardThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 		}},
 	})
 	createTables(t, client, "members", "tokens")
+	insertToken(t, client)
 	for i := range guards {
 		client.GetJSON("/" + strconv.Itoa(i)).AssertStatus(404)
 	}
 }
 
-// createTables creates each table of package lookup and package username that names is.
+// createTables creates each table of package lookup that names is.
 func createTables(t *testing.T, client *laraveltest.Client, names ...string) {
 	t.Helper()
 	for _, name := range names {
@@ -173,6 +231,15 @@ func createTables(t *testing.T, client *laraveltest.Client, names ...string) {
 		if _, err := db.Exec(client.Context(), "create table "+name+" ("+columns+")"); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// insertToken inserts the token of a member who is gone, which a request without a token
+// matches.
+func insertToken(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+	if _, err := db.Exec(client.Context(), "insert into tokens (id, secret) values (7, '')"); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -192,56 +259,6 @@ func visit(t *testing.T, run func(r *web.Request)) {
 		}},
 	})
 	createTables(t, client, "members", "tokens")
+	insertToken(t, client)
 	client.GetJSON("/").AssertStatus(200)
-}
-
-// TestAUsernameOfSessionIsNotLookedUp logs a user in by handle through each application of
-// package username. One with a want must refuse it, and one without must let it in.
-func TestAUsernameOfSessionIsNotLookedUp(t *testing.T) {
-	check := func(name string, c username.Case, table string) {
-		file, line := placeOf(c)
-		t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
-			provider, session := c()
-			client := laraveltest.New(t, laravel.Options{
-				Config:  appConfig(),
-				Drivers: []db.Driver{sqlite.Driver},
-				Logger:  slog.New(slog.DiscardHandler),
-				Users:   []laravel.UserProvider{provider},
-				Middleware: func(m *laravel.Middleware, _ *config.Config) {
-					m.Web.Append(session)
-				},
-				Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-					route.Get("/login", func(r *web.Request) *web.Response {
-						if err := auth.Attempt(r, "ann", "secret", false); err != nil {
-							return web.Fail(err)
-						}
-
-						return web.Text("in")
-					})
-				}},
-			})
-			if _, err := db.Exec(client.Context(), "create table "+table+" (id integer primary key, email text not null, handle text not null, password text not null)"); err != nil {
-				t.Fatal(err)
-			}
-			hashed, err := hash.From(client.Context()).Make("secret")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := db.Exec(client.Context(), "insert into "+table+" values (1, 'ann@example.com', 'ann', ?)", hashed); err != nil {
-				t.Fatal(err)
-			}
-			status := 200
-			if len(wantsAt(t, file, line)) > 0 {
-				status = 422
-			}
-			client.GetJSON("/login").AssertStatus(status)
-		})
-	}
-	check("Members", username.Members, "members")
-	check("Clerks", username.Clerks, "clerks")
-	check("Officers", username.Officers, "officers")
-	check("Cooks", username.Cooks, "cooks")
-	check("Auditors", username.Auditors, "auditors")
-	check("Bakers", username.Bakers, "bakers")
-	check("Miners", username.Miners, "miners")
 }

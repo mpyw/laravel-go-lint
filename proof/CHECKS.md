@@ -39,7 +39,7 @@ Some analyzers use other words:
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
-| `authlookup` | The framework answers with the query's 404, which names no lookup, or refuses every login as wrong credentials |
+| `authlookup` | The framework answers with the query's 404, which names no lookup |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
@@ -94,7 +94,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A column that `jsontype` says a job lacks | Give the job an empty one, though the row has a value, or empty it in the row |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
-| A lookup or a `Username` that `authlookup` reports | Answer 404 for a user who is gone, or refuse a right login by that column |
+| A lookup that `authlookup` reports | Answer 404 for a user who is gone |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | A lock that `cachelock` reports | Never release it, or let the work run beside the owner |
@@ -150,7 +150,7 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 
 The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
-[The oracle of `authlookup`](../testdata/oracle/auth_lookup_test.go) runs each lookup of [`lookup.go`](../testdata/auth/lookup/lookup.go) for a user that no row holds: one with a report must give an error whose status is 404. It deletes a user who has a session, logs in an unknown one, and asks for a password reset through an application, and sends each guard a request without a token. It logs a user in by handle through each application of [`username.go`](../testdata/auth/username/username.go): one with a report must refuse the right password, and one without must let the user in. [`unsure` cases](../testdata/auth/lookup/lookup.go) that handle the error must give `nil, nil`.
+[The oracle of `authlookup`](../testdata/oracle/auth_lookup_test.go) runs each lookup of [`lookup.go`](../testdata/auth/lookup/lookup.go) for a user that no row holds: one with a report must give an error whose status is 404. It deletes a user who has a session, logs in an unknown one, and asks for a password reset through an application, and sends each guard a request without a token. It runs the lookups that refuse a banned member as they are and with the changes that their reports ask for: neither may give the member. [`unsure` cases](../testdata/auth/lookup/lookup.go) that handle the error must give `nil, nil`.
 
 ## Database
 

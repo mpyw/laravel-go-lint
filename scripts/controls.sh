@@ -7139,28 +7139,58 @@ control "the words of authresult need a row in SITES.md" internal/sites/sites_te
     's/"unenforced", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a lookup with a defer is read" internal/auth/lookup/lookup.go \
-    's/case \*ast\.DeferStmt:\n\t\t\thandled = true/case *ast.DeferStmt:/' \
+    's/case \*ast\.DeferStmt:\n\t\t\tcertain = false/case *ast.DeferStmt:/' \
     go test -count=1 ./authlookup
 control "a lookup that asks first whether the row is there is read" internal/auth/lookup/lookup.go \
-    's/case "Exists", "DoesntExist", "Count":/case "Never":/' \
+    's/n\.End\(\) > query\.Pos\(\)/n != nil/' \
+    go test -count=1 ./authlookup
+control "a guard that finds the user twice is read" internal/auth/lookup/lookup.go \
+    's/ \|\| types\.Identical\(other, found\.user\)//' \
+    go test -count=1 ./authlookup
+control "a method of Users finds another model whose user may be gone" internal/auth/lookup/lookup.go \
+    's/found\.kind != "" \|\| other == nil/other == nil/' \
     go test -count=1 ./authlookup
 control "an error that other code reads is given back as it is" internal/auth/lookup/lookup.go \
-    's/&& !used\[ident\] \{/\&\& !used[ident] \&\& false {/' \
+    's/ \|\| m\.uses\(stmt, m\.failure\)//' \
+    go test -count=1 ./authlookup
+control "a user that other code reads says nothing" internal/auth/lookup/lookup.go \
+    's/m\.uses\(stmt, m\.user\) \|\| //' \
+    go test -count=1 ./authlookup
+control "a return before the one of the error answers nothing" internal/auth/lookup/lookup.go \
+    's/(case \*ast\.ReturnStmt, \*ast\.BranchStmt, \*ast\.LabeledStmt:)\n\t\t\tmay = true/$1/' \
     go test -count=1 ./authlookup
 control "an error branch may answer otherwise" internal/auth/lookup/lookup.go \
-    's/handled = handled \|\| !endsWith\(info, n\.Body, failure\)/_ = n/' \
+    's/return at, true/if at != nil {\n\t\t\t\t\treturn at, true\n\t\t\t\t}\n\n\t\t\t\tcontinue/' \
     go test -count=1 ./authlookup
 control "an else branch may answer otherwise" internal/auth/lookup/lookup.go \
-    's/handled = handled \|\| !ok \|\| !endsWith\(info, block, failure\)/_, _ = block, ok/' \
+    's/if !ok \{\n\t\t\t\t\t\treturn nil, false/if !ok {\n\t\t\t\t\t\tcontinue/' \
     go test -count=1 ./authlookup
 control "an error compared with sql.ErrNoRows is compared with nil" internal/auth/lookup/lookup.go \
-    's/ \|\| !info\.Types\[binary\.Y\]\.IsNil\(\)//' \
+    's/ \|\| !m\.info\.Types\[binary\.Y\]\.IsNil\(\)//' \
     go test -count=1 ./authlookup
-control "an error that is written again is the query's" internal/auth/lookup/lookup.go \
-    's/end = assign\.End\(\)/_ = assign/' \
+control "an error that a function literal changes is given back as it is" internal/auth/lookup/lookup.go \
+    's/certain = certain && !m\.uses\(n, m\.failure\)/_ = n/' \
+    go test -count=1 ./authlookup
+control "an error whose address is taken is given back as it is" internal/auth/lookup/lookup.go \
+    's/n\.Op == token\.AND && m\.is\(n\.X, m\.failure\)/$&\x20\&\& false/' \
+    go test -count=1 ./authlookup
+control "an error that the lookup doesn't declare is given back as it is" internal/auth/lookup/lookup.go \
+    's/certain := m\.failure\.Pos\(\) >= found\.start && m\.failure\.Pos\(\) < found\.body\.End\(\)/certain := true/' \
+    go test -count=1 ./authlookup
+control "auth.Found is asked for where the error may be nil" internal/auth/lookup/lookup.go \
+    's/failed = failed \|\| returns\(stmt\.Body\)/failed = true/' \
+    go test -count=1 ./authlookup
+control "auth.Found is asked for in place of a changed user" internal/auth/lookup/lookup.go \
+    's/failed && info\.Types\[at\.Results\[0\]\]\.IsNil\(\)/failed/' \
     go test -count=1 ./authlookup
 control "a query of many models finds one" internal/auth/lookup/lookup.go \
-    's/return fn\.Name\(\) == "First" \|\| fn\.Name\(\) == "Find" \|\| fn\.Name\(\) == "Sole"/return true/' \
+    's/"Sole":/"Sole", "Get":/; s/return info\.TypeOf\(call\)\.\(\*types\.Tuple\)\.At\(0\)\.Type\(\)/found := info.TypeOf(call).(*types.Tuple).At(0).Type()\n\t\tif many, ok := found.(*types.Slice); ok {\n\t\t\treturn many.Elem()\n\t\t}\n\n\t\treturn found/' \
+    go test -count=1 ./authlookup
+control "a query of another model finds a user" internal/auth/lookup/lookup.go \
+    's/!types\.Identical\(finds\(info, query\.Rhs\[0\]\), found\.user\)/finds(info, query.Rhs[0]) == nil/' \
+    go test -count=1 ./authlookup
+control "a query of the route is one of the user" internal/auth/lookup/lookup.go \
+    's/"Sole":/"Sole", "FromRoute":/' \
     go test -count=1 ./authlookup
 control "a query of another package finds a model" internal/auth/lookup/lookup.go \
     's/ \|\| fn\.Pkg\(\)\.Path\(\) != modelPath//' \
@@ -7177,48 +7207,18 @@ control "a lookup by a number is one of Users" internal/auth/lookup/lookup.go \
 control "a guard given to Or isn't read" internal/auth/lookup/lookup.go \
     's/ \|\| fn\.Name\(\) == "Or"//' \
     go test -count=1 ./authlookup
-control "a lookup of another model is told to give auth.Found" internal/auth/lookup/lookup.go \
-    's/if ofUser && /if failure != nil \&\& /' \
+control "a lookup that the package calls itself is read" internal/auth/lookup/lookup.go \
+    's/return methods\[method\] \|\| /return /' \
     go test -count=1 ./authlookup
-control "a method of Users that asks for another model looks a user up" internal/auth/lookup/lookup.go \
-    's/found\.kind != "" && !ofUser/found.kind == "never" \&\& !ofUser/' \
-    go test -count=1 ./authlookup
-control "several applications share a session" internal/auth/username/username.go \
-    's/applications > 1/applications > 100/' \
-    go test -count=1 ./authlookup
-control "a session of a test is read" internal/auth/username/username.go \
-    's/strings\.HasSuffix\(pass\.Fset\.Position\(n\.Pos\(\)\)\.Filename, "_test\.go"\)/strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_never")/' \
-    go test -count=1 ./authlookup
-control "the Username email is another column" internal/auth/username/username.go \
-    's/ \|\| username == "email"//' \
-    go test -count=1 ./authlookup
-control "a Username that is no column is one" internal/auth/username/username.go \
-    's/ \|\| !model\.HasColumn\(username\)//' \
-    go test -count=1 ./authlookup
-control "a user without an email column is looked up by it" internal/auth/username/username.go \
-    's/ \|\| !model\.HasColumn\("email"\)//' \
-    go test -count=1 ./authlookup
-control "the first of two providers is read" internal/auth/username/username.go \
-    's/len\(given\) != 1/len(given) == 0/' \
-    go test -count=1 ./authlookup
-control "a ModelUsers with a Username looks up email" internal/auth/username/username.go \
-    's/if len\(lit\.Elts\) == 0 \{/if len(lit.Elts) >= 0 {/' \
-    go test -count=1 ./authlookup
-control "a FindForLogin of the provider's own looks up email" internal/auth/username/username.go \
-    's/!isNamed\(method\.Type/false \&\& !isNamed(method.Type/' \
-    go test -count=1 ./authlookup
-control "a promoted Username is no Username" internal/auth/username/username.go \
-    's/field\.Name\(\) == "Username" &&/field.Name() == "Never" \&\&/' \
-    go test -count=1 ./authlookup
-control "an embedded ModelUsers with a Username looks up email" internal/auth/username/username.go \
-    's/len\(set\.Elts\) != 0/len(set.Elts) < 0/' \
-    go test -count=1 ./authlookup
-control "an embedded struct that holds a ModelUsers sets nothing" internal/auth/username/username.go \
-    's/ \|\| !isNamed\(field\.Type\(\), authPath, "ModelUsers"\)//' \
+control "a lookup that the package calls on an interface is read" internal/auth/lookup/lookup.go \
+    's/ \|\| names\[method\.Name\(\)\]//' \
     go test -count=1 ./authlookup
 control "a lookup with a want gives nil and nil" testdata/auth/lookup/lookup.go \
     's/return &member, err (\/\/ want `a session)/return auth.Found(&member, err) $1/' \
     sh -c 'cd testdata && go test -count=1 -run TestALookupThatGivesTheNotFoundErrorAnswers404 ./oracle'
+control "the advice lets a banned member in" testdata/auth/lookup/lookup.go \
+    's/if errors\.Is\(err, sql\.ErrNoRows\) \{\n\t\treturn nil, nil\n\t\}\n\n\treturn nil, err/return auth.Found(&member, err)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheAdviceKeepsABannedMemberOut ./oracle'
 control "a form that is only bound is authorized" internal/web/unasked/unasked.go \
     's/case hasAuthorize\(t\):/case !hasAuthorize(t):/' \
     go test -count=1 ./webform
@@ -10487,7 +10487,7 @@ control "a sum holds no text" internal/event/body/body.go \
     's/value\.Op == token\.ADD && \(nonEmpty/value.Op == token.SUB \&\& (nonEmpty/' \
     go test -count=1 ./mailbody
 control "a Build that the package calls is read" internal/event/body/body.go \
-    's/ && !rebuilt\[method\]//' \
+    's/ \|\| rebuilt\(method\)//' \
     go test -count=1 ./mailbody
 control "any method that returns a message is read" internal/event/body/body.go \
     's/method\.Name\(\) == "Build" && /method.Name() != "" \&\& /' \
@@ -10499,7 +10499,19 @@ control "a function of the application gets the message as it is" internal/event
     's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), "go\.laravel\.com"\)//' \
     go test -count=1 ./mailbody
 control "the Mail of any struct is a notification's" internal/event/body/body.go \
-    's/return isNamed\(pass\.TypesInfo\.TypeOf\(cur\.Parent\(\)\.Parent\(\)\.Node\(\)\.\(ast\.Expr\)\), notificationPath, "Messages"\)/return true/' \
+    's/!rebuilt\(nil\) && isNamed\(pass\.TypesInfo\.TypeOf\(cur\.Parent\(\)\.Parent\(\)\.Node\(\)\.\(ast\.Expr\)\), notificationPath, "Messages"\)/!rebuilt(nil)/' \
+    go test -count=1 ./mailbody
+control "a Build of another signature is a mailable's" internal/event/body/body.go \
+    's/ && builds\(signature\)\n/\n/' \
+    go test -count=1 ./mailbody
+control "a mailable that wraps another changes nothing" internal/event/body/body.go \
+    's/anyOf = anyOf \|\| types\.IsInterface/anyOf = anyOf || false \&\& types.IsInterface/' \
+    go test -count=1 ./mailbody
+control "a mailable that a type assertion reads is sent as it is" internal/event/body/body.go \
+    's/anyOf = anyOf \|\| isNamed/anyOf = anyOf || false \&\& isNamed/' \
+    go test -count=1 ./mailbody
+control "the Mail of a notification that is read is sent as it is" internal/event/body/body.go \
+    's/!rebuilt\(nil\) && //' \
     go test -count=1 ./mailbody
 control "a body with a want is sent" testdata/event/mailbody/mailbody.go \
     's/View: view, HTML: draft/View: "", HTML: draft/' \
