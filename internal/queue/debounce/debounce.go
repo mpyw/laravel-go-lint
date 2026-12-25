@@ -45,10 +45,8 @@ func Run(pass *analysis.Pass) {
 			if results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
 				continue
 			}
-			job, ok := types.Unalias(jobtype.Declarer(fn)).(*types.Named)
-			if !ok {
-				continue
-			}
+			// A method's receiver is a type with a name.
+			job := types.Unalias(jobtype.Declarer(fn)).(*types.Named)
 			subject, returns, ok := about(pass, job)
 			if !ok {
 				continue

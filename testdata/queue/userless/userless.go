@@ -55,7 +55,8 @@ func (*Draft) Handle(ctx context.Context) error {
 type Audit struct{}
 
 func (Audit) Handle(ctx context.Context) error {
-	Seen = append(Seen, auth.ID((ctx))) // want `auth\.ID is empty here, since a job runs without the user who dispatched it: store the user's ID in a field of Audit`
+	see := func(id string) { Seen = append(Seen, id) }
+	see(auth.ID((ctx))) // want `auth\.ID is empty here, since a job runs without the user who dispatched it: store the user's ID in a field of Audit`
 
 	return nil
 }

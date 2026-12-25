@@ -5,6 +5,7 @@ package widened
 
 import (
 	"context"
+	"strings"
 
 	"go.laravel.com/model"
 
@@ -16,6 +17,10 @@ type Case func(ctx context.Context, user *User) ([]Post, error)
 
 // titled is a condition that a function adds.
 func titled(q *model.Builder[Post]) *model.Builder[Post] { return q.WhereEq("title", "Hello") }
+
+type holder struct{ user User }
+
+func same(user *User) *User { return user }
 
 // Cases are the queries whose or is beside the relationship's key.
 var Cases = []Case{
@@ -82,6 +87,21 @@ var Cases = []Case{
 		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
 			return q.WhereEq("title", "Hello")
 		}).Get(ctx)
+	},
+	// A function that gives no query adds no condition.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+			return q.WhereEq("title", strings.TrimSpace("Hello "))
+		}).Get(ctx)
+	},
+	// The parent is a field, or what a function gives.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		owned := holder{*user}
+
+		return model.Related[Post](&owned.user).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](same(user)).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
 	},
 	// What comes between, and after, changes nothing. The first Or has the report.
 	func(ctx context.Context, user *User) ([]Post, error) {
