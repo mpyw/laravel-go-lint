@@ -4,9 +4,10 @@
 // fails, and an optional method, such as JobOptions, is never called. A listed job
 // that the framework refuses stops the boot, and one that is listed as a value isn't
 // known when it is dispatched as a pointer. A job that releases itself and has a
-// single try never runs again, and never reads the Backoff of its options. A callback without the method that its place calls, such
-// as the Catch of a chain, never runs. A chain or a batch in a place that takes none, such
-// as a chain that a running job adds to its batch, fails that job after its work is done.
+// single try never runs again, and never reads the Backoff of its options. A callback
+// without the method that its place calls, such as the Catch of a chain, never runs. A
+// chain or a batch in a place that takes none, such as a chain that a running job adds
+// to its batch, fails that job after its work is done.
 package queuejob
 
 import (
