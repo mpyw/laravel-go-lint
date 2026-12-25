@@ -1103,21 +1103,6 @@ ctx = log.With(ctx, pairs...)
 
 The cases are in [`paired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired).
 
-## How it is checked
-
-| Check | What it shows |
-| --- | --- |
-| [Background work](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/background) | The oracle sends a request to each case, and holds its work until the response is sent. Each work with a report must then fail with `context canceled`, and each without one must pass. |
-| [Work after a commit](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/outlived) | The oracle commits the transaction of each case. Each work with a report must then fail with the framework's words, and each without one must pass. |
-| [Services](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered) | The oracle builds an application with each case, and asks it for the services. Each with a report must panic, and hold services of the type that the report names. Each without one must not panic. |
-| [Prompts](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
-| [Methods of a command](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
-| [Options](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
-| [Keys and values](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
-| [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), families O and M.
-
 ## What is still planned
 
 - `ServicesOf[T]` for a type that nothing in the program registers, such as that of a package that isn't installed

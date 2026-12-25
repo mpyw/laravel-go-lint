@@ -538,18 +538,6 @@ A file of a test has no report: it may take a lock wrongly to see what happens. 
 
 The cases are in [`locked.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/locked.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/unsure.go).
 
-## How it is checked
-
-| Check | What it shows |
-| --- | --- |
-| [Paths](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/disk) | The oracle runs each case on an application with local disks. Each one with a report must fail with its words, and each one without must pass. |
-| [The framework's check of a path](https://github.com/mpyw/laravel-go-lint/blob/main/internal/infra/path/path_test.go) | The analyzer has a copy of it. A test compares the copy, and the list of the functions that take a path, with the framework's source. |
-| [Decimals](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
-| [Locks](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/lock_test.go) | The oracle runs each case on the `memory` store, beside another that wants the same lock. The other gets the lock, or waits in vain, or the work runs beside it, just where a report says so. |
-| [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family SD.
-
 ## What is still planned
 
 - A cache lock with a constant lifetime that isn't positive

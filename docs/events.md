@@ -1213,18 +1213,6 @@ func button(action slack.Action) slack.Button {
 
 Nor is there a report for an action whose `ActionName` returns anything but a constant, for a button in a file of a test, or for options without `Routes` and without a list, as those of a command. The cases are in [`clicked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/clicked).
 
-## How it is checked
-
-[The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
-
-[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
-
-[The oracle of `queuedmessage`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it.
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
-
-The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
-
 ## What is still planned
 
 - Broadcast channel names that Laravel refuses, and what a channel's callback returns

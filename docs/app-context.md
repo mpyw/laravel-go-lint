@@ -385,18 +385,6 @@ _, _ = model.Query[User]().Update(context.Background(), values)
 </tbody>
 </table>
 
-## How it is checked
-
-| Check | What it shows |
-| --- | --- |
-| [The table of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/appcontext/table/table.go) | A test makes the table from the framework's source. It follows each function that takes a context through the code, and keeps those that reach the panic in every case. A framework upgrade that changes one fails the test. |
-| [Each function of the table](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/appcontext_table_test.go) | The oracle calls all of them with `t.Context()`. Each must panic, with the name that the table has. |
-| [Each receiver](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/appcontext_unbound_test.go) | [Their table](https://github.com/mpyw/laravel-go-lint/blob/main/internal/appcontext/table/unbound.go) comes from the source too. The oracle calls each function that makes one, each method that gives another, and each method that needs the application, and each must panic with the table's name. |
-| [Where contexts come from](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/appcontext) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
-| [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family X.
-
 ## What is still planned
 
 - The contexts that Laravel gives while the application starts, such as that of `laravel.Options.ViewFuncs`, which have no application

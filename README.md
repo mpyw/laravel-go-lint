@@ -110,87 +110,11 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 
 ## How it is checked
 
-A report is a panic that the framework would raise, or a fixed error that it would return. It is in the framework's own words. For a migration file that isn't in `All`, it is the warning of `migrate:status`. Where an analyzer can't be sure, it says nothing.
+- **A report is what the framework does.** It is a panic or an error, in the framework's own words, or a mistake that the framework passes over in silence. In parentheses after its words, a hint of ours can say what to change.
+- **The framework confirms it.** Each case of the tests that can run also runs against Laravel Go itself, which has to do what the report says.
+- **In doubt, there is no report.** Where an analyzer can't be sure, it says nothing.
 
-An analyzer may add to the framework's words, which stay whole before it:
-
-| What it adds | When | Example |
-| --- | --- | --- |
-| A hint, in parentheses at the end | The framework's words don't show what to change | `no channel sends *sms.Text: … (remove the &: a channel sends sms.Text)` |
-| A near name, in parentheses at the end | A name is close to one that exists | `(did you mean "title"?)` |
-| The place of the call | `routeurl` reports a call in another package at the route | `, in the call at app/handlers/comments/comments.go:3` |
-
-Some analyzers use other words:
-
-| Analyzer | Why |
-| --- | --- |
-| `builderresult` | The framework ignores the call, without a message |
-| `keyvalue` | The framework names the value `!BADKEY`, without a message |
-| `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
-| `event` | The framework ignores the method or the listener, without a message |
-| `queuedmessage` | The framework ignores the delay and the queue, without a message |
-| `slackaction` | The framework logs a warning, and only when someone clicks |
-| `cachelock` | The framework takes a lifetime of a few nanoseconds, and a release by another owner, without a message |
-| `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
-| `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
-| `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
-| `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
-| `authuser` | The message depends on the route's guard |
-| `inertiapage`, on functions, and `jsontype` | The message varies |
-| `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
-| `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
-| `servicetype` | The message doesn't say that services of nearly the type are registered |
-| `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
-| `dbtransaction` | The framework says nothing. The words are txbypass's |
-
-> [!NOTE]
-> `routeurl` and `schedule` can't always see that a function is given to Laravel. They take its shape as the sign.
-
-These checks keep the reports correct:
-
-| Check | What it shows |
-| --- | --- |
-| [`analysistest`](https://pkg.go.dev/golang.org/x/tools/go/analysis/analysistest) over [`testdata`](testdata) | Each analyzer reports exactly the `// want` comments, against the real `go.laravel.com` module |
-| The [oracle](#the-oracle), [`testdata/oracle`](testdata/oracle) | The framework itself does what each report says, and doesn't fail in the words of a report on a case without one |
-| Lean proofs, [`proof`](proof) | <ul><li>A report is a check that fails. It stays one when the call's other mistakes are fixed.</li><li>With every model readable, every panic of the modeled checks is reported.</li><li>[`INVARIANTS.md`](proof/INVARIANTS.md) lists what each invariant is checked by.</li></ul> |
-| The site list, [`SITES.md`](proof/SITES.md) | <ul><li>Every panic and fixed error of the checked packages has a row. It says whether an analyzer reports it, and if not, why not.</li><li>[`internal/sites`](internal/sites) finds them in the source, and fails on one without a row.</li><li>It also fails on a report in the framework's words that no row has, but for those that `SITES.md` names.</li></ul> |
-| Differential tests, `-tags leanmodel` | Lean's copy of a Go algorithm and the Go code give the same answer on generated inputs |
-| [`internal/readme`](internal/readme) | Each example in this README and in the area pages reports what it shows, and the fix that a diff shows has no report |
-
-> [!NOTE]
-> The Lean proofs are about a model of the checks. The differential tests tie Lean's copies of the analyzers' algorithms to the Go code, and the oracle ties the Go code to the framework, case by case. Lean's model of the framework is tied to it only by reading its code.
-
-### The oracle
-
-The oracle runs the cases of the tests against the framework, on SQLite. It leaves out those that it can't run, or where the analyzers are unsure:
-
-| Case | What the framework must do |
-| --- | --- |
-| With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
-| Without a report | Not fail with a message that the analyzers report |
-| A call that `builderresult` reports | Change nothing |
-| A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
-| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
-| A release that `queuejob` reports | Fail the job before it runs again |
-| A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
-| A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
-| A listener that `event` reports | Never run it |
-| A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake, or ask the callback that the report names |
-| A function that `inertiapage` reports | Fail the page on a value of that type |
-| A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
-| A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
-| A lock that `cachelock` reports | Leave the lock free for another, never release it, fail to wait, or let the work run beside the owner |
-| A message that `queuedmessage` reports | Send it, and queue none |
-| An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
-| Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
-| A parameter that `searchmodel` reports in its own words | Panic at the boot |
-| Services that `servicetype` reports | Panic when they are asked for as the type in the report |
-| A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
-| A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
-| A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
-| A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
-
-A call with several mistakes panics at the first. So each other mistake also has a case of its own.
+[How the reports are checked](https://github.com/mpyw/laravel-go-lint/blob/main/proof/CHECKS.md) has the details, for contributors.
 
 ## Install
 
