@@ -33,8 +33,6 @@ var others = map[string]string{
 	"(*go.laravel.com/routing.Route).Where":        changes,
 	"(*go.laravel.com/routing.Route).WithHead":     changes,
 	"(*go.laravel.com/routing.Route).Without":      changes,
-	// It panics for a nil context, in net/http.
-	"(*go.laravel.com/web.Request).WithContext":    "panics",
 	"(*go.laravel.com/web.Response).Fragment":      changes,
 	"(*go.laravel.com/web.Response).Then":          changes,
 	"(*go.laravel.com/web.Response).With":          changes,
@@ -48,60 +46,57 @@ var others = map[string]string{
 	"(*go.laravel.com/web.Response).WithQuery":     changes,
 	"(*go.laravel.com/web.Response).WithStatus":    changes,
 	"(*go.laravel.com/web.Response).WithoutCookie": changes,
-}
-
-// packagesOf are the framework's packages that hold the builders and what
-// they call. One that both routing and middleware import is there twice,
-// since each is loaded alone.
-func packagesOf(t *testing.T) []*packages.Package {
-	t.Helper()
-	var pkgs []*packages.Package
-	packages.Visit([]*packages.Package{framework.Routing(t), framework.Middleware(t)}, nil, func(p *packages.Package) {
-		if strings.HasPrefix(p.PkgPath, "go.laravel.com/") {
-			pkgs = append(pkgs, p)
-		}
-	})
-
-	return pkgs
+	// It changes the record of the writes that a request's context holds.
+	"go.laravel.com/db.ReadFromWriter": "changes its argument",
+	// The checks of package lang are planned together.
+	"go.laravel.com/lang.WithLocale": "is planned",
 }
 
 // TestBuildersAreTheFrameworks holds builders and others to the framework's
 // source. Together they are every exported method that returns a value of its
 // receiver's type and nothing else, and every exported function that returns
-// one of its first parameter's.
+// one of its first parameter's, of the packages in read. Of every package, they are
+// each that is given a context first and returns one.
 func TestBuildersAreTheFrameworks(t *testing.T) {
 	read := []string{"go.laravel.com/routing", "go.laravel.com/middleware", "go.laravel.com/web", "go.laravel.com/view"}
 	var got []string
-	for fn := range framework.Declared(packagesOf(t)) {
+	for fn := range framework.Declared(framework.All(t)) {
 		sig := fn.Signature()
 		from := sig.Recv()
 		if from == nil && sig.Params().Len() > 0 {
 			from = sig.Params().At(0)
 		}
-		if slices.Contains(read, fn.Pkg().Path()) && fn.Exported() && from != nil && sig.Results().Len() == 1 && types.Identical(sig.Results().At(0).Type(), from.Type()) {
+		if !fn.Exported() || strings.Contains(fn.Pkg().Path(), "/internal/") || from == nil || sig.Results().Len() != 1 {
+			continue
+		}
+		result := sig.Results().At(0).Type()
+		derives := sig.Params().Len() > 0 && isContext(sig.Params().At(0).Type()) && isContext(result)
+		if derives || slices.Contains(read, fn.Pkg().Path()) && types.Identical(result, from.Type()) {
 			got = append(got, fn.FullName())
 		}
 	}
 	slices.Sort(got)
 	got = slices.Compact(got)
-	want := slices.AppendSeq(slices.Collect(maps.Keys(builders)), maps.Keys(others))
+	want := slices.AppendSeq(slices.AppendSeq(slices.Collect(maps.Keys(builders)), maps.Keys(refusing)), maps.Keys(others))
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Errorf("the framework's functions that may return a changed copy are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
+func isContext(t types.Type) bool { return types.TypeString(t, nil) == "context.Context" }
+
 // TestBuildersDoNothingElse holds source.go.golden to the framework's source: each
 // builder, and each function of the framework that one calls. A person
-// read that source, and found that no builder changes a value it is given or
-// panics for its arguments. When an upgrade changes it, read it again, take a
+// read that source, and found that no builder changes a value it is given, and that
+// only those in refusing panic for an argument that isn't nil. When an upgrade changes it, read it again, take a
 // function that now does more out of builders, and write the file with
 // go test ./internal/route/builder -args -update.
 //
 // A function literal in a builder, as in Handler.Within, runs only when the
 // result is used, so what it calls isn't in the file.
 func TestBuildersDoNothingElse(t *testing.T) {
-	pkgs := packagesOf(t)
+	pkgs := framework.All(t)
 	decls := framework.Declared(pkgs)
 	source := map[string]string{}
 	var add func(fn *types.Func)
@@ -128,7 +123,7 @@ func TestBuildersDoNothingElse(t *testing.T) {
 		})
 	}
 	for fn := range decls {
-		if builders[fn.FullName()] != "" {
+		if builders[fn.FullName()] != "" || refusing[fn.FullName()] != "" {
 			add(fn)
 		}
 	}

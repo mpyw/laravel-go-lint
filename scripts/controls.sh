@@ -4626,12 +4626,27 @@ control --in-place "a case whose fix changes nothing" testdata/route/builder/bui
 control "a function that returns a changed copy isn't read" internal/route/builder/builder.go \
     's/\n\tweb \+ "LogHandler": [^\n]*//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "WithContext is read" internal/route/builder/builder.go \
-    's/request \+ "WithHTTP": /request + "WithContext": "request",\n\t$&/' \
+control "a function that returns a context isn't read" internal/route/builder/builder.go \
+    's/\n\tlog \+ "With": [^\n]*//' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control "ReadFromWriter is read" internal/route/builder/builder.go \
+    's/db \+ "TrackWrites": /db + "ReadFromWriter": "context",\n\t$&/' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
 control "the source of a builder has changed" internal/route/builder/source.go.golden \
     's/\{table: rt\.table, scope: rt\.scope\}/{scope: rt.scope}/' \
     go test -count=1 -run TestBuildersDoNothingElse ./internal/route/builder
+control --in-place "a dropped context has no want" testdata/route/builder/contexts.go \
+    's/(log\.Without\(ctx, "plan"\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle'
+control --in-place "a context that is used changes nothing" testdata/route/builder/contexts.go \
+    's/return event\.Muted\(ctx\)/return ctx/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle'
+control "a check that a connection is there is reported" internal/route/builder/builder.go \
+    's/!ok && !assigned/!ok || assigned \&\& false/' \
+    go test -count=1 ./builderresult
+control "a dropped connection isn't reported" internal/route/builder/builder.go \
+    's/!ok && !assigned/false \&\& !ok \&\& !assigned/' \
+    go test -count=1 ./builderresult
 control "a statement of its own drops nothing" internal/route/builder/builder.go \
     's/\(\*ast\.ExprStmt\)\(nil\), //' \
     go test -count=1 ./builderresult
@@ -7286,6 +7301,85 @@ control "the words of consolecommand need a row in SITES.md" internal/sites/site
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the console package" internal/sites/sites_test.go \
     's/"slack", "console", /"slack", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The keys and values of a log and a trace, the keyvalue analyzer.
+control "a key without a value has one" internal/app/pair/pair.go \
+    's/return args\[i\], "no value/return nil, "no value/' \
+    go test -count=1 ./keyvalue
+control "an attribute is no key with its value" internal/app/pair/pair.go \
+    's/slogAttr, otelAttr/slogAttr/' \
+    go test -count=1 ./keyvalue
+control "log.With takes an attribute of OpenTelemetry" internal/app/pair/pair.go \
+    's/1, \[\]string\{slogAttr\}/1, []string{slogAttr, otelAttr}/' \
+    go test -count=1 ./keyvalue
+control --in-place "a wrong pair has no want" testdata/app/paired/paired.go \
+    's/("tenant"\) \}, "tenant"\},\s*)\/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWrongPairHasNoKey ./oracle'
+control --in-place "a fix leaves a !BADKEY" testdata/app/paired/paired.go \
+    's/log\.With\(ctx, "tenant", Acme\.Slug\) \}, nil/log.With(ctx, "tenant") }, nil/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWrongPairHasNoKey ./oracle'
+control "the framework's reading of pairs has changed" internal/app/pair/pair_test.go \
+    's/if i\+1 == len\(args\)/if i == len(args)/' \
+    go test -count=1 -run TestWalksAreTheFrameworks ./internal/app/pair
+control "a key without a value is converted" internal/app/pair/pair.go \
+    's/len\(after\) == 0 \|\| (info[^\n]*)\{\n\t\treturn false/len(after) == 0 {\n\t\treturn true\n\t}\n\tif $1\{\n\t\treturn false/' \
+    go test -count=1 ./keyvalue
+control "a text after a key is its value" internal/app/pair/pair.go \
+    's/len\(after\) == 0 \|\| info[^\n]* \{/len(after) == 0 || constant.String == constant.Unknown {/' \
+    go test -count=1 ./keyvalue
+control "an attribute after a key is its value" internal/app/pair/pair.go \
+    's/(case slogAttr, otelAttr, otelKey:\n\t\t)return false/$1/' \
+    go test -count=1 ./keyvalue
+control "a slice after a key is its value" internal/app/pair/pair.go \
+    's/_, ok := t\.Underlying\(\)\.\(\*types\.Slice\); ok \|\| mayBeKey\(t\)/mayBeKey(t)/' \
+    go test -count=1 ./keyvalue
+control "an any after a key is its value" internal/app/pair/pair.go \
+    's/ok \|\| mayBeKey\(t\)/ok/' \
+    go test -count=1 ./keyvalue
+control "a key is converted before a wrong pair" internal/app/pair/pair.go \
+    's/return arg == nil/return arg == nil || true/' \
+    go test -count=1 ./keyvalue
+control "a list written in the call is spread" internal/app/pair/pair.go \
+    's/ && !isLiteral\(args\[i\]\)//' \
+    go test -count=1 ./keyvalue
+control "a slice beside others is spread" internal/app/pair/pair.go \
+    's/case len\(args\) == 1 && isAnys/case isAnys/' \
+    go test -count=1 ./keyvalue
+control "any slice can be spread" internal/app/pair/pair.go \
+    's/ && isAnys\(t\)//' \
+    go test -count=1 ./keyvalue
+control "a function that takes pairs isn't read" internal/app/pair/pair.go \
+    's/\n\t"go\.laravel\.com\/tracing\.Start":[^\n]*//' \
+    go test -count=1 -run TestTakersAreTheFrameworks ./internal/app/pair
+control "an argument in an interface is no key" internal/app/pair/pair.go \
+    's/\t\tcase mayBeKey\(t\):\n\t\t\treturn nil, ""\n//' \
+    go test -count=1 ./keyvalue
+control "an error may hold a key" internal/app/pair/pair.go \
+    's/(default:\n\t\t\t)return false/$1return true/' \
+    go test -count=1 ./keyvalue
+control "a slice that is spread is an argument" internal/app/pair/pair.go \
+    's/ \|\| call\.Ellipsis\.IsValid\(\)//' \
+    go test -count=1 ./keyvalue
+control "one call that gives a trace's arguments has pairs" internal/app/pair/pair.go \
+    's/ \|\| len\(call\.Args\) <= to\.skip//' \
+    go test -count=1 ./keyvalue
+control "a With in a variable has a callee" internal/app/pair/pair.go \
+    's/fn == nil \|\| //' \
+    go test -count=1 ./keyvalue
+control "the With of any type takes pairs" internal/app/pair/pair.go \
+    's/takers\[fn\.FullName\(\)\]/takers["go.laravel.com\/log." + fn.Name()]/' \
+    go test -count=1 ./keyvalue
+control "a nil has a type" internal/app/pair/pair.go \
+    's/t == types\.Typ\[types\.UntypedNil\]/false/' \
+    go test -count=1 ./keyvalue
+control "the app page shows a wrong pair in words the analyzer doesn't give" docs/app.md \
+    's/since no value follows it/since it has no value/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "a middleware on the routes page takes a handler as next" docs/routes.md \
+    's/(func share\(r \*web\.Request, next )web\.Next/$1web.Handler/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of keyvalue need a row in SITES.md" internal/sites/sites_test.go \
+    's/"bound", "paired", /"bound", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \

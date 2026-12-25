@@ -11,6 +11,7 @@ import (
 
 	"go.laravel.com/feature"
 	"go.laravel.com/head"
+	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/rate"
 	"go.laravel.com/routing"
@@ -267,6 +268,10 @@ var Requests = []Case[*web.Request]{
 	{
 		func(r *web.Request) { r.WithHTTP(other) }, // want "WithHTTP returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns"
 		func(r *web.Request) *web.Request { return r.WithHTTP(other) },
+	},
+	{
+		func(r *web.Request) { r.WithContext(log.With(r, "tenant", "acme")) }, // want "WithContext returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns"
+		func(r *web.Request) *web.Request { return r.WithContext(log.With(r, "tenant", "acme")) },
 	},
 }
 
