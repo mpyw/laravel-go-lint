@@ -30,6 +30,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
@@ -297,8 +298,15 @@ type body struct {
 	// touched are the places that may change a field of a row, and moved those
 	// that may make it another row.
 	touched, moved []ast.Node
-	// writes are the calls that write a row, or rows of its table.
-	writes []call.Call
+	// writes are the calls that write a row, or rows of its table, or may do so.
+	writes []write
+}
+
+// A write is a call that writes rows. One without an Owner calls the value of a
+// variable, a field, or an expression, and may write anything.
+type write struct {
+	call.Call
+	at token.Pos
 }
 
 // read finds the rows of the page, and what the loop does with them.
@@ -360,15 +368,20 @@ func (b *body) called(expr *ast.CallExpr, harmless map[ast.Node]bool) {
 		harmless[ast.Unparen(expr.Args[0])] = true
 	}
 	c := call.Of(b.info, expr)
+	_, named := typeutil.Callee(b.info, expr).(*types.Func)
+	_, literal := ast.Unparen(expr.Fun).(*ast.FuncLit)
+	fun := b.info.Types[expr.Fun]
 	switch {
+	case !named && !literal && !fun.IsType() && !fun.IsBuiltin():
+		b.writes = append(b.writes, write{call.Call{}, expr.Lparen})
 	case c.Owner == call.Model && (c.Name == "Update" || c.Name == "Delete"):
 		if len(c.Args) > 1 {
 			harmless[ast.Unparen(c.Args[1])] = true
 		}
-		b.writes = append(b.writes, c)
+		b.writes = append(b.writes, write{c, expr.Lparen})
 	case c.Owner == call.Model && slices.Contains([]string{"Save", "Create", "CreateMany"}, c.Name),
 		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
-		b.writes = append(b.writes, c)
+		b.writes = append(b.writes, write{c, expr.Lparen})
 	}
 }
 
@@ -476,7 +489,7 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 		return false
 	}
 
-	later := slices.DeleteFunc(slices.Clone(b.writes), func(w call.Call) bool { return w.Args[0].Pos() < expr.End() })
+	later := slices.DeleteFunc(slices.Clone(b.writes), func(w write) bool { return w.at < expr.End() })
 	if c.Name == "Delete" {
 		return !slices.ContainsFunc(later, b.stores)
 	}
@@ -484,9 +497,21 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 	return b.unmatches(values, later)
 }
 
-// stores reports whether w writes each column of a row, as model.Create does.
-func (b *body) stores(w call.Call) bool {
-	return w.Owner == call.Model && w.Name != "Update" && w.Name != "Delete" && len(w.Args) > 1 && (b.row(w.Args[1]) || b.is(w.Args[1]))
+// stores reports whether w may write each column of a row, as model.Create does.
+func (b *body) stores(w write) bool {
+	if w.Owner != call.Model || w.Name == "Update" || w.Name == "Delete" {
+		return w.Owner == ""
+	}
+
+	return len(w.Args) < 2 || !b.other(w)
+}
+
+// other reports whether w writes rows of another model than the query's. Without one,
+// as for a query of db.Table, that isn't known.
+func (b *body) other(w write) bool {
+	m := b.updated(w)
+
+	return m != nil && b.query.model != nil && !types.Identical(m, b.query.model)
 }
 
 // isTuple reports whether t is that of a call of several results.
@@ -540,7 +565,7 @@ func (b *body) equality(l call.Call) (column string, value ast.Expr, ok bool) {
 // unmatches reports whether values, which an update of a row writes, leave the row
 // outside a condition that every row of the query passes, and none of later, the
 // writes after it, may put it back.
-func (b *body) unmatches(values ast.Expr, later []call.Call) bool {
+func (b *body) unmatches(values ast.Expr, later []write) bool {
 	if slices.ContainsFunc(b.query.links, func(l call.Call) bool {
 		// Then a row may match without passing each condition.
 		return strings.HasPrefix(l.Name, "OrWhere") || strings.HasPrefix(l.Name, "OrHas") || l.Name == "OrDoesntHave" || l.Name == "WhereRaw"
@@ -550,7 +575,7 @@ func (b *body) unmatches(values ast.Expr, later []call.Call) bool {
 	written, _ := b.columns(values)
 
 	return slices.ContainsFunc(b.query.links, func(l call.Call) bool {
-		return b.refuses(l, written) && !slices.ContainsFunc(later, func(w call.Call) bool { return b.restores(l, w) })
+		return b.refuses(l, written) && !slices.ContainsFunc(later, func(w write) bool { return b.restores(l, w) })
 	})
 }
 
@@ -602,7 +627,7 @@ func (b *body) condition(l call.Call) (column string, compared ast.Expr, ok bool
 }
 
 // restores reports whether w, a later write, may let the row pass l again.
-func (b *body) restores(l call.Call, w call.Call) bool {
+func (b *body) restores(l call.Call, w write) bool {
 	if w.Name == "Delete" {
 		return false
 	}
@@ -610,7 +635,7 @@ func (b *body) restores(l call.Call, w call.Call) bool {
 		// Another update of a query, such as UpdateOrInsert, may write any column.
 		return b.stores(w) || w.Owner != call.Model || w.Name == "Update"
 	}
-	if m := b.updated(w); m != nil && b.query.model != nil && !types.Identical(m, b.query.model) {
+	if b.other(w) {
 		return false
 	}
 	columns, all := b.columns(w.Args[len(w.Args)-1])
@@ -619,14 +644,14 @@ func (b *body) restores(l call.Call, w call.Call) bool {
 	return !all || columns[column] != nil && !b.refuses(l, columns)
 }
 
-// updated is the model whose rows w, an update, writes, or nil when it isn't known,
-// as for one of db.Table.
-func (b *body) updated(w call.Call) types.Type {
+// updated is the model whose rows w writes, or nil when it isn't known, as for an
+// update of db.Table.
+func (b *body) updated(w write) types.Type {
 	if w.Owner == call.Builder {
 		return w.Model()
 	}
-	if p, ok := types.Unalias(b.info.TypeOf(w.Args[1])).(*types.Pointer); ok && w.Owner == call.Model {
-		return p.Elem()
+	if rows, ok := b.info.TypeOf(w.Args[1]).Underlying().(interface{ Elem() types.Type }); ok && w.Owner == call.Model {
+		return rows.Elem()
 	}
 
 	return nil

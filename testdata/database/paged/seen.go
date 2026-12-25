@@ -122,6 +122,7 @@ var Skips = []Loop{
 				}
 				posts[i].mark()
 				posts[i].Votes++
+				func() { println(int64(posts[i].Votes)) }()
 			}
 		}
 
@@ -331,7 +332,6 @@ var Reads = []Loop{
 		here := ctx
 		ctx = other
 		live := func() { ctx = here }
-		archive := func() { ctx = other }
 		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
 			if err != nil {
 				return err
@@ -342,7 +342,6 @@ var Reads = []Loop{
 				if err := model.Delete(ctx, &posts[i]); err != nil {
 					return err
 				}
-				archive()
 			}
 		}
 
@@ -677,6 +676,44 @@ var Reads = []Loop{
 		return nil
 	},
 	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("status", pending).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				write := db.Table("paged_posts").UpdateOrInsert
+				if err := model.Update(ctx, &posts[i], db.Values{"status": "sending"}); err != nil {
+					return err
+				}
+				if err := write(ctx, db.Values{"id": posts[i].ID}, db.Values{"status": pending}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				create := model.Create[post]
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := create(ctx, &posts[i]); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().WhereNull("seen_at").Chunk(ctx, 2) {
 			if err != nil {
 				return err
@@ -705,6 +742,25 @@ var Reads = []Loop{
 					return err
 				}
 				if err := model.Create(ctx, &posts[i]); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("status", pending).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Update(ctx, &posts[i], db.Values{"status": "sending"}); err != nil {
+					return err
+				}
+				posts[i].Status = pending
+				if err := model.Save(ctx, pointer(&posts[i])); err != nil {
 					return err
 				}
 			}
@@ -801,6 +857,7 @@ func Contexts(ctx context.Context) {
 		}
 		_ = model.Update(ctx, &posts[0], db.Values{"notified": true})
 		_ = model.Update(changes(ctx))
+		_ = model.Save(saved(ctx))
 	}
 	for posts, err := range db.Table("paged_posts").WhereEq("notified", false).OrderBy("id").Chunk[row](ctx, 2) {
 		if err != nil {
@@ -814,5 +871,7 @@ func Contexts(ctx context.Context) {
 func pagesOf(pages func(func([]post, error) bool)) func(func([]post) bool) { return each(pages) }
 
 func changes(ctx context.Context) (context.Context, *post, db.Values) { return ctx, &post{}, back() }
+
+func saved(ctx context.Context) (context.Context, *post) { return ctx, &post{} }
 
 func pointer(p *post) *post { return p }

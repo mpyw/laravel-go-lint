@@ -29,6 +29,7 @@ var unrun = map[string][]string{
 	},
 	"its application needs a second connection":                       {"app/background.Elsewhere", "app/outlived.Elsewhere"},
 	"only its package can run its agents":                             {"ai/leaving.Asked", "ai/leaving.own"},
+	"nothing gives the context of its package a value":                {"database/paged.Contexts"},
 	"no login dispatches its event":                                   {"event/signedin.Unsure"},
 	"no query returns its error":                                      {"app/background.Unknown", "app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped":                     {"schedule/task.unreached", "validation/regex.unreached"},

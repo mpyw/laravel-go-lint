@@ -63,6 +63,9 @@ func TestAFailedRelationshipGivesItsPageWithTheError(t *testing.T) {
 		}
 	}
 	for i, loop := range iterated.Loaded {
+		if file, line := placeOf(loop); len(wantsWithin(t, file, line)) == 0 {
+			t.Errorf("Loaded[%d] has no want", i)
+		}
 		var titles []string
 		if err := loop(ctx, func(title string) { titles = append(titles, title) }); err != nil {
 			t.Errorf("Loaded[%d] gives the error %v", i, err)

@@ -1104,10 +1104,13 @@ control "a later write of a value that is refused puts a row back" internal/data
     's/columns\[column\] != nil && !b\.refuses\(l, columns\)/columns[column] != nil/' \
     go test -count=1 ./dbquery
 control "a later write of another model puts a row back" internal/database/paged/paged.go \
-    's/!types\.Identical\(m, b\.query\.model\)/m == nil/' \
+    's/!types\.Identical\(m, b\.query\.model\)$/m == nil/m' \
     go test -count=1 ./dbquery
 control "a paged row that is deleted and created again is gone" internal/database/paged/paged.go \
     's/return !slices\.ContainsFunc\(later, b\.stores\)/return true/' \
+    go test -count=1 ./dbquery
+control "a function value writes nothing in a paged loop" internal/database/paged/paged.go \
+    's/return w\.Owner == ""/return w.Owner == "" \&\& false/' \
     go test -count=1 ./dbquery
 control "a paged query with a Select holds each column" internal/database/paged/paged.go \
     's/ \|\| name == "Oldest"\n/ || name == "Oldest" || name == "Select"\n/' \

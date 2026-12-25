@@ -935,7 +935,7 @@ There is no report when:
 - the query or the page isn't written in the function, or the query has a `Select`
 - the values aren't constants
 - the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already
-- a later write in the loop may put the row back
+- a later write in the loop, or a later call of a function that a variable holds, may put the row back
 
 ### dbmigrate
 
