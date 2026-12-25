@@ -8,7 +8,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. `modelcolumn` checks the auth area's `ModelUsers` too, since its `Username` is a column. Users import these paths, so they stay at the top level |
 | `modelwrite` | The model area's analyzer of writes that go wrong without a word: a value that `model.Update` leaves out, an ID that a request chooses, and a `model.Delete` of a model with a `DeletedAt`. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
-| `schedule` | The schedule area's analyzer, at the top level for the same reason |
+| `schedule` | The schedule area's analyzer, at the top level for the same reason. It reports too, in our words, the tasks that never run and the programs of `Exec` that never start |
 | `validationform`, `validationrule` | The validation area's analyzers: of how a form's struct is built, and of how its rules are written. `validationrule` holds the check that a pattern of `rule.Regex` or `rule.NotRegex` compiles |
 | `dbquery` | The database area's analyzer of queries, at the top level for the same reason |
 | `dbmigrate` | The database area's analyzer of migrations. It is an analyzer of its own since a migration builds a blueprint, not a query, and fails when it is deployed. It reads the lists of migrations and of seeders too |
@@ -26,6 +26,9 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `backgroundctx` | The application area's analyzer of work that runs later: what it runs with the request that started it, which is canceled once the response is sent, with a transaction that has ended, or with a context that the function around it cancels. Its reports are in our words, but for the framework's of a transaction. It is an analyzer of its own since it follows contexts through functions, which no other check of the area needs |
 | `servicetype` | The application area's analyzer of services: those that `laravel.ServicesOf` can't find, since `laravel.BuildServices` keeps a pointer to the pointer that its function returns. Its reports are in our words. It is an analyzer of its own since it compares two packages, and one report of it is of the whole application, not of one call |
 | `consoleprompt` | The application area's analyzer of the prompts of a command: those that fail for the options that they are given. It is an analyzer of its own since it reads one call, and more checks of prompts belong here, such as a menu's default that isn't a choice. Those of a command's methods and flags don't |
+| `oncevalue` | The application area's analyzer of memoized functions that are thrown away: those of `laravel.Once` and `OnceFor` that are called where they are made. Its reports are in our words. It is an analyzer of its own since no other reads them |
+| `sharedwrite` | The application area's analyzer of writes that a request makes to what every request shares: its `Config`, and feature flags. Its reports are in our words. It is an analyzer of its own since it reads statements of handlers, of two packages. Other writes to shared state belong here too |
+| `consolemarkup` | The application area's analyzer of the tags that `Console.Markup` prints as text. Its reports are in our words. It is an analyzer of its own since it reads the text of one call, which is no prompt and no command's method |
 | `consolecommand` | The application area's analyzer of console commands: the optional methods that the framework never calls, and the options that a `Flags` method binds to a copy of the command. Its reports are in our words. The planned checks of a command's name, aliases, and flags, which stop the boot, belong here too |
 | `keyvalue` | The application area's analyzer of the keys and values that `log.With` and `tracing.Start` are given. Its reports are in our words. It is an analyzer of its own since it reads the arguments of one call, as `go vet`'s check of `log/slog` does, which doesn't know these functions |
 | `searchmodel` | The search area's analyzer of the models that `laravel.Options.Searchable` lists: those that stop the boot, and those with a `SearchIndexed` that a search ignores, in our words |
@@ -52,6 +55,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/model/trash` | An analyzer that finds, across packages, the models with a `deleted_at` column that a program deletes, and whether any code sets that column, and reports the deletes when none does, in package `main`: at the call or at the `main` function |
 | `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
+| `internal/schedule/program` | The check of a program of `Schedule.Exec` that is a whole command line |
 | `internal/schedule/boot` | What the schedule area's checks share, such as reading constants |
 | `internal/database/operator` | The check of the operators that the query builder refuses, in `db.Query`'s methods and `model.Builder`'s |
 | `internal/database/list` | The check of the values that `WhereIn`, `FindMany`, and `db.In` refuse as a list |
@@ -97,6 +101,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/queue/unread` | The check of the options, such as a `Backoff`, that do nothing for a job with a single try |
 | `internal/queue/repeat` | The check that a run of a workflow doesn't reach one name twice |
 | `internal/queue/outstanding` | The check that a workflow doesn't sleep without a name, or generate a token, while a task of `run.Go` is outstanding |
+| `internal/queue/bare` | The check of the operations of a run on a goroutine of a `go` statement or a `WaitGroup`, where the run can't suspend |
 | `internal/queue/callback` | The check that a callback of a chain or a batch has the method that its place calls |
 | `internal/queue/nested` | The check of the chains and the batches that are given where the queue takes none, or as a job |
 | `internal/queue/step` | The check that `workflow.CurrentStep` isn't given the run |
@@ -108,6 +113,9 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/app/work` | Which calls run work after the response, a commit, or the handler, and the check that the work doesn't use the request, the transaction, or a context that is canceled by then |
 | `internal/app/services` | An analyzer that finds, across packages, the types that services are registered as and asked for as, and reports a `laravel.BuildServices` that keeps another type than the one asked for |
 | `internal/app/prompt` | The check of the options that a prompt is given: the types of its defaults and its checks, and a default of a search |
+| `internal/app/once` | The check of the memoized functions that are called where they are made |
+| `internal/app/shared` | The check of the writes of a request to the `Config` and to feature flags |
+| `internal/app/markup` | The check of the tags that `Markup` prints. It copies the framework's grammar, which a test compares with its source |
 | `internal/app/command` | The check of the optional methods of a console command that the framework never calls, since they have another signature or a pointer receiver. It reads the methods with `internal/queue/jobtype` |
 | `internal/app/binding` | Whether an option that a command's `Flags` method binds is certain to be lost, since its receiver is a copy |
 | `internal/app/pair` | The check of the keys and values of `log.With` and `tracing.Start`. A test compares the functions, and how they read their arguments, with the framework's source |

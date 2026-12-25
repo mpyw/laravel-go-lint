@@ -75,7 +75,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr) {
 	if fn == nil {
 		return
 	}
-	if instead := suspending[fn.Origin().FullName()]; instead != "" {
+	if instead := suspending[fn.FullName()]; instead != "" {
 		pass.ReportRangef(c, "the run can't suspend at this %s, since it runs on a goroutine of its own: %s", fn.Name(), instead)
 	}
 }

@@ -35,6 +35,11 @@ Some analyzers use other words:
 | `durationunit` | The framework takes the nanoseconds as they are, mostly without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
+| `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
+| `workflow`, on an operation of another goroutine | `Handle` goes on, without a message |
+| `oncevalue` | The value is computed again, without a message |
+| `sharedwrite` | The other requests read what was written, without a message |
+| `consolemarkup` | The framework prints the tag, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
@@ -135,6 +140,9 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Methods of a command](../testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
 | [Options](../testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
 | [Keys and values](../testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
+| [Memoized functions](../testdata/app/memo) | The oracle asks twice for each value in one unit of work. One with a report must be computed twice, and each other one once. |
+| [Writes of a request](../testdata/app/serving) | The oracle serves a request with each case with a report. The next request must see the write. |
+| [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
@@ -225,6 +233,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
 | [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
+| [Operations on another goroutine](../testdata/queue/abandoned) | The oracle starts each workflow. One with a report must get past the operation, and each other one must stop at it. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |
@@ -256,6 +265,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family R.
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](../testdata/schedule) | The oracle runs each case of [`cron.go`](../testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. It builds an application of each case of [`tick.go`](../testdata/schedule/tick/tick.go) but the one of `laravel.Run`, and the reports must be the errors `laravel.New` gives its ticks. It calls each case of [`task.go`](../testdata/schedule/task/task.go), and each report must be the panic. |
+| Tasks [that never run](../testdata/schedule/never) and [programs](../testdata/schedule/commandline) | The oracle lists each task of a day, which fails for one without a next run exactly when it has a report. It runs each program with a report, which must not start. |
 | [Lean proofs](../proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. For ticks, a report is right when no other list has the tick's name (`Tick.sound`), and when every value is read, every problem is reported (`Tick.complete`). |
 | [Lean diff test](../internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains, and on [3,000 generated lists of ticks](../internal/schedule/tick/lean_test.go). |
 | [Runtime oracle](../internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains, and `laravel.New` and the port of `checkTicks` the same messages on [1,500 generated lists of ticks](../internal/schedule/tick/runtime_oracle_test.go). |

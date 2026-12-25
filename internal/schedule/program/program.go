@@ -101,7 +101,7 @@ func fix(line string, more bool) string {
 	switch {
 	case len(words) == 0 || strings.ContainsAny(line, "'\"\\$`*?~") || strings.Contains(words[0], "="):
 		return ""
-	case len(words) == 0 || strings.ContainsAny(line, "|&;<>"):
+	case strings.ContainsAny(line, "|&;<>"):
 		if more {
 			return ""
 		}
