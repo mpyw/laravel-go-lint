@@ -2,12 +2,14 @@
 // that the framework never calls. It asserts the command to an interface with the
 // method alone, which fails for another signature, and for a value whose method has a
 // pointer receiver. The framework says nothing, and does what it does for a command
-// without the method. It reports the options that package binding finds lost too. Line
-// numbers are those of go.laravel.com v0.5.0.
+// without the method. It reports the options that package binding finds lost too, and the
+// Many that the framework doesn't read, on an argument that isn't the last.
+// Line numbers are those of go.laravel.com v0.5.0.
 package command
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
@@ -156,6 +158,8 @@ func (c checker) command(declared *types.TypeName) {
 			continue
 		}
 		switch {
+		case m.name == "Arguments" && jobtype.Signature(t, m.name) == m.signature:
+			c.arguments(fn)
 		case jobtype.Signature(t, m.name) != m.signature:
 			if m.mistaken(fn.Signature()) && !jobtype.Called(c.Pass, fn.Origin()) {
 				c.once(object{fn}, "the framework never calls the %s method of %s, since it has another signature, so %s: declare it as %s", m.name, name, m.without, m.source)
@@ -265,3 +269,68 @@ func (c checker) once(at analysis.Range, format string, args ...any) {
 type object struct{ types.Object }
 
 func (o object) End() token.Pos { return o.Pos() + token.Pos(len(o.Name())) }
+
+// arguments reports a Many that does nothing, in the list of fn, the Arguments method of
+// a command: one that isn't on the last argument, since the framework reads it there
+// alone (command.go:762). It reads a method that starts by returning a literal.
+//
+// A required argument after an optional one has no report. The framework counts the
+// required ones (command.go:755-766) and gives Run what the user wrote, as it is, so a Run
+// that reads the last of c.Args for [REMOTE] <BRANCH> is right.
+func (c checker) arguments(fn *types.Func) {
+	cursor, ok := c.declaration(fn)
+	// A function that is written elsewhere has no body.
+	if !ok || c.inTest(fn) || cursor.Node().(*ast.FuncDecl).Body == nil {
+		return
+	}
+	body := cursor.Node().(*ast.FuncDecl).Body
+	result, ok := body.List[0].(*ast.ReturnStmt)
+	if !ok || len(result.Results) != 1 {
+		return
+	}
+	list, ok := result.Results[0].(*ast.CompositeLit)
+	// An index would change the order, which isn't read.
+	if !ok || slices.ContainsFunc(list.Elts, isIndexed) {
+		return
+	}
+	for i, e := range list.Elts {
+		if name, many := c.manyOf(e); many != nil && i < len(list.Elts)-1 {
+			c.once(many, "%s takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many", name)
+		}
+	}
+}
+
+func isIndexed(e ast.Expr) bool {
+	_, ok := e.(*ast.KeyValueExpr)
+
+	return ok
+}
+
+// manyOf returns the name of the laravel.Argument e, in words, and what sets its Many to
+// a constant true, or nil. One that isn't a literal shows nothing.
+func (c checker) manyOf(e ast.Expr) (name string, many ast.Expr) {
+	name = "an argument"
+	literal, ok := e.(*ast.CompositeLit)
+	if !ok {
+		return name, nil
+	}
+	for i, element := range literal.Elts {
+		field, value := "", element
+		if keyed, ok := element.(*ast.KeyValueExpr); ok {
+			field, value = keyed.Key.(*ast.Ident).Name, keyed.Value
+		} else {
+			// Name, Description, Required, and Many, in that order.
+			field = []string{"Name", "Description", "Required", "Many"}[i]
+		}
+		given := c.TypesInfo.Types[value].Value
+		switch {
+		case given == nil:
+		case field == "Name" && constant.StringVal(given) != "":
+			name = constant.StringVal(given)
+		case field == "Many" && constant.BoolVal(given):
+			many = value
+		}
+	}
+
+	return name, many
+}

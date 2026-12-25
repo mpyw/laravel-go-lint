@@ -77,13 +77,14 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
+| | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
 | | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
 | | [`middlewareexclusion`](docs/routes.md#middlewareexclusion) | Calls that leave out or replace no middleware |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
-| | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, which answers with a 500 |
+| | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, and statuses that answer with a 500 |
 | | [`sessionvalue`](docs/web.md#sessionvalue) | Session values read as a type that the session never gives back |
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
@@ -98,7 +99,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
-| | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
+| | [`consolecommand`](docs/app.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
 | | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
 | | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
 | | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
@@ -108,7 +109,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
-| | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that do nothing, since their action isn't listed |
+| | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that run nothing when clicked |
 | | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
 | [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
 | | [`aischema`](docs/ai.md#aischema) | Enums of `ai` tags that refuse every answer, or keep spaces |

@@ -538,6 +538,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"net/netip"
 
 	"go.laravel.com/auth"
@@ -551,6 +552,7 @@ import (
 var (
 	_ context.Context
 	_ = fmt.Sprintf
+	_ = http.StatusGone
 	_ validation.Rules
 	_ rule.Check
 	_ auth.Denial
@@ -569,6 +571,8 @@ const databasePreamble = `package %s
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"time"
 
 	"go.laravel.com"
@@ -604,7 +608,7 @@ var (
 	r          *web.Request
 	conn       *db.DB
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, statuses, score, args, shared, r, conn, time.Second}
+	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, statuses, score, args, shared, r, conn, time.Second, sql.ErrNoRows, errors.Is}
 )
 
 func createPostsTable(context.Context) error { return nil }
@@ -818,6 +822,8 @@ type Base struct{}
 func (Base) Name() string                                { return "drafts:prune" }
 func (Base) Description() string                         { return "Delete old drafts" }
 func (Base) Run(context.Context, *console.Console) error { return nil }
+
+func push(context.Context, string) error { return nil }
 
 var _ = ai.Prompt
 

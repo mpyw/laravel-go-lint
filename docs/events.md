@@ -728,6 +728,33 @@ A button of a package that imports that of the options has the report without th
 
 An action is found by its name, which is that of its type, or what its `ActionName` method returns. So a button with the type of an old name has no report when a listed action has that name.
 
+A name with a `#` in it runs on no click, whether the action is listed or not. A button carries the name with a `#` after it, and Laravel takes what comes before the first `#` for the name.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Resend struct{ InvoiceID int64 }
+
+ func (Resend) ActionName() string {
+-	return "resend#v2"
++	return "resend.v2"
+ }
+
+ func (Resend) Handle(context.Context, *slack.Interaction) error { return nil }
+```
+
+</td>
+<td><code>a click never runs requests.Resend, since the framework cuts an action's name at its first "#": take the "#" out of the name</code></td>
+</tr>
+</tbody>
+</table>
+
 ### mailbody
 
 A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.

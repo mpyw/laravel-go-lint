@@ -32,11 +32,14 @@ Some analyzers use other words:
 | `event` | The framework ignores the method or the listener, without a message |
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
+| `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
+| `webresponse`, on a status | The framework answers with a 500, without a message |
+| `routetable`, on a second fallback and on `routing.In` without values | The application boots, and nothing says why the route answers nothing |
 | `cachelock` | The framework takes a release by another owner without a message |
 | `redisclient` | The error of go-redis doesn't say who closed the client |
 | `durationunit` | The framework takes the nanoseconds as they are, mostly without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
-| `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
+| `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
@@ -172,6 +175,8 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
 
+[The oracle of the arguments](../testdata/oracle/command_arguments_test.go) runs each command of [`arguments.go`](../testdata/app/arguments/arguments.go) through `App.Call`. One with a report must reject a value that its list allows, and each other one must read what it is given.
+
 ## Authentication and authorization
 
 The cases of `modelcolumn` are in [`column.go`](../testdata/auth/column/column.go), which the oracle runs against the framework, and [`unsure.go`](../testdata/auth/column/unsure.go). For each provider, the oracle builds an application and checks a login in a request.
@@ -192,6 +197,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 | [Production databases](../testdata/oracle/production_test.go) | Each case of `placed` and `online` must pass on SQLite. The framework then writes its SQL for MySQL and MariaDB, or for PostgreSQL, to a driver that only records it: a case with a report must give a `create table` with a place, or a `create index concurrently` in a transaction, and one without must not. That the databases refuse these comes from their manuals. `db:seed` runs each list of `seeded`, and a seeder with a report must not run. |
 | [Cursors and slices](../testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](../testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](../testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. It runs each query of [`surplus.go`](../testdata/database/bound/surplus.go) on SQLite too, which must run also with a report ([`surplus_test.go`](../testdata/oracle/surplus_test.go)), and shows that a surplus value goes to a later `?`. That MySQL and PostgreSQL refuse such a query comes from their drivers' argument count. |
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
+| [A missing row](../testdata/oracle/missing_row_test.go) | The oracle runs each case of [`missing.go`](../testdata/database/missing/missing.go) on an empty table. Each query must fail with a `*db.NotFoundError`, and the case must take it for a missing row exactly when it has no report. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## Events, broadcasting and notifications
@@ -200,7 +206,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
-[The oracle of `queuedmessage`](../testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it.
+[The oracle of `queuedmessage`](../testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
 
 [The oracle of `mailbody`](../testdata/oracle/mail_body_test.go) sends each email with a fake in place of the provider, and with views of its own. One with a report must go out without the body that it writes, and one without must hold it, or the view that stands in for an empty one.
 
@@ -294,6 +300,8 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family R.
 
+[The oracle of routes that answer nothing](../testdata/oracle/route_unanswered_test.go) boots each case of [`unanswered.go`](../testdata/route/unanswered/unanswered.go) and sends it a request, whose status shows that the reported constraint or fallback did nothing.
+
 ## Scheduling, ticks, tasks and processes
 
 | Check | What it shows |
@@ -337,6 +345,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
 | [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
 | [`web.Fail` of nil](../testdata/oracle/failnil_test.go) | The oracle gives each case of [`failnil.go`](../testdata/web/failnil/failnil.go) a request. The response of a case with a report must hold the framework's error, and that of one without must not. |
+| [Statuses](../testdata/oracle/status_test.go) | The oracle gives each case of [`status.go`](../testdata/web/status/status.go) a request. One with a report must answer with a 500, and each with the status that the case gives. |
 | [Session values](../testdata/web/remembered) | The oracle puts the value of each case in a session, and reads it in the same request and in the next. A read with a report must not hold, and one without must. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |

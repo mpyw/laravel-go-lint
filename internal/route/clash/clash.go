@@ -2,10 +2,13 @@
 // beside one registered before it: http.ServeMux can't tell which of the two
 // answers a request, or both have one name. (*routing.Router).Handler returns
 // an error for the later one, which stops the application from booting.
+//
+// It also reports a second fallback for the same paths, which never answers.
 package clash
 
 import (
 	"fmt"
+	"go/ast"
 	"net/http"
 	"slices"
 	"strings"
@@ -17,6 +20,17 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 )
+
+// Unanswered reports each fallback that answers nothing, since the router has
+// one for the same paths before it. The application boots. A test may ask for that.
+func Unanswered(pass *analysis.Pass, calls []*ast.CallExpr) {
+	for _, call := range calls {
+		if strings.HasSuffix(pass.Fset.Position(call.Pos()).Filename, "_test.go") {
+			continue
+		}
+		pass.ReportRangef(call, "this fallback never answers, since the router has one for the same paths before it: keep one of the two")
+	}
+}
 
 // Run reports each clash in tables that the router has with a prefix before
 // the paths that the function shows, and without one. The two differ in how

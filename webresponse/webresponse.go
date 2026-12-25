@@ -1,6 +1,7 @@
 // Package webresponse defines an analyzer that reports the responses of
 // go.laravel.com/web that are certain to be another than the handler meant.
-// Today it reports web.Fail of a nil error.
+// Today it reports web.Fail of a nil error, and a constant status of an error
+// that the framework answers as a 500.
 package webresponse
 
 import (
@@ -9,16 +10,18 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/web/nilfail"
+	"github.com/mpyw/laravel-go-lint/internal/web/status"
 )
 
 // Analyzer reports the responses that are certain to be a 500.
 var Analyzer = &analysis.Analyzer{
 	Name:     "webresponse",
-	Doc:      "report web.Fail of an error that is certain to be nil, as in if err == nil { return web.Fail(err) }, which answers with a 500 that says that Fail was given nil",
+	Doc:      "report web.Fail of an error that is certain to be nil, as in if err == nil { return web.Fail(err) }, which answers with a 500 that says that Fail was given nil, and a constant status outside 400 to 599 given to web.Abort, web.Abortf, or web.Errorf, or returned by the StatusCode method of an error, which answers with a 500",
 	URL:      "https://mpyw.github.io/laravel-go-lint/web/#webresponse",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, buildssa.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		nilfail.Run(pass)
+		status.Run(pass)
 
 		return nil, nil
 	},
