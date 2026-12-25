@@ -364,7 +364,8 @@ _, _ = CountUsers(context.Background())
 <td>
 
 ```go
-for range db.Table("users").Chunk[User](context.Background(), 100) {
+for _, err := range db.Table("users").Chunk[User](context.Background(), 100) {
+	println(err)
 }
 ```
 

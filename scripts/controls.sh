@@ -980,6 +980,18 @@ control "a column of a user is no key" internal/database/widened/widened.go \
 control "a value called an ID is no key" internal/database/widened/widened.go \
     's/found = found \|\| identifies\(n\.Name\)/_ = n/' \
     go test -count=1 ./dbquery
+control "a loop with a blank error is taken to read it" internal/database/iterated/iterated.go \
+    's/blank\.Name != "_"/blank.Name != ""/' \
+    go test -count=1 ./dbquery
+control "a loop without a second variable is not read" internal/database/iterated/iterated.go \
+    's/loop\.Value != nil && \(/loop.Value == nil || (/' \
+    go test -count=1 ./dbquery
+control "the iterators of any package are a query's" internal/database/iterated/iterated.go \
+    's/fn\.Pkg\(\)\.Path\(\) != call\.DB && fn\.Pkg\(\)\.Path\(\) != call\.Model/false \&\& call.DB != call.Model/' \
+    go test -count=1 ./dbquery
+control "any value of a query's function is an iterator" internal/database/iterated/iterated.go \
+    's/!strings\.HasPrefix\(types/strings.Count("", "") < 0 \&\& !strings.HasPrefix(types/' \
+    go test -count=1 ./dbquery
 control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
     's/if or == nil && conditioned && ors/if or == nil \&\& ors/' \
     go test -count=1 ./dbquery

@@ -23,10 +23,11 @@ const (
 	bounds       = "example.com/app/database/bound"
 	cursors      = "example.com/app/database/cursor"
 	widenings    = "example.com/app/database/widened"
+	iterations   = "example.com/app/database/iterated"
 )
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists, embeddings, destinations, writes, rowsets, bounds, cursors, widenings)
+	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists, embeddings, destinations, writes, rowsets, bounds, cursors, widenings, iterations)
 }
 
 // unheld takes the mismatches of another analyzer's reports with the want

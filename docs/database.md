@@ -826,6 +826,52 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 
 A query that is meant to reach the rows of other parents starts at `model.Query`, and names the key itself, as in `model.Query[Post]().WhereEq("user_id", user.ID).OrWhereEq("title", "Hello")`.
 
+#### Loops that drop a query's error
+
+`Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the zero value with the error, and end. A loop with one variable, or with `_` for the second, runs once more with a value that is no row, and then ends as if it were done. Nothing fails.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-for user := range db.Cursor[User](ctx, "select * from users") {
++for user, err := range db.Cursor[User](ctx, "select * from users") {
++	if err != nil {
++		return
++	}
+ 	println(user.Name)
+ }
+```
+
+</td>
+<td><code>a query that fails ends this loop as if it were done, after one zero value, since the loop drops the error that Cursor gives: take the error as the second variable, and return it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-for range db.Table("users").OrderBy("id").Chunk[User](ctx, 100) {
++for _, err := range db.Table("users").OrderBy("id").Chunk[User](ctx, 100) {
++	if err != nil {
++		return
++	}
+ 	println("a page")
+ }
+```
+
+</td>
+<td><code>a query that fails ends this loop as if it were done, after one zero value, since the loop drops the error that Chunk gives: take the error as the second variable, and return it</code></td>
+</tr>
+</tbody>
+</table>
+
+The check reads a loop over the call itself. An iterator that a variable holds, and one that a function of your own returns, have no report.
+
 ### dbmigrate
 
 | What it checks | Where | What a mistake does |
@@ -1614,7 +1660,10 @@ db.Table("users").
 <td>
 
 ```go
-for user := range db.Cursor[User](ctx, "select * from users") {
+for user, err := range db.Cursor[User](ctx, "select * from users") {
+	if err != nil {
+		return
+	}
 	model.Save(ctx, &user)
 }
 ```
