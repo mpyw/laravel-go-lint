@@ -7,10 +7,12 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
 
+	"go.laravel.com/str"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
@@ -73,11 +75,48 @@ func (r *Route) String() string {
 // on a parameter that it lacks.
 type Whole map[*ast.CallExpr][]string
 
-// Of returns the tables that the functions of a package register routes on,
-// and the routes whose parameters are all known. Two routers have one table
-// only when the same function derives them from one router.
-func Of(pass *analysis.Pass) ([]*Table, Whole) {
-	w := &walk{info: pass.TypesInfo, whole: Whole{}, inlined: map[*ast.FuncLit]bool{}, routers: map[*types.Var]*router{}, lost: map[*types.Var]bool{}}
+// A Place is where a function registers something: the path and the domain that it shows.
+// A function that is given the router doesn't show what that one adds before them. When
+// the function makes the router with routing.New, that is nothing, and the place is Whole.
+type Place struct {
+	Domain, Path string
+	// Router is the variable whose first value is the router that the function is
+	// given, or nil.
+	Router *types.Var
+	Whole  bool
+}
+
+// A Served is a handler that a route is certain to be registered with.
+type Served struct {
+	Place
+	// Methods are those of the route, as a Route has them.
+	Methods []string
+	Handler ast.Expr
+}
+
+// A Passed is a call that gives a router to the parameter at Index of a function, once.
+type Passed struct {
+	Place
+	Function *types.Func
+	Index    int
+	// Name is what names the function, in the call or in that of Group.
+	Name ast.Expr
+}
+
+// Registered is what the functions of a package register on routers.
+type Registered struct {
+	// Tables are the tables that they register routes on. Two routers have one table
+	// only when the same function derives them from one router.
+	Tables []*Table
+	Whole  Whole
+	// Served has the handlers of a Resource too, whose routes Tables doesn't have.
+	Served []Served
+	Passed []Passed
+}
+
+// Of reads what the functions of a package register.
+func Of(pass *analysis.Pass) Registered {
+	w := &walk{info: pass.TypesInfo, Registered: Registered{Whole: Whole{}}, inlined: map[*ast.FuncLit]bool{}, routers: map[*types.Var]*router{}, lost: map[*types.Var]bool{}}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	// A package that reads or writes a router through its pointer, as in
 	// *route = *route.Prefix("/admin"), can change one in place, and any
@@ -88,7 +127,7 @@ func Of(pass *analysis.Pass) ([]*Table, Whole) {
 		inPlace = inPlace || types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n.(ast.Expr))), nil) == routerType
 	})
 	if inPlace {
-		return nil, nil
+		return Registered{}
 	}
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
 		var body *ast.BlockStmt
@@ -106,7 +145,7 @@ func Of(pass *analysis.Pass) ([]*Table, Whole) {
 		}
 	})
 
-	return w.tables, w.whole
+	return w.Registered
 }
 
 const (
@@ -130,9 +169,8 @@ type router struct {
 // are written. Any other statement may run many times or not at all, so the
 // walk only looks for the variables that it may set.
 type walk struct {
-	info   *types.Info
-	tables []*Table
-	whole  Whole
+	Registered
+	info *types.Info
 	// function is the one that the walk is in, and inlined are the literals
 	// of the groups that it has entered.
 	function ast.Node
@@ -176,6 +214,8 @@ func (w *walk) statement(stmt ast.Stmt) bool {
 			if !w.group(call) {
 				w.skip(call)
 				w.route(call)
+				w.resource(call)
+				w.pass(call)
 			}
 
 			return true
@@ -201,7 +241,13 @@ func (w *walk) skip(n ast.Node) bool {
 		case *ast.BranchStmt:
 			goesOn = goesOn && n.Tok != token.GOTO
 		case *ast.AssignStmt:
-			w.lose(n.Lhs...)
+			for _, e := range n.Lhs {
+				// A variable that starts here had no value before, and the walk
+				// of the literal that holds it follows it.
+				if id, ok := e.(*ast.Ident); !ok || w.info.Defs[id] == nil {
+					w.lose(e)
+				}
+			}
 		case *ast.RangeStmt:
 			w.lose(n.Key, n.Value)
 		case *ast.UnaryExpr:
@@ -385,7 +431,7 @@ func (w *walk) route(call *ast.CallExpr) {
 		}
 	}
 	if on.whole {
-		w.whole[call] = params
+		w.Whole[call] = params
 	}
 	if slices.ContainsFunc(restricted, func(name string) bool { return !slices.Contains(params, name) }) {
 		return
@@ -396,9 +442,139 @@ func (w *walk) route(call *ast.CallExpr) {
 		}
 	}
 	if len(on.table.Routes) == 0 {
-		w.tables = append(w.tables, on.table)
+		w.Tables = append(w.Tables, on.table)
 	}
 	on.table.Routes = append(on.table.Routes, added)
+	if r.Handler != nil {
+		w.serve(on, r.Path, methods, r.Handler)
+	}
+}
+
+// serve adds a handler that on registers with the path own.
+func (w *walk) serve(on *router, own string, methods []string, handler ast.Expr) {
+	w.Served = append(w.Served, Served{Place: on.place(own), Methods: methods, Handler: handler})
+}
+
+func (r *router) place(own string) Place {
+	return Place{Domain: r.domain, Path: uri.Joined(r.prefix, own), Router: r.from, Whole: r.whole}
+}
+
+// An action is a route that a Resource or a Singleton registers for the handler in one of
+// its fields (routing/resource.go:55-63, :95-102).
+type action struct {
+	methods []string
+	// path follows the name of the resource. A * stands for its parameter.
+	path string
+}
+
+// actions are the actions of Resource and of Singleton, by their fields.
+// TestActionsAreTheFrameworks compares them with the framework's source.
+var actions = map[string]map[string]action{
+	"Resource": {
+		"Index":   {[]string{http.MethodGet}, ""},
+		"Create":  {[]string{http.MethodGet}, "/create"},
+		"Store":   {[]string{http.MethodPost}, ""},
+		"Show":    {[]string{http.MethodGet}, "/*"},
+		"Edit":    {[]string{http.MethodGet}, "/*/edit"},
+		"Update":  {[]string{http.MethodPut, http.MethodPatch}, "/*"},
+		"Destroy": {[]string{http.MethodDelete}, "/*"},
+	},
+	"Singleton": {
+		"Create":  {[]string{http.MethodGet}, "/create"},
+		"Store":   {[]string{http.MethodPost}, ""},
+		"Show":    {[]string{http.MethodGet}, ""},
+		"Edit":    {[]string{http.MethodGet}, "/edit"},
+		"Update":  {[]string{http.MethodPut, http.MethodPatch}, ""},
+		"Destroy": {[]string{http.MethodDelete}, ""},
+	},
+}
+
+// resource adds the handlers that a call of Resource or Singleton registers, when it
+// shows the resource's name and its fields.
+func (w *walk) resource(call *ast.CallExpr) {
+	method, on := registration.RouterMethod(w.info, call)
+	if actions[method] == nil || len(call.Args) != 2 {
+		return
+	}
+	name, ok := registration.Text(w.info, call.Args[0])
+	fields, literal := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
+	if !ok || !literal {
+		return
+	}
+	name = strings.Trim(name, "/")
+	parameter := ""
+	given := map[string]ast.Expr{}
+	for _, e := range fields.Elts {
+		if field, ok := e.(*ast.KeyValueExpr); ok {
+			given[field.Key.(*ast.Ident).Name] = field.Value
+		}
+	}
+	if e := given["Parameter"]; e != nil {
+		if parameter, ok = registration.Text(w.info, e); !ok {
+			return
+		}
+	}
+	if parameter == "" {
+		parameter = strings.ReplaceAll(str.Singular(name), "-", "_")
+	}
+	router := w.router(on)
+	for _, field := range slices.Sorted(maps.Keys(given)) {
+		// A field without a handler is skipped.
+		if action, ok := actions[method][field]; ok && !w.info.Types[given[field]].IsNil() {
+			w.serve(router, "/"+name+strings.Replace(action.path, "*", "{"+parameter+"}", 1), action.methods, given[field])
+		}
+	}
+}
+
+// pass adds the functions that a call gives a router to: the one that it calls, and one
+// that Group calls with its router.
+func (w *walk) pass(call *ast.CallExpr) {
+	if name, on := registration.RouterMethod(w.info, call); name == "Group" {
+		if fn := Function(w.info, call.Args[0]); fn != nil {
+			w.Passed = append(w.Passed, Passed{w.router(on).place(""), fn, 0, call.Args[0]})
+		}
+
+		return
+	}
+	fn := Function(w.info, call.Fun)
+	// A method expression has the receiver among the arguments, and one call may give
+	// them all.
+	if fn == nil || typeutil.StaticCallee(w.info, call) == nil || len(call.Args) != fn.Signature().Params().Len() {
+		return
+	}
+	for i, e := range call.Args {
+		if types.TypeString(types.Unalias(w.info.TypeOf(e)), nil) == "*"+routerType {
+			w.Passed = append(w.Passed, Passed{w.router(e).place(""), fn, i, call.Fun})
+		}
+	}
+}
+
+// Function is the function, or the method of a value, that e names, or nil.
+func Function(info *types.Info, e ast.Expr) *types.Func {
+	id := Named(e)
+	if id == nil {
+		return nil
+	}
+	fn, _ := info.Uses[id].(*types.Func)
+	if fn == nil {
+		return nil
+	}
+
+	return fn.Origin()
+}
+
+// Named is the identifier that names the function e, or nil.
+func Named(e ast.Expr) *ast.Ident {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		return e
+	case *ast.SelectorExpr:
+		return e.Sel
+	case *ast.IndexExpr:
+		return Named(e.X)
+	}
+
+	return nil
 }
 
 // methods are the HTTP methods of the route that a call of name, a method of

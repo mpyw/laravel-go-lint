@@ -76,7 +76,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder, the database, or the driver refuses |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, or that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
-| [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the application from booting |
+| [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
 | | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
@@ -131,6 +131,7 @@ Some analyzers use other words:
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
 | `cachelock` | The framework takes a lifetime of a few nanoseconds, and a release by another owner, without a message |
+| `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |

@@ -1,6 +1,10 @@
 package usertype
 
 import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"go/types"
 	"maps"
 	"slices"
@@ -86,5 +90,44 @@ func TestEveryGuardLogsInAnAuthenticatable(t *testing.T) {
 	}
 	if !slices.Equal(found, []string{"guard"}) {
 		t.Errorf("the guards of auth are %q, not guard alone", found)
+	}
+}
+
+// A framework before v0.5.0 has readers without a type, on which userOf once panicked.
+func TestUserOfAReaderWithoutAType(t *testing.T) {
+	const src = `package p
+
+type User struct{}
+
+type Ability[U any] struct{}
+
+func (Ability[U]) Can() {}
+
+type Channels struct{}
+
+func (*Channels) Private() {}
+
+func use(a Ability[User], c *Channels) {
+	a.Can()
+	c.Private()
+}
+`
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "p.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := &types.Info{Uses: map[*ast.Ident]types.Object{}, Instances: map[*ast.Ident]types.Instance{}}
+	if _, err := (&types.Config{}).Check("p", fset, []*ast.File{file}, info); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for id, obj := range info.Uses {
+		if fn, ok := obj.(*types.Func); ok {
+			got[fn.Name()] = fmt.Sprint(userOf(info, id, fn))
+		}
+	}
+	if want := map[string]string{"Can": "p.User", "Private": "<nil>"}; !maps.Equal(got, want) {
+		t.Errorf("the users are %v, not %v", got, want)
 	}
 }
