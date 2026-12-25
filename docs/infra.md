@@ -327,7 +327,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 
 ### durationunit
 
-A `time.Duration` counts nanoseconds, and Go takes a plain number for one. Laravel for PHP counts seconds in the same places: `Cache::put('report', $team, 60)` keeps the value for a minute. The same 60 in Go compiles, and is over at once. The framework takes it as it is, and in most places nothing says so.
+A `time.Duration` counts nanoseconds, and Go takes a plain number for one. Laravel for PHP takes a plain number in many of the same places, and each place has its unit: `Cache::put('report', $team, 60)` counts seconds, `cookie('seen', '1', 60)` and the lifetime of a session count minutes, and the sleep of `Http::retry(3, 100)` counts milliseconds. The same 60 in Go compiles, and is over at once. The framework takes it as it is, and in most places nothing says so.
 
 The analyzer reads every function, method, and field of the framework that takes a `time.Duration`, or a list of them: lifetimes, waits, timeouts, delays, backoffs, and the ages of cookies and headers. The report is in our words. It names the function or the field, and not what happens then.
 
@@ -389,10 +389,10 @@ The analyzer reads every function, method, and field of the framework that takes
 </tbody>
 </table>
 
-A number has a report when it is a constant that names no `time.Duration`, and when it can't be meant in nanoseconds: it is below a million, which is a millisecond, or a whole number of days in seconds, such as the 2592000 of 30 days, up to three years. The number may be in a constant of its own, or in a conversion, such as `time.Duration(60)`.
+A number has a report when it is a constant that names no `time.Duration`, and when it can't be meant in nanoseconds: it is below a million, which is a millisecond, or a whole number of days in seconds, such as the 2592000 of 30 days, up to three years. The number may be in a constant of the package, also in one declared as `const ttl time.Duration = 60`, or in a conversion, such as `time.Duration(60)`.
 
 > [!NOTE]
-> Two stores round a short lifetime up: `redis` to a millisecond, and `database` to the precision of its connection, a microsecond unless `TimePrecision` says more.
+> Three places round a short time up: the `redis` store to a millisecond, the `database` store to the precision of its connection, a microsecond unless `TimePrecision` says more, and `cookie.New` to a second.
 
 ## When it stays silent
 
@@ -597,8 +597,43 @@ time.Sleep(60)
 </td>
 <td>Only the framework's own functions and fields are read.</td>
 </tr>
+<tr>
+<td>
+
+```go
+options := queue.Options{Backoff: []time.Duration{time.Second}}
+options.Backoff[0] = 10
+```
+
+</td>
+<td>An element that is assigned isn't read. The job runs again at once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+release := queue.Release
+_ = release(60)
+```
+
+</td>
+<td>A function in a variable isn't followed. The job runs again at once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+options := queue.Options{Timeout: time.Minute}
+options.Timeout *= 2
+```
+
+</td>
+<td>This is right: the 2 is a number of times.</td>
+</tr>
 </tbody>
 </table>
+
+A constant with a type that another package declares has no report, since its declaration isn't read, and nor has a literal of a struct without the names of its fields.
 
 A zero or a negative number has no report, since it often stands for no limit. Nor has a file of a test, which may want no wait to speak of. A `TimePrecision` is left alone, since a wrong one stops the boot. The cases are in [`unitless`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/unitless).
 

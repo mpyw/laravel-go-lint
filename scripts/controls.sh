@@ -9484,7 +9484,7 @@ control "a list of durations is one" internal/infra/duration/duration.go \
     's/ \|\| spelled == "\[\]"\+typeName//' \
     go test -count=1 ./durationunit
 control "a duration that is assigned isn't read" internal/infra/duration/duration.go \
-    's/if len\(n\.Lhs\) == len\(n\.Rhs\) \{/if false {/' \
+    's/n\.Tok == token\.ASSIGN \|\| //' \
     go test -count=1 ./durationunit
 control "the precision of a database needs a unit" internal/infra/duration/duration.go \
     's/ && v\.Name\(\) != "TimePrecision"//' \
@@ -9496,10 +9496,28 @@ control "no lock needs a lifetime" internal/infra/lock/lock.go \
     's/out\[l\.made\] = !slices/out[l.made] = true || !slices/' \
     go test -count=1 ./durationunit
 control "a duration with a unit has none" internal/infra/duration/duration.go \
-    's/if unit \|\| n/if n/' \
+    's/ \|\| r\.hasUnit\(e\) \{/ {/' \
+    go test -count=1 ./durationunit
+control "a constant hides its unit" internal/infra/duration/duration.go \
+    's/found = found \|\| r\.hasUnit\(value\)/_ = value/' \
+    go test -count=1 ./durationunit
+control "a typed constant of another package has no unit" internal/infra/duration/duration.go \
+    's/\t\t\t\tfound = true\n/\t\t\t\tfound = false\n/' \
+    go test -count=1 ./durationunit
+control "each constant has a unit" internal/infra/duration/duration.go \
+    's/!ok \|\| basic\.Info\(\)&types\.IsUntyped == 0/basic != nil || !ok/' \
+    go test -count=1 ./durationunit
+control "a number of times is a duration" internal/infra/duration/duration.go \
+    's/ && \(n\.Tok == token\.ASSIGN \|\| .*?token\.SUB_ASSIGN\) \{/ \&\& n.Tok != token.DEFINE {/' \
+    go test -count=1 ./durationunit
+control "a time that is added isn't read" internal/infra/duration/duration.go \
+    's/ \|\| n\.Tok == token\.ADD_ASSIGN//' \
+    go test -count=1 ./durationunit
+control "a key of a map is a field" internal/infra/duration/duration.go \
+    's/if key, ok := entry\.Key\.\(\*ast\.Ident\); ok \{\n/if selector, ok := entry.Key.(*ast.SelectorExpr); ok {\n\t\t\t\t\t\tr.field(selector.Sel, entry.Value)\n\t\t\t\t\t} else if key, ok := entry.Key.(*ast.Ident); ok {\n/' \
     go test -count=1 ./durationunit
 control "a zero or less needs a unit" internal/infra/duration/duration.go \
-    's/if unit \|\| n <= 0 \|\| /if unit || /; s/d > 0 \{/d <= 0 || d > 0 {/' \
+    's/if n <= 0 \|\| /if n == 0 || /; s/d > 0 \{/d != 0 {/' \
     go test -count=1 ./durationunit
 control "a month in seconds is meant in nanoseconds" internal/infra/duration/duration.go \
     's/ && \(n > years \|\| n%day != 0\)//' \
