@@ -51,5 +51,5 @@ func Options() laravel.Options {
 
 // Remove is in the package of the application, so it has the report itself.
 func Remove(ctx context.Context, post *models.Post) error {
-	return model.Delete(ctx, post) // want `^model\.Delete removes the row of models\.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at$`
+	return model.Delete(ctx, post) // want `^model\.Delete removes the rows of models\.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at$`
 }
