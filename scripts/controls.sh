@@ -387,7 +387,7 @@ control "a check of an interface is one of a basic type" internal/app/prompt/pro
     's/if ok && basic\.Info/if (ok || true) \&\& basic.Info/' \
     go test -count=1 ./consoleprompt
 control "a function without a context has one to use" internal/app/work/work.go \
-    's/case own == nil \|\| /case /' \
+    's/case own == nil:\n(\t+return c\.request)/case false:\n$1/' \
     go test -count=1 ./backgroundctx
 control "the context of work has a name" internal/app/work/work.go \
     's/case unnamed\(own\):/case false:/' \
@@ -423,10 +423,10 @@ control "a transaction's context without a name can be passed" internal/appconte
     's/if len\(own\) == 0 \|\| /if /' \
     go test -count=1 ./appcontext
 control "a variable of the name of a transaction's context is it" internal/variable/variable.go \
-    's/return seen == v && /return seen != nil \&\& /' \
+    's/return seen == v\n/return seen != nil\n/' \
     go test -count=1 ./appcontext
 control "a context that a function passes on has no transaction" internal/app/work/work.go \
-    's/ \|\| !c\.lent\[own\.Pos\(\)\]:/:/' \
+    's/case !c\.lent\[own\.Pos\(\)\]:/case false:/' \
     go test -count=1 ./backgroundctx
 control "the cache takes the transaction out of its context" internal/app/work/work.go \
     's/slices\.Contains\(c\.over, from\) \|\| //' \
@@ -6280,7 +6280,7 @@ control "db.AfterCommit runs work after the response" internal/app/work/work.go 
     's/(db\.AfterCommit": +\{place: 1), /$1, runs: later, /' \
     go test -count=1 ./backgroundctx
 control "laravel.OnFinish runs work after the response" internal/app/work/work.go \
-    's/(\t"go\.laravel\.com\.Background": [^\n]*\n)/$1\t"go.laravel.com.OnFinish": {place: 1, runs: later},\n/' \
+    's/(laravel\.com\.OnFinish": +\{place: 1), /$1, runs: later, /' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of background work has several" internal/app/work/work.go \
     's/!ok \|\| to\.place >= len\(args\)/!ok/' \
@@ -6325,7 +6325,7 @@ control "a function in the work uses the work's context" internal/app/work/work.
     's/c\.run\(n, inner\)/c.run(n, own)/' \
     go test -count=1 ./backgroundctx
 control "work that work starts is reported twice" internal/app/work/work.go \
-    's/if work, _ := given\(info, n\); work != nil \{/if work, _ := given(info, n); false \&\& work != nil {/' \
+    's/if c\.works\.apart\[n\] \{/if false {/' \
     go test -count=1 ./backgroundctx
 control "a request that the work declares is the handler's" internal/app/work/work.go \
     's/ \|\| v\.Pos\(\) > c\.start//' \
@@ -6337,7 +6337,7 @@ control "a request is reported again in the transaction that it opens" internal/
     's/(opened with it\.\n\t+)return false/$1continue/' \
     go test -count=1 ./backgroundctx
 control "a report leaves out the application's function" internal/app/work/work.go \
-    's/; name != given\.Call \{/; false \&\& name != given.Call {/' \
+    's/; name != given\.Call && /; false \&\& name != given.Call \&\& /' \
     go test -count=1 ./backgroundctx
 control "a context named _ can be used" internal/app/work/work.go \
     's/len\(own\.Names\) == 0 \|\| own\.Names\[0\]\.Name == "_"/len(own.Names) == 0/' \
@@ -6367,10 +6367,10 @@ control "a refresh of the cache waits for the commit" internal/app/work/work.go 
     's/("go\.laravel\.com\/cache\.Flexible": +\{place: 4, runs: later)/$1, waits: true/' \
     go test -count=1 ./backgroundctx
 control "a commit in the work comes before the response" internal/app/work/work.go \
-    's/if to\.runs != "" \{/if true {/' \
+    's/case "":\n/case "never":\n/' \
     go test -count=1 ./backgroundctx
 control "the work's start is that of an inner function" internal/app/work/work.go \
-    's/(\t+)if to\.runs != "" \{/$1c.start = work.Pos()\n$1if to.runs != "" {/' \
+    's/(\t+)switch to\.runs \{/$1c.start = work.Pos()\n$1switch to.runs {/' \
     go test -count=1 ./backgroundctx
 control "a savepoint's work waits for its own commit" internal/app/work/work.go \
     's/\t\ttx = opener\n/\t\ttx, _ = nil, opener\n/' \
@@ -6391,13 +6391,13 @@ control "AfterResponse runs no work" internal/app/work/work.go \
     's/\t"\(\*go\.laravel\.com\/web\.Request\)\.AfterResponse": [^\n]*\n//' \
     go test -count=1 ./backgroundctx
 control "AfterResponse may run before the response" internal/app/work/work.go \
-    's/runs: cleanup\}/runs: later}/' \
+    's/runs: cleanup, /runs: later, /' \
     go test -count=1 ./backgroundctx
 control "a function of AfterResponse in a transaction is inside it" internal/app/work/work.go \
-    's/runs: cleanup\}/runs: cleanup, inside: true}/' \
+    's/runs: cleanup, /runs: cleanup, inside: true, /' \
     go test -count=1 ./backgroundctx
 control "a function of AfterResponse is given a context" internal/app/work/work.go \
-    's/case own == nil:\n/case false:\n/' \
+    's/case own == nil:\n(\tcase )/case false:\n$1/' \
     go test -count=1 ./backgroundctx
 control "dbtransaction reports a request that a function takes" internal/app/work/work.go \
     's/case !takesRequest\(given\) && /case /' \
@@ -6444,6 +6444,201 @@ control "a function of the application joins no transaction" internal/app/ended/
 control "a function of the application joins one by itself" internal/app/ended/ended.go \
     's/ \|\| runs\(fn\) && / || /' \
     go test -count=1 ./backgroundctx
+control "laravel.OnFinish runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*laravel\.com\.OnFinish": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "laravel.OnFinishFor runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*laravel\.com\.OnFinishFor": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "Then of a response runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*web\.Response\)\.Then": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "web.Stream runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*web\.Stream": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "web.StreamDownload runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*web\.StreamDownload": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "web.StreamEvents runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*web\.StreamEvents": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "web.StreamJSON runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*web\.StreamJSON": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "web.Events runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*web\.Events": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "inertia.Lazy runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*inertia\.Lazy": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "inertia.Optional runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*inertia\.Optional": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "inertia.Defer runs nothing" internal/app/work/work.go \
+    's/\t[^\n]*inertia\.Defer": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "what a transaction gives Laravel runs in it" internal/app/work/work.go \
+    's/\tc\.over = append\(c\.over, c\.around\.\.\.\)\n//' \
+    go test -count=1 ./backgroundctx
+control "a goroutine ends before the request" internal/app/work/work.go \
+    's/if !to\.after \|\| c\.alone \{/if !to.after {/' \
+    go test -count=1 ./backgroundctx
+control "the response comes after background work" internal/app/work/work.go \
+    's/if from == nil \|\| from != c\.background \{/if from != c.background {/' \
+    go test -count=1 ./backgroundctx
+control "background work ends with what starts it" internal/app/work/work.go \
+    's/if from == nil \|\| from != c\.background \{/if from == nil {/' \
+    go test -count=1 ./backgroundctx
+control "background work ends after the transaction around it" internal/app/work/work.go \
+    's/c\.background, c\.around = nil, nil/c.background = nil/' \
+    go test -count=1 ./backgroundctx
+control "a request opens only one transaction" internal/app/work/work.go \
+    's/(opener, ok := c\.opened\[v\]\n\t+)if !ok \{/$1if !ok || true {/' \
+    go test -count=1 ./backgroundctx
+control "a transaction with a deadline has no opener" internal/app/work/work.go \
+    's/c\.opened\[tx\] = c\.source\(call\.Args\[0\]\)/c.opened[tx] = c.functions.Source(c.body, call.Args[0])/' \
+    go test -count=1 ./backgroundctx
+control "any context is a request to use" internal/app/work/work.go \
+    's/r == nil \|\| !ended\.Is\(r\.Type\(\), ended\.Request\) \|\| /r == nil || /' \
+    go test -count=1 ./backgroundctx
+control "a request has its name anywhere" internal/app/work/work.go \
+    's/ \|\| !variable\.Seen\(c\.pass, r, arg\.Pos\(\)\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "a request is live in a function of AfterResponse" internal/app/work/work.go \
+    's/\t\tname = "context\.WithoutCancel\(" \+ name \+ "\)"\n//' \
+    go test -count=1 ./backgroundctx
+control "a function of Then is given no request" internal/app/work/work.go \
+    's/ \|\| ended\.Is\(t, ended\.Request\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "the request of a function of Then is a context" internal/app/work/work.go \
+    's/what = "request"/_ = what/' \
+    go test -count=1 ./backgroundctx
+control "a function in a variable isn't work" internal/app/work/work.go \
+    's/work = w\.kept\[info\.Uses\[id\]\]/_ = id/' \
+    go test -count=1 ./backgroundctx
+control "a function that its own function calls is only work" internal/app/work/work.go \
+    's/if n > 1 \{/if n > 9 {/' \
+    go test -count=1 ./backgroundctx
+control "a function in a field has a variable" internal/app/work/work.go \
+    's/; ok && start\.Tok == token\.DEFINE && /; ok \&\& /' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction follows a function beside another value" internal/app/work/work.go \
+    's/ && len\(start\.Lhs\) == 1 \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "what is made after the call is canceled" internal/app/work/work.go \
+    's/if stmt == next \{/if stmt == next \&\& i == len(block.List)-1 {/' \
+    go test -count=1 ./backgroundctx
+control "a value that no call gives is a new context" internal/app/work/work.go \
+    's/(from, ok := [^\n]*\n\t+)if !ok \{/$1if false {/' \
+    go test -count=1 ./backgroundctx
+control "a context without a defer after it is canceled" internal/app/work/work.go \
+    's/if !ok \|\| fn == nil \|\| /if fn == nil || /' \
+    go test -count=1 ./backgroundctx
+control "a function in a variable cancels a context" internal/app/work/work.go \
+    's/if !ok \|\| fn == nil \|\| /if !ok || /' \
+    go test -count=1 ./backgroundctx
+control "each function that gives two values gives a context" internal/app/work/work.go \
+    's/ \|\| !slices\.Contains\(cancels, fn\.FullName\(\)\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "a context in a field is a variable" internal/app/work/work.go \
+    's/if ctx == nil \|\| cancel == nil/if cancel == nil/' \
+    go test -count=1 ./backgroundctx
+control "a cancel in a field is a variable" internal/app/work/work.go \
+    's/if ctx == nil \|\| cancel == nil/if ctx == nil/' \
+    go test -count=1 ./backgroundctx
+control "any defer cancels a context" internal/app/work/work.go \
+    's/ \|\| variableOf\(info, deferred\.Call\.Fun\) != cancel / /' \
+    go test -count=1 ./backgroundctx
+control "a canceled context that a function replaces is kept" internal/app/work/work.go \
+    's/ \|\| variable\.Changed\(info, c\.body, ctx, made\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "a parameter that holds its new context is assigned" internal/app/work/work.go \
+    's/variable\.Changed\(info, c\.body, ctx, made\)/variable.Changed(info, c.body, ctx)/' \
+    go test -count=1 ./backgroundctx
+control "a parameter that holds its new context has no origin" internal/app/work/work.go \
+    's/if v\.Kind\(\) == types\.ParamVar && /if false \&\& /' \
+    go test -count=1 ./backgroundctx
+control "a context with a deadline has no transaction" internal/app/work/work.go \
+    's/(l, ok := c\.made\[v\]\n\t+)if !ok \{/$1if !ok || true {/' \
+    go test -count=1 ./backgroundctx
+control "a context with a deadline doesn't wait for the commit" internal/app/work/work.go \
+    's/tx := c\.source\(ctx\)/tx := c.functions.Source(c.body, ctx)/' \
+    go test -count=1 ./backgroundctx
+control "a context with a deadline is of no unit of work" internal/app/work/work.go \
+    's/from := c\.root\(c\.source\(first\)\)/from := c.root(c.functions.Source(c.body, first))/' \
+    go test -count=1 ./backgroundctx
+control "a context lives until background work ends" internal/app/work/work.go \
+    's/\t+c\.cancel\(token\.NoPos, during\)\n//' \
+    go test -count=1 ./backgroundctx
+control "a context lives until the request ends" internal/app/work/work.go \
+    's/\tc\.cancel\(token\.NoPos, before\)\n//' \
+    go test -count=1 ./backgroundctx
+control "a context lives until the commit" internal/app/work/work.go \
+    's/\t+c\.cancel\(tx\.Pos\(\), before\)\n//' \
+    go test -count=1 ./backgroundctx
+control "the handler returns before the commit" internal/app/work/work.go \
+    's/!ok && l\.pos > start && /!ok \&\& /' \
+    go test -count=1 ./backgroundctx
+control "a canceled context may still be live" internal/app/work/work.go \
+    's/if _, ok := c\.lapsed\[ctx\]; !ok && /if _, ok := c.lapsed[ctx]; (ok || true) \&\& /' \
+    go test -count=1 ./backgroundctx
+control "a function never stops the work that it starts" internal/app/work/work.go \
+    's/ && !\(when == during && l\.stops\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "a context without a deadline lives as long as the request" internal/app/work/work.go \
+    's/!\(when == during && l\.stops\)/!l.stops/' \
+    go test -count=1 ./backgroundctx
+control "an HTTP request fails with the transaction of its context" internal/app/work/work.go \
+    's/; given\.Joins && slices\.Contains\(c\.over, tx\) \{/; slices.Contains(c.over, tx) {/' \
+    go test -count=1 ./backgroundctx
+control "a canceled context is reported twice in a transaction" internal/app/work/work.go \
+    's/if !ok \|\| len\(c\.openers\) > 0 \{/if !ok {/' \
+    go test -count=1 ./backgroundctx
+control "a canceled context may be replaced by itself" internal/app/work/work.go \
+    's/case !c\.lent\[own\.Pos\(\)\] \|\| !unnamed/case !unnamed/' \
+    go test -count=1 ./backgroundctx
+control "the context of the work is named where it is another" internal/app/work/work.go \
+    's/ \|\| !unnamed\(own\) && !variable\.Names\([^\n]*\):/:/' \
+    go test -count=1 ./backgroundctx
+control "a context that may keep the ended transaction is a fix" internal/app/work/work.go \
+    's/; given\.Joins && from == nil && len\(c\.over\) > 0 \{/; false \&\& from == nil {/' \
+    go test -count=1 ./backgroundctx
+control "an HTTP request needs a context without the transaction" internal/app/work/work.go \
+    's/; given\.Joins && from == nil && /; from == nil \&\& /' \
+    go test -count=1 ./backgroundctx
+control "a context of the request may keep the ended transaction" internal/app/work/work.go \
+    's/; given\.Joins && from == nil && /; given.Joins \&\& (from == nil || true) \&\& /' \
+    go test -count=1 ./backgroundctx
+control "each context has a transaction that has ended" internal/app/work/work.go \
+    's/from == nil && len\(c\.over\) > 0 \{/from == nil {/' \
+    go test -count=1 ./backgroundctx
+control "http.NewRequestWithContext is a function of the application" internal/app/work/work.go \
+    's/ && name != "http\.NewRequestWithContext" \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "no request of net/http is sent" internal/app/ended/ended.go \
+    's/f\.sent\[call\] = true/_ = call/' \
+    go test -count=1 ./backgroundctx
+control "each request of net/http is sent" internal/app/ended/ended.go \
+    's/(if v := [^\n]* && f\.calls\(call, "net\/http\.NewRequestWithContext"\) \{\n)/$1\t\t\t\tf.sent[call] = true\n/' \
+    go test -count=1 ./backgroundctx
+control "any function that gives a request gives it its context" internal/app/ended/ended.go \
+    's/ && ok && f\.calls\(call, "net\/http\.NewRequestWithContext"\) \{/ \&\& ok {/' \
+    go test -count=1 ./backgroundctx
+control "a request that gets another context keeps its own" internal/app/ended/ended.go \
+    's/; call != nil && !variable\.Changed\([^\n]*\) \{/; call != nil {/' \
+    go test -count=1 ./backgroundctx
+control "a request that is no variable is one" internal/app/ended/ended.go \
+    's/; v != nil && ok && f\.calls/; ok \&\& f.calls/' \
+    go test -count=1 ./backgroundctx
+control --in-place "work after the handler that fails has no want" testdata/app/outlived/returned.go \
+    's/(Cleaned\(model\.Create\(tx, &Order\{\}\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "work with a canceled context that fails has no want" testdata/app/background/canceled.go \
+    's/(return webhooks\.Send\(ctx, URL\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control --in-place "a request of net/http that fails has no want" testdata/app/background/background.go \
+    's/(return webhooks\.Ping\(r, URL\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control --in-place "a query on an ended transaction has no want" testdata/app/outlived/outlived.go \
     's/(return model\.Create\(tx, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'

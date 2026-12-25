@@ -632,6 +632,8 @@ const appPreamble = `package %s
 import (
 	"context"
 	"flag"
+	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -673,6 +675,8 @@ var (
 	_     *web.Request
 	_     *flag.FlagSet
 	_     = strconv.Itoa
+	_     = fmt.Sprint
+	_     io.Writer
 	_     os.Signal
 	_     = strings.Join
 )
