@@ -9972,6 +9972,33 @@ control "an increment reads nothing" internal/model/held/held.go \
 control "one of two assignments is removed" internal/model/held/held.go \
     's/assignments > 1 \&\& fix == variable/assignments > 1/' \
     go test -count=1 ./modelwrite
+control "any method named Updating is a hook" internal/model/unwritten/unwritten.go \
+    's/!hook\(method\.Signature\(\)\) \|\|\n/method == nil ||\n/' \
+    go test -count=1 ./modelwrite
+control "a method that is called keeps its report" internal/model/unwritten/unwritten.go \
+    's/f\.Origin\(\) == method \{/f.Origin() == method \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a column that values names is lost" internal/model/unwritten/unwritten.go \
+    's/ && !h\.keys\[c\.Column\]//' \
+    go test -count=1 ./modelwrite
+control "a field that is read is lost" internal/model/unwritten/unwritten.go \
+    's/ && !h\.read\[c\.Field\]//' \
+    go test -count=1 ./modelwrite
+control "the key is set for the database" internal/model/unwritten/unwritten.go \
+    's/ && !slices\.Equal\(c\.Index, key\)/ \&\& key != nil/' \
+    go test -count=1 ./modelwrite
+control "a model given to a function keeps its report" internal/model/unwritten/unwritten.go \
+    's/\tif h\.given \{/\tif h.given \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a key that isn't a constant names no column" internal/model/unwritten/unwritten.go \
+    's/if value == nil \{\n\t\th\.given = true/if value == nil {\n\t\th.given = false/' \
+    go test -count=1 ./modelwrite
+control "a field set from itself is read by it" internal/model/unwritten/unwritten.go \
+    's/if !slices\.Contains\(set, field\) \{/if !slices.Contains(set, field) || true {/' \
+    go test -count=1 ./modelwrite
+control "len of values gives it away" internal/model/unwritten/unwritten.go \
+    's/case "len":\n\t\t\treturn false/case "len":/' \
+    go test -count=1 ./modelwrite
 control "two assignments can't be replaced" internal/model/held/held.go \
     's/ \|\| assignments > 1 \&\& fix == variable//' \
     go test -count=1 ./modelwrite

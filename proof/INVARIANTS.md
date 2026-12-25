@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 359 |
+| Oracle | 360 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 558 |
+| Total | 559 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -785,7 +785,7 @@ The AI area, `go.laravel.com/ai`, whose analyzers `aiagent` and `aischema` repor
 
 ## MW. Writes of models
 
-The model area's writes that go wrong without a message, which the `modelwrite` analyzer reports in our words. `internal/model/held` holds the check of the values of `model.Update` (MW1 to MW3), `internal/model/bound` that of a request that is read into a model (MW4, MW5), and `internal/model/trash` that of the deletes (MW6 to MW8). There is no Lean model: each check compares a few expressions, or two sets of facts, and a port would repeat the code. Fixture paths are under `testdata/model/`.
+The model area's writes that go wrong without a message, which the `modelwrite` analyzer reports in our words. `internal/model/held` holds the check of the values of `model.Update` (MW1 to MW3), `internal/model/bound` that of a request that is read into a model (MW4, MW5), `internal/model/trash` that of the deletes (MW6 to MW8), and `internal/model/unwritten` that of the fields that an `Updating` hook sets (MW9). There is no Lean model: each check compares a few expressions, or two sets of facts, and a port would repeat the code. Fixture paths are under `testdata/model/`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -797,6 +797,7 @@ The model area's writes that go wrong without a message, which the `modelwrite` 
 | MW6 | A report of `modelwrite` on a delete means that `Delete`, `Destroy`, or the `Delete` of a query removes the rows of a model with a `deleted_at` column (`model/write.go:437`, `:568`, `model/query.go:852`). The framework makes the column (`db/schema_blueprint.go:432`), and no other code of it names it. | Oracle | `TestDeleteRemovesARowThatHasDeletedAt` runs each delete that the command `server` has a report on, and looks for the row. Control "a delete that is reported removes no row". |
 | MW7 | The report is only for a program in whose packages no code sets `deleted_at`: none assigns the field `DeletedAt` or takes its address, as a method such as `Scan` does, gives it a value in a literal, by its name or its place, or has the column's name in a place that may write it. Only a name that a function of the framework reads, that is compared, or that is the key for the field's own value, and SQL without `set`, `insert`, and the like, count as reads. There is none on a delete whose function names the column, or has a name such as `ForceDelete`, or on a model with a `Deleting` hook. | Test | `TestCodeThatSetsDeletedAt` runs the analyzer on an application for each. `trashed/handlers`. Controls "a query that filters sets the column", "a text of SQL that reads sets the column", "the JSON of a model sets the column", "Upsert reads the columns that it is given", "the address of a field sets nothing", "a ForceDelete is a mistake", "a Deleting hook keeps nothing". |
 | MW8 | What a package deletes and sets is a fact, which holds what its imports delete and set too, since `go vet` gives a package only the facts of its direct imports. The report is in package `main` alone, at the delete when that package has it, and else at the `main` function, with each place: a package with the `laravel.Options` may not import all that the program does. One of these packages has to make an application. The deletes of another module have no report, nor has the program that `go test` writes. | Test | `TestFactHasTheDeletesOfIndirectImports`, `TestOnlyThePackagesOfThePrograms`. `trashed/server`. Controls "a package that sets deleted_at counts only for itself", "a delete that two imports know of is two", "the user can change the code of another module", "each delete of a model is reported", "only the first delete of a model is named", "empty options make an application". |
+| MW9 | A report on a field that an `Updating` hook sets means that `model.Update` and `model.Save` don't write what the hook sets: both write `values`, which the hook is given, and `Save` takes them from the model before the hook runs (`model/write.go:290`, `:448`). It is reported only for a column that is not the key, that the hook names in no key of `values` and reads nowhere else, in a hook that gives the model and `values` to nothing, and that the package doesn't call. | Oracle | `TestWhatAnUpdatingHookSetsIsNotWritten` runs each hook of `unwritten/unwritten.go` on a row. Controls "any method named Updating is a hook", "a method that is called keeps its report", "a column that values names is lost", "a field that is read is lost", "the key is set for the database", "a model given to a function keeps its report", "a key that isn't a constant names no column", "a field set from itself is read by it", "len of values gives it away". |
 
 ## LC. Localization
 
@@ -2346,6 +2347,15 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the first assignment reads the field once it is assigned |
 | an increment reads nothing |
 | one of two assignments is removed |
+| any method named Updating is a hook |
+| a method that is called keeps its report |
+| a column that values names is lost |
+| a field that is read is lost |
+| the key is set for the database |
+| a model given to a function keeps its report |
+| a key that isn't a constant names no column |
+| a field set from itself is read by it |
+| len of values gives it away |
 | two assignments can't be replaced |
 | another value of the call reads nothing |
 | a channel gives one value |

@@ -278,6 +278,8 @@ One more check keeps the schemas honest:
 
 [The oracle of encrypted columns](../testdata/oracle/encrypted_test.go) runs each case of [`encrypted`](../testdata/model/encrypted) on a row with an encrypted token. One with a report must not give what a database that compares the values gives, and one without must.
 
+[The oracle of `Updating` hooks](../testdata/oracle/unwritten_test.go) updates a row with each hook of [`unwritten`](../testdata/model/unwritten). The row must hold what a hook without a report sets, and not what one with a report does.
+
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
 ## Queues and workflows

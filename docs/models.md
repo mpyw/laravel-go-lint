@@ -625,6 +625,45 @@ Read the request into a struct that has only the fields that it may set. When th
 </tbody>
 </table>
 
+#### A field that `Updating` sets
+
+`model.Update` and `model.Save` run the `Updating` hook, and then write `values`. A field that the hook sets on the model is in no value, so the row keeps what it had, while the model in memory holds the new one. `Creating` does write its fields, and so does `updating` in Laravel for PHP.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Article struct {
+ 	ID    int64
+ 	Title string
+ 	Slug  string
+ }
+
+ func (a *Article) Updating(
+ 	ctx context.Context,
+ 	values db.Values,
+ ) error {
+-	a.Slug = slug(a.Title)
++	values["slug"] = slug(a.Title)
+ 	return nil
+ }
+```
+
+</td>
+<td><code>model.Update and model.Save don't write this to slug, since they write values, not what Updating sets on the model: set values["slug"] instead</code></td>
+</tr>
+</tbody>
+</table>
+
+In `model.Update`, the model holds the fields from before the update, so `slug(a.Title)` reads the old title. Read the new one from `values["title"]`.
+
+There is no report when the field may be written, or is set for other code: when the hook names the column as a key of `values`, or reads the field, or gives the model or `values` to anything, or has a key of `values` that isn't a constant, or when the package calls the method itself. Neither has a field that is no column, or the `ID`.
+
 #### A delete that isn't soft
 
 Laravel Go has no soft deletes. `table.SoftDeletes()` makes a `deleted_at` column, and nothing in the framework uses it. `model.Delete`, `model.Destroy`, and the `Delete` of a query remove the rows, also of a model with a `DeletedAt` field.

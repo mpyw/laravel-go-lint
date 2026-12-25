@@ -1213,6 +1213,22 @@ func tableFromConfig() string { return "lands" }
 
 var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
 `,
+		"func (a *Article) Updating": `package %s
+
+import (
+	"context"
+	"strings"
+
+	"go.laravel.com/db"
+)
+
+func slug(s string) string { return strings.ToLower(s) }
+
+var (
+	_ context.Context
+	_ db.Values
+)
+`,
 		"[Account]": `package %s
 
 import (
