@@ -96,6 +96,10 @@ var Surplus = []func(ctx context.Context) error{
 		return only(tags().WhereRaw("name = ? or id = ?", name, id).Exists(ctx))
 	},
 	func(ctx context.Context) error { return only(tags().WhereRaw("name = 'a?'").Exists(ctx)) },
+	// A value whose method pgx doesn't find.
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("name = ?", name, byPointer(1)).Exists(ctx)) // want `^SQLite drops byPointer\(1\), `
+	},
 }
 
 // UnsureSurplus are queries with more values than placeholders that the analyzer
@@ -152,11 +156,6 @@ var Options = []func(ctx context.Context) error{
 	func(ctx context.Context) error {
 		return only(tags().WhereRaw("name = ?", name, renamed(1)).Exists(ctx))
 	},
-}
-
-// A value whose method pgx doesn't find.
-func unrewritten(ctx context.Context) error {
-	return only(tags().WhereRaw("name = ?", name, byPointer(1)).Exists(ctx)) // want `^SQLite drops byPointer\(1\), `
 }
 
 // ofType has a value of a type that isn't known, which may be a db.Expr.
