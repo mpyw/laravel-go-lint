@@ -439,7 +439,7 @@ func Handler() web.Handler {
 }
 
 // Commands are those that a shell runs.
-var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended}
+var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local}
 
 func output(res *process.Result, err error) *web.Response {
 	if err != nil {
@@ -494,6 +494,11 @@ func Piped(r *web.Request) *web.Response {
 // Prepended has a part that isn't known, and may start another program.
 func Prepended(r *web.Request) *web.Response {
 	return output(process.Shell(r, os.Getenv("LARAVEL_GO_LINT_NONE")+"echo "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Local has the text in the name of the program.
+func Local(r *web.Request) *web.Response {
+	return output(process.Shell(r, "./"+r.FormValue("name")+" --all")) // want `since process\.Shell takes its text as it is$`
 }
 
 // Remote gives the line to another shell, which would read an argument as code too.

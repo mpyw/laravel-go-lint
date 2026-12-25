@@ -526,6 +526,14 @@ func Response(r *web.Request) *web.Response {
 	return res
 }
 
+// ResponseOfCall changes what a function inside it returns.
+func ResponseOfCall(r *web.Request) *web.Response {
+	res := func() *web.Response { return web.HTML(r.FormValue("name")) }()
+	res.Header.Set("Content-Type", "text/plain")
+
+	return res
+}
+
 func ResponseOfText(r *web.Request) *web.Response {
 	if r.Method == "HEAD" {
 		return web.HTML(r.FormValue("name")).WithHeader(r.Method, "")
@@ -804,4 +812,15 @@ func Unkeyed(r *web.Request) *web.Response {
 // FolderOfParts has a part before the text that may be a folder that doesn't exist.
 func FolderOfParts(r *web.Request) *web.Response {
 	return web.File(os.Getenv("EXPORTS") + "/report-" + r.PostFormValue("name"))
+}
+
+// Enclosed writes the field in parentheses.
+func Enclosed(r *web.Request) *web.Response {
+	form, err := r.Query[forms.Search]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	(form.Sort) = "id"
+
+	return web.JSON(db.Table("users").OrderByRaw(form.Sort))
 }

@@ -357,6 +357,11 @@ func (f *Function) held(id *ast.Ident) (pieces []Piece) {
 // contains reports whether n has the place of use inside.
 func contains(n, use ast.Node) bool { return n.Pos() <= use.Pos() && use.End() <= n.End() }
 
+// target gives the place of e among what assign gives a value, or -1.
+func target(assign *ast.AssignStmt, e ast.Expr) int {
+	return slices.IndexFunc(assign.Lhs, func(lhs ast.Expr) bool { return contains(lhs, e) })
+}
+
 // reaches reports whether a request may get from from to use: use comes later in the same
 // function, or in one inside it, and no branch around from leaves the function, or can't
 // go on to use.
@@ -557,6 +562,24 @@ func (f *Function) answers(r *types.Var) bool {
 	return found
 }
 
+// Answers reports whether stmt returns the response of a handler, not the result of a function
+// inside one, which may change it.
+func (f *Function) Answers(stmt *ast.ReturnStmt) bool {
+	for n := f.parents[stmt]; ; n = f.parents[n] {
+		var signature *types.Signature
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			signature = f.pass.TypesInfo.Defs[n.Name].(*types.Func).Signature()
+		case *ast.FuncLit:
+			signature = f.pass.TypesInfo.TypeOf(n).(*types.Signature)
+		default:
+			continue
+		}
+
+		return signature.Params().Len() == 1 && f.answers(signature.Params().At(0))
+	}
+}
+
 // registered reports whether a function literal is given to the framework, or returned, as
 // one that makes a handler does.
 func (f *Function) registered(lit *ast.FuncLit) bool {
@@ -638,7 +661,7 @@ func (f *Function) reads(e ast.Expr, names ...string) bool {
 	}
 	assign, ok := f.Parent(sel).(*ast.AssignStmt)
 
-	return !ok || !slices.Contains(assign.Lhs, ast.Expr(sel))
+	return !ok || target(assign, sel) < 0
 }
 
 // onlyRead reports whether the function only reads single texts of what query, a call of
@@ -701,7 +724,7 @@ func (f *Function) field(sel *ast.SelectorExpr) *Input {
 			continue
 		}
 		if assign, ok := f.Parent(up).(*ast.AssignStmt); ok {
-			if at := slices.Index(assign.Lhs, ast.Expr(up)); at >= 0 {
+			if at := target(assign, up); at >= 0 {
 				if len(assign.Lhs) != len(assign.Rhs) || !f.fallback(up, assign.Rhs[at], assign) {
 					return nil
 				}
@@ -756,7 +779,7 @@ func (f *Function) decoded(form *types.Var) (read ast.Node, origin Origin, rules
 	})
 	// Any other value that the function gives it may be one that is safe.
 	for _, id := range f.uses[form] {
-		if assign, ok := f.Parent(id).(*ast.AssignStmt); ok && assign != read && slices.Contains(assign.Lhs, ast.Expr(id)) {
+		if assign, ok := f.Parent(id).(*ast.AssignStmt); ok && assign != read && target(assign, id) >= 0 {
 			return nil, 0, nil
 		}
 	}
@@ -844,7 +867,7 @@ func (f *Function) holds(e ast.Expr, use ast.Node) bool {
 	defer delete(f.holding, v)
 
 	return !slices.ContainsFunc(f.uses[v], func(id *ast.Ident) bool {
-		if assign, ok := f.Parent(id).(*ast.AssignStmt); ok && slices.ContainsFunc(assign.Lhs, func(lhs ast.Expr) bool { return contains(lhs, id) }) {
+		if assign, ok := f.Parent(id).(*ast.AssignStmt); ok && target(assign, id) >= 0 {
 			return false
 		}
 

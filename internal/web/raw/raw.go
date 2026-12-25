@@ -281,7 +281,7 @@ func (c *check) words(f *input.Function, use ast.Node, t taker, name string, pie
 	case query:
 		return fmt.Sprintf("%s comes from the request, and the database reads it as SQL, since %s takes its text as it is%s", text, name, bound(t, before, after, known))
 	case shell:
-		return fmt.Sprintf("%s comes from the request, and the shell runs the commands in it, since %s takes its text as it is%s", text, name, run(text, name, line))
+		return fmt.Sprintf("%s comes from the request, and the shell runs the commands in it, since %s takes its text as it is%s", text, name, run(text, name, before, line))
 	case html:
 		if origin == input.Header {
 			return ""
@@ -308,15 +308,15 @@ func (c *check) words(f *input.Function, use ast.Node, t taker, name string, pie
 // kept are the methods of a response that leave its body HTML, but for WithHeader.
 var kept = []string{"WithStatus", "WithCookie", "WithoutCookie", "With", "WithInput", "WithHeader"}
 
-// answered reports whether the function returns the response that call makes as HTML. A header
+// answered reports whether the handler returns the response that call makes as HTML. A header
 // may make it another type, or keep its scripts from running.
 func (c *check) answered(f *input.Function, call ast.Node) bool {
 	for {
 		sel, ok := f.Parent(call).(*ast.SelectorExpr)
 		if !ok {
-			_, returned := f.Parent(call).(*ast.ReturnStmt)
+			stmt, ok := f.Parent(call).(*ast.ReturnStmt)
 
-			return returned
+			return ok && f.Answers(stmt)
 		}
 		next, ok := f.Parent(sel).(*ast.CallExpr)
 		if !ok || !slices.Contains(kept, sel.Sel.Name) {
@@ -362,17 +362,17 @@ func bound(t taker, before, after string, known bool) string {
 }
 
 var (
-	// nested matches a line whose arguments another program reads as code, so that no
-	// quoting makes an input safe there.
-	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|eval|exec|xargs|cmd|powershell|pwsh|awk|find)\b|\s-(c|e)\b`)
+	// nested matches a line whose arguments may be a program, or code of one, so that an
+	// argument of its own makes no input safe there, and one of what only a shell has.
+	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source)\b|\s-(c|e|r)\b`)
 	// joined matches a line that only a shell can run.
 	joined = regexp.MustCompile("[|&;<>*?$`(){}~\\n\\[]")
 )
 
 // run says how to give the input to a program as an argument, or "" when the line isn't one
-// program, or hands its arguments to another shell.
-func run(text, name, line string) string {
-	if nested.MatchString(line) || joined.MatchString(line) {
+// program, when the input is a part of the program's name, or when the arguments may be code.
+func run(text, name, before, line string) string {
+	if nested.MatchString(line) || joined.MatchString(line) || !strings.Contains(strings.TrimLeft(before, " "), " ") {
 		return ""
 	}
 	method := "process.Run"

@@ -7927,7 +7927,7 @@ control "a field of a type that reads itself is reported" internal/web/input/inp
     's/ \|\| types\.Unalias\(selection\.Type\(\)\) != types\.Typ\[types\.String\]//' \
     go test -count=1 ./rawinput
 control "a form that the function replaces is reported" internal/web/input/input.go \
-    's/assign != read \&\& slices/assign == nil \&\& slices/' \
+    's/assign != read \&\& target/assign == nil \&\& target/' \
     go test -count=1 ./rawinput
 control "a comparison says nothing of a text" internal/web/input/input.go \
     's/return f\.asksEmpty\(up, use\)/return true/' \
@@ -8037,6 +8037,9 @@ control "a line that needs a shell is told to use Run" internal/web/raw/raw.go \
 control "a line for another shell is told to use Run" internal/web/raw/raw.go \
     's/nested\.MatchString\(line\) \|\| //' \
     go test -count=1 ./rawinput
+control "a text in the name of a program is told to be an argument" internal/web/raw/raw.go \
+    's/ \|\| !strings\.Contains\(strings\.TrimLeft\(before, " "\), " "\)//' \
+    go test -count=1 ./rawinput
 control "StartShell is told to use Run" internal/web/raw/raw.go \
     's/strings\.Contains\(name, "Start"\)/false/' \
     go test -count=1 ./rawinput
@@ -8045,6 +8048,9 @@ control "a header is a hole in a page" internal/web/raw/raw.go \
     go test -count=1 ./rawinput
 control "a page that the function changes is reported" internal/web/raw/raw.go \
     's/if !c\.answered\(f, use\) \{/if false {/' \
+    go test -count=1 ./rawinput
+control "a page of a function inside the handler is reported" internal/web/raw/raw.go \
+    's/return ok \&\& f\.Answers\(stmt\)/return ok || f.Answers(stmt)/' \
     go test -count=1 ./rawinput
 control "a page of another type is reported" internal/web/raw/raw.go \
     's/ \|\| strings\.HasPrefix\(key, "Content-"\)//' \
