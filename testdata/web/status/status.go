@@ -34,10 +34,6 @@ type Redirected struct{}
 func (Redirected) Error() string { return "redirected" }
 
 // StatusCode returns 302.
-//
-// The oracle finds its want by its first line, which an inlined method loses.
-//
-//go:noinline
 func (Redirected) StatusCode() int {
 	return http.StatusFound // want `this error answers with a 500, not a 302, since the framework keeps a status from 400 to 599 alone: return such a status`
 }
@@ -50,10 +46,6 @@ type Accepted struct{ Name string }
 func (e *Accepted) Error() string { return e.Name }
 
 // StatusCode returns 202.
-//
-// The oracle finds its want by its first line, which an inlined method loses.
-//
-//go:noinline
 func (e *Accepted) StatusCode() int {
 	return 202 // want `this error answers with a 500, not a 202, since the framework keeps a status from 400 to 599 alone: return such a status`
 }

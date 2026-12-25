@@ -2,6 +2,8 @@ package oracle_test
 
 import (
 	"fmt"
+	"go/parser"
+	"go/token"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -19,8 +21,7 @@ import (
 // status.Unsure isn't here: the analyzer is silent on it.
 func TestAStatusIsA500ExactlyWhereItIsReported(t *testing.T) {
 	for _, c := range status.Cases {
-		at := runtime.FuncForPC(reflect.ValueOf(c.At).Pointer())
-		file, line := at.FileLine(at.Entry())
+		file, line := declOf(t, c.At)
 		t.Run(fmt.Sprintf("%d", line), func(t *testing.T) {
 			got := c.Handler(web.NewRequest(httptest.NewRequest("GET", "/", nil))).Status
 			if got != c.Status {
@@ -31,4 +32,25 @@ func TestAStatusIsA500ExactlyWhereItIsReported(t *testing.T) {
 			}
 		})
 	}
+}
+
+// declOf returns the file of a function or a method, and the first line of its
+// declaration. Its entry may be on a later line, when it is inlined.
+func declOf(t *testing.T, fn any) (file string, line int) {
+	t.Helper()
+	f := runtime.FuncForPC(reflect.ValueOf(fn).Pointer())
+	file, entry := f.FileLine(f.Entry())
+	fset := token.NewFileSet()
+	parsed, err := parser.ParseFile(fset, file, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decl := range parsed.Decls {
+		if fset.Position(decl.Pos()).Line <= entry && entry <= fset.Position(decl.End()).Line {
+			return file, fset.Position(decl.Pos()).Line
+		}
+	}
+	t.Fatalf("%s:%d: no declaration", file, entry)
+
+	return "", 0
 }

@@ -34,6 +34,8 @@ const (
 	options = "go.laravel.com.Options"
 	slack   = "go.laravel.com/slack."
 	naming  = "ActionName"
+	// handle is the signature of the method of a slack.Action.
+	handle = "(context.Context, *go.laravel.com/slack.Interaction) error"
 )
 
 // carriers are the types with a field Action. TestCarriersAreTheFrameworks finds them in
@@ -110,6 +112,8 @@ type reader struct {
 	names map[string]string
 	// at is where the package gives an application its list, or would.
 	at ast.Expr
+	// cut are the reports on names that the framework cuts.
+	cut Reports
 }
 
 func check(pass *analysis.Pass) Reports {
@@ -141,7 +145,7 @@ func check(pass *analysis.Pass) Reports {
 		pass.ExportPackageFact(&Fact{all})
 	}
 
-	return r.reports(all)
+	return append(r.cut, r.reports(all)...)
 }
 
 // usesSlack reports whether p imports a package that names an action. One that doesn't
@@ -159,9 +163,10 @@ func (r *reader) read() {
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		if fd := n.(*ast.FuncDecl); fd.Name.Name == naming && fd.Recv != nil {
 			if name, ok := returned(r.pass.TypesInfo, fd); ok {
-				method := r.pass.TypesInfo.Defs[fd.Name].(*types.Func).FullName()
-				r.own.Names = append(r.own.Names, Name{method, name})
-				r.names[method] = name
+				method := r.pass.TypesInfo.Defs[fd.Name].(*types.Func)
+				r.own.Names = append(r.own.Names, Name{method.FullName(), name})
+				r.names[method.FullName()] = name
+				r.separated(fd, method, name)
 			}
 		}
 	})
@@ -196,6 +201,35 @@ func (r *reader) read() {
 				return ok && selector.Sel.Name == field && isList(r.pass.TypesInfo.TypeOf(selector))
 			})
 		}
+	})
+}
+
+// separated reports an ActionName that holds the "#" that ends an action's
+// name in the ID that a button or a menu carries (slack/action.go:399). A click
+// gives the ID back, and the framework takes what comes before the first "#"
+// for the name (slack/action.go:333). The method may be one of a type that is
+// no action.
+func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
+	if !strings.Contains(name, "#") || dispatch.InTest(r.pass, fd.Pos()) {
+		return
+	}
+	t := method.Signature().Recv().Type()
+	if pointer, ok := t.(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	// The action is the value when it has Handle, and else the pointer. Its
+	// ActionName is the one that the framework calls.
+	action := t
+	if jobtype.Signature(action, "Handle") != handle {
+		action = types.NewPointer(t)
+	}
+	if jobtype.Signature(action, "Handle") != handle || jobtype.Signature(action, naming) != "() string" {
+		return
+	}
+	result := fd.Body.List[0].(*ast.ReturnStmt).Results[0]
+	r.cut = append(r.cut, analysis.Diagnostic{
+		Pos: result.Pos(), End: result.End(),
+		Message: fmt.Sprintf(`a click never runs %s, since the framework cuts an action's name at its first "#": take the "#" out of the name`, jobtype.Text(t)),
 	})
 }
 
