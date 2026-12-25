@@ -73,6 +73,7 @@ var Unsure = []any{
 	Elsewhere{},
 	Claiming{},
 	Aliased{},
+	Spread{},
 }
 
 // Welcome sends before it sleeps.
@@ -457,4 +458,18 @@ func (Aliased) Handle(run *workflow.Run) error {
 	}
 	same := run
 	return same.Sleep(day)
+}
+
+func limits() (workflow.Token[bool], time.Duration) { return Approved, day }
+
+// Spread gives a wait its arguments from one call.
+type Spread struct{}
+
+// Handle runs the workflow.
+func (Spread) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	_, _, err := run.WaitWithin(limits())
+	return err
 }
