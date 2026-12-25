@@ -826,6 +826,127 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 
 A query that is meant to reach the rows of other parents starts at `model.Query`, and names the key itself, as in `model.Query[Post]().WhereEq("user_id", user.ID).OrWhereEq("title", "Hello")`.
 
+#### Loops that drop a query's error
+
+`Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the error once, and end. A loop with one variable, or with `_` for the second, runs its body once more, and then ends as if it were done. Nothing fails. The value is then the zero value, which is no row. When a relationship of `With` fails to load, `Chunk`, `ChunkByID`, and `ChunkByIDDesc` give the real page, whose models lack that relationship.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-for user := range db.Cursor[User](ctx, "select * from users") {
++for user, err := range db.Cursor[User](ctx, "select * from users") {
++	if err != nil {
++		return
++	}
+ 	println(user.Name)
+ }
+```
+
+</td>
+<td><code>a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Cursor gives: take the error as the second variable, and return it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-for range db.Table("users").OrderBy("id").Chunk[User](ctx, 100) {
++for _, err := range db.Table("users").OrderBy("id").Chunk[User](ctx, 100) {
++	if err != nil {
++		return
++	}
+ 	println("a page")
+ }
+```
+
+</td>
+<td><code>a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Chunk gives: take the error as the second variable, and return it</code></td>
+</tr>
+</tbody>
+</table>
+
+The check reads a loop over the call itself. An iterator that a variable holds, and one that a function of your own returns, have no report.
+
+#### A `Chunk` whose loop changes what the query matches
+
+`Chunk` reads each page with an offset. When the loop takes the rows that it read out of what the query matches, as by deleting them, the next page skips as many rows as were taken out. Nothing fails, and a table with fewer rows than a page passes. `ChunkByID` pages past the last ID instead.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-for posts, err := range model.Query[Post]().WhereEq("title", "draft").Chunk(ctx, 100) {
++for posts, err := range model.Query[Post]().WhereEq("title", "draft").ChunkByID(ctx, 100) {
+ 	if err != nil {
+ 		return
+ 	}
+ 	for i := range posts {
+ 		if err := model.Update(ctx, &posts[i], db.Values{"title": "published"}); err != nil {
+ 			return
+ 		}
+ 	}
+ }
+```
+
+</td>
+<td><code>the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-for posts, err := range model.Query[Post]().Chunk(ctx, 100) {
++for posts, err := range model.Query[Post]().ChunkByID(ctx, 100) {
+ 	if err != nil {
+ 		return
+ 	}
+ 	for i := range posts {
+ 		if err := model.Delete(ctx, &posts[i]); err != nil {
+ 			return
+ 		}
+ 	}
+ }
+```
+
+</td>
+<td><code>the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead</code></td>
+</tr>
+</tbody>
+</table>
+
+A write has this report when it is certain to take its row out: a `Delete` of a row of the page, or an update that gives a column that a `WhereEq`, a `Where` with `=`, a `WhereNull`, or a `WhereNotNull` of the query tests a value that the condition refuses. `ChunkByID` orders the rows by their ID, so the report names it only for a query that has no other order.
+
+A variable that is only a row of the page, as `p := &posts[i]` makes one, is read as that row.
+
+The write must have the same context as `Chunk`: one variable, which the loop doesn't change. With `db.Connection(ctx, "archive")` for one of them, the rows may be in another database, and with the context of a transaction in the loop, the write may be rolled back.
+
+There is no report when:
+
+- the loop may stop early, with `break` or a `return` that isn't for an error
+- a loop around it may read the rows again
+- the query or the page isn't written in the function, or the query has a `Select`
+- the values aren't constants
+- the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already
+- a later write in the loop may put the row back. After an update, so may a later call that isn't certain to leave the row alone:
+
+| Later call | Is there still a report on the update? |
+| --- | --- |
+| A log, `append`, a query that only reads, a write of another model or another column | Yes |
+| A function or a method of the same package | Yes, when its body, and those of the functions of the package that it calls, do only such things |
+| `db.Exec` and other raw SQL, `queue.Dispatch`, `mail.Send`, and the like | No |
+| A function of another package | No, unless it returns a value and no error, and is given nothing that may hold a context or a connection |
+| A method of an interface, or a function in a variable | No |
+
 ### dbmigrate
 
 | What it checks | Where | What a mistake does |
@@ -1614,7 +1735,10 @@ db.Table("users").
 <td>
 
 ```go
-for user := range db.Cursor[User](ctx, "select * from users") {
+for user, err := range db.Cursor[User](ctx, "select * from users") {
+	if err != nil {
+		return
+	}
 	model.Save(ctx, &user)
 }
 ```

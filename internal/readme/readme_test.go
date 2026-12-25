@@ -1225,6 +1225,51 @@ func tableFromConfig() string { return "lands" }
 
 var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
 `,
+		"func (a *Article) Updating": `package %s
+
+import (
+	"context"
+	"strings"
+
+	"go.laravel.com/db"
+)
+
+func slug(s string) string { return strings.ToLower(s) }
+
+var (
+	_ context.Context
+	_ db.Values
+)
+`,
+		"[Account]": `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/crypt"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+)
+
+type Link struct{ Token string }
+
+func keyedHash(value string) string { return value }
+
+type Account struct {
+	ID        int64
+	Token     crypt.Encrypted[string] ` + "`db:\"github_token\"`" + `
+	TokenHash string
+}
+
+var (
+	ctx   context.Context
+	token string
+	_     = model.Query[Account]
+	_     = []any{ctx, token, keyedHash, rule.Required}
+	_     validation.Rules
+)
+`,
 		"shops": modelsPreamble + `
 type Nokey struct{ Name string }
 

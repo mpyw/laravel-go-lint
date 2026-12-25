@@ -82,7 +82,10 @@ var Transactions = []Case{
 	},
 	func(ctx context.Context) error {
 		_, err := db.TransactionValueWithAttempts(ctx, 2, func(tx context.Context) (int, error) {
-			for range db.Cursor[member](tx, all) {
+			for _, err := range db.Cursor[member](tx, all) {
+				if err != nil {
+					return 0, err
+				}
 				return db.Table("members").Count(tx) // want `a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries`
 			}
 			return 1, nil
@@ -252,7 +255,10 @@ var Transactions = []Case{
 	},
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
-			for range db.Cursor[member](tx, all) {
+			for _, err := range db.Cursor[member](tx, all) {
+				if err != nil {
+					return err
+				}
 				for i := range 2 {
 					return rename(tx, int64(i)) // want `a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries`
 				}

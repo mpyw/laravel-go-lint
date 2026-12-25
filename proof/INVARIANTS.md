@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 360 |
+| Oracle | 364 |
 | Test | 138 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 563 |
+| Total | 567 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -178,6 +178,7 @@ Each link checks one step from the framework to a report.
 | E22 | Adding a column or relationship never adds a "no column" or "no relationship" report. With the embeds unchanged, more columns add no column report of any kind. More relationships add no path report, but its kind can change: a missing segment can become a `morph_to` that isn't last. A "no relationship" report of the larger world is one of the smaller world on the same path, maybe at an earlier segment. A relationship by a name the model already has shadows the old one, so it doesn't count as adding. | Lean | `Monotone.analyzeName_antitone`, `Monotone.analyzeWhere_antitone`, `Monotone.analyzeWrite_antitone`, `Monotone.analyzeField_antitone`, `Monotone.missing_antitone`, `Monotone.analyze_antitone`, `Monotone.check_antitone`, `Monotone.analyze_eq_report_iff`. `Monotone.find_insert`: a relationship with a new name, inserted anywhere, extends the world. Counterexamples: `Monotone.morphTo_appears`, `Monotone.shadow_adds_report`. |
 | E23 | Messages name the model by reflect's name, the embedded model's for a join row. | Oracle | `column.go:91` (`Box[int]`), and every `User has no column` want. |
 | E24 | A call is reported in the framework's words, before any name in it is checked, when it gives more than one relationship name, more than one column to Latest, Oldest, Unique, or Exists, or more than one route parameter to FromRoute, or when it gives a join table write, or a factory's Attach or AttachWith, keys that aren't models and no relationship name. A call that spreads its names with `...` is silent, and so is any other call without a name (MR34). | Oracle | `relation.go:91-94`, `:107-113`, `:128`, `:141`. `column.go:55`, `:59-60`, `:153-154`. `testdata/factory/relation/relation.go:141`, `:221-222`, `:245`, `:254-255`, `:259`. |
+| E25 | A report on a condition on an encrypted column means that no value that the program writes there equals it: `Encrypt` gives another text each time (`crypt/encrypted.go:49`), and the database compares that text. So `=` and `In` match no row, `!=` and `NotIn` every row that holds a value, a comparison orders the stored text, `FirstOrCreate` and `UpdateOrCreate` find none, `Upsert` meets no conflict, `model.Unique` passes every value, and `model.Exists` none. This holds for a `crypt.Encrypted` that was read from the column too, which is encrypted again. It doesn't hold for the stored text itself, read as a string through `db.Table`: that report is wrong, and `docs/models.md` says so. The fix is a keyed hash in a column of its own. For the two rules it is a query, since they compare the field's own value with any column (`model/rule.go:292`), and an order has no fix. There is no report on nil, `""`, a value that may be nil, a raw expression, a subquery, `like`, or a column that isn't written in the call. | Oracle | `TestNoValueEqualsAnEncryptedColumn` runs each case of `encrypted/encrypted.go` on a row with a token. Controls "a nil compares with an encrypted column", "an empty text compares with an encrypted column", "a pointer to an encrypted value isn't read", "a like compares with an encrypted column", "any column is encrypted", "a raw expression is compared as a value", "an order on an encrypted column has the fix of a hash", "a rule on an encrypted column has the fix of a query". |
 
 ## F. Suggestions and -fix
 
@@ -467,6 +468,8 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q49 | A report on a value that no placeholder takes says that SQLite runs the query and drops it, or gives it to a later `?`, and that other databases refuse the query. The SQLite driver's statements don't count the values (`NumInput` is -1), so `database/sql` hands them all on, and the driver binds as many as the statement has parameters. The reported calls are those of Q45, when they have more values than `?` outside quotes. The analyzer is silent when a database may count otherwise, which is when the SQL has a comment, `??`, a numbered or a named parameter, `[`, or a backslash, and when a value may not be one to `database/sql`, such as a slice, a pointer, a `db.Expr`, or an interface. It is silent too on a call with a value that pgx takes from the front of the arguments as an option, a `QueryExecMode` or a value with a `RewriteQuery` method. `TestOptionsArePgxs` reads the options from the source of pgx. | Oracle | `bound/surplus.go` (`Surplus`), with `UnsureSurplus`, `Options`, and `ofType` (analysistest only). `TestSQLiteRunsAQueryWithAValueWithoutAPlaceholder`, `TestAValueWithoutAPlaceholderGoesToALaterOne`. That MySQL and PostgreSQL refuse the query comes from reading their drivers, not from the oracle. Controls "more values than placeholders have no report", "a comment may hold a placeholder", "a comment of two dashes is countable", "a block comment is countable", "a comment of # is countable", "?? is countable", "a numbered placeholder is countable", "a named parameter is countable", "a value of any type is one to a driver", "a complex number is one to a driver", "bytes are no value to a driver", "a time is no value to a driver", "a Value method of any result is a Valuer's", "an option of pgx is a value", "a QueryExecMode is a value", "a query with a surplus value that fails has no want". |
 | Q50 | A report of `dbnotfound` means that the comparison is false, or with `!=` true, for a row that the query didn't find: every value that the error can have is nil or the error of a function that returns a `*db.NotFoundError` for a missing row (`db/scan.go:682`, `db/read.go:697`, `model/query.go:674`), whose `Is` method matches `sql.ErrNoRows` for `errors.Is` alone (`db/db.go:977`). An error of another call, of a variable that a function literal shares, of a function of the application, and of one that runs hooks, such as `model.Delete`, has no report, nor has a comparison in a test. | Oracle | `database/missing/missing.go`, whose cases `TestAMissingRowIsNotErrNoRowsExactlyWhereItIsReported` runs on an empty table, with `unsure.go` (analysistest only). Controls "a comparison with any value of database/sql is one with ErrNoRows", "an error that may be of another call is one of a query", "a nil error is one of a query", "any function is a query", "model.Delete, which runs hooks, is a query", "a comparison in a test of ErrNoRows is reported". |
 | Q51 | A report on an `Or` method of `model.Builder` means that the query matches rows that the relationship of `model.Related` does not hold: `Related` adds the key as a plain condition (`model/relation.go:1094`), and the `Or` method joins at the same level (`db/query.go:453`). It is reported only after a condition that is always added, and only in a chain that ends in a call that runs it. It is not when it, or a later condition of the chain, names a key or a column that may hold a user (`keyed`), has a value whose name says that it is an ID, uses a value of the parent's model type, also by way of variables, or has a column, relationship, or function that is not written in the call: the first may widen on purpose, and a later one may add the key again, as in "key and a or b and key". Nor is it in a chain with a `JoinOn`. The report says to group only the alternatives, since a filter in the group is passed over by the `or` too. `TestOrsAreTheFrameworks` holds the list of the `Or` methods. | Oracle | `TestAnOrBesideARelationshipKeyReachesOtherParents` asks each case of `widened/widened.go` for the posts of one user of two. `Filtered` has the fix with a filter outside the group, which gives neither another user's post nor one that the filter leaves out, and `Overgrouped` the one with the filter inside, which gives the latter. Controls "an or with nothing before it but the key is reported", "an or that names a key is reported", "an or that uses the parent is reported", "a condition after an or isn't read", "a query that other code gets is whole", "a join leaves other parents' rows", "a having before an or isn't read", "a column of a user is no key", "a value called an ID is no key". |
+| Q52 | A report on a loop over a query's iterator means that a query that fails runs the body once more, and ends the loop with no error: a failed query yields its error once and returns (`db/read.go:1189`, `model/query.go:802`), and the loop has no variable for the error. The value is the zero value, or the real page when a relationship of `With` fails to load (`model/query.go:787`). The iterators are those of `db` and `model` that give an `iter.Seq2`, read from their types. | Oracle | `TestAFailedQueryEndsALoopThatDropsItsErrorAsIfItWereDone` runs each case of `iterated/iterated.go` on a database without the table, and `TestAFailedRelationshipGivesItsPageWithTheError` those with `With`. Controls "a loop with a blank error is taken to read it", "a loop without a second variable is not read", "the iterators of any package are a query's", "any value of a query's function is an iterator". |
+| Q53 | A report on a write in a loop over `Chunk` means that the next page skips a row: `Chunk` reads each page with `offset += n` (`db/read.go:1137`), and the write takes a row of the page out of what the query matches, by deleting it or by writing a value that a condition of `WhereEq`, `Where` with `=`, `WhereNull`, or `WhereNotNull` refuses. An update counts only for constants of one kind, and text only when it differs without regard to case and spaces at its end. There is none when a loop may stop or be run again, or the query or the page is another's. Both calls must be given one variable that the loop doesn't change, since another context may be of another database, or of a transaction that is rolled back. `model.Update` writes nothing for a value that the row holds (`model/write.go:325`), so there is none when the loop may have set a field of the row first, and none when a later write may put the row back. For an update, a later call is such a write unless it is seen to write another table or column, or is certain to write none: one of a function of the package, by its body, one of the packages in `quiet` or the functions in `reads`, or one that is given nothing that may hold a context or a connection and returns no error. | Oracle | `TestAChunkWhoseLoopChangesItsMatchSkipsRows` runs each case of `paged/paged.go` on five rows, with pages of two, and `TestAReportedLoopOverChunkDoesNotReadEachRow` those of `paged/seen.go`, with a second database. Controls "a loop around a Chunk doesn't read again", "any method may narrow a paged query", "a loop that may stop reads each page", "a return for an error stops a paged loop", "a page that is given other rows is the query's", "a write in a function literal is in the loop", "a paged query with or passes each condition", "raw SQL of a paged query is a condition", "an Updating hook changes no paged value", "a write of any table takes a row out", "a write of any rows is of one row", "the ID of any value is a row's", "text is compared by its case in a paged query", "a NULL takes a row out of WhereNull", "an order of another column keeps the ChunkByID fix", "a field that is set first is written by Update", "a write with any context is in Chunk's database", "a context that a paged loop changes is Chunk's", "a context that a function changes is Chunk's", "a context of the package is always Chunk's", "a paged row whose address is given keeps its fields", "a method with a pointer receiver leaves a paged row as it is", "a method that is given a copy changes a paged row", "a page that is given to a function keeps its fields", "the length of a page changes it", "a counter of a paged row isn't set", "a paged row that is given another ID is the page's", "a later write leaves a paged row outside", "a later write of a value that is refused puts a row back", "a later write of another model puts a row back", "a paged row that is deleted and created again is gone", "a function value writes nothing in a paged loop", "a function of the package puts no paged row back", "a function of the package may always put a paged row back", "a function of another package puts no paged row back", "a log may put a paged row back", "raw SQL puts no paged row back", "a value that keeps a context puts no paged row back", "a function that is given away puts no paged row back", "a send puts no paged row back", "an iterator in a paged loop puts no row back", "a call around a paged write runs before it", "an increment puts no paged row back", "an increment of any column puts a paged row back", "two models of one table have two tables", "a paged row has one name", "a name that is given another row is the paged one", "a name whose address is given is the paged row", "a paged row that is given by its name keeps its fields", "a paged query with a Select holds each column". |
 
 ## R. Routes
 
@@ -788,7 +791,7 @@ The AI area, `go.laravel.com/ai`, whose analyzers `aiagent` and `aischema` repor
 
 ## MW. Writes of models
 
-The model area's writes that go wrong without a message, which the `modelwrite` analyzer reports in our words. `internal/model/held` holds the check of the values of `model.Update` (MW1 to MW3), `internal/model/bound` that of a request that is read into a model (MW4, MW5), and `internal/model/trash` that of the deletes (MW6 to MW8). There is no Lean model: each check compares a few expressions, or two sets of facts, and a port would repeat the code. Fixture paths are under `testdata/model/`.
+The model area's writes that go wrong without a message, which the `modelwrite` analyzer reports in our words. `internal/model/held` holds the check of the values of `model.Update` (MW1 to MW3), `internal/model/bound` that of a request that is read into a model (MW4, MW5), `internal/model/trash` that of the deletes (MW6 to MW8), and `internal/model/unwritten` that of the fields that an `Updating` hook sets (MW9). There is no Lean model: each check compares a few expressions, or two sets of facts, and a port would repeat the code. Fixture paths are under `testdata/model/`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -802,6 +805,7 @@ The model area's writes that go wrong without a message, which the `modelwrite` 
 | MW8 | What a package deletes and sets is a fact, which holds what its imports delete and set too, since `go vet` gives a package only the facts of its direct imports. The report is in package `main` alone, at the delete when that package has it, and else at the `main` function, with each place: a package with the `laravel.Options` may not import all that the program does. One of these packages has to make an application. The deletes of another module have no report, nor has the program that `go test` writes. A package that only a test imports is no part of the program, so what it sets and deletes doesn't count. | Test | `TestFactHasTheDeletesOfIndirectImports`, `TestOnlyThePackagesOfThePrograms`. `trashed/server`. Controls "a package that sets deleted_at counts only for itself", "a delete that two imports know of is two", "the user can change the code of another module", "each delete of a model is reported", "only the first delete of a model is named", "empty options make an application". Control "what only a test imports sets deleted_at". |
 | MW9 | A report of `modelwrite` on the `Value` of a `validation.Sometimes` means that a request that omits the field writes its zero value: the update leaves out a value with an `OptionalValue` method that says that it is absent (`model/write.go:341-364`, `db/write.go:643-664`), and `Value` has no such method. The form is one that binding filled into a new variable, where an omitted `Sometimes` is zero (`web/bind.go:643-657`). | Oracle | `model/absent/absent.go`, and `model/absent/fixed/fixed.go`, which follows its reports. Controls "an update in a branch writes what it must not", "a field whose presence is asked is reported", "a form that is given away is reported". |
 | MW10 | There is no such report when the zero value may not be written, or may be meant: the field is read in any other way, the form goes anywhere but to its fields, a method of the form, or of a struct on the way to the field, uses the field or gives its receiver to a function other than `validation.For`, but for a `Rules` method that gives the address of the `Sometimes` to `rule.Field` as its first argument, since an omitted one skips every rule (`validation/sometimes.go`), the form is assigned after it is read or holds a value before, or the update is in a branch, a case, or a loop. The methods are those of any package, since what they use is a fact of the type. Any other use in a `Rules` method counts, as `f.Title.Present`, `&f.Title` in the rules of another field, and `&f.Title.Value` do. A `Sometimes` of a `bool` or a slice, or of a pointer to one, has none, since a browser omits a checkbox that isn't checked, and a group of them without a checked one. A `Create` and a test are left alone. As I2 says, a report assumes that the run reaches the call. | Test | `model/absent/absent.go` (`Silent`). Controls "a form that holds a default is reported", "a method of the form that asks is not asked", "a method of a form of another package is not asked", "a method of a form in the form is not asked", "a method that gives its form away is not asked", "validation.For is given the form away", "an unchecked checkbox is an omitted value", "a rule of a field asks whether it was sent", "a rule.Field of another method asks nothing", "unchecked checkboxes of a list are omitted values". |
+| MW9 | A report on a field that an `Updating` hook sets means that `model.Update` and `model.Save` don't write what the hook sets: both write `values`, which the hook is given, and `Save` takes them from the model before the hook runs (`model/write.go:286`, `:421`). It is reported only for a column that is not the key or `updated_at`, which `Update` stamps itself (`model/write.go:329`), that the hook names in no key of `values` and reads nowhere else, in a hook that gives the model and `values` to nothing, and that the package doesn't call. | Oracle | `TestWhatAnUpdatingHookSetsIsNotWritten` runs each hook of `unwritten/unwritten.go` on a row. Controls "any method named Updating is a hook", "a method that is called keeps its report", "a column that values names is lost", "a field that is read is lost", "the key is set for the database", "a model given to a function keeps its report", "a key that isn't a constant names no column", "a field set from itself is read by it", "len of values gives it away", "the time of the framework is lost". |
 
 ## LC. Localization
 
@@ -973,6 +977,14 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a child that Has takes is a parent |
 | a child that can be a parent is a parent |
 | the time of the last change is close to that of the creation |
+| a nil compares with an encrypted column |
+| an empty text compares with an encrypted column |
+| a pointer to an encrypted value isn't read |
+| a like compares with an encrypted column |
+| any column is encrypted |
+| a raw expression is compared as a value |
+| an order on an encrypted column has the fix of a hash |
+| a rule on an encrypted column has the fix of a query |
 | a key in the related model belongs here |
 | an interface is the user's to change |
 | a callback can declare the Handle method of a job |
@@ -2394,6 +2406,16 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the first assignment reads the field once it is assigned |
 | an increment reads nothing |
 | one of two assignments is removed |
+| any method named Updating is a hook |
+| a method that is called keeps its report |
+| a column that values names is lost |
+| a field that is read is lost |
+| the key is set for the database |
+| a model given to a function keeps its report |
+| a key that isn't a constant names no column |
+| a field set from itself is read by it |
+| len of values gives it away |
+| the time of the framework is lost |
 | two assignments can't be replaced |
 | another value of the call reads nothing |
 | a channel gives one value |
@@ -5217,6 +5239,60 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a having before an or isn't read |
 | a column of a user is no key |
 | a value called an ID is no key |
+| a loop with a blank error is taken to read it |
+| a loop without a second variable is not read |
+| the iterators of any package are a query's |
+| any value of a query's function is an iterator |
+| a loop around a Chunk doesn't read again |
+| any method may narrow a paged query |
+| a loop that may stop reads each page |
+| a return for an error stops a paged loop |
+| a page that is given other rows is the query's |
+| a write in a function literal is in the loop |
+| a paged query with or passes each condition |
+| raw SQL of a paged query is a condition |
+| an Updating hook changes no paged value |
+| a write of any table takes a row out |
+| a write of any rows is of one row |
+| the ID of any value is a row's |
+| text is compared by its case in a paged query |
+| a NULL takes a row out of WhereNull |
+| an order of another column keeps the ChunkByID fix |
+| a field that is set first is written by Update |
+| a write with any context is in Chunk's database |
+| a context that a paged loop changes is Chunk's |
+| a context that a function changes is Chunk's |
+| a context of the package is always Chunk's |
+| a paged row whose address is given keeps its fields |
+| a method with a pointer receiver leaves a paged row as it is |
+| a method that is given a copy changes a paged row |
+| a page that is given to a function keeps its fields |
+| the length of a page changes it |
+| a counter of a paged row isn't set |
+| a paged row that is given another ID is the page's |
+| a later write leaves a paged row outside |
+| a later write of a value that is refused puts a row back |
+| a later write of another model puts a row back |
+| a paged row that is deleted and created again is gone |
+| a function value writes nothing in a paged loop |
+| a function of the package puts no paged row back |
+| a function of the package may always put a paged row back |
+| a function of another package puts no paged row back |
+| a log may put a paged row back |
+| raw SQL puts no paged row back |
+| a value that keeps a context puts no paged row back |
+| a function that is given away puts no paged row back |
+| a send puts no paged row back |
+| an iterator in a paged loop puts no row back |
+| a call around a paged write runs before it |
+| an increment puts no paged row back |
+| an increment of any column puts a paged row back |
+| two models of one table have two tables |
+| a paged row has one name |
+| a name that is given another row is the paged one |
+| a name whose address is given is the paged row |
+| a paged row that is given by its name keeps its fields |
+| a paged query with a Select holds each column |
 | a job with a DebounceID is reported |
 | a job that another embeds is reported |
 | a debounced job that embeds a struct is reported |
@@ -5575,3 +5651,4 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR630 | A stream that is read twice, as with `Finish` after `Events`, gives an error the second time (`ai/stream.go:109`), and isn't reported. |
 | MR631 | A sub-agent that pauses isn't reported when it, its tools, or its hooks aren't written in the call or in an unexported package variable, or when a later tool has a name that isn't known (AI4). An exported variable has no report, since another package may change it. |
 | MR632 | A stream that is given the context of a transaction, as in the function of `db.TransactionValue`, isn't reported when nothing cancels it. Its tools run after the commit, and each of their queries fails. |
+| MR640 | A report on a condition on an encrypted column may be wrong for a value that is the stored text itself, read with `Value[string]` or `Pluck[string]`, or from `db.Table`: that text equals the column (E25). The analyzer knows only that the value is a string. |

@@ -612,6 +612,30 @@ control "a child that can be a parent is a parent" internal/model/fix/fix.go \
 control "the time of the last change is close to that of the creation" internal/model/fix/fix.go \
     's/return c == "updated_at"/return false/' \
     go test -count=1 ./modelcolumn
+control "a nil compares with an encrypted column" internal/model/encrypted/encrypted.go \
+    's/return t\.Kind\(\) != types\.UntypedNil/return t.Kind() != types.Invalid/' \
+    go test -count=1 ./modelcolumn
+control "an empty text compares with an encrypted column" internal/model/encrypted/encrypted.go \
+    's/return constant\.StringVal\(tv\.Value\) != ""/return true/' \
+    go test -count=1 ./modelcolumn
+control "a pointer to an encrypted value isn't read" internal/model/encrypted/encrypted.go \
+    's/if p, ok := types\.Unalias\(t\)\.\(\*types\.Pointer\); ok \{/if p, ok := types.Unalias(t).(*types.Pointer); ok \&\& false {/' \
+    go test -count=1 ./modelcolumn
+control "a like compares with an encrypted column" internal/model/encrypted/encrypted.go \
+    's/spec\.report, ok = operators\[operator\]/spec.report = operators[operator]/' \
+    go test -count=1 ./modelcolumn
+control "any column is encrypted" internal/model/encrypted/encrypted.go \
+    's/if c\.Column == name && isEncrypted\(t\) \{/if c.Column == name \&\& t != nil {/' \
+    go test -count=1 ./modelcolumn
+control "a raw expression is compared as a value" internal/model/encrypted/encrypted.go \
+    's/\n\treturn isEncrypted\(tv\.Type\)\n/\n\treturn tv.Type != nil\n/' \
+    go test -count=1 ./modelcolumn
+control "an order on an encrypted column has the fix of a hash" internal/model/encrypted/encrypted.go \
+    's/not its value, since it" \+ cause\n/not its value, since it" + cause + hash\n/' \
+    go test -count=1 ./modelcolumn
+control "a rule on an encrypted column has the fix of a query" internal/model/encrypted/encrypted.go \
+    's/since %s" \+ cause \+ query/since %s" + cause + hash/g' \
+    go test -count=1 ./modelcolumn
 control "a key in the related model belongs here" internal/model/fix/fix.go \
     's/if related != nil && related\.HasColumn\([^\n]*\{/if false {/' \
     go test -count=1 ./modeltag
@@ -981,6 +1005,168 @@ control "a column of a user is no key" internal/database/widened/widened.go \
     go test -count=1 ./dbquery
 control "a value called an ID is no key" internal/database/widened/widened.go \
     's/found = found \|\| identifies\(n\.Name\)/_ = n/' \
+    go test -count=1 ./dbquery
+control "a loop with a blank error is taken to read it" internal/database/iterated/iterated.go \
+    's/blank\.Name != "_"/blank.Name != ""/' \
+    go test -count=1 ./dbquery
+control "a loop without a second variable is not read" internal/database/iterated/iterated.go \
+    's/loop\.Value != nil && \(/loop.Value == nil || (/' \
+    go test -count=1 ./dbquery
+control "the iterators of any package are a query's" internal/database/iterated/iterated.go \
+    's/fn\.Pkg\(\)\.Path\(\) != call\.DB && fn\.Pkg\(\)\.Path\(\) != call\.Model/false \&\& call.DB != call.Model/' \
+    go test -count=1 ./dbquery
+control "any value of a query's function is an iterator" internal/database/iterated/iterated.go \
+    's/!strings\.HasPrefix\(types/strings.Count("", "") < 0 \&\& !strings.HasPrefix(types/' \
+    go test -count=1 ./dbquery
+control "a loop around a Chunk doesn't read again" internal/database/paged/paged.go \
+    's/!slices\.ContainsFunc\(stack\[:len\(stack\)-1\], isLoop\)/!slices.ContainsFunc(stack[:0], isLoop)/' \
+    go test -count=1 ./dbquery
+control "any method may narrow a paged query" internal/database/paged/paged.go \
+    's/return !kept\(l\.Name\)/return !kept(l.Name) \&\& l.Name == ""/' \
+    go test -count=1 ./dbquery
+control "a loop that may stop reads each page" internal/database/paged/paged.go \
+    's/r\.leaves\(loop\.Body\) \{/r.leaves(loop.Body) \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a return for an error stops a paged loop" internal/database/paged/paged.go \
+    's/return b\.Pos\(\) <= n\.Pos\(\) && n\.End\(\) <= b\.End\(\)/return b == nil/' \
+    go test -count=1 ./dbquery
+control "a page that is given other rows is the query's" internal/database/paged/paged.go \
+    's/len\(r\.values\[b\.page\]\) > 0/len(r.values[b.page]) < 0/' \
+    go test -count=1 ./dbquery
+control "a write in a function literal is in the loop" internal/database/paged/paged.go \
+    's/case \*ast\.FuncLit, \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.GoStmt:/' \
+    go test -count=1 ./dbquery
+control "a paged query with or passes each condition" internal/database/paged/paged.go \
+    's/return strings\.HasPrefix\(l\.Name, "OrWhere"\) \|\|/return false \&\& strings.HasPrefix(l.Name, "OrWhere") ||/' \
+    go test -count=1 ./dbquery
+control "raw SQL of a paged query is a condition" internal/database/paged/paged.go \
+    's/ \|\| l\.Name == "WhereRaw"//' \
+    go test -count=1 ./dbquery
+control "an Updating hook changes no paged value" internal/database/paged/paged.go \
+    's/updating != nil \{/updating != nil \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a write of any table takes a row out" internal/database/paged/paged.go \
+    's/q\.table != b\.query\.table \|\| //' \
+    go test -count=1 ./dbquery
+control "a write of any rows is of one row" internal/database/paged/paged.go \
+    's/len\(q\.links\) != 1 \|\| !b\.byID\(q\.links\[0\]\)/len(q.links) == 0/' \
+    go test -count=1 ./dbquery
+control "the ID of any value is a row's" internal/database/paged/paged.go \
+    's/"ID" && b\.row\(field\.X\)/"ID" \&\& field.X != nil/' \
+    go test -count=1 ./dbquery
+control "text is compared by its case in a paged query" internal/database/paged/paged.go \
+    's/!strings\.EqualFold\(strings\.TrimRight\(constant\.StringVal\(a\), " "\), strings\.TrimRight\(constant\.StringVal\(b\), " "\)\)/constant.StringVal(a) != constant.StringVal(b)/' \
+    go test -count=1 ./dbquery
+control "a NULL takes a row out of WhereNull" internal/database/paged/paged.go \
+    's/return b\.notNull\(value\)/return true/' \
+    go test -count=1 ./dbquery
+control "an order of another column keeps the ChunkByID fix" internal/database/paged/paged.go \
+    's/return l\.Name != "OrderBy" \|\| !ok \|\| column != "id"/return l.Name != "OrderBy" \&\& ok \&\& column != "id"/' \
+    go test -count=1 ./dbquery
+control "a field that is set first is written by Update" internal/database/paged/paged.go \
+    's/if before\(b\.touched, expr\) \{/if before(b.touched, expr) \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a write with any context is in Chunk's database" internal/database/paged/paged.go \
+    's/!ok \|\| b\.info\.Uses\[name\] != b\.ctx/!ok || b.info.Uses[name] == nil/' \
+    go test -count=1 ./dbquery
+control "a context that a paged loop changes is Chunk's" internal/database/paged/paged.go \
+    's/changed := variable\.Changed\(r\.info, stack\[len\(stack\)-1\], v\)/changed := variable.Changed(r.info, stack[len(stack)-1], v) \&\& false/' \
+    go test -count=1 ./dbquery
+control "a context that a function changes is Chunk's" internal/database/paged/paged.go \
+    's/changed = changed \|\| variable\.Changed\(r\.info, literal, v\)/changed = changed || literal == nil/' \
+    go test -count=1 ./dbquery
+control "a context of the package is always Chunk's" internal/database/paged/paged.go \
+    's/if v\.Exported\(\) \|\| /if v.Name() == "" \&\& /' \
+    go test -count=1 ./dbquery
+control "a paged row whose address is given keeps its fields" internal/database/paged/paged.go \
+    's/b\.within\(n\.X\) && !harmless\[n\]/b.within(n.X) \&\& !harmless[n] \&\& false/' \
+    go test -count=1 ./dbquery
+control "a method with a pointer receiver leaves a paged row as it is" internal/database/paged/paged.go \
+    's/isPointer\(method\.Signature\(\)\.Recv\(\)\.Type\(\)\)/isPointer(method.Signature().Recv().Type()) \&\& false/' \
+    go test -count=1 ./dbquery
+control "a method that is given a copy changes a paged row" internal/database/paged/paged.go \
+    's/ && isPointer\(method\.Signature\(\)\.Recv\(\)\.Type\(\)\)/ \&\& method.Signature() != nil/' \
+    go test -count=1 ./dbquery
+control "a page that is given to a function keeps its fields" internal/database/paged/paged.go \
+    's/\(b\.is\(n\) \|\| b\.pointer\(n\)\) && !harmless\[n\]/b.pointer(n) \&\& !harmless[n]/' \
+    go test -count=1 ./dbquery
+control "the length of a page changes it" internal/database/paged/paged.go \
+    's/b\.info\.Uses\[name\] == types\.Universe\.Lookup\("len"\)/b.info.Uses[name] == nil/' \
+    go test -count=1 ./dbquery
+control "a counter of a paged row isn't set" internal/database/paged/paged.go \
+    's/case \*ast\.IncDecStmt:\n\t\t\tset\(n\.X\)/case *ast.IncDecStmt:/' \
+    go test -count=1 ./dbquery
+control "a paged row that is given another ID is the page's" internal/database/paged/paged.go \
+    's/ \|\| before\(b\.moved, expr\)//' \
+    go test -count=1 ./dbquery
+control "a later write leaves a paged row outside" internal/database/paged/paged.go \
+    's/return b\.refuses\(l, written\) && !slices/return b.refuses(l, written) \&\& len(later) >= 0 || false \&\& !slices/' \
+    go test -count=1 ./dbquery
+control "a later write of a value that is refused puts a row back" internal/database/paged/paged.go \
+    's/ && \(name != column \|\| !b\.refuses\(l, columns\)\)//' \
+    go test -count=1 ./dbquery
+control "a later write of another model puts a row back" internal/database/paged/paged.go \
+    's/written != queried\n/false\n/' \
+    go test -count=1 ./dbquery
+control "a paged row that is deleted and created again is gone" internal/database/paged/paged.go \
+    's/return !w\.living && b\.stores\(w\)/return false/' \
+    go test -count=1 ./dbquery
+control "a function value writes nothing in a paged loop" internal/database/paged/paged.go \
+    's/return w\.Owner == ""/return w.Owner == "" \&\& false/' \
+    go test -count=1 ./dbquery
+control "a function of the package puts no paged row back" internal/database/paged/paged.go \
+    's/writes := r\.writesIn\(code, seen\)/writes := r.writesIn(code, seen)[:0]/' \
+    go test -count=1 ./dbquery
+control "a function of the package may always put a paged row back" internal/database/paged/paged.go \
+    's/code := r\.bodies\[fn\.Origin\(\)\]; code != nil \{/code := r.bodies[fn.Origin()]; code != nil \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a function of another package puts no paged row back" internal/database/paged/paged.go \
+    's/if r\.quiet\(fn, c, expr\) \{/if r.quiet(fn, c, expr) || expr != nil {/' \
+    go test -count=1 ./dbquery
+control "a log may put a paged row back" internal/database/paged/paged.go \
+    's/ \|\| slices\.Contains\(quiet, fn\.Pkg\(\)\.Path\(\)\) \{/ {/' \
+    go test -count=1 ./dbquery
+control "raw SQL puts no paged row back" internal/database/paged/paged.go \
+    's/return !takes \|\| slices\.Contains\(reads, fn\.Name\(\)\)/return !takes || fn.Name() != ""/' \
+    go test -count=1 ./dbquery
+control "a value that keeps a context puts no paged row back" internal/database/paged/paged.go \
+    's/return holds\(r\.info\.TypeOf\(e\), map\[types\.Type\]bool\{\}\)/return holds(r.info.TypeOf(e), map[types.Type]bool{}) \&\& false/' \
+    go test -count=1 ./dbquery
+control "a function that is given away puts no paged row back" internal/database/paged/paged.go \
+    's/return !literal && isFunc\(r\.info\.TypeOf\(e\)\)/return !literal \&\& e == nil/' \
+    go test -count=1 ./dbquery
+control "a send puts no paged row back" internal/database/paged/paged.go \
+    's/case \*ast\.SendStmt:\n(.*)\n.*\n/case *ast.SendStmt:\n$1\n/' \
+    go test -count=1 ./dbquery
+control "an iterator in a paged loop puts no row back" internal/database/paged/paged.go \
+    's/if _, called := (.*); !called && isFunc/if _, called := $1; called \&\& isFunc/' \
+    go test -count=1 ./dbquery
+control "a call around a paged write runs before it" internal/database/paged/paged.go \
+    's/return w\.at <= expr\.End\(\) \}/return w.at <= expr.End()+3 }/' \
+    go test -count=1 ./dbquery
+control "an increment puts no paged row back" internal/database/paged/paged.go \
+    's/return !b\.other\(w\) && \(!ok \|\| bare\(stepped\) == bare\(column\)\)/return !b.other(w) \&\& (!ok || stepped+column == "")/' \
+    go test -count=1 ./dbquery
+control "an increment of any column puts a paged row back" internal/database/paged/paged.go \
+    's/\(!ok \|\| bare\(stepped\) == bare\(column\)\)/(!ok || stepped+column != "")/' \
+    go test -count=1 ./dbquery
+control "two models of one table have two tables" internal/database/paged/paged.go \
+    's/written != queried\n/!types.Identical(b.updated(w), b.query.model)\n/' \
+    go test -count=1 ./dbquery
+control "a paged row has one name" internal/database/paged/paged.go \
+    's/	b\.rows\[v\] = true\n\tif isPointer/\tif isPointer/' \
+    go test -count=1 ./dbquery
+control "a name that is given another row is the paged one" internal/database/paged/paged.go \
+    's/ \|\| len\(b\.values\[v\]\) != 1 \|\| / || /' \
+    go test -count=1 ./dbquery
+control "a name whose address is given is the paged row" internal/database/paged/paged.go \
+    's/if n\.Op == token\.AND && b\.pointer\(n\.X\) \{/if n.Op == token.AND \&\& b.pointer(n.X) \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a paged row that is given by its name keeps its fields" internal/database/paged/paged.go \
+    's/ \|\| b\.pointer\(n\)\) && !harmless/) \&\& !harmless/' \
+    go test -count=1 ./dbquery
+control "a paged query with a Select holds each column" internal/database/paged/paged.go \
+    's/ \|\| name == "Oldest"\n/ || name == "Oldest" || name == "Select"\n/' \
     go test -count=1 ./dbquery
 control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
     's/if or == nil && conditioned && ors/if or == nil \&\& ors/' \
@@ -10051,6 +10237,36 @@ control "an increment reads nothing" internal/model/held/held.go \
     go test -count=1 ./modelwrite
 control "one of two assignments is removed" internal/model/held/held.go \
     's/assignments > 1 \&\& fix == variable/assignments > 1/' \
+    go test -count=1 ./modelwrite
+control "any method named Updating is a hook" internal/model/unwritten/unwritten.go \
+    's/!hook\(method\.Signature\(\)\) \|\|\n/method == nil ||\n/' \
+    go test -count=1 ./modelwrite
+control "a method that is called keeps its report" internal/model/unwritten/unwritten.go \
+    's/f\.Origin\(\) == method \{/f.Origin() == method \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a column that values names is lost" internal/model/unwritten/unwritten.go \
+    's/ && !h\.keys\[c\.Column\]//' \
+    go test -count=1 ./modelwrite
+control "a field that is read is lost" internal/model/unwritten/unwritten.go \
+    's/ && !h\.read\[c\.Field\]//' \
+    go test -count=1 ./modelwrite
+control "the key is set for the database" internal/model/unwritten/unwritten.go \
+    's/ && !slices\.Equal\(c\.Index, key\)/ \&\& key != nil/' \
+    go test -count=1 ./modelwrite
+control "a model given to a function keeps its report" internal/model/unwritten/unwritten.go \
+    's/\tif h\.given \{/\tif h.given \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a key that isn't a constant names no column" internal/model/unwritten/unwritten.go \
+    's/if value == nil \{\n\t\th\.given = true/if value == nil {\n\t\th.given = false/' \
+    go test -count=1 ./modelwrite
+control "a field set from itself is read by it" internal/model/unwritten/unwritten.go \
+    's/if !slices\.Contains\(set, field\) \{/if !slices.Contains(set, field) || true {/' \
+    go test -count=1 ./modelwrite
+control "len of values gives it away" internal/model/unwritten/unwritten.go \
+    's/case "len":\n\t\t\treturn false/case "len":/' \
+    go test -count=1 ./modelwrite
+control "the time of the framework is lost" internal/model/unwritten/unwritten.go \
+    's/if c\.Column == "updated_at" \{/if c.Column == "" {/' \
     go test -count=1 ./modelwrite
 control "two assignments can't be replaced" internal/model/held/held.go \
     's/ \|\| assignments > 1 \&\& fix == variable//' \

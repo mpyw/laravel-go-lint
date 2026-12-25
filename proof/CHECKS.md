@@ -218,6 +218,8 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | [A missing row](../testdata/oracle/missing_row_test.go) | The oracle runs each case of [`missing.go`](../testdata/database/missing/missing.go) on an empty table. Each query must fail with a `*db.NotFoundError`, and the case must take it for a missing row exactly when it has no report. |
 | [An `or` beside a relationship's key](../testdata/database/widened) | The oracle runs each case on the posts of two users. One with a report must give a post of the other user, and each fixed one must not. One with a filter outside the group must give no post that the filter leaves out either. |
+| [Loops that drop a query's error](../testdata/database/iterated) | The oracle runs each case on a database without the table. One with a report must run its body once and give no error, and each fixed one must give the error without running it. |
+| [A `Chunk` whose loop changes what it matches](../testdata/database/paged) | The oracle runs each case on five rows, with pages of two. One with a report must leave rows that the loop was to change, and one without must leave none. The loops of [`seen.go`](../testdata/database/paged/seen.go) tell each row that they read, with a second database: one with a report must miss a row, and one without must read all five. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## Events, broadcasting and notifications
@@ -274,6 +276,10 @@ One more check keeps the schemas honest:
 | The schema oracle, [`internal/model/schema/oracle_test.go`](../internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
 
 [The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
+
+[The oracle of encrypted columns](../testdata/oracle/encrypted_test.go) runs each case of [`encrypted`](../testdata/model/encrypted) on a row with an encrypted token. One with a report must not give what a database that compares the values gives, and one without must.
+
+[The oracle of `Updating` hooks](../testdata/oracle/unwritten_test.go) updates a row with each hook of [`unwritten`](../testdata/model/unwritten). The row must hold what a hook without a report sets, and not what one with a report does.
 
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
