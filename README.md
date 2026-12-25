@@ -94,7 +94,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
-| | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, that no one can reach, or that refuse everyone |
+| | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
@@ -125,7 +125,7 @@ Some analyzers use other words:
 | `event` | The framework ignores the method or the listener, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
-| `broadcastchannel`, on parameters and encrypted channels | The log doesn't say what is wrong with the pattern or the callback |
+| `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
@@ -166,7 +166,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
 | A listener that `event` reports | Never run it |
-| A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake |
+| A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake, or ask the callback that the report names |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |

@@ -62,6 +62,10 @@ var authenticatable = func() *types.Interface {
 	return types.NewInterfaceType(methods, nil).Complete()
 }()
 
+// Authenticatable reports whether t is an auth.Authenticatable, which each user that a
+// guard logs in is.
+func Authenticatable(t types.Type) bool { return types.Implements(t, authenticatable) }
+
 // Run reports each use of a reader, called or not, with a type that isn't an
 // auth.Authenticatable. The only guards are those of auth, for users of a type
 // that is one (guard, auth/guard.go:354). Without a guard, the reader panics with

@@ -30,12 +30,12 @@ var registrations = map[string]bool{
 
 // A Registration is a call that authorizes a channel by a pattern.
 type Registration struct {
-	pattern  ast.Expr
-	Callback ast.Expr
+	Pattern, Callback ast.Expr
 	// Text is the pattern, when it is Constant.
 	Text     string
 	Constant bool
-	private  bool
+	// Private is false for a presence channel.
+	Private bool
 }
 
 // Of reads call as a registration of a channel. It returns false for any other call,
@@ -49,8 +49,8 @@ func Of(info *types.Info, call *ast.CallExpr) (r Registration, ok bool) {
 	if len(args) < 2 {
 		return r, false
 	}
-	r = Registration{pattern: args[0], Callback: args[1], private: strings.HasPrefix(fn.Name(), "Private")}
-	if value := info.Types[r.pattern].Value; value != nil {
+	r = Registration{Pattern: args[0], Callback: args[1], Private: strings.HasPrefix(fn.Name(), "Private")}
+	if value := info.Types[r.Pattern].Value; value != nil {
 		r.Text, r.Constant = constant.StringVal(value), true
 	}
 
@@ -69,7 +69,7 @@ func (r Registration) Problem() string {
 	}
 	// (*routing.Channels).authorize refuses the name before it looks for a pattern
 	// (routing/channels.go:206).
-	if r.private && strings.HasPrefix(r.Text, encrypted) {
+	if r.Private && strings.HasPrefix(r.Text, encrypted) {
 		name := r.Text
 		for strings.HasPrefix(name, encrypted) {
 			name = strings.TrimPrefix(name, encrypted)
@@ -94,7 +94,7 @@ func Run(pass *analysis.Pass) {
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		if r, ok := Of(pass.TypesInfo, n.(*ast.CallExpr)); ok {
 			if words := r.Problem(); words != "" {
-				pass.ReportRangef(r.pattern, "%s", words)
+				pass.ReportRangef(r.Pattern, "%s", words)
 			}
 		}
 	})
