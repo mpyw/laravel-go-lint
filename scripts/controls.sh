@@ -9043,7 +9043,7 @@ control "a column in a hidden struct is stored" internal/json/hidden/hidden.go \
     's/if c\.tagged == "" && reflect/if len(f.Index) == 1 \&\& reflect/' \
     go test -count=1 ./jsontype
 control "a job that embeds a struct may have the tag" internal/json/hidden/hidden.go \
-    's/if f\.Embedded\(\) \{/if false {/' \
+    's/if f\.Embedded\(\) \{/if f.Embedded() \&\& false {/' \
     go test -count=1 ./jsontype
 control "a job that uses another connection may have the tag" internal/json/hidden/hidden.go \
     's/ \|\| b\.connects\(decl\)//' \
@@ -9058,7 +9058,7 @@ control "a model without a relationship loses one" internal/json/hidden/hidden.g
     's/ && len\(b\.model\.Relations\) > 0//' \
     go test -count=1 ./jsontype
 control "a job that saves its model as it came may have the tag" internal/json/hidden/hidden.go \
-    's/if found != nil && found\.saves && !r\.changed \{/if false {/' \
+    's/if found != nil && found\.saves && !r\.changed \{/if found != nil \&\& !r.changed \&\& false {/' \
     go test -count=1 ./jsontype
 control "a hook that runs before a save sets nothing" internal/json/hidden/hidden.go \
     's/if u\.saves && jobtype\.Method\([^{]*\{/if false {/' \
