@@ -8301,7 +8301,7 @@ control "a channel that comes later takes the names first" internal/event/shadow
     's/earlier\[:place\], takes/earlier[place+1:], takes/' \
     go test -count=1 ./broadcastchannel
 control "a call that registers channels again has a report for each" internal/event/shadow/shadow.go \
-    's/if !twice \{/if true {/' \
+    's/if !twice \{/if !twice || true {/' \
     go test -count=1 ./broadcastchannel
 control "a channel in an if stops the boot" internal/event/shadow/shadow.go \
     's/return e\.Sure && e\.Private/return e.Private/' \
