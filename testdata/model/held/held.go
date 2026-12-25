@@ -31,6 +31,7 @@ type (
 		Body        *string
 		Votes       int64
 		Status      Status
+		Pinned      bool
 		PublishedAt *time.Time
 	}
 
@@ -60,6 +61,7 @@ type (
 		Slug   string
 		Body   *string
 		Status Status
+		At     *time.Time
 	}
 )
 
@@ -159,6 +161,17 @@ var Same = []Case{
 			"title": post.Title, // want `compares post\.Title with itself$`
 		})
 	},
+	func(ctx context.Context, post *Post) error {
+		now := time.Now()
+		post.PublishedAt = &now
+
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `compares post\.PublishedAt with itself: assign`
+	},
+	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = new(time.Now())
+
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `compares post\.PublishedAt with itself: assign`
+	},
 	// A change of the assignment alone would give the slug of the old title.
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
@@ -189,6 +202,12 @@ var Same = []Case{
 }
 
 func check(*Post) error { return nil }
+
+func change(post *Post) error {
+	post.Title = "changed"
+
+	return nil
+}
 
 func write(ctx context.Context, post *Post, values db.Values) error {
 	_, err := model.Query[Post]().WhereEq("id", post.ID).Update(ctx, values)
@@ -241,6 +260,11 @@ var Before = []Case{
 		return nil
 	},
 	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = nil
+
+		return model.Update(ctx, post, db.Values{"published_at": nil}) // want `since post\.PublishedAt already holds this value: remove`
+	},
+	func(ctx context.Context, post *Post) error {
 		post.Body = nil
 
 		return model.Update(ctx, post, db.Values{"body": nil}) // want `since post\.Body already holds this value: remove`
@@ -250,6 +274,14 @@ var Before = []Case{
 		post.Title = form.Title
 
 		return model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value$`
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+		if model.Update(ctx, post, db.Values{"title": form.Title}) != nil { // want `since post\.Title already holds this value: remove`
+			return nil
+		}
+
+		return nil
 	},
 	func(ctx context.Context, post *Post) error {
 		switch {
@@ -352,6 +384,41 @@ var Written = []Case{
 
 		return write(ctx, post, db.Values{"title": post.Title})
 	},
+	// Two pointers to a time that are nil aren't equal, so the column becomes null.
+	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = nil
+
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = form.At
+
+		return model.Update(ctx, post, db.Values{"published_at": form.At})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = nil
+
+		return model.Update(ctx, post, db.Values{"title": form.Title, "published_at": post.PublishedAt})
+	},
+	// The condition changes the title after the assignment.
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+		if err := change(post); err != nil {
+			return err
+		} else if err := model.Update(ctx, post, db.Values{"title": form.Title}); err != nil {
+			return err
+		}
+
+		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+		if err := change(post); err != nil || model.Update(ctx, post, db.Values{"title": form.Title}) != nil {
+			return err
+		}
+
+		return nil
+	},
 	// The values are read before the model changes.
 	func(ctx context.Context, post *Post) error {
 		func() {
@@ -380,6 +447,8 @@ var Written = []Case{
 	},
 }
 
+var slugs = map[string]string{"first": "a"}
+
 // Unsure are the cases without a report that lose their value: the analyzer doesn't
 // follow the values, or what an if or a call does before.
 var Unsure = []Case{
@@ -402,6 +471,12 @@ var Unsure = []Case{
 		_ = check(nil)
 
 		return model.Update(ctx, post, db.Values{"title": form.Title})
+	},
+	// The map gives both fields.
+	func(ctx context.Context, post *Post) error {
+		post.Slug, post.Pinned = slugs["first"]
+
+		return model.Update(ctx, post, db.Values{"pinned": true})
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title

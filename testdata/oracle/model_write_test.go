@@ -38,8 +38,8 @@ func writeContext(t *testing.T) context.Context {
 	t.Cleanup(func() { _ = app.Close() })
 	ctx := app.Context(t.Context())
 	statements := []string{
-		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', thread_id integer not null default 0, body text, votes integer not null default 0, status text not null default 'old', published_at datetime, deleted_at datetime)",
-		"insert into posts (id, title, body) values (1, 'old', 'old')",
+		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', thread_id integer not null default 0, body text, votes integer not null default 0, pinned boolean not null default false, status text not null default 'old', published_at datetime, deleted_at datetime)",
+		"insert into posts (id, title, body, published_at) values (1, 'old', 'old', '2026-01-01 00:00:00')",
 		"create table threads (id integer primary key)",
 		"insert into threads (id) values (1)",
 	}
@@ -118,7 +118,7 @@ func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
 // package requested. The case with a want must store, change, or delete the row 7, and one of
 // Safe must not.
 func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
-	for group, cases := range map[string][]requested.Case{"Created": requested.Created, "Loaded": slices.Concat(requested.Loaded, requested.Reloaded), "Safe": requested.Safe} {
+	for group, cases := range map[string][]requested.Case{"Created": requested.Created, "Loaded": slices.Concat(requested.Loaded, requested.Reloaded, requested.Guarded), "Safe": requested.Safe} {
 		for _, c := range cases {
 			file, line := startOf(c)
 			t.Run(fmt.Sprintf("%s:%d", group, line), func(t *testing.T) {
@@ -191,14 +191,9 @@ func TestARequestThatLeavesAFieldOut(t *testing.T) {
 	}
 }
 
-// TestDeleteRemovesARowThatHasDeletedAt runs the functions that package lost has reports
-// on. Each must remove the row of a model with a deleted_at column, and not set it.
+// TestDeleteRemovesARowThatHasDeletedAt runs the functions that the command server has
+// reports on. Each must remove the row of a model with a deleted_at column, and not set it.
 func TestDeleteRemovesARowThatHasDeletedAt(t *testing.T) {
-	for _, site := range []any{lost.Options, lost.Remove} {
-		if file, line := startOf(site); len(wantsAt(t, file, line)) == 0 {
-			t.Errorf("%s:%d has no want", file, line)
-		}
-	}
 	for name, c := range map[string]struct {
 		table  string
 		remove func(ctx context.Context) error

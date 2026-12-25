@@ -8003,19 +8003,19 @@ control "a column in a variable is known" internal/model/held/held.go \
     's/key != nil \&\& //' \
     go test -count=1 ./modelwrite
 control "a value that starts with the model stays the same" internal/model/held/held.go \
-    's/ \|\| rootOf\(f\.info, value\) == f\.root//' \
+    's/ \|\| rootOf\(pass\.TypesInfo, value\) == root//' \
     go test -count=1 ./modelwrite
 control "a value that is added to the field is the field's" internal/model/held/held.go \
     's/ \|\| assignment\.Tok != token\.ASSIGN//' \
     go test -count=1 ./modelwrite
 control "a value stays the same when something else is assigned" internal/model/held/held.go \
-    's/!ok \|\| !same\(f\.info, selector\.X, f\.model\) \|\| !same/!ok || !same/' \
+    's/case !ok \|\| !same\(f\.info, selector\.X, f\.model\) \|\| !same/case !ok || !same/' \
     go test -count=1 ./modelwrite
 control "a call changes no value" internal/model/held/held.go \
     's/ \|\| !same\(f\.info, assignment\.Rhs\[i\], assignment\.Rhs\[i\]\)//' \
     go test -count=1 ./modelwrite
 control "a loop makes its call first" internal/model/held/held.go \
-    's/\.\(\*ast\.ForStmt\); ok \{/.(*ast.ForStmt); ok \&\& false {/' \
+    's/case \*ast\.ForStmt, \*ast\.SwitchStmt/case *ast.SwitchStmt/' \
     go test -count=1 ./modelwrite
 control "a case that makes the call is one of its statements" internal/model/held/held.go \
     's/max\(0, (slices\.IndexFunc\(.*?\}\))\)\]/$1]/' \
@@ -8060,7 +8060,7 @@ control "a rule for the ID doesn't count" internal/model/bound/bound.go \
     's/ \|\| pass\.ImportObjectFact\(method, \&Ruled\{\}\)/ || method == nil/' \
     go test -count=1 ./modelwrite
 control "a Creating hook changes no ID" internal/model/bound/bound.go \
-    's/name == "Creating" \|\| //' \
+    's/\{"Creating", "UnmarshalJSON"/{"UnmarshalJSON"/' \
     go test -count=1 ./modelwrite
 control "a test may not send an ID" internal/model/bound/bound.go \
     's/push \&\& !dispatch\.InTest\(pass, n\.Pos\(\)\)/push || dispatch.InTest(pass, n.Pos())/' \
@@ -8132,7 +8132,7 @@ control --in-place "a request whose ID is dropped has a want" testdata/model/req
     's/(r\.Validate\[StorePost\]\(\))(\n\t\tif err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tpost := )/$1 \/\/ want `reads`$2/' \
     sh -c 'cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle'
 control "the framework is part of the program" internal/model/trash/trash.go \
-    's/if path := pass\.Pkg\.Path\(\); path == framework/if path := pass.Pkg.Path(); path == ""/' \
+    's/if path := pass\.Pkg\.Path\(\); path == framework \|\| [^{]*\{/if path := pass.Pkg.Path(); path == "" {/' \
     go test -count=1 ./internal/model/trash
 control "a package that sets deleted_at counts only for itself" internal/model/trash/trash.go \
     's/fact\.Sets = fact\.Sets \|\| imported\.Sets/_ = imported.Sets/' \
@@ -8153,7 +8153,7 @@ control "a test sets deleted_at" internal/model/trash/trash.go \
     's/if !push \|\| dispatch\.InTest\(pass, n\.Pos\(\)\)/if !push || dispatch.InTest(pass, n.Pos()) \&\& false/' \
     go test -count=1 ./modelwrite
 control "empty options make an application" internal/model/trash/trash.go \
-    's/ \&\& len\(n\.Elts\) > 0//' \
+    's/application \|\| len\(n\.Elts\) > 0 \&\& nameOf/application || nameOf/' \
     go test -count=1 ./internal/model/trash
 control "a Deleting hook keeps nothing" internal/model/trash/trash.go \
     's/; hook != nil \{/; hook != nil \&\& false {/' \
@@ -8202,6 +8202,72 @@ control "an insert doesn't set the column" internal/model/trash/trash.go \
     go test -count=1 ./internal/model/trash
 control "the address of a field sets nothing" internal/model/trash/trash.go \
     's/return n\.Op == token\.AND/return n.Op == token.OR/' \
+    go test -count=1 ./internal/model/trash
+control "two nil times are equal" internal/model/held/held.go \
+    's/if isTimePointer\(columns\[i\]\.Field\.Type\(\)\) \&\& /if false \&\& /' \
+    go test -count=1 ./modelwrite
+control "no time is certain not to be nil" internal/model/held/held.go \
+    's/ \&\& !pointsTo\(pass\.TypesInfo, assigned\)//' \
+    go test -count=1 ./modelwrite
+control "new may give a nil" internal/model/held/held.go \
+    's/return info\.Types\[e\.Fun\]\.IsBuiltin\(\)/return false/' \
+    go test -count=1 ./modelwrite
+control "an untyped nil is a time" internal/model/held/held.go \
+    's/ \&\& !pass\.TypesInfo\.Types\[value\]\.IsNil\(\)//' \
+    go test -count=1 ./modelwrite
+control "two values give each field one" internal/model/held/held.go \
+    's/ \|\| len\(assignment\.Lhs\) != len\(assignment\.Rhs\)//' \
+    go test -count=1 ./modelwrite
+control "an else if runs no condition first" internal/model/held/held.go \
+    's/if stack\[i\+2\] != statement\.Init \&\& [^{]*\{/if false {/' \
+    go test -count=1 ./modelwrite
+control "the condition of an if is always an else if" internal/model/held/held.go \
+    's/ \|\| stack\[i\+2\] != statement\.Cond\)/)/' \
+    go test -count=1 ./modelwrite
+control "a model that decodes itself takes an ID" internal/model/bound/bound.go \
+    's/"UnmarshalJSON", //' \
+    go test -count=1 ./modelwrite
+control "Bind runs the rules of a model" internal/model/bound/bound.go \
+    's/method == nil \|\| !validates/method == nil/' \
+    go test -count=1 ./modelwrite
+control "a loaded model gives its Authorize away" internal/model/bound/bound.go \
+    's/case at >= 0 \&\& len\(key\.methods\) > 0:/case at < -1:/' \
+    go test -count=1 ./modelwrite
+control "model.Is changes nothing" internal/model/bound/bound.go \
+    's/unsure = unsure \|\| after \&\& name == "go\.laravel\.com\/model\.Is"/_ = name/' \
+    go test -count=1 ./modelwrite
+control "two branches of a switch run together" internal/model/bound/bound.go \
+    's/!inside \&\& n\.End\(\) <= stack\[i-1\]\.End\(\)/!inside \&\& i < 0/' \
+    go test -count=1 ./modelwrite
+control "two branches of a select run together" internal/model/bound/bound.go \
+    's/case \*ast\.CaseClause, \*ast\.CommClause:/case *ast.CaseClause:/' \
+    go test -count=1 ./modelwrite
+control "two branches of an if run together" internal/model/bound/bound.go \
+    's/if inside \&\& stack\[i\+1\] == around\.Body/if inside \&\& i < 0/' \
+    go test -count=1 ./modelwrite
+control "what comes after a return runs" internal/model/bound/bound.go \
+    's/if !inside \&\& leaves\(around\.List\)/if !inside \&\& leaves(around.List) \&\& i < 0/' \
+    go test -count=1 ./modelwrite
+control "a package with the options is the program" internal/model/trash/trash.go \
+    's/pkg\.Name\(\) != "main" \|\| //' \
+    go test -count=1 ./internal/model/trash
+control "what go test writes is a program" internal/model/trash/trash.go \
+    's/ \|\| strings\.HasSuffix\(pkg\.Path\(\), "\.test"\)//' \
+    go test -count=1 ./internal/model/trash
+control "an application counts only in its own package" internal/model/trash/trash.go \
+    's/fact\.Application = fact\.Application \|\| imported\.Application/_ = imported.Application/' \
+    go test -count=1 ./internal/model/trash
+control "a Scan sets nothing" internal/model/trash/trash.go \
+    's/ok \&\& takesAddress\(info, selector\)/ok \&\& takesAddress(info, selector) \&\& at < 0/' \
+    go test -count=1 ./internal/model/trash
+control "each method takes an address" internal/model/trash/trash.go \
+    's/\treturn pointer\n/\treturn pointer || true\n/' \
+    go test -count=1 ./internal/model/trash
+control "a literal without names sets nothing" internal/model/trash/trash.go \
+    's/if f\.Name\(\) == field \{/if f.Name() == "" {/' \
+    go test -count=1 ./internal/model/trash
+control "a literal without names sets each field" internal/model/trash/trash.go \
+    's/if f\.Name\(\) == field \{/if f.Name() != "" {/' \
     go test -count=1 ./internal/model/trash
 control "a sign takes the address of a field" internal/model/trash/trash.go \
     's/return n\.Op == token\.AND/return n.Op != token.OR/' \

@@ -1,4 +1,5 @@
-// Package lost is an application that filters by deleted_at, shows it, and never sets it.
+// Package lost makes an application that filters by deleted_at, shows it, and never sets it.
+// It has no report, since the program may give the application more.
 package lost
 
 import (
@@ -44,12 +45,9 @@ func Hidden(column string) bool { return column == "deleted_at" }
 func Options() laravel.Options {
 	_ = handlers.Destroy
 
-	return laravel.Options{ // want `^model\.Delete at example\.com/app/model/trashed/handlers/handlers\.go:14, example\.com/app/model/trashed/handlers/handlers\.go:18 removes the rows of models\.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at$` `^model\.Destroy at example\.com/app/model/trashed/handlers/handlers\.go:22 removes the rows of models\.Comment for good` `^the Delete method of model\.Builder at example\.com/app/model/trashed/handlers/handlers\.go:26 removes the rows of models\.Reply for good` `^model\.Delete at example\.com/app/model/trashed/handlers/handlers\.go:55 removes the rows of models\.Reply for good`
+	return laravel.Options{
 		Migrations: []db.Migration{{Name: "create_posts", Run: createPosts}},
 	}
 }
 
-// Remove is in the package of the application, so it has the report itself.
-func Remove(ctx context.Context, post *models.Post) error {
-	return model.Delete(ctx, post) // want `^model\.Delete removes the rows of models\.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at$`
-}
+func Remove(ctx context.Context, post *models.Post) error { return model.Delete(ctx, post) }

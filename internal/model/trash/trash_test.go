@@ -16,7 +16,7 @@ import (
 )
 
 // header starts an application that deletes a post, and runs the code of a case in set.
-const header = `package app
+const header = `package main
 
 import (
 	"context"
@@ -42,7 +42,9 @@ var (
 	_ = db.Raw
 )
 
-func Options() laravel.Options { return laravel.Options{Logger: nil} }
+type nullable struct{ DeletedAt *time.Time }
+
+func main() { _ = laravel.Options{Logger: nil} }
 
 func Remove(ctx context.Context, post *models.Post) error { return model.Delete(ctx, post) }
 
@@ -60,6 +62,9 @@ var cases = map[bool][]string{
 		`seen.DeletedAt.Time = time.Now()`,
 		`fmt.Sscan("", &post.DeletedAt)`,
 		`_ = models.Post{DeletedAt: new(time.Now())}`,
+		`seen.DeletedAt.Scan(time.Now())`,
+		`_ = seen.DeletedAt.Scan`,
+		`_ = nullable{new(time.Now())}`,
 		`const column = "deleted_at"`,
 		`column := "posts.deleted_at"; _ = column`,
 		`fmt.Println("deleted_at")`,
@@ -83,6 +88,9 @@ var cases = map[bool][]string{
 		`_ = post.DeletedAt == other.DeletedAt`,
 		`now := post.DeletedAt; _ = now`,
 		`_ = !seen.DeletedAt.Valid`,
+		`_ = post.DeletedAt.Unix()`,
+		`_ = nullable{}`,
+		`_ = struct{ At time.Time }{time.Now()}`,
 		`_ = post.Title == "deleted_at" || "deleted_at" != post.Title`,
 		`switch post.Title { case "deleted_at": }`,
 		`type row struct { At *time.Time ` + "`db:\"deleted_at\"`" + ` }`,
@@ -140,20 +148,37 @@ import _ "example.com/app/model/trashed/handlersof"
 
 const Column = "deleted_at"
 `
-	options := `
-var Options = []laravel.Options{{}, {Logger: nil}, {Logger: nil}}
+	boot := `package boot
+
+import (
+	"go.laravel.com"
+
+	_ "example.com/app/model/trashed/handlersof"
+)
+
+var Options = laravel.Options{Logger: nil}
 `
+	program := func(options string, imports ...string) string {
+		source := "package main\n\nimport (\n\t\"go.laravel.com\"\n"
+		for _, path := range imports {
+			source += "\n\t_ \"example.com/app/model/trashed/" + path + "\""
+		}
+
+		return source + "\n)\n\nfunc main() { _ = laravel.Options{" + options + "} }\n"
+	}
 	pkgs := load(t, map[string]string{
-		"handlersof": handlers, "routesof": routes, "keptof": kept,
-		"lostof":  "package lost\n\nimport (\n\t\"go.laravel.com\"\n\n\t_ \"example.com/app/model/trashed/routesof\"\n\t_ \"example.com/app/model/trashed/handlersof\"\n)\n" + options,
-		"savedof": "package saved\n\nimport (\n\t\"go.laravel.com\"\n\n\t_ \"example.com/app/model/trashed/keptof\"\n\t_ \"example.com/app/model/trashed/routesof\"\n)\n" + options,
-		"emptyof": "package empty\n\nimport (\n\t\"go.laravel.com\"\n\n\t_ \"example.com/app/model/trashed/routesof\"\n)\n\nvar Options = laravel.Options{}\n",
-		"library": "package library\n\nimport _ \"example.com/app/model/trashed/routesof\"\n",
+		"handlersof": handlers, "routesof": routes, "keptof": kept, "bootof": boot,
+		"lostof":  program("Logger: nil", "routesof", "handlersof"),
+		"thinof":  program("", "bootof"),
+		"savedof": program("", "bootof", "keptof"),
+		"emptyof": program("", "routesof"),
 	})
+	place := "example.com/app/model/trashed/handlersof/handlersof.go:11"
+	message := "model.Delete at " + place + " removes the rows of models.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at"
 	for _, pkg := range pkgs {
 		var want []string
-		if strings.HasSuffix(pkg.PkgPath, "/lostof") {
-			want = []string{"model.Delete at example.com/app/model/trashed/handlersof/handlersof.go:11 removes the rows of models.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at"}
+		if strings.HasSuffix(pkg.PkgPath, "/lostof") || strings.HasSuffix(pkg.PkgPath, "/thinof") {
+			want = []string{message}
 			// The deletes of another module's code are not the user's.
 			if _, reports := runAll(t, pkg, "example.com/other"); len(reports) > 0 {
 				t.Errorf("a delete of another module has the reports %v", reports)
@@ -170,13 +195,23 @@ var Options = []laravel.Options{{}, {Logger: nil}, {Logger: nil}}
 	}
 }
 
-// TestTheFrameworkSetsNothing: the framework has functions that name the column, which
-// aren't the program's.
-func TestTheFrameworkSetsNothing(t *testing.T) {
-	for _, path := range []string{"go.laravel.com", "go.laravel.com/db"} {
-		_, err := trash.Analyzer.Run(&analysis.Pass{Pkg: types.NewPackage(path, "laravel")})
-		if err != nil {
-			t.Error(err)
+// TestOnlyThePackagesOfThePrograms gives code that sets the column to packages that aren't the
+// user's: those of the framework, which make it, and the program that go test writes.
+func TestOnlyThePackagesOfThePrograms(t *testing.T) {
+	source := header + cases[true][0] + "\n}\n"
+	pkg := load(t, map[string]string{"setsz": source})[0]
+	for path, sets := range map[string]bool{"go.laravel.com": false, "go.laravel.com/db": false, "go.laravel.community/db": true} {
+		pkg.Types = types.NewPackage(path, "laravel")
+		if fact, _ := run(t, pkg, "example.com/app", nil); fact.Sets != sets {
+			t.Errorf("%s sets deleted_at: %t", path, fact.Sets)
+		}
+	}
+	pkg = load(t, map[string]string{"readsz": header + "}\n"})[0]
+	for path, count := range map[string]int{"example.com/app/readsz": 1, "example.com/app/readsz.test": 0} {
+		pkg.Types = types.NewPackage(path, "main")
+		pkg.Types.Scope().Insert(types.NewFunc(pkg.Syntax[0].Pos(), pkg.Types, "main", types.NewSignatureType(nil, nil, nil, nil, nil, false)))
+		if _, reports := run(t, pkg, "example.com/app", nil); len(reports) != count {
+			t.Errorf("%s has %d reports, not %d", path, len(reports), count)
 		}
 	}
 }

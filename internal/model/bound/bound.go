@@ -32,14 +32,14 @@ const (
 	framework = "go.laravel.com/"
 	request   = "(*go.laravel.com/web.Request)."
 
-	created = "the request can choose the ID of the row that model.%s stores, since %s reads %q into the %s: "
-	loaded  = "the request can choose the row that model.%s %s, since %s reads %q into the %s that was loaded: "
+	created = "the request can choose the ID of the row that model.%s stores, since %s reads %q into the %s"
+	loaded  = "the request can choose the row that model.%s %s, since %s reads %q into the %s that was loaded"
 
 	// The first fix is of a method that empties each field which the request leaves out, as
 	// the new struct does. JSONInto keeps what the model holds there, so its struct has to
 	// hold it too.
-	copied = "read the request into a struct that has only the fields it may set, %sand copy them into %s %s"
-	filled = "read the request into a struct that has only the fields it may set, %sfilled from the %s first, and copy them back"
+	copied = ": read the request into a struct that has only the fields it may set, %sand copy them into %s %s"
+	filled = ": read the request into a struct that has only the fields it may set, filled from the %s first, and copy them back"
 )
 
 // A Ruled is a fact of a method of a form, such as Rules, that names an ID. It may refuse
@@ -49,7 +49,7 @@ type Ruled struct{}
 // AFact marks Ruled as an analysis fact.
 func (*Ruled) AFact() {}
 
-// methods are those of a form that the framework calls.
+// methods are those of a form that Validate and its like call. Bind and JSON call none.
 var methods = []string{"Authorize", "Rules"}
 
 // Reports are the reports on a package.
@@ -153,11 +153,11 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 	if v == nil {
 		return ""
 	}
-	key, ok := keyOf(pass, v.Type())
+	key, ok := keyOf(pass, v.Type(), strings.HasPrefix(fn.Name(), "Validate"))
 	if !ok || fresh && !key.numbered {
 		return ""
 	}
-	writer := writerOf(pass.TypesInfo, code, call, v)
+	writer := writerOf(pass.TypesInfo, code, call, stack, v)
 	if writer == "" || (writers[writer].does == "") != fresh {
 		return ""
 	}
@@ -166,8 +166,13 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 	if !fresh {
 		words, article = schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model), "the"
 	}
-	if fn.Name() == "JSONInto" {
-		return words + schema.TypeWords(filled, key.moved(model), model)
+	switch {
+	case fn.Name() == "JSONInto":
+		return words + schema.TypeWords(filled, model)
+	case at >= 0 && len(key.methods) > 0:
+		// The methods may read what the model holds, as an Authorize that refuses a locked
+		// one does. On a new struct they would read zeros, and let the request in.
+		return words
 	}
 
 	return words + schema.TypeWords(copied, key.moved(model), article, model)
@@ -302,9 +307,10 @@ func modelOf(t types.Type) types.Type {
 }
 
 // keyOf reads the ID of the model that t is, or points to. It reports false when no
-// request can set it, or when that isn't known, as when a rule of the model names it, or a
-// hook may change it.
-func keyOf(pass *analysis.Pass, t types.Type) (k key, ok bool) {
+// request can set it, or when that isn't known, as when a rule of the model names it, the
+// model decodes itself, or a hook may change it. validates is whether the call runs the
+// model's methods of a form.
+func keyOf(pass *analysis.Pass, t types.Type, validates bool) (k key, ok bool) {
 	model := modelOf(t)
 	fields, ok := model.Underlying().(*types.Struct)
 	if !ok {
@@ -326,13 +332,17 @@ func keyOf(pass *analysis.Pass, t types.Type) (k key, ok bool) {
 	}
 	basic, isBasic := field.Type().Underlying().(*types.Basic)
 	k.numbered = isBasic && basic.Info()&types.IsInteger != 0
-	for _, name := range append([]string{"Creating"}, methods...) {
-		object, _, _ := types.LookupFieldOrMethod(model, true, nil, name)
-		method, isMethod := object.(*types.Func)
-		if !isMethod {
+	for _, name := range []string{"Creating", "UnmarshalJSON", "UnmarshalJSONFrom", "UnmarshalText"} {
+		if methodOf(model, name) != nil {
+			return key{}, false
+		}
+	}
+	for _, name := range methods {
+		method := methodOf(model, name)
+		if method == nil || !validates {
 			continue
 		}
-		if name == "Creating" || pass.ImportObjectFact(method, &Ruled{}) {
+		if pass.ImportObjectFact(method, &Ruled{}) {
 			return key{}, false
 		}
 		k.methods = append(k.methods, name)
@@ -341,10 +351,18 @@ func keyOf(pass *analysis.Pass, t types.Type) (k key, ok bool) {
 	return k, true
 }
 
+// methodOf gives the method of a model, or of a pointer to one, or nil.
+func methodOf(model types.Type, name string) *types.Func {
+	object, _, _ := types.LookupFieldOrMethod(model, true, nil, name)
+	method, _ := object.(*types.Func)
+
+	return method
+}
+
 // writerOf gives the first of writers that code gives v once call has read the request
-// into it. It is "" when there is none, or when something in between may change v's ID, or
-// looks at it.
-func writerOf(info *types.Info, code ast.Node, call *ast.CallExpr, v *types.Var) (writer string) {
+// into it. It is "" when there is none, when both may never run, or when something in
+// between may change v's ID, or looks at it. stack ends in call.
+func writerOf(info *types.Info, code ast.Node, call *ast.CallExpr, stack []ast.Node, v *types.Var) (writer string) {
 	unsure := false
 	skipped := map[ast.Node]bool{}
 	ast.Inspect(code, func(n ast.Node) bool {
@@ -366,7 +384,10 @@ func writerOf(info *types.Info, code ast.Node, call *ast.CallExpr, v *types.Var)
 				name := typeutil.StaticCallee(info, n).FullName()
 				if at, ok := writers[name]; ok && after && at.model == i {
 					writer = name
+					unsure = !follows(n, stack)
 				}
+				// It compares the IDs.
+				unsure = unsure || after && name == "go.laravel.com/model.Is"
 			}
 		case *ast.SelectorExpr:
 			if id, ok := ast.Unparen(n.X).(*ast.Ident); ok && info.Uses[id] == v {
@@ -386,4 +407,42 @@ func writerOf(info *types.Info, code ast.Node, call *ast.CallExpr, v *types.Var)
 	}
 
 	return writer
+}
+
+// follows reports whether n, which is after the last node of stack, may run once that has.
+// It doesn't when the two are in branches of one if, switch, or select, or when a block
+// around the one, and not around n, ends its function or its loop.
+func follows(n ast.Node, stack []ast.Node) bool {
+	for i, around := range slices.Backward(stack[:len(stack)-1]) {
+		inside := n.End() <= around.End()
+		switch around := around.(type) {
+		case *ast.IfStmt:
+			if inside && stack[i+1] == around.Body {
+				return false
+			}
+		case *ast.BlockStmt:
+			if !inside && leaves(around.List) {
+				return false
+			}
+		case *ast.CaseClause, *ast.CommClause:
+			if !inside && n.End() <= stack[i-1].End() {
+				return false
+			}
+		}
+		if inside {
+			break
+		}
+	}
+
+	return true
+}
+
+// leaves reports whether statements end with one that goes elsewhere.
+func leaves(statements []ast.Stmt) bool {
+	switch statements[len(statements)-1].(type) {
+	case *ast.ReturnStmt, *ast.BranchStmt:
+		return true
+	}
+
+	return false
 }

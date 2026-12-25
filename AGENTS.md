@@ -44,7 +44,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/model/tables` | An analyzer that finds, across packages, the tables that models' `TableName` methods return and the columns their `RouteKeyName` methods return |
 | `internal/model/held` | The check of the values that `model.Update` leaves as they are, since the model holds them already |
 | `internal/model/bound` | The check of a model that a request is read into and that is then written, so that the request chooses its ID. Its analyzer also finds, across packages, the `Rules` methods that name an ID |
-| `internal/model/trash` | An analyzer that finds, across packages, the models with a `deleted_at` column that a program deletes, and whether any code sets that column, and reports the deletes when none does, at the call or where an application is made |
+| `internal/model/trash` | An analyzer that finds, across packages, the models with a `deleted_at` column that a program deletes, and whether any code sets that column, and reports the deletes when none does, in package `main`: at the call or at the `main` function |
 | `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
 | `internal/schedule/boot` | What the schedule area's checks share, such as reading constants |

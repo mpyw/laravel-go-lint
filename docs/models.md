@@ -513,13 +513,15 @@ Give `model.Update` the new value, and leave the field alone. It fills the field
 
 The report has no fix when something between the assignment and the call reads the field, or when the function doesn't assign it.
 
+A `*time.Time` is reported only where it is certain not to be nil. The framework finds two nil ones different, so `p.PublishedAt = nil` and then `"published_at": p.PublishedAt` does write `NULL`. An untyped `nil` as the value writes nothing.
+
 #### A model that a request is read into
 
 A request sets each field that JSON shows. That includes the ID: `model.Create` stores the one that it is given, and `model.Save`, `model.Update`, and `model.Delete` write the row that has it. So a client can take an ID that the database gives to a later row, or change a row that the handler never loaded or authorized.
 
 The client can also set the other columns, such as `is_admin` or `user_id`. Laravel's documentation says never to validate a request into a model. The analyzer reports only the ID, since a form may be meant to have the others.
 
-Read the request into a struct that has only the fields that it may set. When the model has a `Rules` or an `Authorize` method, the struct needs it too. `r.ValidateInto` and `r.BindInto` empty each field that the request leaves out, the ID too, in a model as in a struct. `r.JSONInto` keeps them, so fill its struct from the model first.
+Read the request into a struct that has only the fields that it may set. When the model has a `Rules` or an `Authorize` method that `r.Validate` runs, the struct needs it too. There is no fix in the report of a filled or loaded model with such a method: on a new struct, an `Authorize` that refuses a locked post would find no post locked. Call it on the model before you copy the fields. `r.ValidateInto` and `r.BindInto` empty each field that the request leaves out, the ID too, in a model as in a struct. `r.JSONInto` keeps them, so fill its struct from the model first.
 
 <table>
 <thead>
@@ -591,7 +593,7 @@ Read the request into a struct that has only the fields that it may set. When th
 
 Laravel Go has no soft deletes. `table.SoftDeletes()` makes a `deleted_at` column, and nothing in the framework uses it. `model.Delete`, `model.Destroy`, and the `Delete` of a query remove the rows, also of a model with a `DeletedAt` field.
 
-The analyzer reports such a delete when no code of the application sets `deleted_at`. An application that sets it has soft deletes of its own, and may remove rows on purpose.
+The analyzer reports such a delete when no package of the program sets `deleted_at`. An application that sets it has soft deletes of its own, and may remove rows on purpose.
 
 <table>
 <thead>
@@ -625,7 +627,7 @@ The analyzer reports such a delete when no code of the application sets `deleted
 ```
 
 </td>
-<td><code>model.Delete removes the rows of requests.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at</code></td>
+<td><code>model.Delete removes the rows of main.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at</code></td>
 </tr>
 </tbody>
 </table>
@@ -635,7 +637,7 @@ The analyzer reports such a delete when no code of the application sets `deleted
 
 When the rows are to go, drop the `deleted_at` column, or give the function a name that says so, such as `ForceDelete` or `PurgePosts`.
 
-The delete is mostly in another package than the application. Then the report is where the application gets its `laravel.Options`, and names each place, as in `model.Delete at app/handlers/posts/posts.go:42 removes the rows of models.Post for good`.
+The delete is mostly in another package than `main`. Then the report is at the `main` function, since only the program has every package, and names each place, as in `model.Delete at app/handlers/posts/posts.go:42 removes the rows of models.Post for good`.
 
 ## When it stays silent
 
@@ -838,6 +840,13 @@ Nor does it report anything when one of these is true:
 
 - The model has an `Updating` hook, which may add the column to the update, or a `Creating` or `Deleting` hook, which may set the ID or keep a copy of the row.
 - The ID that `model.Create` stores isn't a number. A client may make a UUID on purpose.
-- A rule of the model names its ID, as `rule.Field(&p.ID, rule.Prohibited)` does.
+- A rule of the model names its ID, as `rule.Field(&p.ID, rule.Prohibited)` does, and `r.Validate` runs it, or the model has an `UnmarshalJSON` of its own.
+- The function compares the models with `model.Is` before the write.
 - The function that deletes names `deleted_at` or `DeletedAt` itself, or its name says that the rows go, such as `Purge` or `Prune`.
 - The code is in a test.
+
+> [!WARNING]
+> These reports are wrong, and need a `//nolint:modelwrite` in golangci-lint:
+>
+> - An import whose clients are meant to choose the number of an ID, or a request whose ID a middleware refuses.
+> - A delete, when something else than the Go code of this program sets `deleted_at`: a trigger in a `.sql` file, or another program on the same database, such as a second command of the module. Also when the column is left over, or when a listener for `model.Deleted` keeps a copy.

@@ -5,6 +5,7 @@ package requested
 
 import (
 	"context"
+	"encoding/json"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -62,12 +63,27 @@ type (
 		Title string `json:"title"`
 	}
 
+	// Locked has a check of its own field, which a new struct wouldn't have.
+	Locked struct {
+		ID    int64  `json:"id"`
+		Title string `json:"title"`
+		Shut  bool   `db:"-" json:"-"`
+	}
+
+	// Decoded reads itself, and no ID.
+	Decoded struct {
+		ID    int64
+		Title string
+	}
+
 	StorePost struct {
 		Title string `json:"title"`
 	}
 )
 
 func (Hidden) TableName() string   { return "posts" }
+func (Locked) TableName() string   { return "posts" }
+func (Decoded) TableName() string  { return "posts" }
 func (Plain) TableName() string    { return "posts" }
 func (Numbered) TableName() string { return "posts" }
 
@@ -75,6 +91,24 @@ func (n *Numbered) Creating(context.Context) error {
 	n.ID = 0
 
 	return nil
+}
+
+func (l *Locked) Authorize(*web.Request) error {
+	if l.Shut {
+		return context.Canceled
+	}
+
+	return nil
+}
+
+func (d *Decoded) UnmarshalJSON(text []byte) error {
+	var in struct {
+		Title string `json:"title"`
+	}
+	err := json.Unmarshal(text, &in)
+	d.Title = in.Title
+
+	return err
 }
 
 // A Case handles a request whose input is {"id": 7, "ID": 7, "title": "sent"}.
@@ -190,6 +224,15 @@ var Created = []Case{
 
 		return model.Create(r, &memo)
 	},
+	// Bind calls no method of the model, so its rule keeps no ID out.
+	func(r *web.Request) error {
+		note, err := r.Bind[models.Note]() // want `since Bind reads "id" into the models\.Note: read the request into a struct that has only the fields it may set, and copy them into a models\.Note$`
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &note)
+	},
 	// The rules have to move with the fields, and so does who may send them.
 	func(r *web.Request) error {
 		page, err := r.ValidateIn[models.Page]("page") // want `into the models\.Page: read the request into a struct that has only the fields it may set, with the Authorize and Rules methods of models\.Page, and copy them into a models\.Page$`
@@ -235,6 +278,39 @@ var Loaded = []Case{
 		}
 
 		return model.Delete(r, &post)
+	},
+}
+
+// Guarded has a report without a fix: Authorize reads what the loaded model holds, which a
+// new struct doesn't.
+var Guarded = []Case{
+	func(r *web.Request) error {
+		post, err := model.Find[Locked](r, 1)
+		if err != nil {
+			return err
+		}
+		if err := r.ValidateInto(&post); err != nil { // want `^the request can choose the row that model\.Save writes, since ValidateInto reads "id" into the requested\.Locked that was loaded$`
+			return err
+		}
+
+		return model.Save(r, &post)
+	},
+	// The two are in one branch, and the other one returns.
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		switch r.Method {
+		case "GET":
+			return nil
+		default:
+			if err := r.BindInto(&post); err != nil { // want `the row that model\.Save writes`
+				return err
+			}
+
+			return model.Save(r, &post)
+		}
 	},
 }
 
@@ -322,6 +398,30 @@ var Safe = []Case{
 		}
 
 		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.JSON[Decoded]()
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	// It compares the IDs.
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		loaded := post
+		if err := r.BindInto(&post); err != nil {
+			return err
+		}
+		if !model.Is(&post, &loaded) {
+			return context.Canceled
+		}
+
+		return model.Save(r, &post)
 	},
 	func(r *web.Request) error {
 		note, err := r.Validate[models.Note]()
@@ -468,6 +568,61 @@ var Unsure = []Case{
 		}
 
 		return model.Save(r, post)
+	},
+	// The two never run together.
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		switch r.Method {
+		case "PUT":
+			err = r.BindInto(&post)
+		default:
+			err = model.Delete(r, &post)
+		}
+
+		return err
+	},
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		if r.Method == "PUT" {
+			err = r.BindInto(&post)
+		} else {
+			err = model.Delete(r, &post)
+		}
+
+		return err
+	},
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		if r.Method == "PUT" {
+			err = r.BindInto(&post)
+
+			return err
+		}
+
+		return model.Delete(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		select {
+		case <-r.Done():
+			err = r.BindInto(&post)
+		default:
+			err = model.Delete(r, &post)
+		}
+
+		return err
 	},
 	// The parent of what is stored was read.
 	func(r *web.Request) error {

@@ -6,6 +6,9 @@
 // and holds, model/events.go:62-99). It returns no error, runs no hook, and dispatches no
 // event when none is left. So a value that the program put into the field before is never
 // written: post.Title = t, then model.Update(ctx, &post, db.Values{"title": post.Title}).
+//
+// Two pointers to a time are equal only when neither is nil (model/events.go:95), so a nil
+// one is written. An untyped nil is compared before that, and isn't (:83).
 package held
 
 import (
@@ -90,11 +93,15 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 		f := field{pass.TypesInfo, model, root, columns[i].Field}
 		words, fix := itself, variable
 		value := ast.Unparen(entry.Value)
+		assigned := f.assigned(stack)
 		if !f.is(value) {
-			if !f.assigned(value, stack) {
+			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) {
 				continue
 			}
 			words, fix = already, remove
+		}
+		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
+			continue
 		}
 		name := types.ExprString(model) + "." + columns[i].Field.Name()
 		message := fmt.Sprintf(words, columns[i].Column, name)
@@ -141,33 +148,50 @@ func (f field) is(e ast.Expr) bool {
 	return ok && f.info.Uses[selector.Sel] == f.of && same(f.info, selector.X, f.model)
 }
 
-// assigned reports whether the statements right before the one that makes call assign
-// value to the field, and nothing else but fields of the model.
-func (f field) assigned(value ast.Expr, stack []ast.Node) bool {
-	if !same(f.info, value, value) || rootOf(f.info, value) == f.root {
-		return false
-	}
-	for _, statement := range slices.Backward(before(stack)) {
-		assignment, ok := statement.(*ast.AssignStmt)
-		if !ok || assignment.Tok != token.ASSIGN {
-			return false
-		}
-		for i, target := range assignment.Lhs {
-			selector, ok := ast.Unparen(target).(*ast.SelectorExpr)
-			if !ok || !same(f.info, selector.X, f.model) || !same(f.info, assignment.Rhs[i], assignment.Rhs[i]) {
-				return false
-			}
-			if f.is(selector) {
-				return same(f.info, assignment.Rhs[i], value)
-			}
-		}
+// isTimePointer reports whether t is *time.Time.
+func isTimePointer(t types.Type) bool {
+	return types.TypeString(types.Unalias(t), nil) == "*time.Time"
+}
+
+// pointsTo reports whether e is certain to be no nil: the address of something, or what new
+// gives.
+func pointsTo(info *types.Info, e ast.Expr) bool {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.UnaryExpr:
+		return e.Op == token.AND
+	case *ast.CallExpr:
+		return info.Types[e.Fun].IsBuiltin()
 	}
 
 	return false
 }
 
+// assigned gives what the statements right before the one that makes the call assign to the
+// field, or nil. They assign nothing else but fields of the model, and call no function
+// after it.
+func (f field) assigned(stack []ast.Node) ast.Expr {
+	for _, statement := range slices.Backward(before(stack)) {
+		assignment, ok := statement.(*ast.AssignStmt)
+		if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != len(assignment.Rhs) {
+			return nil
+		}
+		for i, target := range assignment.Lhs {
+			selector, ok := ast.Unparen(target).(*ast.SelectorExpr)
+			switch {
+			case ok && f.is(selector):
+				return ast.Unparen(assignment.Rhs[i])
+			case !ok || !same(f.info, selector.X, f.model) || !same(f.info, assignment.Rhs[i], assignment.Rhs[i]):
+				return nil
+			}
+		}
+	}
+
+	return nil
+}
+
 // before gives the statements before the one that makes call, in its block. There are none
-// for a loop, whose body may run first.
+// for one that may do something else first, as a loop runs its body, a switch its tag, and
+// an if with an else if its own condition.
 func before(stack []ast.Node) []ast.Stmt {
 	for i, n := range slices.Backward(stack) {
 		var statements []ast.Stmt
@@ -179,8 +203,13 @@ func before(stack []ast.Node) []ast.Stmt {
 		default:
 			continue
 		}
-		if _, ok := stack[i+1].(*ast.ForStmt); ok {
+		switch statement := stack[i+1].(type) {
+		case *ast.ForStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
 			return nil
+		case *ast.IfStmt:
+			if stack[i+2] != statement.Init && (statement.Init != nil || stack[i+2] != statement.Cond) {
+				return nil
+			}
 		}
 		// A case that makes the call itself isn't one of its statements.
 		return statements[:max(0, slices.IndexFunc(statements, func(s ast.Stmt) bool { return s == stack[i+1] }))]

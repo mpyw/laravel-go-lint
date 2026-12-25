@@ -9,8 +9,9 @@
 //
 // A program that sets deleted_at itself has soft deletes of its own, and knows what it
 // removes. The code that sets it may be in any package, so what each deletes and sets is a
-// fact, and the report is where an application is made, with laravel.Options. That is the
-// one package which imports all the others.
+// fact, and the report is in the program, package main, which has all the others below it.
+// The package with the laravel.Options isn't enough: main may give the application more.
+// Another program of the same module may still set the column.
 package trash
 
 import (
@@ -49,6 +50,8 @@ const (
 type Fact struct {
 	Sets    bool
 	Deletes []Delete
+	// Application is whether one of them makes one, with a laravel.Options.
+	Application bool
 }
 
 // AFact marks Fact as an analysis fact.
@@ -93,6 +96,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 	for _, f := range pass.AllPackageFacts() {
 		imported := f.Fact.(*Fact)
 		fact.Sets = fact.Sets || imported.Sets
+		fact.Application = fact.Application || imported.Application
 		for _, d := range imported.Deletes {
 			if !seen[d.Place] {
 				seen[d.Place] = true
@@ -103,21 +107,24 @@ func check(pass *analysis.Pass) (reports Reports) {
 	slices.SortFunc(fact.Deletes, func(a, b Delete) int { return strings.Compare(a.Place, b.Place) })
 	own, sets, application := read(pass)
 	fact.Sets = fact.Sets || sets
+	fact.Application = fact.Application || application
 	below := fact.Deletes
 	fact.Deletes = slices.Concat(below, own)
 	if fact.Sets {
 		// The deletes have no report any more.
 		fact.Deletes = nil
 	}
-	if fact.Sets || len(fact.Deletes) > 0 {
+	if fact.Sets || fact.Application || len(fact.Deletes) > 0 {
 		pass.ExportPackageFact(&fact)
 	}
-	if fact.Sets || application == nil {
+	program := programOf(pass.Pkg)
+	if fact.Sets || !fact.Application || program == nil {
 		return nil
 	}
 	report := func(at analysis.Range, by, place, model string) {
 		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf(words, by, place, model)})
 	}
+	start := &ast.Ident{NamePos: program.Pos(), Name: program.Name()}
 	for _, d := range own {
 		report(d.at, d.By, "", d.Model)
 	}
@@ -132,15 +139,25 @@ func check(pass *analysis.Pass) (reports Reports) {
 				place += ", " + other.Place
 			}
 		}
-		report(application, d.By, place, d.Model)
+		report(start, d.By, place, d.Model)
 	}
 
 	return reports
 }
 
-// read finds the deletes of a package, whether it sets deleted_at, and the first literal of
-// laravel.Options that isn't empty. It reads no test.
-func read(pass *analysis.Pass) (deletes []Delete, sets bool, application analysis.Range) {
+// programOf gives the main function of a program, or nil for any other package. The one that
+// go test writes, whose path ends in .test, is no program of the user's.
+func programOf(pkg *types.Package) types.Object {
+	if pkg.Name() != "main" || strings.HasSuffix(pkg.Path(), ".test") {
+		return nil
+	}
+
+	return pkg.Scope().Lookup("main")
+}
+
+// read finds the deletes of a package, whether it sets deleted_at, and whether it has a
+// literal of laravel.Options that isn't empty. It reads no test.
+func read(pass *analysis.Pass) (deletes []Delete, sets, application bool) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.WithStack([]ast.Node{(*ast.BasicLit)(nil), (*ast.Ident)(nil), (*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push || dispatch.InTest(pass, n.Pos()) {
@@ -152,12 +169,8 @@ func read(pass *analysis.Pass) (deletes []Delete, sets bool, application analysi
 		case *ast.Ident:
 			sets = sets || n.Name == field && setsField(pass.TypesInfo, stack)
 		case *ast.CompositeLit:
-			if application == nil && len(n.Elts) > 0 && nameOf(pass.TypesInfo.TypeOf(n)) == framework+".Options" {
-				application = n
-				if n.Type != nil {
-					application = n.Type
-				}
-			}
+			application = application || len(n.Elts) > 0 && nameOf(pass.TypesInfo.TypeOf(n)) == framework+".Options"
+			sets = sets || setsPlace(pass.TypesInfo, n)
 		case *ast.CallExpr:
 			by, model := deleted(pass.TypesInfo, n)
 			if model == nil || !kept(model) || meant(pass, stack) {
@@ -243,7 +256,7 @@ func kept(model *types.Named) bool {
 }
 
 // forGood matches the names of code that removes rows on purpose.
-var forGood = regexp.MustCompile(`(?i)force|purge|prune|permanent|forever|forgood|hard|trash|expired`)
+var forGood = regexp.MustCompile(`(?i)force|purge|prune|permanent|forever|hard|expired`)
 
 // meant reports whether the declaration around a delete reads deleted_at, or has a name,
 // or a receiver with one, that says that the rows are to go.
@@ -318,10 +331,14 @@ func isField(e ast.Expr) bool {
 }
 
 // setsField reports whether the use of a field DeletedAt, the last node of stack, may set
-// it: an assignment, its address, or a value for it in a literal.
+// it: an assignment, its address, which a method such as Scan takes too, or a value for it
+// in a literal.
 func setsField(info *types.Info, stack []ast.Node) bool {
 	at := len(stack) - 2
 	for isPart(stack[at]) {
+		if selector, ok := stack[at].(*ast.SelectorExpr); ok && takesAddress(info, selector) {
+			return true
+		}
 		at--
 	}
 	switch n := stack[at].(type) {
@@ -331,6 +348,37 @@ func setsField(info *types.Info, stack []ast.Node) bool {
 		return n.Op == token.AND
 	case *ast.KeyValueExpr:
 		return n.Key == stack[at+1] && !isField(n.Value) && !info.Types[n.Value].IsNil()
+	}
+
+	return false
+}
+
+// takesAddress reports whether a selector is of a method that takes a pointer to its
+// receiver.
+func takesAddress(info *types.Info, selector *ast.SelectorExpr) bool {
+	method, ok := info.Uses[selector.Sel].(*types.Func)
+	if !ok {
+		return false
+	}
+	_, pointer := types.Unalias(method.Signature().Recv().Type()).(*types.Pointer)
+
+	return pointer
+}
+
+// setsPlace reports whether a literal gives a value to a field DeletedAt by its place, with
+// no name.
+func setsPlace(info *types.Info, literal *ast.CompositeLit) bool {
+	fields, ok := info.TypeOf(literal).Underlying().(*types.Struct)
+	if !ok || len(literal.Elts) == 0 {
+		return false
+	}
+	if _, named := literal.Elts[0].(*ast.KeyValueExpr); named {
+		return false
+	}
+	for f := range fields.Fields() {
+		if f.Name() == field {
+			return true
+		}
 	}
 
 	return false
