@@ -7686,6 +7686,9 @@ control "the fallbacks of two prefixes are of one" internal/route/table/table.go
 control "the first fallback is unanswered too" internal/route/table/table.go \
     's/if on\.table\.fallbacks\[at\] \{/if true {/' \
     go test -count=1 ./routetable
+control "a second fallback in a test is reported" internal/route/clash/clash.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./routetable
 control "routing.In with values is reported" internal/route/constraint/constraint.go \
     's/ \|\| len\(given\.Args\) != 0//' \
     go test -count=1 ./routetable
@@ -7735,6 +7738,18 @@ control "a StatusCode of a package without web is reported" internal/web/status/
     go test -count=1 ./webresponse
 control "a status in a test is reported" internal/web/status/status.go \
     's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./webresponse
+control "a redirect isn't told to use web.Redirect" internal/web/status/status.go \
+    's/case status == http\.StatusFound:/case false:/' \
+    go test -count=1 ./webresponse
+control "a redirect of any status is a 302" internal/web/status/status.go \
+    's/case status == http\.StatusFound:/case true:/' \
+    go test -count=1 ./webresponse
+control "a status of 2xx is told to be from 400 to 599" internal/web/status/status.go \
+    's/if status >= 200 \&\& status < 400 \{/if status >= 300 \&\& status < 400 {/' \
+    go test -count=1 ./webresponse
+control "an error of a status of 2xx or 3xx is told what to use" internal/web/status/status.go \
+    's/case name == "Errorf":/case false:/' \
     go test -count=1 ./webresponse
 control "a pointer to a pointer to a pointer is one to a form" internal/web/destination/destination.go \
     's/(u\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\)); !ok \{/$1; !ok \&\& false {/' \
@@ -9270,21 +9285,15 @@ control "the words of consolecommand need a row in SITES.md" internal/sites/site
 control "the site list leaves out the console package" internal/sites/sites_test.go \
     's/"slack", "console", /"slack", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
-# The arguments of a command that the framework reads otherwise than they are listed.
+# A Many that isn't on the last argument of a command.
 control "Many on the last argument is reported" internal/app/command/command.go \
-    's/ \&\& i < len\(all\)-1//' \
-    go test -count=1 ./consolecommand
-control "a required argument before the optional ones is reported" internal/app/command/command.go \
-    's/i >= required/i >= 0/' \
-    go test -count=1 ./consolecommand
-control "an argument that may be required is counted as optional" internal/app/command/command.go \
-    's/counted \&\& one\.required\.at/one.required.at/' \
+    's/i < len\(list\.Elts\)-1/i < len(list.Elts)/' \
     go test -count=1 ./consolecommand
 control "a list with indexes is read in order" internal/app/command/command.go \
-    's/; indexed \{/; indexed \&\& false {/' \
+    's/ \|\| slices\.ContainsFunc\(list\.Elts, isIndexed\)//' \
     go test -count=1 ./consolecommand
 control "a Many that is false is one" internal/app/command/command.go \
-    's/if !constant\.BoolVal\(value\) \{/if !constant.BoolVal(value) \&\& false {/' \
+    's/field == \"Many\" \&\& constant\.BoolVal\(given\)/field == \"Many\"/' \
     go test -count=1 ./consolecommand
 control "the arguments of a command in a test are reported" internal/app/command/command.go \
     's/ \|\| c\.inTest\(fn\)//' \

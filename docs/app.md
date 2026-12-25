@@ -7,7 +7,7 @@ Work that runs later, the types of services, the prompts, the methods, and the m
 | [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit or after the handler](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, [cleanup](#cleanup-that-uses-the-request) that uses the request, and [work](#work-that-uses-a-canceled-context), or a stream of an agent, that uses a context after its `defer cancel()` |
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
-| [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees, and [arguments](#arguments-that-are-read-otherwise) that are read otherwise than they are listed |
+| [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, [options](#an-option-that-is-lost) that `Run` never sees, and [`Many`](#many-before-the-last-argument) on an argument that isn't the last |
 | [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
 | [`oncevalue`](#oncevalue) | [A memoized function](#a-value-that-nothing-shares) that is called where it is made |
 | [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag |
@@ -583,33 +583,15 @@ A `Flags` method with a value receiver gets a copy of the command. An option tha
 
 A method that binds several options has one report, at the first.
 
-#### Arguments that are read otherwise
+#### Many before the last argument
 
-Laravel counts the required arguments of `Arguments`, and gives the values in order. So with a required argument after an optional one, a run with too few values passes, and the required one gets none. It reads `Many` on the last argument alone. On another one, `Many` does nothing, and a run with more values fails. The report is in our words, and reads a method that starts by returning a literal.
+Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. The report is in our words, and reads a method that starts by returning a literal.
 
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
 </thead>
 <tbody>
-<tr>
-<td>
-
-```diff
- type Prune struct{ Base }
-
- func (p *Prune) Arguments() []laravel.Argument {
- 	return []laravel.Argument{
--		{Name: "MODE"},
- 		{Name: "TEAM", Required: true},
-+		{Name: "MODE"},
- 	}
- }
-```
-
-</td>
-<td><code>a run with too few arguments passes without TEAM, since the framework counts the required arguments and gives the values in order: list it before the optional ones</code></td>
-</tr>
 <tr>
 <td>
 
@@ -1290,12 +1272,33 @@ func add(list []laravel.Command) []laravel.Command {
 </td>
 <td>This alias is ignored too. Only a command in a <code>[]laravel.Command{...}</code>, or given to a registrar's <code>Commands</code>, is read as a value.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Push struct{ Base }
+
+func (p *Push) Arguments() []laravel.Argument {
+	return []laravel.Argument{
+		{Name: "REMOTE"},
+		{Name: "BRANCH", Required: true},
+	}
+}
+
+func (p *Push) Run(ctx context.Context, c *console.Console) error {
+	return push(ctx, c.Args[len(c.Args)-1])
+}
+```
+
+</td>
+<td>This is right. Laravel only counts the required arguments, and <code>c.Args</code> has the values as the user wrote them. So <code>Run</code> says which value is which argument. A <code>Run</code> that reads the branch from <code>c.Args[1]</code> panics when the remote is left out, and isn't reported.</td>
+</tr>
 </tbody>
 </table>
 
 It is silent too on an option bound with `flags.Var` or `flags.TextVar`, whose value may keep the pointer, and on a `Flags` method that keeps the copy, a field's address, or the flag set in any other way.
 
-The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) and [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied).
+The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored), [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied), and [`arguments`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/arguments).
 
 ### Silent cases of `keyvalue`
 

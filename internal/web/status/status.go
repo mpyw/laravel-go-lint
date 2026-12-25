@@ -6,9 +6,11 @@
 package status
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -20,8 +22,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
-// words says what keeps a status. Its verbs are what answers, and the status.
-const words = "%s answers with a 500, not a %d, since the framework keeps a status from 400 to 599 alone: %s such a status"
+// words says what keeps a status. Its verbs are what answers, the status, and the fix
+// with its colon, or "".
+const words = "%s answers with a 500, not a %d, since the framework keeps a status from 400 to 599 alone%s"
 
 // makers are the functions that make an error of the status that their first
 // argument gives.
@@ -56,8 +59,30 @@ func call(pass *analysis.Pass, call *ast.CallExpr) {
 		return
 	}
 	if status, ok := dropped(pass.TypesInfo, call.Args[0]); ok {
-		pass.ReportRangef(call.Args[0], words, makers[fn.FullName()], status, "give it")
+		fix := ": give it such a status"
+		if status >= 200 && status < 400 {
+			fix = instead(fn.Name(), status)
+		}
+		pass.ReportRangef(call.Args[0], words, makers[fn.FullName()], status, fix)
 	}
+}
+
+// instead says what makes a response of a status of 2xx or 3xx, for the call of the
+// maker name. It is "" for Errorf, whose place no response can take, and for a 3xx that
+// is no redirect.
+func instead(name string, status int64) string {
+	switch {
+	case name == "Errorf":
+		return ""
+	case status < 300:
+		return fmt.Sprintf(": use a response that is no error, such as web.Text with WithStatus(%d)", status)
+	case status == http.StatusFound:
+		return ": use web.Redirect"
+	case slices.Contains([]int64{http.StatusMovedPermanently, http.StatusSeeOther, http.StatusTemporaryRedirect, http.StatusPermanentRedirect}, status):
+		return fmt.Sprintf(": use web.Redirect with WithStatus(%d)", status)
+	}
+
+	return ""
 }
 
 // dropped is the constant status e, when the framework doesn't keep it.
@@ -102,5 +127,11 @@ func method(pass *analysis.Pass, decl *ast.FuncDecl) {
 		jobtype.Signature(pointer, "Respond") == "(*go.laravel.com/web.Request) *go.laravel.com/web.Response" {
 		return
 	}
-	pass.ReportRangef(result.Results[0], words, "this error", status, "return")
+	// A Respond method could answer with a 2xx or 3xx, but the framework would still log
+	// the error as a 500 (web/error.go:373-383).
+	fix := ""
+	if status < 200 || status >= 400 {
+		fix = ": return such a status"
+	}
+	pass.ReportRangef(result.Results[0], words, "this error", status, fix)
 }

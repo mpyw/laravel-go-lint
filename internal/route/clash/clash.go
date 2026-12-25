@@ -22,9 +22,12 @@ import (
 )
 
 // Unanswered reports each fallback that answers nothing, since the router has
-// one for the same paths before it. The application boots.
+// one for the same paths before it. The application boots. A test may ask for that.
 func Unanswered(pass *analysis.Pass, calls []*ast.CallExpr) {
 	for _, call := range calls {
+		if strings.HasSuffix(pass.Fset.Position(call.Pos()).Filename, "_test.go") {
+			continue
+		}
 		pass.ReportRangef(call, "this fallback never answers, since the router has one for the same paths before it: keep one of the two")
 	}
 }

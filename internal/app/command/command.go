@@ -3,7 +3,7 @@
 // method alone, which fails for another signature, and for a value whose method has a
 // pointer receiver. The framework says nothing, and does what it does for a command
 // without the method. It reports the options that package binding finds lost too, and the
-// arguments that the framework reads otherwise than the command lists them.
+// Many that the framework doesn't read, on an argument that isn't the last.
 // Line numbers are those of go.laravel.com v0.5.0.
 package command
 
@@ -270,27 +270,13 @@ type object struct{ types.Object }
 
 func (o object) End() token.Pos { return o.Pos() + token.Pos(len(o.Name())) }
 
-// The framework counts the required arguments, gives the values in order, and
-// reads Many on the last argument alone (command.go:755-768).
-
-// An argument is one laravel.Argument that a literal shows. A part that it
-// doesn't show is nil.
-type argument struct {
-	name string
-	// required and many are what sets them, and whether that is known.
-	required, many argumentSwitch
-}
-
-type argumentSwitch struct {
-	// at is what sets it to true, or nil.
-	at    ast.Expr
-	known bool
-}
-
-// arguments reports what the framework reads otherwise than the list of fn, the
-// Arguments method of a command, says: a Many that isn't on the last argument,
-// and a required argument that a run may leave out, since an optional one comes
-// before it. It reads a method that starts by returning a literal.
+// arguments reports a Many that does nothing, in the list of fn, the Arguments method of
+// a command: one that isn't on the last argument, since the framework reads it there
+// alone (command.go:762). It reads a method that starts by returning a literal.
+//
+// A required argument after an optional one has no report. The framework counts the
+// required ones (command.go:755-766) and gives Run what the user wrote, as it is, so a Run
+// that reads the last of c.Args for [REMOTE] <BRANCH> is right.
 func (c checker) arguments(fn *types.Func) {
 	cursor, ok := c.declaration(fn)
 	// A function that is written elsewhere has no body.
@@ -303,79 +289,48 @@ func (c checker) arguments(fn *types.Func) {
 		return
 	}
 	list, ok := result.Results[0].(*ast.CompositeLit)
-	if !ok {
+	// An index would change the order, which isn't read.
+	if !ok || slices.ContainsFunc(list.Elts, isIndexed) {
 		return
 	}
-	var all []argument
-	required, counted := 0, true
-	for _, e := range list.Elts {
-		// An index would change the order, which isn't read.
-		if _, indexed := e.(*ast.KeyValueExpr); indexed {
-			return
-		}
-		one := c.argumentOf(e)
-		all = append(all, one)
-		counted = counted && one.required.known
-		if one.required.at != nil {
-			required++
-		}
-	}
-	for i, one := range all {
-		if one.many.at != nil && i < len(all)-1 {
-			c.once(one.many.at, "%s takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many", one.name)
-		}
-		// The first required values go to the arguments before it.
-		if counted && one.required.at != nil && i >= required {
-			c.once(one.required.at, "a run with too few arguments passes without %s, since the framework counts the required arguments and gives the values in order: list it before the optional ones", one.name)
+	for i, e := range list.Elts {
+		if name, many := c.manyOf(e); many != nil && i < len(list.Elts)-1 {
+			c.once(many, "%s takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many", name)
 		}
 	}
 }
 
-// argumentOf reads the argument e. One that isn't a literal shows nothing.
-func (c checker) argumentOf(e ast.Expr) argument {
-	one := argument{name: "an argument"}
+func isIndexed(e ast.Expr) bool {
+	_, ok := e.(*ast.KeyValueExpr)
+
+	return ok
+}
+
+// manyOf returns the name of the laravel.Argument e, in words, and what sets its Many to
+// a constant true, or nil. One that isn't a literal shows nothing.
+func (c checker) manyOf(e ast.Expr) (name string, many ast.Expr) {
+	name = "an argument"
 	literal, ok := e.(*ast.CompositeLit)
 	if !ok {
-		return one
+		return name, nil
 	}
-	one.required.known, one.many.known = true, true
 	for i, element := range literal.Elts {
-		name, value := "", element
+		field, value := "", element
 		if keyed, ok := element.(*ast.KeyValueExpr); ok {
-			name, value = keyed.Key.(*ast.Ident).Name, keyed.Value
+			field, value = keyed.Key.(*ast.Ident).Name, keyed.Value
 		} else {
 			// Name, Description, Required, and Many, in that order.
-			name = []string{"Name", "Description", "Required", "Many"}[i]
+			field = []string{"Name", "Description", "Required", "Many"}[i]
 		}
 		given := c.TypesInfo.Types[value].Value
-		switch name {
-		case "Name":
-			one.name = argumentName(given, one.name)
-		case "Required":
-			one.required = argumentSet(value, given)
-		case "Many":
-			one.many = argumentSet(value, given)
+		switch {
+		case given == nil:
+		case field == "Name" && constant.StringVal(given) != "":
+			name = constant.StringVal(given)
+		case field == "Many" && constant.BoolVal(given):
+			many = value
 		}
 	}
 
-	return one
-}
-
-func argumentName(value constant.Value, otherwise string) string {
-	if value == nil || constant.StringVal(value) == "" {
-		return otherwise
-	}
-
-	return constant.StringVal(value)
-}
-
-func argumentSet(at ast.Expr, value constant.Value) argumentSwitch {
-	if value == nil {
-		return argumentSwitch{}
-	}
-	if !constant.BoolVal(value) {
-		at = nil
-	}
-
-	return argumentSwitch{at, true}
+	return name, many
 }

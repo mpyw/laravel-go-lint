@@ -3,6 +3,7 @@ package oracle_test
 import (
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,8 +16,8 @@ import (
 )
 
 // TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported runs each command
-// of arguments.Cases. A command with a want rejects what its list allows, or runs
-// without an argument that it requires.
+// of arguments.Cases. A command with a want rejects the many values that its list
+// allows, and any other reads what it is given.
 func TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported(t *testing.T) {
 	for _, c := range arguments.Cases {
 		typ := reflect.TypeOf(c.Command)
@@ -37,11 +38,11 @@ func TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported(t *testing.T) {
 			if got != c.Fails {
 				t.Errorf("fails with %q, not %q", got, c.Fails)
 			}
-			// A want says that the command takes what its list doesn't: it
-			// rejects a third value, or runs with too few.
-			wanted := len(wantsAt(t, file, line)) > 0
-			if odd := c.Fails != "" || typ.Name() != "Ordered"; wanted != odd {
-				t.Errorf("reported is %t, and %v ran with %v", wanted, arguments.Ran, c.Args)
+			if !slices.Equal(arguments.Ran, c.Reads) {
+				t.Errorf("reads %v, not %v", arguments.Ran, c.Reads)
+			}
+			if wanted := len(wantsAt(t, file, line)) > 0; wanted != (c.Fails != "") {
+				t.Errorf("reported is %t, and it fails with %q", wanted, c.Fails)
 			}
 		})
 	}

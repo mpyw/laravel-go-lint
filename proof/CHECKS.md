@@ -39,7 +39,7 @@ Some analyzers use other words:
 | `redisclient` | The error of go-redis doesn't say who closed the client |
 | `durationunit` | The framework takes the nanoseconds as they are, mostly without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
-| `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
+| `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
@@ -175,7 +175,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
 
-[The oracle of the arguments](../testdata/oracle/command_arguments_test.go) runs each command of [`arguments.go`](../testdata/app/arguments/arguments.go) through `App.Call`. One with a report must reject a value that its list allows, or run without one that it requires.
+[The oracle of the arguments](../testdata/oracle/command_arguments_test.go) runs each command of [`arguments.go`](../testdata/app/arguments/arguments.go) through `App.Call`. One with a report must reject a value that its list allows, and each other one must read what it is given.
 
 ## Authentication and authorization
 

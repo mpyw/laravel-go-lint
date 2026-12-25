@@ -392,7 +392,7 @@ The analyzer follows a router into the functions that it is given to, also those
 
 #### Routes that answer nothing
 
-The application boots with these. `routing.In` without values accepts no parameter, so each request that it checks gets a 404. A router keeps the first `Fallback` of its prefix and domain, so a second one for the same paths never answers. The reports are in our words.
+The application boots with these. `routing.In` without values accepts no parameter, so each request that it checks gets a 404. A router keeps the first `Fallback` of its prefix and domain, so a second one for the same paths never answers. The reports are in our words, and code in a test has none.
 
 <table>
 <thead>

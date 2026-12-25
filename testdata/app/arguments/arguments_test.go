@@ -8,5 +8,5 @@ type fixed struct{ command }
 func (fixed) Name() string { return "fixed" }
 
 func (fixed) Arguments() []laravel.Argument {
-	return []laravel.Argument{{Name: "A"}, {Name: "B", Required: true}}
+	return []laravel.Argument{{Name: "A", Many: true}, {Name: "B"}}
 }

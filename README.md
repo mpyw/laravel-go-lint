@@ -99,7 +99,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
-| | [`consolecommand`](docs/app.md#consolecommand) | Command methods that are ignored, lost options, and arguments read otherwise |
+| | [`consolecommand`](docs/app.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
 | | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
 | | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
 | | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |

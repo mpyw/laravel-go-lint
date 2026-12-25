@@ -66,33 +66,29 @@ func (Unnamed) Arguments() []laravel.Argument {
 	}
 }
 
-// Late requires an argument after an optional one.
-type Late struct{ command }
+// Push takes a remote that a user may leave out before the branch, as git push does.
+type Push struct{ command }
 
 // Name is the command's name.
-func (Late) Name() string { return "late" }
+func (Push) Name() string { return "push" }
 
 // Arguments lists them.
-func (Late) Arguments() []laravel.Argument {
+func (Push) Arguments() []laravel.Argument {
 	return []laravel.Argument{
-		{Name: "MODE"},
-		{Name: "PATH", Required: true}, // want `a run with too few arguments passes without PATH, since the framework counts the required arguments and gives the values in order: list it before the optional ones`
+		{Name: "REMOTE"},
+		{Name: "BRANCH", Required: true},
 	}
 }
 
-// Between has an optional argument between two required ones.
-type Between struct{ command }
-
-// Name is the command's name.
-func (Between) Name() string { return "between" }
-
-// Arguments lists them.
-func (Between) Arguments() []laravel.Argument {
-	return []laravel.Argument{
-		{Name: "FROM", Required: true},
-		{Name: "VIA"},
-		{Name: "TO", Required: true}, // want `a run with too few arguments passes without TO, since the framework counts the required arguments and gives the values in order: list it before the optional ones`
+// Run reads the branch, which is last, with a remote and without one.
+func (Push) Run(_ context.Context, c *console.Console) error {
+	remote, branch := "origin", c.Args[len(c.Args)-1]
+	if len(c.Args) == 2 {
+		remote = c.Args[0]
 	}
+	Ran = []string{remote, branch}
+
+	return nil
 }
 
 // Ordered lists them as the framework reads them.
@@ -110,7 +106,7 @@ func (Ordered) Arguments() []laravel.Argument {
 	}
 }
 
-// Case is a command, the arguments that it is given, and what Run reads.
+// Case is a command, and the arguments that it is given.
 type Case struct {
 	Command laravel.Command
 	// Method is its Arguments method, which holds its want when it has one.
@@ -118,15 +114,17 @@ type Case struct {
 	Args   []string
 	// Fails is the framework's error, or "".
 	Fails string
+	// Reads is what Run reads, unless the framework fails.
+	Reads []string
 }
 
-// Cases are the cases that the oracle runs. A reported command takes other
-// values than its list says.
+// Cases are the cases that the oracle runs. A reported command rejects the many
+// values that its list allows.
 var Cases = []Case{
-	{Early{}, Early.Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`"},
-	{&Unkeyed{}, (*Unkeyed).Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`"},
-	{Unnamed{}, Unnamed.Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`"},
-	{Late{}, Late.Arguments, []string{"a"}, ""},
-	{Between{}, Between.Arguments, []string{"a", "b"}, ""},
-	{Ordered{}, Ordered.Arguments, []string{"a", "b", "c", "d"}, ""},
+	{Early{}, Early.Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`", nil},
+	{&Unkeyed{}, (*Unkeyed).Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`", nil},
+	{Unnamed{}, Unnamed.Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`", nil},
+	{Push{}, Push.Arguments, []string{"main"}, "", []string{"origin", "main"}},
+	{Push{}, Push.Arguments, []string{"fork", "main"}, "", []string{"fork", "main"}},
+	{Ordered{}, Ordered.Arguments, []string{"a", "b", "c", "d"}, "", []string{"a", "b", "c", "d"}},
 }

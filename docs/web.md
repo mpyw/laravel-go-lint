@@ -957,7 +957,7 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 
 #### A status that answers with a 500
 
-Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.StatusFound)`, `web.Errorf(200, ...)`, and an error whose `StatusCode` method returns 302 answer with a 500. To send the visitor elsewhere, return `web.Redirect`. The report is in our words.
+Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.StatusFound)`, `web.Errorf(200, ...)`, and an error whose `StatusCode` method returns 302 answer with a 500. To send the visitor elsewhere, return `web.Redirect`. The report is in our words. It gives no fix for `web.Errorf` and `StatusCode` with a status of 2xx or 3xx, since an error can't have one: return a response instead of the error.
 
 <table>
 <thead>
@@ -979,7 +979,7 @@ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.Statu
 ```
 
 </td>
-<td><code>web.Abort answers with a 500, not a 302, since the framework keeps a status from 400 to 599 alone: give it such a status</code></td>
+<td><code>web.Abort answers with a 500, not a 302, since the framework keeps a status from 400 to 599 alone: use web.Redirect</code></td>
 </tr>
 <tr>
 <td>
@@ -996,10 +996,13 @@ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.Statu
 ```
 
 </td>
-<td><code>this error answers with a 500, not a 200, since the framework keeps a status from 400 to 599 alone: return such a status</code></td>
+<td><code>this error answers with a 500, not a 200, since the framework keeps a status from 400 to 599 alone</code></td>
 </tr>
 </tbody>
 </table>
+
+> [!NOTE]
+> Laravel gives each error to the `Errors.Render` function of an application before it reads the status, and that function may answer with a redirect of its own. The analyzer doesn't see it. So a report can be wrong in an application whose `Errors.Render` handles that error.
 
 ## When it stays silent
 

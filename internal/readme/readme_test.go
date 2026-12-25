@@ -823,6 +823,8 @@ func (Base) Name() string                                { return "drafts:prune"
 func (Base) Description() string                         { return "Delete old drafts" }
 func (Base) Run(context.Context, *console.Console) error { return nil }
 
+func push(context.Context, string) error { return nil }
+
 var _ = ai.Prompt
 
 func configure(*laravel.Middleware) {}

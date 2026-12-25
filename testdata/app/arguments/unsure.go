@@ -7,7 +7,7 @@ var (
 	shared = laravel.Argument{Name: "SHARED"}
 )
 
-// Variable has a Many that may be false, and a Required that may be either.
+// Variable has a Many that may be false, and an argument that isn't written out.
 type Variable struct{ command }
 
 // Name is the command's name.
@@ -17,9 +17,8 @@ func (Variable) Name() string { return "variable" }
 func (Variable) Arguments() []laravel.Argument {
 	return []laravel.Argument{
 		{Name: "A", Many: many},
-		{Name: "B", Required: many},
 		shared,
-		{Name: "C", Required: true},
+		{Name: "B"},
 	}
 }
 
