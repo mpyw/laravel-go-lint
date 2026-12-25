@@ -627,7 +627,7 @@ func changed(item Item, edit func(*Item)) bool {
 ```
 
 </td>
-<td><code>before</code> is a copy of <code>item</code>, from its start or by an assignment, so the two are equal until something is assigned. But an equal price that is assigned counts as a change.</td>
+<td><code>before</code> is a copy of <code>item</code>, from its start or by an assignment, so the two are equal until something is assigned. But an equal price that is assigned counts as a change. In one function, the copy has to come before the comparison: <code>if item == last { continue }</code> with <code>last = item</code> after it compares each item of a list with the one before, and is reported.</td>
 </tr>
 <tr>
 <td>

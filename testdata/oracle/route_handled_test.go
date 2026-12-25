@@ -79,15 +79,20 @@ func ask(t *testing.T, options laravel.Options, path string) *webtest.Response {
 }
 
 // TestAReportedHandlerGetsNoParameter sends a request to the route of each case. One with a
-// want must be a 404 of the handler, though its row is there, and one without must be a 200.
+// want must be a 404 of the handler, though its row is there, or have an answer without the
+// parameter, and one without must be a 200.
 func TestAReportedHandlerGetsNoParameter(t *testing.T) {
 	for _, c := range slices.Concat(handled.Cases, handled.Without, handled.Needing, mounts.Cases, tenants.Cases) {
 		t.Run(c.Get, func(t *testing.T) {
 			want := http.StatusOK
-			if handledReported(t, c) {
+			if handledReported(t, c) && c.Body == "" {
 				want = http.StatusNotFound
 			}
-			if res := ask(t, laravel.Options{Routes: c.Routes()}, c.Get); res.Status != want {
+			res := ask(t, laravel.Options{Routes: c.Routes()}, c.Get)
+			if c.Body != "" && res.Body != c.Body {
+				t.Errorf("the request gets %q, not %q", res.Body, c.Body)
+			}
+			if res.Status != want {
 				t.Errorf("the request gets the status %d, and the reports say %d: %s", res.Status, want, res.Body)
 			}
 		})

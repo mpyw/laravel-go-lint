@@ -225,6 +225,16 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 			return true
 		}
 	}
+	// It knows a copy in another field of one value by the name of that value.
+	if up, ok := stack[len(stack)-2].(*ast.SelectorExpr); ok && len(stack) > 2 {
+		_, isStruct := pkg.TypesInfo.TypeOf(up).Underlying().(*types.Struct)
+		switch stack[len(stack)-3].(type) {
+		case *ast.BinaryExpr, *ast.AssignStmt:
+			if isStruct {
+				return true
+			}
+		}
+	}
 	// A later argument of inertia.Render replaces the props of an earlier one,
 	// which the analyzer then leaves alone.
 	if up, ok := stack[len(stack)-2].(*ast.CallExpr); ok && slices.Index(up.Args, e) > 1 {
@@ -329,11 +339,11 @@ func ofLock(pkg *packages.Package, e ast.Expr) bool {
 }
 
 // nothing says whether an expression is written out as a zero value, or as an
-// empty one.
+// empty one, such as the path ".".
 func nothing(pkg *packages.Package, e ast.Expr) bool {
 	tv := pkg.TypesInfo.Types[e]
 	if v := tv.Value; v != nil {
-		return v.String() == "0" || v.String() == "false" || v.String() == `""`
+		return v.String() == "0" || v.String() == "false" || v.String() == `""` || v.String() == `"."`
 	}
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
 	if !ok {
@@ -989,7 +999,8 @@ func (k *checker) check(t *testing.T, cases []variant, fail random.Fail) {
 // TestNoAnalyzerReportsAnotherForm writes the fixtures in other forms, which say
 // the same, and demands no report that the fixtures don't have, and no panic.
 //
-// -rapid.seed looks at other forms.
+// -rapid.seed looks at other forms. A run takes the seeds that follow it, one for
+// each case, so give seeds that are far apart, such as 1000000 and 2000000.
 func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 	if !once.Runs {
 		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
@@ -997,18 +1008,29 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 	fixtures := load(t)
 	c := checker{fixtures: fixtures, made: map[string]int{}, lost: map[string]int{}, edited: map[string]int{}}
 	// Few fixtures assign a number where a compound assignment can follow, so more
-	// cases are of those.
+	// cases are of those. Some analyzers, such as keyvalue and servicetype, have few
+	// fixtures, so other cases draw an analyzer first.
 	var all, assigning []int
+	of := map[string][]int{}
 	for i, f := range fixtures {
 		all = append(all, i)
 		if slices.ContainsFunc(f.sites, func(s site) bool { return s.stmt != nil && assigned(f.rewrite.Package, s) != nil }) {
 			assigning = append(assigning, i)
 		}
+		for at := range f.reports {
+			if !slices.Contains(of[at.analyzer], i) {
+				of[at.analyzer] = append(of[at.analyzer], i)
+			}
+		}
 	}
+	reporting := slices.Sorted(maps.Keys(of))
 	draw := func(r random.Rand) variant {
 		from := all
-		if r.OneIn(4) {
+		switch {
+		case r.OneIn(4):
 			from = assigning
+		case r.OneIn(6):
+			from = of[reporting[r.IntN(len(reporting))]]
 		}
 		v := variant{fixture: from[r.IntN(len(from))], wrong: r.OneIn(3)}
 		f := fixtures[v.fixture]

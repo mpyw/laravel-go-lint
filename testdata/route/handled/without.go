@@ -2,15 +2,24 @@ package handled
 
 import (
 	"cmp"
+	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"path"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
 	"go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
@@ -28,6 +37,42 @@ func orElse(order func() string) string { return cmp.Or(order(), "all") }
 func latest() string { return orAll(last) }
 
 func required(_ *web.Request, order string) *web.Response { return filled(order) }
+
+var lastPage int
+
+var toLastPage = &lastPage
+
+// lookup finds the order with the ID 1, by each of the texts that a handler makes of it.
+func lookup(_ context.Context, order string) (string, error) {
+	if !slices.Contains([]string{"1", "orders/1", "order:1", "order=1"}, order) {
+		return "", &db.NotFoundError{}
+	}
+
+	return "first", nil
+}
+
+func exists(ctx context.Context, f *filter) error {
+	_, err := lookup(ctx, f.Order)
+
+	return err
+}
+
+// A slot is a place for a text.
+type slot struct{ text *string }
+
+func (s slot) fill() error {
+	fill(s.text)
+
+	return nil
+}
+
+func first(ctx context.Context) (*filter, error) { return &filter{Order: "1"}, ctx.Err() }
+
+func give(ctx context.Context, f *filter, order string) error {
+	f.Order = order
+
+	return exists(ctx, f)
+}
 
 func fill(order *string) { *order = orAll(*order) }
 
@@ -355,6 +400,219 @@ var Without = []Case{
 			})
 		}}
 	}},
+	// Input is bound to what the pointer points to.
+	{Get: "/orders?order=all", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				f := &filter{Order: r.PathValue("order")}
+				if err := r.QueryInto(f); err != nil {
+					return web.Fail(err)
+				}
+				return filled(f.Order)
+			})
+		}}
+	}},
+	// The number goes to a variable by another name of it, to one of the package, and to a field.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				page := 1
+				p := &page
+				_, _ = fmt.Sscan(r.PathValue("order"), p)
+				return web.Text(strconv.Itoa(page))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				_, _ = fmt.Sscan(r.PathValue("order"), &lastPage)
+				return web.Text(strconv.Itoa(lastPage))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				_, _ = fmt.Sscan(r.PathValue("order"), toLastPage)
+				return web.Text(strconv.Itoa(lastPage))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				var page struct{ Number int }
+				_, _ = fmt.Sscan(r.PathValue("order"), &page.Number)
+				return web.Text(strconv.Itoa(page.Number))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				var p, other = toLastPage, 0
+				_, _ = fmt.Sscan(r.PathValue("order"), p)
+				return web.Text(strconv.Itoa(lastPage + other))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				for _, p := range []*int{toLastPage} {
+					_, _ = fmt.Sscan(r.PathValue("order"), p)
+				}
+				return web.Text(strconv.Itoa(lastPage))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				p, _ := map[string]*int{"page": toLastPage}["page"]
+				_, _ = fmt.Sscan(r.PathValue("order"), p)
+				return web.Text(strconv.Itoa(lastPage))
+			})
+		}}
+	}},
+	// A struct holds the address of the variable.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order := r.PathValue("order")
+				if err := (slot{&order}).fill(); err != nil {
+					return web.Fail(err)
+				}
+				return filled(order)
+			})
+		}}
+	}},
+	// The text of nothing is a dot.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order := path.Base(r.PathValue("order"))
+				if order == "." {
+					return web.Text("all")
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	// The text is asked for where a method put it.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				query := url.Values{}
+				query.Set("order", r.PathValue("order"))
+				if query.Get("order") == "" {
+					return web.Text("all")
+				}
+				return web.Text(query.Encode())
+			})
+		}}
+	}},
+	// It answers another way for one kind of error, and fails for the others.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				if errors.Is(err, sql.ErrNoRows) {
+					return web.Text("all")
+				}
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				if errors.Is(err, sql.ErrNoRows) {
+					if order == "" {
+						return web.Text("all")
+					}
+					return web.Fail(err)
+				}
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				all := web.Text("all")
+				if errors.Is(err, sql.ErrNoRows) {
+					return all
+				}
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				if errors.Is(err, sql.ErrNoRows) {
+					return web.Text("all").WithStatus(http.StatusOK)
+				}
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				none := errors.Is(err, sql.ErrNoRows)
+				if err != nil && !none {
+					return web.Fail(err)
+				}
+				return web.JSON(order)
+			})
+		}}
+	}},
+	// It fails for one kind of error, and goes on after the others.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				page, err := strconv.Atoi(r.PathValue("order"))
+				if errors.Is(err, strconv.ErrRange) {
+					return web.Abort(http.StatusBadRequest)
+				}
+				return web.Text(strconv.Itoa(page))
+			})
+		}}
+	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				page, err := strconv.Atoi(r.PathValue("order"))
+				if errors.Is(err, strconv.ErrRange) {
+					return web.Abort(http.StatusBadRequest)
+				}
+				size, err := strconv.Atoi("1")
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(strconv.Itoa(page + size))
+			})
+		}}
+	}},
 }
 
 // Needing are handlers that need it, and look at it in more than one step.
@@ -421,6 +679,229 @@ var Needing = []Case{
 					return web.Abort(http.StatusNotFound)
 				}
 				return web.Text("first")
+			})
+		}}
+	}},
+	// It logs the text too, before it needs it and in the branch for the error.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				id := r.PathValue("order")
+				slog.Info("show", "id", id)
+				order, err := lookup(r.Context(), id)
+				if err != nil {
+					slog.Error("show", "id", id, "error", err)
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				id := r.PathValue("order")
+				log.Printf("show %s", id)
+				return filled(id)
+			})
+		}}
+	}},
+	// It makes a longer text of it.
+	{Get: "/orders/1", Body: "Order ", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				return web.Text(fmt.Sprintf("Order %s", r.PathValue("order")))
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), fmt.Sprintf("order:%s", r.PathValue("order")))
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), path.Join("orders", r.PathValue("order")))
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), filepath.ToSlash(filepath.Join("orders", r.PathValue("order"))))
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				return filled(url.PathEscape(r.PathValue("order")))
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				query := url.Values{}
+				query.Set("order", r.PathValue("order"))
+				order, err := lookup(r.Context(), query.Encode())
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	// It gives a function a struct with the text, which it doesn't read again.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				if err := exists(r.Context(), &filter{Order: r.PathValue("order")}); err != nil {
+					return web.Fail(err)
+				}
+				return web.Text("done")
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				f := &filter{Order: r.PathValue("order")}
+				if err := exists(r.Context(), f); err != nil {
+					return web.Fail(err)
+				}
+				return web.Text("done")
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				f := filter{Order: r.PathValue("order")}
+				if err := exists(r.Context(), &f); err != nil {
+					return web.Fail(err)
+				}
+				return web.Text("done")
+			})
+		}}
+	}},
+	// Nor does it read what it found with another function again.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				f, err := first(r.Context())
+				if err != nil {
+					return web.Fail(err)
+				}
+				if err := give(r.Context(), f, r.PathValue("order")); err != nil {
+					return web.Fail(err)
+				}
+				return web.Text("done")
+			})
+		}}
+	}},
+	// A model that is stored keeps the text.
+	{Get: "/orders/1", Body: "Order ", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order := &Order{Slug: r.PathValue("order")}
+				if err := model.Create(r.Context(), order); err != nil {
+					return web.Fail(err)
+				}
+				return web.Text("Order " + order.Slug)
+			})
+		}}
+	}},
+	// It has a failure of its own for one kind of error.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				if db.IsNotFound(err) {
+					slog.Info("no order")
+					return web.Abort(http.StatusNotFound)
+				}
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				if (errors.Is(err, sql.ErrNoRows)) || order == "none" {
+					return web.JSON("none").WithStatus(http.StatusNotFound)
+				} else if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				switch {
+				case errors.Is(err, sql.ErrNoRows):
+					return web.Fail(err)
+				case err != nil:
+					return web.Abort(http.StatusInternalServerError)
+				case order == "none":
+					return web.Text("none")
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := func() (string, error) {
+					order, err := lookup(r.Context(), r.PathValue("order"))
+					if errors.Is(err, sql.ErrNoRows) {
+						return "", fmt.Errorf("no order: %w", err)
+					}
+					if err != nil {
+						return "", err
+					}
+					return order, nil
+				}()
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	// Its cases are conditions.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				switch id := r.PathValue("order"); {
+				case id == "first":
+					return web.Text("first")
+				default:
+					return web.Abort(http.StatusNotFound)
+				}
 			})
 		}}
 	}},

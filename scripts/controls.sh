@@ -4373,25 +4373,28 @@ control "nothing that is compared with a value is needed" internal/route/need/ne
     's/!t\.nothing\(up\.X\) && //' \
     go test -count=1 ./routetable
 control "a value that is compared with 0 is needed" internal/route/need/need.go \
-    's/value\.ExactString\(\) == `""` \|\| constant\.Compare/value.ExactString() == `""` \&\& constant.Compare/' \
+    's/ \|\| constant\.Compare\(constant\.ToFloat/ \&\& constant.Compare(constant.ToFloat/' \
+    go test -count=1 ./routetable
+control "a path that is compared with a dot is needed" internal/route/need/need.go \
+    's/ \|\| value\.ExactString\(\) == `"\."`//' \
     go test -count=1 ./routetable
 control "a value without an error is needed" internal/route/need/need.go \
     's/return up\.Op == token\.NEQ && /return /' \
     go test -count=1 ./routetable
 control "a value whose error has a default is needed" internal/route/need/need.go \
-    's/return leaves\(up\.Body\)/return up != nil/' \
+    's/return at != nil && at\.leaves\(\)/return at != nil/' \
     go test -count=1 ./routetable
 control "a value with a case for nothing is needed" internal/route/need/need.go \
-    's/case \*ast\.IfStmt, \*ast\.ExprStmt:/case *ast.IfStmt, *ast.ExprStmt, *ast.SwitchStmt:/' \
+    's/case \*ast\.IfStmt:\n\t\treturn true/case *ast.IfStmt, *ast.SwitchStmt:\n\t\treturn true/' \
     go test -count=1 ./routetable
 control "a value that cmp.Or is given is needed" internal/route/need/need.go \
-    's/path == "strings" \|\| /path == "strings" || path == "cmp" || /' \
+    's/texts = \[\]string\{/texts = []string{"cmp", /' \
     go test -count=1 ./routetable
 control "a value that a variable holds is another" internal/route/need/need.go \
     's/ && t\.assigned\(up\.Lhs, up\.Rhs, e\)//' \
     go test -count=1 ./routetable
 control "a value that a declaration holds is another" internal/route/need/need.go \
-    's/return t\.assigned\(names, up\.Values, e\)/return len(names) > 0/' \
+    's/return t\.assigned\(expressions\(up\.Names\), up\.Values, e\)/return len(up.Names) > 0/' \
     go test -count=1 ./routetable
 control "a text in a field is needed" internal/route/need/need.go \
     's/return !ok \|\| id\.Name/return ok \&\& id.Name/' \
@@ -4400,7 +4403,7 @@ control "a variable that gets another value has the text alone" internal/route/n
     's/return err \|\| t\.made\([^\n]*/return err || t.made != nil/' \
     go test -count=1 ./routetable
 control "a variable whose address is taken has the text alone" internal/route/need/need.go \
-    's/\(up\.Op != token\.AND \|\| literal\)/(up.Op != token.AND || literal || true)/' \
+    's/up\.Op != token\.AND \|\| argument \|\| literal\(up\)/up.Op != token.AND || argument || up != nil/' \
     go test -count=1 ./routetable
 control "a function of the application needs what it is given" internal/route/need/need.go \
     's/return fails && !/return (fails || true) \&\& !/' \
@@ -4409,7 +4412,7 @@ control "a function writes nothing through a pointer beside the text" internal/r
     's/return fails && [^\n]*/return fails/' \
     go test -count=1 ./routetable
 control "a function writes through a pointer that the handler is given" internal/route/need/need.go \
-    's/return !ok \|\| t\.inside\(t\.info\.ObjectOf\(id\)\)/return id != nil || !ok/' \
+    's/return ok \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)/return true/' \
     go test -count=1 ./routetable
 control "what a literal gives goes to no one" internal/route/need/need.go \
     's/return t\.follow\(call\)\n/return call != nil\n/' \
@@ -4439,10 +4442,82 @@ control "an error in the branch that leaves for it is one that goes on" internal
     's/ && !t\.refusal\(id\)//' \
     go test -count=1 ./routetable
 control "any operator with an error refuses it" internal/route/need/need.go \
-    's/return up\.Op == token\.LOR && t/return t/' \
+    's/if up\.Op == token\.LOR \{/if true {/' \
     go test -count=1 ./routetable
 control "a function of the framework may have a value in place of the text" internal/route/need/need.go \
-    's/ \|\| strings\.HasPrefix\(path, framework/ || false \&\& strings.HasPrefix(path, framework/' \
+    's/if strings\.HasPrefix\(path\+"\/", framework\+"\/"\) \{/if false {/' \
+    go test -count=1 ./routetable
+control "a text that is logged is looked at there" internal/route/need/need.go \
+    's/"log\/slog", //' \
+    go test -count=1 ./routetable
+control "a text in a path is another" internal/route/need/need.go \
+    's/"path", "path\/filepath", //' \
+    go test -count=1 ./routetable
+control "a text in a URL is another" internal/route/need/need.go \
+    's/"net\/url", //' \
+    go test -count=1 ./routetable
+control "a text that is formatted is another" internal/route/need/need.go \
+    's/ \|\| path == "fmt" && strings\.HasPrefix\(fn\.Name\(\), "Sprint"\)//' \
+    go test -count=1 ./routetable
+control "every function of fmt makes a text" internal/route/need/need.go \
+    's/path == "fmt" && strings\.HasPrefix\(fn\.Name\(\), "Sprint"\)/path == "fmt"/' \
+    go test -count=1 ./routetable
+control "no input is bound to a pointer" internal/route/need/need.go \
+    's/path == framework\+"\/model" \|\| !t\.writes\(e\)/true/' \
+    go test -count=1 ./routetable
+control "input is bound to a model that is stored" internal/route/need/need.go \
+    's/path == framework\+"\/model" \|\| !t\.writes/!t.writes/' \
+    go test -count=1 ./routetable
+control "a struct that is made for a function is read later" internal/route/need/need.go \
+    's/if literal\(address\) \{\n\t\t\treturn false/if literal(address) {\n\t\t\treturn true/' \
+    go test -count=1 ./routetable
+control "a pointer that is not read again gets a value" internal/route/need/need.go \
+    's/later\.Pos\(\) > id\.Pos\(\) && //' \
+    go test -count=1 ./routetable
+control "a variable has one name" internal/route/need/need.go \
+    's/return !ok && !t\.own\(v\) \|\| /return /' \
+    go test -count=1 ./routetable
+control "a pointer that a function finds is one of the package" internal/route/need/need.go \
+    's/return !call\n/return call || !call\n/' \
+    go test -count=1 ./routetable
+control "an element of a map is made for the function" internal/route/need/need.go \
+    's/return !call\n/return call \&\& !call\n/' \
+    go test -count=1 ./routetable
+control "a pointer of a list is made for the function" internal/route/need/need.go \
+    's/case \*ast\.RangeStmt, \*ast\.Field:\n\t\t\treturn true/case *ast.RangeStmt, *ast.Field:\n\t\t\treturn false/' \
+    go test -count=1 ./routetable
+control "a pointer of the package gets nothing" internal/route/need/need.go \
+    's/return ok \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)/return ok/' \
+    go test -count=1 ./routetable
+control "a field whose address is given gets nothing" internal/route/need/need.go \
+    's/if !isName \{\n\t\treturn true/if !isName {\n\t\treturn false/' \
+    go test -count=1 ./routetable
+control "a text in url.Values is read by nobody" internal/route/need/need.go \
+    's/!ok \|\| !t\.of\(call, "net\/url"\)/!ok || t.of(call, "net\/url") || !ok/' \
+    go test -count=1 ./routetable
+control "a function that asks for a kind of error does without the text" internal/route/need/need.go \
+    's/if err && t\.asks\(up\) \{/if false {/' \
+    go test -count=1 ./routetable
+control "any answer to a kind of error is a failure" internal/route/need/need.go \
+    's/at == nil \|\| !ok \|\| !t\.denied\(at\.body\)/at == nil || !ok/' \
+    go test -count=1 ./routetable
+control "the last answer to a kind of error is the only one" internal/route/need/need.go \
+    's/if returns != 1 \{/if returns < 1 {/' \
+    go test -count=1 ./routetable
+control "a response with any status is a failure" internal/route/need/need.go \
+    's/constant\.MakeInt64\(http\.StatusBadRequest\)/constant.MakeInt64(http.StatusBadRequest - 400)/' \
+    go test -count=1 ./routetable
+control "a failure for one kind of error is one for all" internal/route/need/need.go \
+    's/return b\.from > at\.to && /return b.from > 0 || /' \
+    go test -count=1 ./routetable
+control "the error of another call is that of the text" internal/route/need/need.go \
+    's/return ok && at\.to < id\.Pos\(\)/return ok \&\& false \&\& at.to < id.Pos()/' \
+    go test -count=1 ./routetable
+control "the cases of a switch are no branches" internal/route/need/need.go \
+    's/ok && up\.Tag == nil \{/ok \&\& up.Tag == nil \&\& false {/' \
+    go test -count=1 ./routetable
+control "a text in the condition of a case is looked at" internal/route/need/need.go \
+    's/(case \*ast\.CaseClause:\n\t\treturn )slices[^\n]*/$1false/' \
     go test -count=1 ./routetable
 control "a changed request is that of the route" internal/route/reads/reads.go \
     's/if variable\.Changed\(f\.pass\.TypesInfo, body, v\) \{/if variable.Changed(f.pass.TypesInfo, body, v) \&\& false {/' \
@@ -10624,22 +10699,46 @@ control "the zero value of a decimal is looked for on one side" internal/infra/e
     's/if c\.zero\(x\) \|\| /if /' \
     go test -count=1 ./numeric
 control "a struct is compared with its copy" internal/infra/equality/equality.go \
-    's/ && \(c\.copies\[c\.copy\(x, y\)\] \|\| c\.copies\[c\.copy\(y, x\)\]\) \{/ \&\& false {/' \
+    's/ && \(c\.copyOf\(at, x, y\) \|\| c\.copyOf\(at, y, x\)\) \{/ \&\& false {/' \
     go test -count=1 ./numeric
 control "the copy of a struct is on the left" internal/infra/equality/equality.go \
-    's/ \|\| c\.copies\[c\.copy\(y, x\)\]\) \{/) {/' \
+    's/ \|\| c\.copyOf\(at, y, x\)\) \{/) {/' \
     go test -count=1 ./numeric
 control "the copy of a struct is on the right" internal/infra/equality/equality.go \
-    's/\(c\.copies\[c\.copy\(x, y\)\] \|\| /(/' \
+    's/\(c\.copyOf\(at, x, y\) \|\| /(/' \
     go test -count=1 ./numeric
 control "an amount is compared with its copy" internal/infra/equality/equality.go \
-    's/path != "" && \(c\.copies/(path != "" || true) \&\& (c.copies/' \
+    's/path != "" && \(c\.copyOf/(path != "" || true) \&\& (c.copyOf/' \
     go test -count=1 ./numeric
 control "a variable that starts with any value is a copy" internal/infra/equality/equality.go \
     's/, types\.ExprString\(ast\.Unparen\(from\)\)\}/, ""}/' \
     go test -count=1 ./numeric
 control "a field of another variable is a copy" internal/infra/equality/equality.go \
     's/return copied\{c\.root\(to\), /return copied{nil, /' \
+    go test -count=1 ./numeric
+control "a copy that is made after the comparison counts" internal/infra/equality/equality.go \
+    's/if assign\.End\(\) <= at\.Pos\(\) \|\| /if at != nil || /' \
+    go test -count=1 ./numeric
+control "a copy that another function makes after the comparison is late" internal/infra/equality/equality.go \
+    's/ \|\| c\.function\(assign\) != c\.function\(at\) \{/ {/' \
+    go test -count=1 ./numeric
+control "a copy of the round before is late" internal/infra/equality/equality.go \
+    's/if of != nil && /if false \&\& of != nil \&\& /' \
+    go test -count=1 ./numeric
+control "the next value of a list is that of the round before" internal/infra/equality/equality.go \
+    's/ && !within\(loop, of\.Pos\(\)\)//' \
+    go test -count=1 ./numeric
+control "an element of a list is a copy" internal/infra/equality/equality.go \
+    's/if made\.of == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a method knows no copy that another makes" internal/infra/equality/equality.go \
+    's/return ok && len\(c\.copies/return false \&\& ok \&\& len(c.copies/' \
+    go test -count=1 ./numeric
+control "a method makes a copy for the function that compares first" internal/infra/equality/equality.go \
+    's/return ok && len\([^\n]*== 0 && /return ok \&\& /' \
+    go test -count=1 ./numeric
+control "the fields of two values are of one" internal/infra/equality/equality.go \
+    's/return fields, of != nil && of == c\.root\(y\)/return fields, of != nil/' \
     go test -count=1 ./numeric
 control "a switch on a call has its call in each case" internal/infra/equality/equality.go \
     's/case \*ast\.CallExpr:\n\t\t\tfound = true/case *ast.CallExpr:/' \
