@@ -827,6 +827,36 @@ var Needing = []Case{
 			})
 		}}
 	}},
+	// A function of the framework gives the error of the one that it is given.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := db.TransactionValue(r.Context(), func(ctx context.Context) (string, error) {
+					return lookup(ctx, r.PathValue("order"))
+				})
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
+	// It logs the error of the kind that it has a failure for.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+				order, err := lookup(r.Context(), r.PathValue("order"))
+				if db.IsNotFound(err) {
+					slog.Info("no order", "error", err)
+					return web.Abort(http.StatusNotFound)
+				}
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(order)
+			})
+		}}
+	}},
 	// It has a failure of its own for one kind of error.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {

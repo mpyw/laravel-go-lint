@@ -282,14 +282,14 @@ func pointer(v *types.Var) bool {
 }
 
 // alias reports whether v points, once it has value, to what another name stands for. A
-// call may give back a pointer that it is given.
+// call may give back a pointer that it is given, and a function literal one that it sees.
 func (f *function) alias(v *types.Var, value ast.Expr) bool {
 	if !pointer(v) || fresh(value) {
 		return false
 	}
 	call, ok := ast.Unparen(value).(*ast.CallExpr)
 
-	return !ok || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+	return !ok || f.callee(call) == nil && !f.pass.TypesInfo.Types[call.Fun].IsBuiltin() || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
 		return types.Identical(f.pass.TypesInfo.TypeOf(arg), v.Type())
 	})
 }
@@ -466,12 +466,21 @@ func (f *function) written(stack []ast.Node) bool {
 	}
 }
 
-// updated reports whether a model.Update of v follows the write, which may replace the
-// password.
+// updated reports whether a model.Update follows the write that may replace the password of
+// v: one of a model of its type, which another name of v may stand for.
 func (f *function) updated(v *types.Var, write token.Pos) bool {
 	return slices.ContainsFunc(f.updates, func(call *ast.CallExpr) bool {
-		return call.Pos() > write && f.addressed(call.Args[1]) == v
+		return call.Pos() > write && types.Identical(modelOf(f.pass.TypesInfo.TypeOf(call.Args[1])), modelOf(v.Type()))
 	})
+}
+
+// modelOf gives what t points to, or t itself.
+func modelOf(t types.Type) types.Type {
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		return pointer.Elem()
+	}
+
+	return t
 }
 
 // input reports whether value is a field of a form, which holds what the request sent.

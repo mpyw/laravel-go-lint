@@ -91,9 +91,12 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 		})
 	}
 	for _, repeated := range equality.Repeats {
-		_, line := placeOf(repeated)
+		file, line := placeOf(repeated)
 		t.Run(fmt.Sprintf("Repeats:%d", line), func(t *testing.T) {
 			defer notePanic(t)
+			if len(wantsAt(t, file, line)) != 1 {
+				t.Error("no analyzer reports the comparison")
+			}
 			lines := [2]equality.Line{{Amount: numeric.MustParse("12.50")}, {Amount: numeric.MustParse("12.50")}}
 			if repeated(lines) {
 				t.Error("two equal lines are equal, and an analyzer reports the comparison")

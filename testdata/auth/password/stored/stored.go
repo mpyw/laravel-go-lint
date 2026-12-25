@@ -242,10 +242,10 @@ func repointed(r *web.Request) error {
 var Enclosed = []Case{transaction, outside}
 
 // Rehashed are the cases that store a hash.
-var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer, secondName, thirdName, namedForm, builtForm, loopedForm, parameterForm, returnedUser, loopedUser, concealed, selfRead, streamRead}
+var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer, givenPointer, secondName, thirdName, namedForm, builtForm, loopedForm, parameterForm, returnedUser, loopedUser, concealed, selfRead, streamRead}
 
 // Hashed are the cases that store a hash, or that the analyzer can't decide.
-var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, unboundForm, textRead}
+var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, updatedPointer, unboundForm, textRead}
 
 func hashed(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -688,6 +688,21 @@ func copiedPointer(r *web.Request) error {
 	return model.Create(r, user)
 }
 
+func givenPointer(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	base := &models.User{}
+	user := func() *models.User { return base }()
+	user.Password = form.Password
+	if err := rehash(r, base); err != nil {
+		return err
+	}
+
+	return model.Create(r, user)
+}
+
 func named(r *web.Request) error {
 	form, err := r.Validate[requests.Named]()
 	if err != nil {
@@ -871,6 +886,24 @@ func updatedLater(r *web.Request) error {
 	}
 
 	return model.Update(r, &user, db.Values{"password": hashed})
+}
+
+func updatedPointer(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Password: form.Password}
+	if err := model.Create(r, &user); err != nil {
+		return err
+	}
+	stored := &user
+	hashed, err := hash.Make(r, r.FormValue("password"))
+	if err != nil {
+		return err
+	}
+
+	return model.Update(r, stored, db.Values{"password": hashed})
 }
 
 // Laravel asks Authorize before it reads the input, which then takes the place of the hash.

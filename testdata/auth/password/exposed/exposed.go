@@ -315,7 +315,7 @@ func twins(r *web.Request) *web.Response {
 }
 
 // Clean are the cases whose response holds no secret.
-var Clean = []Case{hidden, marshaled, shadowed, dropped, relation, unset, public, copiedOut, fromFunction, fromList, createdEmpty, nilField, filled, emptied, emptiedOne, emptiedPointer, forgotten, hiddenBy, selected, scrubbed, replaced, element, ranged, aliased, addressed, reassigned, failed, absent, notFound, caseFailed, constant, emptyList, restricted, mappedPage, itemsEmptied, early, embeddedOut, columnless, concealed, veiled, replacedMethod, withoutPassword, withoutToken, askedMethod, askedFunction, askedBefore, askedSwitch, askedLater, askedCopy, askedItem, askedLoop, emptiedToken, unfilled, invitedHere, invitedThere, passed, scoped, grouped, narrowed, united, joined, within, parametered, fielded, counted}
+var Clean = []Case{hidden, marshaled, shadowed, dropped, relation, unset, public, copiedOut, fromFunction, fromList, createdEmpty, nilField, filled, emptied, emptiedOne, emptiedPointer, forgotten, hiddenBy, selected, scrubbed, replaced, element, ranged, aliased, addressed, reassigned, failed, failedKept, failedFlag, failedPointer, failedChannel, countKept, countRange, absent, notFound, caseFailed, constant, emptyList, restricted, mappedPage, itemsEmptied, early, embeddedOut, columnless, concealed, veiled, replacedMethod, withoutPassword, withoutToken, askedToken, askedFields, askedLiteral, askedValue, askedHeld, askedReturned, askedInside, askedWithin, askedMethod, askedFunction, askedBefore, askedSwitch, askedLater, askedCopy, askedItem, askedItemToken, askedLoop, emptiedToken, unfilled, unfilledColumn, invitedHere, invitedThere, passed, scoped, grouped, narrowed, united, joined, within, parametered, fielded, counted, countedBefore, countedInside, countedField}
 
 func hidden(r *web.Request) *web.Response {
 	hidden, err := model.Find[models.Hidden](r, 1)
@@ -571,6 +571,81 @@ func failed(r *web.Request) *web.Response {
 	user, err := model.Find[models.User](r, 404)
 	if err != nil {
 		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func failedKept(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 404)
+	failed := err != nil
+	if failed {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func failedFlag(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 404)
+	missing := false
+	if err != nil {
+		missing = true
+	}
+	if missing {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func failedPointer(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 404)
+	var cause error
+	at := &cause
+	*at = err
+	if cause != nil {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func failedChannel(r *web.Request) *web.Response {
+	user, err := model.Find[models.User](r, 404)
+	causes := make(chan error, 1)
+	causes <- err
+	if cause := <-causes; cause != nil {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func countKept(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().WhereEq("id", 404).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	var count = len(users)
+	if count == 0 {
+		return web.JSON(users)
+	}
+
+	return web.NoContent()
+}
+
+func countRange(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().WhereEq("id", 404).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	count := 0
+	for i := range users {
+		count = i + 1
+	}
+	if count == 0 {
+		return web.JSON(users)
 	}
 
 	return web.NoContent()
@@ -977,6 +1052,97 @@ func withoutToken(r *web.Request) *web.Response {
 	return web.JSON(user)
 }
 
+func askedToken(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	password, token := user.Password, user.RememberToken
+	if token != nil || password != "" {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
+func askedFields(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	kept := struct {
+		password string
+		token    *string
+	}{user.Password, user.RememberToken}
+	if kept.token != nil || kept.password != "" {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
+func askedLiteral(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	secret := func() string { return user.Password + user.AuthRememberToken() }
+	if secret() != "" {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
+func askedValue(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	has := user.HasPassword
+	if !has() {
+		return web.JSON(user)
+	}
+
+	return web.NoContent()
+}
+
+func askedHeld(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	firsts := map[int]models.User{0: users[0]}
+	if first, ok := firsts[0]; ok && first.HasPassword() {
+		return web.NoContent()
+	}
+
+	return web.JSON(users)
+}
+
+func askedReturned(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if func() models.User { return users[0] }().HasPassword() {
+		return web.NoContent()
+	}
+
+	return web.JSON(users)
+}
+
+func askedInside(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if (struct{ owner models.User }{owner: users[0]}).owner.HasPassword() {
+		return web.NoContent()
+	}
+
+	return web.JSON(users)
+}
+
+func askedWithin(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+	var page struct{ owners []*models.User }
+	page.owners = []*models.User{user}
+	if page.owners[0].HasPassword() {
+		return web.NoContent()
+	}
+
+	return web.JSON(user)
+}
+
 func askedMethod(r *web.Request) *web.Response {
 	user := r.User[models.User]()
 	if !user.HasPassword() {
@@ -1083,6 +1249,20 @@ func askedItem(r *web.Request) *web.Response {
 	return web.JSON(users)
 }
 
+func askedItemToken(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	first := users[0]
+	password, token := first.Password, first.RememberToken
+	if password != "" || token != nil {
+		return web.NoContent()
+	}
+
+	return web.JSON(users)
+}
+
 func askedLoop(r *web.Request) *web.Response {
 	users, err := model.Query[models.User]().Get(r)
 	if err != nil {
@@ -1118,6 +1298,16 @@ func unfilled(r *web.Request) *web.Response {
 	return web.JSON(users)
 }
 
+func unfilledColumn(r *web.Request) *web.Response {
+	column := "password"
+	users, err := model.Query[models.User]().WhereEq(column, "").WhereNull("remember_token").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
 // The names of columns that aren't given to a query say nothing.
 func registered(r *web.Request) *web.Response {
 	log(r.FormValue("password"))
@@ -1133,7 +1323,7 @@ func registered(r *web.Request) *web.Response {
 func refined(r *web.Request) *web.Response {
 	query := model.Query[models.User]()
 	query = query.When(true, func(q *model.Builder[models.User]) *model.Builder[models.User] { return q.Latest("id") })
-	users, err := query.Get(r)
+	users, err := (query).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -1236,6 +1426,42 @@ func within(r *web.Request) *web.Response {
 func parametered(r *web.Request) *web.Response { return chosen(r, models.Invited()) }
 
 func chosen(r *web.Request, query *model.Builder[models.User]) *web.Response {
+	users, err := query.Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func countedBefore(r *web.Request) *web.Response {
+	query := model.Query[models.User]()
+	name := blank(query)
+	users, err := query.WhereEq("name", name).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func countedInside(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().When(true, func(q *model.Builder[models.User]) *model.Builder[models.User] {
+		_ = blank(q)
+
+		return q
+	}).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func countedField(r *web.Request) *web.Response {
+	query := model.Query[models.User]()
+	held := search{query}
+	*held.query = *held.query.WhereEq("password", "")
 	users, err := query.Get(r)
 	if err != nil {
 		return web.Fail(err)

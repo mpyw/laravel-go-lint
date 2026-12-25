@@ -984,6 +984,19 @@ if profile.Password == "" {
 <td>
 
 ```go
+column := r.FormValue("missing")
+profiles, err := model.Query[Profile]().WhereEq(column, "").Get(r)
+fmt.Println(err)
+_ = web.JSON(profiles)
+```
+
+</td>
+<td>The query may ask for the profiles without the secret.</td>
+</tr>
+<tr>
+<td>
+
+```go
 form, err := r.Bind[Imported]()
 fmt.Println(err)
 _ = model.Create(r, &Account{Password: form.PasswordHash})

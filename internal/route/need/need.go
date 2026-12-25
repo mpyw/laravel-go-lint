@@ -457,9 +457,20 @@ func (t trace) hold(v types.Object) bool {
 	})
 }
 
-// refusal reports whether an error is used in a branch for it that leaves.
+// refusal reports whether an error is used in a branch for it that leaves, or in one for a
+// kind of it that fails, such as in a log line there.
 func (t trace) refusal(id *ast.Ident) bool {
-	return slices.ContainsFunc(t.branches, func(b branch) bool {
+	err := t.info.Uses[id]
+
+	return slices.ContainsFunc(t.names, func(other *ast.Ident) bool {
+		call, ok := t.parents[other].(*ast.CallExpr)
+		if !ok || t.info.Uses[other] != err || !isError(err.Type()) || !t.asks(call) {
+			return false
+		}
+		at := t.taken(call)
+
+		return at != nil && at.from <= id.Pos() && id.Pos() < at.to && t.denied(at.body)
+	}) || slices.ContainsFunc(t.branches, func(b branch) bool {
 		return b.from <= id.Pos() && id.Pos() < b.to && b.failed(t.info, t.info.Uses[id]) && b.leaves()
 	})
 }
@@ -489,7 +500,13 @@ func (t trace) returned(result *ast.ReturnStmt, e ast.Expr) bool {
 			return t.follow(call)
 		}
 
-		return Fault(t.info.TypeOf(e))
+		given := t.info.TypeOf(e)
+		if results, ok := given.(*types.Tuple); ok {
+			// As in return model.Find[Order](ctx, id).
+			given = results.At(results.Len() - 1).Type()
+		}
+
+		return Fault(given)
 	}
 
 	return true

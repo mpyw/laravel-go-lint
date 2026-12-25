@@ -4832,7 +4832,7 @@ control "what a literal gives goes to no one" internal/route/need/need.go \
     's/return t\.follow\(call\)\n/return call != nil\n/' \
     go test -count=1 ./routetable
 control "what a literal gives another function is needed" internal/route/need/need.go \
-    's/return Fault\(t\.info\.TypeOf\(e\)\)/return true/' \
+    's/return Fault\(given\)/return true/' \
     go test -count=1 ./routetable
 control "a result of a literal with a name goes to no one" internal/route/need/need.go \
     's/return result\n/return result \&\& false\n/' \
@@ -4920,6 +4920,12 @@ control "the last answer to a kind of error is the only one" internal/route/need
     go test -count=1 ./routetable
 control "a response with any status is a failure" internal/route/need/need.go \
     's/constant\.MakeInt64\(http\.StatusBadRequest\)/constant.MakeInt64(http.StatusBadRequest - 400)/' \
+    go test -count=1 ./routetable
+control "the results that a literal returns at once hold no error" internal/route/need/need.go \
+    's/given = results\.At\(results\.Len\(\) - 1\)\.Type\(\)/_ = results/' \
+    go test -count=1 ./routetable
+control "a log line for a kind of error does without the text" internal/route/need/need.go \
+    's/ \&\& t\.denied\(at\.body\)\n\t\}\) \|\|/ \&\& false\n\t}) ||/' \
     go test -count=1 ./routetable
 control "a failure for one kind of error is one for all" internal/route/need/need.go \
     's/return b\.from > at\.to && /return b.from > 0 || /' \
@@ -8731,7 +8737,7 @@ control "a form has a single name" internal/auth/stored/stored.go \
     's/if !f\.own\(form\) \|\| /if /' \
     go test -count=1 ./userpassword
 control "a call gives no pointer back" internal/auth/stored/stored.go \
-    's/return !ok \|\| slices\.ContainsFunc\(call\.Args/return !ok || false \&\& slices.ContainsFunc(call.Args/' \
+    's/IsBuiltin\(\) \|\| slices\.ContainsFunc\(call\.Args/IsBuiltin() || false \&\& slices.ContainsFunc(call.Args/' \
     go test -count=1 ./userpassword
 control "a report names a context that has no name there" internal/auth/stored/stored.go \
     's/seen != f\.pass\.TypesInfo\.Uses\[id\]/seen == nil \&\& false/' \
@@ -8740,10 +8746,52 @@ control "a condition on a secret says nothing of it" internal/auth/origin/origin
     's/ \|\| f\.asks\(v, s\)//' \
     go test -count=1 ./userpassword
 control "a condition on a copy of a user says nothing of its secret" internal/auth/origin/origin.go \
-    's/append\(f\.copies\(v\), v\)/[]*types.Var{v}/' \
+    's/range f\.copies\(v, s\)/range map[*types.Var]bool{v: true}/' \
     go test -count=1 ./userpassword
 control "rows without a password have one" internal/auth/origin/origin.go \
     's/f\.Row\(held\(t\)\), f\.filtered\)/f.Row(held(t)), func(Secret) bool { return false })/' \
+    go test -count=1 ./userpassword
+control "a variable that keeps an answer about a user says nothing" internal/auth/origin/origin.go \
+    's/func\(\*types\.Var\) bool \{ return true \}/func(*types.Var) bool { return false }/' \
+    go test -count=1 ./userpassword
+control "a flag that is set for an error says nothing" internal/auth/origin/origin.go \
+    's/give\(target, n\.Cond\)/_ = target/' \
+    go test -count=1 ./userpassword
+control "what a pointer writes is in no variable" internal/auth/origin/origin.go \
+    's/give\(address\.X, target\)/_ = address/' \
+    go test -count=1 ./userpassword
+control "a channel gives nothing of an error" internal/auth/origin/origin.go \
+    's/give\(n\.Chan, n\.Value\)/_ = n/' \
+    go test -count=1 ./userpassword
+control "a range gives nothing of a list" internal/auth/origin/origin.go \
+    's/give\(n\.Key, n\.X\)/_ = n/' \
+    go test -count=1 ./userpassword
+control "a method value says nothing of a secret" internal/auth/origin/origin.go \
+    's/(func answer.*?)return true/$1return false/s' \
+    go test -count=1 ./userpassword
+control "a token that a variable keeps from a copy says nothing" internal/auth/origin/origin.go \
+    's/(func answer.*?)t = pointer\.Elem\(\)/$1_ = pointer/s' \
+    go test -count=1 ./userpassword
+control "a user that a literal returns is asked nothing" internal/auth/origin/origin.go \
+    's/ \|\| isStruct\n/ || false \&\& isStruct\n/' \
+    go test -count=1 ./userpassword
+control "a user in a literal is asked nothing" internal/auth/origin/origin.go \
+    's/\t\t\tplain = false\n/\t\t\t_ = plain\n/' \
+    go test -count=1 ./userpassword
+control "a column that is not known filters no rows" internal/auth/origin/origin.go \
+    's/found \|\| value == nil \&\& strings/found || false \&\& strings/' \
+    go test -count=1 ./userpassword
+control "a query that a function of the program gets stays whole" internal/auth/origin/origin.go \
+    's/return fn == nil \|\| !program\.Framework\(fn\.Pkg\(\)\)/return fn == nil/' \
+    go test -count=1 ./userpassword
+control "a query has one name" internal/auth/origin/origin.go \
+    's/(fn == nil \|\| !program\.Framework\(fn\.Pkg\(\)\)\n\t\t\}\n\n\t\treturn )true/$1false/' \
+    go test -count=1 ./userpassword
+control "a pointer from a function literal is one of its own" internal/auth/stored/stored.go \
+    's/f\.callee\(call\) == nil \&\& !f/false \&\& !f/' \
+    go test -count=1 ./userpassword
+control "an update by another name is of another model" internal/auth/stored/stored.go \
+    's/types\.Identical\(modelOf\(f\.pass\.TypesInfo\.TypeOf\(call\.Args\[1\]\)\), modelOf\(v\.Type\(\)\)\)/f.addressed(call.Args[1]) == v/' \
     go test -count=1 ./userpassword
 control "a query of a function of the program holds whole rows" internal/auth/origin/origin.go \
     's/ \&\& !f\.plainQuery\(method\.X\)/ \&\& false \&\& !f.plainQuery(method.X)/' \
@@ -9523,7 +9571,7 @@ control "a method that a variable holds is never called" internal/app/removed/re
     go test -count=1 ./internal/app/stack
 control "a program imports what its tests import" internal/program/program.go \
     's/_test\.go/_none.go/' \
-    go test -count=1 ./middlewarestack ./httpresult
+    go test -count=1 ./middlewarestack
 control "go vet gives every package the options" internal/program/program.go \
     's/if options == nil \{/if false {/' \
     go test -count=1 ./internal/program

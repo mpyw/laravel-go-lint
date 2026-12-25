@@ -217,7 +217,8 @@ func (f *Function) plainQuery(e ast.Expr) bool {
 }
 
 // plainVariable reports whether each value that the function gives the variable is a plain
-// query, and nothing takes its address.
+// query, and nothing but the framework gets it, since a function of the program may change what
+// it points to, by this name or another.
 func (f *Function) plainVariable(id *ast.Ident) bool {
 	v := f.local(id)
 	if v == nil {
@@ -240,10 +241,26 @@ func (f *Function) plainVariable(id *ast.Ident) bool {
 		reached = reached || f.reaches(a, v, id)
 	}
 
-	return reached && !f.uses(v, func(_ *ast.Ident, stack []ast.Node) bool {
-		address, ok := stack[len(stack)-1].(*ast.UnaryExpr)
+	return reached && !f.uses(v, func(id *ast.Ident, stack []ast.Node) bool {
+		at := len(stack) - 1
+		for {
+			if _, ok := stack[at].(*ast.ParenExpr); !ok {
+				break
+			}
+			at--
+		}
+		switch up := stack[at].(type) {
+		case *ast.SelectorExpr, *ast.BinaryExpr:
+			return false
+		case *ast.AssignStmt:
+			return !slices.Contains(up.Lhs, ast.Expr(id))
+		case *ast.CallExpr:
+			fn := f.callee(up)
 
-		return ok && address.Op == token.AND
+			return fn == nil || !program.Framework(fn.Pkg())
+		}
+
+		return true
 	})
 }
 
@@ -301,7 +318,8 @@ func isQuery(t types.Type) bool {
 }
 
 // filtered reports whether the function gives a method of a query the name of the column of
-// s, as WhereNull("password") does, so that the rows may be those without it.
+// s, as WhereNull("password") does, or a column that isn't known, so that the rows may be
+// those without it.
 func (f *Function) filtered(s Secret) bool {
 	found := false
 	if f.Body != nil {
@@ -310,11 +328,13 @@ func (f *Function) filtered(s Secret) bool {
 			if !ok {
 				return true
 			}
-			if fn := f.callee(call); fn == nil || fn.Pkg().Path() != modelPath {
+			fn := f.callee(call)
+			if fn == nil || fn.Pkg().Path() != modelPath {
 				return true
 			}
-			for _, arg := range call.Args {
+			for i, arg := range call.Args {
 				value := f.Pass.TypesInfo.Types[arg].Value
+				found = found || value == nil && strings.Contains(fn.Name(), "Where") && i < fn.Signature().Params().Len() && fn.Signature().Params().At(i).Name() == "column"
 				found = found || value != nil && value.Kind() == constant.String && strings.EqualFold(strings.ReplaceAll(constant.StringVal(value), "_", ""), s.Field().Name())
 			}
 
@@ -609,22 +629,8 @@ func (f *Function) reaches(a assignment, v *types.Var, use *ast.Ident) bool {
 
 		break
 	}
-	// bare reports whether e names v or the error, and not only a field of v.
-	bare := func(e ast.Expr) bool {
-		found := false
-		ast.Inspect(e, func(n ast.Node) bool {
-			if sel, ok := n.(*ast.SelectorExpr); ok && f.names(sel.X, v) {
-				return false
-			}
-			if e, ok := n.(ast.Expr); ok {
-				found = found || f.names(e, v) || f.names(e, a.err)
-			}
-
-			return true
-		})
-
-		return found
-	}
+	known := f.told(v, a.err)
+	bare := func(e ast.Expr) bool { return f.bare(e, v, known) }
 	for _, n := range f.around(use) {
 		switch n := n.(type) {
 		case *ast.IfStmt:
@@ -632,7 +638,7 @@ func (f *Function) reaches(a assignment, v *types.Var, use *ast.Ident) bool {
 				continue
 			}
 			test, ok := ast.Unparen(n.Cond).(*ast.BinaryExpr)
-			if !ok || !f.Pass.TypesInfo.Types[test.Y].IsNil() {
+			if !ok || !f.Pass.TypesInfo.Types[test.Y].IsNil() || !f.names(test.X, v) && !f.names(test.X, a.err) {
 				return false
 			}
 			// The error is nil where there is a value.
@@ -651,6 +657,120 @@ func (f *Function) reaches(a assignment, v *types.Var, use *ast.Ident) bool {
 	}
 
 	return true
+}
+
+// bare reports whether n names one of variables, and not only a field of v.
+func (f *Function) bare(n ast.Node, v *types.Var, variables map[*types.Var]bool) bool {
+	found := false
+	ast.Inspect(n, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok && f.names(sel.X, v) {
+			return false
+		}
+		if id, ok := n.(*ast.Ident); ok {
+			named, _ := f.Pass.TypesInfo.ObjectOf(id).(*types.Var)
+			found = found || variables[named]
+		}
+
+		return true
+	})
+
+	return found
+}
+
+// told gives the variables that may say whether v has a value: v, the error that comes with
+// it, and each variable that gets what names one of them, as failed := err != nil does, or
+// that is set under a condition on one.
+func (f *Function) told(v, err *types.Var) map[*types.Var]bool {
+	known := map[*types.Var]bool{v: true}
+	if err != nil {
+		known[err] = true
+	}
+	f.spread(known, func(n ast.Node) bool { return f.bare(n, v, known) }, func(*types.Var) bool { return true })
+
+	return known
+}
+
+// spread adds to known each variable that is accepted and that gets a value which names one
+// of known, or is set under a condition that does.
+func (f *Function) spread(known map[*types.Var]bool, names func(ast.Node) bool, accepts func(*types.Var) bool) {
+	give := func(target, source ast.Expr) {
+		if target == nil || !names(source) {
+			return
+		}
+		for id := range identifiers(target) {
+			if v, ok := f.Pass.TypesInfo.ObjectOf(id).(*types.Var); ok && !v.IsField() && accepts(v) {
+				known[v] = true
+			}
+		}
+	}
+	for count := 0; count < len(known); {
+		count = len(known)
+		ast.Inspect(f.Body, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.AssignStmt:
+				for i, target := range n.Lhs {
+					source := n.Rhs[min(i, len(n.Rhs)-1)]
+					give(target, source)
+					// What is written through a pointer is in the variable that it points to.
+					ast.Inspect(source, func(inner ast.Node) bool {
+						if address, ok := inner.(*ast.UnaryExpr); ok && address.Op == token.AND {
+							give(address.X, target)
+						}
+
+						return true
+					})
+				}
+			case *ast.ValueSpec:
+				for i, name := range n.Names {
+					if len(n.Values) > 0 {
+						give(name, n.Values[min(i, len(n.Values)-1)])
+					}
+				}
+			case *ast.RangeStmt:
+				give(n.Key, n.X)
+				give(n.Value, n.X)
+			case *ast.SendStmt:
+				give(n.Chan, n.Value)
+			case *ast.IfStmt:
+				for _, target := range append(targets(n.Body), targets(n.Else)...) {
+					give(target, n.Cond)
+				}
+			}
+
+			return true
+		})
+	}
+}
+
+// identifiers gives the names in n, which may be nil.
+func identifiers(n ast.Node) map[*ast.Ident]bool {
+	names := map[*ast.Ident]bool{}
+	if n != nil {
+		ast.Inspect(n, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok {
+				names[id] = true
+			}
+
+			return true
+		})
+	}
+
+	return names
+}
+
+// targets gives what the assignments in a statement, which may be nil, assign to.
+func targets(s ast.Stmt) (all []ast.Expr) {
+	if s != nil {
+		ast.Inspect(s, func(n ast.Node) bool {
+			if assign, ok := n.(*ast.AssignStmt); ok {
+				all = append(all, assign.Lhs...)
+			}
+
+			return true
+		})
+	}
+
+	return all
 }
 
 // changes reports whether the function may empty the secret s of what v holds: it assigns
@@ -692,7 +812,7 @@ func (f *Function) uses(v *types.Var, is func(id *ast.Ident, stack []ast.Node) b
 // condition on it or on what its own code says of the user. Where the value is sent, the
 // secret may then be empty.
 func (f *Function) asks(v *types.Var, s Secret) bool {
-	for _, v := range append(f.copies(v), v) {
+	for v := range f.copies(v, s) {
 		if f.uses(v, func(id *ast.Ident, stack []ast.Node) bool { return f.asked(id, stack, s, plain(v, s)) }) {
 			return true
 		}
@@ -701,51 +821,48 @@ func (f *Function) asks(v *types.Var, s Secret) bool {
 	return false
 }
 
-// copies gives the variables that the function gives v, what v points to, or an item of v.
-func (f *Function) copies(v *types.Var) (all []*types.Var) {
-	add := func(target, value ast.Expr) {
-		for {
-			switch at := ast.Unparen(value).(type) {
-			case *ast.StarExpr:
-				value = at.X
-
-				continue
-			case *ast.IndexExpr:
-				value = at.X
-
-				continue
-			}
-
-			break
+// copies gives v and the variables that may hold the user of s because the function gives
+// them something with v in it.
+func (f *Function) copies(v *types.Var, s Secret) map[*types.Var]bool {
+	known := map[*types.Var]bool{v: true}
+	names := func(n ast.Node) bool {
+		found := false
+		for id := range identifiers(n) {
+			named, _ := f.Pass.TypesInfo.ObjectOf(id).(*types.Var)
+			found = found || known[named]
 		}
-		if id, ok := target.(*ast.Ident); ok && f.names(value, v) {
-			if other, ok := f.Pass.TypesInfo.ObjectOf(id).(*types.Var); ok && types.Identical(held(other.Type()), held(v.Type())) {
-				all = append(all, other)
-			}
-		}
+
+		return found
 	}
-	ast.Inspect(f.Body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			for i, target := range n.Lhs {
-				if len(n.Lhs) == len(n.Rhs) {
-					add(target, n.Rhs[i])
-				}
-			}
-		case *ast.ValueSpec:
-			for i, target := range n.Names {
-				if len(n.Names) == len(n.Values) {
-					add(target, n.Values[i])
-				}
-			}
-		case *ast.RangeStmt:
-			add(n.Value, n.X)
-		}
+	f.spread(known, names, func(v *types.Var) bool { return holds(v.Type(), s.Owner, &typeutil.Map{}) })
 
+	return known
+}
+
+// holds reports whether a value of t may have one of owner in it. seen are the types that
+// were looked at. A generic type may hold ever larger ones of itself, so the walk has an end.
+func holds(t, owner types.Type, seen *typeutil.Map) bool {
+	if types.Identical(t, owner) {
 		return true
-	})
+	}
+	if seen.At(t) != nil || seen.Len() > 1000 {
+		return false
+	}
+	seen.Set(t, true)
+	switch t := t.Underlying().(type) {
+	case *types.Interface:
+		return t.Empty()
+	case *types.Struct:
+		for field := range t.Fields() {
+			if holds(field.Type(), owner, seen) {
+				return true
+			}
+		}
+	case interface{ Elem() types.Type }:
+		return holds(t.Elem(), owner, seen)
+	}
 
-	return all
+	return false
 }
 
 // asked reads one use of a variable, inside stack.
@@ -798,15 +915,41 @@ func (f *Function) asked(id *ast.Ident, stack []ast.Node, s Secret, plain bool) 
 
 				return tells && through
 			}
-			_, basic := info.TypeOf(x).Underlying().(*types.Basic)
 
-			return tells && basic
+			return tells && answer(info.TypeOf(x))
+		case *ast.KeyValueExpr:
+			// The literal around it has x.
+			continue
+		case *ast.CompositeLit:
+			// Whoever gets it may compare it, and a copy of the user in it may be asked.
+			if tells && answer(info.TypeOf(x)) {
+				return true
+			}
+			plain = false
+		case *ast.ReturnStmt, *ast.SendStmt:
+			_, isStruct := info.TypeOf(x).Underlying().(*types.Struct)
+
+			return tells && answer(info.TypeOf(x)) || isStruct
 		case *ast.ParenExpr, *ast.StarExpr, *ast.UnaryExpr, *ast.SliceExpr:
 		default:
 			return false
 		}
 		x, _ = stack[i].(ast.Expr)
 	}
+}
+
+// answer reports whether t is the type of a secret or of an answer about one: a basic type,
+// a pointer to one, as that of a RememberToken is, or a function that gives one.
+func answer(t types.Type) bool {
+	if _, ok := t.Underlying().(*types.Signature); ok {
+		return true
+	}
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	_, basic := t.Underlying().(*types.Basic)
+
+	return basic
 }
 
 func (f *Function) sent(id *ast.Ident) bool {

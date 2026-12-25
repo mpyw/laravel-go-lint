@@ -33,6 +33,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 	"github.com/mpyw/laravel-go-lint/internal/random"
+	"github.com/mpyw/laravel-go-lint/middlewarestack"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 )
@@ -271,6 +272,30 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 			if assign, ok := n.(*ast.AssignStmt); ok && types.ExprString(assign.Lhs[0]) == "_" {
 				return true
 			}
+		}
+	}
+	// A Timeout of an agent or a prompt that a constant below 0 sets asks for no
+	// limit, so aiagent doesn't say that it limits nothing. Once the constant, or a
+	// part of it, is hidden, that is true, and may matter.
+	for i, n := range stack[1:] {
+		call, ok := stack[i].(*ast.CallExpr)
+		if arg, isExpr := n.(ast.Expr); ok && isExpr && slices.Contains(call.Args, arg) {
+			v, callee := pkg.TypesInfo.Types[arg].Value, typeutil.StaticCallee(pkg.TypesInfo, call)
+			if v != nil && v.Kind() == constant.Int && constant.Sign(v) < 0 && callee != nil && callee.Name() == "Timeout" && callee.Pkg().Path() == "go.laravel.com/ai" {
+				return true
+			}
+		}
+	}
+	// userpassword knows which variable a pointer to an error writes only where the
+	// pointer gets its address.
+	if address, ok := e.(*ast.UnaryExpr); ok && address.Op == token.AND && pkg.TypesInfo.TypeOf(e).String() == "*error" {
+		return true
+	}
+	// A flag in a field of a variable of the package is shared as well, but
+	// sharedwrite names only a variable. Held in one, its report is true.
+	if sel, ok := e.(*ast.SelectorExpr); ok && strings.HasPrefix(pkg.TypesInfo.TypeOf(e).String(), "*go.laravel.com/feature.Flag[") {
+		if id, ok := sel.X.(*ast.Ident); ok && pkg.TypesInfo.Uses[id] != nil && pkg.TypesInfo.Uses[id].Parent() == pkg.Types.Scope() {
+			return true
 		}
 	}
 	// A search with a constant condition of When isn't read at all.
@@ -1074,8 +1099,8 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 		if c.lost[a.Name] > 0 {
 			reached++
 		}
-		// The fixtures of slackaction are a few lines.
-		if !t.Failed() && a.Name != slackaction.Analyzer.Name && c.edited[a.Name] < 10 {
+		// The fixtures of slackaction and middlewarestack are a few lines.
+		if !t.Failed() && a != slackaction.Analyzer && a != middlewarestack.Analyzer && c.edited[a.Name] < 10 {
 			t.Errorf("only %d edits are of correct lines of the fixtures of %s", c.edited[a.Name], a.Name)
 		}
 	}
