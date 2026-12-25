@@ -81,7 +81,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		user := userOf(pass.TypesInfo, id, fn)
-		if types.Implements(user, authenticatable) {
+		if user == nil || types.Implements(user, authenticatable) {
 			return
 		}
 		// A type parameter has no words, so a generic function is silent.
@@ -92,13 +92,19 @@ func Run(pass *analysis.Pass) {
 }
 
 // userOf returns the type as which fn, a reader that id names, reads the user: its
-// own first type argument, or that of the ability whose method it is.
+// own first type argument, or that of the ability whose method it is. It is nil in a
+// framework before v0.5.0, some of whose readers take no type.
 func userOf(info *types.Info, id *ast.Ident, fn *types.Func) types.Type {
 	if inst, ok := info.Instances[id]; ok {
 		return inst.TypeArgs.At(0)
 	}
 
-	return fn.Signature().Recv().Type().(*types.Named).TypeArgs().At(0)
+	ability, ok := fn.Signature().Recv().Type().(*types.Named)
+	if !ok || ability.TypeArgs().Len() == 0 {
+		return nil
+	}
+
+	return ability.TypeArgs().At(0)
 }
 
 // words says why a use of r with user panics, and the fix.
