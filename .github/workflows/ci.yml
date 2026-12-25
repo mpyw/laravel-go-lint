@@ -78,14 +78,14 @@ jobs:
         run: go mod download
 
       # A runner has 16 GB of memory, and is shut down when a step needs more.
-      # With -race, the largest process of a package took 13.8 GB in
-      # internal/sites, 13.6 in internal/readme, 11.9 in analyzers, 6.7 in
-      # internal/appcontext/table, and 3.4 in dbquery, and go test starts four
-      # packages at once. So the first two run only in coverage.sh below,
-      # without -race: they start few goroutines of their own. analyzers runs
-      # alone, since it runs every analyzer at once, which is what the race
-      # detector is for. The others run two at a time. The step fails when go
-      # list does, and when grep leaves no package.
+      # With -race, the largest process of a package took 13.6 GB in
+      # internal/readme, 11.9 in analyzers, 6.7 in internal/appcontext/table,
+      # 4.9 in internal/sites, and 3.4 in dbquery, and go test starts four
+      # packages at once. So internal/readme and internal/sites run only in
+      # coverage.sh below, without -race: they start few goroutines of their
+      # own. analyzers runs alone, since it runs every analyzer at once, which is
+      # what the race detector is for. The others run two at a time. The step
+      # fails when go list does, and when grep leaves no package.
       - name: Run tests
         run: |
           all=$(go list ./...)
@@ -256,7 +256,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
-    # When all controls run, a shard took 15 to 27 minutes. The plan makes them
+    # When all controls run, a shard took 15 to 29 minutes. The plan makes them
     # even, but some runners take 1.5 times as long as others.
     timeout-minutes: 45
     strategy:

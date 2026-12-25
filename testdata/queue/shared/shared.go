@@ -98,6 +98,18 @@ func Hold(context.Context, func(context.Context) error) error { return queue.Rel
 // Options are those of a job of another package.
 var Options = queue.Options{Tries: 3}
 
+// A Tuned is embedded for its options, whose signature isn't the framework's.
+type Tuned struct{}
+
+// JobOptions gives the job five tries.
+func (Tuned) JobOptions(context.Context) queue.Options { return queue.Options{Tries: 5} }
+
+// A Title is embedded for the name that it gives a workflow.
+type Title struct{}
+
+// WorkflowName names the workflow.
+func (Title) WorkflowName() string { return "orders.shared" }
+
 // Jobs and Workflows are lists that an application gets from this package.
 var (
 	Jobs      = []any{Podcast{}, &Podcast{}}
