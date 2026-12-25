@@ -1,7 +1,7 @@
 // Package backgroundctx defines an analyzer that reports work that runs later, and
 // runs a query or an HTTP request with a context that is over by then: that of the
-// request that started it, which is canceled once the response is sent, or that of
-// a transaction, which has ended.
+// request that started it, which is canceled once the response is sent, that of a
+// transaction, which has ended, or one that the function around it cancels.
 package backgroundctx
 
 import (
@@ -12,11 +12,11 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/work"
 )
 
-// Analyzer reports work that uses the request, or the transaction, that it outlives
+// Analyzer reports work that uses the request, the transaction, or the context that it outlives
 // in place of the context that it is given.
 var Analyzer = &analysis.Analyzer{
 	Name:     "backgroundctx",
-	Doc:      "report work, given to (*web.Request).Background, laravel.Background, cache.Flexible, or (*web.Request).AfterResponse, that runs a query or an HTTP request with the request that started it, whose context is canceled once the response is sent, and work, given to laravel.Background or db.AfterCommit, that runs a query with the context of the transaction whose commit it waits for",
+	Doc:      "report work, given to (*web.Request).Background, laravel.Background, cache.Flexible, or (*web.Request).AfterResponse, that runs a query or an HTTP request with the request that started it, whose context is canceled once the response is sent, work, given to laravel.Background, db.AfterCommit, laravel.OnFinish, or a function that makes or sends a response, such as web.Stream, that runs a query with the context of a transaction that has ended by then, and work that uses a context after its defer cancel()",
 	URL:      "https://mpyw.github.io/laravel-go-lint/app/#backgroundctx",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, ended.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

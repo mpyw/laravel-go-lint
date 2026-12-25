@@ -1,13 +1,16 @@
 # Application, config and console
 
-Work that runs later, the types of services, and the prompts and the methods of a command are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, the prompts and the methods of a command, and the keys and values of a log are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
-| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, and [cleanup](#cleanup-that-uses-the-request) that uses the request |
+| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit or after the handler](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, [cleanup](#cleanup-that-uses-the-request) that uses the request, and [work](#work-that-uses-a-canceled-context) that uses a context after its `defer cancel()` |
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
+| [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
+
+[`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
 
 ## What it reports
 
@@ -110,7 +113,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 </tbody>
 </table>
 
-The analyzer reports `r`, `r.Context()`, and a variable that starts as one of them, given to a function of `db`, `model`, or `httpclient` that takes a context and returns an error. It follows them into the functions of your own packages.
+The analyzer reports `r`, `r.Context()`, and a variable that starts as one of them, given to a function of `db`, `model`, or `httpclient` that takes a context and returns an error, or to `http.NewRequestWithContext` when `Do` of an `*http.Client` then gets the request. It follows them into the functions of your own packages. It reads a function literal in the call, or in a variable that only the call uses.
 
 It assumes two things. The function that starts the work doesn't wait for it. And the `r` that a function is given has the context that Laravel cancels, not one that the caller made with `context.WithoutCancel`.
 
@@ -118,7 +121,16 @@ It assumes two things. The function that starts the work doesn't wait for it. An
 
 `db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
 
-The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`. `db.Outside(tx)`, which the words offer too, is still canceled with the `r` that opened the transaction, so it can fail once the response is sent.
+Some functions run later than that, when the handler has returned, so the transaction around the call has ended there too:
+
+| Given to | Runs |
+| --- | --- |
+| `laravel.OnFinish`, `laravel.OnFinishFor` | When the request, the command, or the job finishes |
+| `inertia.Lazy`, `inertia.Optional`, `inertia.Defer`, `Then` of a `*web.Response` | When the response is made |
+| `web.Stream`, `web.StreamDownload`, `web.StreamEvents`, `web.StreamJSON`, `web.Events` | While the response is sent. A failed query cuts it off |
+| `r.AfterResponse` | After the response, when `r` is canceled too |
+
+The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`, or `r` where it has none, in a response that is made or sent. When the transaction has another connection, as with `db.Transaction(db.Connection(r, "reports"), ...)`, neither has it, and the report names no context: use `db.Connection` in the function too. `db.Outside(tx)`, which the words offer too, is still canceled with the `r` that opened the transaction, so it can fail once the response is sent.
 
 <table>
 <thead>
@@ -159,10 +171,46 @@ The report is in the framework's words. The work already runs after the commit, 
 </td>
 <td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ db.TransactionValue(r,
+ 	func(tx context.Context) (*web.Response, error) {
+ 		return web.Stream(func(w io.Writer) error {
+-			n, err := model.Query[Order]().Count(tx)
++			n, err := model.Query[Order]().Count(r)
+ 			fmt.Fprintln(w, n)
+
+ 			return err
+ 		}), nil
+ 	})
+```
+
+</td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use r instead of tx, whose transaction has ended)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Transaction(r, func(tx context.Context) error {
+ 	laravel.OnFinish(tx, func(ctx context.Context) error {
+-		return model.Create(tx, &order)
++		return model.Create(ctx, &order)
+ 	})
+
+ 	return nil
+ })
+```
+
+</td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
+</tr>
 </tbody>
 </table>
 
-In a nested transaction, the work waits for the outermost commit, so the context of each transaction around it is over.
+In a nested transaction, the work waits for the outermost commit, so the context of each transaction around it is over. A context with a deadline that is made of a transaction's, as with `context.WithTimeout(tx, time.Minute)`, has the transaction too.
 
 #### Cleanup that uses the request
 
@@ -190,6 +238,54 @@ The report is in the analyzer's own words.
 </tr>
 </tbody>
 </table>
+
+#### Work that uses a canceled context
+
+A `ctx` with a `defer cancel()` is canceled as soon as the function around it returns. Work that runs later fails with `context canceled` then. Background work still passes when it is the faster one, so a quick test may not show it.
+
+The work's own `ctx` has no deadline. When the work needs one, make it in the work, and defer its `cancel` there. The report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ ctx, cancel := context.WithTimeout(r, time.Minute)
+ defer cancel()
+-laravel.Background(ctx, func(context.Context) error {
++laravel.Background(ctx, func(ctx context.Context) error {
+ 	_, err := httpclient.Post(ctx, url)
+
+ 	return err
+ })
+```
+
+</td>
+<td><code>ctx is canceled by defer cancel() once the function around this work returns, and this work may still run then, so httpclient.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ ctx, cancel := context.WithTimeout(r, time.Minute)
+ defer cancel()
+ r.AfterResponse(func() {
+-	_ = model.Create(ctx, &order)
++	_ = model.Create(context.WithoutCancel(ctx), &order)
+ })
+```
+
+</td>
+<td><code>ctx is canceled by defer cancel() before this function runs, so model.Create fails: use context.WithoutCancel(ctx) instead</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads the functions of `context` that give a `cancel`, such as `context.WithTimeout`, with the `defer` right after. It assumes that the function doesn't wait for the work that it starts. In background work it reports only a context with a deadline, since a function may cancel one of `context.WithCancel` to stop the work.
 
 ### servicetype
 
@@ -458,6 +554,81 @@ A `Flags` method with a value receiver gets a copy of the command. An option tha
 
 A method that binds several options has one report, at the first.
 
+### keyvalue
+
+#### A key without a value
+
+`log.With` and `tracing.Start` take keys and values in turns, as `slog.Info` does. When one is missing, `slog` gives the value the key `!BADKEY`, and nothing fails. Each log line then has `"!BADKEY":"tenant"`, and a search of the logs for the tenant finds none. `go vet` reports this for the functions of `log/slog`, and doesn't know these two.
+
+`log.With` keeps one value for each key, so a second `!BADKEY` replaces the first. An empty `[]slog.Attr` leaves nothing at all.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-ctx = log.With(ctx, "order")
++ctx = log.With(ctx, "order", order.ID)
+```
+
+</td>
+<td><code>log.With gives "order" the key "!BADKEY", since no value follows it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx = log.With(ctx, order.ID)
++ctx = log.With(ctx, "order", order.ID)
+```
+
+</td>
+<td><code>log.With gives order.ID the key "!BADKEY", since a key is a string, and this is int64</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx, span := tracing.Start(ctx, "Ship", semconv.UserIDKey, id)
++ctx, span := tracing.Start(ctx, "Ship", string(semconv.UserIDKey), id)
+ defer span.End()
+```
+
+</td>
+<td><code>tracing.Start gives semconv.UserIDKey the key "!BADKEY", since a key is a string, and this is attribute.Key: write string(semconv.UserIDKey)</code>. <code>semconv.UserIDKey.String(id)</code> works too</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ pairs := []any{"order", order.ID}
+-ctx = log.With(ctx, pairs)
++ctx = log.With(ctx, pairs...)
+```
+
+</td>
+<td><code>log.With gives pairs the key "!BADKEY", since a key is a string, and this is []any: write pairs... to give what it holds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx = log.With(ctx, map[string]any{"order": order.ID})
++ctx = log.With(ctx, "order", order.ID)
+```
+
+</td>
+<td><code>log.With gives map[string]any{…} the key "!BADKEY", since a key is a string, and this is map[string]any</code></td>
+</tr>
+</tbody>
+</table>
+
+Only the first argument of a call without a key has a report. The attributes of `tracing.Start` matter only when the application exports traces.
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -533,7 +704,7 @@ db.AfterCommit(r, func(ctx context.Context) error {
 ```
 
 </td>
-<td>This runs before the response, as the function of <code>laravel.OnFinish</code> does.</td>
+<td>This runs before the handler returns, when <code>r</code> is live. In the function of <code>laravel.OnFinish</code>, use its own <code>ctx</code>: a route with a timeout, as each has by default, cancels <code>r</code> before that runs, unless the response is a stream. The timeout is set elsewhere, so the analyzer doesn't report it.</td>
 </tr>
 <tr>
 <td>
@@ -559,10 +730,65 @@ work := func(ctx context.Context) error {
 	return model.Create(r, &order)
 }
 r.Background(work)
+work(r)
 ```
 
 </td>
-<td>Only a function literal in the call is read.</td>
+<td>The function runs now too, with a request that is live. A function in a variable is read only when the call is its one use. One that is declared by name isn't read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+r.Background(func(ctx context.Context) error {
+	return db.Transaction(ctx, func(tx context.Context) error {
+		r.AfterResponse(func() {
+			_ = model.Create(tx, &order)
+		})
+
+		return nil
+	})
+})
+```
+
+</td>
+<td>The response may be sent already. Then <code>r.AfterResponse</code> runs its function at once, in the transaction.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func serve(ctx context.Context, routes *routing.Router) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	routes.Get("/ticks", func(r *web.Request) *web.Response {
+		return web.Stream(func(w io.Writer) error {
+			_, err := httpclient.Get(ctx, url)
+
+			return err
+		})
+	})
+	<-ctx.Done()
+}
+```
+
+</td>
+<td>The route answers while <code>serve</code> still runs, so <code>ctx</code> is live. The same goes for a transaction around such a function, and for a listener. Only what is made in the function itself counts.</td>
+</tr>
+<tr>
+<td>
+
+```go
+ctx, cancel := context.WithTimeout(r, time.Minute)
+r.Background(func(context.Context) error {
+	defer cancel()
+
+	return model.Create(ctx, &order)
+})
+```
+
+</td>
+<td>The work cancels this <code>ctx</code>, not the handler. It ends with <code>r</code> all the same, so this can fail, but a context that is made of the request's isn't followed.</td>
 </tr>
 </tbody>
 </table>
@@ -832,6 +1058,51 @@ It is silent too on an option bound with `flags.Var` or `flags.TextVar`, whose v
 
 The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) and [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied).
 
+### Silent cases of `keyvalue`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+ctx = log.With(ctx, slog.Int64("order", order.ID), "path", order.Path)
+```
+
+</td>
+<td>This is right. A <code>slog.Attr</code> holds its own key, and for <code>tracing.Start</code> an <code>attribute.KeyValue</code> does too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func tag(ctx context.Context, key any) context.Context {
+	return log.With(ctx, key, "order")
+}
+```
+
+</td>
+<td><code>key</code> may hold a string, or a <code>slog.Attr</code>. After it, the analyzer can't tell the keys from the values.</td>
+</tr>
+<tr>
+<td>
+
+```go
+pairs := []any{"order"}
+ctx = log.With(ctx, pairs...)
+```
+
+</td>
+<td>The analyzer doesn't read what a slice holds.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`paired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired).
+
 ## How it is checked
 
 | Check | What it shows |
@@ -842,6 +1113,7 @@ The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/t
 | [Prompts](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
 | [Methods of a command](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
 | [Options](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
+| [Keys and values](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), families O and M.

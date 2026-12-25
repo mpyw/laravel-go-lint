@@ -1,3 +1,52 @@
+// (*go.laravel.com.App).Context
+func (a *App) Context(ctx context.Context) context.Context {
+	ctx = scope.With(ctx, a.scope())
+	if a.kernel.Tracer != nil && telemetry.Tracer(ctx) == nil {
+		ctx = telemetry.WithTracer(ctx, a.kernel.Tracer)
+	}
+
+	return ctx
+}
+
+// (*go.laravel.com.App).scope
+func (a *App) scope() *appScope {
+	return &appScope{app: a}
+}
+
+// (*go.laravel.com/db.DB).Context
+func (d *DB) Context(ctx context.Context) context.Context {
+	return context.WithValue(ctx, connectionKey{}, d)
+}
+
+// (*go.laravel.com/db.DB).Within
+func (d *DB) Within(ctx context.Context) *DB {
+	conn := inside(ctx)
+	if conn == nil || conn.tx == nil || conn.pool != d.pool {
+		return d
+	}
+	if d.tx != nil && (conn.tx.Tx != d.tx.Tx || conn.tx.depth < d.tx.depth) {
+		return d
+	}
+
+	return conn
+}
+
+// (*go.laravel.com/db.DB).Writer
+func (d *DB) Writer() *DB {
+	if len(d.readers) == 0 {
+		return d
+	}
+	return d.with(func(c *database) { c.readers = nil })
+}
+
+// (*go.laravel.com/db.DB).with
+func (d *DB) with(set func(c *database)) *DB {
+	c := *d.database
+	set(&c)
+
+	return &DB{database: &c, tx: d.tx}
+}
+
 // (*go.laravel.com/routing.Router).Domain
 func (rt *Router) Domain(domain string) *Router {
 	scoped := rt.derive()
@@ -218,9 +267,216 @@ func (h Handler) Within(timeout time.Duration, cause error) Handler {
 	}
 }
 
+// go.laravel.com/auth.WithUser
+func WithUser[U Authenticatable](ctx context.Context, user *U) context.Context {
+	return authguard.With(ctx, &guard[U]{user: user, acting: true})
+}
+
+// go.laravel.com/auth/social.Fake
+func Fake(ctx context.Context, provider Provider, profile *Profile) context.Context {
+	faked := *profile
+	faked.Provider = provider
+
+	return context.WithValue(ctx, fakeKey(provider), fake{profile: &faked})
+}
+
+// go.laravel.com/auth/social.FakeDenied
+func FakeDenied(ctx context.Context, provider Provider) context.Context {
+	return context.WithValue(ctx, fakeKey(provider), fake{err: ErrDenied})
+}
+
+// go.laravel.com/broadcast.ExceptSocket
+func ExceptSocket(ctx context.Context, socket string) context.Context {
+	return context.WithValue(ctx, exceptKey{}, socket)
+}
+
+// go.laravel.com/broadcast.ToOthers
+func ToOthers(ctx context.Context) context.Context {
+	socket, _ := ctx.Value(requestSocketKey{}).(string)
+
+	return ExceptSocket(ctx, socket)
+}
+
+// go.laravel.com/broadcast.WithRequestSocket
+func WithRequestSocket(ctx context.Context, socket string) context.Context {
+	return context.WithValue(ctx, requestSocketKey{}, socket)
+}
+
+// go.laravel.com/db.Concurrent
+func Concurrent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, branchKey{}, new(branch))
+}
+
+// go.laravel.com/db.Connection
+func Connection(ctx context.Context, name string) context.Context {
+	return scope.Get[application](ctx, "db.Connection").Connection(name).Within(ctx).Context(ctx)
+}
+
+// go.laravel.com/db.Outside
+func Outside(ctx context.Context) context.Context {
+	conn := inside(ctx)
+	if conn == nil || conn.tx == nil || conn.tx.outside == nil {
+		return ctx
+	}
+
+	return conn.tx.outside.Context(ctx)
+}
+
+// go.laravel.com/db.TrackWrites
+func TrackWrites(ctx context.Context) context.Context {
+	return context.WithValue(ctx, writesKey{}, &writes{})
+}
+
+// go.laravel.com/db.Writer
+func Writer(ctx context.Context) context.Context {
+	return connection(ctx, "db.Writer").Writer().Context(ctx)
+}
+
+// go.laravel.com/db.connection
+func connection(ctx context.Context, function string) *DB {
+	if conn := inside(ctx); conn != nil {
+		return conn
+	}
+
+	return scope.Get[application](ctx, function).DB()
+}
+
+// go.laravel.com/db.inside
+func inside(ctx context.Context) *DB {
+	conn, _ := ctx.Value(connectionKey{}).(*DB)
+
+	return conn
+}
+
+// go.laravel.com/event.Muted
+func Muted(ctx context.Context) context.Context {
+	return context.WithValue(ctx, mutedKey{}, true)
+}
+
+// go.laravel.com/factory.WithFaker
+func WithFaker(ctx context.Context, fake *Faker) context.Context {
+	return context.WithValue(ctx, fakerKey{}, fake)
+}
+
+// go.laravel.com/head.NewContext
+func NewContext(ctx context.Context, cfg Config, page Page) context.Context {
+	return context.WithValue(ctx, contextKey{}, &state{config: cfg, page: page})
+}
+
+// go.laravel.com/internal/authguard.With
+func With(ctx context.Context, g Guard) context.Context {
+	return context.WithValue(ctx, key{}, g)
+}
+
 // go.laravel.com/internal/loghandler.New
 func New(inner slog.Handler, options Options) slog.Handler {
 	return handler{Handler: inner, ungrouped: inner, options: options}
+}
+
+// go.laravel.com/internal/scope.Get
+func Get[T any](ctx context.Context, function string) T {
+	app, ok := ctx.Value(key{}).(T)
+	if !ok {
+		missing(function)
+	}
+
+	return app
+}
+
+// go.laravel.com/internal/scope.With
+func With(ctx context.Context, app any) context.Context {
+	return &scopeContext{Context: ctx, app: app}
+}
+
+// go.laravel.com/internal/scope.missing
+func missing(function string) {
+	panic(function + " needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()")
+}
+
+// go.laravel.com/internal/telemetry.Tracer
+func Tracer(ctx context.Context) trace.Tracer {
+	tracer, _ := ctx.Value(tracerKey{}).(trace.Tracer)
+
+	return tracer
+}
+
+// go.laravel.com/internal/telemetry.WithTracer
+func WithTracer(ctx context.Context, tracer trace.Tracer) context.Context {
+	return context.WithValue(ctx, tracerKey{}, tracer)
+}
+
+// go.laravel.com/internal/values.WithHidden
+func WithHidden(ctx context.Context, key string, value any) context.Context {
+	s := from(ctx)
+	hidden := slices.DeleteFunc(slices.Clone(s.hidden), func(h hiddenValue) bool { return h.key == key })
+	s.hidden = append(hidden, hiddenValue{key, value})
+
+	return context.WithValue(ctx, contextKey{}, s)
+}
+
+// go.laravel.com/internal/values.WithLogged
+func WithLogged(ctx context.Context, attrs ...slog.Attr) context.Context {
+	s := from(ctx)
+	s.logged = merge(s.logged, attrs)
+
+	return context.WithValue(ctx, contextKey{}, s)
+}
+
+// go.laravel.com/internal/values.WithoutHidden
+func WithoutHidden(ctx context.Context, keys ...string) context.Context {
+	s := from(ctx)
+	s.hidden = slices.DeleteFunc(slices.Clone(s.hidden), func(h hiddenValue) bool { return slices.Contains(keys, h.key) })
+
+	return context.WithValue(ctx, contextKey{}, s)
+}
+
+// go.laravel.com/internal/values.WithoutLogged
+func WithoutLogged(ctx context.Context, keys ...string) context.Context {
+	s := from(ctx)
+	s.logged = slices.DeleteFunc(slices.Clone(s.logged), func(a slog.Attr) bool { return slices.Contains(keys, a.Key) })
+
+	return context.WithValue(ctx, contextKey{}, s)
+}
+
+// go.laravel.com/internal/values.from
+func from(ctx context.Context) set {
+	s, _ := ctx.Value(contextKey{}).(set)
+
+	return s
+}
+
+// go.laravel.com/internal/values.merge
+func merge(attrs, added []slog.Attr) []slog.Attr {
+	merged := slices.Clone(attrs)
+	for _, attr := range added {
+		if at := slices.IndexFunc(merged, func(a slog.Attr) bool { return a.Key == attr.Key }); at >= 0 {
+			merged[at] = attr
+		} else {
+			merged = append(merged, attr)
+		}
+	}
+
+	return merged
+}
+
+// go.laravel.com/log.With
+func With(ctx context.Context, args ...any) context.Context {
+	return values.WithLogged(ctx, slog.Group("", args...).Value.Group()...)
+}
+
+// go.laravel.com/log.WithHidden
+func WithHidden(ctx context.Context, key string, value any) context.Context {
+	return values.WithHidden(ctx, key, value)
+}
+
+// go.laravel.com/log.Without
+func Without(ctx context.Context, keys ...string) context.Context {
+	return values.WithoutLogged(ctx, keys...)
+}
+
+// go.laravel.com/log.WithoutHidden
+func WithoutHidden(ctx context.Context, keys ...string) context.Context {
+	return values.WithoutHidden(ctx, keys...)
 }
 
 // go.laravel.com/routing.join
@@ -260,6 +516,11 @@ func with(wheres map[string]Constraint, name string, constraint Constraint) map[
 	return copied
 }
 
+// go.laravel.com/search.Muted
+func Muted(ctx context.Context) context.Context {
+	return context.WithValue(ctx, mutedKey{}, true)
+}
+
 // go.laravel.com/view.Share
 func Share(r *web.Request, key string, value any) *web.Request {
 	values := map[string]any{}
@@ -274,6 +535,11 @@ func shared(ctx context.Context) map[string]any {
 	values, _ := ctx.Value(sharedKey{}).(map[string]any)
 
 	return values
+}
+
+// go.laravel.com/vite.WithCSPNonce
+func WithCSPNonce(ctx context.Context, nonce string) context.Context {
+	return context.WithValue(ctx, nonceKey{}, nonce)
 }
 
 // go.laravel.com/web.Capture

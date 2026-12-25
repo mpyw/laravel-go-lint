@@ -1,11 +1,8 @@
 package builder
 
 import (
-	"context"
-
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
-	"go.laravel.com/web"
 )
 
 // A prefixer is any type with a Prefix of the router's shape.
@@ -65,11 +62,6 @@ var Unsure = []func(route *routing.Router){
 	func(route *routing.Router) { _, _ = two(route) },
 	func(route *routing.Router) { give(route) },
 
-	// It panics for a nil context.
-	func(route *routing.Router) {
-		var ctx context.Context
-		(&web.Request{}).WithContext(ctx)
-	},
 	// These change no copy: they make a value.
 	func(route *routing.Router) { routing.New() },
 	func(route *routing.Router) { middleware.ThrottlePerMinute(1) },
