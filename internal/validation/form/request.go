@@ -43,6 +43,16 @@ func Requested(t types.Type, given, fresh bool) *Problem {
 	return found
 }
 
+// Accepted reports whether a validating call of web.Request, without rules of its own, is
+// certain to panic on no new form of the struct type t. Some embedded types with a Rules
+// method stop the walk without a Problem: those that the call may refuse in words that no
+// analyzer gives.
+func Accepted(t types.Type) bool {
+	_, ended := requestWalks(t, false, true)
+
+	return !ended
+}
+
 // requestWalks is Requested, and reports also whether one of the walks ends before
 // it is over, as boundWalks does.
 func requestWalks(t types.Type, given, fresh bool) (found *Problem, ended bool) {

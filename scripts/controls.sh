@@ -8286,34 +8286,34 @@ control "a method that the package calls never runs" internal/web/unasked/unaske
     's/if used\[method\] \&\& /if used[nil] \&\& /' \
     go test -count=1 ./webform
 control "the validation of another form authorizes this one" internal/web/unasked/unasked.go \
-    's/validated\.At\(f\.form\) != nil/validated.Len() > 0/' \
+    's/validated\.At\(f\.form\) == nil/validated.Len() == 0/' \
     go test -count=1 ./webform
 control "a function that takes any value authorizes it" internal/web/unasked/unasked.go \
-    's/asker != nil \&\& takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)/asker == nil || true/' \
+    's/asker != nil \&\& \(name == "Rules" \|\| takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)\)/asker == nil || true/' \
     go test -count=1 ./webform
 control "a form that a middleware reads is never authorized" internal/web/unasked/unasked.go \
     's/web\.Next"/web.Handler"/' \
     go test -count=1 ./webform
 control "a form that Validate panics on is reported as never authorized" internal/web/unasked/unasked.go \
-    's/form\.Requested\(f\.form, false, true\) != nil/form.Requested(f.form, false, true) != nil \&\& false/' \
+    's/ \|\| !form\.Accepted\(f\.form\)/ || !form.Accepted(f.form) \&\& false/' \
     go test -count=1 ./webform
 control "a list that Validate refuses is a form" internal/web/unasked/unasked.go \
-    's/t\.Underlying\(\)\.\(\*types\.Struct\)\n/t.(*types.Named)\n/' \
+    's/(func hasAuthorize.*?)t\.Underlying\(\)\.\(\*types\.Struct\)\n/$1t.(*types.Named)\n/s' \
     go test -count=1 ./webform
 control "a form that a test binds is reported" internal/web/unasked/unasked.go \
     's/"_test\.go"/"_tests.go"/' \
     go test -count=1 ./webform
 control "a form that the package validates elsewhere is never authorized" internal/web/unasked/unasked.go \
-    's/validated\.At\(f\.form\) != nil \|\| //' \
+    's/ \&\& validated\.At\(f\.form\) == nil//' \
     go test -count=1 ./webform
 control "a method of a form that is given no request may authorize it" internal/web/unasked/unasked.go \
     's/used\[method\] \&\& takesRequest\(method\)/used[method]/' \
     go test -count=1 ./webform
 control "a form in an interface is never authorized" internal/web/unasked/unasked.go \
-    's/if any \|\| held \|\| /if any || held \&\& false || /' \
+    's/\&\& !held \&\&/\&\& (held || !held) \&\&/' \
     go test -count=1 ./webform
 control "a method that validates later validates nothing" internal/web/unasked/unasked.go \
-    's/ \|\| validatesLater\(pass\.TypesInfo, in, &validated\)/ || validatesLater == nil/' \
+    's/any = validatesLater\(pass\.TypesInfo, in, &validated\) \|\| any/any = validatesLater == nil || any/' \
     go test -count=1 ./webform
 control "a method that validates one form later validates any" internal/web/unasked/unasked.go \
     's/found = found \|\| schema\.HasTypeParam\(t\)/found = true/' \
@@ -8331,13 +8331,13 @@ control "a function that validates a form of any type validates one" internal/we
     's/ && \(t == nil \|\| schema\.HasTypeParam\(t\)\):/ \&\& t == nil:/' \
     go test -count=1 ./webform
 control "a function that takes several forms authorizes none" internal/web/unasked/unasked.go \
-    's/return holdsAsker\(t\.Elem\(\), depth-1\)/return false/' \
+    's/return holdsAsker\(t\.Elem\(\), name, depth-1\)/return false/' \
     go test -count=1 ./webform
 control "a function takes no form that it authorizes" internal/web/unasked/unasked.go \
-    's/holdsAsker\(t\.Params\(\), depth\) \|\| //' \
+    's/holdsAsker\(t\.Params\(\), name, depth\) \|\| //' \
     go test -count=1 ./webform
 control "a function gives no form that it authorizes" internal/web/unasked/unasked.go \
-    's/ \|\| holdsAsker\(t\.Results\(\), depth\)//' \
+    's/ \|\| holdsAsker\(t\.Results\(\), name, depth\)//' \
     go test -count=1 ./webform
 control "a struct holds no form that is authorized" internal/web/unasked/unasked.go \
     's/range t\.Fields\(\)/range (\&types.Struct{}).Fields()/' \
@@ -8345,6 +8345,144 @@ control "a struct holds no form that is authorized" internal/web/unasked/unasked
 control --in-place "a link that fails its check gets a 500" testdata/auth/unenforced/unenforced.go \
     's/(urls\.Verify\(r, r\.URL\); err != nil \{\n\t+return web)\.Abort\(403\)/$1.Fail(err)/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control "a form with rules that is only bound is validated" internal/web/unasked/unasked.go \
+    's/case hasRules\(t\):/case !hasRules(t):/' \
+    go test -count=1 ./webform
+control "a form without rules is validated" internal/web/unasked/unasked.go \
+    's/return ok \&\& (jobtype\.Method\(types\.NewPointer\(t\), "Rules"\) != nil)/return ok \&\& (true || $1)/' \
+    go test -count=1 ./webform
+control "a form that is given to a function is never validated" internal/formvar/formvar.go \
+    's/return !v\.given\[obj\] && /return /' \
+    go test -count=1 ./webform
+control "a form that the package checks by hand is never validated" internal/web/unasked/unasked.go \
+    's/ checked\.Keys\(\),/ checked.Keys()[:0],/' \
+    go test -count=1 ./webform
+control "a validator checks no form" internal/web/unasked/unasked.go \
+    's/obj\.Name\(\) == "Validator"/obj.Name() == "Validators"/' \
+    go test -count=1 ./webform
+control "a form in an interface with rules is never validated" internal/web/unasked/unasked.go \
+    's/anyChecked \|\| ruled/anyChecked || ruled \&\& false/' \
+    go test -count=1 ./webform
+control "a form that the package calls the rules of is never validated" internal/web/unasked/unasked.go \
+    's/, handRuled\(used\)\)/, handRuled(nil))/' \
+    go test -count=1 ./webform
+control "a form that Validate panics on in words of no analyzer is reported" internal/validation/form/request.go \
+    's/_, ended := requestWalks\(t, false, true\)\n\n\treturn !ended/return Requested(t, false, true) == nil/' \
+    go test -count=1 ./webform
+control "a form that another package validates is reported" internal/web/unasked/unasked.go \
+    's/\t\tfact\.Inside = append\(fact\.Inside, below\.Inside\.\.\.\)\n//' \
+    go test -count=1 ./internal/web/unasked
+control "a form whose part is validated is reported" internal/web/unasked/unasked.go \
+    's/ \|\| slices\.ContainsFunc\(r\.Inside, func\(key string\) bool \{ return slices\.Contains\(f\.Validated, key\) \}\)//' \
+    go test -count=1 ./internal/web/unasked
+control "a form inside one that is validated is reported" internal/web/unasked/unasked.go \
+    's/slices\.Contains\(f\.Inside, r\.Inside\[0\]\) \|\| //' \
+    go test -count=1 ./internal/web/unasked
+control "a package that validates any form counts only for itself" internal/web/unasked/unasked.go \
+    's/\t\tfact\.Any = fact\.Any \|\| below\.Any\n//' \
+    go test -count=1 ./internal/web/unasked
+control "a type that an exported name leads to is for its package alone" internal/web/unasked/unasked.go \
+    's/return exported\[key\] \|\| /return /' \
+    go test -count=1 ./internal/web/unasked
+control "a form that a method gives is for its package alone" internal/web/unasked/unasked.go \
+    's/if methods \{/if methods \&\& false {/' \
+    go test -count=1 ./internal/web/unasked
+control "a package that validates an unnamed form tells nothing" internal/web/unasked/unasked.go \
+    's/len\(fact\.Inside\)\+len/len(fact.Validated)+len/' \
+    go test -count=1 ./internal/web/unasked
+control "a program without an application is reported" internal/web/unasked/unasked.go \
+    's/ \|\| !fact\.Application \{/ {/' \
+    go test -count=1 ./internal/web/unasked
+control "a call that two imports know of is two" internal/web/unasked/unasked.go \
+    's/return a\.Place == b\.Place \}/return false }/' \
+    go test -count=1 ./internal/web/unasked
+control "a call of another module is reported" internal/web/unasked/unasked.go \
+    's/case hint\.Ours\(pass, types\.NewPackage\(r\.Package, ""\)\):/case hint.Ours(pass, types.NewPackage(r.Package, "")) || true:/' \
+    go test -count=1 ./internal/web/unasked
+control "a type of a function is given a method" internal/web/untagged/untagged.go \
+    's/local := ok \&\& /local := !ok \&\& ok \&\& /' \
+    go test -count=1 ./webform
+control "a tag that asks for nothing is reported" internal/web/untagged/untagged.go \
+    's/"omitempty", "omitnil"/"omitnil"/' \
+    go test -count=1 ./webform
+control "a transaction in another one is reported" internal/web/committed/committed.go \
+    's/ \|\| !isRequest\((pass\.TypesInfo\.TypeOf\(call\.Args\[0\]\))\)/ || $1 == nil \&\& isRequest(nil)/' \
+    go test -count=1 ./webresponse
+control "a validate tag beside rules of the call is reported" internal/web/untagged/untagged.go \
+    's/return !r\.given \&\& /return /' \
+    go test -count=1 ./webform
+control "a tag of a form with a Rules method is reported" internal/web/untagged/untagged.go \
+    's/ \&\& jobtype\.Method\(types\.NewPointer\(r\.form\), "Rules"\) == nil//; s/^\t"github\.com\/mpyw\/laravel-go-lint\/internal\/queue\/jobtype"\n//m' \
+    go test -count=1 ./webform
+control "a form tag of a field with a json name is reported" internal/web/untagged/untagged.go \
+    's/named != "" \{\n\t\t\tcontinue/named == "-" {\n\t\t\tcontinue/' \
+    go test -count=1 ./webform
+control "a name in a form tag is never checked" internal/web/untagged/untagged.go \
+    's/value != field\.Name\(\)/value == field.Name()/' \
+    go test -count=1 ./webform
+control "a package that reads tags is reported" internal/web/untagged/untagged.go \
+    's/"reflect",\n/"reflects",\n/' \
+    go test -count=1 ./webform
+control "a form that goes to a function has its tags reported" internal/web/untagged/untagged.go \
+    's/if !vars\.Kept\(stack\) \{/if !vars.Kept(stack) \&\& false {/' \
+    go test -count=1 ./webform
+control "a failed response without an earlier write is reported" internal/web/committed/committed.go \
+    's/if !slices\.ContainsFunc\(earlier, tx\.writes\) \{/if !slices.ContainsFunc(earlier, tx.writes) \&\& false {/' \
+    go test -count=1 ./webresponse
+control "a write outside the transaction counts" internal/web/committed/committed.go \
+    's/ \|\| !t\.is\(call\.Args\[0\], t\.ctx\)//' \
+    go test -count=1 ./webresponse
+control "a query on another connection counts" internal/web/committed/committed.go \
+    's/fn == nil \|\| fn\.Name\(\) == "On":/fn == nil:/' \
+    go test -count=1 ./webresponse
+control "a failure of anything is a failure of a write" internal/web/committed/committed.go \
+    's/ \|\| !t\.write\(assignment\.Rhs\[0\]\) \{/ \{/' \
+    go test -count=1 ./webresponse
+control "a branch that does more than answer is reported" internal/web/committed/committed.go \
+    's/len\(body\) == 0 \|\| len\(body\) > 2 \{/len(body) == 0 {/; s/case len\(body\) == 1 && len\(last\.Results\) == 2:/case len(last.Results) == 2:/' \
+    go test -count=1 ./webresponse
+control "a context that is assigned is the transaction's" internal/web/committed/committed.go \
+    's/ \|\| tx\.assigns\(tx\.ctx\)//' \
+    go test -count=1 ./webresponse
+control "an update in a branch writes what it must not" internal/model/absent/absent.go \
+    's/if update == "" \|\| conditional\(stack\) \{/if update == "" \|\| conditional(stack) \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a field whose presence is asked is reported" internal/model/absent/absent.go \
+    's/return u\.touches\(g\.path\) && !values\[u\.value\]/return u.touches(g.path) \&\& !values[u.value] \&\& false/' \
+    go test -count=1 ./modelwrite
+control "a form that is given away is reported" internal/model/absent/absent.go \
+    's/vars\.Given\(g\.root\)/vars.Given(nil)/' \
+    go test -count=1 ./modelwrite
+control "a form that holds a default is reported" internal/model/absent/absent.go \
+    's/ \&\& blank\[root\]//' \
+    go test -count=1 ./modelwrite
+control "a method of the form that asks is not asked" internal/model/absent/absent.go \
+    's/ \|\| usedByMethod\(pass, g\)//' \
+    go test -count=1 ./modelwrite
+control "a method of a form of another package is not asked" internal/model/absent/absent.go \
+    's/named, ok := t\.\(\*types\.Named\); ok \&\& pass/named, ok := t.(*types.Named); ok \&\& named.Obj().Pkg() == pass.Pkg \&\& pass/' \
+    go test -count=1 ./modelwrite
+control "a method of a form in the form is not asked" internal/model/absent/absent.go \
+    's/if slices\.ContainsFunc\(fact\.Paths/if i == 0 \&\& slices.ContainsFunc(fact.Paths/' \
+    go test -count=1 ./modelwrite
+control "a method that gives its form away is not asked" internal/model/absent/absent.go \
+    's/if givesAway\(/if false \&\& givesAway(/' \
+    go test -count=1 ./modelwrite
+control "validation.For is given the form away" internal/model/absent/absent.go \
+    's/validation\.For"/validation.Fors"/' \
+    go test -count=1 ./modelwrite
+control "an unchecked checkbox is an omitted value" internal/model/absent/absent.go \
+    's/ \|\| mayBeLeftOut\(info\.TypeOf\(value\)\) \{/ || mayBeLeftOut(types.Typ[types.Int]) {/' \
+    go test -count=1 ./modelwrite
+control "a rule of a field asks whether it was sent" internal/model/absent/absent.go \
+    's/if !u\.ruled \|\| /if true || /' \
+    go test -count=1 ./modelwrite
+control "a rule.Field of another method asks nothing" internal/model/absent/absent.go \
+    's/ \|\| method\.Name\.Name != "Rules"//' \
+    go test -count=1 ./modelwrite
+control "unchecked checkboxes of a list are omitted values" internal/model/absent/absent.go \
+    's/Underlying\(\)\.\(\*types\.Slice\)/Underlying().(*types.Array)/' \
+    go test -count=1 ./modelwrite
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'

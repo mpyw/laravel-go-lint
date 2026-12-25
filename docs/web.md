@@ -4,10 +4,10 @@ Four analyzers check a handler today. `webform` reads what a request gives it: t
 
 | Analyzer | Reports |
 | --- | --- |
-| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
-| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500 |
+| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -526,6 +526,94 @@ Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and
 >
 > It also reads JSON in another way than `r.JSON` does: only an object in a request whose `Content-Type` is JSON, field by field, without the `UnmarshalJSON` method of a field. So send such a request once after the change.
 
+#### A `Rules` method that never runs
+
+Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, and `JSONInto` check no rule, so the form takes any value that fits its types, and nothing says so. The report is in the analyzer's own words. A form that has an `Authorize` method too gets the report above alone, whose fix runs both.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type createTeam struct {
+ 	Name string `json:"name"`
+ }
+
+ func (f *createTeam) Rules() validation.Rules {
+ 	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(50)))
+ }
+
+-form, err := r.Bind[createTeam]()
++form, err := r.Validate[createTeam]()
+ _, _ = form.Name, err
+```
+
+</td>
+<td><code>Request.Bind never runs the Rules method of requests.createTeam, since it only reads the input: call Request.Validate, which reads the input and runs the method</code></td>
+</tr>
+</tbody>
+</table>
+
+A draft that may break the rules is right code. It stays silent when any package of the program validates the same form, as the handler that publishes it does.
+
+Another package can validate a form whose type is exported, or that an exported function or method gives, so only the program shows that none does. The report on such a form is at the `main` function of a program that makes an application, and names the place of the call, as in `Request.Bind at example.com/app/drafts/drafts.go:19 never runs the Rules method of requests.StoreNote`. When only another program validates the form, the report is wrong.
+
+#### A struct tag that nothing reads
+
+Of the tags of a form, Laravel reads `json` and `transform`. A `validate` or `binding` tag, as of `go-playground/validator` and gin, checks nothing, so `Validate` of a form without a `Rules` method checks its types alone. A `form` or `query` tag names no input either: a field is filled by the name of its `json` tag, or else by its own, with the same case. Nothing says so. The reports are in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Subscribe struct {
+-	Email string `json:"email" validate:"required,email"`
++	Email string `json:"email"`
++}
++
++func (f *Subscribe) Rules() validation.Rules {
++	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email))
+ }
+
+ form, err := r.Validate[Subscribe]()
+ _, _ = form.Email, err
+```
+
+</td>
+<td><code>the validate tag of Email checks nothing, since Request.Validate reads no validate tag: give requests.Subscribe a Rules method with a rule for Email</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Search struct {
+-	PerPage int `form:"per_page"`
++	PerPage int `json:"per_page"`
+ }
+
+ form, err := r.Query[Search]()
+ _, _ = form.PerPage, err
+```
+
+</td>
+<td><code>input fills PerPage from "PerPage", not "per_page", since Request.Query reads no form tag: tag it json:"per_page"</code></td>
+</tr>
+</tbody>
+</table>
+
+A type that is declared in a function can't have methods. For `ValidateInto` and the like, the report then says to give the call a rule, and for `Validate` to declare the type outside the function first.
+
+A tag is left alone when something may read it, or when it asks for nothing, as `validate:"omitempty"` does. So is the rule of a form that has a `Rules` method, since the tags may be there for a documentation generator.
+
 #### A destination that isn't a pointer to a form
 
 `BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
@@ -1004,6 +1092,64 @@ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.Statu
 > [!NOTE]
 > Laravel gives each error to the `Errors.Render` function of an application before it reads the status, and that function may answer with a redirect of its own. The analyzer doesn't see it. So a report can be wrong in an application whose `Errors.Render` handles that error.
 
+#### A failed response that rolls no transaction back
+
+A transaction rolls back only when its function returns an error or panics. When the function answers a failed write with `web.Fail` and returns a nil error, Laravel commits. What happens then depends on the database:
+
+| Database | What happens |
+| --- | --- |
+| SQLite, MySQL, MariaDB | What the function wrote before stays. The visitor sees the failure, and a half of the work is done |
+| PostgreSQL, by default | The failed statement has ended the transaction, so nothing stays. The commit fails with `commit unexpectedly resulted in rollback`, and the call returns that error in place of the response. A handler that gives it to `web.Fail` answers with a 500 |
+
+With `db.Config.StatementSavepoints`, a failed statement leaves a PostgreSQL transaction usable. So what the function wrote before stays there too.
+
+The report is in our words. To keep a record of the failure, write it with `db.Outside(ctx)`, or on SQLite, which has one writer at a time, after the transaction.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Order struct {
+ 	ID    int64
+ 	Total int
+ }
+
+ type Line struct {
+ 	ID      int64
+ 	OrderID int64
+ }
+
+ func store(r *web.Request, order *Order, line *Line) *web.Response {
+ 	res, err := db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+ 		if err := model.Create(ctx, order); err != nil {
+ 			return nil, err
+ 		}
+ 		if err := model.Create(ctx, line); err != nil {
+-			return web.Fail(err), nil
++			return nil, err
+ 		}
+
+ 		return web.Redirect("/orders"), nil
+ 	})
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return res
+ }
+```
+
+</td>
+<td><code>this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web.Fail is given, and call web.Fail outside the transaction</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1220,10 +1366,78 @@ func (Address) Authorize() bool { return true }
 </td>
 <td>No call gives the struct to a request, so the method may be anything.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Draft struct {
+	Title string `json:"title"`
+}
+
+func (f *Draft) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Title, rule.Required))
+}
+
+func publish(ctx context.Context, f *Draft) {}
+
+func store(r *web.Request) {
+	var form Draft
+	_ = r.BindInto(&form)
+	publish(r, &form)
+}
+```
+
+</td>
+<td>A form that goes anywhere but to its fields may be validated there: given to a function, returned, stored, or a method of it called. So is one that isn't in a variable of the function</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Comment struct {
+	Body string `json:"body"`
+}
+
+func (f *Comment) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Body, rule.Required))
+}
+
+func draft(r *web.Request) {
+	form, _ := r.Bind[Comment]()
+	_ = form.Body
+}
+
+func store(r *web.Request) {
+	_, _ = r.Validate[Comment]()
+}
+```
+
+</td>
+<td>A package of the program validates the same form, one in it, or one that it is in, or calls <code>validation.Validate</code> on one, so the call without rules is meant. One that may validate any form, as <code>r.ValidateInto(form)</code> does for an <code>any</code>, makes the whole program silent</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Register struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
+func check(f *Register) error { return nil }
+
+func store(r *web.Request) {
+	form, _ := r.Validate[Register]()
+	_ = check(&form)
+}
+```
+
+</td>
+<td>A form that goes anywhere but to its fields may have its tags read there. So may one in a package, or of a package, that imports <code>reflect</code> or a library that validates or binds by tags, such as gin</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
+The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations, and in [`unrun.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unrun/unrun.go) and [`byhand`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/unrun/byhand) for `Rules` methods, with [`publisher`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/unrun/publisher) for a whole program, and in [`untagged.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/untagged/untagged.go) for struct tags.
 
 ### Silent cases of `inertiapage`
 
@@ -1476,10 +1690,38 @@ func (Unstated) StatusCode() int { return 0 }
 </td>
 <td>A method may return 0 to say that it has no status.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Member struct {
+	ID    int64
+	Tries int
+}
+
+func check(pin string) error { return nil }
+
+func unlock(r *web.Request, member *Member) {
+	_, _ = db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+		if err := model.Increment(ctx, member, "tries", 1); err != nil {
+			return nil, err
+		}
+		if err := check(r.PathValue("pin")); err != nil {
+			return web.Fail(err), nil
+		}
+
+		return web.NoContent(), nil
+	})
+}
+```
+
+</td>
+<td>The failure isn't that of a write, so the transaction may record it, as the count of a wrong PIN. A report needs a write before, and a later write with the transaction's context, whose <code>if err != nil</code> does nothing but answer. The transaction has to start with the request, since any other context may be that of a transaction around it</td>
+</tr>
 </tbody>
 </table>
 
-A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status).
+A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status) and [`committed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/committed/committed.go).
 
 ## What is still planned
 

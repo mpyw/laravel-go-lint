@@ -7,7 +7,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | Path | Holds |
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. `modelcolumn` checks the auth area's `ModelUsers` too, since its `Username` is a column. Users import these paths, so they stay at the top level |
-| `modelwrite` | The model area's analyzer of writes that go wrong without a word: a value that `model.Update` leaves out, an ID that a request chooses, and a `model.Delete` of a model with a `DeletedAt`. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
+| `modelwrite` | The model area's analyzer of writes that go wrong without a word: a value that `model.Update` leaves out, an ID that a request chooses, a `model.Delete` of a model with a `DeletedAt`, and an update of the `Value` of a `validation.Sometimes` that a request omitted. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
 | `schedule` | The schedule area's analyzer, at the top level for the same reason. It reports too, in our words, the tasks that never run and the programs of `Exec` that never start |
 | `validationform`, `validationrule` | The validation area's analyzers: of how a form's struct is built, and of how its rules are written. `validationrule` holds the check that a pattern of `rule.Regex` or `rule.NotRegex` compiles |
 | `dbquery` | The database area's analyzer of queries, at the top level for the same reason |
@@ -65,6 +65,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/model/tables` | An analyzer that finds, across packages, the tables that models' `TableName` methods return and the columns their `RouteKeyName` methods return |
 | `internal/model/held` | The check of the values that `model.Update` leaves as they are, since the model holds them already |
 | `internal/model/bound` | The check of a model that a request is read into and that is then written, so that the request chooses its ID. Its analyzer also finds, across packages, the `Rules` methods that name an ID |
+| `internal/model/absent` | An analyzer that finds, across packages, the fields that the methods of a form use, and the check of the updates that are given the `Value` of a `validation.Sometimes` that a request may omit, in our words |
 | `internal/model/trash` | An analyzer that finds, across packages, the models with a `deleted_at` column that a program deletes, and whether any code sets that column, and reports the deletes when none does, in package `main`: at the call or at the `main` function |
 | `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
@@ -92,9 +93,12 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/validation/rules` | Which calls give the framework a form's rules, and `validationrule`'s reports of a field pointer that it refuses, of a `rule.Each` on a field without items, of a database rule on a field that it can't compare with a column, of a `rule.Distinct` outside `rule.Each`, of an upload rule on a list, of a date rule on a field without a date that it can read or compare, of a size rule on a field without a size, or on two that it can't compare, of a text or list rule on a field that holds neither, and of a comparison of a field with itself |
 | `internal/web/destination` | The check of the values that `BindInto` and the like refuse to bind input to |
 | `internal/web/nilfail` | The check of the calls of `web.Fail` that are certain to be given nil |
+| `internal/web/committed` | The check of the failed responses of a write that roll no transaction back, since its function returns a nil error, in our words |
 | `internal/web/prop` | The check of the props that no Inertia page can render: a function that the framework doesn't call, in our words, and a prop called `head` |
 | `internal/web/title` | The check of the title templates that a handler merges right before it renders an Inertia page |
-| `internal/web/unasked` | The check that a form with an `Authorize` method isn't given to a call that only reads the input, such as `r.Bind`, in our words |
+| `internal/web/unasked` | An analyzer that finds, across packages, the forms that are only read, as `r.Bind` does, and those that are validated, and reports one whose `Authorize` or `Rules` method never runs, in our words: at the call, or, for rules of a form that another package can use, in package `main` |
+| `internal/web/untagged` | The check of the `validate`, `binding`, `form`, and `query` tags of a form, which the framework doesn't read, in our words |
+| `internal/formvar` | The variable that a call of `web.Request` reads a form into, and whether the program does more with it than read its fields |
 | `internal/web/held` | The check of the types that a session value is asserted to, or compared with |
 | `internal/web/status` | The check of the statuses outside 400 to 599 that an error is given, which the framework answers with a 500 |
 | `internal/route/registration` | Which calls register a route, and the constant prefixes and path that each gives |
