@@ -36,7 +36,8 @@
 // It checks that an Inertia page has no function among its props that Laravel
 // doesn't call, no prop called head, and a title template with one %s.
 // It checks that the logged-in user is read as a type that a guard of
-// go.laravel.com/auth can log in.
+// go.laravel.com/auth can log in, that the result of a check of what a user may do
+// isn't dropped, and that a form with an Authorize method is validated, not only bound.
 // It checks that background work runs no query or HTTP request with the request
 // that started it, whose context is canceled once the response is sent, and that
 // work that waits for a commit runs no query with the transaction that has ended.

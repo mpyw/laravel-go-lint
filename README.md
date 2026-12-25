@@ -84,6 +84,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
+| | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |

@@ -1,6 +1,7 @@
 package oracle_test
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
@@ -25,6 +26,19 @@ import (
 //
 // user.Unsure isn't here: the analyzer is silent on it, and the framework panics on
 // most of it for a guard that logs in a user.Member.
+
+// members has one account for each login, whose password is another than any.
+type members struct{}
+
+func (members) Find(context.Context, string) (*user.Member, error) { return &user.Member{ID: 2}, nil }
+func (members) FindForLogin(context.Context, string) (*user.Member, error) {
+	return &user.Member{ID: 2}, nil
+}
+func (members) FindByEmail(context.Context, string) (*user.Member, error) {
+	return &user.Member{ID: 2}, nil
+}
+func (members) UpdatePassword(context.Context, *user.Member, string) error      { return nil }
+func (members) UpdateRememberToken(context.Context, *user.Member, string) error { return nil }
 
 // userVisitor gives a function that runs a case in a request to a route of an
 // application: /none has no guard, and the guards of /guest and /member log in a
@@ -51,6 +65,7 @@ func userVisitor(t *testing.T) func(path, channel string, run func(r *web.Reques
 		Config:  appConfig(),
 		Drivers: []db.Driver{sqlite.Driver},
 		Logger:  slog.New(slog.DiscardHandler),
+		Users:   []laravel.UserProvider{laravel.Users[user.Member](members{})},
 		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
 			route.Post("/none", handler)
 			route.Middleware(via(nil)).Post("/guest", handler)
