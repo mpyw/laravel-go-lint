@@ -254,29 +254,22 @@ func rootOf(info *types.Info, e ast.Expr) types.Object {
 }
 
 // same reports whether a and b are one constant, variable, or field, or the address of one,
-// so that they give one value when nothing is assigned in between. An expression that isn't
-// one of these, such as a call, isn't the same as itself.
+// so that they give one value when nothing is assigned in between. An expression that does
+// more, such as a call, isn't the same as itself.
 func same(info *types.Info, a, b ast.Expr) bool {
 	a, b = ast.Unparen(a), ast.Unparen(b)
 	if x, y := info.Types[a].Value, info.Types[b].Value; x != nil || y != nil {
-		return x != nil && y != nil && x.Kind() == y.Kind() && x.ExactString() == y.ExactString()
+		return x != nil && y != nil && x.ExactString() == y.ExactString()
 	}
 	switch a := a.(type) {
 	case *ast.Ident:
 		b, ok := b.(*ast.Ident)
-		_, isVariable := info.Uses[a].(*types.Var)
 
-		return ok && isVariable && info.Uses[a] == info.Uses[b]
+		return ok && info.Uses[a] == info.Uses[b]
 	case *ast.SelectorExpr:
 		b, ok := b.(*ast.SelectorExpr)
-		if !ok || info.Uses[a.Sel] != info.Uses[b.Sel] {
-			return false
-		}
-		if _, isVariable := info.Uses[a.Sel].(*types.Var); !isVariable {
-			return false
-		}
 
-		return info.Selections[a] == nil || same(info, a.X, b.X)
+		return ok && info.Uses[a.Sel] == info.Uses[b.Sel] && same(info, a.X, b.X)
 	case *ast.IndexExpr:
 		b, ok := b.(*ast.IndexExpr)
 
@@ -284,7 +277,8 @@ func same(info *types.Info, a, b ast.Expr) bool {
 	case *ast.UnaryExpr:
 		b, ok := b.(*ast.UnaryExpr)
 
-		return ok && a.Op == token.AND && b.Op == token.AND && same(info, a.X, b.X)
+		// A channel gives another value each time.
+		return ok && a.Op == b.Op && a.Op != token.ARROW && same(info, a.X, b.X)
 	}
 
 	return false

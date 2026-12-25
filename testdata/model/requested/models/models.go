@@ -1,4 +1,4 @@
-// Package models holds the models of package bound that have methods of a form.
+// Package models holds the models of package requested that have methods of a form.
 package models
 
 import (

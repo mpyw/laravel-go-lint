@@ -131,6 +131,34 @@ var Same = []Case{
 
 		return model.Update(ctx, post, db.Values{"body": post.Body}) // want `leaves body as it is in the database, since it compares post\.Body with itself: assign`
 	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = strings.ToUpper(post.Title)
+
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself: assign`
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = "none"
+		if form.Title != "" {
+			post.Title = form.Title
+		}
+
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself: assign`
+	},
+	// The second assignment reads the field, and so does the slug.
+	func(ctx context.Context, post *Post) error {
+		post.Votes = 1
+		post.Votes++
+
+		return model.Update(ctx, post, db.Values{"votes": post.Votes}) // want `compares post\.Votes with itself$`
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+
+		return model.Update(ctx, post, db.Values{
+			"slug":  post.Title,
+			"title": post.Title, // want `compares post\.Title with itself$`
+		})
+	},
 	// A change of the assignment alone would give the slug of the old title.
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
@@ -161,6 +189,12 @@ var Same = []Case{
 }
 
 func check(*Post) error { return nil }
+
+func write(ctx context.Context, post *Post, values db.Values) error {
+	_, err := model.Query[Post]().WhereEq("id", post.ID).Update(ctx, values)
+
+	return err
+}
 
 var count int
 
@@ -205,6 +239,11 @@ var Before = []Case{
 		_ = model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value$`
 
 		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Body = nil
+
+		return model.Update(ctx, post, db.Values{"body": nil}) // want `since post\.Body already holds this value: remove`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = "first"
@@ -293,6 +332,26 @@ var Written = []Case{
 
 		return model.Update(ctx, post, db.Values{column: post.Title})
 	},
+	func(ctx context.Context, post *Post) error {
+		sent := form
+		post.Title = sent.Title
+		sent.Title = "changed"
+
+		return model.Update(ctx, post, db.Values{"title": sent.Title})
+	},
+	func(ctx context.Context, post *Post) error {
+		titles := make(chan string, 2)
+		titles <- "first"
+		titles <- "second"
+		post.Title = <-titles
+
+		return model.Update(ctx, post, db.Values{"title": <-titles})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+
+		return write(ctx, post, db.Values{"title": post.Title})
+	},
 	// The values are read before the model changes.
 	func(ctx context.Context, post *Post) error {
 		func() {
@@ -341,6 +400,12 @@ var Unsure = []Case{
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 		_ = check(nil)
+
+		return model.Update(ctx, post, db.Values{"title": form.Title})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+		post.Slug = next()
 
 		return model.Update(ctx, post, db.Values{"title": form.Title})
 	},

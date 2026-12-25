@@ -3,6 +3,7 @@ package trash_test
 import (
 	"go/types"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -99,7 +100,7 @@ func TestCodeThatSetsDeletedAt(t *testing.T) {
 	}
 	for _, pkg := range load(t, sources) {
 		sets := strings.Contains(pkg.PkgPath, "/sets")
-		fact, reports := run(t, pkg, nil)
+		fact, reports := run(t, pkg, "example.com/app", nil)
 		if fact.Sets != sets || (len(reports) > 0) == sets || (len(fact.Deletes) > 0) == sets {
 			t.Errorf("sets: %t, deletes: %d, reports: %d, for this code:\n%s", fact.Sets, len(fact.Deletes), len(reports), strings.TrimPrefix(sources[filepath.Base(pkg.PkgPath)], header))
 		}
@@ -146,15 +147,25 @@ var Options = []laravel.Options{{}, {Logger: nil}, {Logger: nil}}
 		"handlersof": handlers, "routesof": routes, "keptof": kept,
 		"lostof":  "package lost\n\nimport (\n\t\"go.laravel.com\"\n\n\t_ \"example.com/app/model/trashed/routesof\"\n\t_ \"example.com/app/model/trashed/handlersof\"\n)\n" + options,
 		"savedof": "package saved\n\nimport (\n\t\"go.laravel.com\"\n\n\t_ \"example.com/app/model/trashed/keptof\"\n\t_ \"example.com/app/model/trashed/routesof\"\n)\n" + options,
+		"emptyof": "package empty\n\nimport (\n\t\"go.laravel.com\"\n\n\t_ \"example.com/app/model/trashed/routesof\"\n)\n\nvar Options = laravel.Options{}\n",
 		"library": "package library\n\nimport _ \"example.com/app/model/trashed/routesof\"\n",
 	})
 	for _, pkg := range pkgs {
-		want := map[string]int{"lostof": 1}[filepath.Base(pkg.PkgPath)]
-		if path := filepath.Base(pkg.PkgPath); path == "handlersof" || path == "routesof" || path == "keptof" {
-			continue
+		var want []string
+		if strings.HasSuffix(pkg.PkgPath, "/lostof") {
+			want = []string{"model.Delete at example.com/app/model/trashed/handlersof/handlersof.go:11 removes the rows of models.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at"}
+			// The deletes of another module's code are not the user's.
+			if _, reports := runAll(t, pkg, "example.com/other"); len(reports) > 0 {
+				t.Errorf("a delete of another module has the reports %v", reports)
+			}
 		}
-		if _, reports := runAll(t, pkg); len(reports) != want {
-			t.Errorf("%s has the reports %v, not %d", pkg.PkgPath, reports, want)
+		_, reports := runAll(t, pkg, "example.com/app")
+		var got []string
+		for _, report := range reports {
+			got = append(got, report.Message)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s has the reports %q, not %q", pkg.PkgPath, got, want)
 		}
 	}
 }
@@ -194,21 +205,21 @@ func load(t *testing.T, sources map[string]string) []*packages.Package {
 }
 
 // runAll runs the analyzer on a package as go vet does, after those that it imports.
-func runAll(t *testing.T, pkg *packages.Package) (*trash.Fact, trash.Reports) {
+func runAll(t *testing.T, pkg *packages.Package, module string) (*trash.Fact, trash.Reports) {
 	t.Helper()
 	var direct []analysis.PackageFact
 	for path, imported := range pkg.Imports {
 		if strings.HasPrefix(path, "example.com/app/") {
-			fact, _ := runAll(t, imported)
+			fact, _ := runAll(t, imported, module)
 			direct = append(direct, analysis.PackageFact{Package: imported.Types, Fact: fact})
 		}
 	}
 
-	return run(t, pkg, direct)
+	return run(t, pkg, module, direct)
 }
 
-// run runs the analyzer on a package that has the facts of its imports.
-func run(t *testing.T, pkg *packages.Package, direct []analysis.PackageFact) (*trash.Fact, trash.Reports) {
+// run runs the analyzer on a package of a module that has the facts of its imports.
+func run(t *testing.T, pkg *packages.Package, module string, direct []analysis.PackageFact) (*trash.Fact, trash.Reports) {
 	t.Helper()
 	exported := &trash.Fact{}
 	exported.AFact()
@@ -218,7 +229,7 @@ func run(t *testing.T, pkg *packages.Package, direct []analysis.PackageFact) (*t
 		Files:             pkg.Syntax,
 		Pkg:               pkg.Types,
 		TypesInfo:         pkg.TypesInfo,
-		Module:            &analysis.Module{Path: "example.com/app"},
+		Module:            &analysis.Module{Path: module},
 		ResultOf:          map[*analysis.Analyzer]any{inspect.Analyzer: inspector.New(pkg.Syntax)},
 		AllPackageFacts:   func() []analysis.PackageFact { return direct },
 		ExportPackageFact: func(fact analysis.Fact) { exported = fact.(*trash.Fact) },

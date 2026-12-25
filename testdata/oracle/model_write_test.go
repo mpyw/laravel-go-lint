@@ -16,8 +16,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"example.com/app/model/bound"
 	"example.com/app/model/held"
+	"example.com/app/model/requested"
 	"example.com/app/model/trashed/handlers"
 	"example.com/app/model/trashed/lost"
 	"example.com/app/model/trashed/models"
@@ -39,7 +39,7 @@ func writeContext(t *testing.T) context.Context {
 	ctx := app.Context(t.Context())
 	statements := []string{
 		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', thread_id integer not null default 0, body text, votes integer not null default 0, status text not null default 'old', published_at datetime, deleted_at datetime)",
-		"insert into posts (id, title) values (1, 'old')",
+		"insert into posts (id, title, body) values (1, 'old', 'old')",
 		"create table threads (id integer primary key)",
 		"insert into threads (id) values (1)",
 	}
@@ -115,10 +115,10 @@ func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
 }
 
 // TestARequestChoosesTheIDOfItsModel sends {"id": 7, "ID": 7, "title": "sent"} to each case of
-// package bound. The case with a want must store, change, or delete the row 7, and one of
+// package requested. The case with a want must store, change, or delete the row 7, and one of
 // Safe must not.
 func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
-	for group, cases := range map[string][]bound.Case{"Created": bound.Created, "Loaded": slices.Concat(bound.Loaded, bound.Reloaded), "Safe": bound.Safe} {
+	for group, cases := range map[string][]requested.Case{"Created": requested.Created, "Loaded": slices.Concat(requested.Loaded, requested.Reloaded), "Safe": requested.Safe} {
 		for _, c := range cases {
 			file, line := startOf(c)
 			t.Run(fmt.Sprintf("%s:%d", group, line), func(t *testing.T) {
@@ -147,7 +147,7 @@ func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
 				chosen := len(titles) == 1
 				if group == "Loaded" {
 					chosen = len(titles) == 0 || titles[0] != "another"
-					if row, err := model.Find[bound.Post](ctx, 1); err != nil || row.Title != "old" {
+					if row, err := model.Find[requested.Post](ctx, 1); err != nil || row.Title != "old" {
 						t.Errorf("the row that was loaded is %+v, with the error %v", row, err)
 					}
 				}

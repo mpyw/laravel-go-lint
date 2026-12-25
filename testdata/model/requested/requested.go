@@ -1,7 +1,7 @@
-// Package bound holds the cases of a request that is read into a model, which a function
+// Package requested holds the cases of a request that is read into a model, which a function
 // of the model package then writes. The framework says nothing when the request has an
 // ID, so the wants are in the analyzer's own words. The oracle sends one with an ID.
-package bound
+package requested
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"example.com/app/model/bound/models"
+	"example.com/app/model/requested/models"
 )
 
 type (
@@ -83,7 +83,7 @@ type Case func(r *web.Request) error
 // Created are the cases that store a new model.
 var Created = []Case{
 	func(r *web.Request) error {
-		post, err := r.Validate[Post]() // want `^the request can choose the ID of the row that model\.Create stores, since Validate reads "id" into the bound\.Post: read the request into a struct that has only the fields it may set, and copy them into a bound\.Post$`
+		post, err := r.Validate[Post]() // want `^the request can choose the ID of the row that model\.Create stores, since Validate reads "id" into the requested\.Post: read the request into a struct that has only the fields it may set, and copy them into a requested\.Post$`
 		if err != nil {
 			return err
 		}
@@ -91,7 +91,7 @@ var Created = []Case{
 		return model.Create(r, &post)
 	},
 	func(r *web.Request) error {
-		post, err := r.Bind[Post]() // want `since Bind reads "id" into the bound\.Post`
+		post, err := r.Bind[Post]() // want `since Bind reads "id" into the requested\.Post`
 		if err != nil {
 			return err
 		}
@@ -136,6 +136,17 @@ var Created = []Case{
 		return model.Create(r, post)
 	},
 	func(r *web.Request) error {
+		post, err := r.Bind[Post]() // want `since Bind reads "id"`
+		if err != nil {
+			return err
+		}
+		_ = web.JSON(&post)
+		err = model.Create(r, &post)
+		post, _ = model.Find[Post](r, 1)
+
+		return err
+	},
+	func(r *web.Request) error {
 		post := &Post{}
 		if err := r.BindInto(post); err != nil { // want `since BindInto reads "id"`
 			return err
@@ -164,7 +175,7 @@ var Created = []Case{
 		return model.CreateRelated(r, &thread, &post)
 	},
 	func(r *web.Request) error {
-		post, err := r.Bind[Plain]() // want `since Bind reads "ID" into the bound\.Plain`
+		post, err := r.Bind[Plain]() // want `since Bind reads "ID" into the requested\.Plain`
 		if err != nil {
 			return err
 		}
@@ -197,7 +208,7 @@ var Loaded = []Case{
 		if err != nil {
 			return err
 		}
-		if err := r.ValidateInto(&post, rule.Field(&post.Title, rule.Required)); err != nil { // want `^the request can choose the row that model\.Save writes, since ValidateInto reads "id" into the bound\.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the bound\.Post$`
+		if err := r.ValidateInto(&post, rule.Field(&post.Title, rule.Required)); err != nil { // want `^the request can choose the row that model\.Save writes, since ValidateInto reads "id" into the requested\.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the requested\.Post$`
 			return err
 		}
 
@@ -235,7 +246,7 @@ var Reloaded = []Case{
 		if post, err = model.Find[Post](r, 1); err != nil {
 			return err
 		}
-		if err := r.BindInto(&post); err != nil { // want `the row that model\.Save writes, since BindInto reads "id" into the bound\.Post that was loaded`
+		if err := r.BindInto(&post); err != nil { // want `the row that model\.Save writes, since BindInto reads "id" into the requested\.Post that was loaded`
 			return err
 		}
 
@@ -420,6 +431,44 @@ var Unsure = []Case{
 		}
 
 		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := model.Find[Based](r, 1)
+		if err != nil {
+			return err
+		}
+		if err := r.BindInto(&post); err != nil {
+			return err
+		}
+
+		return model.Save(r, &post)
+	},
+	func(r *web.Request) error {
+		post := blank()
+		if err := r.BindInto(post); err != nil {
+			return err
+		}
+
+		return model.Save(r, post)
+	},
+	// The parent of what is stored was read.
+	func(r *web.Request) error {
+		thread, err := r.Bind[Thread]()
+		if err != nil {
+			return err
+		}
+		post := Post{}
+
+		return model.CreateRelated(r, &thread, &post)
+	},
+	// It was stored before.
+	func(r *web.Request) error {
+		post := Post{}
+		if err := model.Create(r, &post); err != nil {
+			return err
+		}
+
+		return r.BindInto(&post)
 	},
 	// The ID was looked at.
 	func(r *web.Request) error {
