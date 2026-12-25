@@ -1,4 +1,4 @@
-//declscope:namespace effect
+//declscope:namespace builder
 package builder
 
 import (

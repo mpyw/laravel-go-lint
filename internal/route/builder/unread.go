@@ -1,3 +1,4 @@
+//declscope:namespace builder
 package builder
 
 import (

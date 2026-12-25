@@ -1,4 +1,4 @@
-//declscope:namespace shape
+//declscope:namespace builder
 package builder
 
 import (
