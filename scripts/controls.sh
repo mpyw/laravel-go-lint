@@ -8901,6 +8901,144 @@ control "a column that isn't a constant is known" internal/search/column/column.
 control "a search of a type that isn't known is read" internal/search/column/column.go \
     's/if model == nil \{/if false {/' \
     go test -count=1 ./searchquery
+control "a MinSimilarity may be on a text search" internal/search/rank/rank.go \
+    's/if step\.Name != "MinSimilarity" && step/if step/' \
+    go test -count=1 ./searchquery
+control "Weights may be on any search" internal/search/rank/rank.go \
+    's/ && step\.Name != "Weights" \{/ {/' \
+    go test -count=1 ./searchquery
+control "Weights of a semantic search are those of a text search" internal/search/rank/rank.go \
+    's/s\.mode\(step\) == "semantic"/false/' \
+    go test -count=1 ./searchquery
+control "an option is safe with any search by meaning" internal/search/rank/rank.go \
+    's/if step\.When != nil \|\| when == nil \|\|/if when != nil || step.When != nil || when == nil ||/' \
+    go test -count=1 ./searchquery
+control "an option without its search is wrong in every When" internal/search/rank/rank.go \
+    's/if step\.When != nil \|\| when == nil/if when == nil/' \
+    go test -count=1 ./searchquery
+control "an option fails with a search that always ranks by meaning" internal/search/rank/rank.go \
+    's/step\.When != nil \|\| when == nil \|\| /step.When != nil || /' \
+    go test -count=1 ./searchquery
+control "a search by meaning on two conditions is on one" internal/search/rank/rank.go \
+    's/return r\.When != when \}/return r.When == nil }/' \
+    go test -count=1 ./searchquery
+control "the last of two ways to rank is known on a condition" internal/search/rank/rank.go \
+    's/if last\.When != nil && slices/if false \&\& slices/' \
+    go test -count=1 ./searchquery
+control "the first of two ways to rank counts" internal/search/rank/rank.go \
+    's/last := s\.ranked\[len\(s\.ranked\)-1\]\n/last := s.ranked[0]\n/' \
+    go test -count=1 ./searchquery
+control "a step goes with every other" internal/search/chain/chain.go \
+    's/return s\.When == nil \|\| s\.When == other\.When/return true || other.When == nil/' \
+    go test -count=1 ./searchquery
+control "a search that ranks by meaning can be sorted" internal/search/rank/rank.go \
+    's/if mode == "" \|\| column == nil/if true || mode == "" || column == nil/' \
+    go test -count=1 ./searchquery
+control "a search by meaning is sorted by two columns" internal/search/rank/rank.go \
+    's/ \|\| len\(step\.Args\) > 1 \{/ {/' \
+    go test -count=1 ./searchquery
+control "a ranking on a model that stops the boot is reported" internal/search/rank/rank.go \
+    's/model == nil \|\| !model\.Runs\(\)/model == nil/' \
+    go test -count=1 ./searchquery
+control "a ranking has two reports in one place" internal/search/rank/rank.go \
+    's/ && !reported\[at\.Pos\(\)\] / /' \
+    go test -count=1 ./searchquery
+control --in-place "a search with a wrong ranking has no want" testdata/search/ranked/ranked.go \
+    's/(Semantic\(\)\.Latest\(\)\.Get\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchFailsOnTheRankingReported ./oracle'
+control --in-place "a search with a right ranking has a want" testdata/search/ranked/ranked.go \
+    's/(Semantic\(\)\.MinSimilarity\(0\.5\)\.Get\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchFailsOnTheRankingReported ./oracle'
+control "blank terms are terms" internal/search/rank/rank.go \
+    's/strings\.TrimSpace\(constant\.StringVal\(terms\)\)/constant.StringVal(terms)/' \
+    go test -count=1 ./searchquery
+control "terms that say something are blank" internal/search/rank/rank.go \
+    's/constant\.StringVal\(terms\)\) != ""/constant.StringVal(terms)) == "-"/' \
+    go test -count=1 ./searchquery
+control "a condition on the terms does not count" internal/search/rank/rank.go \
+    's/slices\.ContainsFunc\(s\.ranked, func\(r chain\.Step\) bool \{ return r\.When != nil \}\) \|\| !s\.optional/!s.optional/' \
+    go test -count=1 ./searchquery
+control "what is done before the search does not count" internal/search/rank/rank.go \
+    's/use\.Pos\(\) < s\.Terms\.Pos\(\)/use.Pos() < 0/' \
+    go test -count=1 ./searchquery
+control "a look at the terms in a variable does not count" internal/search/rank/rank.go \
+    's/value != nil && !s\.seen\(e, ""\) && /value != nil \&\& /' \
+    go test -count=1 ./searchquery
+control "a look at the request does not count" internal/search/rank/rank.go \
+    's/return ok && !s\.seen\(request, ""\)/return ok \&\& request != nil/' \
+    go test -count=1 ./searchquery
+control "a look at another field of the form counts" internal/search/rank/rank.go \
+    's/ok && field != "" && sel/ok \&\& field == "-" \&\& sel/' \
+    go test -count=1 ./searchquery
+control "a method of the form is another field" internal/search/rank/rank.go \
+    's/if _, ok := s\.info\.Uses\[sel\.Sel\]\.\(\*types\.Var\); ok \{/if true {/' \
+    go test -count=1 ./searchquery
+control "a form with rules may lack its terms" internal/search/rank/rank.go \
+    's/, "Rules"\) == nil/, "Rule") == nil/' \
+    go test -count=1 ./searchquery
+control "any function gives the terms of a request" internal/search/rank/rank.go \
+    's/fn\.Origin\(\)\.FullName\(\) == name/name != ""/' \
+    go test -count=1 ./searchquery
+control "the hint leaves out the options of a search by meaning" internal/search/rank/rank.go \
+    's/\(modes\[step\.Name\] != "" \|\| step\.Name == "MinSimilarity" \|\| step\.Name == "Weights"\)/modes[step.Name] != ""/' \
+    go test -count=1 ./searchquery
+control --in-place "a search of a request without terms has no want" testdata/search/ranked/request.go \
+    's/(Get\("q"\)\)\.Semantic\(\)\.Get\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchOfARequestWithoutTermsFails ./oracle'
+control --in-place "a search that asks for terms has a want" testdata/search/ranked/request.go \
+    's/(When\(params\.Q != "", \(\*search\.Builder\[models\.Post\]\)\.Semantic\)\.Get\(r\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchOfARequestWithoutTermsFails ./oracle'
+control "each method that runs a search ignores the limit" internal/search/limit/limit.go \
+    's/if !strings\.HasSuffix\(c\.Run\.Name, "Paginate"\)/if strings.HasSuffix(c.Run.Name, "-")/' \
+    go test -count=1 ./searchquery
+control "SimplePaginate keeps the limit" internal/search/limit/limit.go \
+    's/!strings\.HasSuffix\(c\.Run\.Name, "Paginate"\)/!strings.HasPrefix(c.Run.Name, "Paginate")/' \
+    go test -count=1 ./searchquery
+control "a limit that another method uses has no effect" internal/search/limit/limit.go \
+    's/step\.Name != "Limit" \|\| step\.Shared/step.Name != "Limit"/' \
+    go test -count=1 ./searchquery
+control "a limit that the framework refuses is ignored" internal/search/limit/limit.go \
+    's/constant\.Sign\(n\) < 1/constant.Sign(n) < 0/' \
+    go test -count=1 ./searchquery
+control --in-place "a limit that a paginator ignores has no want" testdata/search/limited/limited.go \
+    's/(Limit\(2\)\.Paginate\([^\n]*\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle'
+control --in-place "a limit that is kept has a want" testdata/search/limited/limited.go \
+    's/(Limit\(2\)\.Get\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle'
+control "a SearchIndexed of a struct with a builder is right" internal/search/declared/method.go \
+    's/param := m\.methodEmbedsBuilder\(name\); param != nil/param := m.methodEmbedsBuilder(name); param == nil \&\& s == nil/' \
+    go test -count=1 ./searchmodel
+control "a struct that embeds two has the methods of the builder" internal/search/declared/method.go \
+    's/len\(embedded\) != 1 \|\| /len(embedded) == 0 || /' \
+    go test -count=1 ./searchmodel
+control --in-place "a SearchIndexed that a search ignores has no want" testdata/search/filtered/filtered.go \
+    's/(Hidden\{\}\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder ./oracle'
+control --in-place "a SearchIndexed that a search calls has a want" testdata/search/filtered/filtered.go \
+    's/(Shown\{\}\}\} \}),/$1, \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder ./oracle'
+control "a method that runs a search is not read" internal/search/chain/chain.go \
+    's/, "SimplePaginate": true\}/}/' \
+    go test -count=1 -run TestTerminalsAreTheFrameworks ./internal/search/chain
+control "a When with a constant condition is a choice" internal/search/chain/chain.go \
+    's/r\.info\.Types\[c\.Args\[0\]\]\.Value == nil && //' \
+    go test -count=1 ./searchquery
+control "a function that gives another search is read" internal/search/chain/chain.go \
+    's/\t\treturn r\.when == nil\n/\t\treturn true\n/' \
+    go test -count=1 ./searchquery
+control "a method of a value is one of the builder" internal/search/chain/chain.go \
+    's/if method == nil \|\| method\.Kind\(\) != types\.MethodExpr \{/if method == nil {/' \
+    go test -count=1 ./searchquery
+control "a function of several statements gives its last" internal/search/chain/chain.go \
+    's/if len\(fn\.Body\.List\) != 1 \|\| len\(names\) == 0 \{/if len(names) == 0 {/; s/fn\.Body\.List\[0\]/fn.Body.List[len(fn.Body.List)-1]/' \
+    go test -count=1 ./searchquery
+control "a variable that changes holds its first value" internal/search/chain/chain.go \
+    's/ \|\| variable\.Changed\(info, file, v\) \{/ || variable.Changed(info, file.Name, v) {/' \
+    go test -count=1 ./searchquery
+control "a variable of the package never changes" internal/search/chain/chain.go \
+    's/ \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./searchquery
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \

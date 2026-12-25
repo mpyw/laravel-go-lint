@@ -16,8 +16,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-// Builder is the receiver of the methods of search.Builder.
-const Builder = "(*go.laravel.com/search.Builder[T])"
+// builder is the receiver of the methods of search.Builder.
+const builder = "(*go.laravel.com/search.Builder[T])"
 
 // terminals are the methods of search.Builder that run a search, which are those
 // that take a context. TestTerminalsAreTheFrameworks reads the framework's source for
@@ -65,7 +65,7 @@ func All(pass *analysis.Pass) []Chain {
 		file := cur.Node().(*ast.File)
 		for cur := range cur.Preorder((*ast.CallExpr)(nil)) {
 			run := call.Of(pass.TypesInfo, cur.Node().(*ast.CallExpr))
-			if run.Owner != Builder || !terminals[run.Name] {
+			if run.Owner != builder || !terminals[run.Name] {
 				continue
 			}
 			c := Chain{Run: run, Model: run.Model(), File: file}
@@ -120,7 +120,7 @@ func (r *reader) readCall(expr *ast.CallExpr) bool {
 		r.chain.Terms = c.Args[0]
 
 		return r.when == nil
-	case c.Owner != Builder || !r.read(c.Receiver):
+	case c.Owner != builder || !r.read(c.Receiver):
 		return false
 	case c.Name == "When":
 		// When(condition()) of two results gives no function to read, and a constant

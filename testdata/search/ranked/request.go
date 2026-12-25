@@ -80,6 +80,14 @@ var Requests = []func(r *web.Request) error{
 	func(r *web.Request) error {
 		terms := r.URL.Query().Get("q")
 		if terms == "" {
+			return nil
+		}
+		_, err := search.Query[models.Post](terms).Semantic().Get(r)
+		return err
+	},
+	func(r *web.Request) error {
+		terms := r.URL.Query().Get("q")
+		if terms == "" {
 			terms = "go"
 		}
 		_, err := search.Query[models.Post](terms).Semantic().Get(r)

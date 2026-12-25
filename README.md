@@ -95,8 +95,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
-| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
-| | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
+| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
+| | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
@@ -132,6 +132,7 @@ Some analyzers use other words:
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
+| `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -171,6 +172,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
+| A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
+| A limit that `searchquery` reports | Find more than the limit |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |

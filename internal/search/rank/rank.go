@@ -173,14 +173,19 @@ func (s *search) optional(e ast.Expr) bool {
 		return value != nil && !s.seen(e, "") && s.optional(value)
 	case *ast.CallExpr:
 		// r.URL.Query().Get("q")
-		if !s.calls(e, "(net/url.Values).Get") {
+		get, ok := e.Fun.(*ast.SelectorExpr)
+		if !ok || !s.calls(e, "(net/url.Values).Get") {
 			return false
 		}
-		query, ok := ast.Unparen(e.Fun.(*ast.SelectorExpr).X).(*ast.CallExpr)
+		query, ok := get.X.(*ast.CallExpr)
 		if !ok || !s.calls(query, "(*net/url.URL).Query") {
 			return false
 		}
-		url, ok := query.Fun.(*ast.SelectorExpr).X.(*ast.SelectorExpr)
+		of, ok := query.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return false
+		}
+		url, ok := of.X.(*ast.SelectorExpr)
 		if !ok {
 			return false
 		}
@@ -203,16 +208,11 @@ func (s *search) optional(e ast.Expr) bool {
 	return false
 }
 
-// calls reports whether e calls the function or method called name, by a selector.
+// calls reports whether e calls the method called name.
 func (s *search) calls(e *ast.CallExpr, name string) bool {
-	fun := e.Fun
-	if index, ok := fun.(*ast.IndexExpr); ok {
-		fun = index.X
-	}
-	sel, ok := fun.(*ast.SelectorExpr)
-	fn, _ := typeutil.Callee(s.info, e).(*types.Func)
+	fn := typeutil.StaticCallee(s.info, e)
 
-	return ok && fn != nil && fn.Origin().FullName() == name && s.info.Selections[sel].Kind() == types.MethodVal
+	return fn != nil && fn.Origin().FullName() == name
 }
 
 // seen reports whether the code before the search uses the variable of id in another

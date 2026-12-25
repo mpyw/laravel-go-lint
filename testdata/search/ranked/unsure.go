@@ -29,6 +29,11 @@ func (f *Filter) filled() bool {
 // checked refuses a request without terms.
 func checked(*http.Request) bool { return true }
 
+// A loader gives a filter with terms.
+type loader struct{}
+
+func (loader) load() (Filter, error) { return Filter{Q: "go"}, nil }
+
 // Unsure are searches that have no report.
 func Unsure(ctx context.Context, on, off bool, column, terms string, values url.Values) {
 	type builder = search.Builder[models.Post]
@@ -38,6 +43,11 @@ func Unsure(ctx context.Context, on, off bool, column, terms string, values url.
 	search.Query[models.Post]("go").Semantic().When(on, (*builder).Hybrid).Weights(1, 2).Get(ctx)
 	search.Query[models.Post]("go").Semantic().When(on, (*builder).Hybrid).Latest().Get(ctx)
 	search.Query[models.Post]("").Semantic().When(on, (*builder).Hybrid).Get(ctx)
+	q := search.Query[models.Post]("go")
+	if on {
+		q = q.Semantic()
+	}
+	q.MinSimilarity(0.5).Get(ctx)
 	// The column isn't known, or Latest panics.
 	search.Query[models.Post]("go").Semantic().OrderBy(column).Get(ctx)
 	search.Query[models.Post]("go").Semantic().Latest("slug", "id").Get(ctx)
@@ -51,6 +61,8 @@ func Unsure(ctx context.Context, on, off bool, column, terms string, values url.
 	search.Query[models.Post](Values{values}.Get("q")).Semantic().Get(ctx)
 	search.Query[models.Post]((url.Values).Get(values, "q")).Semantic().Get(ctx)
 	search.Query[models.Post](Filter{Q: "go"}.Q).Semantic().Get(ctx)
+	loaded, _ := loader{}.load()
+	search.Query[models.Post](loaded.Q).Semantic().Get(ctx)
 	search.Query[models.Post]("go" + column).Semantic().Get(ctx)
 }
 
@@ -65,6 +77,7 @@ var _ = generic[models.Post]
 var Handlers = []func(r *web.Request, u *url.URL, all []*http.Request){
 	func(r *web.Request, u *url.URL, all []*http.Request) {
 		search.Query[models.Post](u.Query().Get("q")).Semantic().Get(r)
+		search.Query[models.Post]((r.URL.Query)().Get("q")).Semantic().Get(r)
 		search.Query[models.Post](all[0].URL.Query().Get("q")).Semantic().Get(r)
 		search.Query[models.Post](first(r.URL.Query())).Semantic().Get(r)
 	},
