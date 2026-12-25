@@ -435,6 +435,7 @@ const validationPreamble = `package %s
 import (
 	"context"
 	"database/sql/driver"
+	"net/netip"
 	"time"
 
 	"go.laravel.com/date"
@@ -454,12 +455,20 @@ type Tag struct {
 	Names string
 }
 
+// MustAgree is a rule of the validation page's own.
+type MustAgree struct{}
+
+func (MustAgree) Validate(context.Context, validation.Field) error { return nil }
+
+func (*MustAgree) Implicit() bool { return true }
+
 var (
 	pattern string
 	_       context.Context
 	_       driver.Value
 	_       date.Date
 	_       time.Time
+	_       netip.Addr
 	_       model.Model
 	_       validation.Rules
 	_       rule.Check

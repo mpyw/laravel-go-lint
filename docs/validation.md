@@ -1,11 +1,11 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), an [upload rule](#an-upload-rule-on-a-list), a [date rule](#a-date-rule-on-another-kind-of-date), or a [size rule](#a-size-rule-on-a-field-without-a-size) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), an [upload rule](#an-upload-rule-on-a-list), a [date rule](#a-date-rule-on-another-kind-of-date), or a [size rule](#a-size-rule-on-a-field-without-a-size) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [text rule](#a-text-rule-on-a-field-that-isnt-text) or a [list rule](#a-list-rule-on-a-field-without-a-list) on the wrong field, a [comparison of a field with itself](#a-field-compared-with-itself), and [arguments that no value passes](#arguments-that-no-value-passes) do the same, or never fail. A [rule's own method](#a-rules-method-that-validation-never-calls) may go uncalled. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call, a [JSON name](#two-fields-of-one-json-name) that two fields have, and one [with a dot](#a-json-name-with-a-dot) |
-| [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list, a [date rule](#a-date-rule-on-another-kind-of-date), such as `rule.Date`, on a field without a date that it can read or compare, and a [size rule](#a-size-rule-on-a-field-without-a-size), such as `rule.Max` or `rule.GT`, on a field without a size, or on two that it can't compare |
+| [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list, a [date rule](#a-date-rule-on-another-kind-of-date), such as `rule.Date`, on a field without a date that it can read or compare, and a [size rule](#a-size-rule-on-a-field-without-a-size), such as `rule.Max` or `rule.GT`, on a field without a size, or on two that it can't compare, a [text rule](#a-text-rule-on-a-field-that-isnt-text) or a [list rule](#a-list-rule-on-a-field-without-a-list) on a field that holds neither, a [field compared with itself](#a-field-compared-with-itself), [arguments that no value passes](#arguments-that-no-value-passes), and a rule's [method that validation never calls](#a-rules-method-that-validation-never-calls) |
 
 ## What it reports
 
@@ -1209,6 +1209,213 @@ The framework has no message that tells what is wrong, so the report is in the l
 | When the report names `rule.After` or one of its siblings | Always when `rule.GT` or the like has two fields that are both a `time.Time`, or both a `date.Date`. It is named too for a text that is compared with a date, since these rules read a date in a text. A single date with a `rule.Max` or the like may need no rule, or one of these |
 | What a field without a value does | The framework doesn't check one that is missing or null. A `false` is a value |
 
+#### A text rule on a field that isn't text
+
+`rule.Email`, `rule.URL`, `rule.Lowercase`, and the like read a string. `rule.Alpha`, `rule.Regex`, `rule.Digits`, `rule.StartsWith`, and the like read a string or a number. A field's rule is given the value of its Go type, so on a field of another type these rules fail for every value, and the user sees a message such as `The age field must be a valid email address.` `rule.Password` takes a `string` exactly, and refuses a type that is made from one.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type StoreInvite struct {
+ 	Emails []string `json:"emails"`
+ }
+
+ var form StoreInvite
+ validation.For(&form,
+-	rule.Field(&form.Emails, rule.Email),
++	rule.Field(&form.Emails, rule.Each(rule.Email)),
+ )
+```
+
+</td>
+<td><code>rule.Email on requests.StoreInvite.emails fails for every value: it checks text, not []string; use rule.Each to check each element</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Secret string
+
+ type StoreAccount struct {
+-	Password Secret `json:"password"`
++	Password string `json:"password"`
+ }
+
+ var form StoreAccount
+ validation.For(&form,
+ 	rule.Field(&form.Password, rule.Required, rule.Password),
+ )
+```
+
+</td>
+<td><code>rule.Password on requests.StoreAccount.password fails for every value, since it checks a string exactly, not requests.Secret: declare Password as string</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule.
+
+| Question | Answer |
+| --- | --- |
+| Which types are reported | A `bool`, a struct, a slice, an array, and a map, also behind a pointer or in a `validation.Sometimes`. For the rules that read a string only, a number too |
+| What about `rule.Alpha` on a number | It isn't reported. These rules read a number as it was submitted |
+| What about `rule.UUID`, `rule.IP`, and `rule.MACAddress` | They aren't reported. They read a value's text as `MarshalText` gives it, so a `netip.Addr` may pass |
+
+#### A list rule on a field without a list
+
+`rule.Contains`, `rule.DoesntContain`, `rule.AllowedKeys`, `rule.RequiredKeys`, and `rule.List` look into a list or a map. On a field that holds one value, such as a `string`, they fail for every value.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type StoreMember struct {
+ 	Role string `json:"role"`
+ }
+
+ var form StoreMember
+ validation.For(&form,
+-	rule.Field(&form.Role, rule.Contains("admin")),
++	rule.Field(&form.Role, rule.In("admin")),
+ )
+```
+
+</td>
+<td><code>rule.Contains on requests.StoreMember.role fails for every value: it checks a list or a map, not string</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule. Which rule you meant depends on the check, such as `rule.In` for a value from a list, so the report names none.
+
+| Question | Answer |
+| --- | --- |
+| Which types are reported | A bool, a number, a string, a `time.Time`, a `date.Date`, a `numeric.Decimal`, and a `big.Int` |
+| What about another struct | It isn't reported. A request may give its rule a map, whose keys `rule.RequiredKeys` reads |
+
+#### A field compared with itself
+
+A comparison such as `rule.Same` takes a pointer to another field. Given the field's own, `rule.Same`, `rule.GTE`, and `rule.LTE` never fail, and `rule.Different`, `rule.GT`, `rule.LT`, `rule.After`, and `rule.Before` fail for every value. So do `rule.AfterOrEqual`, `rule.BeforeOrEqual`, and `rule.DateEquals` on a date, which never fail.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type ResetPassword struct {
+ 	Password string `json:"password"`
+ 	Confirm  string `json:"confirm"`
+ }
+
+ var form ResetPassword
+ validation.For(&form,
+-	rule.Field(&form.Confirm, rule.Same(&form.Confirm)),
++	rule.Field(&form.Confirm, rule.Same(&form.Password)),
+ )
+```
+
+</td>
+<td><code>rule.Same on requests.ResetPassword.confirm never fails, since it compares the field with itself: give it a pointer to the other field</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule. Inside `rule.Each`, a pointer to the list isn't the item, so it isn't reported.
+
+#### Arguments that no value passes
+
+Some rules can't pass any value for the constants that they are given. The user sees a message such as `The code field must be between 6 and 4 digits.`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ var form struct{ Code string }
+ validation.For(&form,
+-	rule.Field(&form.Code, rule.DigitsBetween(6, 4)),
++	rule.Field(&form.Code, rule.DigitsBetween(4, 6)),
+ )
+```
+
+</td>
+<td><code>rule.DigitsBetween fails for every value, since its min, 6, is more than its max, 4: swap them</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ var form struct{ Password string }
+ validation.For(&form,
+-	rule.Field(&form.Password, rule.Password.Max(6)),
++	rule.Field(&form.Password, rule.Password.Min(6).Max(6)),
+ )
+```
+
+</td>
+<td><code>rule.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most 6: call Min with 6 or less</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule.
+
+| Rule | What no value passes |
+| --- | --- |
+| `rule.Between`, `rule.DigitsBetween`, `rule.DecimalBetween` | A minimum above the maximum |
+| `rule.Digits`, `rule.MaxDigits`, `rule.DigitsBetween` | Fewer than one digit |
+| `rule.Decimal`, `rule.DecimalBetween` | Fewer than zero decimal places |
+| `rule.MultipleOf` | Zero |
+| `rule.UUIDVersion` | A version below 0 or above 15 |
+| `rule.Password` | A `Max` below the `Min`, which is 8 once a method such as `Max` is called without `Min` |
+
+#### A rule's method that validation never calls
+
+A rule of your own may say that it runs on a blank field, with `Implicit() bool`, or that the rules after its failure don't run, with `Bail() bool`. Validation looks for these methods on the value that the rule is given as. A value doesn't have a method with a pointer receiver, so the framework runs the rule as if it had none, without a word.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ var form struct{ Terms string }
+ validation.For(&form,
+-	rule.Field(&form.Terms, MustAgree{}),
++	rule.Field(&form.Terms, &MustAgree{}),
+ )
+```
+
+</td>
+<td><code>validation never calls the Implicit method of requests.MustAgree, since it has a pointer receiver and the rule is a value, so the rule is skipped on a blank field: give a pointer to the rule</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule. It comes too for a method that is called `Implicit` or `Bail` with no parameters and another result, such as `error`, and says how to declare it. A method that takes a value, or gives a rule, is one of your own.
+
 ## When it stays silent
 
 ### Silent cases of `validationform`
@@ -1713,6 +1920,42 @@ func (f *StorePage[T]) Rules() validation.Rules {
 </td>
 <td>The message names the form's type, which depends on <code>T</code>. The same goes for a form whose type is declared in a generic function, or in a method of a generic type.</td>
 </tr>
+<tr>
+<td>
+
+```go
+var form struct{ Address netip.Addr }
+validation.For(&form, rule.Field(&form.Address, rule.IP))
+```
+
+</td>
+<td>The rule reads the text that the address writes.</td>
+</tr>
+<tr>
+<td>
+
+```go
+check := func(low, high int) rule.Check {
+	return rule.Between(low, high)
+}
+_ = check
+```
+
+</td>
+<td>The arguments aren't constants.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Terms string }
+var agree validation.Rule = MustAgree{}
+validation.For(&form, rule.Field(&form.Terms, agree))
+```
+
+</td>
+<td>The rule is of an interface type, whose value the analyzer doesn't know.</td>
+</tr>
 </tbody>
 </table>
 
@@ -1729,6 +1972,10 @@ func (f *StorePage[T]) Rules() validation.Rules {
 | Upload rules | [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/unsure.go) |
 | Date rules | [`dated.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/dated/dated.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/dated/unsure.go) |
 | Size rules | [`size.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/size/size.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/size/unsure.go) |
+| Text and list rules | [`untext.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/untext/untext.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/untext/unsure.go) |
+| A field compared with itself | [`selfsame.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/selfsame/selfsame.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/selfsame/unsure.go) |
+| Arguments that no value passes | [`bounds.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/bounds/bounds.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/bounds/unsure.go) |
+| A rule's method | [`custom.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/custom/custom.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/custom/unsure.go) |
 
 ## What is still planned
 

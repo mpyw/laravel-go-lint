@@ -2679,6 +2679,197 @@ control "the validation page shows a size rule in words the analyzer doesn't giv
     's/it needs a size, and/it takes a size, and/' \
     go test -count=1 ./internal/readme
 
+# The rules that read text or a list, on a field that holds neither.
+control "a text rule isn't read" internal/validation/rules/rules.go \
+    's/c\.text\(name, e, field\)/_ = name/' \
+    go test -count=1 ./validationrule
+control "a collection rule isn't read" internal/validation/rules/rules.go \
+    's/c\.collection\(name, e, field\)/_ = name/' \
+    go test -count=1 ./validationrule
+control "rule.Password on a field isn't read" internal/validation/rules/rules.go \
+    's/c\.password\(e, field\)/_ = field/' \
+    go test -count=1 ./validationrule
+control "a text rule on text is reported" internal/validation/rules/text.go \
+    's/ \|\| form\.IsText\(value\) \|\|/ ||/' \
+    go test -count=1 ./validationrule
+control "a text rule that reads numbers is reported on a number" internal/validation/rules/text.go \
+    's/ \|\| rule == writtenRule && form\.IsNumber\(value\) \{/ {/' \
+    go test -count=1 ./validationrule
+control "the fix of a text rule is never rule.Each" internal/validation/rules/text.go \
+    's/(held != nil[^\n]*\{\n\t\t)format \+= eachFix/$1_ = held/' \
+    go test -count=1 ./validationrule
+control "an upload's type is named without its pointer" internal/validation/rules/text.go \
+    's/named = field\.Type/named = value/' \
+    go test -count=1 ./validationrule
+control "rule.Password on a string is reported" internal/validation/rules/text.go \
+    's/ \|\| types\.Identical\(value, types\.Typ\[types\.String\]\)//' \
+    go test -count=1 ./validationrule
+control "the fix of rule.Password is never given" internal/validation/rules/text.go \
+    's/fix = "declare " \+ field\.Var\.Name\(\) \+ " as string"/fix = ""/' \
+    go test -count=1 ./validationrule
+control "the fix of rule.Password is given inside rule.Each" internal/validation/rules/text.go \
+    's/ && !inEach\(field\) \{\n\t\t\tfix/ {\n\t\t\tfix/' \
+    go test -count=1 ./validationrule
+control "a complex number is a value that input binds" internal/validation/form/text.go \
+    's/types\.IsFloat\|types\.IsString\) != 0\n\t\}/types.IsFloat|types.IsString|types.IsComplex) != 0\n\t}/' \
+    go test -count=1 ./validationrule
+control "a func is a value that input binds" internal/validation/form/text.go \
+    's/\n\treturn false\n\}\n\n\/\/ IsScalar/\n\treturn true\n}\n\n\/\/ IsScalar/' \
+    go test -count=1 ./validationrule
+control "a struct is no value that input binds" internal/validation/form/text.go \
+    's/\*types\.Map, \*types\.Struct:/*types.Map:/' \
+    go test -count=1 ./validationrule
+control "a decimal is no number to a text rule" internal/validation/form/text.go \
+    's/isDeclared\(t, "go\.laravel\.com\/numeric", "Decimal"\) \|\| isDeclared\(t, "math\/big", "Int"\) \{\n\t\treturn true/false {\n\t\treturn true/' \
+    go test -count=1 ./validationrule
+control "a time.Time may hold a list" internal/validation/form/text.go \
+    's/isDeclared\(t, "time", "Time"\) \|\| //' \
+    go test -count=1 ./validationrule
+control "a struct never holds a list" internal/validation/form/text.go \
+    's/return ok && b\.Info\(\)&\(types\.IsBoolean\|types\.IsInteger\|types\.IsFloat\|types\.IsString\) != 0\n\}\n$/return !ok || b.Info() != 0\n}\n/' \
+    go test -count=1 ./validationrule
+control "a text rule isn't known" internal/validation/rules/text.go \
+    's/\t"Email": +stringRule,\n//' \
+    go test -count=1 -run TestTextRulesAreTheFrameworks ./internal/validation/rules
+control "a text rule reads no number" internal/validation/rules/text.go \
+    's/("Regex": +)writtenRule/$1stringRule/' \
+    go test -count=1 -run TestTextRulesAreTheFrameworks ./internal/validation/rules
+control "a collection rule isn't known" internal/validation/rules/text.go \
+    's/\t"List": +true,\n//' \
+    go test -count=1 -run TestCollectionRulesAreTheFrameworks ./internal/validation/rules
+control "rule.Password's methods aren't copies" internal/validation/rules/rules.go \
+    's/\t"\(" \+ rulePath \+ "\.PasswordRule\)\.Max": +true,\n//' \
+    go test -count=1 -run TestCopiesAreTheFrameworks ./internal/validation/rules
+
+# The comparisons of a field with itself.
+control "a comparison of a field with itself isn't read" internal/validation/rules/rules.go \
+    's/c\.itself\(name, e, field, other\)/false/' \
+    go test -count=1 ./validationrule
+control "a comparison with another field is one with itself" internal/validation/rules/text.go \
+    's/ \|\| field\.Path != other\.Path//' \
+    go test -count=1 ./validationrule
+control "a comparison of dates without a date is one with itself" internal/validation/rules/text.go \
+    's/value != nil && read == 0/value == nil && read != 0/' \
+    go test -count=1 ./validationrule
+control "a comparison of sizes without a size is one with itself" internal/validation/rules/text.go \
+    's/form\.MeasureOf\(field\.Type\) == form\.Sizeless \{/false {/' \
+    go test -count=1 ./validationrule
+control "rule.Different of an upload with itself always fails" internal/validation/rules/text.go \
+    's/case "Different":\n\t\tif !noUpload/case "Different":\n\t\tif false && !noUpload/' \
+    go test -count=1 ./validationrule
+control "rule.Same of an upload with itself never fails" internal/validation/rules/text.go \
+    's/case "Same":\n\t\tif !noUpload/case "Same":\n\t\tif false && !noUpload/' \
+    go test -count=1 ./validationrule
+control "a list of uploads that a request binds is no upload" internal/validation/rules/text.go \
+    's/!form\.HoldsUploads\(t\) && //' \
+    go test -count=1 ./validationrule
+control "a list type of uploads is no upload" internal/validation/rules/text.go \
+    's/!form\.ListsUploads\(t\) && //' \
+    go test -count=1 ./validationrule
+control "a Sometimes of an upload is none" internal/validation/form/form.go \
+    's/(func IsUpload\(t types\.Type\) bool \{\n\tif value := sometimesValue\(t\); value != nil)/$1 && false/' \
+    go test -count=1 ./validationrule
+control "rule.GTE of an interface with itself never fails" internal/validation/rules/text.go \
+    's/measure == form\.Unmeasured \|\| //' \
+    go test -count=1 ./validationrule
+control "rule.LTE of a bool with itself never fails" internal/validation/rules/text.go \
+    's/ \|\| measure == form\.Sizeless//' \
+    go test -count=1 ./validationrule
+control "rule.DateEquals of text with itself never fails" internal/validation/rules/text.go \
+    's/read != form\.Calendar && read != form\.Instant/read == 0/' \
+    go test -count=1 ./validationrule
+
+# Constants that no value passes.
+control "the constants of a rule aren't read" validationrule/validationrule.go \
+    's/argument\.Bounds\(pass\.TypesInfo, fn\.FullName\(\), call\)/""/' \
+    go test -count=1 ./validationrule
+control "rule.Between of one number fails" internal/validation/argument/bounds.go \
+    's/token\.GTR, high\)/token.GEQ, high)/' \
+    go test -count=1 ./validationrule
+control "rule.DigitsBetween of no digit swaps them" internal/validation/argument/bounds.go \
+    's/below\(high, 1\):/below(high, 0):/' \
+    go test -count=1 ./validationrule
+control "rule.Between of negative numbers has no places" internal/validation/argument/bounds.go \
+    's/function != boundsRules\+"Between" && below/below/' \
+    go test -count=1 ./validationrule
+control "rule.Digits of no digit passes" internal/validation/argument/bounds.go \
+    's/below\(values\[0\], 1\)/below(values[0], 0)/' \
+    go test -count=1 ./validationrule
+control "rule.Decimal of no place fails" internal/validation/argument/bounds.go \
+    's/if below\(values\[0\], 0\) \{\n\t\t\tname, reason = "Decimal"/if below(values[0], 1) {\n\t\t\tname, reason = "Decimal"/' \
+    go test -count=1 ./validationrule
+control "rule.MultipleOf of zero passes" internal/validation/argument/bounds.go \
+    's/constant\.Sign\(values\[0\]\) == 0/constant.Sign(values[0]) < 0/' \
+    go test -count=1 ./validationrule
+control "a UUID has a version 16" internal/validation/argument/bounds.go \
+    's/MakeInt64\(15\)/MakeInt64(16)/' \
+    go test -count=1 ./validationrule
+control "a UUID has a version below 0" internal/validation/argument/bounds.go \
+    's/below\(values\[0\], 0\) \|\| //' \
+    go test -count=1 ./validationrule
+control "rule.Password's limits aren't read" internal/validation/argument/bounds.go \
+    's/case maximum <= 0 \|\| maximum >= minimum:/case true:/' \
+    go test -count=1 ./validationrule
+control "a password with no maximum is too short" internal/validation/argument/bounds.go \
+    's/maximum <= 0 \|\| //' \
+    go test -count=1 ./validationrule
+control "a password of the minimum is too long" internal/validation/argument/bounds.go \
+    's/maximum >= minimum/maximum > minimum/' \
+    go test -count=1 ./validationrule
+control "the first Min of a password decides" internal/validation/argument/bounds.go \
+    's/; !decided \{/; !decided || name == "Min" {/' \
+    go test -count=1 ./validationrule
+control "rule.Password needs no 8 characters without Min" internal/validation/argument/bounds.go \
+    's/minimum = 8/minimum = 1/' \
+    go test -count=1 ./validationrule
+
+# A rule's Implicit and Bail methods that validation never calls.
+control "the methods of a rule aren't read" validationrule/validationrule.go \
+    's/argument\.CustomUnseen\(pass, fn\.Name\(\), call\)/_ = call/' \
+    go test -count=1 ./validationrule
+control "a pointer receiver is called" internal/validation/argument/custom.go \
+    's/jobtype\.PointerSignature\(t, name\) != "\(\) bool"/true/' \
+    go test -count=1 ./validationrule
+control "a pointer receiver of another signature is reported as one" internal/validation/argument/custom.go \
+    's/!= "\(\) bool" \{/== "" {/' \
+    go test -count=1 ./validationrule
+control "a method that takes a value is meant for validation" internal/validation/argument/custom.go \
+    's/if sig\.Params\(\)\.Len\(\) != 0 \{/if false {/' \
+    go test -count=1 ./validationrule
+control "an error is a result of the framework's" internal/validation/argument/custom.go \
+    's/slices\.Equal\(results, \[\]string\{"error"\}\) \|\| //' \
+    go test -count=1 ./validationrule
+control "a bool and an error is a result of the framework's" internal/validation/argument/custom.go \
+    's/ \|\| slices\.Equal\(results, \[\]string\{"bool", "error"\}\)//' \
+    go test -count=1 ./validationrule
+control "a type made from bool is a bool" internal/validation/argument/custom.go \
+    's/ \|\| slices\.Equal\(results, \[\]string\{"named"\}\)//' \
+    go test -count=1 ./validationrule
+control "a bool is another result" internal/validation/argument/custom.go \
+    's/results = append\(results, "bool"\)/results = append(results, "named")/' \
+    go test -count=1 ./validationrule
+control "a pointer rule's signature names the pointer" internal/validation/argument/custom.go \
+    's/t = pointer\.Elem\(\)/t = pointer/' \
+    go test -count=1 ./validationrule
+control "rule.When's rules aren't its rules" internal/validation/argument/custom.go \
+    's/"When": 1/"When": 2/' \
+    go test -count=1 -run TestCustomRulesAreTheFrameworks ./internal/validation/argument
+control "validation asserts no Bail" internal/validation/argument/custom.go \
+    's/\t\{"Bail", [^\n]*\n//' \
+    go test -count=1 -run TestCustomMethodsAreTheFrameworks ./internal/validation/argument
+
+control "a pointer receiver's rule whose text isn't known is given" internal/validation/argument/custom.go \
+    's/(rule is a value, so %s", name, t, without\)\n\t\t)if words == ""/$1if words == "-"/' \
+    go test -count=1 ./validationrule
+control "a signature's rule whose text isn't known is given" internal/validation/argument/custom.go \
+    's/(another signature, so %s", name, t, without\)\n\t)if words == ""/$1if words == "-"/' \
+    go test -count=1 ./validationrule
+
+# The page of the rules above.
+control "the validation page shows a rule on itself in words the analyzer doesn't give" docs/validation.md \
+    's/never fails, since it compares/never fails as it compares/' \
+    go test -count=1 ./internal/readme
+
 # The fixes and the hints that the reports of the validation area end with.
 control "a database rule on any struct goes to one of its fields" internal/validation/rules/rules.go \
     's/ && form\.HasComparedField\(field\.Type\)//' \
