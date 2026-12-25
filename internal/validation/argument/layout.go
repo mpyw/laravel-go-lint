@@ -6,16 +6,9 @@ import (
 	"go/constant"
 	"go/types"
 	"strings"
-	"time"
-)
 
-// layoutProbe is a time that no element of a layout writes as the element
-// itself, or as more or less of it: "January" gives "February", "2" gives "9",
-// and "Z07:00" gives "+01:00". So a layout with an element never gives itself:
-// the first one starts at the same place in both, and differs there. A layout
-// without one always does. time.Parse and Format find the elements with one
-// function. TestTheProbeWritesNoElementAsItself holds it to every element.
-var layoutProbe = time.Date(2019, time.February, 9, 8, 9, 7, 123456789, time.FixedZone("XXX", 60*60))
+	"github.com/mpyw/laravel-go-lint/internal/datelayout"
+)
 
 // Layouts returns our words for call, a rule.DateFormat, when it accepts no
 // text but its layouts, or "" when it isn't known to. The rule accepts a text
@@ -36,7 +29,7 @@ func Layouts(info *types.Info, call *ast.CallExpr) string {
 			return ""
 		}
 		layout := constant.StringVal(value)
-		if layoutProbe.Format(layout) != layout {
+		if !datelayout.Plain(layout) {
 			return ""
 		}
 		texts = append(texts, fmt.Sprintf("%#q", layout))

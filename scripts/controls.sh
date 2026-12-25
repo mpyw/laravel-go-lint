@@ -3274,7 +3274,7 @@ control "a layout isn't read" validationrule/validationrule.go \
     's/case rulePath \+ "\.DateFormat":/case rulePath + ".dateFormat":/' \
     go test -count=1 ./validationrule
 control "a layout with a part of a date is reported" internal/validation/argument/layout.go \
-    's/if layoutProbe\.Format\(layout\) != layout \{/if false \&\& layoutProbe.Format(layout) != layout {/' \
+    's/if !datelayout\.Plain\(layout\) \{/if false \&\& !datelayout.Plain(layout) {/' \
     go test -count=1 ./validationrule
 control "a layout that isn't a constant is left out" internal/validation/argument/layout.go \
     's/if value == nil \{\n\t+return ""/if value == nil {\n\t\t\tcontinue/' \
@@ -3282,9 +3282,9 @@ control "a layout that isn't a constant is left out" internal/validation/argumen
 control "a call without a layout is reported" internal/validation/argument/layout.go \
     's/if len\(call\.Args\) == 0 \{/if false {/' \
     go test -count=1 ./validationrule
-control "the probe writes a part of a layout as it is" internal/validation/argument/layout.go \
+control "the probe writes a part of a layout as it is" internal/datelayout/datelayout.go \
     's/time\.FixedZone\("XXX", 60\*60\)/time.UTC/' \
-    go test -count=1 ./internal/validation/argument
+    go test -count=1 ./internal/datelayout
 control --in-place "a layout that accepts dates has a want" testdata/validation/layout/layout.go \
     's/(rule\.DateFormat\(iso\), [^\n]*)/$1 \/\/ want `accepts`/' \
     sh -c 'cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle'
