@@ -1,0 +1,76 @@
+package oracle_test
+
+import (
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"example.com/app/route/signed/links"
+)
+
+// TestAnUncheckedSignedLinkServesAnyone builds each link of package links, and
+// follows it for another user without its signature. The route answers it. The
+// wants are those of the command that uses the package. The command server has
+// wants too, which no case can import.
+func TestAnUncheckedSignedLinkServesAnyone(t *testing.T) {
+	var starts []int
+	for _, c := range links.Cases {
+		_, start, _ := linesOf(t, c)
+		starts = append(starts, start)
+	}
+	wants := commandWants(t, "route/signed/worker", starts)
+	for i, c := range links.Cases {
+		if len(wants[starts[i]]) != 1 {
+			t.Errorf("the link at line %d has %d wants", starts[i], len(wants[starts[i]]))
+		}
+		var link string
+		cfg := appConfig()
+		app, err := laravel.New(laravel.Options{
+			Config:  cfg,
+			Drivers: []db.Driver{sqlite.Driver},
+			Logger:  slog.New(slog.DiscardHandler),
+			Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+				links.Routes(route)
+				route.Get("/link", func(r *web.Request) *web.Response {
+					built, err := c(r)
+					if err != nil {
+						return web.Fail(err)
+					}
+					link = built
+
+					return web.NoContent()
+				})
+			}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = app.Close() })
+		get := func(path string) int {
+			recorder := httptest.NewRecorder()
+			app.ServeHTTP(recorder, httptest.NewRequest("GET", path, nil))
+
+			return recorder.Code
+		}
+		if status := get("/link"); status != http.StatusNoContent {
+			t.Fatalf("the link isn't built: %d", status)
+		}
+		signed, err := url.Parse(link)
+		if err != nil || signed.Query().Get("signature") == "" {
+			t.Fatalf("the link %q isn't signed: %v", link, err)
+		}
+		if other := strings.TrimSuffix(signed.Path, "/1") + "/2"; get(other) != http.StatusNoContent {
+			t.Errorf("the route refuses %s", other)
+		}
+	}
+}

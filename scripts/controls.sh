@@ -6128,6 +6128,37 @@ control "a report has only the calls of the first parameter" internal/route/name
 control "a call's place has no package" internal/route/named/named.go \
     's/, c\.Package, c\.File/, "", c.File/' \
     go test -count=1 ./routeurl
+# A signed link in a program that never verifies a signature.
+control "a signed link with a check in another package is reported" internal/route/signature/signature.go \
+    's/fact\.Checked = fact\.Checked \|\| imported\.Checked/_ = imported.Checked/' \
+    go test -count=1 ./internal/route/signature
+control "a check of a signature is missed" internal/route/signature/signature.go \
+    's/checks\(pass\.TypesInfo\.Uses\[n\]\) \|\| //' \
+    go test -count=1 ./internal/route/signature
+control "a check by an interface's name is missed" internal/route/signature/signature.go \
+    's/return obj\.Name\(\) == "HasValidSignature" \|\|/return obj.Name() == "Nothing" ||/' \
+    go test -count=1 ./internal/route/signature
+control "any Verify of an interface checks a signature" internal/route/signature/signature.go \
+    's/ && signature\.Params\(\)\.At\(0\)\.Type\(\)\.String\(\) == "\*net\/url\.URL"//' \
+    go test -count=1 ./internal/route/signature
+control "a method of a type of its own checks a signature" internal/route/signature/signature.go \
+    's/ \|\| !types\.IsInterface\(signature\.Recv\(\)\.Type\(\)\)//' \
+    go test -count=1 ./internal/route/signature
+control "a signature that is read by itself is missed" internal/route/signature/signature.go \
+    's/== "signature"\n/== "no signature"\n/' \
+    go test -count=1 ./internal/route/signature
+control "a signed link to a route of another program is reported" internal/route/signature/signature.go \
+    's/if !slices\.ContainsFunc\(fact\.Routes,/if false \&\& !slices.ContainsFunc(fact.Routes,/' \
+    go test -count=1 ./internal/route/signature
+control "a signed link in a test is reported" internal/route/signature/signature.go \
+    's/if inTest\(pass, n\.Pos\(\)\) \{\n\t\t\t\treturn\n\t\t\t\}/_ = inTest(pass, n.Pos())/' \
+    go test -count=1 ./routeurl
+control "a test binary has a report on signed links" internal/route/signature/signature.go \
+    's/ \|\| strings\.HasSuffix\(pass\.Pkg\.Path\(\), "\.test"\)//' \
+    go test -count=1 ./routeurl
+control "a package that isn't main has a report on signed links" internal/route/signature/signature.go \
+    's/ \|\| pass\.Pkg\.Name\(\) != "main"//' \
+    go test -count=1 ./internal/route/signature
 control --in-place "the want of a call below a route has another place" testdata/route/named/routes/routes.go \
     's/handlers\\\.go:25/handlers\\.go:26/' \
     sh -c 'cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle'

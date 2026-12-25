@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 359 |
+| Oracle | 360 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 558 |
+| Total | 559 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -516,6 +516,7 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 | R40 | A report on a `Fallback` means that it answers no request: the walk of R16 has seen a `Fallback` of the same router table with the same domain and prefix before it, and the framework keeps the first of a prefix (`routing/table.go:159-173`). A test has no report. | Oracle | `unanswered/unanswered.go`, whose cases `TestTheReportedRoutesAnswerNothing` sends a request, with `unsure.go` (analysistest only). Controls "the fallbacks of two domains are of one", "the fallbacks of two prefixes are of one", "the first fallback is unanswered too", "a second fallback in a test is reported". |
 | R41 | A report on `routing.In` means that each request that the constraint checks gets a 404: it is given no values, so it accepts no parameter (`routing/constraint.go:77-81`), and it is the argument of the `Where` of a route or a router. A test, a spread, and a constraint in a variable have no report. | Oracle | `unanswered/unanswered.go` and `unsure.go`, run as the row above. Controls "routing.In with values is reported", "any constraint without arguments is routing.In", "routing.In in a test is reported". |
 | R42 | A report on a route of a group means that the route has none of the domain, the prefix, or the middleware that the report names, of the router that the function of `Group` is called with. `Prefix`, `Middleware`, and `Domain` change a derived router (`routing/router.go:250-291`), and `Group` only calls the function with it (`:346-348`). The registration is a call in that function, not in a literal in it, on a variable that the calls from the group's router lead back to, through variables that nothing sets again. A function that doesn't name the router, a redirect, a fallback, a test, and a package that changes a router through its pointer have no report. | Oracle | `outside/outside.go`, whose cases `TestARouteOutsideItsGroupIsNotGuarded` sends a request, with `unsure.go`, `outside_test.go`, and `outsideinplace` (analysistest only). Controls "a group's function without the router's name is read", "a redirect outside its group is reported", "a prefix of a slash is lost", "a middleware of no one is lost", "a spread of middleware is lost", "an empty domain is lost", "a group that adds nothing is reported", "a literal in a group's function is read", "a group's parameter that is set again is followed", "a variable that is set again is followed", "an outer router that is set again is followed", "a router changed in place is followed to a group", "a route outside its group in a test is reported". |
+| R43 | A report on a signed link means that the program has a route of the link's name and nothing that verifies a signature. `SignedRoute` only adds the signature (`urls/signed.go:111-121`), and only `ValidateSignature` (`middleware/signature.go:23-26`), `HasValidSignature` (`web/request.go:727-729`), `urls.Verify`, `auth.VerifyEmail`, and `workflow.Accept` check one, which `TestCheckingIsTheFrameworks` reads from the source. Any mention of one, of a method of an interface of their names, or of the text `signature`, in any package of the program, leaves every link unreported. The report is in package `main`. | Oracle | `signed/links` with the wants of `signed/worker`, whose links `TestAnUncheckedSignedLinkServesAnyone` follows changed, `signed/server` (analysistest only), and `TestWholePrograms` for programs of many packages. Controls "a signed link with a check in another package is reported", "a check of a signature is missed", "a check by an interface's name is missed", "any Verify of an interface checks a signature", "a method of a type of its own checks a signature", "a signature that is read by itself is missed", "a signed link to a route of another program is reported", "a signed link in a test is reported", "a test binary has a report on signed links", "a package that isn't main has a report on signed links". |
 
 ## W. Web requests
 
@@ -3824,6 +3825,16 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a call in a test is a fact |
 | a report has only the calls of the first parameter |
 | a call's place has no package |
+| a signed link with a check in another package is reported |
+| a check of a signature is missed |
+| a check by an interface's name is missed |
+| any Verify of an interface checks a signature |
+| a method of a type of its own checks a signature |
+| a signature that is read by itself is missed |
+| a signed link to a route of another program is reported |
+| a signed link in a test is reported |
+| a test binary has a report on signed links |
+| a package that isn't main has a report on signed links |
 | the want of a call below a route has another place |
 | a call below a route has no want |
 | the words of a call's place need a row in SITES.md |

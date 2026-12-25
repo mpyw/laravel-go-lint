@@ -1257,6 +1257,8 @@ var (
 	"routes.md": {routesPreamble, map[string]string{
 		// The report on a global middleware is only in a program.
 		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
+		// And that on a signed link that nothing checks.
+		`SignedRoute(r, "leave"`: fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
 	}, "func _(route *routing.Router) {\n"},
 	"validation.md":   {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":     {databasePreamble, nil, ""},

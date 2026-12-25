@@ -42,6 +42,7 @@ Some analyzers use other words:
 | `redisclient` | The error of go-redis doesn't say who closed the client |
 | `durationunit` | The framework takes the nanoseconds as they are, mostly without a message |
 | `routetable`, on a route outside its group | The route answers without the group's middleware, and nothing says so |
+| `routeurl`, on a signed link that nothing checks | The route answers the changed link, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
