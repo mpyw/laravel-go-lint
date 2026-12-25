@@ -33,6 +33,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 	"github.com/mpyw/laravel-go-lint/internal/random"
+	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 )
 
@@ -57,8 +58,10 @@ type fixture struct {
 	// broken are the lines of the functions that have a report, which aren't
 	// code that is right.
 	broken map[line]bool
-	// wrong says of each site whether its line is broken.
+	// wrong says of each site whether its line is broken, and forms gives the
+	// places of the forms that it can take.
 	wrong []bool
+	forms [][]int
 }
 
 // A place is where an analyzer reports.
@@ -101,6 +104,9 @@ type form struct {
 	// compound is for a form that changes a number where it is, by nothing: a
 	// field of a literal, or what an assignment assigns.
 	compound string
+	// often is how many times as often as another one a site draws the form,
+	// for one that few sites can take: once, when 0.
+	often int
 }
 
 var forms = []form{
@@ -128,13 +134,13 @@ var forms = []form{
 	{name: "a branch", stmt: true, before: "var $v $T = $o; if len(\"\") == 0 { $v = $e }; ", after: "$v"},
 	{name: "a field that is set later", stmt: true, before: "var $vS struct{ F $T }; $vS.F = $o; $vS.F = $e; ", after: "$vS.F"},
 	{name: "a new pointer", stmt: true, before: "$vP := new($T); *$vP = $e; ", after: "*$vP"},
-	{name: "a product with 1", stmt: true, info: types.IsNumeric, before: "var $v $T = $e; $v *= 1; ", after: "$v"},
-	{name: "a sum with 0", stmt: true, info: types.IsNumeric, before: "var $v $T = $e; $v += 0; ", after: "$v"},
-	{name: "a sum from 0", stmt: true, info: types.IsNumeric, before: "var $v $T = $o; $v = 0; $v += $e; ", after: "$v"},
+	{name: "a product with 1", often: 4, stmt: true, info: types.IsNumeric, before: "var $v $T = $e; $v *= 1; ", after: "$v"},
+	{name: "a sum with 0", often: 4, stmt: true, info: types.IsNumeric, before: "var $v $T = $e; $v += 0; ", after: "$v"},
+	{name: "a sum from 0", often: 4, stmt: true, info: types.IsNumeric, before: "var $v $T = $o; $v = 0; $v += $e; ", after: "$v"},
 	{name: "a text put together", stmt: true, info: types.IsString, before: "var $v $T = $o; $v = \"\"; $v += $e; ", after: "$v"},
-	{name: "fields of a literal that are multiplied by 1", compound: "$v.$F *= 1; ", after: "func() $T { $v := $e; $compounds; return $v }()"},
-	{name: "what is assigned, multiplied by 1", stmt: true, compound: "; $l *= 1"},
-	{name: "what is assigned, added 0 to", stmt: true, compound: "; $l += 0"},
+	{name: "fields of a literal that are multiplied by 1", often: 20, compound: "$v.$F *= 1; ", after: "func() $T { $v := $e; $compounds; return $v }()"},
+	{name: "what is assigned, multiplied by 1", often: 20, stmt: true, compound: "; $l *= 1"},
+	{name: "what is assigned, added 0 to", often: 20, stmt: true, compound: "; $l += 0"},
 	{name: "a variable of the package", after: "$vG", before: "var $vG $T = $e"},
 	{name: "a variable of the package that init sets", after: "$vG", before: "var $vG $T = $o\nfunc init() { $vG = $e }"},
 }
@@ -197,24 +203,16 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 	if nothing(pkg, e) {
 		return true
 	}
-	// The lifetime of a lock that is never taken is read by nobody, so
-	// durationunit leaves it alone, and can't know that of a hidden one.
-	lockType := "*go.laravel.com/cache.AtomicLock"
-	if sel, ok := e.(*ast.SelectorExpr); pkg.TypesInfo.TypeOf(e).String() == lockType ||
-		ok && pkg.TypesInfo.Selections[sel] != nil && pkg.TypesInfo.Selections[sel].Recv().String() == lockType {
+	if ofLock(pkg, e) {
 		return true
 	}
-	// A variable that starts with a struct is a copy of it, which == compares
-	// with it on purpose.
+	// A variable that gets a struct is a copy of it, which == compares with it on
+	// purpose.
 	switch ast.Unparen(e).(type) {
 	case *ast.Ident, *ast.StarExpr:
 		_, isStruct := pkg.TypesInfo.TypeOf(e).Underlying().(*types.Struct)
-		switch up := stack[len(stack)-2].(type) {
-		case *ast.AssignStmt:
-			if isStruct && up.Tok == token.DEFINE {
-				return true
-			}
-		case *ast.ValueSpec:
+		switch stack[len(stack)-2].(type) {
+		case *ast.AssignStmt, *ast.ValueSpec:
 			if isStruct {
 				return true
 			}
@@ -265,7 +263,7 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 		}
 	}
 	// The options of an application hold its lists.
-	if t := pkg.TypesInfo.TypeOf(e).String(); t == "go.laravel.com.Options" || t == "[]any" {
+	if pkg.TypesInfo.TypeOf(e).String() == "go.laravel.com.Options" {
 		return true
 	}
 	// What an application lists, such as Workflows, shows which form of a type
@@ -292,11 +290,42 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 	}
 	callee := typeutil.StaticCallee(pkg.TypesInfo, call)
 
-	// So is what a route or a channel is given: a handler that reads a parameter
-	// is left alone while one of its routes has it, and a channel that is
-	// shadowed while both have the callback of one name.
-	return callee != nil && (callee.Pkg().Path() == "go.laravel.com/routing" ||
+	// So is the callback of a channel, which is left alone while an earlier channel
+	// that takes its names has the callback of the same name.
+	if _, ok := e.(*ast.Ident); ok && callee != nil && strings.HasPrefix(callee.FullName(), "(*go.laravel.com/routing.Channels).") {
+		return true
+	}
+
+	// So is a route or a channel, which no analyzer sees when a method value
+	// registers it.
+	return callee != nil && (call.Fun == e && callee.Pkg().Path() == "go.laravel.com/routing" ||
 		callee.Pkg().Path() == "go.laravel.com/urls" && pkg.TypesInfo.Types[e].Value != nil)
+}
+
+// ofLock says whether an expression makes a lock that an analyzer leaves alone
+// for how it is made, and can't once that is hidden: one that is restored, whose
+// Acquire always fails, so that nobody reads what it gives, or one whose lifetime
+// has no unit, when nobody takes it.
+func ofLock(pkg *packages.Package, e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return !found
+		}
+		switch callee := typeutil.StaticCallee(pkg.TypesInfo, call); {
+		case callee == nil:
+		case callee.FullName() == "go.laravel.com/cache.RestoreLock":
+			found = true
+		case callee.FullName() == "go.laravel.com/cache.Lock":
+			_, bare := call.Args[len(call.Args)-1].(*ast.BasicLit)
+			found = found || bare
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // nothing says whether an expression is written out as a zero value, or as an
@@ -500,67 +529,86 @@ func (f *fixture) oldValue(t types.Type, spelled string, n int) string {
 	return "*new(" + spelled + ")"
 }
 
-// apply makes the edits of a variant, and gives it, or nil when none compiles.
-func (f *fixture) apply(edits []edit) *rewrite.Variant {
+// takes says whether a form can move a site.
+func (f *fixture) takes(s site, form form) bool {
+	r := f.rewrite
+	if form.stmt && (s.stmt == nil || r.Fset.Position(s.stmt.Pos()).Line != r.Fset.Position(s.expr.Pos()).Line) {
+		return false
+	}
+	t := types.Default(r.TypesInfo.TypeOf(s.expr))
+	if basic, ok := t.Underlying().(*types.Basic); form.info != 0 && (!ok || basic.Info()&form.info == 0) {
+		return false
+	}
+	// At the end of the file, a name of a function stands for what the package
+	// declares, if for anything. A call would run at another time.
+	if form.ofPackage() && (local(r.Package, s.expr) || calls(s.expr)) {
+		return false
+	}
+	// A struct written again has fields of its own, which a report on one moves
+	// to.
+	if strings.Contains(t.String(), "struct{") && strings.Contains(form.before+form.after, "$T") {
+		return false
+	}
+	if form.assigns() {
+		return assigned(r.Package, s) != nil
+	}
+
+	return form.compound == "" || numbers(r.Package, s.expr) != nil
+}
+
+// formsOf gives the forms that can move a site, by their places, each as often as
+// it is to be drawn.
+func (f *fixture) formsOf(s site) []int {
+	var all []int
+	for i, form := range forms {
+		if f.takes(s, form) {
+			all = append(all, slices.Repeat([]int{i}, max(form.often, 1))...)
+		}
+	}
+
+	return all
+}
+
+// apply makes the edits of a variant, and gives it with the edits that it
+// compiles with, or nil when none does.
+func (f *fixture) apply(edits []edit) (*rewrite.Variant, []edit) {
 	r := f.rewrite
 	r.Restart()
-	var done []ast.Expr
+	var begun []edit
 	for _, e := range edits {
 		s, form := f.sites[e.site], forms[e.form]
 		// An edit inside another would be written twice, where its statements
 		// hold the text of the other.
-		if slices.ContainsFunc(done, func(d ast.Expr) bool { return d.Pos() < s.expr.End() && s.expr.Pos() < d.End() }) {
+		if slices.ContainsFunc(begun, func(e edit) bool {
+			other := f.sites[e.site].expr
+
+			return other.Pos() < s.expr.End() && s.expr.Pos() < other.End()
+		}) {
 			continue
 		}
-		if form.stmt && (s.stmt == nil || r.Fset.Position(s.stmt.Pos()).Line != r.Fset.Position(s.expr.Pos()).Line) {
-			continue
-		}
-		t := types.Default(r.TypesInfo.TypeOf(s.expr))
-		if basic, ok := t.Underlying().(*types.Basic); form.info != 0 && (!ok || basic.Info()&form.info == 0) {
-			continue
-		}
+		begun = append(begun, e)
 		var node ast.Node = s.expr
 		if form.stmt {
 			node = s.stmt
 		}
-		spelled := r.Spell(s.expr, t)
-		// At the end of the file, a name of a function stands for what the
-		// package declares, if for anything. A call would run at another time.
-		if form.ofPackage() && (local(r.Package, s.expr) || calls(s.expr)) {
-			continue
-		}
-		// A struct written again has fields of its own, which a report on one
-		// moves to.
-		if strings.Contains(spelled, "struct{") && strings.Contains(form.before+form.after, "$T") {
-			continue
-		}
-		var target ast.Expr
-		var fields []string
-		switch {
-		case form.assigns():
-			if target = assigned(r.Package, s); target == nil {
-				continue
-			}
-		case form.compound != "":
-			if fields = numbers(r.Package, s.expr); fields == nil {
-				continue
-			}
-		}
-		done = append(done, s.expr)
 		r.Begin(node)
+		if form.assigns() {
+			r.After(s.stmt, strings.ReplaceAll(form.compound, "$l", r.Text(assigned(r.Package, s))))
+			continue
+		}
+		t := types.Default(r.TypesInfo.TypeOf(s.expr))
+		spelled := r.Spell(s.expr, t)
 		old := f.oldValue(t, spelled, e.value)
 		if strings.HasPrefix(old, "context.") {
 			old = r.Spell(s.expr, t)
 			old = strings.TrimSuffix(old, "Context") + []string{"", "Background()", "TODO()"}[e.value%3]
 		}
 		text := strings.NewReplacer("$T", spelled, "$e", r.Text(s.expr), "$o", old, "$v", fmt.Sprintf("odd%d", e.site))
-		if form.assigns() {
-			r.After(s.stmt, strings.ReplaceAll(form.compound, "$l", r.Text(target)))
-			continue
-		}
 		var compounds strings.Builder
-		for _, field := range fields {
-			compounds.WriteString(text.Replace(strings.ReplaceAll(form.compound, "$F", field)))
+		if form.compound != "" {
+			for _, field := range numbers(r.Package, s.expr) {
+				compounds.WriteString(text.Replace(strings.ReplaceAll(form.compound, "$F", field)))
+			}
 		}
 		after := strings.ReplaceAll(form.after, "$compounds; ", compounds.String())
 		r.Replace(s.expr, text.Replace(after))
@@ -571,8 +619,18 @@ func (f *fixture) apply(edits []edit) *rewrite.Variant {
 			r.Declare(s.expr, text.Replace(form.before))
 		}
 	}
+	v := r.Check("forms")
+	if v == nil {
+		return nil, nil
+	}
+	var kept []edit
+	for i, e := range begun {
+		if r.Kept(i) {
+			kept = append(kept, e)
+		}
+	}
 
-	return r.Check("forms")
+	return v, kept
 }
 
 // assigned gives what the statement of a site assigns its value to, when that
@@ -672,10 +730,10 @@ func load(t *testing.T) []*fixture {
 		f := fixtures[i]
 		f.reports, f.words = reports, words[i]
 		f.broken = brokenLines(f.rewrite.Package, reports)
-		f.wrong = make([]bool, len(f.sites))
+		f.wrong, f.forms = make([]bool, len(f.sites)), make([][]int, len(f.sites))
 		for j, s := range f.sites {
 			at := f.rewrite.Fset.Position(s.expr.Pos())
-			f.wrong[j] = f.broken[line{at.Filename, at.Line}]
+			f.wrong[j], f.forms[j] = f.broken[line{at.Filename, at.Line}], f.formsOf(s)
 		}
 	}
 
@@ -829,16 +887,104 @@ func read(written map[*types.Package]map[string]string) (undo func()) {
 // either where dbtransaction has a report.
 var external = dbtransaction.Analyzer.Name
 
-// ordered are the fixtures whose silence is about other routes than the one
-// that a form changes: a route that an earlier panic of the same boot hides, or
-// a handler that another of its routes gives the parameter that it reads.
-var ordered = map[string]bool{
-	"example.com/app/route/conflict routetable": true,
-	"example.com/app/route/handled routetable":  true,
-}
+// ordered is the fixture whose silence is about other routes than the one that a
+// form changes: a route that an earlier panic of the same boot hides.
+const ordered = "example.com/app/route/conflict"
 
 // checked are the analyzers that the test runs.
 var checked = analyzers.All
+
+// batch is how many sites the variants have that the analyzers get at once: those
+// of about 400 packages, as in internal/oddcode. More would take 6 GB of memory. A
+// case that is made smaller has many variants of one package, which may be large.
+const batch = 80_000
+
+// A checker runs the analyzers on the variants, and counts what they show.
+type checker struct {
+	fixtures []*fixture
+	// made are the edits of each form, edited those of correct lines of the
+	// fixtures of each analyzer, and lost the reports of it that a form hid.
+	// They count the edits that a variant compiles with.
+	made, edited, lost map[string]int
+}
+
+func (k *checker) check(t *testing.T, cases []variant, fail random.Fail) {
+	t.Helper()
+	cases = slices.Clone(cases)
+	var pkgs []*packages.Package
+	var of []int
+	var variants []*rewrite.Variant
+	for i, c := range cases {
+		v, kept := k.fixtures[c.fixture].apply(c.edits)
+		if v == nil {
+			continue
+		}
+		// What a case has made is what it is asked about.
+		cases[i].edits = kept
+		pkgs, of, variants = append(pkgs, v.Package), append(of, i), append(variants, v)
+	}
+	if len(pkgs) == 0 {
+		return
+	}
+	failed := map[int]bool{}
+	// What a form declares at the end of a file counts on the line that it
+	// was taken from.
+	home := func(at int, file string, line int) int {
+		f := k.fixtures[cases[of[at]].fixture]
+		lines := strings.Split(variants[at].Files[file], "\n")
+		if m := moved.FindStringSubmatch(lines[min(line, len(lines))-1]); m != nil {
+			n, err := strconv.Atoi(m[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			return f.rewrite.Fset.Position(f.sites[n].expr.Pos()).Line
+		}
+
+		return line
+	}
+	written := map[*types.Package]map[string]string{}
+	for i, v := range variants {
+		written[pkgs[i].Types] = v.Files
+	}
+	defer read(written)()
+	reports, words := reportsOf(t, pkgs, home, func(at int, p oddcode.Panic) {
+		failed[at] = true
+		fail(of[at], "%s panics on %s: %s\n%s", p.Analyzer, p.Pkg.Path(), p.Words, source(variants[at]))
+	})
+	for j, got := range reports {
+		if failed[j] {
+			continue
+		}
+		f := k.fixtures[cases[of[j]].fixture]
+		said, now := countBySaid(f.words), countBySaid(words[j])
+		shared := false
+		for at := range f.reports {
+			shared = shared || at.analyzer == external
+		}
+		for at, n := range got {
+			// A report that moves, as that on a type that is reported once
+			// does, says what the fixture says elsewhere.
+			if !cases[of[j]].wrong && at.analyzer != external && (f.rewrite.PkgPath != ordered || at.analyzer != routetable.Analyzer.Name) && (!shared || at.analyzer != backgroundctx.Analyzer.Name) && !f.broken[line{at.file, at.line}] && slices.ContainsFunc(causes(words[j][at]), func(c string) bool { return now[at.analyzer+" "+c] > said[at.analyzer+" "+c] }) {
+				fail(of[j], "%s reports %d times where it reports %d times in the fixture, with %s:%s\n%s",
+					at.analyzer, n, f.reports[at], f.named(cases[of[j]].edits), words[j][at], around(variants[j], at))
+			}
+		}
+		counted := map[string]bool{}
+		for at, n := range f.reports {
+			switch {
+			case cases[of[j]].wrong:
+				k.lost[at.analyzer] += max(n-got[at], 0)
+			case !counted[at.analyzer]:
+				counted[at.analyzer] = true
+				k.edited[at.analyzer] += len(cases[of[j]].edits)
+			}
+		}
+		for _, e := range cases[of[j]].edits {
+			k.made[forms[e.form].name]++
+		}
+	}
+}
 
 // TestNoAnalyzerReportsAnotherForm writes the fixtures in other forms, which say
 // the same, and demands no report that the fixtures don't have, and no panic.
@@ -849,100 +995,59 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
 	}
 	fixtures := load(t)
-	made, lost, edited := map[string]int{}, map[string]int{}, map[string]int{}
+	c := checker{fixtures: fixtures, made: map[string]int{}, lost: map[string]int{}, edited: map[string]int{}}
+	// Few fixtures assign a number where a compound assignment can follow, so more
+	// cases are of those.
+	var all, assigning []int
+	for i, f := range fixtures {
+		all = append(all, i)
+		if slices.ContainsFunc(f.sites, func(s site) bool { return s.stmt != nil && assigned(f.rewrite.Package, s) != nil }) {
+			assigning = append(assigning, i)
+		}
+	}
 	draw := func(r random.Rand) variant {
-		v := variant{fixture: r.IntN(len(fixtures)), wrong: r.OneIn(3)}
+		from := all
+		if r.OneIn(4) {
+			from = assigning
+		}
+		v := variant{fixture: from[r.IntN(len(from))], wrong: r.OneIn(3)}
 		f := fixtures[v.fixture]
-		for i := range f.sites {
-			if f.wrong[i] == v.wrong && r.OneIn(3) {
-				v.edits = append(v.edits, edit{i, r.IntN(len(forms)), r.IntN(64)})
+		for i, forms := range f.forms {
+			// Each site draws three numbers, whether or not it is edited, so that
+			// the case without one edit draws the others as they are.
+			edited := r.OneIn(3) && f.wrong[i] == v.wrong
+			form, value := 1, 1
+			if edited {
+				form, value = len(forms), 64
+			}
+			e := edit{i, r.IntN(form), r.IntN(value)}
+			if edited {
+				e.form = forms[e.form]
+				v.edits = append(v.edits, e)
 			}
 		}
 
 		return v
 	}
 	random.Batch(t, 1, 8*len(fixtures), draw, func(cases []variant, fail random.Fail) {
-		var pkgs []*packages.Package
-		var of []int
-		var variants []*rewrite.Variant
-		for i, c := range cases {
-			v := fixtures[c.fixture].apply(c.edits)
-			if v == nil {
-				continue
+		for from := 0; from < len(cases); {
+			to := from
+			for sites := 0; to < len(cases) && sites < batch; to++ {
+				sites += len(fixtures[cases[to].fixture].sites)
 			}
-			pkgs, of, variants = append(pkgs, v.Package), append(of, i), append(variants, v)
-		}
-		if len(pkgs) == 0 {
-			return
-		}
-		failed := map[int]bool{}
-		// What a form declares at the end of a file counts on the line that it
-		// was taken from.
-		home := func(at int, file string, line int) int {
-			f := fixtures[cases[of[at]].fixture]
-			lines := strings.Split(variants[at].Files[file], "\n")
-			if m := moved.FindStringSubmatch(lines[min(line, len(lines))-1]); m != nil {
-				n, err := strconv.Atoi(m[1])
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				return f.rewrite.Fset.Position(f.sites[n].expr.Pos()).Line
-			}
-
-			return line
-		}
-		written := map[*types.Package]map[string]string{}
-		for i, v := range variants {
-			written[pkgs[i].Types] = v.Files
-		}
-		defer read(written)()
-		reports, words := reportsOf(t, pkgs, home, func(at int, p oddcode.Panic) {
-			failed[at] = true
-			fail(of[at], "%s panics on %s: %s\n%s", p.Analyzer, p.Pkg.Path(), p.Words, source(variants[at]))
-		})
-		for j, got := range reports {
-			if failed[j] {
-				continue
-			}
-			f := fixtures[cases[of[j]].fixture]
-			said, now := countBySaid(f.words), countBySaid(words[j])
-			shared := false
-			for at := range f.reports {
-				shared = shared || at.analyzer == external
-			}
-			for at, n := range got {
-				// A report that moves, as that on a type that is reported once
-				// does, says what the fixture says elsewhere.
-				if !cases[of[j]].wrong && at.analyzer != external && !ordered[f.rewrite.PkgPath+" "+at.analyzer] && (!shared || at.analyzer != backgroundctx.Analyzer.Name) && !f.broken[line{at.file, at.line}] && slices.ContainsFunc(causes(words[j][at]), func(c string) bool { return now[at.analyzer+" "+c] > said[at.analyzer+" "+c] }) {
-					fail(of[j], "%s reports %d times where it reports %d times in the fixture, with %s:%s\n%s",
-						at.analyzer, n, f.reports[at], f.named(cases[of[j]].edits), words[j][at], around(variants[j], at))
-				}
-			}
-			counted := map[string]bool{}
-			for at, n := range f.reports {
-				switch {
-				case cases[of[j]].wrong:
-					lost[at.analyzer] += max(n-got[at], 0)
-				case !counted[at.analyzer]:
-					counted[at.analyzer] = true
-					edited[at.analyzer] += len(cases[of[j]].edits)
-				}
-			}
-			for _, e := range cases[of[j]].edits {
-				made[forms[e.form].name]++
-			}
+			c.check(t, cases[from:to], func(at int, format string, args ...any) { fail(from+at, format, args...) })
+			from = to
 		}
 	})
 	reached := 0
 	for _, a := range checked {
-		t.Logf("%s: %d edits of correct lines of its fixtures, %d reports of wrong lines that a form hid", a.Name, edited[a.Name], lost[a.Name])
-		if lost[a.Name] > 0 {
+		t.Logf("%s: %d edits of correct lines of its fixtures, %d reports of wrong lines that a form hid", a.Name, c.edited[a.Name], c.lost[a.Name])
+		if c.lost[a.Name] > 0 {
 			reached++
 		}
 		// The fixtures of slackaction are a few lines.
-		if !t.Failed() && a.Name != slackaction.Analyzer.Name && edited[a.Name] < 10 {
-			t.Errorf("only %d edits are of correct lines of the fixtures of %s", edited[a.Name], a.Name)
+		if !t.Failed() && a.Name != slackaction.Analyzer.Name && c.edited[a.Name] < 10 {
+			t.Errorf("only %d edits are of correct lines of the fixtures of %s", c.edited[a.Name], a.Name)
 		}
 	}
 	// A form hides a report where it reaches what the analyzer reads. Those that
@@ -951,8 +1056,9 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 		t.Errorf("the forms reach what only %d analyzers read", reached)
 	}
 	for _, f := range forms {
-		if !t.Failed() && made[f.name] < 50 {
-			t.Errorf("only %d edits are of the form %q", made[f.name], f.name)
+		t.Logf("%d edits are of the form %q", c.made[f.name], f.name)
+		if !t.Failed() && c.made[f.name] < 50 {
+			t.Errorf("only %d edits are of the form %q", c.made[f.name], f.name)
 		}
 	}
 }
