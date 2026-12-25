@@ -1,6 +1,8 @@
 package analyzers_test
 
 import (
+	"go/ast"
+	"go/types"
 	"maps"
 	"os"
 	"regexp"
@@ -20,10 +22,7 @@ import (
 // want that matches a part of a report, and the oracle knows only the framework's words,
 // so without this test, a want without the hint of its report would pass both.
 func TestNoWantLeavesOutAHint(t *testing.T) {
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: "../testdata"}, "./...")
-	if err != nil {
-		t.Fatal(err)
-	}
+	pkgs := loadHintPackages(t)
 	// The oracle has only test files.
 	pkgs = slices.DeleteFunc(pkgs, func(p *packages.Package) bool { return len(p.GoFiles) == 0 })
 	if !once.Runs {
@@ -44,6 +43,60 @@ func TestNoWantLeavesOutAHint(t *testing.T) {
 	if hints < 100 {
 		t.Errorf("only %d reports have a hint", hints)
 	}
+}
+
+// loadHintPackages loads the fixtures as packages.Load does for packages.LoadAllSyntax, but
+// type-checks one package after the other. packages.Load checks several at once, for which
+// go/types of Go 1.27 has a data race, and the race detector fails the test: two packages
+// expand the type of a value, such as the ai.Pending[string] of ai.Prompt, when the package
+// that has the value never does. That one is the framework's here, so the fix isn't a line
+// in a fixture, as in testdata/app/writing/flags.
+func loadHintPackages(t *testing.T) []*packages.Package {
+	t.Helper()
+	// Without the module, the analyzers take the fixtures for another's, which has fewer reports.
+	mode := packages.LoadAllSyntax&^(packages.NeedTypes|packages.NeedTypesInfo) | packages.NeedModule
+	pkgs, err := packages.Load(&packages.Config{Mode: mode, Dir: "../testdata"}, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Visit gives a package after all that it imports.
+	packages.Visit(pkgs, nil, func(p *packages.Package) {
+		if p.PkgPath == "unsafe" {
+			p.Types = types.Unsafe
+
+			return
+		}
+		p.TypesInfo = &types.Info{
+			Types:        map[ast.Expr]types.TypeAndValue{},
+			Defs:         map[*ast.Ident]types.Object{},
+			Uses:         map[*ast.Ident]types.Object{},
+			Implicits:    map[ast.Node]types.Object{},
+			Instances:    map[*ast.Ident]types.Instance{},
+			Scopes:       map[ast.Node]*types.Scope{},
+			Selections:   map[*ast.SelectorExpr]*types.Selection{},
+			FileVersions: map[*ast.File]string{},
+		}
+		config := types.Config{Importer: hintImporter(p.Imports), Sizes: p.TypesSizes, FakeImportC: true}
+		if p.Module != nil && p.Module.GoVersion != "" {
+			config.GoVersion = "go" + p.Module.GoVersion
+		}
+		if p.Types, err = config.Check(p.PkgPath, p.Fset, p.Syntax, p.TypesInfo); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	return pkgs
+}
+
+// A hintImporter gives the packages that one imports, by the paths in its files.
+type hintImporter map[string]*packages.Package
+
+func (i hintImporter) Import(path string) (*types.Package, error) {
+	if path == "unsafe" {
+		return types.Unsafe, nil
+	}
+
+	return i[path].Types, nil
 }
 
 // hintRuns gives the packages of each call of checker.Analyze. With the race detector, each
