@@ -287,7 +287,7 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 
 The analyzer reads the functions of `context` that give a `cancel`, such as `context.WithTimeout`, with the `defer` right after. It assumes that the function doesn't wait for the work that it starts. In background work it reports only a context with a deadline, since a function may cancel one of `context.WithCancel` to stop the work.
 
-A stream of `go.laravel.com/ai` starts when its response is sent, which is after the handler has returned. So a stream that a function returns as a response, with `Response`, `Vercel`, or `AGUI`, and that was given a context which the function cancels, asks nothing. The visitor gets an answer without text. Give `Stream` the request. A stream that the function reads itself, as with `Events`, `Text`, `Finish`, or `Broadcast`, is fine.
+A stream of `go.laravel.com/ai` starts when its response is sent, which is after the handler has returned. So a stream that a function returns as a response, with `Response`, `Vercel`, or `AGUI`, and that was given a context which the function cancels, asks nothing. The visitor gets an answer without text. Give `Stream` the request. In a function that `db.TransactionValue` runs, don't give it the transaction's context either: the transaction has ended when the tools of the stream run. A stream that the function reads itself, as with `Events`, `Text`, `Finish`, or `Broadcast`, is fine.
 
 <table>
 <thead>

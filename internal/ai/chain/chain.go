@@ -162,7 +162,7 @@ func provider(pass *analysis.Pass, c call) {
 	case c.name() == "Provider":
 		pass.Report(analysis.Diagnostic{
 			Pos: before.sel.Sel.Pos(), End: before.expr.End(),
-			Message: "Failover's list is never used, since the Provider after it takes its place: put that provider first in the list of Failover, and remove Provider",
+			Message: "Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider",
 		})
 	default:
 		lost(pass, before, c)
@@ -224,12 +224,17 @@ var starts = []string{"ContinueWith", "Messages", "Prompt"}
 // stored reports the settings of a stored conversation in a chain that goes from the
 // start of a prompt to Run or Stream, and never stores one. Only flushConversation reads
 // them, and it returns at once without remember (ai/loop.go:136).
+//
+// A run that a token resumes makes no conversation, whatever remember says
+// (ai/loop.go:77). With Remember or ForUser it would store messages without the ID of one,
+// so there is no fix for it.
 func stored(pass *analysis.Pass, run call) {
 	if run.of != "Pending" {
 		return
 	}
 	info := pass.TypesInfo
 	var settings []call
+	resumes := false
 	for e := run.sel.X; ; {
 		c, ok := method(info, e)
 		switch {
@@ -240,10 +245,12 @@ func stored(pass *analysis.Pass, run call) {
 				return
 			}
 		case c.of == "Definition" && slices.Contains(starts, c.name()):
+			resumes = resumes || c.name() == "ContinueWith"
 		case c.of == "Pending" && !slices.Contains(stores, c.name()):
 			if c.name() == "Meta" || c.name() == "ConversationTitle" {
 				settings = append(settings, c)
 			}
+			resumes = resumes || c.name() == "Approvals"
 			e = c.sel.X
 
 			continue
@@ -253,9 +260,9 @@ func stored(pass *analysis.Pass, run call) {
 		break
 	}
 	for _, c := range settings {
-		words := "Meta is never stored, since this prompt stores no conversation: add Remember() or ForUser"
-		if c.name() == "ConversationTitle" {
-			words = "ConversationTitle is never stored, since this prompt stores no conversation: add Remember() or ForUser"
+		words := c.name() + " is never stored, since this prompt stores no conversation"
+		if !resumes {
+			words += ": add Remember() or ForUser"
 		}
 		pass.Report(analysis.Diagnostic{Pos: c.sel.Sel.Pos(), End: c.expr.End(), Message: words})
 	}

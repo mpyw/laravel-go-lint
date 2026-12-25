@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.laravel.com/ai"
+	"go.laravel.com/numeric"
 )
 
 // A Case gives the framework the answers that set the field, and runs one.
@@ -54,6 +55,58 @@ type meta struct {
 	Inner struct{}          `json:"inner" ai:"enum=a"`
 }
 
+// Base has a level that a later field of the same name takes the place of, or not.
+type Base struct {
+	Level int `json:"level" ai:"enum=1|2"`
+}
+
+type later struct {
+	Base
+	Level string `json:"level" ai:"enum=a|b"`
+}
+
+// Ranked has an enum inside the value that a later field takes the place of.
+type Ranked struct {
+	Level struct {
+		Rank int `json:"rank" ai:"enum=1"`
+	} `json:"level"`
+}
+
+type laterPlain struct {
+	Ranked
+	Level string `json:"level,omitempty"`
+}
+
+type earlier struct {
+	Level string `json:"level" ai:"enum=a|b"`
+	Base
+}
+
+// Points is a number that is read from text.
+type Points int
+
+// UnmarshalText reads points.
+func (*Points) UnmarshalText([]byte) error { return nil }
+
+type read struct {
+	Price  numeric.Decimal            `json:"price" ai:"enum=1.5"`
+	Points Points                     `json:"points" ai:"enum=1"`
+	Lines  map[string]numeric.Decimal `json:"lines" ai:"enum=1"`
+	Wait   time.Duration              `json:"wait" ai:"enum=1"`
+	Rows   [][]string                 `json:"rows" ai:"enum=a"`
+	Prices []numeric.Decimal          `json:"prices" ai:"enum=1"`
+	Fixed  [1]*numeric.Decimal        `json:"fixed" ai:"enum=1"`
+	Order  struct {
+		Total *numeric.Decimal `json:"total"`
+	} `json:"order" ai:"enum=1"`
+	Tree branch `json:"branch" ai:"enum=1"`
+}
+
+type branch struct {
+	Name string   `json:"name"`
+	Next []branch `json:"next"`
+}
+
 type orderInput struct {
 	Level int `json:"level" ai:"enum=1|2"`
 }
@@ -98,6 +151,16 @@ var Refused = []Case{
 	}},
 	{[]string{`{"extra":{},"inner":{}}`}, func(ctx context.Context) error {
 		_, err := ai.AgentOf[meta]("typed").Prompt("q").Run(ctx) // want `every answer that sets meta\.Extra is refused, since the values of an enum are strings and Extra has the type map\[string\]string: remove the enum` `every answer that sets meta\.Inner is refused, since the values of an enum are strings and Inner has the type struct\{\}: remove the enum`
+
+		return err
+	}},
+	{[]string{`{"level":1}`, `{"level":"a"}`, `{"level":"1"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[earlier]("typed").Prompt("q").Run(ctx) // want `every answer that sets Base\.Level is refused, since the values of an enum are strings and Level has the type int$`
+
+		return err
+	}},
+	{[]string{`{"price":"2.5","points":1,"lines":{},"wait":1,"rows":[["a"]],"prices":["1"],"fixed":["1"],"order":{},"branch":{}}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[read]("typed").Prompt("q").Run(ctx) // want `every answer that sets read\.Price is refused, since the values of an enum are strings and Price has the type go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Points is refused, since the values of an enum are strings and Points has the type Points$` `every answer that sets read\.Lines is refused, since the values of an enum are strings and Lines has the type map\[string\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Wait is refused, since the values of an enum are strings and Wait has the type time\.Duration$` `every answer that sets read\.Rows is refused, since the values of an enum are strings and Rows has the type \[\]\[\]string$` `every answer that sets read\.Prices is refused, since the values of an enum are strings and Prices has the type \[\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Fixed is refused, since the values of an enum are strings and Fixed has the type \[1\]\*go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Order is refused, since the values of an enum are strings and Order has the type struct\{Total \*go\.laravel\.com/numeric\.Decimal "json:\\"total\\""\}$` `every answer that sets read\.Tree is refused, since the values of an enum are strings and Tree has the type branch: remove the enum`
 
 		return err
 	}},
@@ -178,6 +241,17 @@ var Passing = []Case{
 	}},
 	{[]string{`{"name":"a","pointer":"a","bytes":"YQ==","at":"2026-01-02T03:04:05Z","any":"a","color":"a","shade":"a","byte":"YQ==","empty":"","tree":[],"by":{}}`}, func(ctx context.Context) error {
 		_, err := ai.AgentOf[kept]("typed").Prompt("q").Run(ctx)
+
+		return err
+	}},
+	// The later field of a name takes the place of the earlier one.
+	{[]string{`{"level":"a"}`, `{"level":"b"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[later]("typed").Prompt("q").Run(ctx)
+
+		return err
+	}},
+	{[]string{`{"level":"a"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[laterPlain]("typed").Prompt("q").Run(ctx)
 
 		return err
 	}},

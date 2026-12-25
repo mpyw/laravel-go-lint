@@ -23,6 +23,10 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/json/decode"
+	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 )
 
 const pkg = "go.laravel.com/ai"
@@ -81,10 +85,12 @@ func Run(pass *analysis.Pass) {
 		}
 		args := pass.TypesInfo.Instances[id].TypeArgs
 		w := walker{pass: pass, provider: provider(fn.Pkg()), seen: map[string]bool{}}
-		if w.node(elem(args.At(m.arg))) {
-			for _, words := range w.reports {
-				pass.ReportRangef(call.Fun, "%s", words)
+		reports, _ := w.node(elem(args.At(m.arg)))
+		for _, r := range reports {
+			if r.fix != "" {
+				r.words += ": " + r.fix
 			}
+			pass.ReportRangef(call.Fun, "%s", r.words)
 		}
 	})
 }
@@ -98,9 +104,17 @@ type walker struct {
 	pass     *analysis.Pass
 	provider *types.Interface
 	// Seen holds the structs that the walk is in, by their words.
-	seen    map[string]bool
-	depth   int
-	reports []string
+	seen  map[string]bool
+	depth int
+}
+
+// A report is of one enum. Fix is empty when no fix is certain.
+type report struct{ words, fix string }
+
+// A property is a name in the schema of an object, with the reports of its value.
+type property struct {
+	name    string
+	reports []report
 }
 
 // deepest is deeper than any type that a person writes.
@@ -124,54 +138,65 @@ func (w *walker) gives(t types.Type) bool {
 	return types.Implements(t, w.provider) || types.Implements(types.NewPointer(t), w.provider)
 }
 
-// node walks t as buildSchemaNode does (ai/schema.go:91), and reports whether the
-// framework makes the schema. A type that holds a type parameter isn't known.
-func (w *walker) node(t types.Type) bool {
+// node walks t as buildSchemaNode does (ai/schema.go:91), and returns the reports of the
+// enums in it. It returns none, and false, when the framework doesn't make the schema, and for a
+// type that holds a type parameter, which isn't known.
+func (w *walker) node(t types.Type) ([]report, bool) {
 	// A type that holds itself without a struct between, such as type Tree []Tree,
 	// recurses until the stack overflows.
 	w.depth++
 	defer func() { w.depth-- }()
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok || w.depth > deepest {
-		return false
+		return nil, false
 	}
 	if w.gives(t) {
 		// The framework calls Schema on a nil pointer for a method of the value, and
 		// panics (ai/schema.go:93).
 		p, ok := t.Underlying().(*types.Pointer)
 
-		return !ok || !types.Implements(p.Elem(), w.provider)
+		return nil, !ok || !types.Implements(p.Elem(), w.provider)
 	}
 	switch u := t.Underlying().(type) {
 	case *types.Pointer:
 		return w.node(u.Elem())
 	case *types.Basic:
-		return u.Info()&(types.IsString|types.IsBoolean|types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr
+		return nil, u.Info()&(types.IsString|types.IsBoolean|types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr
 	case *types.Slice:
 		if isByte(u.Elem()) {
-			return true
+			return nil, true
 		}
 
 		return w.node(u.Elem())
 	case *types.Array:
 		return w.node(u.Elem())
 	case *types.Map:
-		key, ok := u.Key().Underlying().(*types.Basic)
+		if key, ok := u.Key().Underlying().(*types.Basic); !ok || key.Info()&types.IsString == 0 {
+			return nil, false
+		}
 
-		return ok && key.Info()&types.IsString != 0 && w.node(u.Elem())
+		return w.node(u.Elem())
 	case *types.Interface:
-		return true
+		return nil, true
 	case *types.Struct:
 		key := types.TypeString(t, nil)
 		if isTime(t) || w.seen[key] {
-			return true
+			return nil, true
 		}
 		w.seen[key] = true
 		defer delete(w.seen, key)
+		var props []property
+		if !w.fields(t, u, &props) {
+			return nil, false
+		}
+		var reports []report
+		for _, p := range props {
+			reports = append(reports, p.reports...)
+		}
 
-		return w.fields(t, u)
+		return reports, true
 	}
 
-	return false
+	return nil, false
 }
 
 func isByte(t types.Type) bool {
@@ -186,8 +211,9 @@ func isTime(t types.Type) bool {
 	return ok && named.Obj().Name() == "Time" && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "time"
 }
 
-// fields walks a struct as collectStructFields does (ai/schema.go:177).
-func (w *walker) fields(owner types.Type, s *types.Struct) bool {
+// fields walks a struct as collectStructFields does (ai/schema.go:177), and adds its
+// fields to props.
+func (w *walker) fields(owner types.Type, s *types.Struct, props *[]property) bool {
 	for i := range s.NumFields() {
 		f := s.Field(i)
 		if !f.Exported() {
@@ -205,7 +231,7 @@ func (w *walker) fields(owner types.Type, s *types.Struct) bool {
 					return false
 				}
 				w.seen[key] = true
-				ok = w.fields(t, inner)
+				ok = w.fields(t, inner, props)
 				delete(w.seen, key)
 				if !ok {
 					return false
@@ -221,7 +247,8 @@ func (w *walker) fields(owner types.Type, s *types.Struct) bool {
 		if p, ok := t.Underlying().(*types.Pointer); ok {
 			t = p.Elem()
 		}
-		if !w.node(t) {
+		reports, ok := w.node(t)
+		if !ok {
 			return false
 		}
 		values, ok := parse(tag.Get("ai"))
@@ -229,53 +256,52 @@ func (w *walker) fields(owner types.Type, s *types.Struct) bool {
 			return false
 		}
 		if values != nil {
-			w.enum(owner, f.Name(), t, values)
+			reports = append(reports, w.enum(owner, f, t, values)...)
 		}
+		name, _, _ := strings.Cut(json, ",")
+		if name == "" {
+			name = f.Name()
+		}
+		set(props, property{name, reports})
 	}
 
 	return true
 }
 
+// set puts p in the place of a property of its name, as the framework does
+// (ai/schema.go:222): the last field counts. JSON may decode into the other one, so no
+// change of the last field alone is certain to help.
+func set(props *[]property, p property) {
+	if i := slices.IndexFunc(*props, func(q property) bool { return q.name == p.name }); i >= 0 {
+		*props = slices.Delete(*props, i, i+1)
+		for j := range p.reports {
+			p.reports[j].fix = ""
+		}
+	}
+	*props = append(*props, p)
+}
+
 // enum reports the enum of a field of the type t.
-func (w *walker) enum(owner types.Type, field string, t types.Type, values []string) {
+func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []string) []report {
 	// The type itself gives a schema when what it points to does.
 	kind := elem(t)
 	if w.gives(kind) {
-		return
+		return nil
 	}
-	at := field
+	field, at := f.Name(), f.Name()
 	if named, ok := types.Unalias(owner).(*types.Named); ok {
 		at = named.Obj().Name() + "." + field
 	}
-	var fix string
-	switch u := kind.Underlying().(type) {
-	case *types.Basic:
-		switch {
-		case u.Info()&types.IsString != 0:
-		case u.Info()&types.IsBoolean != 0:
-			fix = "remove the enum"
-		default:
-			fix = "use min and max in place of the enum, or make " + field + " a string"
+	// The tag of another module's type isn't the user's to change.
+	ours := hint.Ours(w.pass, f.Pkg())
+	if !takesText(kind) {
+		fix := ""
+		if ours {
+			fix = w.fix(field, kind)
 		}
-	case *types.Interface:
-	case *types.Slice:
-		if !isByte(u.Elem()) {
-			fix = "move the enum to a type of the item's own with a Schema method"
-		}
-	case *types.Array:
-		fix = "move the enum to a type of the item's own with a Schema method"
-	case *types.Struct:
-		if !isTime(kind) {
-			fix = "remove the enum"
-		}
-	default:
-		fix = "remove the enum"
-	}
-	if fix != "" {
 		of := types.TypeString(t, types.RelativeTo(w.pass.Pkg))
-		w.reports = append(w.reports, "every answer that sets "+at+" is refused, since the values of an enum are strings and "+field+" has the type "+of+": "+fix)
 
-		return
+		return []report{{"every answer that sets " + at + " is refused, since the values of an enum are strings and " + field + " has the type " + of, fix}}
 	}
 	var spaced []string
 	for _, v := range values {
@@ -283,9 +309,90 @@ func (w *walker) enum(owner types.Type, field string, t types.Type, values []str
 			spaced = append(spaced, strconv.Quote(v))
 		}
 	}
-	if len(spaced) > 0 {
-		w.reports = append(w.reports, "the enum of "+at+" allows "+strings.Join(spaced, " and ")+", since ai splits it at | without trimming: remove the spaces around each |")
+	if len(spaced) == 0 {
+		return nil
 	}
+
+	fix := ""
+	if ours {
+		fix = "remove the spaces around each |"
+	}
+
+	return []report{{"the enum of " + at + " allows " + strings.Join(spaced, " and ") + ", since ai splits it at | without trimming", fix}}
+}
+
+// takesText reports whether the schema of t lets a string through.
+func takesText(t types.Type) bool {
+	switch u := t.Underlying().(type) {
+	case *types.Basic:
+		return u.Info()&types.IsString != 0
+	case *types.Interface:
+		return true
+	case *types.Slice:
+		return isByte(u.Elem())
+	}
+
+	return isTime(t)
+}
+
+// fix says what to change for a field of the type t, which no string passes. It is empty
+// when t would be refused, or not decode, without the enum too.
+func (w *walker) fix(field string, t types.Type) string {
+	if w.special(t, map[string]bool{}) || encode.Find(t) != nil {
+		return ""
+	}
+	var item types.Type
+	switch u := t.Underlying().(type) {
+	case *types.Basic:
+		if u.Info()&types.IsBoolean == 0 {
+			return "use min and max in place of the enum, or make " + field + " a string"
+		}
+	case *types.Slice:
+		item = u.Elem()
+	case *types.Array:
+		item = u.Elem()
+	}
+	if item == nil {
+		return "remove the enum"
+	}
+	// A value of an enum is one word, which no item that is a list or an object is.
+	if _, ok := item.Underlying().(*types.Basic); !ok {
+		return ""
+	}
+
+	return "move the enum to a type of the item's own with a Schema method"
+}
+
+// special reports whether a value of t, or one in it, is decoded by a method, such as a
+// numeric.Decimal, which is a struct and is read from text. The schema that the framework
+// makes of such a type is of its fields, and not of what the method reads.
+func (w *walker) special(t types.Type, seen map[string]bool) bool {
+	key := types.TypeString(t, nil)
+	switch {
+	case isTime(t) || w.gives(t) || seen[key]:
+		return false
+	case decode.Itself(t):
+		return true
+	}
+	seen[key] = true
+	switch u := t.Underlying().(type) {
+	case *types.Pointer:
+		return w.special(u.Elem(), seen)
+	case *types.Slice:
+		return w.special(u.Elem(), seen)
+	case *types.Array:
+		return w.special(u.Elem(), seen)
+	case *types.Map:
+		return w.special(u.Elem(), seen)
+	case *types.Struct:
+		for f := range u.Fields() {
+			if f.Exported() && w.special(f.Type(), seen) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // parse reads an ai tag as applyAITag does (ai/schema.go:247), and returns the values of

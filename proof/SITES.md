@@ -125,7 +125,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `slack` | 0 | 14 | 11 | 2 | 27 |
 | `console` | 3 | 8 | 11 | 1 | 23 |
 | `search` | 21 | 22 | 14 | 1 | 58 |
-| `ai` | 0 | 80 | 105 | 9 | 194 |
+| `ai` | 0 | 82 | 110 | 2 | 194 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -160,7 +160,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 245 | 706 | 396 | 73 | 1420 |
+| total | 245 | 708 | 401 | 66 | 1420 |
 
 ## Sites
 
@@ -646,25 +646,25 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `search/tags.go:117` | error | `"search: %s's search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:\"text,weight=3\""` | Reported | searchmodel: SE1 |
 | `search/tags.go:119` | error | `"search: %s is tagged to match text, but it's a %s: tag a string field"` | Reported | searchmodel: SE1 |
 | `search/tags.go:121` | error | `"search: %s is a %s, which an index can't hold: tag a string, number, bool, or time.Time field"` | Reported | searchmodel: SE1 |
-| `ai/classification.go:229` | error | `"ai: missing boolean classification answer %q"` | Missed | MR547 |
-| `ai/classification.go:238` | error | `"ai: missing choice classification answer %q"` | Missed | MR547 |
-| `ai/classification.go:247` | error | `"ai: missing score classification answer %q"` | Missed | MR547 |
-| `ai/classification.go:727` | error | `"ai: ChooseFrom requires at least one item"` | Missed | MR542 |
+| `ai/classification.go:229` | error | `"ai: missing boolean classification answer %q"` | Missed | MR627 |
+| `ai/classification.go:238` | error | `"ai: missing choice classification answer %q"` | Missed | MR627 |
+| `ai/classification.go:247` | error | `"ai: missing score classification answer %q"` | Missed | MR627 |
+| `ai/classification.go:727` | error | `"ai: ChooseFrom requires at least one item"` | Missed | MR622 |
 | `ai/classification.go:755` | error | `"ai: classification returned unknown choice %q"` | Out of scope | the provider's response decides it |
-| `ai/classification.go:941` | error | `"ai: ClassifyAs requires a struct type, got %s"` | Missed | MR541 |
-| `ai/classification.go:981` | error | `"ai: field %s invalid threshold %q: %w"` | Missed | MR541 |
-| `ai/classification.go:991` | error | `"ai: choice field %s requires ai:\"options=a\|b\|c\""` | Missed | MR541 |
-| `ai/classification.go:1020` | error | `"ai: score field %s invalid scale %q"` | Missed | MR541 |
-| `ai/classification.go:1024` | error | `"ai: score field %s requires ai:\"levels=a\|b\|c\" or ai:\"scale=5\""` | Missed | MR541 |
-| `ai/classification.go:1030` | error | `"ai: unsupported ClassifyAs field type %s on %s"` | Missed | MR541 |
-| `ai/classification.go:1034` | error | ``"ai: struct %s has no fields with an `ask` tag"`` | Missed | MR541 |
-| `ai/classification.go:1067` | error | `"ai: Classify requires at least one question"` | Missed | MR542 |
+| `ai/classification.go:941` | error | `"ai: ClassifyAs requires a struct type, got %s"` | Missed | MR621 |
+| `ai/classification.go:981` | error | `"ai: field %s invalid threshold %q: %w"` | Missed | MR621 |
+| `ai/classification.go:991` | error | `"ai: choice field %s requires ai:\"options=a\|b\|c\""` | Missed | MR621 |
+| `ai/classification.go:1020` | error | `"ai: score field %s invalid scale %q"` | Missed | MR621 |
+| `ai/classification.go:1024` | error | `"ai: score field %s requires ai:\"levels=a\|b\|c\" or ai:\"scale=5\""` | Missed | MR621 |
+| `ai/classification.go:1030` | error | `"ai: unsupported ClassifyAs field type %s on %s"` | Missed | MR621 |
+| `ai/classification.go:1034` | error | ``"ai: struct %s has no fields with an `ask` tag"`` | Missed | MR621 |
+| `ai/classification.go:1067` | error | `"ai: Classify requires at least one question"` | Missed | MR622 |
 | `ai/conversation.go:192` | error | `"ai: encoding approval token: %w"` | Out of scope | the paused run, with the model's tool calls, decides it |
 | `ai/conversation.go:196` | error | `"ai: sealing approval token (ensure APP_KEY is set): %w"` | Out of scope | APP_KEY comes from the environment |
-| `ai/conversation.go:203` | error | `"empty approval token"` | Missed | MR546 |
+| `ai/conversation.go:203` | error | `"empty approval token"` | Missed | MR626 |
 | `ai/conversation.go:207` | error | `"invalid or tampered approval token"` | Out of scope | the token that the client sends back, and APP_KEY, decide it |
-| `ai/conversation.go:211` | error | `"invalid approval token payload"` | Internal | only a token that the application sealed gets here |
-| `ai/conversation.go:214` | error | `"approval token has no pending tool calls"` | Internal | a run seals a token only with pending calls |
+| `ai/conversation.go:211` | error | `"invalid approval token payload"` | Out of scope | the token that a client sends back decides it, which may be another text that the application encrypted |
+| `ai/conversation.go:214` | error | `"approval token has no pending tool calls"` | Out of scope | the token that a client sends back decides it, which may be another text that the application encrypted |
 | `ai/conversation.go:536` | error | `"conversation has no pending tool approvals"` | Out of scope | the stored conversation decides it |
 | `ai/conversation.go:540` | error | `"ai: decoding pending conversation state: %w"` | Out of scope | the stored conversation decides it |
 | `ai/conversation.go:543` | error | `"conversation has no pending tool approvals"` | Out of scope | the stored conversation decides it |
@@ -686,13 +686,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `ai/errors.go:115` | error | `"ai: agent %q exceeded its limit of %d steps"` | Missed | #156 |
 | `ai/errors.go:131` | error | `"ai: invalid structured output: %s"` | Missed | #156 |
 | `ai/errors.go:147` | error | `"ai: unknown tool %q"` | Out of scope | the model names the tool |
-| `ai/errors.go:161` | error | `"ai: approval mismatch: %s"` | Missed | MR546 |
+| `ai/errors.go:161` | error | `"ai: approval mismatch: %s"` | Missed | MR626 |
 | `ai/errors.go:178` | error | `"ai: conversation %q not found"` | Out of scope | the stored conversation decides it |
-| `ai/errors.go:197` | error | `"ai: provider %q: %s"` | Missed | MR544 |
+| `ai/errors.go:197` | error | `"ai: provider %q: %s"` | Missed | MR624 |
 | `ai/image.go:159` | error | `"ai: image response contains no images"` | Out of scope | the provider's response decides it |
 | `ai/image.go:168` | error | `"ai: image response contains no images"` | Out of scope | the provider's response decides it |
 | `ai/loop.go:84` | error | `"approval token belongs to stored conversation %q; resume it with Resume(conversationID, decisions, owner)"` | Out of scope | what the token holds decides it |
-| `ai/loop.go:90` | error | `"Resume requires an ApprovalToken or ConversationID"` | Missed | MR546 |
+| `ai/loop.go:90` | error | `"Resume requires an ApprovalToken or ConversationID"` | Missed | MR626 |
 | `ai/loop.go:343` | error | `"%w: %v"` | Out of scope | the context is canceled while the program runs |
 | `ai/loop.go:1317` | error | `"decision supplied for unknown pending tool call %q"` | Out of scope | the decisions that a client sends decide it |
 | `ai/loop.go:1325` | error | `"missing approval decision for tool call %q (%s)"` | Out of scope | the decisions that a client sends decide it |
@@ -701,30 +701,30 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `ai/loop.go:1519` | error | `"%w: %v"` | Out of scope | the context is canceled while the program runs |
 | `ai/loop.go:1559` | error | `"%w: %v"` | Out of scope | the context is canceled while the program runs |
 | `ai/media.go:128` | error | `"invalid base64 %s: %v"` | Out of scope | the provider's response decides it |
-| `ai/media.go:255` | error | `"ai: decoding attachment data: %w"` | Missed | MR545 |
-| `ai/media.go:263` | error | `"ai: attachment has no resolved bytes (remote URL attachments aren't supported for this endpoint)"` | Missed | MR545 |
+| `ai/media.go:255` | error | `"ai: decoding attachment data: %w"` | Missed | MR625 |
+| `ai/media.go:263` | error | `"ai: attachment has no resolved bytes (remote URL attachments aren't supported for this endpoint)"` | Missed | MR625 |
 | `ai/message.go:299` | error | `"ai: reading attachment %q: %w"` | Out of scope | the file or the URL that is read decides it |
 | `ai/message.go:314` | error | `"ai: reading storage attachment %q: %w"` | Out of scope | the disk that is read decides it |
-| `ai/message.go:324` | error | `"ai: upload attachment is nil"` | Missed | MR545 |
+| `ai/message.go:324` | error | `"ai: upload attachment is nil"` | Missed | MR625 |
 | `ai/message.go:338` | error | `"ai: reading uploaded file %q: %w"` | Out of scope | the uploaded file decides it |
-| `ai/message.go:345` | error | `"ai: unsupported attachment kind %q"` | Missed | MR545 |
+| `ai/message.go:345` | error | `"ai: unsupported attachment kind %q"` | Missed | MR625 |
 | `ai/provider.go:500` | error | `"ai: no providers configured"` | Internal | each target adds a provider or gives an error |
-| `ai/provider.go:508` | error | `"ai: failover target nesting exceeds limit"` | Missed | MR542 |
-| `ai/provider.go:520` | error | `"ai: Failover requires at least one provider target"` | Missed | MR542 |
-| `ai/provider.go:533` | error | `"ai: unknown provider %q"` | Missed | MR543 |
-| `ai/provider.go:539` | error | `"ai: Custom provider is nil"` | Missed | MR543 |
-| `ai/provider.go:634` | error | `"ai: unknown provider driver %q"` | Missed | MR543 |
+| `ai/provider.go:508` | error | `"ai: failover target nesting exceeds limit"` | Missed | MR622 |
+| `ai/provider.go:520` | error | `"ai: Failover requires at least one provider target"` | Missed | MR622 |
+| `ai/provider.go:533` | error | `"ai: unknown provider %q"` | Missed | MR623 |
+| `ai/provider.go:539` | error | `"ai: Custom provider is nil"` | Missed | MR623 |
+| `ai/provider.go:634` | error | `"ai: unknown provider driver %q"` | Missed | MR623 |
 | `ai/provider.go:638` | error | `"ai: driver %q failed: %w"` | Out of scope | the application's driver gives the error |
-| `ai/provider.go:643` | error | `"ai: unsupported provider target"` | Internal | no target of another kind can be made outside the package |
-| `ai/provider.go:667` | error | `"ai: unknown provider %q"` | Missed | MR543 |
-| `ai/provider.go:677` | error | `"ai: custom provider is nil"` | Missed | MR543 |
-| `ai/provider.go:759` | error | `"ai: unknown provider driver %q"` | Missed | MR543 |
+| `ai/provider.go:643` | error | `"ai: unsupported provider target"` | Missed | MR623 |
+| `ai/provider.go:667` | error | `"ai: unknown provider %q"` | Missed | MR623 |
+| `ai/provider.go:677` | error | `"ai: custom provider is nil"` | Missed | MR623 |
+| `ai/provider.go:759` | error | `"ai: unknown provider driver %q"` | Missed | MR623 |
 | `ai/provider.go:763` | error | `"ai: driver %q failed: %w"` | Out of scope | the application's driver gives the error |
-| `ai/provider.go:767` | error | `"ai: unsupported provider target"` | Internal | no target of another kind can be made outside the package |
-| `ai/provider.go:781` | error | `"ai: failover target nesting exceeds limit"` | Missed | MR542 |
-| `ai/provider.go:788` | error | `"ai: %s does not support failover chains; select a single provider"` | Missed | MR543 |
-| `ai/provider.go:791` | error | `"ai: Failover requires at least one provider target"` | Missed | MR542 |
-| `ai/provider.go:806` | error | `"ai: provider %q does not support %s"` | Missed | MR543 |
+| `ai/provider.go:767` | error | `"ai: unsupported provider target"` | Internal | each kind of target is handled above, or by the caller |
+| `ai/provider.go:781` | error | `"ai: failover target nesting exceeds limit"` | Missed | MR622 |
+| `ai/provider.go:788` | error | `"ai: %s does not support failover chains; select a single provider"` | Missed | MR623 |
+| `ai/provider.go:791` | error | `"ai: Failover requires at least one provider target"` | Missed | MR622 |
+| `ai/provider.go:806` | error | `"ai: provider %q does not support %s"` | Missed | MR623 |
 | `ai/provider_anthropic.go:72` | error | `"ai: provider %q has no API key configured"` | Out of scope | the API key comes from the configuration of the environment |
 | `ai/provider_anthropic.go:197` | error | `"decoding response: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_anthropic.go:248` | error | `"invalid Anthropic SSE JSON: %v"` | Out of scope | the provider's response decides it |
@@ -737,109 +737,109 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `ai/provider_gemini_media.go:112` | error | `"invalid Gemini embeddings JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:119` | error | ``"Gemini batch embeddings response missing `embeddings` array"`` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:133` | error | ``"Gemini embeddings response missing `embedding` object"`` | Out of scope | the provider's response decides it |
-| `ai/provider_gemini_media.go:180` | error | `"gemini-embedding-001 only supports text; use gemini-embedding-2 for attachments"` | Missed | MR544 |
-| `ai/provider_gemini_media.go:263` | error | `"embedding attachment was not resolved before encoding"` | Internal | every attachment is resolved before a request is encoded |
+| `ai/provider_gemini_media.go:180` | error | `"gemini-embedding-001 only supports text; use gemini-embedding-2 for attachments"` | Missed | MR624 |
+| `ai/provider_gemini_media.go:263` | error | `"embedding attachment was not resolved before encoding"` | Out of scope | the file decides it: an empty one has no data |
 | `ai/provider_gemini_media.go:271` | error | `"Gemini embedding entry missing values"` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:302` | error | `"invalid Gemini decisions JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:347` | error | `"invalid Gemini interaction JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:393` | error | `"no image data received from Gemini API"` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:449` | error | `"no audio data received from Gemini API"` | Out of scope | the provider's response decides it |
 | `ai/provider_gemini_media.go:454` | error | `"no audio data received from Gemini API"` | Out of scope | the provider's response decides it |
-| `ai/provider_gemini_media.go:629` | error | `"media attachment was not resolved before encoding for Gemini"` | Internal | every attachment is resolved before a request is encoded |
+| `ai/provider_gemini_media.go:629` | error | `"media attachment was not resolved before encoding for Gemini"` | Out of scope | the file decides it: an empty one has no data |
 | `ai/provider_http.go:32` | error | `"ai: marshaling request for %s: %w"` | Out of scope | the request, with the application's messages and options, decides it |
 | `ai/provider_http.go:37` | error | `"ai: creating request for %s: %w"` | Out of scope | the configured URL decides it |
-| `ai/provider_http.go:48` | error | `"%w: %v"` | Out of scope | the network decides it |
+| `ai/provider_http.go:48` | error | `"%w: %v"` | Out of scope | the context has ended while the program runs |
 | `ai/provider_http.go:95` | error | `"ai: creating request for %s: %w"` | Out of scope | the configured URL decides it |
-| `ai/provider_http.go:107` | error | `"%w: %v"` | Out of scope | the network decides it |
+| `ai/provider_http.go:107` | error | `"%w: %v"` | Out of scope | the context has ended while the program runs |
 | `ai/provider_http.go:163` | error | `"ai: marshaling stream request for %s: %w"` | Out of scope | the request, with the application's messages and options, decides it |
 | `ai/provider_http.go:169` | error | `"ai: creating stream request for %s: %w"` | Out of scope | the configured URL decides it |
-| `ai/provider_http.go:181` | error | `"%w: %v"` | Out of scope | the network decides it |
-| `ai/provider_laravel_cloud.go:98` | error | `"ai: pass separate inputs to ai.Embeddings on Laravel Cloud, or use gemini to combine text and attachments into one vector"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:101` | error | `"ai: use %q to embed files on Laravel Cloud"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:107` | error | `"Laravel Cloud can't embed remote URLs; attach the file contents instead"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:113` | error | `"ai: Amazon Nova can't embed %q files; attach an image, audio clip, or video"` | Missed | MR544 |
+| `ai/provider_http.go:181` | error | `"%w: %v"` | Out of scope | the context has ended while the program runs |
+| `ai/provider_laravel_cloud.go:98` | error | `"ai: pass separate inputs to ai.Embeddings on Laravel Cloud, or use gemini to combine text and attachments into one vector"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:101` | error | `"ai: use %q to embed files on Laravel Cloud"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:107` | error | `"Laravel Cloud can't embed remote URLs; attach the file contents instead"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:113` | error | `"ai: Amazon Nova can't embed %q files; attach an image, audio clip, or video"` | Missed | MR624 |
 | `ai/provider_laravel_cloud.go:118` | error | `"ai: Laravel Cloud accepts 10 MiB of base64 data per request; use smaller files or reduce the batch size"` | Out of scope | the size of the files decides it |
 | `ai/provider_laravel_cloud.go:150` | error | `"ai: provider %q has no LARAVEL_CLOUD_MODEL_GATEWAY_API_KEY configured"` | Out of scope | the API key comes from the configuration of the environment |
-| `ai/provider_laravel_cloud.go:277` | error | `"the Laravel Cloud AI gateway does not support remote file URLs; attach file contents instead"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:293` | error | `"ai: the Laravel Cloud AI gateway does not support provider tools such as %q; use your own tools instead"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:302` | error | `"ai: Cloudflare Clef 2 needs text or structured data to classify, not attachments alone"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:305` | error | `"ai: Cloudflare Clef 2 needs text or structured data to classify, not attachments alone"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:311` | error | `"the Laravel Cloud AI gateway does not support remote file URLs; attach file contents instead"` | Missed | MR544 |
-| `ai/provider_laravel_cloud.go:317` | error | `"ai: Cloudflare Clef 2 can't classify %q files; attach PNG, JPEG, or WebP images"` | Missed | MR544 |
+| `ai/provider_laravel_cloud.go:277` | error | `"the Laravel Cloud AI gateway does not support remote file URLs; attach file contents instead"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:293` | error | `"ai: the Laravel Cloud AI gateway does not support provider tools such as %q; use your own tools instead"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:302` | error | `"ai: Cloudflare Clef 2 needs text or structured data to classify, not attachments alone"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:305` | error | `"ai: Cloudflare Clef 2 needs text or structured data to classify, not attachments alone"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:311` | error | `"the Laravel Cloud AI gateway does not support remote file URLs; attach file contents instead"` | Missed | MR624 |
+| `ai/provider_laravel_cloud.go:317` | error | `"ai: Cloudflare Clef 2 can't classify %q files; attach PNG, JPEG, or WebP images"` | Missed | MR624 |
 | `ai/provider_openai.go:65` | error | `"ai: provider %q has no API key configured"` | Out of scope | the API key comes from the configuration of the environment |
 | `ai/provider_openai.go:171` | error | `"decoding response: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai.go:217` | error | `"invalid OpenAI SSE JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai.go:805` | error | `"decoding response: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai.go:880` | error | `"invalid SSE JSON: %v"` | Out of scope | the provider's response decides it |
-| `ai/provider_openai_media.go:54` | error | `"ai: xAI image editing doesn't support transparency masks; use openai instead"` | Missed | MR544 |
+| `ai/provider_openai_media.go:54` | error | `"ai: xAI image editing doesn't support transparency masks; use openai instead"` | Missed | MR624 |
 | `ai/provider_openai_media.go:57` | error | `"ai: provider %q has no XAI_API_KEY configured"` | Out of scope | the API key comes from the configuration of the environment |
 | `ai/provider_openai_media.go:112` | error | `"invalid xAI image JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:116` | error | ``"xAI image response missing `data` array"`` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:125` | error | `"xAI image generation was blocked by moderation"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:129` | error | ``"xAI image item missing `b64_json` field"`` | Out of scope | the provider's response decides it |
-| `ai/provider_openai_media.go:159` | error | `"ai: xAI image attachment was not resolved before sending"` | Internal | every attachment is resolved before a request is encoded |
+| `ai/provider_openai_media.go:159` | error | `"ai: xAI image attachment was not resolved before sending"` | Out of scope | the file decides it: an empty one has no data |
 | `ai/provider_openai_media.go:197` | error | `"ai: provider %q has no API key configured"` | Out of scope | the API key comes from the configuration of the environment |
 | `ai/provider_openai_media.go:243` | error | `"invalid embeddings JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:335` | error | `"invalid embeddings JSON: %v"` | Out of scope | the provider's response decides it |
-| `ai/provider_openai_media.go:360` | error | `"provider %q only supports text embeddings; use gemini or laravel-cloud for multimodal inputs"` | Missed | MR544 |
+| `ai/provider_openai_media.go:360` | error | `"provider %q only supports text embeddings; use gemini or laravel-cloud for multimodal inputs"` | Missed | MR624 |
 | `ai/provider_openai_media.go:371` | error | ``"embeddings response missing `data` array"`` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:519` | error | `"invalid image response JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:523` | error | ``"image response missing `data` array"`` | Out of scope | the provider's response decides it |
 | `ai/provider_openai_media.go:533` | error | ``"image response item missing `b64_json` field"`` | Out of scope | the provider's response decides it |
-| `ai/provider_openai_media.go:626` | error | `"ai: OpenAI model %q doesn't support diarization; use a diarization model such as gpt-4o-transcribe-diarize"` | Missed | MR544 |
-| `ai/provider_openai_media.go:630` | error | ``"ai: OpenAI doesn't support the `prompt` option for diarized transcriptions"`` | Missed | MR544 |
+| `ai/provider_openai_media.go:626` | error | `"ai: OpenAI model %q doesn't support diarization; use a diarization model such as gpt-4o-transcribe-diarize"` | Missed | MR624 |
+| `ai/provider_openai_media.go:630` | error | ``"ai: OpenAI doesn't support the `prompt` option for diarized transcriptions"`` | Missed | MR624 |
 | `ai/provider_openai_media.go:696` | error | `"invalid transcription JSON: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_typesafe.go:37` | error | `"ai: provider %q has no TYPESAFE_API_KEY configured"` | Out of scope | the API key comes from the configuration of the environment |
 | `ai/provider_typesafe.go:65` | error | `"invalid classification response JSON: %v"` | Out of scope | the provider's response decides it |
-| `ai/provider_typesafe.go:82` | error | `"provider %q accepts at most 32 images per classification request (got %d)"` | Missed | MR544 |
-| `ai/provider_typesafe.go:90` | error | `"provider %q only supports image attachments for classification (got %q)"` | Missed | MR544 |
-| `ai/provider_typesafe.go:98` | error | `"ai: classification attachment was not resolved before encoding"` | Internal | every attachment is resolved before a request is encoded |
+| `ai/provider_typesafe.go:82` | error | `"provider %q accepts at most 32 images per classification request (got %d)"` | Missed | MR624 |
+| `ai/provider_typesafe.go:90` | error | `"provider %q only supports image attachments for classification (got %q)"` | Missed | MR624 |
+| `ai/provider_typesafe.go:98` | error | `"ai: classification attachment was not resolved before encoding"` | Out of scope | the file decides it: an empty one has no data |
 | `ai/provider_typesafe.go:156` | error | ``"classification response missing `answers` object"`` | Out of scope | the provider's response decides it |
 | `ai/provider_typesafe.go:163` | error | `"classification response missing answer for question %q"` | Out of scope | the provider's response decides it |
 | `ai/provider_typesafe.go:208` | error | ``"boolean answer %q missing numeric `noul` / `probability` field"`` | Out of scope | the provider's response decides it |
 | `ai/provider_typesafe.go:222` | error | ``"choice answer %q missing string `choice` field"`` | Out of scope | the provider's response decides it |
 | `ai/provider_typesafe.go:256` | error | ``"score answer %q missing numeric `score` field"`` | Out of scope | the provider's response decides it |
-| `ai/schema.go:47` | panic | `"%v"` | Missed | MR540 |
-| `ai/schema.go:136` | error | `"ai: schema map key must be string, got %s"` | Missed | MR540 |
-| `ai/schema.go:173` | error | `"ai: unsupported schema type %s"` | Missed | MR540 |
-| `ai/schema.go:208` | error | `"ai: field %s.%s: %w"` | Missed | MR540 |
-| `ai/schema.go:216` | error | `"ai: field %s.%s: %w"` | Missed | MR540 |
-| `ai/schema.go:274` | error | `"invalid ai tag %q: enum needs values separated by \|"` | Missed | MR540 |
-| `ai/schema.go:284` | error | `"invalid ai tag %q: pattern requires a regex"` | Missed | MR540 |
-| `ai/schema.go:287` | error | `"invalid ai pattern %q: %w"` | Missed | MR540 |
-| `ai/schema.go:292` | error | `"invalid ai tag %q: min requires a number"` | Missed | MR540 |
-| `ai/schema.go:296` | error | `"invalid ai min %q: %w"` | Missed | MR540 |
-| `ai/schema.go:308` | error | `"invalid ai tag %q: max requires a number"` | Missed | MR540 |
-| `ai/schema.go:312` | error | `"invalid ai max %q: %w"` | Missed | MR540 |
-| `ai/schema.go:325` | error | `"invalid ai min_len %q"` | Missed | MR540 |
-| `ai/schema.go:335` | error | `"invalid ai max_len %q"` | Missed | MR540 |
-| `ai/schema.go:343` | error | `"unknown ai tag option %q"` | Missed | MR540 |
+| `ai/schema.go:47` | panic | `"%v"` | Missed | MR620 |
+| `ai/schema.go:136` | error | `"ai: schema map key must be string, got %s"` | Missed | MR620 |
+| `ai/schema.go:173` | error | `"ai: unsupported schema type %s"` | Missed | MR620 |
+| `ai/schema.go:208` | error | `"ai: field %s.%s: %w"` | Missed | MR620 |
+| `ai/schema.go:216` | error | `"ai: field %s.%s: %w"` | Missed | MR620 |
+| `ai/schema.go:274` | error | `"invalid ai tag %q: enum needs values separated by \|"` | Missed | MR620 |
+| `ai/schema.go:284` | error | `"invalid ai tag %q: pattern requires a regex"` | Missed | MR620 |
+| `ai/schema.go:287` | error | `"invalid ai pattern %q: %w"` | Missed | MR620 |
+| `ai/schema.go:292` | error | `"invalid ai tag %q: min requires a number"` | Missed | MR620 |
+| `ai/schema.go:296` | error | `"invalid ai min %q: %w"` | Missed | MR620 |
+| `ai/schema.go:308` | error | `"invalid ai tag %q: max requires a number"` | Missed | MR620 |
+| `ai/schema.go:312` | error | `"invalid ai max %q: %w"` | Missed | MR620 |
+| `ai/schema.go:325` | error | `"invalid ai min_len %q"` | Missed | MR620 |
+| `ai/schema.go:335` | error | `"invalid ai max_len %q"` | Missed | MR620 |
+| `ai/schema.go:343` | error | `"unknown ai tag option %q"` | Missed | MR620 |
 | `ai/schema.go:419` | error | `"invalid JSON: %w"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:431` | error | `"%s: expected non-null value"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:445` | error | `"%s: value %v is not one of the allowed enum values"` | Missed | #156 |
 | `ai/schema.go:452` | error | `"%s: unexpected string"` | Missed | #156 |
-| `ai/schema.go:456` | error | `"%s: string length %d is below minimum %d"` | Missed | MR548 |
-| `ai/schema.go:459` | error | `"%s: string length %d exceeds maximum %d"` | Missed | MR548 |
-| `ai/schema.go:464` | error | `"%s: invalid pattern %q: %w"` | Missed | MR548 |
+| `ai/schema.go:456` | error | `"%s: string length %d is below minimum %d"` | Missed | MR628 |
+| `ai/schema.go:459` | error | `"%s: string length %d exceeds maximum %d"` | Missed | MR628 |
+| `ai/schema.go:464` | error | `"%s: invalid pattern %q: %w"` | Missed | MR628 |
 | `ai/schema.go:467` | error | `"%s: string %q does not match pattern %q"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:472` | error | `"%s: expected integer, got %v"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:475` | error | `"%s: unexpected number"` | Out of scope | the model's answer or arguments decide it |
-| `ai/schema.go:478` | error | `"%s: value %v is below minimum %v"` | Missed | MR548 |
-| `ai/schema.go:481` | error | `"%s: value %v exceeds maximum %v"` | Missed | MR548 |
+| `ai/schema.go:478` | error | `"%s: value %v is below minimum %v"` | Missed | MR628 |
+| `ai/schema.go:481` | error | `"%s: value %v exceeds maximum %v"` | Missed | MR628 |
 | `ai/schema.go:485` | error | `"%s: unexpected boolean"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:489` | error | `"%s: unexpected array"` | Out of scope | the model's answer or arguments decide it |
-| `ai/schema.go:492` | error | `"%s: array length %d is below minimum %d"` | Missed | MR548 |
-| `ai/schema.go:495` | error | `"%s: array length %d exceeds maximum %d"` | Missed | MR548 |
+| `ai/schema.go:492` | error | `"%s: array length %d is below minimum %d"` | Missed | MR628 |
+| `ai/schema.go:495` | error | `"%s: array length %d exceeds maximum %d"` | Missed | MR628 |
 | `ai/schema.go:506` | error | `"%s: unexpected object"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:510` | error | `"%s.%s: missing required field"` | Out of scope | the model's answer or arguments decide it |
 | `ai/schema.go:520` | error | `"%s.%s: unknown field"` | Out of scope | the model's answer or arguments decide it |
-| `ai/stream.go:109` | error | `"ai: stream already consumed"` | Out of scope | how often the application reads a stream decides it |
+| `ai/stream.go:109` | error | `"ai: stream already consumed"` | Missed | MR630 |
 | `ai/tool.go:122` | error | `"invalid tool arguments: %w"` | Out of scope | the model's arguments decide it, and the words that it wraps have their own rows |
 | `ai/tool.go:175` | error | `"decoding tool arguments for approval check: %w"` | Missed | #156 |
-| `ai/tool.go:243` | panic | `"ai.Function(%q): %v"` | Missed | MR540 |
+| `ai/tool.go:243` | panic | `"ai.Function(%q): %v"` | Missed | MR620 |
 | `ai/tool.go:264` | error | `"decoding tool arguments: %w"` | Missed | #156 |
-| `ai/tool.go:272` | error | `"encoding tool result: %w"` | Missed | MR549 |
-| `ai/tool.go:318` | error | `"encoding tool result: %w"` | Missed | MR549 |
+| `ai/tool.go:272` | error | `"encoding tool result: %w"` | Missed | MR629 |
+| `ai/tool.go:318` | error | `"encoding tool result: %w"` | Missed | MR629 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |

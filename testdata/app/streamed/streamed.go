@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.laravel.com/ai"
+	"go.laravel.com/db"
 	"go.laravel.com/web"
 )
 
@@ -45,6 +46,21 @@ var Canceled = []func(r *web.Request) *web.Response{
 
 		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
 	},
+	func(r *web.Request) *web.Response {
+		request := r
+		ctx, cancel := context.WithTimeout(request, time.Minute)
+		defer cancel()
+
+		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+	},
+}
+
+// Lent is given the context of a transaction, which ends as it returns, so tx is no fix.
+func Lent(tx context.Context) (*web.Response, error) {
+	ctx, cancel := context.WithTimeout(tx, time.Minute)
+	defer cancel()
+
+	return agent.Prompt("q").Stream(ctx).Response(), nil // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
 }
 
 type key struct{}
@@ -98,3 +114,25 @@ func Unsure(r *web.Request, given *ai.Stream[string], make func() *ai.Stream[str
 }
 
 func helper(ctx context.Context) *ai.Stream[string] { return agent.Prompt("q").Stream(ctx) }
+
+// Ordered is given what the query of the order tool returns. The oracle sets it.
+var Ordered = func(error) {}
+
+// Ended streams with a transaction, which has ended when the tool runs.
+func Ended(r *web.Request) *web.Response {
+	res, err := db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
+		order := ai.Function("order", "Counts orders.", func(ctx context.Context, _ struct{}) (int, error) {
+			n, err := db.SelectOne[int](ctx, "select 1")
+			Ordered(err)
+
+			return n, err
+		})
+
+		return agent.Prompt("q").Tools(order).Stream(tx).Response(), nil
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return res
+}

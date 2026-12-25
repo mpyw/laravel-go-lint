@@ -175,7 +175,9 @@ func answered(pass *analysis.Pass, functions *ended.Functions, stack []ast.Node)
 	}
 	words := types.ExprString(arg) + " is canceled by defer " + l.by + " as this function returns, and the stream runs after that, so the visitor gets no answer"
 	from := variableOf(info, ast.Unparen(l.from.Args[0]))
-	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) {
+	// A context may be of a transaction, as that of a function that db.TransactionValue
+	// runs is, which has ended when the stream runs. A request has none.
+	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) && ended.Is(from.Type(), ended.Request) {
 		words += ": give Stream " + from.Name() + " instead"
 	}
 	pass.ReportRangef(arg, "%s", words)

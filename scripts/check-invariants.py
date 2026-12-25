@@ -4,8 +4,8 @@
 An invariant row is a row of a table whose header has a "status" column,
 so the families come from the file itself, and a new area's letter needs
 no change here. The violations table has no status column, and is skipped.
-It fails when a row's status isn't in the Status key, when an id repeats,
-when a row sits under a heading that doesn't start with its family's
+It fails when a row's status isn't in the Status key, when an id repeats
+in any table, such as that of the missed reports, when a row sits under a heading that doesn't start with its family's
 letter, such as "## A. ", or when the Counts table doesn't match the rows.
 
 Each control of scripts/controls.sh needs a name of its own, a file, a
@@ -63,7 +63,13 @@ def check(text: str) -> tuple[Counter, list[str]]:
     counts: Counter = Counter()
     seen: dict[str, int] = {}
     for heading, header, body in found:
-        if "status" not in header or header[0] != "id":
+        if header[0] != "id":
+            continue
+        for n, row in body:
+            if row[0] in seen:
+                errors.append(f"line {n}: {row[0]} repeats line {seen[row[0]]}")
+            seen[row[0]] = n
+        if "status" not in header:
             continue
         col = header.index("status")
         family = FAMILY_RE.match(heading)
@@ -72,9 +78,6 @@ def check(text: str) -> tuple[Counter, list[str]]:
             if not m:
                 errors.append(f"line {n}: {row[0]!r} is not an invariant id")
                 continue
-            if row[0] in seen:
-                errors.append(f"line {n}: {row[0]} repeats line {seen[row[0]]}")
-            seen[row[0]] = n
             if not family or m.group(1) != family.group(1):
                 errors.append(f"line {n}: {row[0]} is under {heading!r}, which doesn't start with '## {m.group(1)}. '")
             if row[col] not in statuses:

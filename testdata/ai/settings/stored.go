@@ -34,6 +34,38 @@ var Lost = []func(ctx context.Context) error{
 	},
 }
 
+// Resumed each go on from the token of a paused run, which makes no conversation, so
+// Remember is no fix. The oracle pauses a run of Asking, and gives each its token.
+var Resumed = []func(ctx context.Context, token ai.ApprovalToken, decisions ai.Decisions) error{
+	func(ctx context.Context, token ai.ApprovalToken, decisions ai.Decisions) error {
+		_, err := Asking.ContinueWith(token, decisions).Meta("ticket", "T-1").Run(ctx) // want `Meta is never stored, since this prompt stores no conversation$`
+
+		return err
+	},
+	func(ctx context.Context, token ai.ApprovalToken, decisions ai.Decisions) error {
+		_, err := Asking.Prompt("").ConversationTitle("Refunds").Approvals(token, decisions).Run(ctx) // want `ConversationTitle is never stored, since this prompt stores no conversation$`
+
+		return err
+	},
+}
+
+// Misplaced each add Remember to a resumed run, which stores messages of no conversation.
+var Misplaced = []func(ctx context.Context, token ai.ApprovalToken, decisions ai.Decisions) error{
+	func(ctx context.Context, token ai.ApprovalToken, decisions ai.Decisions) error {
+		_, err := Asking.ContinueWith(token, decisions).Meta("ticket", "T-1").Remember().Run(ctx)
+
+		return err
+	},
+	func(ctx context.Context, token ai.ApprovalToken, decisions ai.Decisions) error {
+		_, err := Asking.Prompt("").Approvals(token, decisions).Meta("ticket", "T-1").ForUser(ai.OwnerFor("7")).Run(ctx)
+
+		return err
+	},
+}
+
+// Asking has a tool that needs approval.
+var Asking = ai.Agent("asking").Tools(ai.Function("refund", "Refunds an order.", func(context.Context, struct{}) (string, error) { return "refunded", nil }).NeedsApproval())
+
 // Stored each store the conversation that the setting is of.
 var Stored = []func(ctx context.Context) error{
 	func(ctx context.Context) error {

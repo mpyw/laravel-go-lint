@@ -134,6 +134,44 @@ func TestASettingOfAConversationThatIsntStoredIsLost(t *testing.T) {
 	}
 }
 
+// TestAResumedRunHasNoConversation pauses a run, and resumes it with each case. A case
+// with a report stores nothing, and one with Remember stores messages without a
+// conversation, so that Remember is no fix.
+func TestAResumedRunHasNoConversation(t *testing.T) {
+	for i, c := range slices.Concat(settings.Resumed, settings.Misplaced) {
+		eachAgent(t, "Resumed", c, func(t *testing.T, client *laraveltest.Client, reported bool) {
+			aitest.New(client).For("asking", aitest.Call("refund", map[string]any{}), aitest.Text("done"))
+			ctx := client.Context()
+			if err := ai.CreateTables(ctx); err != nil {
+				t.Fatal(err)
+			}
+			paused, err := settings.Asking.Prompt("go").Run(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := c(ctx, paused.ApprovalToken, ai.Approve(paused.PendingApprovals[0].CallID)); err != nil {
+				t.Fatal(err)
+			}
+			conversations, err := db.Table("agent_conversations").Get[struct{ Title string }](ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			messages, err := db.Table("agent_conversation_messages").Get[struct{ ConversationID string }](ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if reported != (i < len(settings.Resumed)) || len(conversations) != 0 || (len(messages) == 0) != reported {
+				t.Errorf("the run stores %d conversations and %d messages, and an analyzer says that it stores nothing: %t", len(conversations), len(messages), reported)
+			}
+			for _, m := range messages {
+				if m.ConversationID != "" {
+					t.Errorf("a message has the conversation %q", m.ConversationID)
+				}
+			}
+		})
+	}
+}
+
 // TestASubAgentThatPausesAnswersNothing gives each sub-agent to a parent, and has both
 // models call their tools.
 func TestASubAgentThatPausesAnswersNothing(t *testing.T) {
@@ -144,7 +182,7 @@ func TestASubAgentThatPausesAnswersNothing(t *testing.T) {
 			defer func() { subagent.Refunded = func() {} }()
 			aitest.New(client).
 				For("parent", aitest.Call("billing", map[string]any{"prompt": "refund it"}), aitest.Text("done")).
-				For("billing", aitest.Call("refund", map[string]any{}), aitest.Text("refunded"))
+				For("billing", aitest.Call("refund", map[string]any{}), aitest.Text(`{"Refunded":true}`))
 			res, err := ai.Agent("parent").Tools(c()).Prompt("go").Run(client.Context())
 			if err != nil {
 				t.Fatal(err)
@@ -153,11 +191,27 @@ func TestASubAgentThatPausesAnswersNothing(t *testing.T) {
 				t.Fatalf("the parent has %d results", len(res.ToolResults))
 			}
 			got := res.ToolResults[0]
-			empty := string(got.Output) == `""` || string(got.Output) == `{}`
+			empty := slices.Contains([]string{`""`, `{}`, `{"Refunded":false}`}, string(got.Output))
 			if got.IsError || empty != reported || refunded == reported {
 				t.Errorf("the parent reads %s, the refund runs: %t, and an analyzer says that it never does: %t", got.Output, refunded, reported)
 			}
 		})
+	}
+}
+
+// TestTheAgentOfTheHandlerAsksForTheApproval runs the agent that the reports ask for.
+func TestTheAgentOfTheHandlerAsksForTheApproval(t *testing.T) {
+	client := laraveltest.New(t, agentOptions())
+	refunded := false
+	subagent.Refunded = func() { refunded = true }
+	defer func() { subagent.Refunded = func() {} }()
+	aitest.New(client).For("parent", aitest.Call("refund", map[string]any{}), aitest.Text("done"))
+	res, err := subagent.Asking.Prompt("go").Run(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.AwaitingApproval() || res.ApprovalToken.IsZero() || refunded {
+		t.Errorf("the run asks for approval: %t, and the refund runs: %t", res.AwaitingApproval(), refunded)
 	}
 }
 
@@ -227,5 +281,29 @@ func TestAStreamWithACanceledContextSendsNoAnswer(t *testing.T) {
 	for _, c := range slices.Concat(streamed.Canceled, streamed.Live) {
 		check(c, c)
 	}
+	check(streamed.Lent, func(r *web.Request) *web.Response {
+		res, err := db.TransactionValue(r, streamed.Lent)
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		return res
+	})
 	check(streamed.Answer, func(r *web.Request) *web.Response { return streamed.Answer(context.WithoutCancel(r)) })
+}
+
+// TestAStreamWithAnEndedTransactionCantQuery shows why a stream is never told to use the
+// context of a transaction: its tools run after the commit.
+func TestAStreamWithAnEndedTransactionCantQuery(t *testing.T) {
+	options := agentOptions()
+	options.Routes = laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) { route.Post("/", streamed.Ended) }}
+	client := laraveltest.New(t, options)
+	aitest.New(client).For("support", aitest.Call("order", map[string]any{}), aitest.Text("done"))
+	var failed error
+	streamed.Ordered = func(err error) { failed = err }
+	defer func() { streamed.Ordered = func(error) {} }()
+	client.Post("/", nil)
+	if failed == nil || !strings.Contains(failed.Error(), "a transaction that has ended") {
+		t.Errorf("the tool's query gives %v", failed)
+	}
 }

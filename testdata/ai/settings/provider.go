@@ -25,7 +25,13 @@ var Replaced = []Chain{
 		return err
 	}},
 	{[]string{"anthropic", "openai"}, func(ctx context.Context) error {
-		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx) // want `Failover's list is never used, since the Provider after it takes its place: put that provider first in the list of Failover, and remove Provider`
+		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx) // want `Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider`
+
+		return err
+	}},
+	// Only the provider with the user's key is asked.
+	{[]string{"anthropic", "openai"}, func(ctx context.Context) error {
+		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.OpenAI("key")).Run(ctx) // want `Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider`
 
 		return err
 	}},
@@ -45,6 +51,16 @@ var Replaced = []Chain{
 var Kept = []Chain{
 	{[]string{"openai", "anthropic"}, func(ctx context.Context) error {
 		_, err := ai.Prompt("q").Provider(ai.Provider("openai")).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+
+		return err
+	}},
+	{[]string{"openai"}, func(ctx context.Context) error {
+		_, err := ai.Prompt("q").Provider(ai.OpenAI("key")).Run(ctx)
+
+		return err
+	}},
+	{[]string{"openai", "anthropic"}, func(ctx context.Context) error {
+		_, err := ai.Prompt("q").Failover(ai.OpenAI("key"), ai.Provider("anthropic")).Run(ctx)
 
 		return err
 	}},
