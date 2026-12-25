@@ -1,10 +1,10 @@
 # AI
 
-These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that drops a pause, and an `enum` that no answer can pass. Each compiles, and then says nothing, or has every answer of a paid model refused. The linter reports them before the first call.
+These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that drops a pause, a limit that a run or a probability never reaches, and an `enum` that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`aiagent`](#aiagent) | A [`Timeout`](#a-timeout-that-nothing-reads) that nothing reads, a [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, and a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses) |
+| [`aiagent`](#aiagent) | A [`Timeout`](#a-timeout-that-nothing-reads) that nothing reads, a [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses), a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
 | [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces) |
 
 Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
@@ -15,7 +15,7 @@ A stream that is answered with a context that the handler cancels is reported by
 
 ### aiagent
 
-The framework says nothing about these mistakes, so the reports are in the analyzer's own words.
+The framework says nothing about these mistakes, or fails with an error that doesn't name the cause, so the reports are in the analyzer's own words.
 
 #### A timeout that nothing reads
 
@@ -143,6 +143,67 @@ Give the tool that needs approval to the agent that the handler runs, or run the
 
 </td>
 <td><code>this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund.NeedsApproval() to the agent that the handler runs</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A StepCountIs that the run never reaches
+
+A run takes at most 10 steps, or as many as `MaxSteps` gives. The step after the limit fails with `*ai.TooManyStepsError`, before a `StepCountIs` above it can hold, and the answers that were paid for are lost. It happens only when a question needs that many steps. In the Vercel AI SDK, `stepCountIs(20)` raises the limit, so this is a habit.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, _ = ai.Prompt(q).Tools(lookup).StopWhen(ai.StepCountIs(20)).Run(ctx)
++_, _ = ai.Prompt(q).Tools(lookup).MaxSteps(20).StopWhen(ai.StepCountIs(20)).Run(ctx)
+```
+
+</td>
+<td><code>StepCountIs(20) never stops this run, since the run fails with *ai.TooManyStepsError when it needs step 11: add MaxSteps(20)</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A threshold above 1
+
+A probability, a confidence, and a normalized score are at most 1. A threshold written as a percentage, such as `80`, is never passed: the answer is always false, and no choice is taken. The analyzer reads `Threshold` of a yes/no question and of `ai.ChooseFrom`, `IsTrueAbove`, `IsFalseAbove`, `IsConfident`, `MeetsNormalized`, and the `threshold` of the `ai` tag of a type given to `ai.ClassifyAs`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, _ = ai.Classify(q).Decide("Is it spam?").Threshold(80).Bool(ctx)
++_, _ = ai.Classify(q).Decide("Is it spam?").Threshold(0.8).Bool(ctx)
+```
+
+</td>
+<td><code>Bool is always false, since a probability is at most 1: write it as a part of 1, such as 0.8 for 80 percent</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Triage struct {
+-	Spam bool `ask:"Is it spam?" ai:"threshold=80"`
++	Spam bool `ask:"Is it spam?" ai:"threshold=0.8"`
+ }
+
+ _, _ = ai.ClassifyAs[Triage](q).Run(ctx)
+```
+
+</td>
+<td><code>Triage.Spam is always false, since its threshold of 80 is above 1, the highest probability: write it as a part of 1, such as 0.8 for 80 percent</code></td>
 </tr>
 </tbody>
 </table>
@@ -337,6 +398,45 @@ _ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund
 
 </td>
 <td>A hook of <code>OnStepStart</code> or <code>PrepareStep</code>, or a middleware, may give the step other tools.</td>
+</tr>
+</tbody>
+</table>
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+agent := support.MaxSteps(5)
+_, _ = agent.Prompt(q).StopWhen(ai.StepCountIs(20)).Run(ctx)
+```
+
+</td>
+<td>The chain starts at a variable, whose limit and conditions aren't all written here. The same goes for an <code>ai.Definition</code> that doesn't go on to <code>Run</code> or <code>Stream</code>, since a prompt may raise the limit.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = ai.Prompt(q).StopWhen(ai.StepCountIs(20), ai.HasToolCall("refund")).Run(ctx)
+```
+
+</td>
+<td>Another condition may stop the run first.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = ai.Classify(q).Decide("Is it spam?").Threshold(1).Bool(ctx)
+```
+
+</td>
+<td>An answer can reach 1.</td>
 </tr>
 </tbody>
 </table>

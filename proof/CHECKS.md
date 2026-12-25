@@ -136,6 +136,7 @@ A call with several mistakes panics at the first. So each other mistake also has
 | Check | What it shows |
 | --- | --- |
 | [Settings](../testdata/ai/settings) | The oracle runs each case with the fakes of `aitest`. It reads the requests that a model is given for their timeout, which provider is asked when all are overloaded, and the tables of conversations, after a resumed run too. A case with a report must lose the setting. |
+| [Limits](../testdata/ai/limits) | A fake model calls a tool at every step: a run with a report fails with `*ai.TooManyStepsError`, and each without one ends. A fake classification answers with probability 1: a threshold with a report isn't passed. |
 | [Sub-agents](../testdata/ai/subagent/subagent.go) | Both models call their tools. With a report, the parent model reads an empty answer, or a zero value such as `{"Refunded":false}`, and the tool that needs approval never runs. Another test runs the fix, whose run asks for the approval. |
 | [Enums](../testdata/ai/typed/typed.go) | The model answers with the values that would set each field. A case with a report must refuse every one of them for the enum, and each case without one must accept one of them. So must the agents of [another package](../testdata/ai/leaving), which it gives another schema. |
 | [Streams](../testdata/app/streamed/streamed.go) | The oracle serves each handler. One with a report must send no text, and one without must send the model's. Another test shows that a tool of a stream can't query with a transaction that has ended. |
@@ -143,6 +144,16 @@ A call with several mistakes panics at the first. So each other mistake also has
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The reports are in our words, since the framework says nothing, or, for an enum, names the answer and not the tag. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families AI and O.
+
+## Localization
+
+| Check | What it shows |
+| --- | --- |
+| [Placeholders](../testdata/localization/shop/pages/pages.go) | [The oracle](../testdata/oracle/localization_test.go) writes each text in an application with the same language files. A case with a report must show a placeholder, and the texts that a translation fills must show none in its language. |
+| [Language files](../testdata/localization) | Packages without a `lang` folder, or with a file that the framework refuses, have no report (analysistest only). |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The reports are in our words, since the framework says nothing. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family LC.
 
 ## Application context
 

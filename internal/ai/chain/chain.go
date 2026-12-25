@@ -84,6 +84,7 @@ func Run(pass *analysis.Pass) {
 			provider(pass, c)
 		case "Run", "Stream":
 			stored(pass, c)
+			steps(pass, c)
 		}
 
 		return true
@@ -279,4 +280,120 @@ func adHoc(info *types.Info, e ast.Expr) bool {
 	fn := typeutil.StaticCallee(info, expr)
 
 	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == pkg && fn.Signature().Recv() == nil && (fn.Name() == "Prompt" || fn.Name() == "Structured")
+}
+
+// defaultSteps is the number of steps that a run may take without MaxSteps (ai/agent.go:12).
+const defaultSteps = 10
+
+// steps reports a StepCountIs that asks for more steps than the run may take, in a
+// chain that goes from ai.Agent, ai.AgentOf, ai.Prompt, or ai.Structured to Run or
+// Stream. The run fails at the step after its limit (ai/loop.go:345), before the
+// condition, which is read after a step, can hold.
+//
+// Any other condition may stop the run first, so there is no report when there is one.
+// A chain that starts at a variable may have any limit, and so may a prompt of it.
+func steps(pass *analysis.Pass, run call) {
+	if run.of != "Pending" {
+		return
+	}
+	info := pass.TypesInfo
+	var (
+		// limit and repairs are the last MaxSteps and RepairUnknownTools of the chain.
+		limit, repairs ast.Expr
+		conditions     []ast.Expr
+		spread         bool
+	)
+	for e := run.sel.X; ; {
+		c, ok := method(info, e)
+		if !ok {
+			if !adHoc(info, e) && !agent(info, e) {
+				return
+			}
+
+			break
+		}
+		switch {
+		case c.name() == "MaxSteps" && limit == nil:
+			limit = c.expr.Args[0]
+		case c.name() == "RepairUnknownTools" && repairs == nil:
+			repairs = c.expr.Args[0]
+		case c.name() == "StopWhen":
+			conditions = append(conditions, c.expr.Args...)
+			spread = spread || c.expr.Ellipsis.IsValid()
+		}
+		e = c.sel.X
+	}
+	if spread {
+		return
+	}
+	most := int64(defaultSteps)
+	switch {
+	case limit != nil:
+		n, ok := integer(info, limit)
+		if !ok {
+			return
+		}
+		// MaxSteps takes a limit below 1 as 1 (ai/agent.go:202, :559).
+		most = max(n, 1)
+	case repairs != nil:
+		// RepairUnknownTools adds a step to a limit that MaxSteps didn't set
+		// (ai/loop.go:37). One that isn't constant may.
+		if v := info.Types[repairs].Value; v == nil || constant.BoolVal(v) {
+			most++
+		}
+	}
+	var first ast.Expr
+	least := int64(0)
+	for _, condition := range conditions {
+		n, ok := counted(info, condition)
+		if !ok {
+			return
+		}
+		if first == nil || n < least {
+			first, least = condition, n
+		}
+	}
+	if first == nil || least <= most {
+		return
+	}
+	fix := "add MaxSteps"
+	if limit != nil {
+		fix = "raise MaxSteps"
+	}
+	pass.ReportRangef(first, "StepCountIs(%d) never stops this run, since the run fails with *ai.TooManyStepsError when it needs step %d: %s(%d)", least, most+1, fix, least)
+}
+
+// integer is the value of a constant integer.
+func integer(info *types.Info, e ast.Expr) (int64, bool) {
+	v := info.Types[e].Value
+	if v == nil {
+		return 0, false
+	}
+
+	return constant.Int64Val(constant.ToInt(v))
+}
+
+// counted is the count of a condition that is written as ai.StepCountIs of a constant.
+func counted(info *types.Info, e ast.Expr) (int64, bool) {
+	expr, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok {
+		return 0, false
+	}
+	fn := typeutil.StaticCallee(info, expr)
+	if fn == nil || fn.FullName() != pkg+".StepCountIs" {
+		return 0, false
+	}
+
+	return integer(info, expr.Args[0])
+}
+
+// agent reports whether e is a call of ai.Agent or ai.AgentOf.
+func agent(info *types.Info, e ast.Expr) bool {
+	expr, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	fn := typeutil.StaticCallee(info, expr)
+
+	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == pkg && fn.Signature().Recv() == nil && (fn.Name() == "Agent" || fn.Name() == "AgentOf")
 }

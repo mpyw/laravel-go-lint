@@ -688,10 +688,25 @@ A context never changes. `log.With` returns a new one with the value, and only w
 </td>
 <td><code>ToOthers returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func dashboard(ctx context.Context) string {
+-	lang.WithLocale(ctx, "es")
+-
+-	return lang.Get(ctx, "Dashboard")
++	return lang.Get(lang.WithLocale(ctx, "es"), "Dashboard")
+ }
+```
+
+</td>
+<td><code>WithLocale returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The text stays in the language of the request</td>
+</tr>
 </tbody>
 </table>
 
-These are all the functions and methods of the framework that are given a context first and return a changed one, but for `db.ReadFromWriter` and `lang.WithLocale`:
+These are all the functions and methods of the framework that are given a context first and return a changed one, but for `db.ReadFromWriter`:
 
 | Of | Functions and methods |
 | --- | --- |
@@ -700,8 +715,49 @@ These are all the functions and methods of the framework that are given a contex
 | `db` | `Concurrent`, `Connection`, `Outside`, `TrackWrites`, `Writer` |
 | `broadcast` | `ExceptSocket`, `ToOthers`, `WithRequestSocket` |
 | `event`, `search` | `Muted` |
+| `lang` | `WithLocale` |
 | `factory`, `head`, `vite` | `WithFaker`, `NewContext`, `WithCSPNonce` |
 | `*laravel.App`, `*db.DB` | `Context` |
+
+#### A dropped agent
+
+The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, and a dropped `Approve` leaves the run waiting for an answer.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ agent := ai.Agent("support")
+-agent.Tools(search)
++agent = agent.Tools(search)
+ _, _ = agent.Prompt("Where is my order?").Run(ctx)
+```
+
+</td>
+<td><code>Tools returns a new definition and leaves the old one as it was, so this call has no effect: use the definition it returns</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ decisions := ai.NewDecisions()
+ for _, id := range ids {
+-	decisions.Approve(id)
++	decisions = decisions.Approve(id)
+ }
+ _ = decisions
+```
+
+</td>
+<td><code>Approve returns a new decision list and leaves the old one as it was, so this call has no effect: use the decision list it returns</code></td>
+</tr>
+</tbody>
+</table>
 
 ### routeurl
 

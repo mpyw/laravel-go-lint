@@ -1,3 +1,5 @@
+(*go.laravel.com/ai.Stream[T]).OnAbort: changes its receiver
+(*go.laravel.com/ai.Stream[T]).OnFinish: changes its receiver
 (*go.laravel.com/cache.Cache).Resolve: calls (interface).NamedCache
 (*go.laravel.com/db.Column).After: changes its receiver
 (*go.laravel.com/db.Column).AutoIncrement: changes its receiver
@@ -332,6 +334,19 @@
 (*go.laravel.com/workflowtest.Run).Resume: calls (testing.TB).Helper
 (go.laravel.com/validation.Field).Confirmation: calls (*sync.Map).Load, changes its receiver
 (go.laravel.com/validation.Field).Other: calls (*sync.Map).Load, changes its receiver
+go.laravel.com/ai.AgentOf: calls (go.laravel.com/ai.SchemaProvider).Schema
+go.laravel.com/ai.AgentTool: calls (go.laravel.com/ai.SchemaProvider).Schema
+go.laravel.com/ai.ClassifyUpload: calls (*github.com/gabriel-vasile/mimetype.MIME).String
+go.laravel.com/ai.Custom: calls (go.laravel.com/ai.TextProvider).Name
+go.laravel.com/ai.CustomService: calls (go.laravel.com/ai.TextProvider).Name
+go.laravel.com/ai.EmbedUpload: calls (*github.com/gabriel-vasile/mimetype.MIME).String
+go.laravel.com/ai.FromUpload: calls (*github.com/gabriel-vasile/mimetype.MIME).String
+go.laravel.com/ai.Function: calls (go.laravel.com/ai.SchemaProvider).Schema
+go.laravel.com/ai.Output: calls (go.laravel.com/ai.SchemaProvider).Schema
+go.laravel.com/ai.SimilaritySearchUsing: calls (go.laravel.com/ai.SchemaProvider).Schema
+go.laravel.com/ai.Structured: calls (go.laravel.com/ai.SchemaProvider).Schema
+go.laravel.com/ai.TranscribeUpload: calls (*github.com/gabriel-vasile/mimetype.MIME).String
+go.laravel.com/ai.WithOutput: calls (go.laravel.com/ai.SchemaProvider).Schema
 go.laravel.com/auth/social.Redirect: calls crypto/rand.Text
 go.laravel.com/auth/social.RedirectWith: calls crypto/rand.Text
 go.laravel.com/broadcast.From: calls (interface).Broadcast

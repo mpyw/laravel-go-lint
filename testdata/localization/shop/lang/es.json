@@ -1,0 +1,11 @@
+{
+    "Welcome, :name!": "¡Bienvenido, :name!",
+    "Hi there, :name": "Hola, :user",
+    "Kept :count of :total files": {
+        "one": "Queda :count de :all",
+        "other": "Quedan :count de :total"
+    },
+    "Signed :who today": {
+        "other": "Firmado por :signer"
+    }
+}

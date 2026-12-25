@@ -5426,6 +5426,12 @@ control --in-place "a case whose fix changes nothing" testdata/route/builder/bui
 control "a function that returns a changed copy isn't read" internal/route/builder/table.go \
     's/\n\t"\(\*go\.laravel\.com\/db\.Query\)\.Where": [^\n]*//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control --in-place "a dropped agent has no want" testdata/route/builder/ai.go \
+    's/(a\.Tools\(Search\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyOfAiOrLangHasNoEffect ./oracle'
+control "the builders of ai are not read" internal/route/builder/derive_test.go \
+    's/parts\[0\] == "aitest"/parts[0] == "aitest" || parts[0] == "ai"/' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
 control "a method that changes its receiver is read" internal/route/builder/table.go \
     's/var Builders = map\[string\]Builder\{\n/$&\t"(*go.laravel.com\/schedule.Task).Daily": {Returns: "task"},\n/' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
@@ -11655,7 +11661,62 @@ control --in-place "a close that the oracle sees has no want" testdata/infra/clo
     's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
 
+# The translation analyzer.
+control "a placeholder that starts with a digit is one" internal/localization/placeholder/placeholder.go \
+    's/\(first\|0x20\) < '\''a'\''/false/' \
+    go test -count=1 ./translation
+control "Choice has no count of its own" internal/localization/placeholder/placeholder.go \
+    's/own: "count"/own: ""/' \
+    go test -count=1 ./translation
+control "a name fills only as it is written" internal/localization/placeholder/placeholder.go \
+    's/ \|\| placeholder == strings\.ToUpper\(name\)//' \
+    go test -count=1 ./translation
+control "a text without a space is checked" internal/localization/placeholder/placeholder.go \
+    's/if !strings\.Contains\(key, " "\) \{/if key == "" {/' \
+    go test -count=1 ./translation
+control "names that are all used are reported" internal/localization/placeholder/placeholder.go \
+    's/len\(unused\) == 0 \|\| len\(left\) == 0/len(left) == 0/; s/if len\(unused\) > 1 \{/if len(unused) != 1 {/' \
+    go test -count=1 ./translation
+control "a translation that reads the name is ignored" internal/localization/placeholder/placeholder.go \
+    's/ \|\| read\.fills\(key, unused\)//' \
+    go test -count=1 ./translation
+control "a broken file is skipped" internal/localization/placeholder/placeholder.go \
+    's/err != nil \|\| !t\.add\(data\) \{\n\t\t\treturn false/err != nil || !t.add(data) {\n\t\t\tcontinue/' \
+    go test -count=1 ./translation
+control "a package without files is checked" internal/localization/placeholder/placeholder.go \
+    's/!read\.readable \|\| //' \
+    go test -count=1 ./translation
+control "a file that starts with a dot is read" internal/localization/placeholder/placeholder.go \
+    's/ \|\| name\[0\] == '\''\.'\''//' \
+    go test -count=1 ./translation
 # The aiagent and aischema analyzers, and the streams of backgroundctx.
+control "a limit of MaxSteps isn't read" internal/ai/chain/chain.go \
+    's/case c\.name\(\) == "MaxSteps" && limit == nil:/case c.name() == "MaxStepz" \&\& limit == nil:/' \
+    go test -count=1 ./aiagent
+control "a limit below 1 is the default one" internal/ai/chain/chain.go \
+    's/most = max\(n, 1\)/if n >= 1 {\n\t\t\tmost = n\n\t\t}/' \
+    go test -count=1 ./aiagent
+control "a repair adds no step" internal/ai/chain/chain.go \
+    's/\n\t\t\tmost\+\+/\n\t\t\tmost += 0/' \
+    go test -count=1 ./aiagent
+control "another condition stops nothing" internal/ai/chain/chain.go \
+    's/(n, ok := counted\(info, condition\)\n\t\tif !ok \{\n\t\t\t)return/$1continue/' \
+    go test -count=1 ./aiagent
+control "a count that equals the limit fails" internal/ai/chain/chain.go \
+    's/least <= most/least < most/' \
+    go test -count=1 ./aiagent
+control "a threshold of 1 is never passed" internal/ai/threshold/threshold.go \
+    's/token\.GTR, constant\.MakeInt64\(1\)/token.GEQ, constant.MakeInt64(1)/' \
+    go test -count=1 ./aiagent
+control "a tag of any field is read" internal/ai/threshold/threshold.go \
+    's/; !ok \|\| basic\.Info\(\)&types\.IsBoolean == 0 \{/; !ok \&\& basic != nil {/' \
+    go test -count=1 ./aiagent
+control "a tag without a question is read" internal/ai/threshold/threshold.go \
+    's/ \|\| strings\.TrimSpace\(tag\.Get\("ask"\)\) == ""//' \
+    go test -count=1 ./aiagent
+control "a field that JSON skips is asked" internal/ai/threshold/threshold.go \
+    's/name == "-" \{/name == "none" {/' \
+    go test -count=1 ./aiagent
 control "a Timeout of a tool is read by nothing" internal/ai/chain/chain.go \
     's/if c\.of != "Definition" && c\.of != "Pending" \{/if false {/' \
     go test -count=1 ./aiagent
