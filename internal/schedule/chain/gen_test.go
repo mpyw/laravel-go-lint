@@ -10,11 +10,11 @@ package chain
 import (
 	"fmt"
 	"maps"
-	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/mpyw/laravel-go-lint/internal/random"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/cron"
 )
 
@@ -55,20 +55,18 @@ var (
 var genCommands = []string{"emails:send", "reports:build"}
 
 type gen struct {
-	r *rand.Rand
+	random.Rand
 	// known makes every argument a constant, for the runtime oracle,
 	// which needs the value of each.
 	known bool
-	// jobPkg is the generated package's name, which %T of Digest holds.
-	jobPkg string
 	// seen counts each rare shape the generator writes, by genFloors' keys.
 	seen map[string]int
 }
 
-func (g gen) pick(xs []string) string { return xs[g.r.IntN(len(xs))] }
+func (g gen) pick(xs []string) string { return random.Pick(g.Rand, xs...) }
 
 // unknown reports whether this argument is one the analyzer can't read.
-func (g gen) unknown() bool { return !g.known && g.r.IntN(12) == 0 }
+func (g gen) unknown() bool { return !g.known && g.OneIn(12) }
 
 // str is a string argument from pool, or the variable vs.
 func (g gen) str(pool []string) (string, any) {
@@ -90,7 +88,7 @@ func (g gen) intOf(v string) (string, any) {
 	if g.unknown() {
 		return v, nil
 	}
-	n := genInts[g.r.IntN(len(genInts))]
+	n := genInts[g.IntN(len(genInts))]
 
 	return strconv.FormatInt(n, 10), n
 }
@@ -103,8 +101,8 @@ func (g gen) ints(spread string) (string, any) {
 	}
 	var code []string
 	vals := []int64{}
-	for range g.r.IntN(4) {
-		n := genInts[g.r.IntN(10)]
+	for range g.IntN(4) {
+		n := genInts[g.IntN(10)]
 		code = append(code, strconv.FormatInt(n, 10))
 		vals = append(vals, n)
 	}
@@ -119,7 +117,7 @@ func (g gen) strs(pool []string) (string, any) {
 	}
 	var code []string
 	vals := []string{}
-	for range g.r.IntN(3) {
+	for range g.IntN(3) {
 		s := g.pick(pool)
 		code = append(code, strconv.Quote(s))
 		vals = append(vals, s)
@@ -179,7 +177,7 @@ func genFloors() []string {
 // any rune of genSpaces, and rarely one of genNotSpaces, which joins the
 // fields around it.
 func (g gen) space() string {
-	switch n := g.r.IntN(60); {
+	switch n := g.IntN(60); {
 	case n < 30:
 		return " "
 	case n < 33:
@@ -197,7 +195,7 @@ func (g gen) space() string {
 // spaces is a run of one or two runes of genSpaces.
 func (g gen) spaces() string {
 	var b strings.Builder
-	for range 1 + g.r.IntN(2) {
+	for range 1 + g.IntN(2) {
 		sp := g.pick(genSpaces)
 		g.seen["space "+strconv.QuoteToASCII(sp)]++
 		b.WriteString(sp)
@@ -212,11 +210,11 @@ func (g gen) cron() (string, any) {
 		return "vs", nil
 	}
 	n := 5
-	if g.r.IntN(6) == 0 {
-		n = g.r.IntN(7)
+	if g.OneIn(6) {
+		n = g.IntN(7)
 	}
 	var b strings.Builder
-	if g.r.IntN(10) == 0 {
+	if g.OneIn(10) {
 		g.seen["leading spaces"]++
 		b.WriteString(g.spaces())
 	}
@@ -225,20 +223,20 @@ func (g gen) cron() (string, any) {
 			b.WriteString(g.space())
 		}
 		var items, edges []string
-		for range 1 + g.r.IntN(2) {
+		for range 1 + g.IntN(2) {
 			pool := genItems
 			switch {
-			case g.r.IntN(16) == 0:
+			case g.OneIn(16):
 				item := g.pick(genEdgeItems)
 				edges = append(edges, genEdges[item])
 				items = append(items, item)
 				continue
-			case i < 5 && g.r.IntN(2) == 0:
+			case i < 5 && g.OneIn(2):
 				pool = genFieldItems[i]
 			}
 			items = append(items, g.pick(pool))
 		}
-		if g.r.IntN(2) > 0 {
+		if g.IntN(2) > 0 {
 			// Most fields are * or a value that parses, so that later
 			// fields are reached.
 			items, edges = []string{g.pick([]string{"*", "1", "*/2", genFieldItems[min(i, 4)][0]})}, nil
@@ -249,7 +247,7 @@ func (g gen) cron() (string, any) {
 		}
 		b.WriteString(strings.Join(items, ","))
 	}
-	if g.r.IntN(10) == 0 {
+	if g.OneIn(10) {
 		g.seen["trailing spaces"]++
 		b.WriteString(g.spaces())
 	}
@@ -284,7 +282,7 @@ func (g gen) quotable(pool []string) []string {
 func (g gen) ctor() (string, map[string]any) {
 	var code string
 	var args []any
-	switch g.r.IntN(5) {
+	switch g.IntN(5) {
 	case 0:
 		c, v := g.str([]string{"report", "report", "", "é", "a b"})
 		code, args = "s.Call("+c+", run)", []any{v}
@@ -314,7 +312,7 @@ func (g gen) ctor() (string, map[string]any) {
 	jobs := []struct {
 		code string
 		name any
-	}{{"Digest{}", g.jobPkg + ".Digest"}, {"&Digest{}", "*" + g.jobPkg + ".Digest"}, {"42", "int"}}
+	}{{"Digest{}", "w0.Digest"}, {"&Digest{}", "*w0.Digest"}, {"42", "int"}}
 	if !g.known {
 		// The analyzer names an int's task, which fmt calls int, only
 		// from a defined type, and an interface's never.
@@ -324,7 +322,7 @@ func (g gen) ctor() (string, map[string]any) {
 		}{"vjob", nil})
 		jobs[2].name = nil
 	}
-	j := jobs[g.r.IntN(len(jobs))]
+	j := jobs[g.IntN(len(jobs))]
 
 	return "s.Job(" + j.code + ")", map[string]any{"name": "Job", "args": []any{j.name}}
 }
@@ -352,7 +350,7 @@ func (g gen) method() (string, map[string]any) {
 	}
 	a := func(c string, v any) [2]any { return [2]any{c, v} }
 	opt := func() [2]any { return a(g.str([]string{"", "", "x"})) }
-	switch g.r.IntN(36) {
+	switch g.IntN(36) {
 	case 0:
 		return call("Name", a(g.str([]string{"renamed", "", "é"})))
 	case 1:
@@ -367,7 +365,7 @@ func (g gen) method() (string, map[string]any) {
 		if g.unknown() {
 			return call("WithoutOverlappingFor", a("vd", nil))
 		}
-		d := []int64{0, -1, -90000000000, 60000000000}[g.r.IntN(4)]
+		d := []int64{0, -1, -90000000000, 60000000000}[g.IntN(4)]
 		return call("WithoutOverlappingFor", a(strconv.FormatInt(d, 10), d))
 	case 6:
 		return call("Between", a(g.time()), a(g.time()))
@@ -410,40 +408,49 @@ func (g gen) method() (string, map[string]any) {
 	return p, map[string]any{"name": name, "args": []any{}}
 }
 
-// chain is a chain of up to four methods: the code of each call, on a
-// line of its own, and the request. One in 15 is a function's task with an
+// A genChain is a chain: the code of each call, on a line of its own, and the
+// Lean model's constructor and methods.
+type genChain struct {
+	lines   []string
+	ctor    map[string]any
+	methods []map[string]any
+}
+
+// GoString is the chain's code, which is all that a failure needs.
+func (c genChain) GoString() string { return strings.Join(c.lines, ".") }
+
+// chain is a chain of up to four methods. One in 15 is a function's task with an
 // output and a queue among its methods, which check rejects for the output
 // before the queue, and which few chains reach by chance.
-func (g gen) chain() ([]string, map[string]any) {
+func (g gen) chain() genChain {
 	code, ctor := g.ctor()
 	var calls []string
 	methods := []map[string]any{}
-	for range g.r.IntN(5) {
+	for range g.IntN(5) {
 		c, m := g.method()
 		calls = append(calls, c)
 		methods = append(methods, m)
 	}
-	if g.r.IntN(15) == 0 {
+	if g.OneIn(15) {
 		code, ctor = `s.Call("report", run)`, map[string]any{"name": "Call", "args": []any{"report"}}
 		for _, m := range []string{g.pick([]string{"SendOutputTo", "AppendOutputTo"}), g.pick([]string{"OnQueue", "OnConnection"})} {
-			at := g.r.IntN(len(calls) + 1)
+			at := g.IntN(len(calls) + 1)
 			calls = slices.Insert(calls, at, m+`("x")`)
 			methods = slices.Insert(methods, at, map[string]any{"name": m, "args": []any{"x"}})
 		}
 	}
 
-	return append([]string{code}, calls...), map[string]any{"ctor": ctor, "methods": methods}
+	return genChain{append([]string{code}, calls...), ctor, methods}
 }
 
-// outputAndQueue reports whether a chain's request leaves a function's
-// task with an output and a queue or a connection, each the last value
+// outputAndQueue reports whether a chain leaves a function's task with an output and a queue or a connection, each the last value
 // its methods set.
-func outputAndQueue(request map[string]any) bool {
-	if request["ctor"].(map[string]any)["name"] != "Call" {
+func (c genChain) outputAndQueue() bool {
+	if c.ctor["name"] != "Call" {
 		return false
 	}
 	last := map[string]any{}
-	for _, m := range request["methods"].([]map[string]any) {
+	for _, m := range c.methods {
 		switch name := m["name"].(string); name {
 		case "SendOutputTo", "AppendOutputTo":
 			last["output"] = m["args"].([]any)[0]
@@ -456,27 +463,15 @@ func outputAndQueue(request map[string]any) bool {
 	return set("output") && (set("OnQueue") || set("OnConnection"))
 }
 
-// genSource writes chains as statements in a schedule function, which
-// receives s, each call on its own line, with after(i, j) appended to the
-// line of chain i's call j.
-func genSource(pkg string, chains [][]string, after func(i, j int) string) string {
+// genSource writes chains as statements in a schedule function of the package
+// w0, which receives s. The calls of a chain are the lines of a file called
+// chain.
+func genSource(chains ...genChain) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "package %s\n\nimport (\n\t\"context\"\n\t\"time\"\n\n\t\"go.laravel.com/schedule\"\n)\n%s\n", pkg, genVars)
+	b.WriteString("package w0\n\nimport (\n\t\"context\"\n\t\"time\"\n\n\t\"go.laravel.com/schedule\"\n)\n" + genVars + "\n")
 	b.WriteString("var _, _, _, _, _ = vs, vi, vss, vds, vis\n\nfunc Chains() []func(context.Context, *schedule.Schedule) {\n\treturn []func(context.Context, *schedule.Schedule){\n")
-	for i, lines := range chains {
-		b.WriteString("\t\tfunc(_ context.Context, s *schedule.Schedule) {\n")
-		for j, line := range lines {
-			b.WriteString("\t\t\t")
-			if j > 0 {
-				b.WriteString("\t")
-			}
-			b.WriteString(line)
-			if j < len(lines)-1 {
-				b.WriteString(".")
-			}
-			b.WriteString(after(i, j) + "\n")
-		}
-		b.WriteString("\t\t},\n")
+	for _, c := range chains {
+		fmt.Fprintf(&b, "func(_ context.Context, s *schedule.Schedule) {\n//line chain:1\n%s\n},\n", strings.Join(c.lines, ".\n"))
 	}
 	b.WriteString("\t}\n}\n")
 

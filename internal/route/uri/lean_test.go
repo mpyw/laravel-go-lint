@@ -8,12 +8,14 @@
 package uri
 
 import (
-	"encoding/json"
 	"fmt"
-	"math/rand/v2"
+	"strings"
 	"testing"
 
+	"pgregory.net/rapid"
+
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // genSegments are the segments of generated paths. The plain ones repeat,
@@ -26,28 +28,14 @@ var genSegments = []string{
 	"b c", "\t",
 }
 
-// genParts generates the prefixes of a router and a route's path, with
-// slashes at their ends or not.
-func genParts(r *rand.Rand) []string {
-	parts := make([]string, 1+r.IntN(3))
-	for i := range parts {
-		slash := func() {
-			for range r.IntN(3) {
-				parts[i] += "/"
-			}
-		}
-		slash()
-		for j := range r.IntN(4) {
-			if j > 0 {
-				parts[i] += "/"
-			}
-			parts[i] += genSegments[r.IntN(len(genSegments))]
-		}
-		slash()
-	}
+// genParts gives the prefixes of a router and a route's path, with slashes
+// at their ends or not.
+var genParts = rapid.SliceOfN(rapid.Custom(func(t *rapid.T) string {
+	slashes := rapid.SampledFrom([]string{"", "/", "//"})
+	segments := rapid.SliceOfN(rapid.SampledFrom(genSegments), 0, 3).Draw(t, "segments")
 
-	return parts
-}
+	return slashes.Draw(t, "before") + strings.Join(segments, "/") + slashes.Draw(t, "after")
+}), 1, 3)
 
 // routeProblem is the Lean model's Problem.
 type routeProblem struct {
@@ -83,32 +71,25 @@ func (p routeProblem) uriMessage() string {
 // uri.go's parser is the framework's own, so it holds the model of the
 // framework, Path.runtime, to it too.
 func TestProblemAgreesWithLean(t *testing.T) {
-	r := rand.New(rand.NewPCG(7, 3))
-	var paths [][]string
-	var requests []map[string]any
-	for range 20000 {
-		parts := genParts(r)
-		paths = append(paths, parts)
-		requests = append(requests, map[string]any{"fn": "routePath", "parts": parts})
-	}
+	model := leanmodel.Start(t)
 	counts := map[string]int{}
-	for i, answer := range leanmodel.Ask(t, requests) {
+	random.Check(t, 20000, func(t *rapid.T) {
+		parts := genParts.Draw(t, "parts")
 		var lean *routeProblem
-		if err := json.Unmarshal(answer, &lean); err != nil {
-			t.Fatal(err)
-		}
+		model.Ask(t, map[string]any{"fn": "routePath", "parts": parts}, &lean)
 		want, kind := "", "none"
 		if lean != nil {
 			want, kind = lean.uriMessage(), lean.Kind
 		}
-		if got := Problem(paths[i]...); got != want {
-			t.Errorf("Problem(%q) is %q, but the Lean model's is %q", paths[i], got, want)
+		if got := Problem(parts...); got != want {
+			t.Errorf("Problem(%q) is %q, but the Lean model's is %q", parts, got, want)
 		}
 		counts[kind]++
-		if lean != nil && Problem(paths[i][:len(paths[i])-1]...) == "" && Problem(paths[i][len(paths[i])-1]) == "" {
+		last := len(parts) - 1
+		if lean != nil && Problem(parts[:last]...) == "" && Problem(parts[last]) == "" {
 			counts[kind+" of the whole path only"]++
 		}
-	}
+	})
 	t.Logf("problems: %v", counts)
 	// A generator that never makes a problem would compare less than it
 	// claims.

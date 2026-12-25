@@ -11,9 +11,10 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
-	"math/rand/v2"
 	"slices"
 	"strings"
+
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // The generator of factory worlds, which TestFactoryAgreesWithLean runs
@@ -77,7 +78,7 @@ var genLoopTag = []string{"Bad", "nope=x", "has_many", "foreign_key, local_key, 
 // interface for morph_to, and for the others a model, Nokey, or Loop, or
 // for a join table AlphaLink too. A join row is a target only of a kind
 // with a join table: the reader gives the others an Issue.
-func genTarget(r *rand.Rand, kind string) int {
+func genTarget(r random.Rand, kind string) int {
 	switch kind {
 	case "morph_to":
 		return genIface
@@ -133,7 +134,7 @@ func genKeys(types []*genType, m *genType, kind, local, foreign, morph string, t
 	return keys
 }
 
-// genWorld generates the source of package pkg and the Lean model's world
+// genWorld generates the source of a package w0 and the Lean model's world
 // of it. It generates the keys of each has_one, has_many, morph_one, or
 // morph_many relationship with the world's keys for it, which relates
 // must agree with.
@@ -148,7 +149,7 @@ func genKeys(types []*genType, m *genType, kind, local, foreign, morph string, t
 // the bad-tag Loop's tag are in the world for the runtime oracle, which
 // renders the framework's panics past the checks with them. The Lean
 // model doesn't read them.
-func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any) {
+func genWorld(r random.Rand, runnable bool) (string, []map[string]any) {
 	types := make([]*genType, genTypeNum)
 	for i := range genModels {
 		// The key, which is the default local key: its zero value is null,
@@ -156,15 +157,15 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		id := []string{"int64", "int64", "*int64", "string", "uuid.UUID", "Ref"}[r.IntN(6)]
 		t := &genType{
 			name: genNames[i], cols: map[string]bool{"id": true}, colTypes: map[string]string{"id": id},
-			fields: []string{"ID " + id}, owns: r.IntN(2) == 0,
+			fields: []string{"ID " + id}, owns: r.OneIn(2),
 		}
-		if r.IntN(2) == 0 {
+		if r.OneIn(2) {
 			// A local_key column, of the same kinds.
 			typ := []string{"string", "*string", "Ref", "uuid.UUID"}[r.IntN(4)]
 			t.fields = append(t.fields, "Code "+typ)
 			t.cols["code"], t.colTypes["code"] = true, typ
 		}
-		if r.IntN(3) == 0 {
+		if r.OneIn(3) {
 			t.fields = append(t.fields, "OwnerRef int64")
 			t.cols["owner_ref"] = true
 		}
@@ -172,13 +173,13 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		// relationships, and the columns of a morph relationship's
 		// inverse.
 		for j := range genModels {
-			if r.IntN(2) == 0 {
+			if r.OneIn(2) {
 				t.fields = append(t.fields, genNames[j]+"ID int64")
 				t.cols[strings.ToLower(genNames[j])+"_id"] = true
 			}
 		}
 		for _, morph := range genMorphs {
-			if r.IntN(2) == 0 {
+			if r.OneIn(2) {
 				field := strings.ToUpper(morph[:1]) + morph[1:]
 				t.fields = append(t.fields, field+"ID int64", field+"Type string")
 				t.cols[morph+"_id"], t.cols[morph+"_type"] = true, true
@@ -201,8 +202,8 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 	// its inverse.
 	bare, inverses := make([]bool, genModels), make([]string, genModels)
 	for i := range genModels {
-		bare[i] = r.IntN(6) == 0
-		if !bare[i] && r.IntN(3) != 0 {
+		bare[i] = r.OneIn(6)
+		if !bare[i] && !r.OneIn(3) {
 			inverses[i] = genMorphs[r.IntN(len(genMorphs))]
 		}
 	}
@@ -212,9 +213,10 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			continue
 		}
 		m := types[i]
-		names := slices.Clone(genRelations)
-		r.Shuffle(len(names), func(a, b int) { names[a], names[b] = names[b], names[a] })
-		names = names[:1+r.IntN(5)]
+		var names []string
+		for _, at := range r.Perm(len(genRelations))[:1+r.IntN(5)] {
+			names = append(names, genRelations[at])
+		}
 		fields := map[string]bool{}
 		inverse := inverses[i] != ""
 		if inverse {
@@ -223,7 +225,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		// Now and then a second relationship of a name, which shadows the
 		// first: its field's name is in capitals, as in OWNER, whose snake
 		// case is owner too.
-		if r.IntN(3) == 0 {
+		if r.OneIn(3) {
 			names = append(names, names[r.IntN(len(names))])
 		}
 		for k, name := range names {
@@ -243,7 +245,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			var opts []string
 			switch kind {
 			case "has_one", "has_many", "morph_one", "morph_many":
-				if r.IntN(3) == 0 {
+				if r.OneIn(3) {
 					opts = append(opts, "local_key=code")
 					rel.local = "code"
 				}
@@ -251,13 +253,13 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			switch kind {
 			case "has_one", "has_many":
 				rel.foreign = strings.ToLower(m.name) + "_id"
-				if r.IntN(3) == 0 {
+				if r.OneIn(3) {
 					opts = append(opts, "foreign_key=owner_ref")
 					rel.foreign = "owner_ref"
 				}
 			case "morph_one", "morph_many", "morph_to_many", "morphed_by_many":
 				rel.morph = genMorphs[r.IntN(len(genMorphs))]
-				if (kind == "morph_one" || kind == "morph_many") && rel.target < genModels && inverses[rel.target] != "" && r.IntN(3) != 0 {
+				if (kind == "morph_one" || kind == "morph_many") && rel.target < genModels && inverses[rel.target] != "" && !r.OneIn(3) {
 					rel.morph = inverses[rel.target]
 				}
 				opts = append(opts, "name="+rel.morph)
@@ -295,7 +297,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 	types[genNokey] = &genType{name: "Nokey", fields: []string{"Name string"}}
 	types[genIface] = &genType{name: "Ownable"}
 	types[genLoop] = &genType{name: "Loop", fields: []string{"ID int64", "*Loop"}}
-	badTag := runnable || r.IntN(2) == 0
+	badTag := runnable || r.OneIn(2)
 	if badTag {
 		tag := genLoopTag
 		types[genLoop].fields = []string{"ID int64", fmt.Sprintf("%s []Alpha `model:\"%s,%s\"`", tag[0], tag[2], tag[1])}
@@ -303,7 +305,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 	types[genParam] = &genType{name: "P"}
 
 	var src strings.Builder
-	fmt.Fprintf(&src, "package %s\n\nimport (\n\t\"context\"\n\t\"database/sql/driver\"\n\n\t\"github.com/google/uuid\"\n\n\t\"go.laravel.com/db\"\n\t\"go.laravel.com/factory\"\n)\n\n", pkg)
+	src.WriteString("package w0\n\nimport (\n\t\"context\"\n\t\"database/sql/driver\"\n\n\t\"github.com/google/uuid\"\n\n\t\"go.laravel.com/db\"\n\t\"go.laravel.com/factory\"\n)\n\n")
 	src.WriteString("var (\n\t_ context.Context\n\t_ uuid.UUID\n)\n\n")
 	src.WriteString("type Pivot struct {\n\tLevel string\n}\n\n")
 	src.WriteString("type Ref struct {\n\tS string\n}\n\n")
@@ -339,7 +341,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		if rels == nil {
 			rels = []map[string]any{}
 		}
-		w := map[string]any{"name": t.name, "type": pkg + "." + t.name, "schema": "model", "seen": i != genParam, "rels": rels}
+		w := map[string]any{"name": t.name, "type": "w0." + t.name, "schema": "model", "seen": i != genParam, "rels": rels}
 		if i < genModels {
 			w["columns"], w["owns"], w["key"] = slices.Sorted(maps.Keys(t.cols)), t.owns, t.colTypes["id"]
 		}
@@ -348,9 +350,9 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			// *AlphaLink has the methods of the Alpha it embeds.
 			w["name"], w["schema"], w["embedded"], w["owns"] = "Alpha", "joinRow", 0, types[0].owns
 		case genNokey:
-			w["schema"], w["problem"] = "problem", fmt.Sprintf("a model's key is its ID field, but %s.Nokey has no ID column", pkg)
+			w["schema"], w["problem"] = "problem", "a model's key is its ID field, but w0.Nokey has no ID column"
 		case genIface:
-			w["schema"], w["problem"] = "problem", fmt.Sprintf("a model is a struct with an ID field, but %s.Ownable is a interface", pkg)
+			w["schema"], w["problem"] = "problem", "a model is a struct with an ID field, but w0.Ownable is a interface"
 		case genLoop:
 			w["schema"] = "unread"
 			if badTag {
@@ -367,17 +369,17 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 
 // genCall generates a factory call on the world and its request to the
 // Lean model.
-func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
+func genCall(r random.Rand, world []map[string]any) (string, map[string]any) {
 	method := genMethods[r.IntN(len(genMethods))]
 	m, rel := r.IntN(genTypeNum), r.IntN(genTypeNum)
 	// Half the calls are on a model, whose checks go on past M's.
-	if r.IntN(2) == 0 {
+	if r.OneIn(2) {
 		m = r.IntN(genModels)
 	}
 	names := append(slices.Clone(genRelations), "zzz")
 	name := names[r.IntN(len(names))]
 	// Mostly a name the model has, whose checks go on past the lookup.
-	if rels := world[m]["rels"].([]map[string]any); len(rels) > 0 && r.IntN(4) != 0 {
+	if rels := world[m]["rels"].([]map[string]any); len(rels) > 0 && !r.OneIn(4) {
 		// For Relate, mostly a relationship whose keys relater reads, and
 		// for For one that Associated goes on past.
 		var kinds []string
@@ -390,7 +392,7 @@ func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
 		preferred := slices.DeleteFunc(slices.Clone(rels), func(rel map[string]any) bool {
 			return !slices.Contains(kinds, rel["kind"].(string))
 		})
-		if len(preferred) > 0 && r.IntN(3) != 0 {
+		if len(preferred) > 0 && !r.OneIn(3) {
 			rels = preferred
 		}
 		found := rels[r.IntN(len(rels))]
@@ -399,7 +401,7 @@ func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
 		// Relate's, and For's lookup's on a belongs_to relationship. For
 		// a morph_to one, mostly a type whose pointer implements the
 		// interface, which For's lookup goes on past.
-		if r.IntN(3) != 0 {
+		if !r.OneIn(3) {
 			rel = found["target"].(int)
 			if found["kind"] == "morph_to" {
 				var owners []int
@@ -434,9 +436,6 @@ func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
 
 	return code, request
 }
-
-// genCalls is the number of calls on each world.
-const genCalls = 40
 
 // genTables declares Tables, each model's columns for a CREATE TABLE.
 // SQLite takes columns without a type. An int64 or *int64 key is an

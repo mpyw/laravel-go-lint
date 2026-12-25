@@ -90,6 +90,8 @@ def controls(script: Path) -> list[Control]:
 TOKEN_RE = re.compile(r"""//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])+'|(`[^`]*`|"(?:\\.|[^"\\\n])*")(\s*,\s*)?|.""", re.DOTALL)
 LISTS_RE = re.compile(r"\b(Glob|Walk|WalkDir|ReadDir|DirFS|CopyFS)\(")
 FIXTURES = "example.com/app"
+# What is in a file that writes a module of its own, itself or with internal/generated.
+WRITES_MODULE = ("TempDir()", '/internal/generated"')
 
 
 @cache
@@ -198,7 +200,7 @@ class Repo:
                 if s == "LGL_LEAN_MODEL":
                     files |= self.lean()
                 elif f"{s}/".startswith(FIXTURES + "/"):
-                    files |= self.fixtures(s.removeprefix(FIXTURES), "TempDir()" in sources[f])
+                    files |= self.fixtures(s.removeprefix(FIXTURES), any(sign in sources[f] for sign in WRITES_MODULE))
                 elif re.fullmatch(r"[./]+", s):
                     # A . or a .. alone is a path in the tests, and data in other code.
                     if lists and not s.startswith("/") and ("../" in s or dirname(f) == package):
