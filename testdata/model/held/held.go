@@ -413,6 +413,16 @@ var Written = []Case{
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
+		if change(post) != nil {
+			return nil
+		} else if err := model.Update(ctx, post, db.Values{"title": form.Title}); err != nil {
+			return err
+		}
+
+		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
 		if err := change(post); err != nil || model.Update(ctx, post, db.Values{"title": form.Title}) != nil {
 			return err
 		}

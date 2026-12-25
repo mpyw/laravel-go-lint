@@ -157,6 +157,11 @@ import (
 )
 
 var Options = laravel.Options{Logger: nil}
+
+// main is no program outside a package main.
+func main() {}
+
+var _ = main
 `
 	program := func(options string, imports ...string) string {
 		source := "package main\n\nimport (\n\t\"go.laravel.com\"\n"

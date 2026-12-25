@@ -8060,7 +8060,7 @@ control "a rule for any field is one for the ID" internal/model/bound/bound.go \
     's/ \&\& names\(decl, "ID"\)//' \
     go test -count=1 ./modelwrite
 control "a rule for the ID doesn't count" internal/model/bound/bound.go \
-    's/ \|\| pass\.ImportObjectFact\(method, \&Ruled\{\}\)/ || method == nil/' \
+    's/if pass\.ImportObjectFact\(method, \&Ruled\{\}\) \{/if pass.ImportObjectFact(method, \&Ruled{}) \&\& false {/' \
     go test -count=1 ./modelwrite
 control "a Creating hook changes no ID" internal/model/bound/bound.go \
     's/\{"Creating", "UnmarshalJSON"/{"UnmarshalJSON"/' \
@@ -8105,7 +8105,7 @@ control "the framework changes the ID of a model that it is given" internal/mode
     's/skipped\[argument\] = true/skipped[argument] = false/' \
     go test -count=1 ./modelwrite
 control "JSONInto empties a field that a request leaves out" internal/model/bound/bound.go \
-    's/if fn\.Name\(\) == "JSONInto"/if fn.Name() == ""/' \
+    's/case fn\.Name\(\) == "JSONInto":/case fn.Name() == "":/' \
     go test -count=1 ./modelwrite
 control "the parent of a stored model is stored" internal/model/bound/bound.go \
     's/ \&\& at\.model == i/ \&\& (at.model == i || i >= 0)/' \
@@ -8222,7 +8222,7 @@ control "two values give each field one" internal/model/held/held.go \
     's/ \|\| len\(assignment\.Lhs\) != len\(assignment\.Rhs\)//' \
     go test -count=1 ./modelwrite
 control "an else if runs no condition first" internal/model/held/held.go \
-    's/if stack\[i\+2\] != statement\.Init \&\& [^{]*\{/if false {/' \
+    's/if stack\[i\+2\] != statement\.Init \&\& [^{]*\{/if statement == nil {/' \
     go test -count=1 ./modelwrite
 control "the condition of an if is always an else if" internal/model/held/held.go \
     's/ \|\| stack\[i\+2\] != statement\.Cond\)/)/' \
@@ -8297,7 +8297,7 @@ control "the models page shows a lost value in words the analyzer doesn't give" 
     's/since it compares p\.Title with itself/since it compares p.Name with itself/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of modelwrite need a row in SITES.md" internal/sites/sites_test.go \
-    's/"held", "requested", "lost", //' \
+    's/"held", "requested", "server", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \
