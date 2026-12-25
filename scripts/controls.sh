@@ -8454,10 +8454,10 @@ control --in-place "a pattern that stops the boot has no want" testdata/event/pa
     's/(channel\.PrivateRequest\("", allow\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "a private pattern may start with encrypted-" internal/event/pattern/pattern.go \
-    's/if r\.private && strings/if r.private \&\& false \&\& strings/' \
+    's/if r\.Private && strings/if r.Private \&\& false \&\& strings/' \
     go test -count=1 ./broadcastchannel
 control "a presence pattern can't start with encrypted-" internal/event/pattern/pattern.go \
-    's/if r\.private && /if /' \
+    's/if r\.Private && /if /' \
     go test -count=1 ./broadcastchannel
 control --in-place "a pattern that no one can subscribe to has no want" testdata/event/subscribed/subscribed.go \
     's/(channel\.PrivateRequest\("encrypted-orders[^\n]*\}\)) \/\/ want[^\n]*/$1/' \
@@ -8580,7 +8580,7 @@ control "a method is a callback of its registrations only" internal/event/parame
     's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil \{/ {/' \
     go test -count=1 ./broadcastchannel
 control "any channels are the application's" internal/event/parameter/parameter.go \
-    's/ \|\| !c\.is\(receiver\(call\), channel\) \{/ {/' \
+    's/ \|\| !c\.is\(pattern\.Receiver\(call\), channel\) \{/ {/' \
     go test -count=1 ./broadcastchannel
 control "a callback of a pattern that isn't constant is read" internal/event/parameter/parameter.go \
     's/!r\.Constant \|\| //' \
@@ -8606,6 +8606,178 @@ control "a type parameter is a model" internal/event/parameter/parameter.go \
 control "the events page shows a report that event doesn't give" docs/events.md \
     's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The channels that come too late, and the listeners for a user's events.
+control "a text of a pattern matches any part" internal/event/shadow/shadow.go \
+    's/!strings\.HasPrefix\(part, "\{"\) && part != other/!strings.HasPrefix(part, "{") \&\& part == "" \&\& other == ""/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a pattern matches only itself" internal/event/shadow/shadow.go \
+    's/!strings\.HasPrefix\(part, "\{"\) && part/part/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern matches a name with more parts" internal/event/shadow/shadow.go \
+    's/return len\(as\) == len\(bs\) &&/return len(as) <= len(bs) \&\&/' \
+    go test -count=1 ./broadcastchannel
+control "a private channel takes the names of a presence channel" internal/event/shadow/shadow.go \
+    's/return e\.Private == later\.Private && covers/return covers/' \
+    go test -count=1 ./broadcastchannel
+control "a private and a presence channel of one pattern stop the boot" internal/event/shadow/shadow.go \
+    's/return e\.Sure && e\.Private == later\.Private && e\.Pattern/return e.Sure \&\& e.Pattern/' \
+    go test -count=1 ./broadcastchannel
+control "a channel that is registered twice only comes too late" internal/event/shadow/shadow.go \
+    's/if slices\.ContainsFunc\(earlier, same\) \{/if slices.ContainsFunc(earlier, same) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "one of two patterns with the same names is the wrong one" internal/event/shadow/shadow.go \
+    's/if movable && !covers\(later\.Pattern, e\.Pattern\) \{/if movable {/' \
+    go test -count=1 ./broadcastchannel
+control "an application can register a channel before its packages" internal/event/shadow/shadow.go \
+    's/if movable && /if /' \
+    go test -count=1 ./broadcastchannel
+control "a callback for two channels never decides for the second" internal/event/shadow/shadow.go \
+    's/if e\.Callback != "" && e\.Callback == later\.Callback \{/if false {/' \
+    go test -count=1 ./broadcastchannel
+control "two callbacks without a name are one" internal/event/shadow/shadow.go \
+    's/if e\.Callback != "" && /if /' \
+    go test -count=1 ./broadcastchannel
+control "a channel that comes too late is reported in each caller" internal/event/shadow/shadow.go \
+    's/if place < 0 \|\| later\.Dead \{/if place < 0 {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel in an if is always there" internal/event/shadow/shadow.go \
+    's/ch\.Sure = ch\.Sure && certain\n/ch.Sure = ch.Sure || certain\n/' \
+    go test -count=1 ./broadcastchannel
+control "a channel that a function may not register is always there" internal/event/shadow/shadow.go \
+    's/ch\.Sure = ch\.Sure && certain\n/ch.Sure = certain\n/' \
+    go test -count=1 ./broadcastchannel
+control "a function that may return registers all its channels" internal/event/shadow/shadow.go \
+    's/ch\.Sure && !w\.left/ch.Sure/' \
+    go test -count=1 ./broadcastchannel
+control "a package that may register no channel does" internal/event/shadow/shadow.go \
+    's/return e\.Sure && takes\(e\)/return takes(e)/' \
+    go test -count=1 ./broadcastchannel
+control "a goto passes no channel" internal/event/shadow/shadow.go \
+    's/if jumps \{/if jumps \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "channels that are set again keep what they had" internal/event/shadow/shadow.go \
+    's/ \|\| variable\.Changed\(c\.pass\.TypesInfo, body, v\) \{/ || variable.Changed(c.pass.TypesInfo, body, v) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "two tables of channels are one" internal/event/shadow/shadow.go \
+    's/if !w\.is\(pattern\.Receiver\(call\)\) \|\| /if /' \
+    go test -count=1 ./broadcastchannel
+control "a pattern that isn't constant takes names" internal/event/shadow/shadow.go \
+    's/!r\.Constant \|\| r\.Problem/r.Problem/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern that stops the boot comes too late" internal/event/shadow/shadow.go \
+    's/ \|\| r\.Problem\(\) != "" \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a test of the order of channels has reports" internal/event/shadow/shadow.go \
+    's/"_test\.go"/"_none.go"/' \
+    go test -count=1 ./broadcastchannel
+control "a report on two channels here gives their places" internal/event/shadow/shadow.go \
+    's/if ch\.here \{/if ch.here \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel of another function is here" internal/event/shadow/shadow.go \
+    's/channels\[i\]\.here = false/_ = i/' \
+    go test -count=1 ./broadcastchannel
+control "a package's channels aren't compared" internal/event/shadow/shadow.go \
+    's/\+registrar\+"\)\.Channels"/+registrar+").Channel"/' \
+    go test -count=1 ./broadcastchannel
+control "another registrar's channels are the package's" internal/event/shadow/shadow.go \
+    's/\)\.Channels" && w\.is\(pattern\.Receiver\(call\)\) \{/).Channels" {/' \
+    go test -count=1 ./broadcastchannel
+control "a helper registers channels on another table" internal/event/shadow/shadow.go \
+    's/if w\.is\(args\[0\]\) \{/if true {/' \
+    go test -count=1 ./broadcastchannel
+control "a generic package registers no channels" internal/event/shadow/shadow.go \
+    's/\tfn = fn\.Origin\(\)\n//' \
+    go test -count=1 ./broadcastchannel
+control "a block in a function registers no channel for certain" internal/event/shadow/shadow.go \
+    's/\t\t\tw\.block\(stmt\)\n\n\t\t\tcontinue\n/\t\t\t_ = stmt\n/' \
+    go test -count=1 ./broadcastchannel
+control "the channels of another package's function aren't known" internal/event/shadow/shadow.go \
+    's/pass\.ExportObjectFact\(fn, &Fact\{own\}\)/_, _ = fn, own/' \
+    go test -count=1 ./broadcastchannel
+control "the channels of laravel.Routes come after no package's" internal/event/shadow/shadow.go \
+    's/add\(given, c\.given\(given\)\)/_ = given/' \
+    go test -count=1 ./broadcastchannel
+control "the auth package dispatches no LoggedIn" internal/event/listener/listener.go \
+    's/\t"go\.laravel\.com\/auth\.LoggedIn": [^\n]*\n//' \
+    go test -count=1 -run TestAuthEventsAreTheFrameworks ./internal/event/listener
+control "an event of a user that the package dispatches itself has no listener" internal/event/listener/listener.go \
+    's/ && own\.At\(l\.Event\) == nil \{/ {/' \
+    go test -count=1 ./event
+control "a type parameter is no user" internal/event/listener/listener.go \
+    's/if _, ok := account\.\(\*types\.TypeParam\); ok \{/if _, ok := account.(*types.TypeParam); ok \&\& false {/' \
+    go test -count=1 ./event
+control "any type is a user" internal/event/listener/listener.go \
+    's/if !usertype\.Authenticatable\(account\) \{/if false {/' \
+    go test -count=1 ./event
+control "a user whose pointer has the methods never logs in" internal/event/listener/listener.go \
+    's/if usertype\.Authenticatable\(argument\) \{/if false {/' \
+    go test -count=1 ./event
+control "a listener for the event of a user never runs" internal/event/listener/listener.go \
+    's/if types\.Identical\(right, listened\) \|\| /if /' \
+    go test -count=1 ./event
+control "a guard for a user is one for its pointer" internal/event/listener/listener.go \
+    's/argument != account && guards/guards/' \
+    go test -count=1 ./event
+control "a pointer that the package logs in never logs in" internal/event/listener/listener.go \
+    's/ \|\| argument != account && guards\(pass, argument\) \{/ {/' \
+    go test -count=1 ./event
+control "a listener for an event is a guard" internal/event/listener/listener.go \
+    's/ && !authEvents\[name\] && / \&\& /' \
+    go test -count=1 ./event
+control "an application's own event is a guard" internal/event/listener/listener.go \
+    's/ && obj\.Name\(\) != "Registered"//' \
+    go test -count=1 ./event
+control "a laravel.Users is no guard" internal/event/listener/listener.go \
+    's/ \|\| name == "go\.laravel\.com\.Users"\)/)/' \
+    go test -count=1 ./event
+control "a guard for one type is one for all" internal/event/listener/listener.go \
+    's/types\.Identical\(instance\.TypeArgs\.At\(0\), t\)/instance.TypeArgs != nil \&\& t != nil/' \
+    go test -count=1 ./event
+control "a channel that may be there decides nothing" internal/event/shadow/shadow.go \
+    's/if !slices\.ContainsFunc\(earlier\[:place\], takes\) \{/if true {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel that comes later takes the names first" internal/event/shadow/shadow.go \
+    's/earlier\[:place\], takes/earlier[place+1:], takes/' \
+    go test -count=1 ./broadcastchannel
+control "a call that registers channels again has a report for each" internal/event/shadow/shadow.go \
+    's/if !twice \{/if !twice || true {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel in an if stops the boot" internal/event/shadow/shadow.go \
+    's/return e\.Sure && e\.Private/return e.Private/' \
+    go test -count=1 ./broadcastchannel
+control "a dispatch of an imported package isn't seen" internal/event/listener/listener.go \
+    's/\t\tif imported\[key\(l\.Event\)\] \{/\t\tif imported[key(l.Event)] \&\& false {/' \
+    go test -count=1 ./event
+control "a dispatch of a package that an imported one imports isn't seen" internal/event/listener/listener.go \
+    's/all := maps\.Clone\(imported\)/all := Dispatched{}/' \
+    go test -count=1 ./event
+control "an alias of an event is another event in a fact" internal/event/listener/listener.go \
+    's/switch t := types\.Unalias\(t\)\.\(type\)/switch t := t.(type)/' \
+    go test -count=1 ./event
+control "a pointer to an event is the event in a fact" internal/event/listener/listener.go \
+    's/return "\*" \+ key/return key/' \
+    go test -count=1 ./event
+control "a package that dispatches one event of a type dispatches all" internal/event/listener/listener.go \
+    's/ \+ "\[" \+ key\(t\.TypeArgs\(\)\.At\(0\)\) \+ "\]"//' \
+    go test -count=1 ./event
+control "the events page shows a report that broadcastchannel doesn't give" docs/events.md \
+    's/<code>the callback of the private channel orders\.latest/<code>the callback of the private channel orders.first/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control --in-place "a channel that comes too late has no want" testdata/event/shadowed/shadowed.go \
+    's/(channel\.PrivateRequest\("orders\.latest", billing\.Asks\("orders\.latest"\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnEarlierChannelDecides ./oracle'
+control --in-place "a channel that comes first has a want" testdata/event/shadowed/shadowed.go \
+    's/(channel\.PrivateRequest\("orders\.latest", either\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnEarlierChannelDecides ./oracle'
+control --in-place "a channel that is registered twice has other words" testdata/event/shadowed/shadowed.go \
+    's/is registered twice\$`/is registered again\$`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAChannelThatIsRegisteredTwiceStopsTheBoot ./oracle'
+control --in-place "a listener for a pointer to a user has no want" testdata/event/signedin/signedin.go \
+    's/(return laravel\.Listen\(greet\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle'
+control --in-place "a listener for a user has a want" testdata/event/signedin/signedin.go \
+    's/(return laravel\.Listen\(run\[LoggedIn\]\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle'
 # The paths that a disk is given, and the texts that are read as a decimal: the
 # storagepath and numeric analyzers.
 control "a method of a disk takes no path" internal/infra/path/path.go \

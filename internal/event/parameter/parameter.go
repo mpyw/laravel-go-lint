@@ -292,7 +292,7 @@ func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (lacks []lack)
 			return true
 		}
 		r, ok := pattern.Of(c.info, call)
-		if !ok || !r.Constant || r.Problem() != "" || !c.is(receiver(call), channel) {
+		if !ok || !r.Constant || r.Problem() != "" || !c.is(pattern.Receiver(call), channel) {
 			return true
 		}
 		if literal, ok := ast.Unparen(r.Callback).(*ast.FuncLit); ok {
@@ -313,17 +313,6 @@ func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (lacks []lack)
 	}
 
 	return lacks
-}
-
-// receiver returns what a method is called on, or its type for a method expression's
-// call.
-func receiver(call *ast.CallExpr) ast.Expr {
-	fun := ast.Unparen(call.Fun)
-	if index, ok := fun.(*ast.IndexExpr); ok {
-		fun = ast.Unparen(index.X)
-	}
-
-	return fun.(*ast.SelectorExpr).X
 }
 
 // callback gives each parameter that a callback reads from its request and that none of
@@ -436,7 +425,7 @@ func (c *checker) read(call *ast.CallExpr, request *types.Var) (name string, inf
 	}
 	var from ast.Expr
 	if at == 0 {
-		from = receiver(call)
+		from = pattern.Receiver(call)
 	} else {
 		from = args[0]
 	}

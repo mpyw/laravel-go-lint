@@ -5,10 +5,10 @@ A notification can compile and still have no way to reach its recipient. An even
 | Analyzer | Reports |
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
-| [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for a model's event that never runs |
-| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, or that no one can subscribe to, and a callback that reads a parameter that its pattern doesn't have |
+| [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for an event of a model or a user that never runs |
+| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
 
-In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize` is the callback of a channel.
+In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -367,6 +367,50 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
 </tbody>
 </table>
 
+The `auth` package does the same for a user who logs in or out: it dispatches `auth.LoggedIn[Account]`, where the type argument is that of `auth.Session`, and never a pointer.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-func Welcome(ctx context.Context, e auth.LoggedIn[*Account]) error {
++func Welcome(ctx context.Context, e auth.LoggedIn[Account]) error {
+ 	return nil
+ }
+
+ var All = []laravel.Listener{
+ 	laravel.Listen(Welcome),
+ }
+```
+
+</td>
+<td><code>the listener for auth.LoggedIn[*requests.Account] never runs, since the auth package dispatches auth.LoggedIn[requests.Account]: declare the listener's event as auth.LoggedIn[requests.Account]</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-func Audit(ctx context.Context, e auth.LoggedOut[any]) error {
++func Audit(ctx context.Context, e auth.LoggedOut[Account]) error {
+ 	return nil
+ }
+
+ var All = []laravel.Listener{
+ 	laravel.Listen(Audit),
+ }
+```
+
+</td>
+<td><code>the listener for auth.LoggedOut[any] never runs, since the auth package dispatches it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
+</tr>
+</tbody>
+</table>
+
 ### broadcastchannel
 
 This analyzer checks who may listen on a channel. For what an event sends there, such as a `BroadcastWith` that Laravel ignores, see [A method that Laravel never calls](#a-method-that-laravel-never-calls).
@@ -455,6 +499,62 @@ Laravel Go has no encrypted channels. It refuses each name that starts with `pri
 </tr>
 </tbody>
 </table>
+
+#### A channel that comes too late
+
+Laravel asks the callback of the first pattern that matches the name, and no other. So an earlier pattern can take every name of a later one. Nothing fails, and the wrong callback decides: someone may join whom the later callback refuses, or the other way round.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func Channels(channel *routing.Channels) {
++	channel.PrivateRequest("orders.latest", isStaff)
+ 	channel.PrivateRequest("orders.{order}", mayView)
+-	channel.PrivateRequest("orders.latest", isStaff)
+ }
+```
+
+</td>
+<td><code>the callback of the private channel orders.latest is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides: register orders.latest before orders.{order}</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func Channels(channel *routing.Channels) {
+ 	channel.PrivateRequest("orders.{order}", mayView)
+-	channel.PrivateRequest("orders.{id}", isStaff)
+ }
+```
+
+</td>
+<td><code>the callback of the private channel orders.{id} is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func Channels(channel *routing.Channels) {
+ 	channel.PrivateRequest("orders.{order}", mayView)
+-	channel.PrivateRequest("orders.{order}", isStaff)
+ }
+```
+
+</td>
+<td><code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot. If you need both checks, write them in one callback before you delete the other</td>
+</tr>
+</tbody>
+</table>
+
+Before you move a channel, read its callback. From then on, it alone decides who may join, and the check of the wider pattern no longer applies to its names. Put it directly before the channel that the report names. Further up, it could take names from a third one.
+
+The channels of a package come before those of your application, whatever the order in `laravel.Options`. So your application can't take over a name that a package's pattern matches. The report is then at `Channels: routes.Channels`, gives the file and the line of both channels, and names no fix. Give your channel a name that the package doesn't match.
 
 #### A parameter that the pattern doesn't have
 
@@ -754,12 +854,48 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td>The package dispatches the event itself. The same goes for a package that only makes one, since a helper may dispatch it. One in another package isn't seen, and there the report is wrong</td>
+<td>The package dispatches the event itself. The same goes for a package that only makes one, since a helper may dispatch it, and for a package that it imports, at any depth. One in any other package isn't seen, and there the report is wrong</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Forget(ctx context.Context, e *auth.AttemptingLogin) error {
+	return nil
+}
+
+var All = []laravel.Listener{
+	laravel.Listen(Forget),
+}
+```
+
+</td>
+<td>Laravel dispatches a value here too, so the listener never runs. Only the events of <code>model</code> and <code>auth</code> that have a type argument are checked</td>
+</tr>
+<tr>
+<td>
+
+```go
+func SignIn(r *web.Request, account *Account) error {
+	return auth.Login(r, &account, false)
+}
+
+func Welcome(ctx context.Context, e auth.LoggedIn[*Account]) error {
+	return nil
+}
+
+var All = []laravel.Listener{
+	laravel.Listen(Welcome),
+}
+```
+
+</td>
+<td>The package logs in a pointer itself. That works with a <code>laravel.Users</code> of your own only. When only another package does so, the report is wrong. It is wrong too when a package that this one doesn't import dispatches the event itself with a pointer, as a login by token may</td>
 </tr>
 </tbody>
 </table>
 
-The cases are in [`method.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/method/method.go), [`method/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/method/unsure.go), [`listener.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/listener/listener.go), and [`listener/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/listener/unsure.go).
+The cases are in [`method.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/method/method.go), [`method/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/method/unsure.go), [`listener.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/listener/listener.go), [`listener/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/listener/unsure.go), [`signedin.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/signedin/signedin.go), and [`signedin/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/signedin/unsure.go).
 
 ### Silent cases of `broadcastchannel`
 
@@ -837,16 +973,57 @@ var _ = laravel.Options{
 </td>
 <td>One of the patterns has the parameter. A callback that is a method, that is exported, or that another function calls isn't checked at all</td>
 </tr>
+<tr>
+<td>
+
+```go
+func ChannelsFor(channel *routing.Channels, shops bool) {
+	if shops {
+		channel.PrivateRequest("orders.{order}", mayView)
+	}
+	channel.PrivateRequest("orders.latest", isStaff)
+}
+```
+
+</td>
+<td>The first pattern isn't always there. An earlier channel counts only when it is certain to be registered. So the packages of an application are read only from a list that is written in <code>laravel.Options</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("{table}.latest", isStaff)
+	channel.PrivateRequest("orders.{order}", mayView)
+}
+```
+
+</td>
+<td>The second pattern has names of its own. For <code>orders.latest</code>, the first callback decides</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("orders.{order}", mayView)
+	channel.PrivateRequest("orders.latest", mayView)
+}
+```
+
+</td>
+<td>One callback decides for both. The second line does nothing</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), and [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go).
+The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go), [`shadowed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/shadowed.go), and [`shadowed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/unsure.go).
 
 ## How it is checked
 
 [The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
 
-[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. Tests hold the lists of methods, of listeners, and of a model's events to the framework's source.
+[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
 
@@ -854,7 +1031,7 @@ The checks every area has are in [How it is checked](../README.md#how-it-is-chec
 
 ## What is still planned
 
-- Broadcast channel names that Laravel refuses, patterns that are registered twice, and what a channel's callback returns
+- Broadcast channel names that Laravel refuses, and what a channel's callback returns
 - Mail addresses, phone numbers, and Slack messages that fail each time they are sent
 
 The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.

@@ -26,6 +26,7 @@ var unrun = map[string][]string{
 		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
 	"its application needs a second connection":   {"app/background.Elsewhere", "app/outlived.Elsewhere"},
+	"no login dispatches its event":               {"event/signedin.Unsure"},
 	"no query returns its error":                  {"app/background.Unknown", "app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},

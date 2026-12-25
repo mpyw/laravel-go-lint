@@ -764,6 +764,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/broadcast"
 	"go.laravel.com/event"
 	"go.laravel.com/mail"
@@ -786,7 +787,16 @@ type Order struct {
 	Slug string
 }
 
+// An Account is who logs in.
+type Account struct{ ID int64 }
+
+func (Account) AuthIdentifier() string    { return "" }
+func (Account) AuthPassword() string      { return "" }
+func (Account) AuthRememberToken() string { return "" }
+
 func authorize(*web.Request) (bool, error) { return false, nil }
+func mayView(*web.Request) (bool, error)   { return false, nil }
+func isStaff(*web.Request) (bool, error)   { return false, nil }
 
 var (
 	_ context.Context
@@ -800,7 +810,10 @@ var (
 	_ routing.Channels
 	_ slack.Message
 	_ sms.Text
+	_ auth.Authenticatable
 	_ = authorize
+	_ = mayView
+	_ = isStaff
 )
 `
 
