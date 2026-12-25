@@ -4487,6 +4487,13 @@ control "a call gives PathValue its name as its first argument" internal/route/p
 control "a model with type arguments has a name" internal/route/pathvalue/pathvalue.go \
     's/if m == nil \|\| /if /' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+# Code that is right has no report, however it is written.
+control "a variable that is written later keeps its start" internal/variable/variable.go \
+    's/^\treturn found$/\treturn found \&\& false/' \
+    go test -count=1 -run TestNoAnalyzerReportsAnotherForm ./internal/correct
+control "a compound assignment gives a duration without a unit" internal/infra/duration/duration.go \
+    's/len\(n\.Lhs\) == len\(n\.Rhs\) && \([^)]*\)/len(n.Lhs) == len(n.Rhs)/' \
+    go test -count=1 -run TestNoAnalyzerReportsAnotherForm ./internal/correct
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -11116,7 +11123,10 @@ control "a look at the terms in a variable does not count" internal/search/rank/
     's/value != nil && !s\.seen\(e, ""\) && /value != nil \&\& /' \
     go test -count=1 ./searchquery
 control "a look at the request does not count" internal/search/rank/rank.go \
-    's/return ok && !s\.seen\(request, ""\)/return ok \&\& request != nil/' \
+    's/return ok && s\.parameter\(request\) && !s\.seen\(request, ""\)/return ok \&\& request != nil/' \
+    go test -count=1 ./searchquery
+control "a copy of the request has not been looked at" internal/search/rank/rank.go \
+    's/found = found \|\| slices\.ContainsFunc/found = true || slices.ContainsFunc/' \
     go test -count=1 ./searchquery
 control "a look at another field of the form counts" internal/search/rank/rank.go \
     's/ok && field != "" && sel/ok \&\& field == "-" \&\& sel/' \
@@ -11203,7 +11213,7 @@ control "a form with an Authorize may lack its terms" internal/search/rank/rank.
     's/has\(v, "Authorize"\)/has(v, "Authorized")/' \
     go test -count=1 ./searchquery
 control "a look at the request of a form does not count" internal/search/rank/rank.go \
-    's/!s\.seen\(request, ""\) && !s\.seen\(x/request != nil \&\& !s.seen(x/' \
+    's/s\.parameter\(request\) && !s\.seen\(request, ""\) && !s\.seen\(x/request != nil \&\& !s.seen(x/' \
     go test -count=1 ./searchquery
 control "the hint adds an option that the function has" internal/search/rank/rank.go \
     's/other\.Name == step\.Name && other\.When == when/false/' \

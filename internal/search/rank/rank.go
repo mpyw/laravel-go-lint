@@ -206,7 +206,7 @@ func (s *search) optional(e ast.Expr) bool {
 		}
 		request, ok := url.X.(*ast.Ident)
 
-		return ok && !s.seen(request, "")
+		return ok && s.parameter(request) && !s.seen(request, "")
 	case *ast.SelectorExpr:
 		x, ok := e.X.(*ast.Ident)
 		if !ok {
@@ -224,10 +224,28 @@ func (s *search) optional(e ast.Expr) bool {
 		}
 		request, ok := ast.Unparen(index.X).(*ast.SelectorExpr).X.(*ast.Ident)
 
-		return ok && !s.seen(request, "") && !s.seen(x, e.Sel.Name)
+		return ok && s.parameter(request) && !s.seen(request, "") && !s.seen(x, e.Sel.Name)
 	}
 
 	return false
+}
+
+// parameter reports whether id is a parameter of a function, and not a variable,
+// which may be a copy of a request that the code around it has looked at.
+func (s *search) parameter(id *ast.Ident) bool {
+	v, _ := s.info.Uses[id].(*types.Var)
+	found := false
+	ast.Inspect(s.File, func(n ast.Node) bool {
+		if f, ok := n.(*ast.FuncType); ok {
+			for _, field := range f.Params.List {
+				found = found || slices.ContainsFunc(field.Names, func(name *ast.Ident) bool { return s.info.Defs[name] == v })
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // calls reports whether e calls the method called name.
