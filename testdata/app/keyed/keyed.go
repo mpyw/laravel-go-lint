@@ -169,6 +169,15 @@ var Right = []func(r *web.Request) (string, error){
 		}
 		return "", nil
 	},
+	// Only one visitor gets past the guard.
+	func(r *web.Request) (string, error) {
+		if auth.ID(r) != "1" {
+			return "", nil
+		}
+		return cache.Remember(r, "guarded", time.Hour, func(ctx context.Context) (string, error) {
+			return statsOf(ctx, auth.ID(ctx))
+		})
+	},
 	// A cache of the application's own, and one that a variable holds.
 	func(r *web.Request) (string, error) {
 		return cache.New(cache.NewMemoryStore(), auth.ID(r)).Memo().Remember(r, "memoized", time.Hour, func(ctx context.Context) (string, error) {

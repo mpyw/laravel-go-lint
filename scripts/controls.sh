@@ -9698,10 +9698,13 @@ control "a value that lasts no time is stored" internal/app/shared/shared.go \
     's/constant\.Sign\(ttl\) <= 0/constant.Sign(ttl) < 0/' \
     go test -count=1 ./sharedwrite
 control "a check of who is signed in is the user" internal/app/shared/shared.go \
-    's/return all \|\| n\.Op/return true || n.Op/' \
+    's/return n\.Op != token\.EQL/return true || n.Op != token.EQL/' \
+    go test -count=1 ./sharedwrite
+control "a call after a guard has a key for all" internal/app/shared/shared.go \
+    's/reads\.guarded\(cachedOutermost\(stack\), call\.Pos\(\)\)/false/' \
     go test -count=1 ./sharedwrite
 control "a call for some visitors has a key for all" internal/app/shared/shared.go \
-    's/slices\.ContainsFunc\(stack, reads\.asks\)/slices.ContainsFunc(stack, reads.asks) \&\& false/' \
+    's/cachedConditional\(stack\) \|\|/cachedConditional(stack) \&\& false ||/' \
     go test -count=1 ./sharedwrite
 control "a value that a variable holds is nobody's" internal/app/shared/shared.go \
     's/read = r\.tainted\[r\.info\.Uses\[n\]\]/read = ""/' \

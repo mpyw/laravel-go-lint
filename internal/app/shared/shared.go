@@ -297,7 +297,7 @@ func cachedCall(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 	// The variables around the call, and those of the function.
 	reads.follow(cachedOutermost(stack))
 	// A call that runs only for some visitors may have a key for them alone.
-	if slices.ContainsFunc(stack, reads.asks) {
+	if cachedConditional(stack) || reads.guarded(cachedOutermost(stack), call.Pos()) {
 		return
 	}
 	read := reads.returned(fill)
@@ -371,7 +371,7 @@ func (r cachedReads) follow(code ast.Node) {
 					continue
 				}
 				v := r.info.ObjectOf(id)
-				read := r.source(from[min(i, len(from)-1)], false)
+				read := r.source(from[min(i, len(from)-1)])
 				if v != nil && read != "" && r.tainted[v] == "" {
 					r.tainted[v], grew = read, true
 				}
@@ -396,16 +396,16 @@ func (r cachedReads) follow(code ast.Node) {
 	}
 }
 
-// source is the call that e's value comes from, such as auth.ID, or "". With all, a
-// comparison with nobody and a check of auth count too, as they do in a condition.
-func (r cachedReads) source(e ast.Expr, all bool) (read string) {
+// source is the call that e's value comes from, such as auth.ID, or "". A comparison with
+// nobody and a check of auth give no user.
+func (r cachedReads) source(e ast.Expr) (read string) {
 	ast.Inspect(e, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.BinaryExpr:
 			// Whether anyone is signed in says nothing of who.
-			return all || n.Op != token.EQL && n.Op != token.NEQ || !r.isNobody(n.X) && !r.isNobody(n.Y)
+			return n.Op != token.EQL && n.Op != token.NEQ || !r.isNobody(n.X) && !r.isNobody(n.Y)
 		case *ast.Ident:
 			if read == "" {
 				read = r.tainted[r.info.Uses[n]]
@@ -421,7 +421,7 @@ func (r cachedReads) source(e ast.Expr, all bool) (read string) {
 				read = types.ExprString(selected(n)) + ".Session()"
 			case strings.HasPrefix(name, cachedAuth):
 				// What a check gives isn't the user.
-				return all
+				return false
 			}
 		}
 
@@ -438,18 +438,34 @@ func (r cachedReads) isNobody(e ast.Expr) bool {
 	return v.IsNil() || v.Value != nil && v.Value.Kind() == constant.String && constant.StringVal(v.Value) == ""
 }
 
-// asks reports whether n runs what is in it only for some visitors.
-func (r cachedReads) asks(n ast.Node) bool {
-	switch n := n.(type) {
-	case *ast.IfStmt:
-		return r.source(n.Cond, true) != ""
-	case *ast.SwitchStmt:
-		return n.Tag != nil && r.source(n.Tag, true) != ""
-	case *ast.CaseClause:
-		return slices.ContainsFunc(n.List, func(e ast.Expr) bool { return r.source(e, true) != "" })
+// cachedConditional reports whether the last node of stack is in a branch, which only
+// some visitors may take: the condition may hold what says who they are.
+func cachedConditional(stack []ast.Node) bool {
+	for i, n := range stack[:len(stack)-1] {
+		switch n := n.(type) {
+		case *ast.IfStmt:
+			if stack[i+1] == ast.Node(n.Body) || stack[i+1] == n.Else {
+				return true
+			}
+		case *ast.CaseClause, *ast.CommClause:
+			return true
+		}
 	}
 
 	return false
+}
+
+// guarded reports whether an if before pos ends code for some visitors.
+func (r cachedReads) guarded(code ast.Node, pos token.Pos) (guarded bool) {
+	ast.Inspect(code, func(n ast.Node) bool {
+		if s, ok := n.(*ast.IfStmt); ok && s.End() < pos && r.source(s.Cond) != "" {
+			guarded = true
+		}
+
+		return !guarded
+	})
+
+	return guarded
 }
 
 // returned is what the value that fill returns is read with, or "".
@@ -468,7 +484,7 @@ func (r cachedReads) returned(fill *ast.FuncLit) (read string) {
 		case len(ret.Results) == 0:
 			read = r.tainted[result]
 		default:
-			read = r.source(ret.Results[0], false)
+			read = r.source(ret.Results[0])
 		}
 
 		return true

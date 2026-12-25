@@ -1468,6 +1468,20 @@ mine.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
 </td>
 <td>A cache that the application makes may have a prefix for each user. Only the functions of <code>cache</code> and the stores of <code>cache.Use</code>, <code>cache.Memo</code>, and <code>cache.From</code> are read.</td>
 </tr>
+<tr>
+<td>
+
+```go
+if auth.ID(r) == "1" {
+	cache.Remember(r, "owner", time.Hour, func(ctx context.Context) (int, error) {
+		return countOrdersOf(ctx, auth.ID(ctx))
+	})
+}
+```
+
+</td>
+<td>The call may be for one visitor alone. A call in a branch of an <code>if</code>, a <code>switch</code>, or a <code>select</code> isn't read, nor one after an <code>if</code> on who the visitor is.</td>
+</tr>
 </tbody>
 </table>
 
