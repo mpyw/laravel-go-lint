@@ -1,8 +1,8 @@
 // Package builderresult defines an analyzer that reports the calls that have
-// no effect because their result is dropped. The scoping methods of a
-// go.laravel.com/routing router, and some functions and methods of
-// go.laravel.com/middleware, web, and view, return a changed copy and leave
-// the value they are given as it was. The framework gives no message.
+// no effect because their result is dropped. The methods of a query, a router, a
+// client, and the like return a changed copy and leave the value they are called on as
+// it was, and web.JSON and queue.Release only make what a function has to return. The
+// framework gives no message. The dropped refusals, such as web.Abort, are authresult's.
 package builderresult
 
 import (
@@ -16,7 +16,7 @@ import (
 // copy.
 var Analyzer = &analysis.Analyzer{
 	Name:     "builderresult",
-	Doc:      "report calls that have no effect because the changed copy they return is dropped, such as route.Middleware(auth.Authenticate{}) as a statement of its own, after which no route has the middleware",
+	Doc:      "report calls that have no effect because what they return is dropped, such as q.Where(\"active\", \"=\", true) or queue.Release(delay) as a statement of its own, after which the query has no condition and the job counts as done",
 	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#builderresult",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

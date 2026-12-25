@@ -19,7 +19,7 @@ Together they hold all the framework code that a call into a checked package can
   - `ai`, whose embedder a query of `db` calls for the text it compares, such as with an error of the AI provider's,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
-`dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and of each package with a function that returns a changed context, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
+`dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of every package, whose panics it doesn't report, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request, and on a context that a function cancels, are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.

@@ -82,6 +82,14 @@ var checks = map[string]check{
 	"go.laravel.com/auth.DenyWithStatus":              {"auth.DenyWithStatus", refuses, ""},
 }
 
+// Reads says whether authresult reads the function called name, as types.Func.FullName
+// writes it. No other analyzer reports its dropped results.
+func Reads(name string) bool {
+	_, ok := checks[name]
+
+	return ok
+}
+
 // Run reports each call of a check whose outcome its statement drops. It reads no test,
 // which may call one only to see it panic.
 func Run(pass *analysis.Pass) {

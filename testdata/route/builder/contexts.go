@@ -44,6 +44,13 @@ var Contexts = []Case[context.Context]{
 		func(ctx context.Context) context.Context { return log.With(ctx, "tenant", "acme") },
 	},
 	{
+		func(ctx context.Context) { ctx = log.With(ctx, "tenant", "acme") }, // want "this call of With has no effect, since nothing uses the new context that it gives ctx"
+		func(ctx context.Context) context.Context {
+			ctx = log.With(ctx, "tenant", "acme")
+			return ctx
+		},
+	},
+	{
 		func(ctx context.Context) { log.Without(ctx, "plan") }, // want "Without returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
 		func(ctx context.Context) context.Context { return log.Without(ctx, "plan") },
 	},
@@ -148,7 +155,6 @@ var UnsureContexts = []func(ctx context.Context){
 	// The call may be a check that the connection is configured: it panics if not.
 	func(ctx context.Context) { _ = db.Connection(ctx, "reporting") },
 	// The result goes somewhere.
-	func(ctx context.Context) { ctx = log.With(ctx, "tenant", "acme") },
 	func(ctx context.Context) { _ = db.InTransaction(db.Outside(ctx)) },
 	// The function has another way to give the copy.
 	func(ctx context.Context) { log.Value(ctx, "tenant") },
