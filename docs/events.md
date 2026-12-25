@@ -1019,16 +1019,6 @@ func Channels(channel *routing.Channels) {
 
 The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go), [`shadowed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/shadowed.go), and [`shadowed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/unsure.go).
 
-## How it is checked
-
-[The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
-
-[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
-
-The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
-
 ## What is still planned
 
 - Broadcast channel names that Laravel refuses, and what a channel's callback returns
