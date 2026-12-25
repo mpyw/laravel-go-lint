@@ -8197,6 +8197,217 @@ control "a status of 2xx is told to be from 400 to 599" internal/web/status/stat
 control "an error of a status of 2xx or 3xx is told what to use" internal/web/status/status.go \
     's/case name == "Errorf":/case false:/' \
     go test -count=1 ./webresponse
+# The text of a request that is read as code, the rawinput analyzer.
+control "a text with a rule such as rule.In is reported" internal/web/input/input.go \
+    's/ \|\| slices\.Contains\(rules\.Odd, sel\.Sel\.Name\)//' \
+    go test -count=1 ./rawinput
+control "a text whose rules aren't known is reported" internal/web/input/input.go \
+    's/rules\.Unknown \|\| //' \
+    go test -count=1 ./rawinput
+control "a text of a form with a method of its own is reported" internal/web/input/input.go \
+    's/ \|\| acts\(form\.Type\(\)\)//' \
+    go test -count=1 ./rawinput
+control "a field of a type that reads itself is reported" internal/web/input/input.go \
+    's/ \|\| types\.Unalias\(selection\.Type\(\)\) != types\.Typ\[types\.String\]//' \
+    go test -count=1 ./rawinput
+control "a comparison says nothing of a text" internal/web/input/input.go \
+    's/return f\.asksEmpty\(up, use\)/return true/' \
+    go test -count=1 ./rawinput
+control "a function that a text is given to says nothing of it" internal/web/input/input.go \
+    's/return f\.shows\(up, fn\)/return true/' \
+    go test -count=1 ./rawinput
+control "view.Exists says nothing of a name" internal/web/input/input.go \
+    's/case \*types\.Basic, \*types\.Slice:/case *types.Slice:/' \
+    go test -count=1 ./rawinput
+control "a hash that a text is written to says nothing of it" internal/web/input/input.go \
+    's/ \&\& f\.standard\(call\.Args\[0\]\)//' \
+    go test -count=1 ./rawinput
+control "a hash in a field called Stdout is the output" internal/web/input/input.go \
+    's/v\.Pkg\(\) != nil \&\& v\.Pkg\(\)\.Path\(\) == "os" \&\& //' \
+    go test -count=1 ./rawinput
+control "the bytes of a text say nothing of it" internal/web/input/input.go \
+    's/strings\.HasPrefix\(fn\.Name\(\), "Print"\)/!strings.HasPrefix(fn.Name(), "S") \&\& !strings.HasPrefix(fn.Name(), "F")/' \
+    go test -count=1 ./rawinput
+control "an error that is only logged checks its text" internal/web/input/input.go \
+    's/ \|\| fn\.FullName\(\) == "fmt\.Errorf"//' \
+    go test -count=1 ./rawinput
+control "a text that reaches a call only when it is empty is reported" internal/web/input/input.go \
+    's/if empty != nil \&\& contains\(empty, use\) \{/if false {/' \
+    go test -count=1 ./rawinput
+control "a text that ends the function unless it is empty is reported" internal/web/input/input.go \
+    's/ \|\| !f\.stops\(filled\)$/ || true/m' \
+    go test -count=1 ./rawinput
+control "a function that the package calls is a handler" internal/web/input/input.go \
+    's/ \&\& !f\.called\(fn\)//' \
+    go test -count=1 ./rawinput
+control "a handler that any function is given is the framework's" internal/web/input/input.go \
+    's/return fn != nil \&\& program\.Framework\(fn\.Pkg\(\)\)/return fn != nil || true/' \
+    go test -count=1 ./rawinput
+control "a request that a function may have checked is read" internal/web/input/input.go \
+    's/ \|\| !f\.untouched\(r\)//' \
+    go test -count=1 ./rawinput
+control "the parameters of a checked signature are reported" internal/web/input/input.go \
+    's/"HasValidSignature", //' \
+    go test -count=1 ./rawinput
+control "a method of a request that a variable holds reads nothing" internal/web/input/input.go \
+    's/\(!ok \|\| ast\.Unparen\(call\.Fun\) != up\)/false \&\& (!ok || call.Fun != up)/' \
+    go test -count=1 ./rawinput
+control "a query string in a variable is only read by Get" internal/web/input/input.go \
+    's/return v != nil \&\& !slices/return v != nil || !slices/' \
+    go test -count=1 ./rawinput
+control "an input whose name isn't known is another one" internal/web/input/input.go \
+    's/(case name == "":\n\t+known = )false/$1true/' \
+    go test -count=1 ./rawinput
+control "a header that a proxy sets is the visitor's" internal/web/input/input.go \
+    's/key == "" \|\| slices\.Contains\(headers, key\)/true/' \
+    go test -count=1 ./rawinput
+control "a text that isn't the only one of its variable is reported" internal/web/input/input.go \
+    's/i > 0 \&\& !s\.adds/i < 0 \&\& !s.adds/' \
+    go test -count=1 ./rawinput
+control "any condition is the one of a fallback" internal/web/input/input.go \
+    's/if !ok \|\| test\.Op != token\.EQL \{\n\t+return false/if !ok || test.Op != token.EQL || f.root != nil {\n\t\treturn true/' \
+    go test -count=1 ./rawinput
+control "a text that is added before a return is used after it" internal/web/input/input.go \
+    's/if f\.leaves\(n\.List, from\) \{/if false \&\& f.leaves(n.List, from) {/' \
+    go test -count=1 ./rawinput
+control "a text that a clause adds before it ends the program is used after it" internal/web/input/input.go \
+    's/(case \*ast\.CaseClause:\n\t+if )f\.leaves/$1false \&\& f.leaves/' \
+    go test -count=1 ./rawinput
+control "a text that a select adds before it panics is used after it" internal/web/input/input.go \
+    's/(case \*ast\.CommClause:\n\t+if )f\.leaves/$1false \&\& f.leaves/' \
+    go test -count=1 ./rawinput
+control "a text of one clause of a switch is used in another" internal/web/input/input.go \
+    's/(case \*ast\.CaseClause, \*ast\.CommClause:\n\t+return )false/$1true/' \
+    go test -count=1 ./rawinput
+control "a query that is the visitor's as a whole is reported" internal/web/raw/raw.go \
+    's/strings\.TrimSpace\(before\) == "" \|\| explained/explained/' \
+    go test -count=1 ./rawinput
+control "a part that isn't known opens no quote" internal/web/raw/raw.go \
+    's/case !known:/case false:/' \
+    go test -count=1 ./rawinput
+control "a part that isn't known starts no program" internal/web/raw/raw.go \
+    's/line \+= "\|"/line += ""/' \
+    go test -count=1 ./rawinput
+control "a folder that isn't known exists" internal/web/raw/raw.go \
+    's/\(!known \|\| (strings\.HasPrefix\(before, \"\/\"\))\)/$1/' \
+    go test -count=1 ./rawinput
+control "a query that is explained is reported" internal/web/raw/raw.go \
+    's/ \|\| explained\.MatchString\(before\)//' \
+    go test -count=1 ./rawinput
+control "an input that is called sql is reported" internal/web/raw/raw.go \
+    's/ \|\| meant\[t\.in\] != nil \&\& meant\[t\.in\]\.MatchString\(piece\.Input\.Name\)//' \
+    go test -count=1 ./rawinput
+control "a handler that is called Preview is reported" internal/web/raw/raw.go \
+    's/MatchString\(decl\.Name\.Name\)/MatchString(decl.Name.Name[:0])/' \
+    go test -count=1 ./rawinput
+control "a text that is in a query twice has two reports" internal/web/raw/raw.go \
+    's/ \&\& !c\.reported\[piece\.Expr\]//' \
+    go test -count=1 ./rawinput
+control "a raw text in a test is reported" internal/web/raw/raw.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./rawinput
+control "a method expression has no receiver among its arguments" internal/web/raw/raw.go \
+    's/shift = 1/shift = 0/' \
+    go test -count=1 ./rawinput
+control "only Shell reads a line" internal/web/raw/raw.go \
+    's/"-c" \{/"-nothing" {/' \
+    go test -count=1 ./rawinput
+control "a program that is no shell reads a line" internal/web/raw/raw.go \
+    's/shells\.MatchString\(c\.constant\(call\.Args\[shift\+1\]\)\) \&\& //' \
+    go test -count=1 ./rawinput
+control "a text in quotes is given a ? of its own" internal/web/raw/raw.go \
+    's/strings\.Count\(before, "'\''"\)%2 == 1 \&\& opened/false \&\& opened/' \
+    go test -count=1 ./rawinput
+control "a ? takes the place of any text" internal/web/raw/raw.go \
+    's/compared\.MatchString\(before\) \&\& ended\.MatchString\(after\)/true/' \
+    go test -count=1 ./rawinput
+control "an arrow of JSON is a comparison" internal/web/raw/raw.go \
+    's/compared = regexp\.MustCompile\(`\(\?i\)\(=\|<\|\(\^\|\[\^->\]\)>/compared = regexp.MustCompile(`(?i)(=|<|>/' \
+    go test -count=1 ./rawinput
+control "a number is told to be a text of its own" internal/web/raw/raw.go \
+    's/(and give it as an argument), converted with strconv when it is a number/$1/' \
+    go test -count=1 ./rawinput
+control "a value that may be a number is told to be a text" internal/web/raw/raw.go \
+    's/(as the argument of a %s), converted with strconv when it is a number/$1/' \
+    go test -count=1 ./rawinput
+control "a list isn't told to be given to db.In" internal/web/raw/raw.go \
+    's/listing\.MatchString\(before\)/false/' \
+    go test -count=1 ./rawinput
+control "a part of a list is told to be all of it" internal/web/raw/raw.go \
+    's/ \&\& listed\.MatchString\(after\)//' \
+    go test -count=1 ./rawinput
+control "ExecContext is told to take db.In" internal/web/raw/raw.go \
+    's/ \&\& t\.binds != native//' \
+    go test -count=1 ./rawinput
+control "ExecContext takes a ? on every database" internal/web/raw/raw.go \
+    's/case native:\n\t+placeholder = "[^"]*"/case native:/' \
+    go test -count=1 ./rawinput
+control "Unprepared takes a value" internal/web/raw/raw.go \
+    's/case none:\n\t+return ""/case none:/' \
+    go test -count=1 ./rawinput
+control "a line that needs a shell is told to use Run" internal/web/raw/raw.go \
+    's/ \|\| joined\.MatchString\(line\)//' \
+    go test -count=1 ./rawinput
+control "a line for another shell is told to use Run" internal/web/raw/raw.go \
+    's/nested\.MatchString\(line\) \|\| //' \
+    go test -count=1 ./rawinput
+control "an option that takes code is told to take a text" internal/web/raw/raw.go \
+    's/\(execute\|/(/' \
+    go test -count=1 ./rawinput
+control "an option for code behind another one is told to take a text" internal/web/raw/raw.go \
+    's/-\[a-z\]\{0,2\}\[cer\]/-[cer]/' \
+    go test -count=1 ./rawinput
+control "a program that reads code is told to take a text" internal/web/raw/raw.go \
+    's/python\[\\d\.\]\*\|//' \
+    go test -count=1 ./rawinput
+control "a line that sets a variable is told to use Run" internal/web/raw/raw.go \
+    's/\^\\\\s\*\\\\w\+=\|//' \
+    go test -count=1 ./rawinput
+control "a text in the name of a program is told to be an argument" internal/web/raw/raw.go \
+    's/ \|\| !strings\.Contains\(strings\.TrimLeft\(before, " "\), " "\)//' \
+    go test -count=1 ./rawinput
+control "StartShell is told to use Run" internal/web/raw/raw.go \
+    's/strings\.Contains\(name, "Start"\)/false/' \
+    go test -count=1 ./rawinput
+control "a header is a hole in a page" internal/web/raw/raw.go \
+    's/if origin == input\.Header \{/if false {/' \
+    go test -count=1 ./rawinput
+control "a page that the function changes is reported" internal/web/raw/raw.go \
+    's/if !c\.answered\(f, use\) \{/if false {/' \
+    go test -count=1 ./rawinput
+control "a page of a function inside the handler is reported" internal/web/raw/raw.go \
+    's/return ok \&\& f\.Answers\(stmt\)/return ok \&\& (stmt != nil || f.Answers(stmt))/' \
+    go test -count=1 ./rawinput
+control "a page of another type is reported" internal/web/raw/raw.go \
+    's/ \|\| strings\.HasPrefix\(key, "Content-"\)//' \
+    go test -count=1 ./rawinput
+control "an email with a View sends its HTML" internal/web/raw/raw.go \
+    's/case "View":\n\t+return/case "View":/' \
+    go test -count=1 ./rawinput
+control "the path of a signed URL is reported" internal/web/raw/raw.go \
+    's/origin != input\.Body \|\| //' \
+    go test -count=1 ./rawinput
+control "a file manager is reported" internal/web/raw/raw.go \
+    's/before == "" \|\| \(!known/(!known/' \
+    go test -count=1 ./rawinput
+control "a folder that has to exist leads out" internal/web/raw/raw.go \
+    's/ \|\| \(!known \|\| strings\.HasPrefix\(before, "\/"\)\) \&\& !strings\.HasSuffix\(before, "\/"\)//' \
+    go test -count=1 ./rawinput
+control "a function of raw SQL is missing" internal/web/raw/raw.go \
+    's/\tqueryType \+ "HavingRaw":   \{\},\n//' \
+    go test -count=1 -run TestTakersAreTheFrameworks ./internal/web/raw
+control --in-place "a hole in a query has no want" testdata/web/raw/holes/holes.go \
+    's/ \/\/ want `\^r\\\.FormValue\\\(\"name\"\\\) comes from the request, and the database reads it as SQL, since WhereRaw[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle'
+control --in-place "the fix of a query is a hole" testdata/web/raw/safe/safe.go \
+    's/WhereRaw\("name = \?", r\.FormValue\("name"\)\)/WhereRaw("name = " + r.FormValue("name"))/' \
+    sh -c 'cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle'
+control --in-place "the fix of a number compares a text" testdata/web/raw/safe/safe.go \
+    's/"count\(\*\) > \?", least/"count(*) > ?", strconv.Itoa(least)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheFixOfATextAnswersAsBefore ./oracle'
+control --in-place "the fix of a line is a hole" testdata/web/raw/safe/safe.go \
+    's/process\.Run\(r, "echo", name, "out\.png"\)/process.Shell(r, "echo "+name)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle'
 control "a pointer to a pointer to a pointer is one to a form" internal/web/destination/destination.go \
     's/(u\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\)); !ok \{/$1; !ok \&\& false {/' \
     go test -count=1 ./webform
