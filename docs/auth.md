@@ -1,12 +1,13 @@
 # Authentication and authorization
 
-Three mistakes with `go.laravel.com/auth` are checked today: a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, and a check that refuses nobody, since its result is dropped. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
+Five mistakes with `go.laravel.com/auth` are checked today: a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, a lookup of a user that gives a query's 404, and a `Username` that nothing looks up. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`modelcolumn`](#modelcolumn) | A `Username` of `auth.ModelUsers` that names a column the user model lacks |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
+| [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404, and a `Username` of `auth.Session` that the registered `auth.Users` never looks up |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -349,6 +350,98 @@ An ability that is checked only for what it does itself, such as writing an audi
 
 The report names no fix when a `return` at that place wouldn't stop the code that the check is for: in a function literal without a result, and after `go` and `defer`.
 
+### authlookup
+
+`auth.Users` and the guards of `auth.Via` must give `nil, nil` when no user matches. A query that finds one model, such as `First` or `model.Find`, gives a `*db.NotFoundError` instead, whose status is 404. auth answers a request with any error that it gets. So the session of a user who is gone isn't logged out, and gets a 404 on every page, a login for an unknown address gets a 404 and no error on the form, and a request with a bad token gets a 404 and not a 401. It shows only to the users that no row holds, so a test with a user who exists passes. `auth.Found` turns the error into `nil, nil`, and keeps the others.
+
+The report is in our words, since the framework's 404 says nothing about the lookup.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Active struct{ auth.ModelUsers[Member] }
+
+ func (Active) Find(ctx context.Context, id string) (*Member, error) {
+ 	user, err := model.Query[Member]().
+ 		Where("options", "=", "active").Find(ctx, id)
+-	return &user, err
++	return auth.Found(&user, err)
+ }
+```
+
+</td>
+<td><code>a session of a user who is gone gets a 404 on every page instead of being logged out, since Find returns the query's not-found error: return auth.Found(&amp;user, err)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Handles struct{ auth.ModelUsers[Member] }
+
+ func (Handles) FindForLogin(
+ 	ctx context.Context, login string,
+ ) (*Member, error) {
+ 	user, err := model.Query[Member]().
+ 		Where("handle", "=", login).First(ctx)
+ 	if err != nil {
+-		return nil, err
++		return auth.Found(&user, err)
+ 	}
+ 	return &user, nil
+ }
+```
+
+</td>
+<td><code>a login that no user matches gets a 404 instead of an error on its form, since FindForLogin returns the query's not-found error: return auth.Found(&amp;user, err)</code>. <code>FindByEmail</code> is read too, which a password reset calls</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _ = auth.Via(func(r *web.Request) (*Member, error) {
+ 	user, err := model.Query[Member]().
+ 		Where("handle", "=", r.BearerToken()).First(r.Context())
+-	return &user, err
++	return auth.Found(&user, err)
+ })
+```
+
+</td>
+<td><code>a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via returns the query's not-found error: return auth.Found(&amp;user, err)</code>. A guard given to <code>Or</code> is read too, and a function of the same package that either is given. When the query is of another model, such as a token, the fix is to return <code>nil, nil</code> where <code>errors.Is(err, sql.ErrNoRows)</code></td>
+</tr>
+</tbody>
+</table>
+
+`auth.Session` looks a login up by its `Username` only when `Options.Users` has no provider for the user type, since it then makes an `auth.ModelUsers` with that column. A provider of the application is used as it is. So a provider that embeds `auth.ModelUsers` without a `Username` still looks up `email`, and a login by the other column is refused with "These credentials do not match our records." for every user. The report needs the `auth.Session` and `laravel.Users` in one package, and a `Username` that names a column of the user model.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Users[Member](
+-	Accounts{},
++	Accounts{Username: "handle"},
+ )
+ _ = auth.Session[Member]{Username: "handle"}
+```
+
+</td>
+<td><code>a login of requests.Member is looked up by email, not handle, since laravel.Users gives it a requests.Accounts whose auth.ModelUsers has no Username: set Username: "handle" on that ModelUsers</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `modelcolumn`
@@ -593,12 +686,70 @@ func log(r *web.Request) *web.Response {
 
 A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go).
 
+### Silent cases of `authlookup`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Own struct{ auth.ModelUsers[Member] }
+
+func (Own) Find(ctx context.Context, id string) (*Member, error) {
+	user, err := model.Find[Member](ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+
+	return &user, err
+}
+```
+
+</td>
+<td>The function reads the error, so it may handle the one of a user who is gone. So may a function that passes it on, wraps it, or has a <code>defer</code>. A method of <code>auth.Users</code> is read only on a query of the user itself</td>
+</tr>
+<tr>
+<td>
+
+```go
+func current(ctx context.Context, id string) (*Member, error) {
+	user, err := model.Find[Member](ctx, id)
+
+	return &user, err
+}
+```
+
+</td>
+<td>The function isn't a method of an <code>auth.Users</code>, and isn't given to <code>auth.Via</code>. A page that shows one member answers 404</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Users[Member](
+	Accounts{Username: "handle"},
+)
+_ = auth.Session[Member]{Username: "login"}
+```
+
+</td>
+<td><code>login</code> isn't a column of <code>Member</code>, so it may be only the name of the form field that a failed login is reported on</td>
+</tr>
+</tbody>
+</table>
+
+A `Username` is left alone when the provider is a variable or the result of a function, has a `FindForLogin` of its own, or wraps another `auth.Users`, when `laravel.Users` gives the user type twice, and when the package has two `laravel.Options`. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and [`username`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/username/username.go).
+
 ## What is still planned
 
 - `auth.Session[U]` where there is no session
 - `Authenticate`, `RedirectIfAuthenticated`, or `RequireVerifiedEmail` before any guard
 - `RequireVerifiedEmail` when no guarded user type implements `auth.MustVerifyEmail`
 - Auth read with a user type that no guard of the program logs in
-- The `Username` of `auth.Session`, when `Options.Users` is visible
+- A `Username` of `auth.Session` that names a column the user model lacks
 
 The plan is in [mpyw/laravel-go-lint#6](https://github.com/mpyw/laravel-go-lint/issues/6), which lists every planned check, in order of value.

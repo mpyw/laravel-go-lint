@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/appcontext"
+	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
@@ -22,6 +23,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
 	"github.com/mpyw/laravel-go-lint/keyvalue"
+	"github.com/mpyw/laravel-go-lint/mailbody"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -80,9 +82,11 @@ var All = []*analysis.Analyzer{
 	consolecommand.Analyzer,
 	keyvalue.Analyzer,
 	authresult.Analyzer,
+	authlookup.Analyzer,
 	cachelock.Analyzer,
 	queuedmessage.Analyzer,
 	slackaction.Analyzer,
+	mailbody.Analyzer,
 	durationunit.Analyzer,
 	modelwrite.Analyzer,
 	sessionvalue.Analyzer,

@@ -34,7 +34,7 @@ var unrun = map[string][]string{
 	"it lists a command as another case does":     {"app/ignored.Registered"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Kept", "app/background.Shared"},
 	"its event has a type without a name":         {"event/method.Unnamed"},
-	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
+	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started", "auth/lookup.Via"},
 	"it panics in a goroutine of its own":         {"queue/instep.Waiting"},
 	"another case loses the same column":          {"json/hidden.Handle"},
 	"a package registers its routes":              {"route/handled/mounts.Register", "route/handled/mounts.routes"},
@@ -43,6 +43,7 @@ var unrun = map[string][]string{
 	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":         {"infra/unitless.given"},
+	"it shows only how a call is written":         {"auth/username/dotted._"},
 	"it is a handler's, not a case's":             {"app/outlived.Served", "route/named/routes.Redirect"},
 	"its check is another case's, in a function with other results": {
 		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Visited",

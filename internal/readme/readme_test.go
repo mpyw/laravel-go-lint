@@ -388,6 +388,8 @@ const authPreamble = `package %s
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"strconv"
 
 	"go.laravel.com"
@@ -421,6 +423,8 @@ var (
 	_      laravel.UserProvider
 	_      auth.Users[Member] = Accounts{}
 	_      = strconv.Itoa
+	_      = sql.ErrNoRows
+	_      = errors.Is
 	_      *routing.Channels
 	_      *web.Request
 	_      model.Model

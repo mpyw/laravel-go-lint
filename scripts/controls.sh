@@ -7138,6 +7138,87 @@ control "the auth page shows a check in words the analyzer doesn't give" docs/au
 control "the words of authresult need a row in SITES.md" internal/sites/sites_test.go \
     's/"unenforced", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a lookup with a defer is read" internal/auth/lookup/lookup.go \
+    's/case \*ast\.DeferStmt:\n\t\t\thandled = true/case *ast.DeferStmt:/' \
+    go test -count=1 ./authlookup
+control "a lookup that asks first whether the row is there is read" internal/auth/lookup/lookup.go \
+    's/case "Exists", "DoesntExist", "Count":/case "Never":/' \
+    go test -count=1 ./authlookup
+control "an error that other code reads is given back as it is" internal/auth/lookup/lookup.go \
+    's/&& !used\[ident\] \{/\&\& !used[ident] \&\& false {/' \
+    go test -count=1 ./authlookup
+control "an error branch may answer otherwise" internal/auth/lookup/lookup.go \
+    's/handled = handled \|\| !endsWith\(info, n\.Body, failure\)/_ = n/' \
+    go test -count=1 ./authlookup
+control "an else branch may answer otherwise" internal/auth/lookup/lookup.go \
+    's/handled = handled \|\| !ok \|\| !endsWith\(info, block, failure\)/_, _ = block, ok/' \
+    go test -count=1 ./authlookup
+control "an error compared with sql.ErrNoRows is compared with nil" internal/auth/lookup/lookup.go \
+    's/ \|\| !info\.Types\[binary\.Y\]\.IsNil\(\)//' \
+    go test -count=1 ./authlookup
+control "an error that is written again is the query's" internal/auth/lookup/lookup.go \
+    's/end = assign\.End\(\)/_ = assign/' \
+    go test -count=1 ./authlookup
+control "a query of many models finds one" internal/auth/lookup/lookup.go \
+    's/return fn\.Name\(\) == "First" \|\| fn\.Name\(\) == "Find" \|\| fn\.Name\(\) == "Sole"/return true/' \
+    go test -count=1 ./authlookup
+control "a query of another package finds a model" internal/auth/lookup/lookup.go \
+    's/ \|\| fn\.Pkg\(\)\.Path\(\) != modelPath//' \
+    go test -count=1 ./authlookup
+control "a user that no guard logs in has Users" internal/auth/lookup/lookup.go \
+    's/LookupFieldOrMethod\(user, false, recv\.Pkg\(\), name\); object == nil/$&\x20\&\& false/' \
+    go test -count=1 ./authlookup
+control "a type with some methods of Users is one" internal/auth/lookup/lookup.go \
+    's/LookupFieldOrMethod\(recv\.Type\(\), true, recv\.Pkg\(\), name\); object == nil/$&\x20\&\& false/' \
+    go test -count=1 ./authlookup
+control "a lookup by a number is one of Users" internal/auth/lookup/lookup.go \
+    's/user == nil \|\| !takesText\(signature\)/user == nil/' \
+    go test -count=1 ./authlookup
+control "a guard given to Or isn't read" internal/auth/lookup/lookup.go \
+    's/ \|\| fn\.Name\(\) == "Or"//' \
+    go test -count=1 ./authlookup
+control "a lookup of another model is told to give auth.Found" internal/auth/lookup/lookup.go \
+    's/if ofUser && /if failure != nil \&\& /' \
+    go test -count=1 ./authlookup
+control "a method of Users that asks for another model looks a user up" internal/auth/lookup/lookup.go \
+    's/found\.kind != "" && !ofUser/found.kind == "never" \&\& !ofUser/' \
+    go test -count=1 ./authlookup
+control "several applications share a session" internal/auth/username/username.go \
+    's/applications > 1/applications > 100/' \
+    go test -count=1 ./authlookup
+control "a session of a test is read" internal/auth/username/username.go \
+    's/strings\.HasSuffix\(pass\.Fset\.Position\(n\.Pos\(\)\)\.Filename, "_test\.go"\)/strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_never")/' \
+    go test -count=1 ./authlookup
+control "the Username email is another column" internal/auth/username/username.go \
+    's/ \|\| username == "email"//' \
+    go test -count=1 ./authlookup
+control "a Username that is no column is one" internal/auth/username/username.go \
+    's/ \|\| !model\.HasColumn\(username\)//' \
+    go test -count=1 ./authlookup
+control "a user without an email column is looked up by it" internal/auth/username/username.go \
+    's/ \|\| !model\.HasColumn\("email"\)//' \
+    go test -count=1 ./authlookup
+control "the first of two providers is read" internal/auth/username/username.go \
+    's/len\(given\) != 1/len(given) == 0/' \
+    go test -count=1 ./authlookup
+control "a ModelUsers with a Username looks up email" internal/auth/username/username.go \
+    's/if len\(lit\.Elts\) == 0 \{/if len(lit.Elts) >= 0 {/' \
+    go test -count=1 ./authlookup
+control "a FindForLogin of the provider's own looks up email" internal/auth/username/username.go \
+    's/!isNamed\(method\.Type/false \&\& !isNamed(method.Type/' \
+    go test -count=1 ./authlookup
+control "a promoted Username is no Username" internal/auth/username/username.go \
+    's/field\.Name\(\) == "Username" &&/field.Name() == "Never" \&\&/' \
+    go test -count=1 ./authlookup
+control "an embedded ModelUsers with a Username looks up email" internal/auth/username/username.go \
+    's/len\(set\.Elts\) != 0/len(set.Elts) < 0/' \
+    go test -count=1 ./authlookup
+control "an embedded struct that holds a ModelUsers sets nothing" internal/auth/username/username.go \
+    's/ \|\| !isNamed\(field\.Type\(\), authPath, "ModelUsers"\)//' \
+    go test -count=1 ./authlookup
+control "a lookup with a want gives nil and nil" testdata/auth/lookup/lookup.go \
+    's/return &member, err (\/\/ want `a session)/return auth.Found(&member, err) $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestALookupThatGivesTheNotFoundErrorAnswers404 ./oracle'
 control "a form that is only bound is authorized" internal/web/unasked/unasked.go \
     's/case hasAuthorize\(t\):/case !hasAuthorize(t):/' \
     go test -count=1 ./webform
@@ -10390,6 +10471,39 @@ control --in-place "an unlisted action has no want" testdata/event/clicked/route
 control "the events page shows an action's report that slackaction doesn't give" docs/events.md \
     's/has requests\.Refund: add/has requests.Approve: add/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "an empty HTML is a body" internal/event/body/body.go \
+    's/return constantValue == nil \|\| constant\.StringVal\(constantValue\) != ""/return constantValue == nil || true/' \
+    go test -count=1 ./mailbody
+control "a View that may be empty replaces the HTML" internal/event/body/body.go \
+    's/constantText\(pass, view\) != ""/view != nil/' \
+    go test -count=1 ./mailbody
+control "a Sprintf of a verb holds text" internal/event/body/body.go \
+    's/ && !strings\.HasPrefix\(format, "%"\)/ \&\& !strings.HasPrefix(format, "\\x00")/' \
+    go test -count=1 ./mailbody
+control "any call may hold text" internal/event/body/body.go \
+    's/\n\t\}\n\n\treturn false\n\}\n\n\/\/ handed/\n\t}\n\n\treturn true\n}\n\n\/\/ handed/' \
+    go test -count=1 ./mailbody
+control "a sum holds no text" internal/event/body/body.go \
+    's/value\.Op == token\.ADD && \(nonEmpty/value.Op == token.SUB \&\& (nonEmpty/' \
+    go test -count=1 ./mailbody
+control "a Build that the package calls is read" internal/event/body/body.go \
+    's/ && !rebuilt\[method\]//' \
+    go test -count=1 ./mailbody
+control "any method that returns a message is read" internal/event/body/body.go \
+    's/method\.Name\(\) == "Build" && /method.Name() != "" \&\& /' \
+    go test -count=1 ./mailbody
+control "a function with two results gives a message" internal/event/body/body.go \
+    's/signature\.Results\(\)\.Len\(\) != 1/signature.Results().Len() == 0/' \
+    go test -count=1 ./mailbody
+control "a function of the application gets the message as it is" internal/event/body/body.go \
+    's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), "go\.laravel\.com"\)//' \
+    go test -count=1 ./mailbody
+control "the Mail of any struct is a notification's" internal/event/body/body.go \
+    's/return isNamed\(pass\.TypesInfo\.TypeOf\(cur\.Parent\(\)\.Parent\(\)\.Node\(\)\.\(ast\.Expr\)\), notificationPath, "Messages"\)/return true/' \
+    go test -count=1 ./mailbody
+control "a body with a want is sent" testdata/event/mailbody/mailbody.go \
+    's/View: view, HTML: draft/View: "", HTML: draft/' \
+    sh -c 'cd testdata && go test -count=1 -run TestABodyThatAnotherReplacesIsNotSent ./oracle'
 # End of the locks and the messages.
 # The paths that a disk is given, and the texts that are read as a decimal: the
 # storagepath and numeric analyzers.
