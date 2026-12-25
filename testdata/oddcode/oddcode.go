@@ -5,6 +5,7 @@ package oddcode
 import (
 	"context"
 	"net/http"
+	"sync"
 
 	"go.laravel.com"
 	"go.laravel.com/db"
@@ -15,6 +16,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 
 	. "example.com/app/model/models"
 )
@@ -124,4 +126,11 @@ func nick(ctx context.Context, n *Nicked, id int64) error {
 	n.Nick, n.Has = nicks[id]
 
 	return model.Update(ctx, n, db.Values{"has": true})
+}
+
+// The function around this call has no parameters.
+func waits(run *workflow.Run) {
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = workflow.CurrentStep(run) })
+	wg.Wait()
 }

@@ -632,13 +632,18 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
 	"go.laravel.com/web"
 	"go.laravel.com/workflow"
 )
 
+func deliver(context.Context, string) error { return nil }
+
 var (
+	_ = deliver
+	_ model.CreatingHook
 	_ context.Context
 	_ = fmt.Sprintf
 	_ = strconv.FormatInt
@@ -662,6 +667,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 	"go.laravel.com/workflow"
@@ -673,10 +679,14 @@ func (Import) Handle(ctx context.Context) error { return nil }
 
 func sendAfter(context.Context, time.Duration) error { return nil }
 
+func deliver(context.Context, string) error { return nil }
+
 func exported(path string) {}
 
 var (
 	_    = sendAfter
+	_    = deliver
+	_    model.CreatingHook
 	_    = exported
 	_    context.Context
 	_    sync.Mutex
