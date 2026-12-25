@@ -119,12 +119,15 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		for _, f := range found.unauthorized {
 			report(f.call, authorizeWords, f.name, schema.TypeString(f.form), asking[f.name])
 		}
-		usable := usableElsewhere(pass.Pkg)
-		for _, r := range found.unruled {
-			if slices.ContainsFunc(r.Inside, usable) {
-				fact.Reads = append(fact.Reads, r)
-			} else if !fact.validates(r) {
-				report(r.at, rulesWords, r.Method, "", r.Form, asking[r.Method])
+		// To tell which types are usable walks each exported one, and few packages need it.
+		if len(found.unruled) > 0 {
+			usable := usableElsewhere(pass.Pkg)
+			for _, r := range found.unruled {
+				if slices.ContainsFunc(r.Inside, usable) {
+					fact.Reads = append(fact.Reads, r)
+				} else if !fact.validates(r) {
+					report(r.at, rulesWords, r.Method, "", r.Form, asking[r.Method])
+				}
 			}
 		}
 	}
@@ -510,9 +513,11 @@ func holdsAsker(t types.Type, name string, depth int) bool {
 	}
 	switch t := t.Underlying().(type) {
 	case *types.Interface:
-		asker := types.NewMethodSet(t).Lookup(nil, name)
-
-		return asker != nil && (name == "Rules" || takesRequest(asker.Obj().(*types.Func)))
+		for method := range t.Methods() {
+			if method.Name() == name {
+				return name == "Rules" || takesRequest(method)
+			}
+		}
 	case *types.Signature:
 		return holdsAsker(t.Params(), name, depth) || holdsAsker(t.Results(), name, depth)
 	case *types.Tuple:

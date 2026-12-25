@@ -8904,7 +8904,7 @@ control "the validation of another form authorizes this one" internal/web/unaske
     's/validated\.At\(f\.form\) == nil/validated.Len() == 0/' \
     go test -count=1 ./webform
 control "a function that takes any value authorizes it" internal/web/unasked/unasked.go \
-    's/asker != nil \&\& \(name == "Rules" \|\| takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)\)/asker == nil || true/' \
+    's/(\t\t)(for method := range t\.Methods\(\) \{)/$1if t.NumMethods() == 0 {\n$1\treturn true\n$1}\n$1$2/' \
     go test -count=1 ./webform
 control "a form that a middleware reads is never authorized" internal/web/unasked/unasked.go \
     's/web\.Next"/web.Handler"/' \

@@ -15,10 +15,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const (
-	uploadType = "go.laravel.com/web.Upload"
-	storage    = "go.laravel.com/storage"
-)
+const storage = "go.laravel.com/storage"
 
 // storeAs writes an upload at a directory and a name that it is given.
 const storeAs = "(*go.laravel.com/web.Upload).StoreAs"
@@ -250,7 +247,7 @@ func holds(t types.Type, pointed bool) bool {
 // leads is holds, but for the types that seen has, by whether they are pointed
 // to. A type may lead back to itself, in many ways.
 func leads(t types.Type, pointed bool, seen map[bool]*typeutil.Map) bool {
-	if types.TypeString(types.Unalias(t), nil) == uploadType {
+	if isUpload(t) {
 		return pointed
 	}
 	if seen[pointed].Set(t, true) != nil {
@@ -302,7 +299,15 @@ func (f *function) isName(e ast.Expr) bool {
 		t = p.Elem()
 	}
 
-	return types.TypeString(types.Unalias(t), nil) == uploadType
+	return isUpload(t)
+}
+
+// isUpload reports whether t is the type of an upload. The walk of leads asks it of each
+// type, so it doesn't write the type out.
+func isUpload(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Name() == "Upload" && named.Obj().Pkg().Path() == "go.laravel.com/web"
 }
 
 // deep is how many variables a name is followed through.
