@@ -7055,6 +7055,9 @@ control "the cache keeps its function" internal/app/work/work.go \
 control "a context of an unknown one has no values" internal/app/work/work.go \
     's/; c\.made\[v\]\.from == nil \{/; false {/' \
     go test -count=1 ./backgroundctx
+control "two contexts whose values aren't known have the same" internal/app/work/work.go \
+    's/; c\.made\[v\]\.from == nil \{/; true {/; s/return from != nil && to != nil && \(to == from [^\n]*/return to == from/' \
+    go test -count=1 ./backgroundctx
 control "a savepoint has another connection" internal/app/work/work.go \
     's/for c\.opened\[v\] != nil \{/for false {/' \
     go test -count=1 ./backgroundctx
@@ -7065,7 +7068,7 @@ control "the props of a page have the values of any context" internal/app/work/w
     's/to == visit && ended\.Is\(from\.Type\(\), ended\.Request\)/to == visit/' \
     go test -count=1 ./backgroundctx
 control "the props of a page have values of their own" internal/app/work/work.go \
-    's/return to == from \|\| [^\n]*/return to == from/' \
+    's/\(to == from \|\| [^\n]*/to == from/' \
     go test -count=1 ./backgroundctx
 control "the context of work replaces a request of another connection" internal/app/work/work.go \
     's/; ok && !c\.replaces\(own, given\.Arg\) \{/; false \&\& ok {/' \
