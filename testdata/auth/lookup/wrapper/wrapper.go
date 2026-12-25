@@ -5,6 +5,7 @@ package wrapper
 import (
 	"context"
 
+	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/model"
 
@@ -26,6 +27,9 @@ type Adapter struct{ auth.Users[lookup.Member] }
 func (a Adapter) Find(ctx context.Context, id string) (*lookup.Member, error) {
 	return auth.Found(a.Users.Find(ctx, id))
 }
+
+// Provider gives Rows to auth as it is, but Adapter may be given one too.
+var Provider = laravel.Users[lookup.Member](Rows{})
 
 // Users is a Rows in an Adapter.
 func Users() auth.Users[lookup.Member] { return Adapter{Rows{}} }

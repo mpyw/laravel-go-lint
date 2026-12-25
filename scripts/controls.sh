@@ -7798,22 +7798,49 @@ control "a query of many models finds one" internal/auth/lookup/lookup.go \
     's/"Sole":/"Sole", "Get":/; s/return info\.TypeOf\(call\)\.\(\*types\.Tuple\)\.At\(0\)\.Type\(\)/found := info.TypeOf(call).(*types.Tuple).At(0).Type()\n\t\tif many, ok := found.(*types.Slice); ok {\n\t\t\treturn many.Elem()\n\t\t}\n\n\t\treturn found/' \
     go test -count=1 ./authlookup
 control "a query of another model finds a user" internal/auth/lookup/lookup.go \
-    's/!types\.Identical\(finds\(info, query\.Rhs\[0\]\), found\.user\)/finds(info, query.Rhs[0]) == nil/' \
+    's/one == nil \|\| !types\.Identical\(one, found\.user\)/one == nil/' \
     go test -count=1 ./authlookup
-control "a query of the route is one of the user" internal/auth/lookup/lookup.go \
-    's/"Sole":/"Sole", "FromRoute":/' \
+control "a guard that finds a model of its route means no 404" internal/auth/lookup/lookup.go \
+    's/read\.Func != ""/read.Func == "-"/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the path means no 404" internal/auth/lookup/lookup.go \
+    's/ofRoute = \[\]string\{"PathValue", /ofRoute = []string{/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the URL's path means no 404" internal/auth/lookup/lookup.go \
+    's/ \|\| parent\.Sel\.Name == "URL" && !readsQuery\(stack\)/; _ = readsQuery/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the query means a 404" internal/auth/lookup/lookup.go \
+    's/ && !readsQuery\(stack\)/; _ = readsQuery/' \
+    go test -count=1 ./authlookup
+control "a guard's helper reads no path" internal/auth/lookup/lookup.go \
+    's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\)\+"\/", framework\+"\/"\)$//m' \
+    go test -count=1 ./authlookup
+control "a guard's function value reads no path" internal/auth/lookup/lookup.go \
+    's/fn == nil \|\| !strings\.HasPrefix\(fn\.Pkg/fn != nil \&\& !strings.HasPrefix(fn.Pkg/' \
+    go test -count=1 ./authlookup
+control "a guard that keeps its request reads no path" internal/auth/lookup/lookup.go \
+    's/(default:\n\t\t\tmay = )true/$1may/' \
+    go test -count=1 ./authlookup
+control "a guard whose result has another name isn't read" internal/auth/lookup/lookup.go \
+    's/types\.Unalias\(results\.At\(0\)\.Type\(\)\)/results.At(0).Type()/' \
+    go test -count=1 ./authlookup
+control "a guard whose user isn't known finds one" internal/auth/lookup/lookup.go \
+    's/types\.Unalias\(results\.At\(0\)\.Type\(\)\)/results.At(0).Type()/; s/one == nil \|\| //' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a lookup that another package gives to auth has no fact" internal/auth/lookup/lookup.go \
+    's/pass\.ExportObjectFact\(found\.method, &Fact\{faults\[0\]\.fix\}\)/_ = faults/' \
+    go test -count=1 ./authlookup
+control "a lookup is auth's without laravel.Users" internal/auth/lookup/lookup.go \
+    's/if found\.method != nil && !slices/if false \&\& !slices/' \
+    go test -count=1 ./authlookup
+control "a lookup that the package given it calls too is only auth's" internal/auth/lookup/lookup.go \
+    's/ && !called\(g\.method\)//' \
+    go test -count=1 ./authlookup
+control "a test gives the application its Users" internal/auth/lookup/lookup.go \
+    's/ \|\| dispatch\.InTest\(pass, call\.Pos\(\)\)/ || false \&\& dispatch.InTest(pass, call.Pos())/' \
     go test -count=1 ./authlookup
 control "a query of another package finds a model" internal/auth/lookup/lookup.go \
     's/ \|\| fn\.Pkg\(\)\.Path\(\) != modelPath//' \
-    go test -count=1 ./authlookup
-control "a user that no guard logs in has Users" internal/auth/lookup/lookup.go \
-    's/LookupFieldOrMethod\(user, false, recv\.Pkg\(\), name\); object == nil/$&\x20\&\& false/' \
-    go test -count=1 ./authlookup
-control "a type with some methods of Users is one" internal/auth/lookup/lookup.go \
-    's/LookupFieldOrMethod\(recv\.Type\(\), true, recv\.Pkg\(\), name\); object == nil/$&\x20\&\& false/' \
-    go test -count=1 ./authlookup
-control "a lookup by a number is one of Users" internal/auth/lookup/lookup.go \
-    's/user == nil \|\| !takesText\(signature\)/user == nil/' \
     go test -count=1 ./authlookup
 control "a guard given to Or isn't read" internal/auth/lookup/lookup.go \
     's/ \|\| fn\.Name\(\) == "Or"//' \
@@ -11059,6 +11086,12 @@ control "a conversion hides the client" internal/infra/redis/redis.go \
 control "a package that replaces a connection has a report" internal/infra/redis/redis.go \
     's/methods \+ "Add", //' \
     go test -count=1 ./redisclient
+control "a package that imports one that replaces a connection has a report" internal/infra/redis/redis.go \
+    's/len\(pass\.AllPackageFacts\(\)\) > 0 \|\| //' \
+    go test -count=1 ./redisclient
+control "a package keeps the fact of its import to itself" internal/infra/redis/redis.go \
+    's/if changes \{/if changes \&\& len(pass.AllPackageFacts()) == 0 {/' \
+    go test -count=1 ./internal/infra/redis
 control "a package that removes a connection has a report" internal/infra/redis/redis.go \
     's/, methods \+ "Remove"\}/}/' \
     go test -count=1 ./redisclient
@@ -11350,22 +11383,31 @@ control "a sum holds no text" internal/event/body/body.go \
     's/value\.Op == token\.ADD && \(nonEmpty/value.Op == token.SUB \&\& (nonEmpty/' \
     go test -count=1 ./mailbody
 control "a Build that the package calls is read" internal/event/body/body.go \
-    's/ \|\| rebuilt\(method\)//' \
+    's/return anyOf \|\| used\[method\]/return anyOf/' \
     go test -count=1 ./mailbody
-control "any method that returns a message is read" internal/event/body/body.go \
-    's/method\.Name\(\) == "Build" && /method.Name() != "" \&\& /' \
+control "a Build that its package calls has a fact" internal/event/body/body.go \
+    's/\(fn == nil \|\| rebuilt\(fn\)\)/fn == nil/' \
     go test -count=1 ./mailbody
-control "a function with two results gives a message" internal/event/body/body.go \
-    's/signature\.Results\(\)\.Len\(\) != 1/signature.Results().Len() == 0/' \
+control "an email that another package sends has no fact" internal/event/body/body.go \
+    's/pass\.ExportObjectFact\(fn, &fact\)/_, _ = fn, fact/' \
+    go test -count=1 ./mailbody
+control "an email is sent as it is without a call of the framework" internal/event/body/body.go \
+    's/return s\.fn == fn \}\)\n/return s.fn == fn || true })\n/; s/fn != nil && slices/fn != nil || slices/' \
+    go test -count=1 ./mailbody
+control "an email that a function gives is that of its type" internal/event/body/body.go \
+    's/ok && types\.IsInterface\(pass\.TypesInfo\.TypeOf\(e\)\)/ok \&\& call == nil/' \
+    go test -count=1 ./mailbody
+control "each send of an email has a report" internal/event/body/body.go \
+    's/return other\.fn == s\.fn \}/return false \&\& other.fn == s.fn }/' \
+    go test -count=1 ./mailbody
+control "a test sends the application's emails" internal/event/body/body.go \
+    's/ \|\| dispatch\.InTest\(pass, e\.Pos\(\)\)/ || false \&\& dispatch.InTest(pass, e.Pos())/' \
     go test -count=1 ./mailbody
 control "a function of the application gets the message as it is" internal/event/body/body.go \
-    's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), "go\.laravel\.com"\)//' \
+    's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), framework\)//' \
     go test -count=1 ./mailbody
 control "the Mail of any struct is a notification's" internal/event/body/body.go \
     's/!rebuilt\(nil\) && isNamed\(pass\.TypesInfo\.TypeOf\(cur\.Parent\(\)\.Parent\(\)\.Node\(\)\.\(ast\.Expr\)\), notificationPath, "Messages"\)/!rebuilt(nil)/' \
-    go test -count=1 ./mailbody
-control "a Build of another signature is a mailable's" internal/event/body/body.go \
-    's/ && builds\(signature\)\n/\n/' \
     go test -count=1 ./mailbody
 control "a mailable that wraps another changes nothing" internal/event/body/body.go \
     's/anyOf = anyOf \|\| types\.IsInterface/anyOf = anyOf || false \&\& types.IsInterface/' \

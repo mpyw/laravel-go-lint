@@ -15,15 +15,16 @@ import (
 
 	"example.com/app/infra/closed"
 	"example.com/app/infra/replaced"
+	"example.com/app/infra/swapped/freed"
 )
 
-// TestAClosedClientFailsEveryLaterCommand runs each case of the packages closed
-// and replaced on an application of its own, and then sends a command on each of
+// TestAClosedClientFailsEveryLaterCommand runs each case of the packages closed,
+// replaced, and freed on an application of its own, and then sends a command on each of
 // its two Redis connections. After a case with a want, one of them must be closed,
 // and after no other. No server listens, so a command on an open client fails to
 // connect.
 func TestAClosedClientFailsEveryLaterCommand(t *testing.T) {
-	for _, c := range slices.Concat(closed.Clients, replaced.Clients) {
+	for _, c := range slices.Concat(closed.Clients, replaced.Clients, freed.Clients) {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprint(line), func(t *testing.T) {
 			cfg := appConfig()

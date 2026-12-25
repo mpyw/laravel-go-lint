@@ -116,7 +116,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/queue/optional` | The check of the optional methods, such as `JobOptions` and `WorkflowOptions`, that the framework never calls since they have a pointer receiver, or another signature than its own |
 | `internal/auth/usertype` | Which functions of `auth`, `web`, and `routing` read the logged-in user as a type that may be any, and the check that a guard can log in that type |
 | `internal/auth/enforce` | The functions of `auth`, `urls`, and `web` that check who may go on or make a refusal, and the check that a statement doesn't drop what they give |
-| `internal/auth/lookup` | The check that a lookup of a user doesn't return a query's not-found error |
+| `internal/auth/lookup` | An analyzer that finds, across packages, the lookups of users that return a query's not-found error, and reports one once `laravel.Users` is given its type, at the `return` or at that call, and the check of the guards of `auth.Via` |
 | `internal/app/ended` | An analyzer that finds, across packages, the functions that fail when the context that they are given has ended, or its transaction has, and the parameter that a context comes from |
 | `internal/app/work` | Which calls run work after the response, a commit, or the handler, and the check that the work doesn't use the request, the transaction, or a context that is canceled by then |
 | `internal/app/services` | An analyzer that finds, across packages, the types that services are registered as and asked for as, and reports a `laravel.BuildServices` that keeps another type than the one asked for |
@@ -155,11 +155,11 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/event/shadow` | An analyzer that finds, across packages, the channels that functions register, in their order, and reports one that an earlier one takes the names of, or that is registered twice |
 | `internal/event/placement` | The check of the calls of `Delay`, `OnQueue`, and `OnConnection` before a `Send`. A test compares what reads them with the framework's source |
 | `internal/event/action` | An analyzer that finds, across packages, the Slack actions that buttons and menus carry and those that an application lists, and reports one that isn't listed |
-| `internal/event/body` | The check of the bodies of a `mail.Message` that another field replaces |
+| `internal/event/body` | An analyzer that finds, across packages, the emails with a body that another field of `mail.Message` replaces, and reports one once the framework is given it, at the field or where it is sent |
 | `internal/infra/path` | The framework's check of a path, copied, which a test compares with its source, and the functions that are given one |
 | `internal/infra/decimal` | The check of the texts given to `numeric.MustParse` and `numeric.Parse`. It calls the framework's `Parse`, which reads nothing but the text |
 | `internal/infra/lock` | The check of the locks of `cache`. It also tells `internal/infra/duration` whose lifetime nobody reads. A test compares the methods of a lock with the framework's source |
-| `internal/infra/redis` | The check of the closes of a shared Redis client |
+| `internal/infra/redis` | The check of the closes of a shared Redis client, and an analyzer that finds, across packages, those that replace or remove a connection |
 | `internal/infra/duration` | The check of the durations without a unit |
 | `internal/infra/equality` | The check of decimals, and of values that hold one, that Go compares with `==` |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |

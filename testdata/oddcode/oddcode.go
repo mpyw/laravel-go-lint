@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
@@ -145,3 +146,21 @@ func waits(run *workflow.Run) {
 	wg.Go(func() { _ = workflow.CurrentStep(run) })
 	wg.Wait()
 }
+
+// An Account logs in, and Ref is another name for a pointer to one.
+type Account struct{ ID string }
+
+func (a Account) AuthIdentifier() string  { return a.ID }
+func (Account) AuthPassword() string      { return "" }
+func (Account) AuthRememberToken() string { return "" }
+
+type Ref = *Account
+
+func bearer(r *web.Request) (Ref, error) {
+	id := r.BearerToken()
+	account, err := model.Find[Account](r.Context(), id)
+
+	return &account, err
+}
+
+var _ = auth.Via(bearer)

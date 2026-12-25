@@ -6,8 +6,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/url"
+	"path"
 	"strconv"
+	"strings"
 
+	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -29,6 +33,30 @@ func (Member) AuthRememberToken() string { return "" }
 type Token struct {
 	ID     int64
 	Secret string
+}
+
+// Providers gives the Users of this package to auth. Package accounts has
+// some that it doesn't give.
+var Providers = []laravel.UserProvider{
+	laravel.Users[Member](Users{}), laravel.Users[Member](Keyed{}), laravel.Users[Member](Recorded{}),
+	laravel.Users[Member](Refusing{}), laravel.Users[Member](Advised{}), laravel.Users[Member](Masked{}),
+	laravel.Users[Member](Marked{}), laravel.Users[Member](Tested{}), laravel.Users[Member](Left{}),
+	laravel.Users[Member](Looped{}), laravel.Users[Member](Hidden{}), laravel.Users[Member](Result{}),
+	laravel.Users[Member](Wrapping{}), laravel.Users[Member](row{}), laravel.Users[Member](Fetched{}),
+	laravel.Users[Member](Asked{}), laravel.Users[Member](Empty{}), laravel.Users[Member](Kept{}),
+	laravel.Users[Member](Compared{}), laravel.Users[Member](Stored{}), laravel.Users[Member](Adapted{}),
+	laravel.Users[Member](Wrapped{}), laravel.Users[Member](Deferred{}), laravel.Users[Member](Branched{}),
+	laravel.Users[Member](Ignored{}), laravel.Users[Member](Teamed{}), laravel.Users[Member](&Cached{}),
+	laravel.Users[Member](struct{ Based }{}),
+}
+
+// Based is embedded in the type that auth is given.
+type Based struct{ auth.ModelUsers[Member] }
+
+func (Based) Find(ctx context.Context, id string) (*Member, error) {
+	member, err := model.Find[Member](ctx, id)
+
+	return &member, err // want `a session of a user who is gone gets a 404`
 }
 
 // Users looks up with each query, and gives back its error.
@@ -515,9 +543,110 @@ func Named(r *web.Request) (*Member, error) {
 	return &member, err
 }
 
+// Nested finds the token of the route in the query of the member.
+func Nested(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), must(model.FromRoute[Token](r, "token")).ID)
+
+	return &member, err
+}
+
+func must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+
+	return value
+}
+
+// Pathed reads the member's key out of the path.
+func Pathed(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), r.PathValue("member"))
+
+	return &member, err
+}
+
+// PathedLater reads it with the method value of a request in parentheses.
+func PathedLater(r *web.Request) (*Member, error) {
+	read := (r.Request).PathValue
+	member, err := model.Find[Member](r, read("member"))
+
+	return &member, err
+}
+
+// Helped lets a function find the key, which may read it out of the path. This one doesn't,
+// but the analyzer doesn't look.
+func Helped(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), bearer(r))
+
+	return &member, err
+}
+
+func bearer(r *web.Request) string { return r.BearerToken() }
+
+// Read lets a function value find the key.
+func Read(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), key(r))
+
+	return &member, err
+}
+
+var key = bearer
+
+// Held keeps the request in a struct, whose method may read the path.
+func Held(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), holder{r}.key())
+
+	return &member, err
+}
+
+type holder struct{ r *web.Request }
+
+func (h holder) key() string { return h.r.PathValue("member") }
+
+// Trimmed reads the path itself.
+func Trimmed(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), strings.TrimPrefix(r.URL.Path, "/members/"))
+
+	return &member, err
+}
+
+// Located gives the URL to a function.
+func Located(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), last(r.URL))
+
+	return &member, err
+}
+
+func last(u *url.URL) string { return path.Base(u.Path) }
+
+// Queried reads a token of the query, which is no part of the route.
+func Queried(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), r.URL.Query().Get("token"))
+
+	return &member, err // want `this guard of auth.Via returns the query's not-found error`
+}
+
+// Ref is another name for the pointer to a member.
+type Ref = *Member
+
+// Aliased is a guard whose result has another name.
+func Aliased(r *web.Request) (Ref, error) {
+	member, err := model.Find[Member](r.Context(), r.BearerToken())
+
+	return &member, err // want `this guard of auth.Via returns the query's not-found error`
+}
+
+// Reported gives the two guards above to auth.
+func Reported() []web.Middleware {
+	return []web.Middleware{auth.Via(Aliased), auth.Via(Queried)}
+}
+
 // Silent gives the guards without a report to auth.
 func Silent() []web.Middleware {
-	return []web.Middleware{auth.Via(Host), auth.Via(Listed), auth.Via(Refetched), auth.Via(Named)}
+	return []web.Middleware{
+		auth.Via(Host), auth.Via(Listed), auth.Via(Refetched), auth.Via(Named), auth.Via(Nested), auth.Via(Pathed), auth.Via(PathedLater),
+		auth.Via(Helped), auth.Via(Read), auth.Via(Held), auth.Via(Trimmed), auth.Via(Located),
+	}
 }
 
 // Kept writes the error to a field.

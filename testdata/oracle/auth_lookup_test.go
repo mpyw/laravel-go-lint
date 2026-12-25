@@ -19,6 +19,8 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/auth/lookup"
+	"example.com/app/auth/lookup/adapted"
+	"example.com/app/auth/lookup/enrolled"
 	"example.com/app/auth/lookup/wrapper"
 )
 
@@ -52,6 +54,7 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 	check("Users.FindForLogin", lookup.Users.FindForLogin, func() (*lookup.Member, error) { return lookup.Users{}.FindForLogin(ctx, "nobody@example.com") })
 	check("Users.FindByEmail", lookup.Users.FindByEmail, func() (*lookup.Member, error) { return lookup.Users{}.FindByEmail(ctx, "nobody@example.com") })
 	check("Keyed.Find", lookup.Keyed.Find, func() (*lookup.Member, error) { return lookup.Keyed{}.Find(ctx, "9") })
+	check("Based.Find", lookup.Based.Find, func() (*lookup.Member, error) { return lookup.Based{}.Find(ctx, "9") })
 	check("Adapted.Find", lookup.Adapted.Find, func() (*lookup.Member, error) { return lookup.Adapted{}.Find(ctx, "9") })
 	check("Adapted.FindForLogin", lookup.Adapted.FindForLogin, func() (*lookup.Member, error) { return lookup.Adapted{}.FindForLogin(ctx, "nobody@example.com") })
 	check("Adapted.FindByEmail", lookup.Adapted.FindByEmail, func() (*lookup.Member, error) { return lookup.Adapted{}.FindByEmail(ctx, "nobody@example.com") })
@@ -103,6 +106,8 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 	check("Guard", lookup.Guard, request(lookup.Guard))
 	check("Listed", lookup.Listed, request(lookup.Listed))
 	check("Refetched", lookup.Refetched, request(lookup.Refetched))
+	check("Queried", lookup.Queried, request(lookup.Queried))
+	check("Aliased", lookup.Aliased, request(lookup.Aliased))
 	check("Keys.Member", lookup.Keys.Member, request(lookup.Keys{}.Member))
 }
 
@@ -135,17 +140,27 @@ func TestTheAdviceKeepsABannedMemberOut(t *testing.T) {
 
 // TestAUserWhoIsGoneGetsA404 takes the Users of package lookup through an application: a
 // session whose user's row is gone, a login that no user has, and a password reset for an
-// unknown address each answer 404, where those of auth.ModelUsers answer as auth does.
+// unknown address each answer 404, where those of auth.ModelUsers answer as auth does. The
+// lookups of package accounts answer 404 through enrolled, which has a want, and not through
+// adapted, which has none, though the page that adapted shows is a 404.
 func TestAUserWhoIsGoneGetsA404(t *testing.T) {
 	for name, c := range map[string]struct {
 		provider laravel.UserProvider
 		gone     int
 		unknown  int
+		reset    int
+		place    any
 	}{
-		"Users":      {laravel.Users[lookup.Member](lookup.Users{}), 404, 404},
-		"ModelUsers": {laravel.Users[lookup.Member](auth.ModelUsers[lookup.Member]{}), 200, 422},
+		"Users":      {laravel.Users[lookup.Member](lookup.Users{}), 404, 404, 404, lookup.Users.Find},
+		"ModelUsers": {laravel.Users[lookup.Member](auth.ModelUsers[lookup.Member]{}), 200, 422, 200, enrolled.Default},
+		"enrolled":   {enrolled.Provider(), 404, 404, 200, enrolled.Provider},
+		"adapted":    {adapted.Provider(), 200, 422, 200, adapted.Provider},
 	} {
 		t.Run(name, func(t *testing.T) {
+			file, line := placeOf(c.place)
+			if reported := len(wantsAt(t, file, line)) > 0; reported != (c.gone == 404) {
+				t.Errorf("an analyzer reports the lookup: %t, and a user who is gone gets a %d", reported, c.gone)
+			}
 			client := laraveltest.New(t, laravel.Options{
 				Config:  appConfig(),
 				Drivers: []db.Driver{sqlite.Driver},
@@ -184,16 +199,15 @@ func TestAUserWhoIsGoneGetsA404(t *testing.T) {
 				t.Fatal(err)
 			}
 			client.GetJSON("/unknown").AssertStatus(c.unknown)
-			reset := 404
-			if c.gone == 200 {
-				reset = 200
-			}
-			client.GetJSON("/reset").AssertStatus(reset)
+			client.GetJSON("/reset").AssertStatus(c.reset)
 			client.GetJSON("/login").AssertStatus(200)
 			if _, err := db.Exec(client.Context(), "delete from members"); err != nil {
 				t.Fatal(err)
 			}
 			client.GetJSON("/home").AssertStatus(c.gone)
+			if _, err := adapted.Show(client.Context(), "1"); web.StatusOf(err) != 404 {
+				t.Errorf("the page of a member who is gone gives %v", err)
+			}
 		})
 	}
 }

@@ -356,6 +356,8 @@ The report names no fix when a `return` at that place wouldn't stop the code tha
 
 The report is in our words, since the framework's 404 says nothing about the lookup.
 
+A method is reported once `laravel.Users` is given its type. In the package that declares the method, the report is at the `return`. In any other, it is at the call of `laravel.Users`, and names the method, such as `accounts.Users.Find`.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -373,6 +375,8 @@ The report is in our words, since the framework's 404 says nothing about the loo
 -	return &user, err
 +	return auth.Found(&user, err)
  }
+
+ var _ = laravel.Users[Member](Active{})
 ```
 
 </td>
@@ -395,6 +399,8 @@ The report is in our words, since the framework's 404 says nothing about the loo
  	}
  	return &user, nil
  }
+
+ var _ = laravel.Users[Member](Handles{})
 ```
 
 </td>
@@ -443,6 +449,8 @@ The report asks for `auth.Found` only where it can't let in a user whom the code
 +	}
  	return nil, err
  }
+
+ var _ = laravel.Users[Member](Owners{})
 ```
 
 </td>
@@ -716,6 +724,8 @@ func (Own) Find(ctx context.Context, id string) (*Member, error) {
 
 	return &user, err
 }
+
+var _ = laravel.Users[Member](Own{})
 ```
 
 </td>
@@ -733,7 +743,21 @@ func current(ctx context.Context, id string) (*Member, error) {
 ```
 
 </td>
-<td>The function isn't a method of an <code>auth.Users</code>, and isn't given to <code>auth.Via</code>. A page that shows one member answers 404</td>
+<td>The function isn't a method of a type that <code>laravel.Users</code> is given, and isn't given to <code>auth.Via</code>. A page that shows one member answers 404</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = auth.Via(func(r *web.Request) (*Member, error) {
+	user, err := model.Find[Member](r.Context(), r.PathValue("member"))
+
+	return &user, err
+})
+```
+
+</td>
+<td>The guard finds the user that its route names, so its 404 may be meant, as that of <code>FromRoute</code> is. A guard that gives <code>r</code> to a function of yours isn't read either, since that function may read the route</td>
 </tr>
 <tr>
 <td>
@@ -756,7 +780,7 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 </tbody>
 </table>
 
-A method that the package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and [`wrapper`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/wrapper/wrapper.go).
+A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
 
 ## What is still planned
 

@@ -10,16 +10,21 @@
 //
 // Connections.Add takes a client that it replaces out of the registry, and leaves
 // it open until the application closes (redis/redis.go:153-175), and Remove
-// closes it (:181-193). Code that calls either may be closing such a client, so a
-// package that does has no report. Line numbers are those of go.laravel.com
-// v0.5.0.
+// closes it (:181-193). Code that calls either, itself or in another package, may
+// be closing such a client. So a package that does has no report, and neither has
+// one that imports such a package, which a fact tells. A package that closes the
+// client that another one replaces, and doesn't import it, still has a wrong
+// report: the two would have to agree on the order through main, or through a
+// function that one is given. Line numbers are those of go.laravel.com v0.5.0.
 package redis
 
 import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"reflect"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -27,9 +32,12 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 )
 
 const (
+	framework = "go.laravel.com"
+
 	redis = "go.laravel.com/redis."
 	// manager is the function that gives the application's registry of clients.
 	manager = redis + "Manager"
@@ -47,6 +55,37 @@ var (
 )
 
 const words = "every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close"
+
+// Changes is the fact of a package that takes a client out of a registry, or that imports
+// such a package.
+type Changes struct{}
+
+// AFact marks Changes as an analysis fact.
+func (*Changes) AFact() {}
+
+// Analyzer tells whether a package, or one that it imports, takes a client out of a
+// registry.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelredischanges",
+	Doc:        "find the packages that replace or remove a Redis connection",
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
+	FactTypes:  []analysis.Fact{new(Changes)},
+	ResultType: reflect.TypeFor[bool](),
+}
+
+func check(pass *analysis.Pass) bool {
+	if strings.HasPrefix(pass.Pkg.Path()+"/", framework+"/") {
+		return false
+	}
+	// A driver gives a package only the facts of its direct imports, so each package has
+	// one for those below it too.
+	changes := len(pass.AllPackageFacts()) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
+	if changes {
+		pass.ExportPackageFact(new(Changes))
+	}
+
+	return changes
+}
 
 // A value is what a statement gives a variable: the expression, and which of its
 // results, when it gives two.
@@ -69,7 +108,7 @@ type checker struct {
 // close one to make its commands fail, and the end of main closes them anyway,
 // so neither has a report.
 func Run(pass *analysis.Pass) {
-	if changesRegistry(pass.TypesInfo) {
+	if pass.ResultOf[Analyzer].(bool) {
 		return
 	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

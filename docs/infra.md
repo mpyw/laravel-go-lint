@@ -796,9 +796,11 @@ _ = closing(redis.From(r))
 </tbody>
 </table>
 
-A package that calls `Add` or `Remove` of `redis.Manager(ctx)` anywhere has no report: `Add` leaves a replaced client open, so closing it is right. A file of a test has no report: it may close a client to make its commands fail. Nor has the `main` function of a program, which ends right after. A client in a field or a package variable has none, and neither has one of a registry that `redis.New` makes.
+A package that calls `Add` or `Remove` of `redis.Manager(ctx)` anywhere has no report, and neither has one that imports such a package, itself or through others: `Add` leaves a replaced client open, so closing it is right. A file of a test has no report: it may close a client to make its commands fail. Nor has the `main` function of a program, which ends right after. A client in a field or a package variable has none, and neither has one of a registry that `redis.New` makes.
 
-The cases are in [`closed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/closed/closed.go).
+One right `Close` still has a report: that of a replaced client in a package that doesn't import the one that calls `Add`. It is rare, since the client must be taken before the `Add` and closed after it, and the two packages can keep that order only through `main`, or through a function that one of them is given. Close the client in the package that replaces it, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
+
+The cases are in [`closed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/closed/closed.go) and [`freed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/swapped/freed/freed.go).
 
 ### Silent cases of `durationunit`
 

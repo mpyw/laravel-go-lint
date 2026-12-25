@@ -3,37 +3,81 @@
 // no user matches, and answers a request with any error that they give: a query's is a
 // 404. So a user who is gone isn't logged out, and an unknown login gets no error on its
 // form.
+//
+// A Find is auth's only once laravel.Users is given its type. Until then, another package
+// may wrap that type and give the error to auth.Found, and its pages may rely on the 404.
+// So the report of a method is in the package that calls laravel.Users, and a fact on the
+// method tells that package of it.
 package lookup
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"reflect"
+	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/app/ended"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 )
 
 const (
-	authPath  = "go.laravel.com/auth"
-	modelPath = "go.laravel.com/model"
+	framework = "go.laravel.com"
+	authPath  = framework + "/auth"
+	modelPath = framework + "/model"
 )
 
 // words says, for each lookup, what a user sees when it gives the not-found error. The
 // key "" is a guard of auth.Via.
 var words = map[string]string{
-	"Find":         "a session of a user who is gone gets a 404 on every page instead of being logged out, since Find",
-	"FindForLogin": "a login that no user matches gets a 404 instead of an error on its form, since FindForLogin",
-	"FindByEmail":  "a password reset for an address that no user has gets a 404, since FindByEmail",
-	"":             "a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via",
+	"Find":         "a session of a user who is gone gets a 404 on every page instead of being logged out",
+	"FindForLogin": "a login that no user matches gets a 404 instead of an error on its form",
+	"FindByEmail":  "a password reset for an address that no user has gets a 404",
+	"":             "a request that no user matches gets a 404, not a 401 or a guest's page",
+}
+
+// message has what a user sees, the lookup that is the cause, and its fix.
+const message = "%s, since %s returns the query's not-found error: %s"
+
+// A Fact is that of a method that returns a query's not-found error, and that its package
+// doesn't give to auth itself.
+type Fact struct {
+	// Fix is what to change in the method.
+	Fix string
+}
+
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
+
+// Reports are the reports on a package.
+type Reports []analysis.Diagnostic
+
+// Analyzer records the Fact of each method, and gives the Reports of each package.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravellookups",
+	Doc:        "find the lookups of users that return a query's not-found error, and those that auth is given",
+	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
+	FactTypes:  []analysis.Fact{new(Fact)},
+	ResultType: reflect.TypeFor[Reports](),
 }
 
 // A lookup is a function that auth gets a user from.
 type lookup struct {
 	// kind is a key of words.
 	kind string
+	// method is the function when it has the name of a lookup, and nil for a guard.
+	method *types.Func
 	// user is the type of the users that the function gives.
 	user types.Type
 	// start is where the function starts, with its results.
@@ -41,20 +85,81 @@ type lookup struct {
 	body  *ast.BlockStmt
 }
 
-// Run reports each lookup of the package that returns the error of a query that finds one
-// user, as it got it.
+// Run reports each lookup of auth's that returns the error of a query that finds one user,
+// as it got it.
 func Run(pass *analysis.Pass) {
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	for _, found := range lookups(pass, in) {
-		report(pass, found)
+	for _, d := range pass.ResultOf[Analyzer].(Reports) {
+		pass.Report(d)
 	}
 }
 
-// lookups returns the methods of the package's Users, and the functions of the package that
-// auth.Via and RequestGuard.Or are given.
-func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
-	var found []lookup
+func check(pass *analysis.Pass) (reports Reports) {
+	if strings.HasPrefix(pass.Pkg.Path()+"/", framework+"/") || !pathvalue.Reaches(pass.Pkg) {
+		return nil
+	}
+	report := func(at ast.Node, kind, subject, fix string) {
+		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), Message: fmt.Sprintf(message, words[kind], subject, fix)})
+	}
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	called := calls(pass.TypesInfo, in)
+	given := registered(pass, in)
+	for _, found := range lookups(pass, in, called) {
+		faults := faultsOf(pass.TypesInfo, found)
+		if found.method != nil && !slices.ContainsFunc(given, func(g provider) bool { return g.method == found.method }) {
+			if len(faults) > 0 {
+				pass.ExportObjectFact(found.method, &Fact{faults[0].fix})
+			}
+
+			continue
+		}
+		subject := "this guard of auth.Via"
+		if found.method != nil {
+			subject = found.kind
+		}
+		for _, f := range faults {
+			report(f.at, found.kind, subject, f.fix)
+		}
+	}
+	for _, g := range given {
+		var fact Fact
+		if pass.ImportObjectFact(g.method, &fact) && !called(g.method) && hint.Ours(pass, g.method.Pkg()) {
+			report(g.at, g.method.Name(), ended.Name(g.method), fact.Fix+" there")
+		}
+	}
+
+	return reports
+}
+
+// A provider is a lookup of the type of a value that laravel.Users is given at a place.
+type provider struct {
+	method *types.Func
+	at     ast.Expr
+}
+
+// registered returns the lookups of the types that the package gives to laravel.Users
+// outside its tests, wherever they are declared. That of an interface has no body.
+func registered(pass *analysis.Pass, in *inspector.Inspector) (given []provider) {
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+		call := n.(*ast.CallExpr)
+		fn := typeutil.StaticCallee(pass.TypesInfo, call)
+		if fn == nil || fn.FullName() != framework+".Users" || dispatch.InTest(pass, call.Pos()) {
+			return
+		}
+		for _, name := range []string{"Find", "FindForLogin", "FindByEmail"} {
+			if method := jobtype.Method(pass.TypesInfo.TypeOf(call.Args[0]), name); method != nil {
+				given = append(given, provider{method.Origin(), call.Args[0]})
+			}
+		}
+	})
+
+	return given
+}
+
+// lookups returns the functions of the package that have the name and the results of a lookup
+// of auth.Users, and those that auth.Via and RequestGuard.Or are given. Whether one of the
+// first is a lookup is known where laravel.Users is given its type.
+func lookups(pass *analysis.Pass, in *inspector.Inspector, called func(*types.Func) bool) []lookup {
+	var found []lookup
 	declared := map[types.Object]*ast.FuncDecl{}
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		decl := n.(*ast.FuncDecl)
@@ -63,8 +168,8 @@ func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
 		if _, ok := words[method.Name()]; !ok || decl.Body == nil {
 			return
 		}
-		if user := provided(method.Signature()); user != nil && !called(method) {
-			found = append(found, lookup{method.Name(), user, decl.Pos(), decl.Body})
+		if user := userResult(method.Signature()); user != nil && !called(method) {
+			found = append(found, lookup{method.Name(), method, user, decl.Pos(), decl.Body})
 		}
 	})
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -82,7 +187,7 @@ func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
 		var object types.Object
 		switch guard := guard.(type) {
 		case *ast.FuncLit:
-			found = append(found, lookup{"", user, guard.Pos(), guard.Body})
+			found = append(found, lookup{"", nil, user, guard.Pos(), guard.Body})
 			return
 		case *ast.Ident:
 			object = pass.TypesInfo.Uses[guard]
@@ -90,7 +195,7 @@ func lookups(pass *analysis.Pass, in *inspector.Inspector) []lookup {
 			object = pass.TypesInfo.Uses[guard.Sel]
 		}
 		if decl := declared[object]; decl != nil && decl.Body != nil {
-			found = append(found, lookup{"", user, decl.Pos(), decl.Body})
+			found = append(found, lookup{"", nil, user, decl.Pos(), decl.Body})
 			// A function that several guards are given is one lookup.
 			delete(declared, object)
 		}
@@ -126,38 +231,13 @@ func guards(info *types.Info, call *ast.CallExpr) bool {
 	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == authPath && (fn.Name() == "Via" || fn.Name() == "Or") && len(call.Args) == 1
 }
 
-// provided returns U when signature is that of a method of a type that implements
-// auth.Users[U]: the method is a lookup, and its receiver has every method of Users.
-func provided(signature *types.Signature) types.Type {
-	recv := signature.Recv()
-	if recv == nil {
-		return nil
-	}
-	user := userResult(signature)
-	if user == nil || !takesText(signature) {
-		return nil
-	}
-	for _, name := range []string{"AuthIdentifier", "AuthPassword", "AuthRememberToken"} {
-		if object, _, _ := types.LookupFieldOrMethod(user, false, recv.Pkg(), name); object == nil {
-			return nil
-		}
-	}
-	for _, name := range []string{"Find", "FindForLogin", "FindByEmail", "UpdatePassword", "UpdateRememberToken"} {
-		if object, _, _ := types.LookupFieldOrMethod(recv.Type(), true, recv.Pkg(), name); object == nil {
-			return nil
-		}
-	}
-
-	return user
-}
-
 // userResult returns U when signature gives (*U, error), or nil.
 func userResult(signature *types.Signature) types.Type {
 	results := signature.Results()
 	if results.Len() != 2 || !types.Identical(results.At(1).Type(), types.Universe.Lookup("error").Type()) {
 		return nil
 	}
-	pointer, ok := results.At(0).Type().(*types.Pointer)
+	pointer, ok := types.Unalias(results.At(0).Type()).(*types.Pointer)
 	if !ok {
 		return nil
 	}
@@ -165,20 +245,19 @@ func userResult(signature *types.Signature) types.Type {
 	return pointer.Elem()
 }
 
-// takesText reports whether signature takes a context and a string, as the lookups of
-// auth.Users do.
-func takesText(signature *types.Signature) bool {
-	params := signature.Params()
-	if params.Len() != 2 || types.TypeString(params.At(0).Type(), nil) != "context.Context" {
-		return false
-	}
-
-	return types.Identical(params.At(1).Type(), types.Typ[types.String])
+// A fault is a return of a lookup that gives back a query's not-found error.
+type fault struct {
+	at  *ast.ReturnStmt
+	fix string
 }
 
-// report reports the returns of found that give back the not-found error of a query of the
-// user.
-func report(pass *analysis.Pass, found lookup) {
+// faultsOf returns the returns of found that give back the not-found error of a query of
+// the user. A guard that may read a parameter of its route has none: like FromRoute, it may
+// mean the 404 of a page that isn't there.
+func faultsOf(info *types.Info, found lookup) (faults []fault) {
+	if found.method == nil && mayReadRoute(info, found.body) {
+		return nil
+	}
 	ast.Inspect(found.body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
@@ -186,35 +265,41 @@ func report(pass *analysis.Pass, found lookup) {
 		case *ast.BlockStmt:
 			for i, stmt := range n.List {
 				if query, ok := stmt.(*ast.AssignStmt); ok {
-					reportQuery(pass, found, query, n.List[i+1:])
+					faults = append(faults, faultOf(info, found, query, n.List[i+1:])...)
 				}
 			}
 		}
 
 		return true
 	})
+
+	return faults
 }
 
-// reportQuery reports the return that gives back the not-found error of query, which the
+// faultOf returns the return that gives back the not-found error of query, which the
 // statements of after follow, when query finds one user of found and no code may handle
 // the error.
-func reportQuery(pass *analysis.Pass, found lookup, query *ast.AssignStmt, after []ast.Stmt) {
-	info := pass.TypesInfo
-	if len(query.Rhs) != 1 || !types.Identical(finds(info, query.Rhs[0]), found.user) {
-		return
+func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.Stmt) []fault {
+	if len(query.Rhs) != 1 {
+		return nil
+	}
+	// types.Identical takes two types that aren't known for the same one.
+	one := finds(info, query.Rhs[0])
+	if one == nil || !types.Identical(one, found.user) {
+		return nil
 	}
 	user, ok := query.Lhs[0].(*ast.Ident)
 	failure, named := query.Lhs[1].(*ast.Ident)
 	if !ok || !named {
-		return
+		return nil
 	}
 	gone := missing{info, info.ObjectOf(user), info.ObjectOf(failure)}
 	if gone.user == nil || gone.failure == nil || !gone.certain(found, query) {
-		return
+		return nil
 	}
 	at, failed := gone.follow(after)
 	if at == nil {
-		return
+		return nil
 	}
 	// auth.Found gives the user when the error is nil. So it is right only where the error
 	// is never nil, or where the code gives that user already.
@@ -222,7 +307,59 @@ func reportQuery(pass *analysis.Pass, found lookup, query *ast.AssignStmt, after
 	if gone.gives(at.Results[0]) || failed && info.Types[at.Results[0]].IsNil() {
 		fix = "return auth.Found(&" + user.Name + ", " + failure.Name + ")"
 	}
-	pass.Reportf(at.Pos(), "%s returns the query's not-found error: %s", words[found.kind], fix)
+
+	return []fault{{at, fix}}
+}
+
+// ofRoute are the fields and methods of a request that tell of its route or its path.
+var ofRoute = []string{"PathValue", "PathInt", "Pattern", "RequestURI", "Route", "RouteField", "RouteIs", "FullURL", "FullURLWithQuery", "FullURLWithoutQuery"}
+
+// mayReadRoute reports whether body may read a parameter of its route: it does so itself,
+// or it lets a request out of sight, to a function that isn't the framework's or into a
+// variable.
+func mayReadRoute(info *types.Info, body *ast.BlockStmt) bool {
+	may := false
+	ast.PreorderStack(body, nil, func(n ast.Node, stack []ast.Node) bool {
+		expr, ok := n.(ast.Expr)
+		if !ok || !isRequest(info.TypeOf(expr)) {
+			return true
+		}
+		switch parent := stack[len(stack)-1].(type) {
+		case *ast.ParenExpr:
+			// The parentheses are a request too.
+		case *ast.SelectorExpr:
+			may = may || slices.Contains(ofRoute, parent.Sel.Name) || parent.Sel.Name == "URL" && !readsQuery(stack)
+		case *ast.CallExpr:
+			fn := typeutil.StaticCallee(info, parent)
+			read, _ := pathvalue.Of(info, parent)
+			may = may || read.Func != "" || fn == nil || !strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/")
+		default:
+			may = true
+		}
+
+		return true
+	})
+
+	return may
+}
+
+// readsQuery reports whether only the query of the URL of a request is read, the selector
+// of which ends stack.
+func readsQuery(stack []ast.Node) bool {
+	selector, ok := stack[len(stack)-2].(*ast.SelectorExpr)
+
+	return ok && (selector.Sel.Name == "Query" || selector.Sel.Name == "RawQuery")
+}
+
+// isRequest reports whether t is a *web.Request or a *http.Request.
+func isRequest(t types.Type) bool {
+	pointer, ok := types.Unalias(t).(*types.Pointer)
+	if !ok {
+		return false
+	}
+	name := types.TypeString(types.Unalias(pointer.Elem()), nil)
+
+	return name == framework+"/web.Request" || name == "net/http.Request"
 }
 
 // finds returns T when value is a call that gives one T, or a *db.NotFoundError when there

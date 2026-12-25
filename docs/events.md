@@ -770,7 +770,7 @@ The report is in our words, since the framework says nothing.
 </tbody>
 </table>
 
-A literal is read where the framework gets it as it is written: returned by the `Build` method of a mailable, or as a `mail.Mailable`, given to a function of Laravel, or set as the `Mail` of a `notification.Messages`.
+A literal is read where the framework gets it as it is written: given to a function of Laravel, or set as the `Mail` of a `notification.Messages`. One that a `Build` method returns, or a function that gives a `mail.Mailable`, is read once a package gives that email to Laravel in one of these two ways. In the package that declares the method or the function, the report is at the field. In any other, it is at the first place that sends the email, and ends with the name, such as `in mails.Welcome.Build`.
 
 ## When it stays silent
 
@@ -1308,12 +1308,14 @@ _ = mail.To(customer).Send(r, message)
 ```
 
 </td>
-<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that the package calls itself isn't read. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read</td>
+<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that its package calls itself isn't read, nor one that the package that sends the email calls. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read</td>
 </tr>
 </tbody>
 </table>
 
-The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/mailbody.go), [`decorated`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/decorated/decorated.go), and [`opened`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/mailbody/opened/opened.go).
+An email that is only given to a function of yours has no report, such as a mailable that another one wraps to send its HTML. Nor has one that is sent as an interface from a variable, or only in a test.
+
+The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/mailbody) and the packages in its folder.
 
 ## What is still planned
 

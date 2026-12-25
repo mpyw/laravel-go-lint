@@ -18,6 +18,8 @@ import (
 	"example.com/app/event/mailbody"
 	"example.com/app/event/mailbody/decorated"
 	"example.com/app/event/mailbody/opened"
+	"example.com/app/event/mailbody/outbox"
+	"example.com/app/event/mailbody/plain"
 )
 
 // TestABodyThatAnotherReplacesIsNotSent sends each email of package mailbody, with views
@@ -80,5 +82,11 @@ func TestABodyThatAnotherReplacesIsNotSent(t *testing.T) {
 	check("decorated.Welcome", decorated.Welcome.Build, send(decorated.Fallback{Mailable: decorated.Welcome{}}), "<p>html</p>", "")
 	check("decorated.Goodbye", decorated.Goodbye, send(decorated.Fallback{Mailable: decorated.Goodbye()}), "<p>html</p>", "")
 	check("opened.Welcome", opened.Welcome, send(opened.Welcome()), "<p>html</p>", "")
+	check("outbox.Welcome", outbox.Welcome, outbox.Welcome, "view", "")
+	check("outbox.Goodbye", outbox.Goodbye, outbox.Goodbye, "", "text")
+	check("outbox.Billed", outbox.Billed.Messages, func(ctx context.Context) error {
+		return notification.Send(ctx, outbox.Billed{}, mail.Addr("b@example.com"))
+	}, "view", "")
+	check("plain.Welcome", plain.Welcome.Build, send(plain.Welcome{}), "<p>html</p>", "")
 	check("opened.Paid", opened.Paid, send(opened.Paid()), "<p>html</p>", "")
 }

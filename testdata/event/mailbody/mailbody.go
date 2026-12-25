@@ -3,6 +3,7 @@ package mailbody
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"go.laravel.com/mail"
@@ -56,6 +57,18 @@ func Drafted() mail.Mailable {
 // Sent gives a literal to the framework.
 func Sent(ctx context.Context) error {
 	return mail.To(mail.Addr("b@example.com")).Send(ctx, mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html}) // want `this HTML is never sent`
+}
+
+// Send gives the framework the emails of this package, whose bodies nothing can change then.
+func Send(ctx context.Context) error {
+	to := mail.To(mail.Addr("b@example.com"))
+
+	return errors.Join(
+		to.Send(ctx, Welcome{}), to.Send(ctx, (Receipt{Number: 7})), to.Queue(ctx, Quoted("Ann")), mail.Send(ctx, Drafted()),
+		to.Send(ctx, Chosen{}), to.Send(ctx, Either{}), to.Send(ctx, Blank()), to.Send(ctx, Formatted()), to.Send(ctx, Trimmed()),
+		to.Send(ctx, Base{}), to.Send(ctx, &Plain{}), to.Send(ctx, Changed{}), to.Send(ctx, Raw()), to.Send(ctx, Given()),
+		to.Send(ctx, Mailable()),
+	)
 }
 
 // Paid is a notification whose email has an HTML beside its View.
@@ -203,6 +216,11 @@ func Converted() []any {
 
 // Literal returns a message from a function literal that isn't a Mailable.
 var Literal = func() mail.Message {
+	return mail.Message{View: view, HTML: html}
+}
+
+// Mailable is a function literal that gives a Mailable, whose callers aren't known.
+var Mailable = func() mail.Mailable {
 	return mail.Message{View: view, HTML: html}
 }
 

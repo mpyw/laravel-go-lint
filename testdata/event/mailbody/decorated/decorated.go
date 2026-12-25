@@ -3,6 +3,7 @@ package decorated
 
 import (
 	"context"
+	"errors"
 
 	"go.laravel.com/mail"
 )
@@ -27,4 +28,9 @@ func (f Fallback) Build(ctx context.Context) mail.Message {
 	message.View = ""
 
 	return message
+}
+
+// Send sends both emails, which Fallback may be given too.
+func Send(ctx context.Context) error {
+	return errors.Join(mail.Send(ctx, Welcome{}), mail.Send(ctx, Goodbye()), mail.Send(ctx, Fallback{Goodbye()}))
 }
