@@ -1,6 +1,7 @@
 package bound
 
 import (
+	"encoding/json"
 	"go/ast"
 	"go/importer"
 	"go/parser"
@@ -57,13 +58,25 @@ func TestExpandIsTheFrameworks(t *testing.T) {
 // TestOptionsArePgxs holds isOption to the source of pgx: the types that exec and
 // Query take from the front of the arguments, and the name of QueryExecMode.
 func TestOptionsArePgxs(t *testing.T) {
-	list := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/jackc/pgx/v5")
-	list.Dir = "../../../testdata"
-	dir, err := list.Output()
+	version := exec.Command("go", "list", "-m", "-f", "{{.Path}}@{{.Version}}", "github.com/jackc/pgx/v5")
+	version.Dir = "../../../testdata"
+	pgx, err := version.Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(strings.TrimSpace(string(dir)), "conn.go"), nil, 0)
+	// The fixtures don't need pgx, so the module may be missing. Outside a module, this
+	// changes no go.sum.
+	download := exec.Command("go", "mod", "download", "-json", strings.TrimSpace(string(pgx)))
+	download.Dir = t.TempDir()
+	out, err := download.Output()
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	var module struct{ Dir string }
+	if err := json.Unmarshal(out, &module); err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(module.Dir, "conn.go"), nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
