@@ -92,6 +92,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
+| | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
@@ -121,6 +122,7 @@ Some analyzers use other words:
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
+| `keyvalue` | The framework names the value `!BADKEY`, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
@@ -160,6 +162,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
+| A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
