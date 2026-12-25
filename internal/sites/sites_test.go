@@ -1158,8 +1158,17 @@ func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
 	wraps := map[site]bool{}
-	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Notification(t), framework.SMS(t), framework.Slack(t), framework.Console(t), framework.Search(t)}, root)
+	// One load, so that what the packages import is in memory once.
+	framed := map[string]*packages.Package{}
+	for _, pkg := range framework.All(t) {
+		framed[pkg.PkgPath] = pkg
+	}
+	root := framed["go.laravel.com"]
+	var checked []*packages.Package
+	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "console", "search"} {
+		checked = append(checked, framed["go.laravel.com/"+name])
+	}
+	pkgs := listed(checked, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true

@@ -49,13 +49,15 @@ work=$(mktemp -d)
 place=0 finished=0 start=$SECONDS
 running=()
 
-# heavy <command> says whether the command takes many GB of memory: 7.5 for
-# TestEverySiteHasARow, and about 3 for the others, which load every fixture or
-# every example. A CI runner has 16, and dies when a step needs more, so
-# only one of them runs at a time.
+# heavy <command> says whether the command takes about 4 GB of memory, since it
+# loads every fixture or every example. A CI runner has 16, and dies when a step
+# needs more, so only one of them runs at a time. The others take up to 2.7, as
+# internal/model/schema and internal/search/declared do with schemaoracle, so
+# three of them fit beside a heavy one. /usr/bin/time -l, or -v on Linux, gives
+# the largest process of a command.
 heavy() {
-    [[ $* =~ TestEverySiteHasARow|TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|coverage\.sh ]] ||
-        [[ $* != *" -run "* && $* =~ \./(\.\.\.|analyzers|internal/(sites|readme|oddcode))/?$ ]]
+    [[ $* =~ TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|coverage\.sh ]] ||
+        [[ $* != *" -run "* && $* =~ \./(\.\.\.|analyzers|internal/(readme|oddcode))/?$ ]]
 }
 
 # control [--lean | --in-place] <name> <file> <perl substitution> <command that must fail>
