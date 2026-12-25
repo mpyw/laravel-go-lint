@@ -1086,9 +1086,12 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":        {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
-	"scheduling.md":  {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
-	"routes.md":      {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
+	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
+	"routes.md": {routesPreamble, map[string]string{
+		// The report on a global middleware is only in a program.
+		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
+	}, "func _(route *routing.Router) {\n"},
 	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":    {databasePreamble, nil, ""},
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},

@@ -10,12 +10,17 @@ import (
 	"testing"
 
 	"go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"example.com/app/route/excluded/app/excluding"
+	changed "example.com/app/route/excluded/changed/bootstrap"
+	"example.com/app/route/excluded/echo"
+	given "example.com/app/route/excluded/given/bootstrap"
 	"example.com/app/route/excluded/literal"
 	moved "example.com/app/route/excluded/moved/bootstrap"
 )
@@ -84,8 +89,8 @@ func exclusion(t *testing.T, c any, run func() string) {
 
 // TestAnExclusionOfAGlobalMiddlewareHasNoEffect serves the application of
 // package app/excluding, whose routes each leave a global middleware out, and
-// shows that it runs all the same. The application that moved one to the web
-// group does leave it out.
+// shows that it runs all the same. Those of moved, changed, and given move one to
+// the web group, and leave it out.
 func TestAnExclusionOfAGlobalMiddlewareHasNoEffect(t *testing.T) {
 	served := func(o laravel.Options, request *http.Request) *httptest.ResponseRecorder {
 		o.Config = appConfig()
@@ -102,11 +107,6 @@ func TestAnExclusionOfAGlobalMiddlewareHasNoEffect(t *testing.T) {
 	}
 	get := func(target string) *http.Request { return httptest.NewRequest("GET", target, nil) }
 
-	for _, build := range []any{excluding.Options, moved.Options} {
-		fn := runtime.FuncForPC(reflect.ValueOf(build).Pointer())
-		file, line := fn.FileLine(fn.Entry())
-		wantsAt(t, file, line)
-	}
 	if body := served(excluding.Options(), get("/trim?name=%20a%20")).Body.String(); body != "[a]" {
 		t.Errorf("TrimStrings didn't run: %q", body)
 	}
@@ -117,20 +117,37 @@ func TestAnExclusionOfAGlobalMiddlewareHasNoEffect(t *testing.T) {
 		t.Errorf("SecurityHeaders didn't run: %v", header)
 	}
 
-	// The call in the Bare routes is in a function of its own.
-	bare := excluding.Options().Routes.Bare
-	fn := runtime.FuncForPC(reflect.ValueOf(bare).Pointer())
-	file, line := fn.FileLine(fn.Entry())
-	if len(wantsAt(t, file, line)) == 0 {
-		t.Error("the Bare routes have no want")
-	}
 	spoofed := httptest.NewRequest("POST", "/spoof", strings.NewReader("_method=PUT"))
 	spoofed.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if code := served(excluding.Options(), spoofed).Code; code != http.StatusOK {
 		t.Errorf("SpoofMethods didn't run: %d", code)
 	}
 
-	if body := served(moved.Options(), get("/trim?name=%20a%20")).Body.String(); body != "[ a ]" {
-		t.Errorf("Without didn't leave the moved TrimStrings out: %q", body)
+	// The programs of changed and given make these changes in their main.
+	move := func(m *laravel.Middleware, _ *config.Config) {
+		m.Remove(middleware.TrimStrings{})
+		m.Web.Prepend(middleware.TrimStrings{})
+	}
+	set := changed.Options()
+	set.Middleware = move
+	for name, o := range map[string]laravel.Options{"moved": moved.Options(), "changed": set, "given": given.New(move)} {
+		if body := served(o, get("/trim?name=%20a%20")).Body.String(); body != "[ a ]" {
+			t.Errorf("Without didn't leave the TrimStrings of %s out: %q", name, body)
+		}
+	}
+
+	// A middleware that moved runs on the routes of its new group alone.
+	for group, want := range map[string]string{"web": "[a]", "api": "[ a ]"} {
+		o := laravel.Options{Middleware: move}
+		add := func(route *routing.Router, _ *config.Config) { route.Get("/kept", echo.Echo) }
+		if group == "web" {
+			o.Routes.Web = add
+		} else {
+			o.Routes.API = add
+		}
+		target := map[string]string{"web": "/kept", "api": "/api/kept"}[group]
+		if body := served(o, get(target+"?name=%20a%20")).Body.String(); body != want {
+			t.Errorf("a route of the %s group reads %q, not %q", group, body, want)
+		}
 	}
 }

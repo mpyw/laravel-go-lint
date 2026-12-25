@@ -71,8 +71,13 @@ var Stacks = []func(stack *web.Stack){
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(stack *web.Stack) {
-		stack.Replace(web.MiddlewareFunc( // want `Replace replaces nothing for this function literal`
+		stack.Replace(web.MiddlewareFunc( // want `^Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right$`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
+	},
+	func(stack *web.Stack) {
+		// What the report on Replace asks for.
+		stack.Remove(Stamps("other"))
+		stack.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(stack *web.Stack) { stack.Remove(Stamps("other")) },
 	func(stack *web.Stack) { stack.Replace(Stamps("other")) },
@@ -86,8 +91,12 @@ var Applications = []func(m *laravel.Middleware){
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(m *laravel.Middleware) {
-		m.Replace(web.MiddlewareFunc( // want `Replace replaces nothing for this function literal`
+		m.Replace(web.MiddlewareFunc( // want `^Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right$`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
+	},
+	func(m *laravel.Middleware) {
+		m.Remove(Stamps("other"))
+		m.Web.Prepend(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(m *laravel.Middleware) { m.Remove(Stamps("other")) },
 	func(m *laravel.Middleware) { m.Replace(Stamps("other")) },

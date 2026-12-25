@@ -39,7 +39,7 @@ var unrun = map[string][]string{
 	"another case loses the same column":          {"json/hidden.Handle"},
 	"a package registers its routes":              {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form"},
+	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "route/excluded/app/serving.api", "route/excluded/app/serving.main", "validation/command.form"},
 	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":         {"infra/unitless.given"},

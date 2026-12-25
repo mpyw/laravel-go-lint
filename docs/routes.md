@@ -837,6 +837,13 @@ Middleware of a type is matched by the type. A function, made with `web.Middlewa
 
 The same holds for `Remove` and `Replace` of a `web.Stack` and of `*laravel.Middleware`.
 
+`Replace` gives the stack the function that it looks for, so it can't put one function in the place of another. The report on it asks for two calls: `Remove` takes the old middleware out, and `Append` or `Prepend` adds the new one. The new one is then at the end or the start of the stack, not in the old one's place, so check that the order is still right:
+
+```go
+m.Web.Remove(web.MiddlewareFunc(noIndex))
+m.Web.Append(web.MiddlewareFunc(noArchive))
+```
+
 #### A global middleware
 
 Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
@@ -850,9 +857,9 @@ Laravel runs its global middleware on every request before it chooses a route. A
 <td>
 
 ```diff
- _ = laravel.Options{Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
--	route.Post("/webhooks/stripe", show).Without(middleware.TrimStrings{})
-+	route.Post("/webhooks/stripe", show)
+ _ = laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+-	route.Post("/snippets", show).Without(middleware.TrimStrings{})
++	route.Post("/snippets", show)
  }}}
 ```
 
@@ -862,11 +869,22 @@ Laravel runs its global middleware on every request before it chooses a route. A
 </tbody>
 </table>
 
-The report is made in the package that builds the application's `laravel.Options`, since that one sees the routes and the `Middleware` option. For a route in another package, it is at the options, and names the call:
+The fix changes nothing that the program does: the input of the route is trimmed, as it was. To turn `TrimStrings`, `ConvertEmptyStrings`, or `SecurityHeaders` off for the route, keep the `Without`, and move the middleware to the `web` group in the `Middleware` function of `laravel.Options`:
+
+```go
+m.Remove(middleware.TrimStrings{})
+m.Web.Prepend(middleware.TrimStrings{})
+```
+
+The routes of `API` and `Bare` then run without it. Add it to `m.API` too when they need it. To leave single fields as they are, name them in `Except` instead, as in `m.Replace(middleware.TrimStrings{Except: []string{"snippet"}})`, and remove the `Without`. `ConvertEmptyStrings` has an `Except` too.
+
+The report is only in a program, package `main`, since `main` may change the options that another package builds. The call is mostly in another package. Then the report is at the `main` function, and names the call:
 
 ```text
-bootstrap/app.go:9:9: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings, since Laravel runs it on every request before it chooses a route: remove it from that call
+cmd/server/main.go:9:6: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings in this application, since Laravel runs it on every request before it chooses a route
 ```
+
+This report names no fix. Another application of the module may share the route and move the middleware, and then it needs the call.
 
 ## When it stays silent
 
@@ -1503,7 +1521,9 @@ A global middleware isn't reported either when:
 
 - the program names its type anywhere else, such as `m.Web.Append(middleware.TrimStrings{})`, since a route may then have it in its stack,
 - the program reads `Global` of `*laravel.Middleware` other than to call a method, such as `m.Web = append(m.Web, m.Global...)`,
-- no package that builds `laravel.Options` imports the call's,
+- the program doesn't know the function that changes its stacks where it gives it to the application, such as one in a variable or a parameter in `laravel.Options{Middleware: change}`, or assigns it, as in `o.Middleware = change`,
+- no program that builds `laravel.Options` imports the call's package,
+- the call is in a package of another module, whose docs may ask the application to move the middleware,
 - the call is in a test.
 
 The cases are in [`excluded`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/excluded).

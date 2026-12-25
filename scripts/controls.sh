@@ -5040,20 +5040,56 @@ control "an argument that is no literal is one" internal/route/exclusion/exclusi
     's/ast\.Unparen\(call\.Args\[0\]\)\.\(\*ast\.FuncLit\); !ok/ast.Unparen(call.Args[0]).(*ast.FuncLit); !ok \&\& false/' \
     go test -count=1 ./middlewareexclusion
 control "a middleware that the program uses is excluded" internal/route/exclusion/exclusion.go \
-    's/used\[e\.Name\] \|\| //' \
+    's/if used\[e\.Name\] \{/if false {/' \
     go test -count=1 ./middlewareexclusion
 control "a global stack that is read is kept" internal/route/exclusion/exclusion.go \
-    's/if p\.Moved \{/if false {/' \
+    's/if p\.Unsure \{/if false {/' \
     go test -count=1 ./middlewareexclusion
 control "an exclusion in a test is reported" internal/route/exclusion/exclusion.go \
     's/if !inTest\(pass, n\.Pos\(\)\) \{/if true {/' \
     go test -count=1 ./middlewareexclusion
+control "a literal in Replace is fixed as one in Remove" internal/route/exclusion/exclusion.go \
+    's/: take the old middleware out with Remove, and add this one where its order is right/: give it the function that you add as middleware/' \
+    go test -count=1 ./middlewareexclusion
 control "options in a test build an application" internal/route/exclusion/exclusion.go \
-    's/ \&\& !inTest\(pass, n\.Pos\(\)\) \&\& types/ \&\& types/' \
+    's/options \&\& !inTest\(pass, n\.Pos\(\)\)/options/' \
     go test -count=1 ./middlewareexclusion
-control "a report is made twice" internal/route/exclusion/exclusion.go \
-    's/ \|\| done\[e\]//' \
-    go test -count=1 ./middlewareexclusion
+control "a package with the options is the program for its routes" internal/route/exclusion/exclusion.go \
+    's/pkg\.Name\(\) != "main" \|\| //' \
+    go test -count=1 ./internal/route/exclusion
+control "what go test writes is a program for its routes" internal/route/exclusion/exclusion.go \
+    's/ \|\| strings\.HasSuffix\(pkg\.Path\(\), "\.test"\)//' \
+    go test -count=1 ./internal/route/exclusion
+control "a program without an application is one" internal/route/exclusion/exclusion.go \
+    's/if !application \{/if false {/' \
+    go test -count=1 ./internal/route/exclusion
+control "empty options run routes" internal/route/exclusion/exclusion.go \
+    's/(\t\t\toptions := [^\n]*\n)/$1\t\t\tp.Application = p.Application || options\n/' \
+    go test -count=1 ./internal/route/exclusion
+control "another module's exclusion is the user's" internal/route/exclusion/exclusion.go \
+    's/if !hint\.Ours\(pass, types\.NewPackage\(e\.Package, ""\)\) \{/if hint.Ours(nil, nil) {/' \
+    go test -count=1 ./internal/route/exclusion
+control "a function in a variable is known" internal/route/exclusion/exclusion.go \
+    's/(case \*types\.Nil:\n\t\treturn true\n)/$1\tcase *types.Var:\n\t\treturn true\n/' \
+    go test -count=1 ./internal/route/exclusion
+control "a method of an interface is known" internal/route/exclusion/exclusion.go \
+    's/return recv == nil \|\| !types\.IsInterface\(recv\.Type\(\)\)/return recv == nil || true/' \
+    go test -count=1 ./internal/route/exclusion
+control "a package's own function for the stacks is known" internal/route/exclusion/exclusion.go \
+    's/return object\.FullName\(\) == .*/return false/' \
+    go test -count=1 ./internal/route/exclusion
+control "a function that is assigned is known" internal/route/exclusion/exclusion.go \
+    's/ \|\| object\.Name\(\) == "Middleware"\)/)/' \
+    go test -count=1 ./internal/route/exclusion
+control "a method of the global stack reads it" internal/route/exclusion/exclusion.go \
+    's/said\[stack\.Sel\] = true/_ = stack/' \
+    go test -count=1 ./internal/route/exclusion
+control "an exclusion counts only in its own package" internal/route/exclusion/exclusion.go \
+    's/ExportPackageFact\(fact\)/ExportPackageFact(\&Fact{Packages: []Package{own}})/' \
+    go test -count=1 ./internal/route/exclusion
+control "a package of Laravel in another module moves nothing" internal/route/exclusion/exclusion.go \
+    's/path == laravel \|\| path == laravel\+"\/middleware"/path == laravel || strings.HasPrefix(path, laravel+"\/")/' \
+    go test -count=1 ./internal/route/exclusion
 # The parameters of a named route's URL, the routeurl analyzer.
 control "a named route's function in a variable has a callee" internal/route/params/params.go \
     's/fn == nil \|\| //' \

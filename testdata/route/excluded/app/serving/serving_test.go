@@ -1,4 +1,4 @@
-package excluding
+package main
 
 import (
 	"testing"

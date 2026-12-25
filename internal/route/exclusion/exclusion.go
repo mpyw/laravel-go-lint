@@ -18,21 +18,32 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 const laravel = "go.laravel.com"
 
+// The reports on a function literal. Replace gives the stack the function that
+// it looks for, so naming another function there would change nothing. The old
+// one has to go, and the new one gets a place of its own.
+const (
+	withoutLiteral = "Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
+	removeLiteral  = "Remove removes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
+	replaceLiteral = "Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right"
+)
+
 // literalMethods are the methods that look for a middleware among others, and
-// what their reports say that they do (routing/router.go:310, :411,
-// web/web.go:217, :225, laravel.go:1045, :1053). Two functions are one
-// middleware only when they have the same code (web/web.go:275-282).
+// their reports (routing/router.go:310, :411, web/web.go:217, :225,
+// laravel.go:1045, :1053). Two functions are one middleware only when they have
+// the same code (web/web.go:275-282).
 var literalMethods = map[string]string{
-	"(*" + laravel + "/routing.Router).Without": "Without excludes nothing",
-	"(*" + laravel + "/routing.Route).Without":  "Without excludes nothing",
-	"(*" + laravel + "/web.Stack).Remove":       "Remove removes nothing",
-	"(*" + laravel + "/web.Stack).Replace":      "Replace replaces nothing",
-	"(*" + laravel + ".Middleware).Remove":      "Remove removes nothing",
-	"(*" + laravel + ".Middleware).Replace":     "Replace replaces nothing",
+	"(*" + laravel + "/routing.Router).Without": withoutLiteral,
+	"(*" + laravel + "/routing.Route).Without":  withoutLiteral,
+	"(*" + laravel + "/web.Stack).Remove":       removeLiteral,
+	"(*" + laravel + "/web.Stack).Replace":      replaceLiteral,
+	"(*" + laravel + ".Middleware).Remove":      removeLiteral,
+	"(*" + laravel + ".Middleware).Replace":     replaceLiteral,
 }
 
 // Literals reports each function literal that a call looks for. No middleware
@@ -48,7 +59,7 @@ func Literals(pass *analysis.Pass) {
 		}
 		for _, arg := range args {
 			if isLiteral(pass.TypesInfo, arg) {
-				pass.ReportRangef(arg, "%s for this function literal, since it tells functions apart by their code: give it the function that you add as middleware", words)
+				pass.ReportRangef(arg, "%s", words)
 			}
 		}
 	})
@@ -105,12 +116,13 @@ type Package struct {
 	// Uses are the global middleware that it names other than to leave it out
 	// of a route.
 	Uses []string
-	// Moved is whether it reads the global stack, whose middleware it may then
-	// add to another.
-	Moved    bool
-	Excluded []Exclusion
-	// Reported are the exclusions, of any package, that it has a report on.
-	Reported []Exclusion
+	// Unsure is whether it reads the global stack, whose middleware it may then
+	// add to another, or lets the application run a function on its stacks that
+	// isn't written there, such as one in a variable.
+	Unsure bool
+	// Application is whether it builds the options of one.
+	Application bool
+	Excluded    []Exclusion
 }
 
 // An Exclusion is a route's Without of a global middleware.
@@ -137,8 +149,10 @@ var Analyzer = &analysis.Analyzer{
 }
 
 // Global reports each route that leaves out a global middleware that the
-// application doesn't add anywhere. It is reported in the package that builds
-// the application's options, since that one sees the routes and the options.
+// application doesn't add anywhere. The report is in the program, package main,
+// which has all the others below it. The package with the laravel.Options isn't
+// enough: main may still change them, or give them the function that moves a
+// middleware to the web group.
 func Global(pass *analysis.Pass) {
 	for _, d := range pass.ResultOf[Analyzer].(Reports) {
 		pass.Report(d)
@@ -153,22 +167,16 @@ func check(pass *analysis.Pass) Reports {
 			packages[p.Path] = p
 		}
 	}
-	// The framework's packages add the global middleware themselves.
-	if ofFramework(pass.Pkg) {
+	// The framework's own code adds the global middleware, and reads its options.
+	if path := pass.Pkg.Path(); path == laravel || path == laravel+"/middleware" {
 		return nil
 	}
-	own, places, options := read(pass)
+	own, places := read(pass)
 	packages[own.Path] = own
-
-	var reports Reports
-	if options != nil {
-		reports, own.Reported = report(packages, places, options)
-		packages[own.Path] = own
-	}
 
 	fact := &Fact{}
 	for _, path := range slices.Sorted(maps.Keys(packages)) {
-		if p := packages[path]; len(p.Uses)+len(p.Excluded) > 0 || p.Moved {
+		if p := packages[path]; len(p.Uses)+len(p.Excluded) > 0 || p.Unsure || p.Application {
 			fact.Packages = append(fact.Packages, p)
 		}
 	}
@@ -176,64 +184,86 @@ func check(pass *analysis.Pass) Reports {
 		pass.ExportPackageFact(fact)
 	}
 
-	return reports
+	return report(pass, fact.Packages, places)
 }
 
-// report returns the reports on the exclusions of packages, and those
-// exclusions. places are the calls of the package that builds the options,
-// and options is where it builds them.
-func report(packages map[string]Package, places map[Exclusion]ast.Expr, options ast.Node) (reports Reports, reported []Exclusion) {
+// report returns the reports on a program, whose packages are those given, and
+// none for another package. places are the calls that it has itself.
+func report(pass *analysis.Pass, packages []Package, places map[Exclusion]ast.Expr) (reports Reports) {
+	program := programOf(pass.Pkg)
+	if program == nil {
+		return nil
+	}
 	used := map[string]bool{}
-	done := map[Exclusion]bool{}
+	application := false
 	var excluded []Exclusion
-	for _, path := range slices.Sorted(maps.Keys(packages)) {
-		p := packages[path]
-		if p.Moved {
-			return nil, nil
+	for _, p := range packages {
+		if p.Unsure {
+			return nil
 		}
 		for _, name := range p.Uses {
 			used[name] = true
 		}
-		for _, e := range p.Reported {
-			done[e] = true
-		}
+		application = application || p.Application
 		excluded = append(excluded, p.Excluded...)
 	}
+	if !application {
+		return nil
+	}
 	for _, e := range excluded {
-		if used[e.Name] || done[e] {
+		if used[e.Name] {
 			continue
 		}
-		reported = append(reported, e)
-		d := analysis.Diagnostic{Message: fmt.Sprintf("Without excludes no middleware.%s, since Laravel runs it on every request before it chooses a route: remove it from Without", e.Name)}
 		if at, ok := places[e]; ok {
-			d.Pos, d.End = at.Pos(), at.End()
-		} else {
-			d.Pos, d.End = options.Pos(), options.End()
-			d.Message = fmt.Sprintf("Without, in the call at %s, excludes no middleware.%s, since Laravel runs it on every request before it chooses a route: remove it from that call", e, e.Name)
+			reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf("Without excludes no middleware.%s, since Laravel runs it on every request before it chooses a route: remove it from Without", e.Name)})
+			continue
 		}
-		reports = append(reports, d)
+		// Another module's docs may ask the application to move the middleware.
+		if !hint.Ours(pass, types.NewPackage(e.Package, "")) {
+			continue
+		}
+		// Another application may share the route, and need the call. So the
+		// report gives no fix.
+		reports = append(reports, analysis.Diagnostic{
+			Pos:     program.Pos(),
+			End:     program.Pos() + token.Pos(len(program.Name())),
+			Message: fmt.Sprintf("Without, in the call at %s, excludes no middleware.%s in this application, since Laravel runs it on every request before it chooses a route", e, e.Name),
+		})
 	}
 
-	return reports, reported
+	return reports
 }
 
-// read reads what a package says of the global middleware, the places of its
-// exclusions, and where it builds the options of an application.
-func read(pass *analysis.Pass) (p Package, places map[Exclusion]ast.Expr, options ast.Node) {
+// programOf gives the main function of a program, or nil for any other package.
+// The one that go test writes, whose path ends in .test, is no program of the
+// user's.
+func programOf(pkg *types.Package) types.Object {
+	if pkg.Name() != "main" || strings.HasSuffix(pkg.Path(), ".test") {
+		return nil
+	}
+
+	return pkg.Scope().Lookup("main")
+}
+
+// read reads what a package says of the global middleware, and the places of
+// its exclusions.
+func read(pass *analysis.Pass) (p Package, places map[Exclusion]ast.Expr) {
 	p.Path = pass.Pkg.Path()
 	places = map[Exclusion]ast.Expr{}
 	info := pass.TypesInfo
-	// excluding are the names of types in arguments of Without.
-	excluding := map[*ast.Ident]bool{}
-	// called are the selectors whose method is called.
-	called := map[ast.Expr]bool{}
-	var stacks []*ast.SelectorExpr
+	// said are the names that say nothing more: those of types in arguments of
+	// Without, of stacks whose method is called, and of what is given a function
+	// that is written there.
+	said := map[*ast.Ident]bool{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil), (*ast.SelectorExpr)(nil)}, func(n ast.Node) {
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.CallExpr:
 			if sel, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok {
-				called[ast.Unparen(sel.X)] = true
+				if stack, ok := ast.Unparen(sel.X).(*ast.SelectorExpr); ok && changesStacks(info.Uses[stack.Sel]) {
+					said[stack.Sel] = true
+				}
+				said[sel.Sel] = len(n.Args) == 1 && isWritten(info, n.Args[0])
 			}
 			_, args := method(info, n, routeWithout)
 			for _, arg := range args {
@@ -241,7 +271,7 @@ func read(pass *analysis.Pass) (p Package, places map[Exclusion]ast.Expr, option
 				if name == "" {
 					continue
 				}
-				excluding[id] = true
+				said[id] = true
 				if !inTest(pass, n.Pos()) {
 					at := pass.Fset.Position(arg.Pos())
 					e := Exclusion{name, p.Path, filepath.Base(at.Filename), at.Line, at.Column}
@@ -250,26 +280,74 @@ func read(pass *analysis.Pass) (p Package, places map[Exclusion]ast.Expr, option
 				}
 			}
 		case *ast.CompositeLit:
-			if options == nil && !inTest(pass, n.Pos()) && types.TypeString(types.Unalias(info.TypeOf(n)), nil) == laravel+".Options" {
-				options = n
-			}
-		case *ast.SelectorExpr:
-			if v, ok := info.Uses[n.Sel].(*types.Var); ok && v.IsField() && v.Name() == "Global" && v.Pkg() != nil && v.Pkg().Path() == laravel {
-				stacks = append(stacks, n)
+			options := types.TypeString(types.Unalias(info.TypeOf(n)), nil) == laravel+".Options"
+			for _, element := range n.Elts {
+				pair, ok := element.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				if key, ok := pair.Key.(*ast.Ident); ok {
+					said[key] = isWritten(info, pair.Value)
+				}
+				p.Application = p.Application || options && !inTest(pass, n.Pos())
 			}
 		}
 	})
-	for _, s := range stacks {
-		p.Moved = p.Moved || !called[s]
-	}
 	for id, object := range info.Uses {
-		if name := globalName(object); name != "" && !excluding[id] && !slices.Contains(p.Uses, name) {
+		if said[id] {
+			continue
+		}
+		p.Unsure = p.Unsure || changesStacks(object)
+		if name := globalName(object); name != "" && !slices.Contains(p.Uses, name) {
 			p.Uses = append(p.Uses, name)
 		}
 	}
 	slices.Sort(p.Uses)
 
-	return p, places, options
+	return p, places
+}
+
+// changesStacks reports whether object is the global stack of a
+// laravel.Middleware, or what takes a function that changes one: the field
+// Middleware of laravel.Options or the method of laravel.Registrar.
+func changesStacks(object types.Object) bool {
+	if object == nil || object.Pkg() == nil || object.Pkg().Path() != laravel {
+		return false
+	}
+	switch object := object.(type) {
+	case *types.Var:
+		return object.IsField() && (object.Name() == "Global" || object.Name() == "Middleware")
+	case *types.Func:
+		return object.FullName() == "(*"+laravel+".Registrar).Middleware"
+	}
+
+	return false
+}
+
+// isWritten reports whether e is a function that is known where it is given: a
+// literal, a declared function, or nil.
+func isWritten(info *types.Info, e ast.Expr) bool {
+	var id *ast.Ident
+	switch e := ast.Unparen(e).(type) {
+	case *ast.FuncLit:
+		return true
+	case *ast.Ident:
+		id = e
+	case *ast.SelectorExpr:
+		id = e.Sel
+	default:
+		return false
+	}
+	switch object := info.Uses[id].(type) {
+	case *types.Nil:
+		return true
+	case *types.Func:
+		recv := object.Signature().Recv()
+
+		return recv == nil || !types.IsInterface(recv.Type())
+	}
+
+	return false
 }
 
 var routeWithout = map[string]string{
@@ -336,9 +414,4 @@ func method(info *types.Info, call *ast.CallExpr, methods map[string]string) (wo
 	}
 
 	return words, call.Args
-}
-
-// ofFramework reports whether pkg is one of the framework's.
-func ofFramework(pkg *types.Package) bool {
-	return pkg.Path() == laravel || strings.HasPrefix(pkg.Path(), laravel+"/")
 }
