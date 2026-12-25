@@ -1,15 +1,16 @@
 # Storage, cache and HTTP client
 
-Storage paths and decimal numbers are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
+Storage paths, decimal numbers, and cache locks are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
 | [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00` |
+| [`cachelock`](#cachelock) | A cache lock that keeps nobody out, since its lifetime has [no unit](#a-lock-without-a-unit) or the [result of `Acquire`](#work-without-the-lock) is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -241,6 +242,126 @@ A path of constants and other values has a report when it is wrong whatever the 
 </tbody>
 </table>
 
+### cachelock
+
+A lock of `cache` that is taken or released wrongly gives no error. The work runs, and only two processes at the same moment show that nothing kept the second out. These reports are in our words, since the framework says nothing.
+
+#### A lock without a unit
+
+A `time.Duration` counts nanoseconds. `Cache::lock('reports', 10)` of Laravel for PHP takes seconds, and the same number in Go compiles. The lock is free again before the work starts, so two processes do it at once.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-lock := cache.Lock("reports", 10)
++lock := cache.Lock("reports", 10*time.Second)
+ _, _ = lock.Run(r, generate)
+```
+
+</td>
+<td><code>this lifetime of 10ns is over as soon as the lock is taken, so the lock keeps nobody out, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>Two stores round the time up, <code>redis</code> to a millisecond, and <code>database</code> to the precision of its connection, a microsecond unless <code>TimePrecision</code> says more.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ lock := cache.Lock("reports", time.Minute)
+-_ = lock.BlockRun(r, 5, generate)
++_ = lock.BlockRun(r, 5*time.Second, generate)
+```
+
+</td>
+<td><code>this wait of 5ns is over at once, so BlockRun fails whenever another holds the lock, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code></td>
+</tr>
+</tbody>
+</table>
+
+`RefreshFor` and `Block` are checked too. A constant that is written with a unit, as `time.Nanosecond` is, has no report, and nor has one of a millisecond or more.
+
+#### A lock that is never released
+
+Each call of `cache.Lock` makes a lock with an owner of its own, also for the same name. Only the owner that took a lock can release it, so `Release` on a new one returns false, and the lock stays until its lifetime ends.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-if err := cache.Lock("reports", time.Minute).
+-	Block(r, time.Second); err != nil {
++lock := cache.Lock("reports", time.Minute)
++if err := lock.Block(r, time.Second); err != nil {
+ 	return
+ }
+-defer cache.Lock("reports", time.Minute).Release(r)
++defer lock.Release(r)
+ _ = generate(r)
+```
+
+</td>
+<td><code>this Release never frees the lock, since each cache.Lock has an owner of its own, and only the owner that took a lock frees it: call Release on the lock that was acquired, or on one that cache.RestoreLock makes with its Owner</code></td>
+</tr>
+</tbody>
+</table>
+
+To release a lock in another process, such as a job, give it `lock.Owner()`, and call `cache.RestoreLock(name, owner).Release(ctx)` there.
+
+#### Work without the lock
+
+`Acquire` returns false when another holds the lock, without an error. When the program drops that result, it goes on in both cases. The report is given only when the function releases the same lock later, which says that the code between the two needs it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ lock := cache.Lock("reports", time.Minute)
+-if _, err := lock.Acquire(r); err != nil {
++if ok, err := lock.Acquire(r); err != nil || !ok {
+ 	return
+ }
+ defer lock.Release(r)
+ _ = generate(r)
+```
+
+</td>
+<td><code>the code after this Acquire runs while another holds the lock too, since the first result is dropped: read it, and go on only when it is true</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ lock := cache.Lock("reports", time.Minute)
+-lock.Block(r, 5*time.Second)
++if err := lock.Block(r, 5*time.Second); err != nil {
++	return
++}
+ defer lock.Release(r)
+ _ = generate(r)
+```
+
+</td>
+<td><code>the code after this Block runs while another holds the lock too, since the error is dropped: read it, and go on only when it is nil</code></td>
+</tr>
+</tbody>
+</table>
+
+`Run` and `BlockRun` do all of it, and are the shorter way when the work fits in a function.
+
 ## When it stays silent
 
 ### Silent cases of `storagepath`
@@ -345,6 +466,77 @@ _ = numeric.MustParse(strings.TrimPrefix("$19.99", "$"))
 </table>
 
 The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/disk.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/unsure.go), and [`decimal.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/decimal/decimal.go).
+
+### Silent cases of `cachelock`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_, _ = cache.Lock("seen:"+name, time.Hour).Acquire(r)
+```
+
+</td>
+<td>This is right when the lock is a mark that ends by itself. The function never releases it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+lock := cache.Lock("reports", time.Minute)
+_ = lock.Block(r, time.Second)
+defer lock.Release(r)
+_ = generate(r)
+```
+
+</td>
+<td>The code drops the error in so many words, so it may mean to go on. <code>_, _ = lock.Acquire(r)</code> has no report for the same reason. The work runs without the lock after a second.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = cache.Lock("reports", 1).ForceRelease(r)
+```
+
+</td>
+<td>This is right. <code>ForceRelease</code> doesn't use the lifetime.</td>
+</tr>
+<tr>
+<td>
+
+```go
+lifetime := time.Duration(id)
+_, _ = cache.Lock("reports", lifetime).Run(r, generate)
+```
+
+</td>
+<td>Only a constant is read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = db.Transaction(r, func(tx context.Context) error {
+	return cache.Lock("reports", time.Minute).
+		BlockRun(tx, time.Second, generate)
+})
+```
+
+</td>
+<td>The lock is free before the transaction commits, so another process may read the rows as they were. On SQLite, the lock joins the transaction, and this is right. The analyzer can't tell which database runs. Take the lock around the transaction.</td>
+</tr>
+</tbody>
+</table>
+
+A file of a test has no report: it may take a lock wrongly to see what happens. Nor has a lock in a field, or one that another function is given too.
+
+The cases are in [`locked.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/locked.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/unsure.go).
 
 ## What is still planned
 

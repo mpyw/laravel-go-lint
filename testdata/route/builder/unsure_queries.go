@@ -130,10 +130,21 @@ var UnsureParameters = []func(q, other *db.Query){
 var UnsureModels = []func(q *model.Builder[Post]){
 	func(q *model.Builder[Post]) { _ = q.Where("status", "=", "live") },
 	func(q *model.Builder[Post]) { _ = q.With("author") },
+	// The call that may panic isn't the last one.
+	func(q *model.Builder[Post]) { _ = q.Where("status", "=", "live").Limit(1) },
+	func(q *model.Builder[Post]) {
+		_ = q.WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { return q.Where("votes", ">", 1) })
+	},
 }
 
 // UnsureAnswers are handlers that use the response.
 var UnsureAnswers = []web.Handler{
+	// WithStatus changes the response that it is called on, so it is no builder.
+	func(*web.Request) *web.Response {
+		web.JSON("closed").WithStatus(422)
+
+		return web.Text("ok")
+	},
 	func(*web.Request) *web.Response {
 		response := web.Text("ok")
 		response.WithHeader("X-Ran", "yes")

@@ -2,10 +2,12 @@ package oracle_test
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"log/slog"
 	"net/url"
-	"reflect"
-	"runtime"
+	"path/filepath"
 	"testing"
 
 	"go.laravel.com"
@@ -50,9 +52,9 @@ func TestADroppedQueryHasNoEffect(t *testing.T) {
 
 		return fmt.Sprint(sql, args)
 	})
-	for _, c := range builder.Groups {
+	for i, c := range builder.Groups {
 		t.Run("Groups", func(t *testing.T) {
-			reportedAt(t, c.Drop)
+			reportedAt(t, "Groups", i)
 			if dropped, without := sqlOf(t, posts().WhereGroup(c.Drop)), sqlOf(t, posts()); dropped != without {
 				t.Errorf("the group has an effect: the query is\n%s\nand without it\n%s", dropped, without)
 			}
@@ -73,9 +75,9 @@ func TestADroppedQueryHasNoEffect(t *testing.T) {
 // function that only makes an error, go on as without it.
 func TestADroppedAnswerSendsNothing(t *testing.T) {
 	secret := served(func(*web.Request) *web.Response { return web.Text("the secret") }, "/")
-	for _, c := range builder.Answers {
+	for i, c := range builder.Answers {
 		t.Run("Answers", func(t *testing.T) {
-			reportedAt(t, c.Drop)
+			reportedAt(t, "Answers", i)
 			if dropped := served(c.Drop, "/"); dropped != secret {
 				t.Errorf("the response is sent without a return: %s", dropped)
 			}
@@ -84,9 +86,9 @@ func TestADroppedAnswerSendsNothing(t *testing.T) {
 			}
 		})
 	}
-	for _, c := range builder.Verdicts {
+	for i, c := range builder.Verdicts {
 		t.Run("Verdicts", func(t *testing.T) {
-			reportedAt(t, c.Drop)
+			reportedAt(t, "Verdicts", i)
 			if err := c.Drop(); err != nil {
 				t.Errorf("the error is returned without a return: %v", err)
 			}
@@ -95,13 +97,35 @@ func TestADroppedAnswerSendsNothing(t *testing.T) {
 			}
 		})
 	}
+	for i, fn := range builder.Without {
+		reportedAt(t, "Without", i)
+		fn()
+	}
 }
 
-// reportedAt fails when the function literal of a case has no want.
-func reportedAt(t *testing.T, fn any) {
+// reportedAt fails when the nth case of a group in queries.go has no want. It finds the
+// case in the source: once the compiler has removed a call without an effect, the line of
+// the function's entry is a later one.
+func reportedAt(t *testing.T, group string, n int) {
 	t.Helper()
-	f := runtime.FuncForPC(reflect.ValueOf(fn).Pointer())
-	file, line := f.FileLine(f.Entry())
+	file, err := filepath.Abs("../route/builder/queries.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, file, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := f.Scope.Lookup(group).Decl.(*ast.ValueSpec).Values[0].(*ast.CompositeLit).Elts
+	line := 0
+	ast.Inspect(cases[n], func(node ast.Node) bool {
+		if lit, ok := node.(*ast.FuncLit); ok && line == 0 {
+			line = fset.Position(lit.Pos()).Line
+		}
+
+		return line == 0
+	})
 	if len(wantsAt(t, file, line)) == 0 {
 		t.Errorf("%s:%d: no analyzer reports the case", file, line)
 	}

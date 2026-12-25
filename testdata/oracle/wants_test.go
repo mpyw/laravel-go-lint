@@ -38,7 +38,7 @@ var unrun = map[string][]string{
 	"a package registers its routes":              {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
 	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "queue/concurrent/worker.Handle", "validation/command.form"},
-	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/named.Stubs"},
+	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it is a handler's, not a case's":             {"app/outlived.Served", "route/named/routes.Redirect"},
 	"its check is another case's, in a function with other results": {

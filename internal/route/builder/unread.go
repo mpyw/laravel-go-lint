@@ -50,6 +50,9 @@ func runUnread(pass *analysis.Pass) {
 	}
 	for v, calls := range changed {
 		for _, call := range calls {
+			if meant(pass, call, false) {
+				continue
+			}
 			fn, b, _ := called(pass, call)
 			pass.ReportRangef(call, "this call of %s has no effect, since nothing uses the new %s that it gives %s", fn.Name(), b.Returns, v.Name())
 		}

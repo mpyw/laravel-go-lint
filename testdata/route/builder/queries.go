@@ -207,4 +207,23 @@ var Verdicts = []struct{ Drop, Keep func() error }{
 		},
 		func() error { return queue.Fail(errSecret) },
 	},
+	// A deferred call runs once the function has gone on.
+	{
+		func() error {
+			defer queue.Release(60) // want "Release only returns an error, so this call has no effect, and the code after it runs$"
+
+			return nil
+		},
+		func() error { return queue.Release(60) },
+	},
+}
+
+// Without are functions that can't return what they make.
+var Without = []func(){
+	func() {
+		queue.Release(60) // want "Release only returns an error, so this call has no effect, and the code after it runs$"
+	},
+	func() {
+		web.JSON("closed") // want "JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs$"
+	},
 }

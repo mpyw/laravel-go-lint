@@ -29,8 +29,7 @@ type Builder struct {
 	// returns it, or an error, as web.JSON and queue.Release do. It never gives nil, as a check would.
 	Answers bool
 	// Refuses says that it may panic for a value that isn't nil, as db.Connection does
-	// for a name that isn't configured. Code may call it to check that it doesn't,
-	// and says so with _ =, which has no report.
+	// for a name that isn't configured. Code may call it to see whether it does.
 	Refuses bool
 	// Calls are the places of the arguments that it calls.
 	Calls []int
@@ -42,7 +41,10 @@ func Run(pass *analysis.Pass) {
 	runUnread(pass)
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	statements := []ast.Node{(*ast.ExprStmt)(nil), (*ast.AssignStmt)(nil), (*ast.GoStmt)(nil), (*ast.DeferStmt)(nil)}
-	in.Preorder(statements, func(n ast.Node) {
+	in.WithStack(statements, func(n ast.Node, push bool, stack []ast.Node) bool {
+		if !push {
+			return false
+		}
 		_, assigned := n.(*ast.AssignStmt)
 		for _, e := range dropped(n) {
 			call, ok := ast.Unparen(e).(*ast.CallExpr)
@@ -50,19 +52,70 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			fn, b, ok := called(pass, call)
-			if !ok || assigned && b.Refuses || !quiet(pass, call, fn, b) {
+			if !ok || meant(pass, call, assigned) || !quiet(pass, call, fn, b) {
 				continue
 			}
 			switch {
 			case b.Answers:
-				pass.ReportRangef(call, "%s only returns %s, so this call has no effect, and the code after it runs: return the %s", fn.Name(), answers[b.Returns], b.Returns)
+				fix := ""
+				if returned(pass, call, stack) {
+					fix = ": return the " + b.Returns
+				}
+				pass.ReportRangef(call, "%s only returns %s, so this call has no effect, and the code after it runs%s", fn.Name(), answers[b.Returns], fix)
 			case b.Makes:
 				pass.ReportRangef(call, "%s only returns a new %s, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
 			default:
 				pass.ReportRangef(call, "%s returns a new %s and leaves the old one as it was, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
 			}
 		}
+
+		return true
 	})
+}
+
+// meant says whether code may drop a result on purpose: to see that the framework
+// doesn't refuse a value with a panic, which _ = says, or that it does, or that the old
+// value stays as it was, as a test may.
+func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
+	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
+
+	return test && assigned || (test || assigned) && refuses(pass, call)
+}
+
+// refuses says whether a builder in an expression may refuse its value: the call itself,
+// one before it in the chain, one in an argument, or one in a function that it is given.
+func refuses(pass *analysis.Pass, e ast.Expr) bool {
+	may := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			_, b, _ := called(pass, call)
+			may = may || b.Refuses
+		}
+
+		return !may
+	})
+
+	return may
+}
+
+// returned says whether the function around a statement can return what a call gives, the
+// last node of stack being the statement. After go or defer, it has gone on by then.
+func returned(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) bool {
+	switch stack[len(stack)-1].(type) {
+	case *ast.GoStmt, *ast.DeferStmt:
+		return false
+	}
+	var results *types.Tuple
+	for _, n := range stack {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			results = pass.TypesInfo.Defs[n.Name].(*types.Func).Signature().Results()
+		case *ast.FuncLit:
+			results = pass.TypesInfo.TypeOf(n).(*types.Signature).Results()
+		}
+	}
+
+	return results.Len() > 0 && types.Identical(results.At(results.Len()-1).Type(), pass.TypesInfo.TypeOf(call))
 }
 
 // answers are what a function that Answers returns, by its word.

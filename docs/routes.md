@@ -582,7 +582,7 @@ In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `q
 </tbody>
 </table>
 
-It reads every function that only makes a `*web.Response`, such as `web.JSON`, `web.View`, `web.File`, and `inertia.Render`, and those that only make an error: `queue.Release`, `queue.Delete`, `queue.Fail`, `workflow.Fatal`, `workflow.RetryAfter`, `workflow.RetryAt`, `console.Exit`, and `console.Usagef`. [`authresult`](auth.md#authresult) reports the refusals, such as `web.Abort`, `web.Redirect`, and `auth.Deny`.
+It reads every function that only makes a `*web.Response`, such as `web.JSON`, `web.View`, `web.File`, and `inertia.Render`, and those that only make an error, with a fix where the function around the call can return it: `queue.Release`, `queue.Delete`, `queue.Fail`, `workflow.Fatal`, `workflow.RetryAfter`, `workflow.RetryAt`, `console.Exit`, and `console.Usagef`. [`authresult`](auth.md#authresult) reports the refusals, such as `web.Abort`, `web.Redirect`, and `auth.Deny`.
 
 #### A dropped context
 
@@ -1267,12 +1267,20 @@ _ = model.Query[Post]().Where("slug", "=", "first")
 ```
 
 </td>
-<td>A wrong column panics, so this may be a check that the column is there. <code>_ =</code> has no report wherever the framework may refuse the value with a panic.</td>
+<td>A wrong column panics, so this may be a check that the column is there. <code>_ =</code> has no report when a call in the expression may refuse its value with a panic. In a test, no such call has one, since a test may want the panic, and nor has any <code>_ =</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+web.JSON("closed").WithStatus(422)
+```
+
+</td>
+<td>A method of a <code>*web.Response</code> changes the response in place, so the last call has an effect. The response is lost all the same.</td>
 </tr>
 </tbody>
 </table>
-
-The functions of other packages that return a changed copy aren't checked yet, such as `Optional` and `OrSession` of `auth`'s `RequestGuard`.
 
 The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go), [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
 
