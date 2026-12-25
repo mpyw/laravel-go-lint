@@ -17,7 +17,7 @@ type T = *schema.Blueprint
 // columns slug and title.
 var Migrations = []db.Migration{
 	{Name: "named", Run: (indexSlug)},
-	{Name: "again", Run: indexSlug},
+	{Name: "again", Run: (indexSlug)},
 	{Name: "written_out", NoTransaction: false, Run: func(c context.Context) error {
 		return schema.Alter(c, "posts", func(t T) { t.Unique("slug").Name("slugs").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: add NoTransaction: true to this db.Migration$"
 	}},

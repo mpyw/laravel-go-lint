@@ -77,6 +77,12 @@ var Tables = []func(c context.Context) error{
 	func(c context.Context) error {
 		return schema.Create(c, "posts", func(t T) { t.ID(); own{t}.After("id") })
 	},
+	// The column is of another blueprint, whose Alter adds it.
+	func(c context.Context) (err error) {
+		return schema.Alter(c, "users", func(p T) {
+			err = schema.Create(c, "posts", func(t T) { t.ID(); p.Text("a").Nullable().After("id") })
+		})
+	},
 }
 
 // Unsure are calls that the analyzer leaves alone, and that MySQL refuses. The

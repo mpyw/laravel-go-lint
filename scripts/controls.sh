@@ -3994,7 +3994,7 @@ control "an After without columns places some" internal/database/blueprint/bluep
     's/ && d\.adds\(c\.Args\[1\]\)//' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "an empty name is a place" internal/database/blueprint/blueprint.go \
-    's/ok && name != ""/ok/' \
+    's/ok && name != ""/ok \&\& name != "x"/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a place in a variable is known" internal/database/blueprint/blueprint.go \
     's/name, ok := (call\.Text\(d\.pass\.TypesInfo, e\))\n\n\treturn ok && name != ""/name, ok := $1\n\n\treturn !ok || name != ""/' \
@@ -4114,7 +4114,7 @@ control "any list of names is of seeders" internal/database/seeders/seeders.go \
     's/!= "\[\]go\.laravel\.com\.Seeder"/== ""/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "an entry without a function is a seeder" internal/database/seeders/seeders.go \
-    's/if run == nil \{/if run == nil \&\& name != "" {/' \
+    's/if run == nil \{/if run == nil \&\& name == "" {/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "two functions are one" internal/database/seeders/seeders.go \
     's/fn != nil && fn == function\(pass, earlier\)/fn != nil/' \

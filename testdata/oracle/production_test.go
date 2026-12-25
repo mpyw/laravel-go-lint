@@ -192,6 +192,19 @@ func TestAnIndexBuiltOnlineIsInATransaction(t *testing.T) {
 	}
 }
 
+// TestAnIndexOnAMissingColumnFailsOnSQLite shows why no analyzer reports an index on a
+// column that a new table doesn't have: a test on SQLite fails too.
+func TestAnIndexOnAMissingColumnFailsOnSQLite(t *testing.T) {
+	conn, _ := openFile(t)
+	err := conn.Schema().Create(t.Context(), "posts", func(table *db.Blueprint) {
+		table.ID()
+		table.Index("slug")
+	})
+	if err == nil || !strings.Contains(err.Error(), "slug") {
+		t.Errorf("SQLite takes an index on a column that isn't there: %v", err)
+	}
+}
+
 // TestASeederWithTheNameOfAnotherNeverRuns runs db:seed with each list of package
 // seeded. A list with a want has a seeder that is reported, so fewer functions run than
 // the list has entries.

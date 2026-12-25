@@ -22,7 +22,7 @@ var (
 	Unknown = []laravel.Seeder{{Name: key, Run: users}, {Name: key, Run: teams}}
 	Kept    = []laravel.Seeder{other, {Name: "users", Run: teams}}
 	Unkeyed = []laravel.Seeder{{"users", false, users}, {"users", false, teams}}
-	Without = []laravel.Seeder{{Name: "users"}, {Name: "users", Run: teams}, {Run: users}, {Run: teams}}
+	Without = []laravel.Seeder{{Name: "users"}, {Name: "users", Run: teams}, {Name: "teams", Run: teams}, {Name: "teams"}, {Run: users}, {Run: teams}}
 	Indexed = []laravel.Seeder{1: {Name: "users", Run: users}, 0: {Name: "users", Run: teams}}
 	Joined  = append(Kept, laravel.Seeder{Name: "users", Run: teams})
 )
