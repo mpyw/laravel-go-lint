@@ -1,6 +1,6 @@
 # Storage, cache and HTTP client
 
-Storage paths, decimal numbers, cache locks, Redis clients, and durations are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
+Storage paths, decimal numbers, cache locks, Redis clients, durations, and dropped HTTP responses are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -9,6 +9,7 @@ Storage paths, decimal numbers, cache locks, Redis clients, and durations are ch
 | [`cachelock`](#cachelock) | [Work that runs without its cache lock](#work-without-the-lock), since the result of `Acquire` is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
 | [`redisclient`](#redisclient) | A [`Close` of a shared Redis client](#closing-a-shared-client), such as `defer redis.From(r).Close()`, which fails every later command on it |
 | [`durationunit`](#durationunit) | A number without a unit that any part of the framework takes as a duration, such as `cache.Put(ctx, key, value, 60)`, which is 60 nanoseconds |
+| [`httpresult`](#httpresult) | A `Post`, `Put`, or `Patch` whose [response is dropped](#a-dropped-response), so that a status such as 500 goes unnoticed |
 
 ## What it reports
 
@@ -530,6 +531,50 @@ A number has a report when it is a constant that names no `time.Duration`, and w
 > [!NOTE]
 > Three places round a short time up: the `redis` store to a millisecond, the `database` store to the precision of its connection, a microsecond unless `TimePrecision` says more, and `cookie.New` to a second.
 
+### httpresult
+
+A status such as 500 is no error for `httpclient`: `Post`, `Put`, and `Patch` return a response, and a nil error. Code that reads the response can check its status. Code that drops it, and reads only the error, takes a refused write for a successful one.
+
+The framework says nothing about the mistake, so the report is in the analyzer's own words.
+
+#### A dropped response
+
+`EnsureSuccessful` gives an error for each status outside 200 to 299.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, err := httpclient.JSON(order).Post(r, url)
++_, err := httpclient.JSON(order).EnsureSuccessful().Post(r, url)
+ fmt.Println(err)
+```
+
+</td>
+<td><code>a status such as 500 from this Post goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful() before Post</code></td>
+</tr>
+</tbody>
+</table>
+
+When one status is fine, such as a 409 for an order that is already there, `EnsureSuccessful` would make an error of it. Read the response there instead, and check its status:
+
+```go
+response, err := httpclient.JSON(order).Put(r, url)
+if err != nil {
+	return err
+}
+if response.Status != http.StatusConflict {
+	return response.EnsureSuccessful()
+}
+```
+
+`laravel.Options.HTTP` sets up the client that every function of `httpclient` starts from, and may add `EnsureSuccessful` to it. So the report is in package `main`, which imports all the others, and only when no package of the program names that option: at the call when it is there, and else at the `main` function, with the file and the line of the call. A program that makes no `laravel.Options` has no report. A client that `httpclient.New` makes has none of the application's options, so its call is reported where it is, in any package.
+
 ## When it stays silent
 
 ### Silent cases of `storagepath`
@@ -889,6 +934,86 @@ options.Timeout *= 2
 A constant with a type that another package declares has no report, since its declaration isn't read, and nor has a literal of a struct without the names of its fields.
 
 A zero or a negative number has no report, since it often stands for no limit. Nor has a file of a test, which may want no wait to speak of. A `TimePrecision` is left alone, since a wrong one stops the boot. The cases are in [`unitless`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/unitless).
+
+### Silent cases of `httpresult`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_, _ = httpclient.Post(r, url)
+```
+
+</td>
+<td>The code drops the error too, so it doesn't ask whether the request worked.</td>
+</tr>
+<tr>
+<td>
+
+```go
+response, err := httpclient.Post(r, url)
+fmt.Println(response.Status, err)
+```
+
+</td>
+<td>The code has the response, and may read its status.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, err := httpclient.Retry(3, time.Second).Post(r, url)
+fmt.Println(err)
+```
+
+</td>
+<td>`Retry` makes a status that fails an error.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, err := api.Post(r, url)
+fmt.Println(err)
+```
+
+</td>
+<td>The client isn't written out whole, so it may fail a refused request.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, err := httpclient.Get(r, url)
+fmt.Println(err)
+```
+
+</td>
+<td>A `Get` changes nothing, and may only ask whether the server answers.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{HTTP: func(c *httpclient.Client) *httpclient.Client {
+	return c.EnsureSuccessful()
+}}
+_, err := httpclient.Post(r, url)
+fmt.Println(err)
+```
+
+</td>
+<td>The application sets its client up, which may fail a refused request.</td>
+</tr>
+</tbody>
+</table>
+
+A chain with `AfterResponse`, `Transport`, or `CheckRedirect` has no report, since each may fail a request. Nor has a file of a test. The cases are in [`response`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/response).
 
 ## What is still planned
 

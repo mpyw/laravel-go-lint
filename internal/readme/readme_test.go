@@ -390,12 +390,17 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strconv"
+	"strings"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	fixtures "example.com/app/auth/column"
@@ -407,6 +412,41 @@ type (
 )
 
 type Team struct{ ID, OwnerID int64 }
+
+type Signup struct{ Email, Password string }
+
+type Account struct {
+	ID       int64
+	Email    string
+	Password string ` + "`json:\"-\"`" + `
+}
+
+func (a Account) AuthIdentifier() string    { return "" }
+func (a Account) AuthPassword() string      { return a.Password }
+func (a Account) AuthRememberToken() string { return "" }
+
+func prepare(*Account) {}
+
+type Join struct{ Email, Password string }
+
+func (f *Join) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Password, rule.Required))
+}
+
+type Imported struct{ PasswordHash string }
+
+type Profile struct {
+	ID             int64
+	Name, Password string
+}
+
+func (p Profile) AuthIdentifier() string    { return "" }
+func (p Profile) AuthPassword() string      { return p.Password }
+func (p Profile) AuthRememberToken() string { return "" }
+
+func find(*web.Request) *Profile { return nil }
+
+func prepareProfile(*Profile) {}
 
 func UpdateTeam(team *Team) auth.Ability[Member] {
 	return func(_ context.Context, member *Member) error {
@@ -428,6 +468,9 @@ var (
 	_      *routing.Channels
 	_      *web.Request
 	_      model.Model
+	_      = fmt.Sprint
+	_      = hash.Check
+	_      = strings.HasPrefix
 )
 `
 
@@ -757,6 +800,7 @@ import (
 	"go.laravel.com/feature"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/log"
+	"go.laravel.com/middleware"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/tracing"
@@ -776,6 +820,8 @@ func (Base) Description() string                         { return "Delete old dr
 func (Base) Run(context.Context, *console.Console) error { return nil }
 
 var _ = ai.Prompt
+
+func configure(*laravel.Middleware) {}
 
 var (
 	order Order
@@ -799,6 +845,7 @@ var (
 	_     os.Signal
 	_     = strings.Join
 	_     = slog.Int
+	_     middleware.TrimStrings
 	_     = log.With
 	_     tracing.Span
 	_     = semconv.UserIDKey
@@ -965,8 +1012,10 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
+	"go.laravel.com/httpclient"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 	"go.laravel.com/queue"
@@ -990,6 +1039,8 @@ var (
 	name   string
 	id     int64
 	input  string
+	url    string
+	api    *httpclient.Client
 	prices []numeric.Decimal
 	_      = fmt.Sprintf
 	_      = path.Join
@@ -1004,6 +1055,7 @@ var (
 	_      queue.Options
 	_      = urls.Route
 	_      *web.Request
+	_      laravel.Options
 )
 
 var order, invoice Bill
@@ -1148,14 +1200,20 @@ var (
 	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":    {databasePreamble, nil, ""},
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"app.md":         {appPreamble, nil, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
+	"app.md":         {appPreamble, map[string]string{"func bootstrap(": inProgram(appPreamble, "")}, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
 	"search.md":      {searchPreamble, nil, "func _(r *web.Request) {\n"},
 	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
-	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},
+	"infra.md":       {infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"},
 	"ai.md":          {aiPreamble, nil, ""},
+}
+
+// inProgram gives the preamble as that of package main, whose main function has the code: some
+// analyzers report only there.
+func inProgram(preamble, code string) string {
+	return strings.Replace(preamble, "package %s", "package main // %s", 1) + "\nfunc main() { " + code + " }\n"
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -1355,7 +1413,7 @@ func makeFolder(t *testing.T, name string) (testdata, dir string) {
 
 func TestOtherTestsDoNotListAFolderOfThisOne(t *testing.T) {
 	testdata, dir := makeFolder(t, "readme")
-	if err := os.WriteFile(filepath.Join(dir, "made.go"), []byte("package made\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "made.go"), []byte("package unlisted\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for pattern, want := range map[string]bool{"./...": false, "./" + filepath.Base(dir): true} {
@@ -1363,7 +1421,7 @@ func TestOtherTestsDoNotListAFolderOfThisOne(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := slices.ContainsFunc(pkgs, func(p *packages.Package) bool { return p.Name == "made" }); got != want {
+		if got := slices.ContainsFunc(pkgs, func(p *packages.Package) bool { return p.Name == "unlisted" }); got != want {
 			t.Errorf("%s lists the folder: %t, not %t", pattern, got, want)
 		}
 	}

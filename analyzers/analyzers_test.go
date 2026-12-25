@@ -14,7 +14,7 @@ func TestAllKeepsItsOrder(t *testing.T) {
 	for _, a := range analyzers.All {
 		names = append(names, a.Name)
 	}
-	want := []string{"modelrelation", "modelcolumn", "modeltag", "schedule", "validationform", "validationrule", "dbquery", "dbmigrate", "dbtransaction", "routetable", "builderresult", "routeurl", "middlewareexclusion", "webform", "inertiapage", "webresponse", "queuejob", "workflow", "authuser", "backgroundctx", "servicetype", "consoleprompt", "oncevalue", "sharedwrite", "consolemarkup", "appcontext", "notification", "jsontype", "event", "broadcastchannel", "storagepath", "numeric", "searchmodel", "searchquery", "consolecommand", "keyvalue", "authresult", "authlookup", "cachelock", "redisclient", "queuedmessage", "slackaction", "mailbody", "durationunit", "modelwrite", "sessionvalue", "aiagent", "aischema"}
+	want := []string{"modelrelation", "modelcolumn", "modeltag", "schedule", "validationform", "validationrule", "dbquery", "dbmigrate", "dbtransaction", "routetable", "builderresult", "routeurl", "middlewareexclusion", "webform", "inertiapage", "webresponse", "queuejob", "workflow", "authuser", "backgroundctx", "servicetype", "consoleprompt", "oncevalue", "sharedwrite", "consolemarkup", "appcontext", "notification", "jsontype", "event", "broadcastchannel", "storagepath", "numeric", "httpresult", "searchmodel", "searchquery", "consolecommand", "keyvalue", "middlewarestack", "authresult", "authlookup", "userpassword", "cachelock", "redisclient", "queuedmessage", "slackaction", "mailbody", "durationunit", "modelwrite", "sessionvalue", "aiagent", "aischema"}
 	if !slices.Equal(names, want) {
 		t.Errorf("analyzers.All is %v, want %v", names, want)
 	}

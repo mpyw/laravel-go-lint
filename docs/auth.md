@@ -1,6 +1,6 @@
 # Authentication and authorization
 
-Four mistakes with `go.laravel.com/auth` are checked today: a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, and a lookup of a user that gives a query's 404. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
+Six mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, and a lookup of a user that gives a query's 404. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -8,6 +8,7 @@ Four mistakes with `go.laravel.com/auth` are checked today: a login that is look
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
+| [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -459,6 +460,99 @@ The report asks for `auth.Found` only where it can't let in a user whom the code
 </tbody>
 </table>
 
+### userpassword
+
+Laravel for PHP hashes a password that a model casts as `hashed`, and leaves out of JSON what a model names in `$hidden`. Laravel Go does neither: a field is stored as it is, and every exported field is in the JSON. Both mistakes are security holes that no request fails for. A user type is one with the methods of `auth.Authenticatable`, and its password and remember token are the fields that `AuthPassword` and `AuthRememberToken` return.
+
+The framework says nothing about them, so the reports are in the analyzer's own words.
+
+#### A password that isn't hashed
+
+The database gets the password that the visitor typed. Whoever reads the table reads it, and the login fails, since it compares the password with a hash.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ form, err := r.Validate[Join]()
+ fmt.Println(err)
++password, err := hash.Make(r, form.Password)
++fmt.Println(err)
+ _ = model.Create(r, &Account{
+ 	Email:    form.Email,
+-	Password: form.Password,
++	Password: password,
+ })
+```
+
+</td>
+<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash.Make(r, form.Password) returns</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ form, err := r.Bind[Signup]()
+ fmt.Println(err)
+ account := Account{Email: form.Email}
+ if form.Password != "" {
+-	account.Password = form.Password
++	account.Password, err = hash.Make(r, form.Password)
++	fmt.Println(err)
+ }
+ _ = model.Create(r, &account)
+```
+
+</td>
+<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: hash a password that was sent with hash.Make, and leave the field alone when none was</code></td>
+</tr>
+</tbody>
+</table>
+
+The second report is for a form whose rules don't require the password, or don't run, as with `Bind`. Keep the check for an empty one: `hash.Make` makes a hash of `""` too, and with that hash in the database, an empty password logs the user in.
+
+#### A response with a secret
+
+A handler that answers with a user sends the password hash and the remember token too, whether with `web.JSON`, `web.Created`, or the props of an Inertia page. Send only what the page shows.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
++type Shown struct {
++	ID   int64
++	Name string
++}
++
+ func show(r *web.Request) *web.Response {
+ 	profile := r.User[Profile]()
+
+-	return web.JSON(profile)
++	return web.JSON(Shown{ID: profile.ID, Name: profile.Name})
+ }
+```
+
+</td>
+<td><code>web.JSON sends the password hash in requests.Profile.Password, since JSON keeps every exported field: send a struct with only the fields that the page needs</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!WARNING]
+> The tag `json:"-"` on the field keeps the secret out of every response too, but also out of every input. When a request is read into the same type, as `r.JSON[Profile]()` does, the password is then always empty, and `hash.Make` stores the hash of `""`, so that an empty password logs in. Use the tag only when no request is read into the type.
+
+A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
+
 ## When it stays silent
 
 ### Silent cases of `modelcolumn`
@@ -781,6 +875,143 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 </table>
 
 A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. A call in a test doesn't count. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
+
+### Silent cases of `userpassword`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Signup]()
+fmt.Println(err)
+form.Password, err = hash.Make(r, form.Password)
+fmt.Println(err)
+_ = model.Create(r, &Account{Password: form.Password})
+```
+
+</td>
+<td>The form holds the hash by then.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Signup]()
+fmt.Println(err)
+account := Account{Password: form.Password}
+prepare(&account)
+_ = model.Create(r, &account)
+```
+
+</td>
+<td>A function that gets the address of the model may hash the password.</td>
+</tr>
+<tr>
+<td>
+
+```go
+account := Account{Password: "imported"}
+_ = model.Create(r, &account)
+```
+
+</td>
+<td>The password doesn't come from a form of the function.</td>
+</tr>
+<tr>
+<td>
+
+```go
+account := Account{}
+_ = web.JSON(account.Email)
+```
+
+</td>
+<td>The response holds only the fields that it is given.</td>
+</tr>
+<tr>
+<td>
+
+```go
+accounts, err := model.Query[Account]().Select("id", "email").Get[Account](r)
+fmt.Println(err)
+_ = web.JSON(accounts)
+```
+
+</td>
+<td>The query selects its columns, so the secret may be empty.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = web.JSON(find(r))
+```
+
+</td>
+<td>A function of the program gives the user, and may empty the secret first.</td>
+</tr>
+<tr>
+<td>
+
+```go
+profile := r.User[Profile]()
+prepareProfile(profile)
+_ = web.JSON(profile)
+```
+
+</td>
+<td>A function that gets the user may empty its secrets.</td>
+</tr>
+<tr>
+<td>
+
+```go
+profile := r.User[Profile]()
+if profile.Password == "" {
+	_ = web.JSON(profile)
+}
+```
+
+</td>
+<td>The code asks whether the secret is empty, so it may send only a profile without one.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Imported]()
+fmt.Println(err)
+_ = model.Create(r, &Account{Password: form.PasswordHash})
+```
+
+</td>
+<td>The name of the field says that it holds a hash.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Signup]()
+fmt.Println(err)
+if strings.HasPrefix(form.Password, "$2") {
+	_ = model.Create(r, &Account{Password: form.Password})
+}
+```
+
+</td>
+<td>The code asks more of the password than whether it is empty, so it may be a hash.</td>
+</tr>
+</tbody>
+</table>
+
+A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them. A form in a pointer that another name may have, such as `p := &form`, isn't checked.
+
+A response isn't checked where its value comes from a parameter, another function, or a query with selected columns, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
 ## What is still planned
 
