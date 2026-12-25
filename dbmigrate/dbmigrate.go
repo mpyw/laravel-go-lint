@@ -8,10 +8,16 @@
 // references no table. The blueprint keeps the error, and schema.Create or
 // schema.Alter returns it before any SQL runs.
 //
+// Two mistakes pass a test on SQLite and fail on the production database: a
+// column with After or First in schema.Create, which MySQL and MariaDB refuse,
+// and an index with Online in a migration that runs in a transaction, which
+// PostgreSQL refuses.
+//
 // In a package's list of migrations, var All = []db.Migration{...}, it reports
 // an entry without a name or a function, and two with one name, which stop
 // every migration. It also reports a file of database/migrations that isn't in
-// the list, which migrate skips without a word.
+// the list, which migrate skips without a word. In a list of seeders, it reports
+// one whose name an earlier one has, which db:seed skips without a word too.
 package dbmigrate
 
 import (
@@ -21,19 +27,24 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/database/blueprint"
 	"github.com/mpyw/laravel-go-lint/internal/database/defaults"
 	"github.com/mpyw/laravel-go-lint/internal/database/migrations"
+	"github.com/mpyw/laravel-go-lint/internal/database/online"
+	"github.com/mpyw/laravel-go-lint/internal/database/seeders"
 )
 
 // Analyzer reports column defaults and calls of a blueprint that the framework
-// refuses, and mistakes in the list of migrations.
+// or the production database refuses, and mistakes in the lists of migrations and
+// seeders.
 var Analyzer = &analysis.Analyzer{
 	Name:     "dbmigrate",
-	Doc:      "report column defaults that the schema builder of go.laravel.com/db refuses, such as a time.Duration, a value of a type defined as string, or a db.Raw with arguments, given to Default, the calls of a blueprint that it refuses, such as an Enum without values or a Foreign that references no table, and mistakes in the migration list All, such as a file of database/migrations that isn't in it",
+	Doc:      "report column defaults that the schema builder of go.laravel.com/db refuses, such as a time.Duration, a value of a type defined as string, or a db.Raw with arguments, given to Default, the calls of a blueprint that it refuses, such as an Enum without values or a Foreign that references no table, and mistakes in the migration list All, such as a file of database/migrations that isn't in it, columns placed with After in Create, which MySQL refuses, indexes built with Online in a transaction, which PostgreSQL refuses, and seeders that never run, since an earlier one has their name",
 	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbmigrate",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		defaults.Run(pass)
 		blueprint.Run(pass)
 		migrations.Run(pass)
+		online.Run(pass)
+		seeders.Run(pass)
 		return nil, nil
 	},
 }

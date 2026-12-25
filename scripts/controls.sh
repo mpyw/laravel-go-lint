@@ -3976,6 +3976,215 @@ control "a full-text index fails in one way on every database" internal/database
 control --in-place "a blueprint's want isn't what the framework says" testdata/database/blueprint/blueprint.go \
     's/`users_team_id_foreign`/`users_team_foreign`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# What passes on SQLite and fails in production, and the seeders that never run, of the
+# dbmigrate analyzer.
+control "a column has no place in Alter" internal/database/blueprint/blueprint.go \
+    's/case d\.creating && \(c\.Name == "First"/case (c.Name == "First"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "one call gives a column and its place" internal/database/blueprint/blueprint.go \
+    's/"After" && len\(c\.Args\) == 1 && /"After" \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column of another blueprint has a place in Create" internal/database/blueprint/blueprint.go \
+    's/c\.Receiver\); d\.owns\(add\) \{/c.Receiver); add.Name != "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "columns have no place in Alter" internal/database/blueprint/blueprint.go \
+    's/if d\.creating && d\.names/if d.names/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an After without columns places some" internal/database/blueprint/blueprint.go \
+    's/ && d\.adds\(c\.Args\[1\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an empty name is a place" internal/database/blueprint/blueprint.go \
+    's/ok && name != ""/ok \&\& name != "x"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a place in a variable is known" internal/database/blueprint/blueprint.go \
+    's/name, ok := (call\.Text\(d\.pass\.TypesInfo, e\))\n\n\treturn ok && name != ""/name, ok := $1\n\n\treturn !ok || name != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function of After in parentheses adds nothing" internal/database/blueprint/blueprint.go \
+    's/(adds\(define ast\.Expr\) bool \{\n\tlit, ok := )ast\.Unparen\(define\)/$1define/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function given to After by its name is read" internal/database/blueprint/blueprint.go \
+    's/(\tif !ok)( \{\n\t\treturn false\n\t\}\n\town)/$1 \&\& false$2/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a statement of any kind adds a column" internal/database/blueprint/blueprint.go \
+    's/(if !ok)( \{\n\t\t\treturn false\n\t\t\}\n\t\tc, ok := call\.Start)/$1 \&\& false$2/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any call in After adds a column" internal/database/blueprint/blueprint.go \
+    's/return ok && c\.Adds\(\)/return (ok || true) \&\& c.Adds()/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method of a blueprint adds a column" internal/database/blueprint/blueprint.go \
+    's/ok && c\.Adds\(\) &&/ok \&\&/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column of any blueprint is added in After" internal/database/blueprint/blueprint.go \
+    's/ && own\.owns\(c\)/ \&\& own.pass != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a method without a result adds a column" internal/database/call/call.go \
+    's/results\.Len\(\) == 1 && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what is chained to a column has no start" internal/database/call/call.go \
+    's/return Start\(info, c\.Receiver\)/return Call{}, false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column is told to move without its place" internal/database/blueprint/blueprint.go \
+    's/, and add the column where it belongs among the others"\)/")/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list that gets NoTransaction later is read" internal/database/online/online.go \
+    's/if set \{/if set \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function in parentheses is no migration" internal/database/online/online.go \
+    's/= ast\.Unparen\(kv\.Value\)/= kv.Value/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration with NoTransaction has a transaction" internal/database/online/online.go \
+    's/value == nil \|\| constant\.BoolVal\(value\)/value == nil || constant.BoolVal(value) \&\& false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a NoTransaction in a variable is known" internal/database/online/online.go \
+    's/value == nil \|\| constant\.BoolVal\(value\)/value != nil \&\& constant.BoolVal(value)/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration's function that is given is declared" internal/database/online/online.go \
+    's/; decl != nil \{/; decl != nil || true {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration that leaves its context out has one" internal/database/online/online.go \
+    's/len\(names\) == 0 \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that two migrations share is read twice" internal/database/online/online.go \
+    's/r\.seen\[body\] \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that asks for the database is read" internal/database/online/online.go \
+    's/c\.Name == "Dialect" \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that asks for a transaction is read" internal/database/online/online.go \
+    's/ \|\| c\.Name == "InTransaction"//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a context that a migration replaces is its transaction's" internal/database/online/online.go \
+    's/body, tx\) \{/body, tx) \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a closure in a migration runs in its transaction" internal/database/online/online.go \
+    's/(or never\.\n\t+return) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the schema builder has the migration's transaction" internal/database/online/online.go \
+    's/c\.Owner != call\.Schema \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "every function of the schema defines a table" internal/database/online/online.go \
+    's/len\(c\.Args\) != 3 \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "another connection has the migration's transaction" internal/database/online/online.go \
+    's/ \|\| !r\.is\(c\.Args\[0\], tx\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that defines a table elsewhere is read" internal/database/online/online.go \
+    's/if !ok \{(\n\t+return true\n\t+\}\n\t+fix)/if !ok \&\& false {$1/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index of a new table needs Online" internal/database/online/online.go \
+    's/case c\.Name == "Create":/case c.Name == "":/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration that does more loses its transaction" internal/database/online/online.go \
+    's/r\.only\(body, n\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a table that changes in more ways loses its transaction" internal/database/online/online.go \
+    's/ && r\.one\(define\):/:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a result in parentheses is another one" internal/database/online/online.go \
+    's/return ast\.Unparen\(e\) == alter/return e == alter/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any if of a migration checks its table" internal/database/online/online.go \
+    's/!is\(set\.Rhs\[0\]\)/set == nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an if without a call checks a table" internal/database/online/online.go \
+    's/if !ok \|\| !is\(set/if !is(set/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs in an else keeps its transaction" internal/database/online/online.go \
+    's/ \|\| first\.Else != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs after a check keeps its transaction" internal/database/online/online.go \
+    's/return ok && len\(last\.Results\) == 1 && null\(last\.Results\[0\]\)/return last == nil || len(last.Results) == 1 \&\& null(last.Results[0])/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs when an index is built keeps its transaction" internal/database/online/online.go \
+    's/cond\.Op != token\.NEQ/cond.Op == token.ILLEGAL/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration returns nil whatever it returns" internal/database/online/online.go \
+    's/ && null\(last\.Results\[0\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a return without a value returns nil" internal/database/online/online.go \
+    's/len\(last\.Results\) == 1 && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two statements build one index" internal/database/online/online.go \
+    's/if len\(define\.Body\.List\) != 1 \{/if len(define.Body.List) == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a loop builds one index" internal/database/online/online.go \
+    's/(define\.Body\.List\[0\]\.\(\*ast\.ExprStmt\)\n\tif !ok \{\n\t\treturn) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a call that is given two indexes builds one" internal/database/online/online.go \
+    's/(call\.Start\(r\.pass\.TypesInfo, stmt\.X\)\n\n\treturn) ok/$1 ok || true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method called Seeders registers seeders" internal/database/seeders/seeders.go \
+    's/c\.Owner != registrar \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a package registers its seeders with any method" internal/database/seeders/seeders.go \
+    's/"\(\*go\.laravel\.com\.Registrar\)"/"(*go.laravel.com.App)"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list given to Seeders is a seeder" internal/database/seeders/seeders.go \
+    's/case c\.Spread\(\):/case c.Spread() \&\& false:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index of a blueprint that the function replaces is built" internal/database/online/online.go \
+    's/define\.Body, blueprint\) \{/define.Body, blueprint) \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a closure in a table's function builds an index" internal/database/online/online.go \
+    's/(\*ast\.FuncLit\); ok \{\n\t+return) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any index is built online" internal/database/online/online.go \
+    's/if c\.Name != "Online" \{/if c.Name == "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a primary key is built online" internal/database/online/online.go \
+    's/add\.Name != "Primary" && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index of another blueprint is built online" internal/database/online/online.go \
+    's/ && r\.is\(add\.Receiver, blueprint\)/ \&\& add.Name != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list that the package chooses from is a list of seeders" internal/database/seeders/seeders.go \
+    's/if !used\[set\.Lhs\[0\]\] \{/if set.Lhs[0] != nil || used[nil] {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a test that reads a list uses it" internal/database/seeders/seeders.go \
+    's/if !strings\.HasSuffix\((.*?), "_test\.go"\) \{/if strings.HasSuffix($1, ".go") {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an application has no seeders" internal/database/seeders/seeders.go \
+    's/id\.Name == "Seeders"/id.Name == "Seeder"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list of seeders in parentheses isn't read" internal/database/seeders/seeders.go \
+    's/ast\.Unparen\(e\)\.\(\*ast\.CompositeLit\)/e.(*ast.CompositeLit)/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any list of names is of seeders" internal/database/seeders/seeders.go \
+    's/!= "\[\]go\.laravel\.com\.Seeder"/== ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry without a function is a seeder" internal/database/seeders/seeders.go \
+    's/if run == nil \{/if run == nil \&\& name == "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two functions are one" internal/database/seeders/seeders.go \
+    's/fn != nil && fn == function\(pass, earlier\)/fn != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two functions without a name are one" internal/database/seeders/seeders.go \
+    's/fn != nil && fn ==/fn ==/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "one method of two values is one function" internal/database/seeders/seeders.go \
+    's/!ok \|\| fn\.Signature\(\)\.Recv\(\) != nil/!ok/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function of another package has no name" internal/database/seeders/seeders.go \
+    's/e = sel\.Sel/e = sel.X/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a seeder's name in a variable is known" internal/database/seeders/seeders.go \
+    's/if !named \{/if !named \&\& name != "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a seeder without keys has them" internal/database/seeders/seeders.go \
+    's/if !ok \{\n\t\t\treturn "", nil/if !ok \&\& len(lit.Elts) == 0 {\n\t\t\treturn "", nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a seeder is reported at its list" internal/database/seeders/seeders.go \
+    's/ReportRangef\(entry,/ReportRangef(elts[0],/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control --in-place "a column's place in a new table has no want" testdata/database/placed/placed.go \
+    's/(t\.Text\("a"\)\.After\("id"\) \}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPlaceInANewTableIsInItsSQL ./oracle'
+control --in-place "an index built online in a transaction has no want" testdata/database/online/online.go \
+    's/(t\.Index\("body"\)\.Online\(\) \}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnIndexBuiltOnlineIsInATransaction ./oracle'
+control --in-place "a seeder that never runs has no want" testdata/database/seeded/seeded.go \
+    's/(\{Name: "users", Run: teams\},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASeederWithTheNameOfAnotherNeverRuns ./oracle'
 # The queries outside their transaction, the dbtransaction analyzer.
 control "the analyzer of transactions reports nothing" dbtransaction/dbtransaction.go \
     's/Run:        bypass\.Run,/Run:        func(*analysis.Pass) (any, error) { return nil, nil },/' \
@@ -9341,7 +9550,7 @@ control "a button is reported in another package" internal/event/action/action.g
     's/case p\.Path == r\.own\.Path:/case used.at != nil:/' \
     go test -count=1 ./internal/event/action
 control "each button of an action has a report" internal/event/action/action.go \
-    's/\t\tlisted\[used\.Name\] = true\n\t\treports/\t\treports/' \
+    's/\t\tlisted\[used\.Name\] = true\n//' \
     go test -count=1 ./slackaction
 control "the fix lists an action in a package that can't import it" internal/event/action/action.go \
     's/if r\.at != nil \{\n\t+words/if true {\n\t\t\twords/' \
@@ -9359,7 +9568,7 @@ control "the fix lists a value for a pointer" internal/event/action/action.go \
     's/star, elem = "&", pointer\.Elem\(\)/star, elem = "", pointer.Elem()/' \
     go test -count=1 ./slackaction
 control "the fix names an unexported action" internal/event/action/action.go \
-    's/ && types\.Unalias\(elem\)\.\(\*types\.Named\)\.Obj\(\)\.Exported\(\)//' \
+    's/ && named\.Obj\(\)\.Exported\(\)/ \&\& named != nil/' \
     go test -count=1 ./slackaction
 control "the fix writes a number as a struct" internal/event/action/action.go \
     's/if _, ok := elem\.Underlying\(\)\.\(\*types\.Struct\); ok && /if /' \
