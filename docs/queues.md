@@ -4,8 +4,8 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, and one that [asks to run again and never does](#a-job-that-never-runs-again) |
-| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), and a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch` |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
 
 ## What it reports
 
@@ -411,7 +411,7 @@ A job may be both listed and dispatched. When its `Handle` can't be called, the 
 
 #### A method that the queue never calls
 
-These methods are optional, so the framework says nothing when a value lacks one. The job runs as if it weren't there.
+These methods are optional, so the framework says nothing when a value lacks one. The job runs as if it weren't there. It lacks one with a pointer receiver, and the framework doesn't find a `JobOptions` or a `DebounceID` with another signature than its own either.
 
 <table>
 <thead>
@@ -540,17 +540,59 @@ These methods are optional, so the framework says nothing when a value lacks one
 </td>
 <td><code>the queue never calls the DebounceID method of requests.UpdateIndex, since it has a pointer receiver and the job is a value, so a debounced job gives way to the next one with any values: give the method a value receiver, or list and dispatch a pointer</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ type ProcessPodcast struct{ ID int64 }
+
+ func (ProcessPodcast) Handle(ctx context.Context) error {
+ 	return nil
+ }
+
+-func (ProcessPodcast) JobOptions(ctx context.Context) queue.Options {
++func (ProcessPodcast) JobOptions() queue.Options {
+ 	return queue.Options{Tries: 5}
+ }
+```
+
+</td>
+<td><code>the queue never calls the JobOptions method of requests.ProcessPodcast, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions() queue.Options</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type UpdateIndex struct{ PostID int64 }
+
+ func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+
+ func (UpdateIndex) JobOptions() queue.Options {
+ 	return queue.Options{DebounceFor: 30 * time.Second}
+ }
+
+-func (j UpdateIndex) DebounceID() int64 { return j.PostID }
++func (j UpdateIndex) DebounceID() string {
++	return strconv.FormatInt(j.PostID, 10)
++}
+```
+
+</td>
+<td><code>the queue never calls the DebounceID method of requests.UpdateIndex, since it has another signature, so a debounced job gives way to the next one with any values: declare it as DebounceID() string</code></td>
+</tr>
 </tbody>
 </table>
 
-Besides the calls above, the analyzer reads a job that is only listed, in `laravel.Options{Jobs: []any{...}}` or `(*laravel.Registrar).Jobs`. Each method has one report in a package, at the first value of its type.
+Besides the calls above, the analyzer reads a job that is only listed, in `laravel.Options{Jobs: []any{...}}` or `(*laravel.Registrar).Jobs`. Each method with a pointer receiver has one report in a package, at the first value of its type.
+
+A method with another signature has its report where it is declared, whether or not the package dispatches the job. A `JobOptions` counts when it takes or gives the framework's options. A method that the package calls itself has a purpose of its own, and no report. A `Middleware`, a `Failed`, or a `UniqueID` with another signature [stops the boot](#a-listed-job-that-stops-the-boot).
 
 A method may come from a type that the job embeds, as `Failed` does in one example. Then the report names that type, where the method is.
 
 A pointer has all the methods, so it is the other fix. The queue tells a pointer from a value, so then list `&jobs.ProcessPodcast{}` in `laravel.Options.Jobs` too, and dispatch a pointer everywhere.
 
 > [!WARNING]
-> A pointer is no fix for the job of `laravel.ListenQueued`. The listener lists the job itself, as a nil pointer, and the boot calls `JobName` and `JobOptions` on it. It panics when one of them has a value receiver, or reads a field. So a report on such a job suggests only the value receiver.
+> A pointer is no fix for the job of `laravel.ListenQueued`. The listener lists the job itself, as a nil pointer, and the boot calls `JobName` and `JobOptions` on it. It panics when one of them has a value receiver, or reads a field. So a report on such a job suggests only the value receiver. A `JobOptions` that gets the right signature is called there too, so let the function return a value.
 
 > [!WARNING]
 > Once the queue calls a `JobName`, the job has another name. A job that was stored under the name of its type before then fails, since the application no longer knows it.
@@ -708,6 +750,125 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 Only `JobOptions` sets the tries of a job. No flag of `queue:work`, no connection, and no configuration changes them. A `RetryFor` replaces `Tries`, and suits a job that waits for something. `MaxErrors` counts errors, not releases, and gives no more tries.
 
 The analyzer reads a job that its package dispatches, or lists in any `[]any{...}` of a variable or of `laravel.Options`. A method, or a middleware, has one report, at its first release. A release in a `_test.go` file has none.
+
+#### A callback that never runs
+
+The `Catch` of a chain takes a callback: a type with a method `Catch`, which runs when a job of the chain fails for good. It takes a job as well, and says nothing. When a job of the chain fails, the callback doesn't run, and nothing tells why.
+
+A batch looks up the method when it is dispatched. So the dispatch returns an error, and the report is that error. It ends with a hint of the linter's in parentheses, when the reason isn't in the framework's words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Charge struct{ OrderID int64 }
+
+ func (Charge) Handle(ctx context.Context) error { return nil }
+
+ type SendApology struct{ OrderID int64 }
+
+ func (SendApology) Handle(ctx context.Context) error { return nil }
+
++type ChargeFailed struct{ OrderID int64 }
++
++func (c ChargeFailed) Catch(ctx context.Context, err error) error {
++	_, err = queue.Dispatch(ctx, SendApology{OrderID: c.OrderID})
++	return err
++}
++
+ queue.NewChain(Charge{OrderID: 1}).
+-	Catch(SendApology{OrderID: 1}).
++	Catch(ChargeFailed{OrderID: 1}).
+ 	Dispatch(r)
+```
+
+</td>
+<td><code>the chain never runs requests.SendApology when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch(ctx context.Context, err error) error</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Charge struct{ OrderID int64 }
+
+ func (Charge) Handle(ctx context.Context) error { return nil }
+
+ type OrderEnded struct{ OrderID int64 }
+
+ func (OrderEnded) Finally(ctx context.Context) error { return nil }
+
++func (OrderEnded) Catch(ctx context.Context, err error) error {
++	return nil
++}
++
+ queue.NewChain(Charge{OrderID: 1}).
+ 	Catch(OrderEnded{OrderID: 1}).
+ 	Dispatch(r)
+```
+
+</td>
+<td><code>the chain never runs requests.OrderEnded when a job fails, since it has no Catch method: declare Catch(ctx context.Context, err error) error on requests.OrderEnded</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Import struct{}
+
+ func (Import) Handle(ctx context.Context) error { return nil }
+
+ type ImportFinished struct{}
+
+ func (ImportFinished) Then(ctx context.Context) error {
+ 	return nil
+ }
+
+ queue.NewBatch(Import{}).
+-	Finally(ImportFinished{}).
++	Then(ImportFinished{}).
+ 	Dispatch(r)
+```
+
+</td>
+<td><code>the batch's Finally callback requests.ImportFinished has no Finally method</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Import struct{}
+
+ func (Import) Handle(ctx context.Context) error { return nil }
+
+ type SendReport struct{}
+
+ func (SendReport) Handle(ctx context.Context) error { return nil }
+
++type ImportFinished struct{}
++
++func (ImportFinished) Then(ctx context.Context) error {
++	_, err := queue.Dispatch(ctx, SendReport{})
++	return err
++}
++
+-queue.NewBatch(Import{}).Then(SendReport{}).Dispatch(r)
++queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
+```
+
+</td>
+<td><code>the batch's Then callback requests.SendReport has no Then method (it is a job, not a callback: give Then a type of its own, with the method Then(ctx context.Context) error)</code></td>
+</tr>
+</tbody>
+</table>
+
+List the new callback in `laravel.Options.Jobs` too. A job can't have a `Catch` method beside its `Handle`: such a type stops the boot. A chain's `Then` is no place for a callback: it takes jobs, which run when all before them have succeeded.
+
+A callback with a pointer receiver on a value is reported in the same way, with the fixes of a [method that the queue never calls](#a-method-that-the-queue-never-calls).
 
 ### workflow
 
@@ -1007,9 +1168,79 @@ In a loop, the code has one step, and the run reaches it several times. Put the 
 - two calls in one block, with nothing between them that may leave it but an error check, `if err != nil { ... }`
 - a call in a `for range` over a constant number of 2 or more, or over a literal of two or more elements, with nothing in the loop that may end it but an error check
 
+#### A sleep while a task is outstanding
+
+`run.Go` starts a step beside the others, and gives a task. The task is outstanding until `Wait` collects it, also when the step is done. A run numbers its sleeps without a name and its tokens in the order in which it reaches them, so it refuses both while a task is outstanding, and fails. The report is the framework's error.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Trial struct{ UserID int64 }
+
+ func (Trial) WorkflowName() string { return "trial" }
+
+ func (Trial) count(ctx context.Context) (int, error) { return 1, nil }
+
+ func (w Trial) Handle(run *workflow.Run) error {
+ 	posts := run.Go("count posts", w.count)
+-	err := run.Sleep(24 * time.Hour)
++	err := run.Sleep(24*time.Hour, workflow.Named("trial"))
+ 	if err != nil {
+ 		return err
+ 	}
+ 	_, err = posts.Wait()
+
+ 	return err
+ }
+```
+
+</td>
+<td><code>the workflow trial sleeps without a name while a task is outstanding: name the sleep, as in run.Sleep(d, workflow.Named("..")), or wait for the task first</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Publish struct{ PostID int64 }
+
+ func (Publish) check(ctx context.Context) (bool, error) {
+ 	return true, nil
+ }
+
+ func (Publish) WorkflowName() string { return "publish" }
+
+ func (w Publish) Handle(run *workflow.Run) error {
++	token := run.NewToken[bool]()
+ 	links := run.Go("check links", w.check)
+-	token := run.NewToken[bool]()
+ 	if _, err := links.Wait(); err != nil {
+ 		return err
+ 	}
+ 	_, err := run.WaitFor(token)
+
+ 	return err
+ }
+```
+
+</td>
+<td><code>the workflow publish generates a token while a task is outstanding: wait for the task first</code></td>
+</tr>
+</tbody>
+</table>
+
+A task that no variable holds stays outstanding for the rest of the run. Name each sleep after it, or keep the task and wait for it.
+
+The analyzer reads the `Handle` method of a workflow, since the error begins with the workflow's name. That is the name of its type with its package's path, or the constant that `WorkflowName` returns. It reports an operation only when nothing between the start of the task and it names the task's variable.
+
 #### A method that the framework never calls
 
-The framework says nothing when a value lacks one of these. The workflow runs as if the method weren't there.
+The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there.
 
 <table>
 <thead>
@@ -1073,10 +1304,28 @@ The framework says nothing when a value lacks one of these. The workflow runs as
 </td>
 <td><code>the framework never calls the Failed method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so nothing of its own runs when a run fails for good: give the method a value receiver, or list and start a pointer</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ type Checkout struct{ OrderID int64 }
+
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+-func (Checkout) WorkflowOptions() queue.Options {
+-	return queue.Options{Queue: "workflows"}
++func (Checkout) WorkflowOptions() workflow.Options {
++	return workflow.Options{Queue: "workflows"}
+ }
+```
+
+</td>
+<td><code>the framework never calls the WorkflowOptions method of requests.Checkout, since it has another signature, so the workflow gets the default options, without a queue of its own: declare it as WorkflowOptions() workflow.Options</code></td>
+</tr>
 </tbody>
 </table>
 
-Each method has one report in a package, at the first value of its type. A pointer is the other fix, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
+Each method with a pointer receiver has one report in a package, at the first value of its type, and one with another signature has it where it is declared. A pointer is the other fix for the first, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
 
 > [!WARNING]
 > Once the framework calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
@@ -1444,10 +1693,57 @@ func options() laravel.Options {
 </td>
 <td>The options depend on the job. They are read only when <code>JobOptions</code> returns a literal with constants, in the package that has the list.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (SendMail) JobOptions() int { return 5 }
+```
+
+</td>
+<td>The method neither takes nor gives the framework's options, so it may be for something else. So may one that the package calls itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (SendMail) DebounceID() int64 { return 1 }
+```
+
+</td>
+<td>The options don't debounce the job, so nothing asks for the ID.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Charge struct{}
+
+func (Charge) Handle(ctx context.Context) error { return nil }
+
+func refund(ctx context.Context, callback any) error {
+	_, err := queue.NewChain(Charge{}).Catch(callback).Dispatch(ctx)
+	return err
+}
+
+refund(r, Charge{})
+```
+
+</td>
+<td>The callback is in an interface, so its type isn't known where the chain gets it.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, and in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases.
+The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases, in [`jobsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/jobsignature) for methods with another signature, and in [`callback`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/callback) and [`uncaught`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncaught) for callbacks.
 
 ### Silent cases of `workflow`
 
@@ -1701,10 +1997,51 @@ func (Release) Handle(run *workflow.Run) error {
 </td>
 <td>One inbox numbers its reads, so each has a name of its own. Two inboxes of one token in variables aren't checked yet.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Trial struct{}
+
+func (Trial) count(ctx context.Context) (int, error) { return 1, nil }
+
+func (w Trial) Handle(run *workflow.Run) error {
+	posts := run.Go("count posts", w.count)
+	if _, err := posts.Wait(); err != nil {
+		return err
+	}
+
+	return run.Sleep(time.Hour)
+}
+```
+
+</td>
+<td>Nothing is outstanding once <code>Wait</code> has returned.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Trial struct{}
+
+func (Trial) count(ctx context.Context) (int, error) { return 1, nil }
+
+func (w Trial) Handle(run *workflow.Run) error { return w.rest(run) }
+
+func (w Trial) rest(run *workflow.Run) error {
+	run.Go("count posts", w.count)
+
+	return run.Sleep(time.Hour)
+}
+```
+
+</td>
+<td>The run fails, but only <code>Handle</code> itself is read. Another workflow may call the method.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, and in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know.
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task.
 
 ## How it is checked
 
@@ -1715,7 +2052,10 @@ The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/te
 | [Names that a workflow reaches twice](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) | The oracle runs a workflow with each. The run must fail with the words of the report after the workflow's name, and not for a repeated name in a case without one. |
 | [Listed workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
 | [Starts of workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
-| Optional methods, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. |
+| Optional methods, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. It does the same for methods with another signature, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/jobsignature) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature). |
+| [Callbacks of a chain](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncaught) | The oracle dispatches each chain, whose job fails. The callback must run, but for one with a report. |
+| [Callbacks of a batch](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/callback) | The oracle dispatches each batch. It must fail with the words of the report, whole, and be dispatched in each case without one. |
+| [Sleeps and tokens beside a task](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
 | Forms that the application doesn't know, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [The functions that take jobs and workflows](https://github.com/mpyw/laravel-go-lint/blob/main/internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
@@ -1727,7 +2067,7 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 - A job whose `JobName` returns an empty string, and two listed jobs with one name
 - A workflow whose `WorkflowName` returns an empty string, and two listed workflows with one name
-- Chains and batches nested in a way that the queue refuses, and callbacks without the method that their place calls
+- Chains and batches nested in a way that the queue refuses
 - `queue:"model"` tags that the queue refuses, and a dispatched model without an ID
 
 The plan is in [mpyw/laravel-go-lint#12](https://github.com/mpyw/laravel-go-lint/issues/12), which lists every planned check, in order of value.

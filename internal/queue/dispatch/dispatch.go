@@ -118,6 +118,9 @@ type Value struct {
 	// the type of an untyped nil.
 	Type types.Type
 	How  How
+	// Taker is the full name of the function that the value is given to, or "" for one
+	// in a list.
+	Taker string
 	// At is the place of the value, or of the function that makes it for
 	// laravel.ListenQueued.
 	At analysis.Range
@@ -206,6 +209,12 @@ func (f *finder) call(call *ast.CallExpr) {
 	if taker.how == Listed && call.Ellipsis.IsValid() {
 		return
 	}
+	before := len(f.found)
+	defer func() {
+		for i := range f.found[before:] {
+			f.found[before+i].Taker = name
+		}
+	}()
 	for _, arg := range args[taker.first:] {
 		switch taker.how {
 		case Several:
@@ -330,5 +339,5 @@ func (f *finder) add(t types.Type, how How, at ast.Expr) {
 	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] && how != Listed || name == "*"+queue+"Chain" || name == "*"+queue+"PendingBatch" {
 		return
 	}
-	f.found = append(f.found, Value{t, how, at})
+	f.found = append(f.found, Value{Type: t, How: how, At: at})
 }
