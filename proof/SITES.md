@@ -325,17 +325,37 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/auth.go:92` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6, MR260 |
 | `auth/auth.go:153` | error | `"Unauthenticated."` | Out of scope | `ErrUnauthenticated` answers a guest who asks for what needs a user. Whether a request is a guest's depends on what the client sent, or on the user that the application gives `WithUser`. |
 | `auth/auth.go:172` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
-| `auth/auth.go:164` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via; %s"` | Missed | #6, MR53, MR260 |
-| `auth/auth.go:173` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |
+| `auth/auth.go:183` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; %s"` | Missed | #6, MR53, MR260 |
+| `auth/auth.go:192` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |
+| `auth/credentials.go:97` | error | `"auth: invalid two-factor secret length"` | Out of scope | The secret is what a `two_factor` column holds, decrypted. |
+| `auth/credentials.go:181` | error | `"auth: TwoFactorCredentials doesn't encode as JSON, so secrets stay on the server; tag the field json:\"-\""` | Missed | MR20 |
+| `auth/credentials.go:295` | error | `"auth: couldn't generate two-factor QR code: %w"` | Out of scope | The text is too long for a QR code only when the name of the application or of the account is, which the configuration and the user give. |
+| `auth/credentials.go:357` | error | `"auth: couldn't generate two-factor secret: %w"` | Out of scope | It fails only when the machine gives no random bytes, which `crypto/rand` never reports. |
+| `auth/credentials.go:433` | error | `"auth: couldn't generate recovery codes: %w"` | Out of scope | It fails only when the machine gives no random bytes, which `crypto/rand` never reports. |
+| `auth/credentials.go:464` | error | `"auth: invalid pending two-factor setup"` | Out of scope | The setup is what the session of the visitor holds, decrypted. |
 | `auth/guard.go:93` | error | `"auth: Session[%s] needs a session: append it to the web middleware group, after StartSession"` | Missed | #6 |
 | `auth/guard.go:144` | error | `"auth: Via[%s].OrSession() needs a session guard: move the route to the web group, add auth.Session[%[1]s]{} after StartSession, or remove .OrSession() on stateless routes"` | Missed | MR53 |
 | `auth/guard.go:150` | error | `"auth: Via[%s].OrSession() needs auth.Session[%[1]s]{}, but this route's session guard logs in %s"` | Missed | MR53 |
 | `auth/guard.go:817` | panic | `"auth: RequireVerifiedEmail reads whether %s verified their email, but %[1]s doesn't implement auth.MustVerifyEmail: add HasVerifiedEmail and EmailForVerification methods with value receivers"` | Missed | #6 |
 | `auth/guard.go:887` | error | `"auth: %s needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session"` | Missed | MR53 |
 | `auth/middleware.go:79` | error | `"Your email address is not verified."` | Out of scope | It answers a user who hasn't verified their email address, which the database says. |
+| `auth/middleware.go:116` | error | `"auth: RequirePassword needs a session: use it on routes with StartSession and auth.Session"` | Missed | MR53 |
+| `auth/middleware.go:132` | error | `"Password confirmation required."` | Out of scope | It answers a user who hasn't confirmed their password lately, which the session says. |
 | `auth/middleware.go:180` | panic | `"auth: Via requires a non-nil guard function"` | Missed | MR53 |
 | `auth/middleware.go:200` | panic | `"auth: RequestGuard.Or requires a non-nil guard function"` | Missed | MR53 |
 | `auth/policy.go:84` | error | `"%v"` | Out of scope | `Allow` gives `Deny` the words that a denied user sees. A denial is a policy's answer, not a mistake in the program. |
+| `auth/scopes.go:104` | error | `"Invalid scope provided."` | Missed | MR53 |
+| `auth/scopes.go:108` | error | `"Invalid scope provided."` | Missed | MR53 |
+| `auth/tokens.go:58` | error | `"auth: load the token with auth.FindToken before revoking it"` | Missed | MR53 |
+| `auth/tokens.go:152` | error | `"auth: enable personal access tokens by setting m.Tokens = true in bootstrap/app.go"` | Missed | MR53 |
+| `auth/tokens.go:155` | error | `"auth: personal access tokens belong to %s, not %s"` | Missed | MR53 |
+| `auth/two_factor.go:52` | error | `"Two-factor authentication is required."` | Out of scope | `ErrTwoFactorRequired` asks a user who set up two-factor authentication for a code. Whether one did is in the database. |
+| `auth/two_factor.go:180` | error | `"auth: %s implements auth.TwoFactorAuthenticatable, so Laravel needs a route named %q to show the two-factor challenge form"` | Missed | MR53 |
+| `auth/two_factor.go:449` | error | `"Your two-factor settings changed. Please try again."` | Out of scope | It answers a user whose settings another request changed. |
+| `auth/two_factor.go:548` | error | `"auth: %s doesn't implement auth.TwoFactorAuthenticatable: add TwoFactorCredentials and TwoFactorAccount methods with value receivers"` | Missed | MR53 |
+| `auth/two_factor.go:573` | error | `"auth: %T doesn't implement auth.TwoFactorUpdater[%s]: embed auth.ModelUsers[%[2]s] or implement UpdateTwoFactor"` | Missed | MR53 |
+| `auth/two_factor.go:620` | error | `"auth: couldn't generate random token: %w"` | Out of scope | It fails only when the machine gives no random bytes, which `crypto/rand` never reports. |
+| `auth/users.go:177` | error | `"auth: %s needs a two_factor column"` | Missed | MR53 |
 | `auth/verification.go:26` | error | `"This verification link is invalid."` | Out of scope | It depends on the link that the user followed, and when. |
 | `auth/verification.go:125` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Reported | authconfig: U55 |
 | `auth/verification.go:146` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
@@ -844,6 +864,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `ai/tool.go:264` | error | `"decoding tool arguments: %w"` | Missed | #156 |
 | `ai/tool.go:272` | error | `"encoding tool result: %w"` | Missed | MR629 |
 | `ai/tool.go:318` | error | `"encoding tool result: %w"` | Missed | MR629 |
+| `laravel/api_auth.go:27` | error | `"laravel: API authentication needs a single auth.Session in the web middleware group"` | Reported | authconfig: U53 |
 | `laravel/broadcasting.go:33` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:40` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:45` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -1070,7 +1091,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `crypt/crypt.go:212` | error | `"crypt: the application encryption key isn't valid base64"` | Reported | cryptconfig: U46 |
 | `crypt/crypt.go:218` | error | `` "crypt: the application encryption key is %d bytes, but %s needs %d; run `go run . key:generate --force` to replace it" `` | Reported | cryptconfig: U46 |
 | `crypt/crypt.go:266` | error | `"crypt: couldn't serialize the data for encryption: %w"` | Missed | #15 |
-| `crypt/encrypted.go:71` | error | `"crypt: the value decrypted, but it isn't the JSON of a %s: %w"` | Missed | MR22 |
+| `crypt/encrypted.go:55` | error | `"crypt: couldn't serialize the data for encryption: %w"` | Internal | Only `auth.TwoFactorCredentials` has a codec of the framework's, and it encodes a struct of bytes, texts, and a time. |
+| `crypt/encrypted.go:80` | error | `"crypt: the value decrypted, but it isn't the JSON of a %s: %w"` | Missed | MR22 |
+| `crypt/encrypted.go:85` | error | `"crypt: the value decrypted, but it isn't the JSON of a %s: %w"` | Missed | MR22 |
 | `crypt/encrypted.go:102` | error | `"crypt: an Encrypted value doesn't encode as JSON, so that it stays on the server; tag the field json:\"-\""` | Missed | MR20 |
 | `date/civil.go:41` | error | `"date: %q isn't a date written as 2026-10-05"` | Missed | MR25 |
 | `date/civil.go:160` | error | `"date: the column is NULL, which a date.Date can't hold: declare the field as a *date.Date"` | Out of scope | Whether the column is NULL is the value of a row. |

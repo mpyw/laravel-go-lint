@@ -57,7 +57,7 @@ Some analyzers use other words:
 | `authuser` | The message depends on the route's guard |
 | `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
-| `authconfig`, on two guards of one stack | The framework takes the later guard without a message |
+| `authconfig`, on two guards of one stack | The framework takes the later guard without a message. When the application sets `Tokens` or `StatefulAPI`, the boot stops, and the report has its words |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `authconfig`, on a login with a provider that nothing registers | The framework answers 404, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
@@ -127,7 +127,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
-| A guard that `authconfig` says a later one replaces | Not be there when the logged-in user is read as its type |
+| A guard that `authconfig` says a later one replaces | Not be there when the logged-in user is read as its type, or stop the boot with the words of the report |
 | A login that `authconfig` reports | Answer 404 on an application that has the registered providers |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, a message to Slack mentions its channel, or a file outside of the folder is sent |

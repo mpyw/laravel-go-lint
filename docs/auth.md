@@ -278,7 +278,7 @@ Which user type has a provider is known only from the options of a program. So t
 ```
 
 </td>
-<td>❌ <code>Keyed has no column "id": its columns are staff_id, email (give laravel.Users a provider with its own UpdateRememberToken)</code>. A logout changes the remember token of the user with <code>Where("id", …)</code>, whatever the key's column is</td>
+<td>❌ <code>Keyed has no column "id": its columns are staff_id, email (give laravel.Users a provider with its own UpdateRememberToken)</code>. A logout changes the remember token of the user with <code>WhereEq("id", …)</code>, whatever the key's column is</td>
 </tr>
 </tbody>
 </table>
@@ -286,7 +286,7 @@ Which user type has a provider is known only from the options of a program. So t
 > [!WARNING]
 > With a provider, the `Username` of `auth.Session` is no longer the column of a login. A provider that embeds `auth.ModelUsers` looks a login up by the `Username` of that `ModelUsers`, or by `email` without one. So give it the same column, as the report asks. The report has no such hint when the guards of the program don't show the column.
 
-A call is read only in a function that a route of the program is certain to run: a handler that `Options.Routes` registers, in the function that it names or in one that this one gives its router. `auth.Attempt` and `auth.Logout` name no user type, so they are read only in the handler of a web route, and only where the one guard of the web stack is an `auth.Session`, and every other `auth.Session` of the program is of the same type.
+A call is read only in a function that a route of the program is certain to run: a handler that `Options.Routes` registers, in the function that it names or in one that this one gives its router. `auth.Attempt` and `auth.Logout` name no user type, so they are read only in the handler of a web route, not of an API route that uses the session with `m.StatefulAPI`, and only where the one guard of the web stack is an `auth.Session`, and every other `auth.Session` of the program is of the same type.
 
 ### authuser
 
@@ -520,6 +520,24 @@ The framework gives no message, so the report is in the linter's own words. In t
 </td>
 <td>⚠️ <code>auth.Deny refuses nobody here, since its error is dropped: return it</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func UnlockBilling(r *web.Request) *web.Response {
+-	auth.ConfirmPassword(r, r.FormValue("password"))
++	err := auth.ConfirmPassword(r, r.FormValue("password"))
++	if err != nil {
++		return web.Fail(err)
++	}
+
+ 	return web.Redirect("/billing")
+ }
+```
+
+</td>
+<td>⚠️ <code>auth.ConfirmPassword refuses nobody here, since its error is dropped: return web.Fail(err) when its error isn't nil</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -528,10 +546,11 @@ These functions are read:
 | Functions | What the code has to do with the result |
 | --- | --- |
 | `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
-| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it. This is reported upstream as [#939](https://github.com/laravel/go-framework/issues/939) |
+| `auth.ConfirmPassword`, `auth.LogoutOtherDevices`, `auth.LoginWithTwoFactor`, `auth.CompleteTwoFactorChallenge`, `auth.ConfirmTwoFactor`, and `auth.VerifyTwoFactor` | The same. Each does nothing for a wrong password or code but return the error |
+| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it. [#966](https://github.com/laravel/go-framework/pull/966) gives it the status 403. It isn't released yet, and v0.6.0 still has the bug |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
 | `auth.Validate` and `auth.ValidateResetToken` | Stop when the user is nil |
-| `auth.CheckPassword` and `r.HasValidSignature` | Stop when the answer is false |
+| `auth.CheckPassword`, `r.HasValidSignature`, `auth.TokenCan`, `auth.TokenCanFor`, and the `Can` method of an `auth.PersonalAccessToken` | Stop when the answer is false |
 | `web.Fail`, `web.Abort`, `web.Abortf`, `web.Invalid`, and `web.InvalidErrors` | Return the response |
 | `web.Redirect`, `web.RedirectRoute`, and `web.Back`, also with methods after them, as in `web.Back().WithInput()` | Return the response. The report says that the call does nothing, since a redirect needn't be a refusal |
 | `auth.Deny`, `auth.DenyAsNotFound`, `auth.DenyWithStatus`, and `web.Errorf` | Return the error |
@@ -670,6 +689,24 @@ An application is set up with guards and with user providers, and `auth` takes o
 
 </td>
 <td>❌ <code>Options.Users has two for main.Clerk, main.clerks and auth.ModelUsers[main.Clerk]: keep one</code>. <code>laravel.New</code> returns this error, so the application doesn't start</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Tokens = true
+-			m.Web.Append(auth.Session[Clerk]{}, auth.Session[Staff]{})
++			m.Web.Append(auth.Session[Clerk]{})
+ 		},
+ 	})
+ }
+```
+
+</td>
+<td>❌ <code>API authentication needs a single auth.Session in the web middleware group (keep one of them)</code>. With <code>m.Tokens</code> or <code>m.StatefulAPI</code>, the API routes log in the users of that guard, so <code>laravel.New</code> returns this error for two. The report has these words when the function sets one of the two to <code>true</code>, whatever the configuration is</td>
 </tr>
 </tbody>
 </table>
