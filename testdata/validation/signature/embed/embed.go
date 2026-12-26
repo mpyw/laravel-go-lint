@@ -63,6 +63,9 @@ type Zip struct{ Stamps }
 // UnmarshalText reads a zip.
 func (*Zip) UnmarshalText([]byte) error { return nil }
 
+// Page is a form whose field has the type that it is given.
+type Page[T any] struct{ Item T }
+
 // Plain reads text, and has no method.
 type Plain struct{ Value string }
 
@@ -127,13 +130,13 @@ func (scopes) Authorize(*web.Request) error { return nil }
 var Embeds = []func(r *web.Request){
 	func(*web.Request) {
 		type form struct {
-			stamps // want `unexported embedded struct embed\.stamps on embed\.form defines Rules, which Laravel cannot invoke; export embed\.stamps or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: export the type\))$`
+			stamps // want `unexported embedded struct embed\.stamps on embed\.form defines Rules, which Laravel cannot invoke; export embed\.stamps or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(r *web.Request) {
 		type form struct {
-			*wrapped // want `unexported embedded struct embed\.wrapped on embed\.form defines Rules, which Laravel cannot invoke; export embed\.wrapped or call it from embed\.form's own Rules method`
+			*wrapped // want `unexported embedded struct embed\.wrapped on embed\.form defines Rules, which Laravel cannot invoke; export embed\.wrapped or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
 			Name     string
 		}
 		_, _ = r.Validate[form]()
@@ -188,7 +191,7 @@ var Embeds = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			Zips []*Zip // want `nested struct embed\.Zip implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead(?<hint> \(also give the field Zips a type without a Rules method\))$`
+			Zips []*Zip // want `nested struct embed\.Zip implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -200,30 +203,47 @@ var Embeds = []func(r *web.Request){
 		_, _ = validation.Validate(ctx, &form{})
 	},
 
-	// Another fix than the framework's words name isn't certain, so there is no hint: the
-	// exported type would be refused too, is exported already, or would lose its Authorize
-	// method.
+	// Another type is around the struct in the field, or the call gives the struct, so there
+	// is no field whose type the hint could name.
+	func(r *web.Request) {
+		_, _ = r.Validate[Page[Code]]() // want `nested struct embed\.Code implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead$`
+	},
 	func(*web.Request) {
 		type form struct {
-			stamps `json:"-"` // want `unexported embedded struct embed\.stamps on embed\.form defines Rules, which Laravel cannot invoke; export embed\.stamps or call it from embed\.form's own Rules method$`
+			List Page[Code] // want `nested struct embed\.Code implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead$`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type form struct {
-			guarded // want `unexported embedded struct embed\.guarded on embed\.form defines Rules, which Laravel cannot invoke; export embed\.guarded or call it from embed\.form's own Rules method$`
+			Ref *Code // want `nested struct embed\.Code implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead(?<hint> \(also give the field Ref a type without a Rules method\))$`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+
+	// The exported type would be refused too, or is exported already. The type of the last
+	// but one would lose its Authorize method in a field with a name, so it has no hint.
+	func(*web.Request) {
+		type form struct {
+			stamps `json:"-"` // want `unexported embedded struct embed\.stamps on embed\.form defines Rules, which Laravel cannot invoke; export embed\.stamps or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type form struct {
-			zip // want `unexported embedded struct embed\.zip on embed\.form defines Rules, which Laravel cannot invoke; export embed\.zip or call it from embed\.form's own Rules method$`
+			guarded // want `unexported embedded struct embed\.guarded on embed\.form defines Rules, which Laravel cannot invoke; export embed\.guarded or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type form struct {
-			renamed // want `unexported embedded struct embed\.Stamps on embed\.form defines Rules, which Laravel cannot invoke; export embed\.Stamps or call it from embed\.form's own Rules method$`
+			zip // want `unexported embedded struct embed\.zip on embed\.form defines Rules, which Laravel cannot invoke; export embed\.zip or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+	func(*web.Request) {
+		type form struct {
+			renamed // want `unexported embedded struct embed\.Stamps on embed\.form defines Rules, which Laravel cannot invoke; export embed\.Stamps or call it from embed\.form's own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},

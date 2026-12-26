@@ -233,7 +233,7 @@ An embedded interface that is exported is looked at too. Its `Rules` method must
 ```
 
 </td>
-<td><code>unexported embedded struct requests.audit on requests.StorePost defines Rules, which Laravel cannot invoke; export requests.audit or call it from requests.StorePost's own Rules method (calling it isn't enough: export the type)</code></td>
+<td><code>unexported embedded struct requests.audit on requests.StorePost defines Rules, which Laravel cannot invoke; export requests.audit or call it from requests.StorePost's own Rules method (calling it isn't enough: Laravel refuses the unexported embed)</code></td>
 </tr>
 <tr>
 <td>
@@ -269,11 +269,11 @@ An embedded interface that is exported is looked at too. Its `Rules` method must
 </tbody>
 </table>
 
-The report is the framework's panic message, without its `validation: ` prefix. Rules of the form's own don't stop the panic, whatever the message says: the framework refuses the type as long as it is embedded, or reads text, and has a method called `Rules`. So the words in parentheses say what else to change, when that is certain:
+The report is the framework's panic message, without its `validation: ` prefix. Rules of the form's own don't stop the panic, whatever the message says: the framework refuses the type as long as it is embedded, or reads text, and has a method called `Rules`. So export the type, or change the field:
 
-| Type with a `Rules` method | What else to change |
+| Type with a `Rules` method | What to change |
 | --- | --- |
-| An unexported embedded struct | Export the type |
+| An unexported embedded struct | Export the type. Input can then fill its exported fields, which it can't before. So first add the tag `json:"-"` to each one that a request must not set |
 | Another embedded type that is refused | Write the field with a name, such as `Tags Tags`, and keep its tag. A `json:"-"` keeps input out of it |
 | A struct that reads text | Give the field a type without a `Rules` method |
 

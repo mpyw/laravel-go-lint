@@ -644,7 +644,7 @@ var Validates = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var form struct {
-			both // want `unexported embedded struct sometimes\.both on struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \} defines Rules, which Laravel cannot invoke; export sometimes\.both or call it from struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \}'s own Rules method$`
+			both // want `unexported embedded struct sometimes\.both on struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \} defines Rules, which Laravel cannot invoke; export sometimes\.both or call it from struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \}'s own Rules method(?<hint> \(calling it isn't enough: Laravel refuses the unexported embed\))$`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)

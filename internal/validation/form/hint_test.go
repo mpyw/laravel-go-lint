@@ -13,7 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// TestNoHintAsksToEditAnotherModule gives six forms of example.org a problem whose hint
+// TestNoHintAsksToEditAnotherModule gives five forms of example.org a problem whose hint
 // changes a field. No fixture has one: no module that they import declares such a form.
 func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 	declare := func(path, name string, underlying types.Type) *types.Named {
@@ -44,7 +44,6 @@ func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 		return t
 	}
 	labels := rules(declare(path, "Labels", types.NewSlice(types.Typ[types.String])))
-	stamps := rules(declare(path, "stamps", types.NewStruct(nil, nil)))
 	code := rules(declare(path, "Code", types.NewStruct(nil, nil)))
 	code.AddMethod(types.NewFunc(token.NoPos, pkg, "UnmarshalText", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", code), nil, nil, textUnmarshaler.Method(0).Signature().Params(), textUnmarshaler.Method(0).Signature().Results(), false)))
 	for _, tt := range []struct {
@@ -55,7 +54,6 @@ func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 		{form(scopes, "Scopes", true), "make that call, since nothing else runs it, and write the field as Scopes p.Scopes"},
 		{form(note, "Note", false), "calling it isn't enough: also give the field Note a type without an Authorize method"},
 		{form(labels, "Labels", true), "defining it isn't enough: also write the field as Labels p.Labels"},
-		{form(stamps, "stamps", true), "calling it isn't enough: export the type"},
 		{form(code, "Code", false), "also give the field Code a type without a Rules method"},
 	} {
 		found := Requested(tt.form, false, true)

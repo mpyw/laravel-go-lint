@@ -29,7 +29,8 @@ func (p *Problem) Hint(pass *analysis.Pass) string {
 	}
 	switch p.format {
 	case hiddenStructRules:
-		return p.exportHint(pass)
+		// It gives no fix: input can fill the fields of an exported type.
+		return "calling it isn't enough: Laravel refuses the unexported embed"
 	case hiddenInterfaceRules, hiddenTypeRules, ignoredStructRules, embeddedTypeRules:
 		return p.nameHint(pass)
 	case textRules:
@@ -88,29 +89,11 @@ func (p *Problem) fieldHint(pass *analysis.Pass) string {
 	return "make that call, since nothing else runs it, and write the field as " + written(declared)
 }
 
-// exportHint is the hint for an unexported embedded struct with a Rules method. The
-// framework runs the method once the type is exported, and panics on it before that, also
-// when the form's own Rules method calls it. There is no hint when the field has the name
-// of an alias, for which the type may be exported already, or when the framework refuses
-// or may refuse the exported type too, as it does for one that is tagged json:"-".
-func (p *Problem) exportHint(pass *analysis.Pass) string {
-	declared := p.embed.Origin()
-	inner := deref(declared.Type())
-	named, ok := types.Unalias(inner).(*types.Named)
-	if !ok || named.Obj().Name() != declared.Name() || !hint.Editable(pass, named) || jsonName(p.tag()) == "-" || mayHaveMethod(inner, "Authorize") || readsText(inner) {
-		return ""
-	}
-	if exported := (walk{schema: true}); exported.visit(inner, false, nil, nil) {
-		return ""
-	}
-
-	return "calling it isn't enough: export the type"
-}
-
-// nameHint is the hint for another embedded type with a Rules method. The framework looks
-// for no such method in a field with a name, so then only the form's own rules run. There is
-// no hint for a type with an Authorize method, which nothing runs in a field with a name.
-// A tag stays, since without a json:"-" input could fill the fields.
+// nameHint is the hint for an embedded type with a Rules method that isn't an unexported
+// struct. The framework looks for no such method in a field with a name, so then only the
+// form's own rules run. There is no hint for a type with an Authorize method, which nothing
+// runs in a field with a name. A tag stays, since without a json:"-" input could fill the
+// fields.
 func (p *Problem) nameHint(pass *analysis.Pass) string {
 	declared := p.embed.Origin()
 	if mayHaveMethod(deref(declared.Type()), "Authorize") || !hint.Ours(pass, declared.Pkg()) {
@@ -133,10 +116,11 @@ func (p *Problem) tag() string {
 
 // scalarHint is the hint for a struct that reads text and has a Rules method. The framework
 // panics on the method also when the form has rules for the field. The hint doesn't say to
-// take the method off its type, which may be a form too. The form itself is walked as a
-// struct, so a field always holds this one. There is no hint for a field of another module.
+// take the method off its type, which may be a form too. There is none when the call gives
+// the struct as a type argument, when the field's own type is around it, as a list is, or
+// for a field of another module.
 func (p *Problem) scalarHint(pass *analysis.Pass) string {
-	if !hint.Ours(pass, p.Places[0].Pkg()) {
+	if len(p.Places) == 0 || !types.Identical(deref(p.Places[0].Type()), p.Type) || !hint.Ours(pass, p.Places[0].Pkg()) {
 		return ""
 	}
 
