@@ -3,15 +3,15 @@ a Handle method with the wrong signature is none
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index f3eb3e1f4615..46ba4c8e103b 100644
+index 2cbe1203e047..fab9b741f2da 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
 @@ -47,7 +47,7 @@
  	switch {
  	case jobtype.IsWorkflow(t):
- 		return "its Handle method is a workflow's: " + jobtype.Or("start it with workflow.Start", declare())
+ 		return "it is a workflow: start it with workflow.Start"
 -	case jobtype.Signature(t, jobtype.Handle) != "":
 +	case false:
- 		return jobtype.Because("its Handle method has another signature than the queue's", declare())
+ 		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source))
  	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
- 		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+ 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))

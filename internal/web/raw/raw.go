@@ -376,23 +376,23 @@ func (c *check) words(f *input.Function, use ast.Node, t taker, name string, pie
 	origin := piece.Input.Origin
 	switch t.in {
 	case query:
-		return fmt.Sprintf("%s comes from the request, and the database reads it as SQL, since %s takes its text as it is%s", text, name, bound(t, before, after, known))
+		return fmt.Sprintf("this query allows SQL injection, since %s comes from the request and %s runs it as SQL%s", text, name, bound(t, before, after, known, strings.HasSuffix(name, "OrderByRaw")))
 	case shell:
-		return fmt.Sprintf("%s comes from the request, and the shell runs the commands in it, since %s takes its text as it is%s", text, name, run(text, name, before, line))
+		return fmt.Sprintf("this command allows shell injection, since %s comes from the request and %s runs it%s", text, name, run(text, name, before, line))
 	case slack:
-		return text + " comes from the request, and Slack reads it as markup, such as <!channel> or a link, since slack.Markdown sends its text as it is: build the text with slack.Markdownf, which escapes each argument"
+		return "a visitor can write links and <!channel> into this message, since " + text + " comes from the request and slack.Markdown doesn't escape it: use slack.Markdownf"
 	case html:
 		if origin == input.Header {
 			return ""
 		}
 		if name == "mail.Message" {
-			return text + " comes from the request, and its HTML becomes a part of the email, since the HTML of a mail.Message is sent as it is: set View and Data in its place, since a view escapes the text"
+			return "this email allows HTML injection, since " + text + " comes from the request and HTML is sent unescaped: set View and Data in place of HTML"
 		}
 		if !c.answered(f, use) {
 			return ""
 		}
 
-		return text + " comes from the request, and the browser runs the scripts in it, since web.HTML sends its text as it is: render a view with web.View, which escapes it"
+		return "this page allows cross-site scripting (XSS), since " + text + " comes from the request and web.HTML doesn't escape it: render a view with web.View"
 	}
 	// The parameters of a signed URL are the application's own, so only the body is surely the
 	// visitor's. A relative path is cleaned before it is opened, so that /.. after a folder's
@@ -401,7 +401,7 @@ func (c *check) words(f *input.Function, use ast.Node, t taker, name string, pie
 		return ""
 	}
 
-	return fmt.Sprintf("%s comes from the request, and may lead out of the folder, since %s follows each .. in its path: serve the file from a storage disk with web.Disk%s, which refuses such a path", text, name, strings.TrimPrefix(name, "web."))
+	return fmt.Sprintf("this path allows path traversal, since %s comes from the request and %s follows each .. in it: serve the file from a storage disk with web.Disk%s", text, name, strings.TrimPrefix(name, "web."))
 }
 
 // kept are the methods of a response that leave its body HTML, but for WithHeader.
@@ -439,17 +439,20 @@ var (
 	// listing and listed match the SQL around a text that is all of a list.
 	listing = regexp.MustCompile(`(?i)\bin\s*\(\s*$`)
 	listed  = regexp.MustCompile(`^\s*\)`)
+	// valued matches the start of an order that may have a value next.
+	valued = regexp.MustCompile(`(?i)\(|\bcase\b`)
 )
 
 // bound says how to write an input without its text in the SQL. A ? takes the place of a
 // value, and never that of a name or an order. SQLite orders each text after each number when
 // neither side is a column, as in count(*) > ?, so a text without quotes that is a number has
-// to be converted. One in quotes was a text before.
-func bound(t taker, before, after string, known bool) string {
+// to be converted. One in quotes was a text before. orders is whether the SQL is an order,
+// whose terms are columns but for the arguments of a function and the values of a case.
+func bound(t taker, before, after string, known, orders bool) string {
 	placeholder := "?"
 	switch t.binds {
 	case native:
-		placeholder = "placeholder of the database"
+		placeholder = "a placeholder of the database"
 	case none:
 		return ""
 	}
@@ -457,14 +460,16 @@ func bound(t taker, before, after string, known bool) string {
 	case !known:
 		// It may open a quote.
 	case strings.Count(before, "'")%2 == 1 && opened.MatchString(before[:quote]):
-		return fmt.Sprintf(": write a %s in place of the whole text in quotes, quotes included, and give that text as its argument", placeholder)
+		return fmt.Sprintf(": write %s for the whole text and its quotes, and pass the text as an argument", placeholder)
 	case strings.Count(before, "'")%2 == 0 && compared.MatchString(before) && ended.MatchString(after):
-		return fmt.Sprintf(": write a %s in its place, and give it as an argument, converted with strconv when it is a number", placeholder)
+		return fmt.Sprintf(": write %s for it, and pass it as an argument, converted with strconv if it is a number", placeholder)
 	case strings.Count(before, "'")%2 == 0 && t.binds != native && listing.MatchString(before) && listed.MatchString(after):
-		return ": write a ? in its place, and give db.In with a slice of the values as the argument, each converted with strconv when it is a number"
+		return ": write in (?), and pass db.In with a slice of the values, each converted with strconv if it is a number"
+	case orders && !valued.MatchString(before):
+		return ": choose the column or the order in a switch over the ones that you allow"
 	}
 
-	return fmt.Sprintf(": give a value as the argument of a %s, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow", placeholder)
+	return fmt.Sprintf(": write %s for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow", placeholder)
 }
 
 var (
@@ -490,5 +495,5 @@ func run(text, name, before, line string) string {
 		method = "process.Start"
 	}
 
-	return fmt.Sprintf(": start the program itself with %s, with %s in an argument of its own, and refuse a text that starts with -", method, text)
+	return fmt.Sprintf(": start the program itself with %s, with %s as an argument of its own, and refuse one that starts with -", method, text)
 }

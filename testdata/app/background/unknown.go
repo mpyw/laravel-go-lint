@@ -23,7 +23,7 @@ func Props() any {
 	defer cancel()
 
 	return inertia.Defer(func(own context.Context) (int, error) {
-		return 1, model.Create(ctx, &Order{}) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+		return 1, model.Create(ctx, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: use context\.WithoutCancel\(ctx\)$`
 	})
 }
 
@@ -32,7 +32,7 @@ func Finish() {
 	ctx, cancel := context.WithTimeout(tenant(), time.Second)
 	defer cancel()
 	laravel.OnFinish(db.Connection(tenant(), "reports"), func(own context.Context) error {
-		return model.Create(ctx, &Order{}) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+		return model.Create(ctx, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: use context\.WithoutCancel\(ctx\)$`
 	})
 }
 
@@ -41,7 +41,7 @@ func Then(res *web.Response) *web.Response {
 	defer cancel()
 
 	return res.Then(func(own *web.Request, _ *web.Response) error {
-		return model.Create(ctx, &Order{}) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+		return model.Create(ctx, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: use context\.WithoutCancel\(ctx\)$`
 	})
 }
 
@@ -50,6 +50,6 @@ func Stream() *web.Response {
 	defer cancel()
 
 	return web.Stream(func(io.Writer) error {
-		return model.Create(ctx, &Order{}) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+		return model.Create(ctx, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: use context\.WithoutCancel\(ctx\)$`
 	})
 }

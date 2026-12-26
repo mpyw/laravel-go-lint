@@ -31,45 +31,45 @@ type Shipped struct {
 func (Shipped) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastWith gives the payload without the note.
-func (e Shipped) BroadcastWith() map[string]any { // want `the framework never calls the BroadcastWith method of method\.Shipped, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare it as BroadcastWith\(\) any$`
+func (e Shipped) BroadcastWith() map[string]any { // want `every subscriber gets the whole method\.Shipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
 	note("BroadcastWith")
 
 	return map[string]any{"id": e.ID}
 }
 
 // BroadcastWhen skips the broadcast.
-func (Shipped) BroadcastWhen() (bool, error) { // want `the framework never calls the BroadcastWhen method of method\.Shipped, since it has another signature, so the event is broadcast each time: declare it as BroadcastWhen\(\) bool$`
+func (Shipped) BroadcastWhen() (bool, error) { // want `method\.Shipped is broadcast every time, since its BroadcastWhen method has the wrong signature: declare it as BroadcastWhen\(\) bool$`
 	note("BroadcastWhen")
 
 	return false, nil
 }
 
 // BroadcastAs names the event.
-func (Shipped) BroadcastAs(locale string) string { // want `the framework never calls the BroadcastAs method of method\.Shipped, since it has another signature, so the event is broadcast under the name of its type: declare it as BroadcastAs\(\) string$`
+func (Shipped) BroadcastAs(locale string) string { // want `method\.Shipped is broadcast under the name of its type, since its BroadcastAs method has the wrong signature: declare it as BroadcastAs\(\) string$`
 	note("BroadcastAs")
 
 	return "shipped." + locale
 }
 
 // BroadcastVia names the connections.
-func (*Shipped) BroadcastVia() []string { // want `the framework never calls the BroadcastVia method of method\.Shipped, since it has another signature, so the event doesn't choose its connection: declare it as BroadcastVia\(\) string$`
+func (*Shipped) BroadcastVia() []string { // want `^method\.Shipped doesn't choose its connection, since its BroadcastVia method has the wrong signature: declare it as BroadcastVia\(\) string$`
 	note("BroadcastVia")
 
 	return []string{"log"}
 }
 
 // BroadcastNow asks for no queue.
-func (Shipped) BroadcastNow() { note("BroadcastNow") } // want `the framework never calls the BroadcastNow method of method\.Shipped, since it has another signature, so the broadcast goes through the queue: declare it as BroadcastNow\(\) bool$`
+func (Shipped) BroadcastNow() { note("BroadcastNow") } // want `the broadcast of method\.Shipped goes through the queue, since its BroadcastNow method has the wrong signature: declare it as BroadcastNow\(\) bool$`
 
 // BroadcastQueue names the queue.
-func (Shipped) BroadcastQueue() string { // want `the framework never calls the BroadcastQueue method of method\.Shipped, since it has another signature, so the event doesn't choose its queue: declare it as BroadcastQueue\(\) \(string, string\)$`
+func (Shipped) BroadcastQueue() string { // want `method\.Shipped doesn't choose its queue, since its BroadcastQueue method has the wrong signature: declare it as BroadcastQueue\(\) \(string, string\)$`
 	note("BroadcastQueue")
 
 	return "broadcasts"
 }
 
 // BroadcastProps gives Inertia's props.
-func (Shipped) BroadcastProps() interface{ Len() int } { // want `the framework never calls the BroadcastProps method of method\.Shipped, since it has another signature, so Inertia's live props get no values from the event: declare it as BroadcastProps\(\) any$`
+func (Shipped) BroadcastProps() interface{ Len() int } { // want `Inertia's live props get no values from method\.Shipped, since its BroadcastProps method has the wrong signature: declare it as BroadcastProps\(\) any$`
 	note("BroadcastProps")
 
 	return nil
@@ -91,19 +91,19 @@ type (
 func (Sealed) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastWith gives the payload.
-func (e Sealed) BroadcastWith() map[string]any { return map[string]any{"size": len(e.note)} } // want `the framework never calls the BroadcastWith method of method\.Sealed, since it has another signature, so its payload is the event itself, not what the method returns: declare it as BroadcastWith\(\) any$`
+func (e Sealed) BroadcastWith() map[string]any { return map[string]any{"size": len(e.note)} } // want `the payload of method\.Sealed is the event itself, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
 
 // BroadcastOn gives the event's channels.
 func (Batch) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastWith gives the payload.
-func (e Batch) BroadcastWith() map[string]any { return map[string]any{"size": len(e)} } // want `the framework never calls the BroadcastWith method of method\.Batch, since it has another signature, so its payload is the event itself, not what the method returns: declare it as BroadcastWith\(\) any$`
+func (e Batch) BroadcastWith() map[string]any { return map[string]any{"size": len(e)} } // want `the payload of method\.Batch is the event itself, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
 
 // BroadcastOn gives the event's channels.
 func (Written) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastWith gives the payload.
-func (e Written) BroadcastWith() map[string]any { return map[string]any{"size": len(e.Note)} } // want `the framework never calls the BroadcastWith method of method\.Written, since it has another signature, so its payload is the event itself, not what the method returns: declare it as BroadcastWith\(\) any$`
+func (e Written) BroadcastWith() map[string]any { return map[string]any{"size": len(e.Note)} } // want `the payload of method\.Written is the event itself, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
 
 // MarshalJSON writes the event.
 func (Written) MarshalJSON() ([]byte, error) { return []byte(`{"id":1}`), nil }
@@ -228,7 +228,7 @@ type Hidden struct{ ID int64 }
 func (*Hidden) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastAs names the event.
-func (Hidden) BroadcastAs() []byte { return nil } // want `the framework never calls the BroadcastAs method of method\.Hidden, since it has another signature, so the event is broadcast under the name of its type: declare it as BroadcastAs\(\) string$`
+func (Hidden) BroadcastAs() []byte { return nil } // want `method\.Hidden is broadcast under the name of its type, since its BroadcastAs method has the wrong signature: declare it as BroadcastAs\(\) string$`
 
 // A Single gives one channel.
 type Single struct{ ID int64 }
@@ -300,36 +300,36 @@ type Dispatch struct {
 // since the framework asks for AtDispatch only there.
 var Dispatches = []Dispatch{
 	{Shipped{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Shipped{ID: 1, Note: "fragile"}) // want `the framework never calls the AtDispatch method of method\.Shipped, since it has another signature, so inside a transaction, its listeners wait for the commit: declare it as AtDispatch\(\) bool$`
+		return event.Dispatch(ctx, Shipped{ID: 1, Note: "fragile"}) // want `in a transaction, the listeners of method\.Shipped wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch\(\) bool$`
 	}},
 	{Pointed{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Pointed{ID: 1}) // want `the framework never calls the BroadcastWith method of method\.Pointed, since it has a pointer receiver and the event is a value, so every subscriber receives the whole event as JSON, not what the method returns: give the method a value receiver$` `the BroadcastWhen method of method\.Pointed, since it has a pointer receiver and the event is a value, so the event is broadcast each time: ` `the BroadcastAs method of method\.Pointed, since it has a pointer receiver ` `the BroadcastVia method of method\.Pointed, since it has a pointer receiver ` `the BroadcastNow method of method\.Pointed, since it has a pointer receiver ` `the BroadcastQueue method of method\.Pointed, since it has a pointer receiver ` `the BroadcastProps method of method\.Pointed, since it has a pointer receiver ` `the AtDispatch method of method\.Pointed, since it has a pointer receiver and the event is a value, so inside a transaction, its listeners wait for the commit: give the method a value receiver$`
+		return event.Dispatch(ctx, Pointed{ID: 1}) // want `every subscriber gets the whole method\.Pointed, since its BroadcastWith method has a pointer receiver and the event is a value: give the method a value receiver$` `method\.Pointed is broadcast every time, since its BroadcastWhen method has a pointer receiver and the event is a value: give the method a value receiver` `method\.Pointed is broadcast under the name of its type, since its BroadcastAs method has a pointer receiver and the event is a value: give the method a value receiver` `method\.Pointed doesn't choose its connection, since its BroadcastVia method has a pointer receiver and the event is a value: give the method a value receiver` `the broadcast of method\.Pointed goes through the queue, since its BroadcastNow method has a pointer receiver and the event is a value: give the method a value receiver` `method\.Pointed doesn't choose its queue, since its BroadcastQueue method has a pointer receiver and the event is a value: give the method a value receiver` `Inertia's live props get no values from method\.Pointed, since its BroadcastProps method has a pointer receiver and the event is a value: give the method a value receiver` `in a transaction, the listeners of method\.Pointed wait for the commit, since its AtDispatch method has a pointer receiver and the event is a value: give the method a value receiver$`
 	}},
 	{&Pointed{}, func(ctx context.Context) error { return event.Dispatch(ctx, &Pointed{ID: 1}) }},
 	{Kept{}, func(ctx context.Context) error { return event.Dispatch(ctx, Kept{}) }},
 	{Mixed{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Mixed{Mixin{ID: 1}}) // want `the framework never calls the BroadcastWith method of method\.Mixed, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare the BroadcastWith method of method\.Mixin as BroadcastWith\(\) any$`
+		return event.Dispatch(ctx, Mixed{Mixin{ID: 1}}) // want `every subscriber gets the whole method\.Mixed, since its BroadcastWith method has the wrong signature: declare the BroadcastWith method of method\.Mixin as BroadcastWith\(\) any$`
 	}},
 	{Hidden{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Hidden{ID: 1}) // want `the framework never calls the BroadcastOn method of method\.Hidden, since it has a pointer receiver and the event is a value, so a dispatch doesn't broadcast the event: give the method a value receiver$`
+		return event.Dispatch(ctx, Hidden{ID: 1}) // want `method\.Hidden is never broadcast by a dispatch, since its BroadcastOn method has a pointer receiver and the event is a value: give the method a value receiver$`
 	}},
 	{Single{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Single{ID: 1}) // want `the framework never calls the BroadcastOn method of method\.Single, since it has another signature, so a dispatch doesn't broadcast the event: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
+		return event.Dispatch(ctx, Single{ID: 1}) // want `method\.Single is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
 	}},
 	{&Failing{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, &Failing{ID: 1}) // want `the framework never calls the BroadcastOn method of method\.Failing, since it has another signature, so a dispatch doesn't broadcast the event: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
+		return event.Dispatch(ctx, &Failing{ID: 1}) // want `method\.Failing is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
 	}},
 	{Late{}, func(ctx context.Context) error {
-		return (*event.Dispatcher).Dispatch(event.New(nil), ctx, Late{ID: 1}) // want `the framework never calls the AtDispatch method of method\.Late, since it has another signature, so inside a transaction, its listeners wait for the commit: declare it as AtDispatch\(\) bool$`
+		return (*event.Dispatcher).Dispatch(event.New(nil), ctx, Late{ID: 1}) // want `in a transaction, the listeners of method\.Late wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch\(\) bool$`
 	}},
 	{Renamed{}, func(ctx context.Context) error {
-		return broadcast.From(ctx).Event(ctx, Renamed{ID: 1}) // want `the framework never calls the BroadcastAs method of method\.Renamed, since it has a pointer receiver and the event is a value, so the event is broadcast under the name of its type: give the method a value receiver$`
+		return broadcast.From(ctx).Event(ctx, Renamed{ID: 1}) // want `method\.Renamed is broadcast under the name of its type, since its BroadcastAs method has a pointer receiver and the event is a value: give the method a value receiver$`
 	}},
 	{Listed{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Listed{Titled{ID: 1}}) // want `the framework never calls the BroadcastAs method of method\.Listed, since it has a pointer receiver and the event is a value, so the event is broadcast under the name of its type: give the BroadcastAs method of method\.Titled a value receiver$`
+		return event.Dispatch(ctx, Listed{Titled{ID: 1}}) // want `method\.Listed is broadcast under the name of its type, since its BroadcastAs method has a pointer receiver and the event is a value: give the BroadcastAs method of method\.Titled a value receiver$`
 	}},
 	{Fused{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Fused{}) // want `the framework never calls the BroadcastVia method of method\.Fused, since it has another signature, so the event doesn't choose its connection: declare BroadcastVia\(\) string on method\.Fused$`
+		return event.Dispatch(ctx, Fused{}) // want `method\.Fused doesn't choose its connection, since its BroadcastVia method has the wrong signature: declare BroadcastVia\(\) string on method\.Fused$`
 	}},
 }
 
@@ -387,13 +387,13 @@ func (Label) ShouldQueue() bool {
 // Queued each give a queued listener, whose job has a ShouldQueue method.
 var Queued = []func() laravel.Listener{
 	func() laravel.Listener {
-		return laravel.ListenQueued(func(e Placed) Receipt { return Receipt(e) }) // want `the framework never calls the ShouldQueue method of method\.Receipt, since it has another signature, so the listener queues a job for every event: declare it as ShouldQueue\(\) bool$`
+		return laravel.ListenQueued(func(e Placed) Receipt { return Receipt(e) }) // want `method\.Receipt is queued for every event, since its ShouldQueue method has the wrong signature: declare it as ShouldQueue\(\) bool$`
 	},
 	func() laravel.Listener {
-		return laravel.ListenQueued(func(e Placed) Invoice { return Invoice(e) }).Connection("sync") // want `the framework never calls the ShouldQueue method of method\.Invoice, since it has another signature, so the listener queues a job for every event: declare it as ShouldQueue\(\) bool$`
+		return laravel.ListenQueued(func(e Placed) Invoice { return Invoice(e) }).Connection("sync") // want `method\.Invoice is queued for every event, since its ShouldQueue method has the wrong signature: declare it as ShouldQueue\(\) bool$`
 	},
 	func() laravel.Listener {
-		return laravel.ListenQueued(func(e Placed) Parcel { return Parcel(e) }) // want `the framework never calls the ShouldQueue method of method\.Parcel, since it has a pointer receiver and the job is a value, so the listener queues a job for every event: give the method a value receiver$`
+		return laravel.ListenQueued(func(e Placed) Parcel { return Parcel(e) }) // want `method\.Parcel is queued for every event, since its ShouldQueue method has a pointer receiver and the job is a value: give the method a value receiver$`
 	},
 	func() laravel.Listener { return laravel.ListenQueued(func(e Placed) Label { return Label(e) }) },
 }

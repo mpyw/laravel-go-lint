@@ -71,7 +71,7 @@ func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
 			switch {
 			case h.sleeps(call):
 				for send, name := range pending {
-					pass.ReportRangef(send, "%s runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step", name)
+					pass.ReportRangef(send, "%s runs a second time after run.Sleep, since Handle then starts again from the top: call it in run.Do, with the context of the step", name)
 				}
 				clear(pending)
 			case h.sent(call) != "" && h.returned(statements[i:]):

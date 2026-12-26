@@ -117,7 +117,7 @@ type Case func(r *web.Request) error
 // Created are the cases that store a new model.
 var Created = []Case{
 	func(r *web.Request) error {
-		post, err := r.Validate[Post]() // want `^the request can choose the ID of the row that model\.Create stores, since Validate reads "id" into the requested\.Post: read the request into a struct that has only the fields it may set, and copy them into a requested\.Post$`
+		post, err := r.Validate[Post]() // want `^a request can choose the ID of the new requested\.Post, since Validate reads "id" into it: read the request into a struct with only the fields that it may set, and copy them$`
 		if err != nil {
 			return err
 		}
@@ -125,7 +125,7 @@ var Created = []Case{
 		return model.Create(r, &post)
 	},
 	func(r *web.Request) error {
-		post, err := r.Bind[Post]() // want `since Bind reads "id" into the requested\.Post`
+		post, err := r.Bind[Post]() // want `a request can choose the ID of the new requested\.Post, since Bind reads "id" into it: read the request into a struct with only the fields that it may set, and copy them`
 		if err != nil {
 			return err
 		}
@@ -163,7 +163,7 @@ var Created = []Case{
 	},
 	func(r *web.Request) error {
 		post := new(Post)
-		if err := r.JSONInto(post); err != nil { // want `since JSONInto reads "id" into the requested\.Post: read the request into a struct that has only the fields it may set, filled from the requested\.Post first, and copy them back$`
+		if err := r.JSONInto(post); err != nil { // want `a request can choose the ID of the new requested\.Post, since JSONInto reads "id" into it: read the request into a struct with only the fields that it may set, filled from the requested\.Post first, and copy them back$`
 			return err
 		}
 
@@ -201,7 +201,7 @@ var Created = []Case{
 		if err != nil {
 			return err
 		}
-		post, err := r.Bind[Post]() // want `the row that model\.CreateRelated stores, since Bind reads "id"`
+		post, err := r.Bind[Post]() // want `a request can choose the ID of the new requested\.Post, since Bind reads "id" into it: read the request into a struct with only the fields that it may set, and copy them`
 		if err != nil {
 			return err
 		}
@@ -209,7 +209,7 @@ var Created = []Case{
 		return model.CreateRelated(r, &thread, &post)
 	},
 	func(r *web.Request) error {
-		post, err := r.Bind[Plain]() // want `since Bind reads "ID" into the requested\.Plain`
+		post, err := r.Bind[Plain]() // want `a request can choose the ID of the new requested\.Plain, since Bind reads "ID" into it: read the request into a struct with only the fields that it may set, and copy them`
 		if err != nil {
 			return err
 		}
@@ -226,7 +226,7 @@ var Created = []Case{
 	},
 	// Bind calls no method of the model, so its rule keeps no ID out.
 	func(r *web.Request) error {
-		note, err := r.Bind[models.Note]() // want `since Bind reads "id" into the models\.Note: read the request into a struct that has only the fields it may set, and copy them into a models\.Note$`
+		note, err := r.Bind[models.Note]() // want `a request can choose the ID of the new models\.Note, since Bind reads "id" into it: read the request into a struct with only the fields that it may set, and copy them$`
 		if err != nil {
 			return err
 		}
@@ -235,7 +235,7 @@ var Created = []Case{
 	},
 	// The rules have to move with the fields, and so does who may send them.
 	func(r *web.Request) error {
-		page, err := r.ValidateIn[models.Page]("page") // want `into the models\.Page: read the request into a struct that has only the fields it may set, with the Authorize and Rules methods of models\.Page, and copy them into a models\.Page$`
+		page, err := r.ValidateIn[models.Page]("page") // want `a request can choose the ID of the new models\.Page, since ValidateIn reads "id" into it: read the request into a struct with only the fields that it may set, with the Authorize and Rules methods of models\.Page, and copy them$`
 		if err != nil {
 			return err
 		}
@@ -251,7 +251,7 @@ var Loaded = []Case{
 		if err != nil {
 			return err
 		}
-		if err := r.ValidateInto(&post, rule.Field(&post.Title, rule.Required)); err != nil { // want `^the request can choose the row that model\.Save writes, since ValidateInto reads "id" into the requested\.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the requested\.Post$`
+		if err := r.ValidateInto(&post, rule.Field(&post.Title, rule.Required)); err != nil { // want `^a request can overwrite any requested\.Post, since ValidateInto reads "id" into the one that model\.Save writes: read the request into a struct with only the fields that it may set, and copy them$`
 			return err
 		}
 
@@ -262,7 +262,7 @@ var Loaded = []Case{
 		if err != nil {
 			return err
 		}
-		if err := r.BindInto(&post); err != nil { // want `the row that model\.Update writes, since BindInto reads`
+		if err := r.BindInto(&post); err != nil { // want `a request can overwrite any requested\.Post, since BindInto reads "id" into the one that model\.Update writes: read the request into a struct with only the fields that it may set, and copy them`
 			return err
 		}
 
@@ -273,7 +273,7 @@ var Loaded = []Case{
 		if err != nil {
 			return err
 		}
-		if err := r.JSONInto(&post); err != nil { // want `the row that model\.Delete deletes, since JSONInto reads`
+		if err := r.JSONInto(&post); err != nil { // want `a request can delete any requested\.Post, since JSONInto reads "id" into the one that model\.Delete deletes: read the request into a struct with only the fields that it may set, filled from the requested\.Post first, and copy them back`
 			return err
 		}
 
@@ -289,7 +289,7 @@ var Guarded = []Case{
 		if err != nil {
 			return err
 		}
-		if err := r.ValidateInto(&post); err != nil { // want `^the request can choose the row that model\.Save writes, since ValidateInto reads "id" into the requested\.Locked that was loaded$`
+		if err := r.ValidateInto(&post); err != nil { // want `^a request can overwrite any requested\.Locked, since ValidateInto reads "id" into the one that model\.Save writes$`
 			return err
 		}
 
@@ -305,7 +305,7 @@ var Guarded = []Case{
 		case "GET":
 			return nil
 		default:
-			if err := r.BindInto(&post); err != nil { // want `the row that model\.Save writes`
+			if err := r.BindInto(&post); err != nil { // want `a request can overwrite any requested\.Post, since BindInto reads "id" into the one that model\.Save writes: read the request into a struct with only the fields that it may set, and copy them`
 				return err
 			}
 
@@ -340,7 +340,7 @@ var Reloaded = []Case{
 		if post, err = model.Find[Post](r, 1); err != nil {
 			return err
 		}
-		if err := r.BindInto(&post); err != nil { // want `the row that model\.Save writes, since BindInto reads "id" into the requested\.Post that was loaded`
+		if err := r.BindInto(&post); err != nil { // want `a request can overwrite any requested\.Post, since BindInto reads "id" into the one that model\.Save writes: read the request into a struct with only the fields that it may set, and copy them`
 			return err
 		}
 

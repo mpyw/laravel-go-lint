@@ -10,7 +10,6 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
-	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
@@ -246,14 +245,14 @@ func TestFindAgreesWithJSON(t *testing.T) {
 					continue
 				}
 				kind := "itself"
-				if failure.Path != "" {
+				if !strings.HasPrefix(failure.why, "it ") {
 					kind = "inside"
 				}
 				counts[kind]++
 				if !got.Always {
-					wrong("Find says that %s never decodes, for its field %q, but a value does", name, failure.Path)
-				} else if want := schema.TypeString(failure.Type); got.Type != want {
-					wrong("Find says that %s fails at %s, but json/v2 fails at %s", name, want, got.Type)
+					wrong("Find says that %s never decodes, since %s, but a value does", name, failure.why)
+				} else if !strings.Contains(failure.why, " by a method of "+got.Type+",") {
+					wrong("Find says of %s that %s, but json/v2 fails at %s", name, failure.why, got.Type)
 				}
 			}
 			at += len(p.names)

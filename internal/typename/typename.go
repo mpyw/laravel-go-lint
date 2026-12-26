@@ -123,3 +123,16 @@ func Whole(t types.Type) string {
 		return types.TypeString(t, nil)
 	}
 }
+
+// WithArticle returns name, that of a type as a report writes it, after "a" or "an". A u is
+// said as in uint, but for one of un, as in unsafe. No type stands for nil.
+func WithArticle(name string) string {
+	if name == "<nil>" {
+		return "nil"
+	}
+	if strings.ContainsAny(name[:1], "aeioAEIO") || strings.HasPrefix(name, "un") && !strings.HasPrefix(name, "uni") {
+		return "an " + name
+	}
+
+	return "a " + name
+}

@@ -1,0 +1,17 @@
+an email may put a paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..cb6b2ea9 100644
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -485,7 +485,7 @@ var local = []string{
+ }
+ 
+ // Packages of the framework whose functions run no SQL without a context.
+-var framework = []string{"go.laravel.com", "go.laravel.com/mail", "go.laravel.com/sms", call.DB, call.Model}
++var framework = []string{"go.laravel.com", "go.laravel.com/sms", call.DB, call.Model}
+ 
+ // Their functions that are given a context and write no row. The reads run no hook, and
+ // dispatch no event. db.Select isn't one, since its SQL may write, nor is Commit, which

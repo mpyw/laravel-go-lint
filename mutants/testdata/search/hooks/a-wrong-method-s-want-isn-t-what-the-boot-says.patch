@@ -3,15 +3,14 @@ a wrong method's want isn't what the boot says
 Check: cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle
 
 diff --git a/testdata/search/hooks/hooks.go b/testdata/search/hooks/hooks.go
-index 5432cfddecf5..5762cf38f1e2 100644
 --- a/testdata/search/hooks/hooks.go
 +++ b/testdata/search/hooks/hooks.go
 @@ -249,7 +249,7 @@
- 		return laravel.Options{Searchable: []any{NotError{}}} // want `hooks.NotError's SearchDocument has the wrong signature: it's func \(NotError\) SearchDocument\(ctx context.Context\) \(NotErrorDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
+ 		return laravel.Options{Searchable: []any{NotError{}}} // want `hooks.NotError's SearchDocument has the wrong signature: it's func \(NotError\) SearchDocument\(ctx context.Context\) \(NotErrorDocument, error\), returning a struct with search tags(?<hint> \(change it to this signature\))$`
  	},
  	func() laravel.Options {
--		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has the wrong signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
-+		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has another signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
+-		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has the wrong signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags(?<hint> \(change it to this signature\))$`
++		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has another signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags(?<hint> \(change it to this signature\))$`
  	},
  	func() laravel.Options {
  		return laravel.Options{Searchable: []any{Mapped{}}} // want `hooks.Mapped's SearchDocument has the wrong signature: it's func \(Mapped\) SearchDocument\(ctx context.Context\) \(MappedDocument, error\), returning a struct with search tags(?<hint> \(make hooks\.Rows a struct\))$`

@@ -3,11 +3,11 @@ JSONInto empties a field that a request leaves out
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
-index 56df4b796656..9a4681645351 100644
+index 8cafb22520c7..9d26a9bfe0af 100644
 --- a/internal/model/bound/bound.go
 +++ b/internal/model/bound/bound.go
-@@ -167,7 +167,7 @@
- 		words, article = schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model), "the"
+@@ -168,7 +168,7 @@
+ 		words = schema.TypeWords(loaded, writers[writer].can, model, fn.Name(), key.name, name, writers[writer].does)
  	}
  	switch {
 -	case fn.Name() == "JSONInto":

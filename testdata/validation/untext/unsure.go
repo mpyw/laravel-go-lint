@@ -4,6 +4,8 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"example.com/app/validation/shared"
 )
 
 type form[T any] struct {
@@ -22,6 +24,10 @@ type open struct {
 	Value any `json:"value"`
 }
 
+type paged struct {
+	Value shared.Page[struct{ ID int }] `json:"value"`
+}
+
 // Unsure are the rules that the analyzer can't decide, or won't report.
 func Unsure[T any](r *web.Request, rs []validation.Rule, email validation.Rule) {
 	var f form[T]
@@ -37,4 +43,7 @@ func Unsure[T any](r *web.Request, rs []validation.Rule, email validation.Rule) 
 	r.ValidateInto(&j, rule.Field(&j.Value, rule.Email))
 	var h open
 	r.ValidateInto(&h, rule.Field(&h.Value, rule.Email, rule.List, rule.Password))
+	// The framework's text of the field's type isn't known.
+	var k paged
+	r.ValidateInto(&k, rule.Field(&k.Value, rule.Password))
 }

@@ -3,13 +3,13 @@ a signature's rule whose text isn't known is given
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
-index b59c5a1ff095..140589e7be87 100644
+index 51dd7588da72..43729b3a8643 100644
 --- a/internal/validation/argument/custom.go
 +++ b/internal/validation/argument/custom.go
-@@ -66,7 +66,7 @@
+@@ -70,7 +70,7 @@
  		t = pointer.Elem()
  	}
- 	words := schema.TypeWords("validation never calls the Implicit method of %s, since it has another signature, so the rule is skipped on a blank field", t)
+ 	words := schema.TypeWords(customUnimplied+jobtype.WrongSignature(customImplicit), t)
 -	if words == "" {
 +	if words == "-" {
  		return ""

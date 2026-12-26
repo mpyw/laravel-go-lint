@@ -3,15 +3,15 @@ a page writes two spaces that HTML shows as one
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/scheduling.md b/docs/scheduling.md
-index f75224a85cd5..3cc0766afb2d 100644
+index 6fa8df8b..b3aea0c0 100644
 --- a/docs/scheduling.md
 +++ b/docs/scheduling.md
-@@ -156,7 +156,7 @@
+@@ -161,7 +161,7 @@ It reads a task built in one statement on the schedule a schedule function recei
  ```
  
  </td>
--<td><code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
-+<td><code>the task emails:send: the cron expression "0 0  * *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
+-<td>❌ <code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
++<td>❌ <code>the task emails:send: the cron expression "0 0  * *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
  </tr>
  <tr>
  <td>

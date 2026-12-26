@@ -69,7 +69,7 @@ var Cases = []func(ctx context.Context) error{
 		if err != nil {
 			return err
 		}
-		read(user.Password) // want `user.Password is empty when the model comes from the cache, since cache.Remember reads it from JSON, which leaves out Password for the tag json:"-": cache its ID, and find the model by it$`
+		read(user.Password) // want `user\.Password is empty when user comes from the cache, since it is stored there as JSON, without Password \(json:"-"\): cache the ID, and find the model by it$`
 		return nil
 	},
 	func(ctx context.Context) error {
@@ -78,14 +78,14 @@ var Cases = []func(ctx context.Context) error{
 			return err
 		}
 		user.Name = "other"
-		return model.Save(ctx, &user) // want `model.Save empties password in the row of a model that comes from the cache, since cache.Flexible reads it from JSON, which leaves out Password for the tag json:"-": cache its ID, and find the model by it$`
+		return model.Save(ctx, &user) // want `model\.Save empties password in the row when user comes from the cache, since it is stored there as JSON, without Password \(json:"-"\): cache the ID, and find the model by it$`
 	},
 	func(ctx context.Context) error {
 		user, err := cache.Use("memory").Remember(ctx, "c", time.Hour, pointer)
 		if err != nil {
 			return err
 		}
-		read(user.Password) // want `user.Password is empty when the model comes from the cache, since cache.Remember reads it from JSON`
+		read(user.Password) // want `user\.Password is empty when user comes from the cache, since it is stored there as JSON, without Password \(json:"-"\): cache the ID, and find the model by it`
 		return nil
 	},
 	func(ctx context.Context) error {
@@ -97,7 +97,7 @@ var Cases = []func(ctx context.Context) error{
 			return err
 		}
 		copied := user
-		read(copied.Password) // want `copied.Password is empty when the model comes from the cache, since cache.Get reads it from JSON`
+		read(copied.Password) // want `copied\.Password is empty when user comes from the cache, since it is stored there as JSON, without Password \(json:"-"\): cache the ID, and find the model by it`
 		return nil
 	},
 	func(ctx context.Context) error {
@@ -108,7 +108,7 @@ var Cases = []func(ctx context.Context) error{
 		if err != nil || user == nil {
 			return err
 		}
-		return model.Save(ctx, user) // want `model.Save empties password in the row of a model that comes from the cache, since cache.Pull reads it from JSON`
+		return model.Save(ctx, user) // want `model\.Save empties password in the row when user comes from the cache, since it is stored there as JSON, without Password \(json:"-"\): cache the ID, and find the model by it`
 	},
 }
 
@@ -118,7 +118,7 @@ func Declared(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	read(user.Password) // want `user.Password is empty when the model comes from the cache`
+	read(user.Password) // want `user\.Password is empty when user comes from the cache, since it is stored there as JSON, without Password \(json:"-"\): cache the ID, and find the model by it`
 	return nil
 }
 

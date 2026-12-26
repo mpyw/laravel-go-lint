@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "storagepath",
 	Doc:      "report a storage path that every disk refuses: one that starts with a slash, climbs with .., has a backslash or a control character, or names no file, and an upload stored under the name that its visitor sends, on a disk of the application",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#storagepath",
+	URL:      "https://mpyw.github.io/laravel-go-lint/storage/#storagepath",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, upload.Forms},
 	Run: func(pass *analysis.Pass) (any, error) {
 		path.Run(pass)

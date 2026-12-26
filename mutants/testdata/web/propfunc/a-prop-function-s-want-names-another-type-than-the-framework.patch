@@ -3,15 +3,15 @@ a prop function's want names another type than the framework
 Check: cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle
 
 diff --git a/testdata/web/propfunc/propfunc.go b/testdata/web/propfunc/propfunc.go
-index 1631b4d172f5..4d7db33aca98 100644
+index d6e19823be42..3ccacd5b0882 100644
 --- a/testdata/web/propfunc/propfunc.go
 +++ b/testdata/web/propfunc/propfunc.go
 @@ -207,7 +207,7 @@
  // Pages are handlers that each render a page.
  var Pages = []func(*web.Request) *web.Response{
  	func(*web.Request) *web.Response {
--		return inertia.Render("Dashboard", inertia.Props{"stats": loadFor}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\*web\.Request\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
-+		return inertia.Render("Dashboard", inertia.Props{"stats": loadFor}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\*web\.Response\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+-		return inertia.Render("Dashboard", inertia.Props{"stats": loadFor}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\*web\.Request\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
++		return inertia.Render("Dashboard", inertia.Props{"stats": loadFor}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\*web\.Response\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
  	},
  	func(*web.Request) *web.Response {
- 		return inertia.Render("Dashboard", inertia.Props{"total": Store{}.Total}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+ 		return inertia.Render("Dashboard", inertia.Props{"total": Store{}.Total}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`

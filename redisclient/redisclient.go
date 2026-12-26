@@ -16,7 +16,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "redisclient",
 	Doc:      "report a Close of a client from redis.From, redis.Connection, or the application's redis.Connections, which every caller shares, so that each later command on it fails",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#redisclient",
+	URL:      "https://mpyw.github.io/laravel-go-lint/cache/#redisclient",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, redis.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		redis.Run(pass)

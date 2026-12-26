@@ -18,22 +18,22 @@ type invoice struct{ date.Date }
 // Cases are formatted by a layout.
 var Cases = []Case{
 	func(d date.Date) (string, string) {
-		return d.Format("Y-m-d"), "Y-m-d" // want "Format writes the text `Y-m-d` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`"
+		return d.Format("Y-m-d"), "Y-m-d" // want "Format writes the text `Y-m-d` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`"
 	},
 	func(d date.Date) (string, string) {
-		return d.Format("d/m/Y"), "d/m/Y" // want "Format writes the text `d/m/Y` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`"
+		return d.Format("d/m/Y"), "d/m/Y" // want "Format writes the text `d/m/Y` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`"
 	},
 	func(d date.Date) (string, string) {
-		return d.Format("F j, Y"), "F j, Y" // want "Format writes the text `F j, Y` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`"
+		return d.Format("F j, Y"), "F j, Y" // want "Format writes the text `F j, Y` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`"
 	},
 	func(d date.Date) (string, string) {
-		return (&d).Format(iso), iso // want "Format writes the text `Y-m-d` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`"
+		return (&d).Format(iso), iso // want "Format writes the text `Y-m-d` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`"
 	},
 	func(d date.Date) (string, string) {
-		return date.Date.Format(d, "Y"), "Y" // want "Format writes the text `Y` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`"
+		return date.Date.Format(d, "Y"), "Y" // want "Format writes the text `Y` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`"
 	},
 	func(d date.Date) (string, string) {
-		return invoice{d}.Format("m.d"), "m.d" // want "Format writes the text `m.d` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`"
+		return invoice{d}.Format("m.d"), "m.d" // want "Format writes the text `m\\.d` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`"
 	},
 	func(d date.Date) (string, string) { return d.Format("2006-01-02"), "2006-01-02" },
 	func(d date.Date) (string, string) { return d.Format("Y-m-d 15:04"), "Y-m-d 15:04" },

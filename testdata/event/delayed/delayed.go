@@ -36,10 +36,10 @@ var (
 // it, but for those of Immediate.
 var Cases = []func(ctx context.Context) error{
 	func(ctx context.Context) error {
-		return mail.To(customer).Delay(10*time.Minute).Send(ctx, welcome) // want `^Send sends the email at once, since only Queue reads what Delay sets: call Queue in place of Send$`
+		return mail.To(customer).Delay(10*time.Minute).Send(ctx, welcome) // want `^Send sends this email at once, since only Queue reads Delay: call Queue$`
 	},
 	func(ctx context.Context) error {
-		return mail.To(customer).OnQueue("mail").CC(customer).Delay(soon).Send(ctx, welcome) // want `^Send sends the email at once, since only Queue reads what OnQueue and Delay set: call Queue in place of Send$`
+		return mail.To(customer).OnQueue("mail").CC(customer).Delay(soon).Send(ctx, welcome) // want `^Send sends this email at once, since only Queue reads OnQueue and Delay: call Queue$`
 	},
 	func(ctx context.Context) error {
 		email, err := mail.To(customer).Render(ctx, welcome)
@@ -47,17 +47,17 @@ var Cases = []func(ctx context.Context) error{
 			return err
 		}
 
-		return mail.Use("log").OnQueue("mail").SendEmail(ctx, email) // want `^SendEmail sends the email at once, since only QueueEmail reads what OnQueue sets: call QueueEmail in place of SendEmail$`
+		return mail.Use("log").OnQueue("mail").SendEmail(ctx, email) // want `^SendEmail sends this email at once, since only QueueEmail reads OnQueue: call QueueEmail$`
 	},
 	func(ctx context.Context) error {
-		return notification.Delay(soon).Send(ctx, Welcome{}, customer) // want `^Send sends the notification at once, since only Queue reads what Delay sets: call Queue in place of Send$`
+		return notification.Delay(soon).Send(ctx, Welcome{}, customer) // want `^Send sends this notification at once, since only Queue reads Delay: call Queue$`
 	},
 	func(ctx context.Context) error {
-		return (notification.OnQueue("notifications").OnConnection("sync")).SendAll(ctx, Welcome{}, []Customer{*customer}) // want `^SendAll sends the notification at once, since only QueueAll reads what OnQueue and OnConnection set: call QueueAll in place of SendAll$`
+		return (notification.OnQueue("notifications").OnConnection("sync")).SendAll(ctx, Welcome{}, []Customer{*customer}) // want `^SendAll sends this notification at once, since only QueueAll reads OnQueue and OnConnection: call QueueAll$`
 	},
 	dotted,
 	func(ctx context.Context) error {
-		return sms.To(number).OnConnection("sync").Send(ctx, "Hello") // want `^Send sends the text message at once, since only Queue reads what OnConnection sets: call Queue in place of Send$`
+		return sms.To(number).OnConnection("sync").Send(ctx, "Hello") // want `^Send sends this text message at once, since only Queue reads OnConnection: call Queue$`
 	},
 
 	func(ctx context.Context) error { return mail.To(customer).Delay(soon).Queue(ctx, welcome) },

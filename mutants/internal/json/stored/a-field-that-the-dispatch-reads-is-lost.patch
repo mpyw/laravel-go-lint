@@ -5,12 +5,12 @@ Check: go test -count=1 ./jsontype
 diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
 --- a/internal/json/stored/stored.go
 +++ b/internal/json/stored/stored.go
-@@ -88,7 +88,7 @@ func Report(pass *analysis.Pass, v Value) {
+@@ -88,7 +88,7 @@
  	switch {
  	case failure != nil:
  		say(back, failure.Words())
 -	case found.Lost != nil && !v.Kept:
 +	case found.Lost != nil:
- 		say("this "+v.Act+" loses a value", found.Lost.Words())
+ 		say("this "+v.Act+" loses its field "+found.Lost.Path, found.Lost.Words)
  	}
  }

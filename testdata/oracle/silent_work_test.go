@@ -29,7 +29,7 @@ import (
 	"example.com/app/schedule/never"
 )
 
-// The cases below aren't an area of the oracle: schedule, oncevalue, sharedwrite,
+// The cases below aren't an area of the oracle: schedule, droppedresult, sharedwrite,
 // consolemarkup, and workflow report them in words of ours, since the framework says
 // nothing. Each test shows what the framework does instead.
 

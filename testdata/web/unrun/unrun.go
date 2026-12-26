@@ -43,21 +43,21 @@ func (f *generic[T]) Rules() validation.Rules {
 // Cases are the calls that never run a Rules method.
 var Cases = []func(r *web.Request) error{
 	func(r *web.Request) error {
-		form, err := r.Bind[storePost]() // want `^Request\.Bind never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		form, err := r.Bind[storePost]() // want `^the Rules method of unrun\.storePost checks nothing, since Request\.Bind never runs it: call Request\.Validate$`
 		_ = form.Title
 		return err
 	},
 	func(r *web.Request) error {
 		var form asking
-		return r.BindInto(&form) // want `^Request\.BindInto never runs the Rules method of unrun\.asking, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+		return r.BindInto(&form) // want `^the Rules method of unrun\.asking checks nothing, since Request\.BindInto never runs it: call Request\.ValidateInto$`
 	},
 	func(r *web.Request) error {
-		_, err := r.JSON[asking]() // want `^Request\.JSON never runs the Rules method of unrun\.asking, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		_, err := r.JSON[asking]() // want `^the Rules method of unrun\.asking checks nothing, since Request\.JSON never runs it: call Request\.Validate$`
 		return err
 	},
 	func(r *web.Request) error {
 		var form generic[string]
-		err := (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Rules method of unrun\.generic\[string\], since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+		err := (*web.Request).JSONInto(r, &form) // want `^the Rules method of unrun\.generic\[string\] checks nothing, since Request\.JSONInto never runs it: call Request\.ValidateInto$`
 		if len(form.Tags) > 0 {
 			return nil
 		}
@@ -65,17 +65,17 @@ var Cases = []func(r *web.Request) error{
 	},
 	// The form is thrown away.
 	func(r *web.Request) error {
-		r.Bind[storePost]() // want `^Request\.Bind never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		r.Bind[storePost]() // want `^the Rules method of unrun\.storePost checks nothing, since Request\.Bind never runs it: call Request\.Validate$`
 		return nil
 	},
 	func(r *web.Request) error {
-		var _, err = r.Bind[storePost]() // want `^Request\.Bind never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		var _, err = r.Bind[storePost]() // want `^the Rules method of unrun\.storePost checks nothing, since Request\.Bind never runs it: call Request\.Validate$`
 		return err
 	},
 	// A form that is read again is still not validated.
 	func(r *web.Request) error {
 		var form storePost
-		err := r.BindInto(&form) // want `^Request\.BindInto never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+		err := r.BindInto(&form) // want `^the Rules method of unrun\.storePost checks nothing, since Request\.BindInto never runs it: call Request\.ValidateInto$`
 		(form).Title += "x"
 		return err
 	},

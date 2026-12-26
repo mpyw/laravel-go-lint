@@ -29,7 +29,7 @@ var (
 type Welcome struct{}
 
 func (Welcome) Build(context.Context) mail.Message {
-	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html} // want `this HTML is never sent, since View is set, and what the view renders replaces it: remove HTML, or View`
+	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: html} // want `this HTML is never sent, since View replaces it: remove HTML or View`
 }
 
 // Receipt has a TextView beside its Text.
@@ -40,7 +40,7 @@ func (r Receipt) Build(context.Context) mail.Message {
 		From:     mail.Addr("a@example.com"),
 		Subject:  "s",
 		Text:     fmt.Sprintf("Receipt %d", r.Number),
-		TextView: textView, // want `this TextView is never rendered, since Text is set, and is the plain-text body already: remove TextView, or Text`
+		TextView: textView, // want `this TextView is never rendered, since Text replaces it: remove TextView or Text`
 	})
 }
 

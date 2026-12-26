@@ -3,13 +3,14 @@ a workflow that sends again has no want
 Check: cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./oracle
 
 diff --git a/testdata/queue/replayed/replayed.go b/testdata/queue/replayed/replayed.go
+index 483d4e153d02..c21740732ea1 100644
 --- a/testdata/queue/replayed/replayed.go
 +++ b/testdata/queue/replayed/replayed.go
-@@ -217,7 +217,7 @@ type Queued struct{}
+@@ -217,7 +217,7 @@
  
  // Handle runs the workflow.
  func (Queued) Handle(run *workflow.Run) error {
--	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+-	if err := mail.Queue(run, welcome()); err != nil { // want `mail\.Queue runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 +	if err := mail.Queue(run, welcome()); err != nil {
  		count := 1
  		return fmt.Errorf("queueing %d: %w", count, err)

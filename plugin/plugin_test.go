@@ -19,7 +19,7 @@ func TestPluginGivesTheAnalyzersThatAreOn(t *testing.T) {
 		want     []string
 	}{
 		"no settings":      {nil, all},
-		"one off":          {map[string]any{"builderresult": false}, without(all, "builderresult")},
+		"one off":          {map[string]any{"droppedresult": false}, without(all, "droppedresult")},
 		"two off":          {map[string]any{"schedule": false, "validationform": false}, without(all, "schedule", "validationform")},
 		"one on, not only": {map[string]any{"modeltag": true}, all},
 	} {

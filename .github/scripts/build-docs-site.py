@@ -16,8 +16,8 @@ sections that follow it nest under a link-less "NAME" parent in the left nav
 (a nested SUMMARY.md for literate-nav); `<!-- nav-group: none -->` (or an empty
 name) returns to the top level. The markers are GitHub-invisible HTML comments
 and are stripped from the built pages. docs/*.md pages default to the end of the
-nav, top-level; DOC_NAV can instead nest one under a group and slot it in after a
-named page.
+nav, top-level; DOC_NAV instead nests each page that the README's "What it checks"
+links under the group that the README has it in.
 
 Hero title: the README's decorative banner `<h1>` (the centered project title,
 purely for the repo's landing look) is turned into a `<p class="hero-title">` on
@@ -57,37 +57,35 @@ ASSETS = {
     ".github/assets/social-preview.png": "assets/social-preview.png",
 }
 
-# docs/*.md nav placement. By default a doc page is appended at the end of the
-# nav, top-level. An entry here instead nests the page under `group` and inserts
-# it right after the page named by `after` (a built README/doc page filename).
-# Same-group entries stay contiguous, so literate-nav renders one parent; within
-# a group they follow this dict's key order, not the alphabetical discovery order.
-# The areas of Laravel Go, one page each, follow the README's "What it checks",
-# which lists them, and come before "How it is checked".
-_AREAS = [
-    # The areas checked today come first.
-    "models.md",
-    "factories.md",
-    "scheduling.md",
-    "validation.md",
-    "routes.md",
-    "auth.md",
-    "database.md",
-    "web.md",
-    "queues.md",
-    "events.md",
-    "search.md",
-    "infra.md",
-    "ai.md",
-    "localization.md",
-    "app.md",
-    # The two that cross every area.
-    "app-context.md",
-    "json.md",
-]
-DOC_NAV: dict[str, dict[str, str]] = {
-    name: {"group": "Areas", "after": "what-it-checks.md"} for name in _AREAS
-}
+# docs/*.md nav placement. The README's "What it checks" has a "### " heading for
+# each group of pages, and a table that links the pages, in order. The nav has the
+# same groups after that section, so that both name a topic in the same place.
+# doc_nav gives each page its `group` and the page that it comes `after`. A page of
+# another place is appended at the end of the nav, top-level.
+CHECKS_RE = re.compile(r"^## What it checks\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+GROUP_OR_PAGE_RE = re.compile(r"^### (.+?)[ \t]*$|^\| \[[^\]]+\]\(docs/([\w-]+\.md)\) \|", re.MULTILINE)
+
+
+def doc_nav(readme: str) -> dict[str, dict[str, str]]:
+    """Each docs page that the README's "What it checks" links, with its place."""
+    nav: dict[str, dict[str, str]] = {}
+    group, after, last = "", "", "what-it-checks.md"
+    checks = CHECKS_RE.search(readme)
+    for m in GROUP_OR_PAGE_RE.finditer(checks[1] if checks else ""):
+        if m[1]:
+            group, after = m[1], last
+        else:
+            nav[m[2]] = {"group": group, "after": after}
+            last = m[2]
+    return nav
+
+
+DOC_NAV = doc_nav((REPO / "README.md").read_text(encoding="utf-8"))
+
+# A page that was split only says where each topic went. The site serves it, since
+# released versions link to its anchors, but the nav leaves it out, and so does
+# not_in_nav in mkdocs.yml.
+MOVED_NOTE = "\nEach topic of this page now has a page of its own.\n"
 
 # A README link to a repository file the site does not carry (neither a docs/
 # page nor an ASSET) points at that file on GitHub instead. The target must
@@ -673,9 +671,7 @@ def main() -> int:
         readme_nav.append((name, "Home" if name == "index.md" else title, group))
 
     doc_entries: list[tuple[str, str, str | None, str | None]] = []
-    discovered_docs = set()
     for path, name, title in discover_doc_pages(err):
-        discovered_docs.add(name)
         claim(name, f"docs/{path.name}")
         # Drop GitHub-only blocks (see SITE_SKIP_RE) here too, so a docs page can
         # keep a "Back to README" / sibling-doc nav row for GitHub that the site,
@@ -686,13 +682,10 @@ def main() -> int:
         )
         text = ensure_blank_before_lists(text)
         (SRC / name).write_text(text, encoding="utf-8")
+        if MOVED_NOTE in raw:
+            continue
         cfg = DOC_NAV.get(name, {})
         doc_entries.append((name, title, cfg.get("group"), cfg.get("after")))
-
-    # Fail closed if a DOC_NAV entry points at a doc that no longer exists (rename).
-    for key in DOC_NAV:
-        if key not in discovered_docs:
-            err(f"DOC_NAV references {key!r}, which is not a docs/*.md page")
 
     # Within a group, order docs by DOC_NAV declaration,
     # not the alphabetical discovery order; ungrouped docs keep discovery order after.

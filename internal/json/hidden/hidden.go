@@ -188,16 +188,16 @@ func (b *body) report(workflow bool) {
 	switch {
 	case u.carries || b.paired():
 	case workflow:
-		fix = "give the workflow the ID of the model instead, and read the model in each step that needs it"
+		fix = "give the workflow the ID of the " + name + ", and read the model in each step that needs it"
 	case !b.loses(columns, others):
-		fix = "tag " + name + ` with queue:"model", which reads the row again for the job`
+		fix = "tag " + name + ` with queue:"model", which reads the row again`
 	}
 	var names, tags []string
 	for _, c := range u.columns {
 		names, tags = append(names, c.name), append(tags, c.tagged)
 	}
-	why := "the " + who + " stores the " + name + " of " + jobtype.Text(b.owner) + " as JSON, which leaves out " + listed(slices.Compact(tags)) + ` for the tag json:"-"`
-	what := types.ExprString(u.at.(ast.Expr)) + " never has a value here"
+	why := "the " + who + " stores " + name + " as JSON, without " + listed(slices.Compact(tags)) + ` (json:"-")`
+	what := types.ExprString(u.at.(ast.Expr)) + " is always empty here"
 	if u.saves {
 		what = "model.Save empties " + listed(names) + " in the row"
 	}
@@ -729,11 +729,11 @@ func cachedModel(pass *analysis.Pass, reader *schema.Reader, assign *ast.AssignS
 	for _, c := range u.columns {
 		names, tags = append(names, c.name), append(tags, c.tagged)
 	}
-	what := types.ExprString(u.at.(ast.Expr)) + " is empty when the model comes from the cache"
+	what := types.ExprString(u.at.(ast.Expr)) + " is empty"
 	if u.saves {
-		what = "model.Save empties " + listed(names) + " in the row of a model that comes from the cache"
+		what = "model.Save empties " + listed(names) + " in the row"
 	}
-	pass.ReportRangef(u.at, `%s, since %s reads it from JSON, which leaves out %s for the tag json:"-": cache its ID, and find the model by it`, what, from, listed(slices.Compact(tags)))
+	pass.ReportRangef(u.at, `%s when %s comes from the cache, since it is stored there as JSON, without %s (json:"-"): cache the ID, and find the model by it`, what, v.Name(), listed(slices.Compact(tags)))
 }
 
 // lasts reports whether d is a constant that isn't positive.

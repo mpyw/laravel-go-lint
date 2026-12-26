@@ -1,6 +1,6 @@
 a test that wants a panic has a report
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..416d2269af97 100644

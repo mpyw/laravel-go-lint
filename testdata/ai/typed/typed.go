@@ -151,57 +151,57 @@ func run[T any](ctx context.Context) error {
 // Refused each give a type whose enum no answer passes.
 var Refused = []Case{
 	{[]string{`{"score":1}`, `{"score":"1"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[foreign.Rated]("typed").Prompt("q").Run(ctx) // want `every answer that sets Rated\.Score is refused, since the values of an enum are strings and Score has the type example\.com/app/ai/typed/foreign\.Score: use min and max in place of the enum, or make Score a string`
+		_, err := ai.AgentOf[foreign.Rated]("typed").Prompt("q").Run(ctx) // want `every answer that sets Rated\.Score is refused, since an enum allows only strings and Score is an example\.com/app/ai/typed/foreign\.Score: replace the enum with min and max`
 
 		return err
 	}},
 	{[]string{`{"level":1}`, `{"level":"1"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[number]("typed").Prompt("q").Run(ctx) // want `every answer that sets number\.Level is refused, since the values of an enum are strings and Level has the type Level: use min and max in place of the enum, or make Level a string`
+		_, err := ai.AgentOf[number]("typed").Prompt("q").Run(ctx) // want `every answer that sets number\.Level is refused, since an enum allows only strings and Level is a Level: replace the enum with min and max`
 
 		return err
 	}},
 	{[]string{`{"ok":true}`, `{"ok":"true"}`}, func(ctx context.Context) error {
-		_, err := ai.Structured[*flag]("q").Run(ctx) // want `every answer that sets flag\.Ok is refused, since the values of an enum are strings and Ok has the type bool: remove the enum`
+		_, err := ai.Structured[*flag]("q").Run(ctx) // want `every answer that sets flag\.Ok is refused, since an enum allows only strings and Ok is a bool: remove the enum`
 
 		return err
 	}},
 	{[]string{`{"tags":["a"]}`, `{"tags":"a"}`}, func(ctx context.Context) error {
-		_, err := ai.Output[list](ai.Prompt("q")).Run(ctx) // want `every answer that sets list\.Tags is refused, since the values of an enum are strings and Tags has the type \[\]string: move the enum to a type of the item's own with a Schema method`
+		_, err := ai.Output[list](ai.Prompt("q")).Run(ctx) // want `every answer that sets list\.Tags is refused, since an enum allows only strings and Tags is a \[\]string: give the item a type of its own, with the enum in its Schema method`
 
 		return err
 	}},
 	{[]string{`{"status":"open"}`, `{"status":"closed"}`}, func(ctx context.Context) error {
-		_, err := ai.WithOutput[spaced](ai.Agent("typed")).Prompt("q").Run(ctx) // want `the enum of spaced\.Status allows "open " and " closed", since ai splits it at \| without trimming: remove the spaces around each \|`
+		_, err := ai.WithOutput[spaced](ai.Agent("typed")).Prompt("q").Run(ctx) // want `spaced\.Status can only be "open " or " closed", with the spaces, since ai keeps them in an enum: remove the spaces around each \|`
 
 		return err
 	}},
 	{[]string{`{"count":1}`, `{"count":"1"}`}, func(ctx context.Context) error {
-		_, err := ai.Agent("typed").Output[outer]().Prompt("q").Run(ctx) // want `every answer that sets Embedded\.Count is refused, since the values of an enum are strings and Count has the type float64: use min and max in place of the enum, or make Count a string`
+		_, err := ai.Agent("typed").Output[outer]().Prompt("q").Run(ctx) // want `every answer that sets Embedded\.Count is refused, since an enum allows only strings and Count is a float64: replace the enum with min and max`
 
 		return err
 	}},
 	{[]string{`{"rows":[{"size":[1,1]}]}`}, func(ctx context.Context) error {
-		_, err := ai.Prompt("q").Output[nested]().Run(ctx) // want `every answer that sets Size is refused, since the values of an enum are strings and Size has the type \[2\]int: move the enum to a type of the item's own with a Schema method`
+		_, err := ai.Prompt("q").Output[nested]().Run(ctx) // want `every answer that sets Size is refused, since an enum allows only strings and Size is a \[2\]int: give the item a type of its own, with the enum in its Schema method`
 
 		return err
 	}},
 	{[]string{`{"extra":{},"inner":{}}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[meta]("typed").Prompt("q").Run(ctx) // want `every answer that sets meta\.Extra is refused, since the values of an enum are strings and Extra has the type map\[string\]string: remove the enum` `every answer that sets meta\.Inner is refused, since the values of an enum are strings and Inner has the type struct\{\}: remove the enum`
+		_, err := ai.AgentOf[meta]("typed").Prompt("q").Run(ctx) // want `every answer that sets meta\.Extra is refused, since an enum allows only strings and Extra is a map\[string\]string: remove the enum` `every answer that sets meta\.Inner is refused, since an enum allows only strings and Inner is a struct\{\}: remove the enum`
 
 		return err
 	}},
 	{[]string{`{"size":1,"width":1}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[sized]("typed").Prompt("q").Run(ctx) // want `every answer that sets sized\.Size is refused, since the values of an enum are strings and Size has the type Size: use min and max in place of the enum, or make Size a string` `every answer that sets sized\.Width is refused, since the values of an enum are strings and Width has the type Width: use min and max in place of the enum, or make Width a string`
+		_, err := ai.AgentOf[sized]("typed").Prompt("q").Run(ctx) // want `every answer that sets sized\.Size is refused, since an enum allows only strings and Size is a Size: replace the enum with min and max` `every answer that sets sized\.Width is refused, since an enum allows only strings and Width is a Width: replace the enum with min and max`
 
 		return err
 	}},
 	{[]string{`{"level":1}`, `{"level":"a"}`, `{"level":"1"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[earlier]("typed").Prompt("q").Run(ctx) // want `every answer that sets Base\.Level is refused, since the values of an enum are strings and Level has the type int$`
+		_, err := ai.AgentOf[earlier]("typed").Prompt("q").Run(ctx) // want `every answer that sets Base\.Level is refused, since an enum allows only strings and Level is an int$`
 
 		return err
 	}},
 	{[]string{`{"price":"2.5","points":1,"lines":{},"wait":1,"rows":[["a"]],"prices":["1"],"fixed":["1"],"order":{},"branch":{}}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[read]("typed").Prompt("q").Run(ctx) // want `every answer that sets read\.Price is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object: make Price a string, and parse it` `every answer that sets read\.Points is refused, since Points is read from a string, and ai asks the model for a number: give Points a Schema method that returns the schema of a string` `every answer that sets read\.Lines is refused, since the values of an enum are strings and Lines has the type map\[string\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Wait is refused, since the values of an enum are strings and Wait has the type time\.Duration$` `every answer that sets read\.Rows is refused, since the values of an enum are strings and Rows has the type \[\]\[\]string$` `every answer that puts a value in read\.Prices is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object` `every answer that puts a value in read\.Fixed is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object` `every answer that sets read\.Order is refused, since the values of an enum are strings and Order has the type struct\{Total \*go\.laravel\.com/numeric\.Decimal "json:\\"total\\""\}$` `every answer that sets read\.Tree is refused, since the values of an enum are strings and Tree has the type branch: remove the enum`
+		_, err := ai.AgentOf[read]("typed").Prompt("q").Run(ctx) // want `every answer that sets read\.Price is refused, since ai asks the model for an object, which numeric\.Decimal can't read: make Price a string, and parse it` `every answer that sets read\.Points is refused, since ai asks the model for a number, which Points can't read: give Points a Schema method that returns the schema of a string` `every answer that sets read\.Lines is refused, since an enum allows only strings and Lines is a map\[string\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Wait is refused, since an enum allows only strings and Wait is a time\.Duration$` `every answer that sets read\.Rows is refused, since an enum allows only strings and Rows is a \[\]\[\]string$` `every answer that puts a value in read\.Prices is refused, since ai asks the model for an object, which numeric\.Decimal can't read` `every answer that puts a value in read\.Fixed is refused, since ai asks the model for an object, which numeric\.Decimal can't read` `every answer that sets read\.Order is refused, since an enum allows only strings and Order is a struct\{Total \*go\.laravel\.com/numeric\.Decimal "json:\\"total\\""\}$` `every answer that sets read\.Tree is refused, since an enum allows only strings and Tree is a branch: remove the enum`
 
 		return err
 	}},
@@ -210,12 +210,12 @@ var Refused = []Case{
 // Instantiated each fill in the type of a field, which has no fix of its own.
 var Instantiated = []Case{
 	{[]string{`{"item":1,"items":[1],"level":1}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[Boxed[int]]("typed").Prompt("q").Run(ctx) // want `every answer that sets Boxed\.Item is refused, since the values of an enum are strings and Item has the type int$`
+		_, err := ai.AgentOf[Boxed[int]]("typed").Prompt("q").Run(ctx) // want `every answer that sets Boxed\.Item is refused, since an enum allows only strings and Item is an int$`
 
 		return err
 	}},
 	{[]string{`{"item":"a"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[Labeled[string]]("typed").Prompt("q").Run(ctx) // want `the enum of Labeled\.Item allows "a ", since ai splits it at \| without trimming$`
+		_, err := ai.AgentOf[Labeled[string]]("typed").Prompt("q").Run(ctx) // want `Labeled\.Item can be "a ", with the spaces, since ai keeps them in an enum$`
 
 		return err
 	}},
@@ -235,10 +235,10 @@ var Tools = []struct {
 	Give    func(agent ai.Definition[string]) ai.Definition[string]
 }{
 	{[]string{`{"level":1}`, `{"level":"1"}`}, func(agent ai.Definition[string]) ai.Definition[string] {
-		return agent.Tools(ai.Function("order", "Orders.", order)) // want `every answer that sets orderInput\.Level is refused, since the values of an enum are strings and Level has the type int: use min and max in place of the enum, or make Level a string`
+		return agent.Tools(ai.Function("order", "Orders.", order)) // want `every answer that sets orderInput\.Level is refused, since an enum allows only strings and Level is an int: replace the enum with min and max`
 	}},
 	{[]string{`{"level":1}`, `{"level":"1"}`}, func(agent ai.Definition[string]) ai.Definition[string] {
-		return agent.Tools(ai.Function[orderInput, string]("order", "Orders.", order)) // want `every answer that sets orderInput\.Level is refused, since the values of an enum are strings and Level has the type int: use min and max in place of the enum, or make Level a string`
+		return agent.Tools(ai.Function[orderInput, string]("order", "Orders.", order)) // want `every answer that sets orderInput\.Level is refused, since an enum allows only strings and Level is an int: replace the enum with min and max`
 	}},
 }
 

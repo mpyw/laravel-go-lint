@@ -3,15 +3,15 @@ the receiver to change is the command that embeds it
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..99e58e258391 100644
+index 9e12055a2de1..06fb0399eb7d 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -174,7 +174,7 @@
+@@ -175,7 +175,7 @@
  				continue
  			}
  			if field := binding.Lost(c.TypesInfo, decl); field != nil {
--				c.once(field, "Run never sees the option in %s, since the Flags method of %s has a value receiver and fills a copy: change the receiver of Flags to *%s, and list a pointer to the command", types.ExprString(field), name, jobtype.Text(fn.Origin().Signature().Recv().Type()))
-+				c.once(field, "Run never sees the option in %s, since the Flags method of %s has a value receiver and fills a copy: change the receiver of Flags to *%s, and list a pointer to the command", types.ExprString(field), name, name)
+-				c.once(field, "%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), jobtype.Text(fn.Origin().Signature().Recv().Type()), name)
++				c.once(field, "%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), name, name)
  			}
  		}
  	}

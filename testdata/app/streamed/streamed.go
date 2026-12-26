@@ -20,12 +20,12 @@ var Canceled = []func(r *web.Request) *web.Response{
 		ctx, cancel := context.WithTimeout(r, time.Minute)
 		defer cancel()
 
-		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
+		return agent.Prompt("q").Stream(ctx).Response() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs: pass r to Stream`
 	},
 	func(r *web.Request) *web.Response {
 		ctx, stop := context.WithCancel(r)
 		defer stop()
-		stream := agent.Prompt("q").Stream(ctx) // want `ctx is canceled by defer stop\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
+		stream := agent.Prompt("q").Stream(ctx) // want `the visitor gets no answer, since defer stop\(\) cancels ctx before the stream runs: pass r to Stream`
 
 		return (stream.Vercel()).WithHeader("X-Test", "1").WithStatus(200)
 	},
@@ -34,7 +34,7 @@ var Canceled = []func(r *web.Request) *web.Response{
 			ctx, cancel := context.WithTimeout(r, time.Minute)
 			defer cancel()
 
-			return ai.Prompt("q").Stream(ctx).OnFinish(nil).OnAbort(nil).AGUI() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead`
+			return ai.Prompt("q").Stream(ctx).OnFinish(nil).OnAbort(nil).AGUI() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs: pass r to Stream`
 		}
 
 		return nil
@@ -44,14 +44,14 @@ var Canceled = []func(r *web.Request) *web.Response{
 		ctx, cancel := context.WithTimeout(parent, time.Minute)
 		defer cancel()
 
-		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+		return agent.Prompt("q").Stream(ctx).Response() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs$`
 	},
 	func(r *web.Request) *web.Response {
 		request := r
 		ctx, cancel := context.WithTimeout(request, time.Minute)
 		defer cancel()
 
-		return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+		return agent.Prompt("q").Stream(ctx).Response() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs$`
 	},
 }
 
@@ -60,7 +60,7 @@ func Lent(tx context.Context) (*web.Response, error) {
 	ctx, cancel := context.WithTimeout(tx, time.Minute)
 	defer cancel()
 
-	return agent.Prompt("q").Stream(ctx).Response(), nil // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+	return agent.Prompt("q").Stream(ctx).Response(), nil // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs$`
 }
 
 type key struct{}
@@ -70,7 +70,7 @@ func Answer(ctx context.Context) *web.Response {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 
-	return agent.Prompt("q").Stream(ctx).Response() // want `ctx is canceled by defer cancel\(\) as this function returns, and the stream runs after that, so the visitor gets no answer$`
+	return agent.Prompt("q").Stream(ctx).Response() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs$`
 }
 
 // Live each answer with a stream whose context isn't over, or read it in the function.

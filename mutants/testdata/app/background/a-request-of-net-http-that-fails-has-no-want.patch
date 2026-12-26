@@ -3,14 +3,14 @@ a request of net/http that fails has no want
 Check: cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle
 
 diff --git a/testdata/app/background/background.go b/testdata/app/background/background.go
-index b8edf6bbbfdd..0a3bb44424cd 100644
+index f24580dbcb2e..1741d7226f6b 100644
 --- a/testdata/app/background/background.go
 +++ b/testdata/app/background/background.go
 @@ -356,7 +356,7 @@
  		r.Background(func(ctx context.Context) error {
  			Sent()
  
--			return webhooks.Ping(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so http\.Client\.Do in webhooks\.Ping fails: use ctx instead$`
+-			return webhooks.Ping(r, URL) // want `^http\.Client\.Do in webhooks\.Ping fails when it runs after the response, since r is canceled then: use ctx$`
 +			return webhooks.Ping(r, URL)
  		})
  

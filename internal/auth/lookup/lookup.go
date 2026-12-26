@@ -41,7 +41,7 @@ const (
 // words says, for each lookup, what a user sees when it gives the not-found error. The
 // key "" is a guard of auth.Via.
 var words = map[string]string{
-	"Find":         "a session of a user who is gone gets a 404 on every page instead of being logged out",
+	"Find":         "a deleted user who is still logged in gets a 404 on every page",
 	"FindForLogin": "a login that no user matches gets a 404 instead of an error on its form",
 	"FindByEmail":  "a password reset for an address that no user has gets a 404",
 	"":             "a request that no user matches gets a 404, not a 401 or a guest's page",

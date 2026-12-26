@@ -37,7 +37,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		if name := makers[fn.FullName()]; name != "" {
-			pass.ReportRangef(made, "nothing shares this value, since each call of laravel.%s makes a memo of its own", name)
+			pass.ReportRangef(made, "this function runs each time, since every call of laravel.%s makes a new memo", name)
 		}
 	})
 }

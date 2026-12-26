@@ -180,56 +180,56 @@ func sent(err error) (validation.Errors, error) {
 var Rules = []Case{
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Min(1))) // want `rule\.Min on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Min(1))) // want `rule\.Min on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Max(1))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Max(1))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Between(0, 1))) // want `rule\.Between on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Between(0, 1))) // want `rule\.Between on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Size(1))) // want `rule\.Size on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Size(1))) // want `rule\.Size on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.active fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.active fails for every value, since a bool has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.GTE(&f.Visible))) // want `rule\.GTE on size\.post\.active fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.GTE(&f.Visible))) // want `rule\.GTE on size\.post\.active fails for every value, since a bool has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.LT(&f.Visible))) // want `rule\.LT on size\.post\.active fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.LT(&f.Visible))) // want `rule\.LT on size\.post\.active fails for every value, since a bool has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.LTE(&f.Visible))) // want `rule\.LTE on size\.post\.active fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.LTE(&f.Visible))) // want `rule\.LTE on size\.post\.active fails for every value, since a bool has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, Max(1))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, Max(1))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Max[float64](1).Message("Wrong."))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Max[float64](1).Message("Wrong."))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Message(rule.Max(1), "Wrong."))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Message(rule.Max(1), "Wrong."))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.When(yes, rule.Max(1)))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.When(yes, rule.Max(1)))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	// Another rule on the field doesn't change what the field is measured by.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Required, rule.Boolean, rule.Max(1))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.Required, rule.Boolean, rule.Max(1))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -261,40 +261,40 @@ var Rules = []Case{
 var Fields = []Case{
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Hidden, rule.Max(2))) // want `rule\.Max on size\.post\.hidden fails for every value, since it needs a size, and \*bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Hidden, rule.Max(2))) // want `rule\.Max on size\.post\.hidden fails for every value, since a \*bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Pinned, rule.Max(2))) // want `rule\.Max on size\.post\.Pinned fails for every value, since it needs a size, and validation\.Sometimes\[bool\] has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Pinned, rule.Max(2))) // want `rule\.Max on size\.post\.Pinned fails for every value, since a validation\.Sometimes\[bool\] has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Flag, rule.Max(2))) // want `rule\.Max on size\.post\.Flag fails for every value, since it needs a size, and size\.flag has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Flag, rule.Max(2))) // want `rule\.Max on size\.post\.Flag fails for every value, since a size\.flag has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.StartsAt, rule.Max(2))) // want `rule\.Max on size\.post\.starts_at fails for every value, since it needs a size, and time\.Time has none: remove the rule, or compare the date with a rule such as rule\.After$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.StartsAt, rule.Max(2))) // want `rule\.Max on size\.post\.starts_at fails for every value, since a time\.Time has no size: compare it with a rule such as rule\.After$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Due, rule.Max(2))) // want `rule\.Max on size\.post\.due fails for every value, since it needs a size, and date\.Date has none: remove the rule, or compare the date with a rule such as rule\.After$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Due, rule.Max(2))) // want `rule\.Max on size\.post\.due fails for every value, since a date\.Date has no size: compare it with a rule such as rule\.After$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Address, rule.Max(2))) // want `rule\.Max on size\.post\.Address fails for every value: it needs a size, and netip\.Addr has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Address, rule.Max(2))) // want `rule\.Max on size\.post\.Address fails for every value, since a netip\.Addr has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Fee, rule.Max(2))) // want `rule\.Max on size\.post\.Fee fails for every value: it needs a size, and size\.money has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Fee, rule.Max(2))) // want `rule\.Max on size\.post\.Fee fails for every value, since a size\.money has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Cost, rule.Max(2))) // want `rule\.Max on size\.post\.Cost fails for every value: it needs a size, and size\.cost has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Cost, rule.Max(2))) // want `rule\.Max on size\.post\.Cost fails for every value, since a size\.cost has no size$`
 	},
 
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Tags, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.tags fails for every value, since it compares two sizes, and bool, the type of size\.post\.visible, has none: give it a field that holds a list or a map$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Tags, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.tags fails for every value, since visible is a bool, which has no size: give it a field that holds a list or a map$`
 	},
 	// The rules that the reports name read a bool.
 	func(r *web.Request, n int) (validation.Errors, error) {
@@ -371,48 +371,48 @@ var Fields = []Case{
 var Pairs = []Case{
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.copies fails for every value, since it can't compare the value of int with the length of string, which size\.post\.short holds: make size\.post\.short a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.copies fails for every value, since it can't compare the number in copies with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Least))) // want `rule\.LT on size\.post\.title fails for every value, since it can't compare the length of string with the value of int, which size\.post\.least holds: make size\.post\.title a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Least))) // want `rule\.LT on size\.post\.title fails for every value, since it can't compare the length of title with the number in least: make title a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Tags, rule.GTE(&f.Least))) // want `rule\.GTE on size\.post\.tags fails for every value, since it can't compare the item count of \[\]string with the value of int, which size\.post\.least holds$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Tags, rule.GTE(&f.Least))) // want `rule\.GTE on size\.post\.tags fails for every value, since it can't compare the item count of tags with the number in least$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Label, rule.LTE(&f.Pair))) // want `rule\.LTE on size\.post\.Label fails for every value, since it can't compare the length of \*size\.label with the item count of \[\]string, which size\.post\.pair holds$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Label, rule.LTE(&f.Pair))) // want `rule\.LTE on size\.post\.Label fails for every value, since it can't compare the length of Label with the item count of pair$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.copies fails for every value, since it compares two sizes, and bool, the type of size\.post\.visible, has none: give it a field that holds a number$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.copies fails for every value, since visible is a bool, which has no size: give it a field that holds a number$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Opens))) // want `rule\.LT on size\.post\.title fails for every value, since it compares two sizes, and time\.Time, the type of size\.post\.opens, has none: use rule\.Before to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Opens))) // want `rule\.LT on size\.post\.title fails for every value, since opens is a time\.Time, which has no size: use rule\.Before to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Rating, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Rating fails for every value, since it can't compare the value of float32 with the length of string, which size\.post\.short holds: make size\.post\.short a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Rating, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Rating fails for every value, since it can't compare the number in Rating with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Price, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Price fails for every value, since it can't compare the value of numeric\.Decimal with the length of string, which size\.post\.short holds: make size\.post\.short a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Price, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Price fails for every value, since it can't compare the number in Price with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Slots, rule.LTE(&f.Least))) // want `rule\.LTE on size\.post\.Slots fails for every value, since it can't compare the item count of \[2\]int with the value of int, which size\.post\.least holds$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Slots, rule.LTE(&f.Least))) // want `rule\.LTE on size\.post\.Slots fails for every value, since it can't compare the item count of Slots with the number in least$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Meta, rule.GT(&f.Least))) // want `rule\.GT on size\.post\.Meta fails for every value, since it can't compare the item count of map\[string\]int with the value of int, which size\.post\.least holds$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Meta, rule.GT(&f.Least))) // want `rule\.GT on size\.post\.Meta fails for every value, since it can't compare the item count of Meta with the number in least$`
 	},
 	// A rule of dates reads text. What the others mean isn't known.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := left(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Till, rule.GTE(&f.From))) // want `rule\.GTE on size\.leave\.Till fails for every value, since it compares two sizes, and time\.Time, the type of size\.leave\.From, has none: use rule\.AfterOrEqual to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Till, rule.GTE(&f.From))) // want `rule\.GTE on size\.leave\.Till fails for every value, since From is a time\.Time, which has no size: use rule\.AfterOrEqual to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := left(n)
@@ -420,29 +420,29 @@ var Pairs = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Opens))) // want `rule\.GT on size\.post\.copies fails for every value, since it compares two sizes, and time\.Time, the type of size\.post\.opens, has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Opens))) // want `rule\.GT on size\.post\.copies fails for every value, since opens is a time\.Time, which has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Extra, rule.GT(&f.Day))) // want `rule\.GT on size\.post\.extra fails for every value, since it compares two sizes, and date\.Date, the type of size\.post\.day, has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Extra, rule.GT(&f.Day))) // want `rule\.GT on size\.post\.extra fails for every value, since day is a date\.Date, which has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Fee))) // want `rule\.GT on size\.post\.copies fails for every value, since it compares two sizes, and size\.money, the type of size\.post\.Fee, has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Fee))) // want `rule\.GT on size\.post\.copies fails for every value, since Fee is a size\.money, which has no size$`
 	},
 	// The user can't make the text a number.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := visit{Copies: n, Site: url.URL{Host: "aa"}}
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Site.Host))) // want `rule\.GT on size\.visit\.Copies fails for every value, since it can't compare the value of int with the length of string, which size\.visit\.Site\.Host holds$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Site.Host))) // want `rule\.GT on size\.visit\.Copies fails for every value, since it can't compare the number in Copies with the length of Site\.Host$`
 	},
 	// The other field has no size, whatever this one is.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Extra, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.extra fails for every value, since it compares two sizes, and bool, the type of size\.post\.visible, has none: give it a field that has a size$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Extra, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.extra fails for every value, since visible is a bool, which has no size: give it a field that has a size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.GT(&f.Least))) // want `rule\.GT on size\.post\.active fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Active, rule.GT(&f.Least))) // want `rule\.GT on size\.post\.active fails for every value, since a bool has no size$`
 	},
 
 	// The two are measured by one thing, though their types differ.
@@ -476,7 +476,7 @@ var Pairs = []Case{
 var Dates = []Case{
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.StartsAt, rule.GT(&f.Opens))) // want `rule\.GT on size\.post\.starts_at fails for every value: it needs a size, and time\.Time has none; use rule\.After to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.StartsAt, rule.GT(&f.Opens))) // want `rule\.GT on size\.post\.starts_at fails for every value, since a time\.Time has no size: use rule\.After to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -484,7 +484,7 @@ var Dates = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Due, rule.GTE(&f.Day))) // want `rule\.GTE on size\.post\.due fails for every value: it needs a size, and date\.Date has none; use rule\.AfterOrEqual to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Due, rule.GTE(&f.Day))) // want `rule\.GTE on size\.post\.due fails for every value, since a date\.Date has no size: use rule\.AfterOrEqual to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -492,7 +492,7 @@ var Dates = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.EndsAt, rule.LT(&f.Ends))) // want `rule\.LT on size\.post\.EndsAt fails for every value: it needs a size, and \*time\.Time has none; use rule\.Before to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.EndsAt, rule.LT(&f.Ends))) // want `rule\.LT on size\.post\.EndsAt fails for every value, since a \*time\.Time has no size: use rule\.Before to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -500,7 +500,7 @@ var Dates = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Until, rule.LTE(&f.Day))) // want `rule\.LTE on size\.post\.Until fails for every value: it needs a size, and validation\.Sometimes\[go\.laravel\.com/date\.Date\] has none; use rule\.BeforeOrEqual to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Until, rule.LTE(&f.Day))) // want `rule\.LTE on size\.post\.Until fails for every value, since a validation\.Sometimes\[go\.laravel\.com/date\.Date\] has no size: use rule\.BeforeOrEqual to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -509,11 +509,11 @@ var Dates = []Case{
 	// No rule compares a time with a date, or two amounts.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.StartsAt, rule.GT(&f.Day))) // want `rule\.GT on size\.post\.starts_at fails for every value: it needs a size, and time\.Time has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.StartsAt, rule.GT(&f.Day))) // want `rule\.GT on size\.post\.starts_at fails for every value, since a time\.Time has no size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Fee, rule.GT(&f.Fee))) // want `rule\.GT on size\.post\.Fee fails for every value: it needs a size, and size\.money has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Fee, rule.GT(&f.Fee))) // want `rule\.GT on size\.post\.Fee fails for every value, since a size\.money has no size$`
 	},
 }
 
@@ -521,15 +521,15 @@ var Dates = []Case{
 var Elements = []Case{
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Flags, rule.Max(2), rule.Each(rule.Max(2)))) // want `rule\.Max on size\.post\.Flags\.\* fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Flags, rule.Max(2), rule.Each(rule.Max(2)))) // want `rule\.Max on size\.post\.Flags\.\* fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Grid, rule.Each(rule.Max(2), rule.Each(rule.Max(2))))) // want `rule\.Max on size\.post\.Grid\.\*\.\* fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Grid, rule.Each(rule.Max(2), rule.Each(rule.Max(2))))) // want `rule\.Max on size\.post\.Grid\.\*\.\* fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Dates, rule.Each(rule.GT(&f.Day)))) // want `rule\.GT on size\.post\.Dates\.\* fails for every value: it needs a size, and date\.Date has none; use rule\.After to compare dates$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Dates, rule.Each(rule.GT(&f.Day)))) // want `rule\.GT on size\.post\.Dates\.\* fails for every value, since a date\.Date has no size: use rule\.After to compare dates$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -537,11 +537,11 @@ var Elements = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Words, rule.Each(rule.GT(&f.Least)))) // want `rule\.GT on size\.post\.Words\.\* fails for every value, since it can't compare the length of string with the value of int, which size\.post\.least holds: make size\.post\.Words\.\* a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Words, rule.Each(rule.GT(&f.Least)))) // want `rule\.GT on size\.post\.Words\.\* fails for every value, since it can't compare the length of Words\.\* with the number in least: make Words\.\* a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Any, rule.Each(rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.Any\.\* fails for every value, since it compares two sizes, and bool, the type of size\.post\.visible, has none: give it a field that has a size$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Any, rule.Each(rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.Any\.\* fails for every value, since visible is a bool, which has no size: give it a field that has a size$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -562,19 +562,19 @@ var Elements = []Case{
 var Inputs = []Case{
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Active, rule.Max(2)))) // want `rule\.Max on size\.post\.active fails for every value, since it needs a size, and bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Active, rule.Max(2)))) // want `rule\.Max on size\.post\.active fails for every value, since a bool has no size: remove the rule$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Hidden, rule.Max(5)))) // want `rule\.Max on size\.post\.hidden fails for every value, since it needs a size, and \*bool has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Hidden, rule.Max(5)))) // want `rule\.Max on size\.post\.hidden fails for every value, since a \*bool has no size: remove the rule$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.StartsAt, rule.Max(50)))) // want `rule\.Max on size\.post\.starts_at fails for every value, since it needs a size, and time\.Time has none: remove the rule, or compare the date with a rule such as rule\.After$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.StartsAt, rule.Max(50)))) // want `rule\.Max on size\.post\.starts_at fails for every value, since a time\.Time has no size: compare it with a rule such as rule\.After$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Due, rule.GT(&f.Day)))) // want `rule\.GT on size\.post\.due fails for every value: it needs a size, and date\.Date has none; use rule\.After to compare dates$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Due, rule.GT(&f.Day)))) // want `rule\.GT on size\.post\.due fails for every value, since a date\.Date has no size: use rule\.After to compare dates$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
@@ -582,11 +582,11 @@ var Inputs = []Case{
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Copies, rule.GT(&f.Short)))) // want `rule\.GT on size\.post\.copies fails for every value, since it can't compare the value of int with the length of string, which size\.post\.short holds: make size\.post\.short a number, such as int, if it holds one$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Copies, rule.GT(&f.Short)))) // want `rule\.GT on size\.post\.copies fails for every value, since it can't compare the number in copies with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Title, rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.title fails for every value, since it compares two sizes, and bool, the type of size\.post\.visible, has none: give it a field that holds text, whose length it compares$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Title, rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.title fails for every value, since visible is a bool, which has no size: give it a field that holds text$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post

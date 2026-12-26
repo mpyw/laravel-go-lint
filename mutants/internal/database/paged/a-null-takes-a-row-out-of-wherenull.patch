@@ -3,14 +3,15 @@ a NULL takes a row out of WhereNull
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..76ac6f28 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -812,7 +812,7 @@
- 	case l.Name == "WhereNotNull":
- 		return b.info.Types[value].IsNil()
- 	case l.Name == "WhereNull":
--		return b.notNull(value)
-+		return true
- 	}
+@@ -797,7 +797,7 @@ func (b *body) refuses(l call.Call, written map[string]ast.Expr) bool {
+ 			return b.info.Types[value].IsNil()
+ 		}
  
- 	return differ(b.info.Types[compared].Value, b.info.Types[value].Value)
+-		return value != nil && b.notNull(value)
++		return value != nil
+ 	}
+ 	column, compared, ok := b.equality(l)
+ 

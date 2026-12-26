@@ -2,16 +2,16 @@ the storage page shows a report the analyzer doesn't give
 
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
-diff --git a/docs/infra.md b/docs/infra.md
-index 31d543ae6615..52d6d943c73f 100644
---- a/docs/infra.md
-+++ b/docs/infra.md
-@@ -66,7 +66,7 @@
+diff --git a/docs/storage.md b/docs/storage.md
+index c86778c3..a51b0f67 100644
+--- a/docs/storage.md
++++ b/docs/storage.md
+@@ -65,7 +65,7 @@ The report is the framework's error without its start, such as `write /avatars/1
  ```
  
  </td>
--<td><code>invalid argument: storage paths can't climb with ..</code><br>A path starts at the root of the disk. That of the <code>public</code> disk is <code>storage/app/public</code>. The default disk has no public URLs.</td>
-+<td><code>invalid argument: storage paths may not climb with ..</code><br>A path starts at the root of the disk. That of the <code>public</code> disk is <code>storage/app/public</code>. The default disk has no public URLs.</td>
+-<td>❌ <code>invalid argument: storage paths can't climb with ..</code><br>A path starts at the root of the disk. That of the <code>public</code> disk is <code>storage/app/public</code>. The default disk has no public URLs.</td>
++<td>❌ <code>invalid argument: storage paths may not climb with ..</code><br>A path starts at the root of the disk. That of the <code>public</code> disk is <code>storage/app/public</code>. The default disk has no public URLs.</td>
  </tr>
  <tr>
  <td>

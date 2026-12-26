@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, middlewarestack.Analyzer, "example.com/app/app/loosened/...", "example.com/app/app/cors")
+	analysistest.Run(t, dir, middlewarestack.Analyzer, "example.com/app/app/loosened/...")
 }

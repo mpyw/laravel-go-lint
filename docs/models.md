@@ -33,6 +33,11 @@ type User struct {
 
 ## What it reports
 
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `u`, `p`, `c`, and `a` are a `User`, a `Post`, a `Comment`, and an `Address`, `admin` is a `Role`, and `comments` is a function of a `*model.Builder[Comment]`.
 
 A report is in the framework's words, but for those of [`modelwrite`](#modelwrite). Where these don't show what to change, a hint follows them in parentheses.
@@ -58,7 +63,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)</code></td>
+<td>❌ <code>Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)</code></td>
 </tr>
 <tr>
 <td>
@@ -74,7 +79,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithWhere("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) }) (M is a model that imageable holds: add a WithWhere for each)</code></td>
+<td>❌ <code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithWhere("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) }) (M is a model that imageable holds: add a WithWhere for each)</code></td>
 </tr>
 <tr>
 <td>
@@ -86,7 +91,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>User's posts are models.Post models, but HasWhere was given a function of a *model.Builder[models.Comment]</code></td>
+<td>❌ <code>User's posts are models.Post models, but HasWhere was given a function of a *model.Builder[models.Comment]</code></td>
 </tr>
 <tr>
 <td>
@@ -97,7 +102,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>User's posts are models.Post models, but Related was given a function of a *model.Builder[models.Comment] (make the type argument of Related models.Post, or name another relationship)</code></td>
+<td>❌ <code>User's posts are models.Post models, but Related was given a function of a *model.Builder[models.Comment] (make the type argument of Related models.Post, or name another relationship)</code></td>
 </tr>
 <tr>
 <td>
@@ -110,7 +115,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Post's user_id instead)</code></td>
+<td>❌ <code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Post's user_id instead)</code></td>
 </tr>
 <tr>
 <td>
@@ -121,7 +126,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>pass a relationship name to model.AttachTo when using keys of type string (call AttachTo: the relationship's name first, then the IDs)</code>. <code>Attach</code> takes no name, so both strings are keys</td>
+<td>❌ <code>pass a relationship name to model.AttachTo when using keys of type string (call AttachTo: the relationship's name first, then the IDs)</code>. <code>Attach</code> takes no name, so both strings are keys</td>
 </tr>
 <tr>
 <td>
@@ -132,7 +137,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (call Relate instead, which sets Comment's post_id)</code></td>
+<td>❌ <code>Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (call Relate instead, which sets Comment's post_id)</code></td>
 </tr>
 <tr>
 <td>
@@ -150,7 +155,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>Writer has no field for the sum of its posts: add a field tagged model:"sum=posts.votes"</code>. The result needs a field of the model to go to. Its name is free</td>
+<td>❌ <code>Writer has no field for the sum of its posts: add a field tagged model:"sum=posts.votes"</code>. The result needs a field of the model to go to. Its name is free</td>
 </tr>
 <tr>
 <td>
@@ -162,7 +167,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>Post's user refers to a models.User, not a models.Comment</code></td>
+<td>❌ <code>Post's user refers to a models.User, not a models.Comment</code></td>
 </tr>
 <tr>
 <td>
@@ -174,7 +179,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>a count compares with =, &lt;&gt;, &lt;, &lt;=, &gt;, or &gt;=, not "like"</code></td>
+<td>❌ <code>a count compares with =, &lt;&gt;, &lt;, &lt;=, &gt;, or &gt;=, not "like"</code></td>
 </tr>
 <tr>
 <td>
@@ -185,7 +190,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
+<td>❌ <code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
 </tr>
 <tr>
 <td>
@@ -196,7 +201,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
+<td>❌ <code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
 </tr>
 </tbody>
 </table>
@@ -224,7 +229,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city (did you mean "name"?)</code></td>
+<td>❌ <code>User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city (did you mean "name"?)</code></td>
 </tr>
 <tr>
 <td>
@@ -236,7 +241,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>User has no column "whatever": its columns are id, name, email, country_id, address_street, address_city</code>. A column of the model's own table is checked. Another table's is left alone, as the framework leaves it</td>
+<td>❌ <code>User has no column "whatever": its columns are id, name, email, country_id, address_street, address_city</code>. A column of the model's own table is checked. Another table's is left alone, as the framework leaves it</td>
 </tr>
 <tr>
 <td>
@@ -248,7 +253,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>Post has no column "titel": its columns are id, user_id, title, votes, options (did you mean "title"?)</code>. The column is the related model's</td>
+<td>❌ <code>Post has no column "titel": its columns are id, user_id, title, votes, options (did you mean "title"?)</code>. The column is the related model's</td>
 </tr>
 <tr>
 <td>
@@ -261,7 +266,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street</code></td>
+<td>❌ <code>User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street</code></td>
 </tr>
 <tr>
 <td>
@@ -274,7 +279,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>User has no column "emal": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code>. The keys of a <code>db.Values</code> literal are checked</td>
+<td>❌ <code>User has no column "emal": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code>. The keys of a <code>db.Values</code> literal are checked</td>
 </tr>
 <tr>
 <td>
@@ -285,7 +290,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city (Latest() orders by created_at: name another column, such as "id")</code>. <code>Latest</code> and <code>Oldest</code> order by <code>created_at</code> when they are given no column</td>
+<td>❌ <code>User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city (Latest() orders by created_at: name another column, such as "id")</code>. <code>Latest</code> and <code>Oldest</code> order by <code>created_at</code> when they are given no column</td>
 </tr>
 <tr>
 <td>
@@ -296,7 +301,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>User has no column "emali": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code></td>
+<td>❌ <code>User has no column "emali": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code></td>
 </tr>
 <tr>
 <td>
@@ -307,7 +312,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>a model is a struct value with an ID field, not a pointer: use models.User instead of *models.User</code></td>
+<td>❌ <code>a model is a struct value with an ID field, not a pointer: use models.User instead of *models.User</code></td>
 </tr>
 <tr>
 <td>
@@ -318,7 +323,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>Unique[models.UserRole] requires a model type, not a join-row wrapper (use models.Role, which has no join row)</code>. A <code>UserRole</code> is a <code>Role</code> with its row of the join table</td>
+<td>❌ <code>Unique[models.UserRole] requires a model type, not a join-row wrapper (use models.Role, which has no join row)</code>. A <code>UserRole</code> is a <code>Role</code> with its row of the join table</td>
 </tr>
 <tr>
 <td>
@@ -342,7 +347,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 ```
 
 </td>
-<td><code>requests.Invoice's Creating method is func(*requests.Invoice), but a hook is func(context.Context) error, so it would never run (declare it as Creating(ctx context.Context) error)</code></td>
+<td>❌ <code>requests.Invoice's Creating method is func(*requests.Invoice), but a hook is func(context.Context) error, so it would never run (declare it as Creating(ctx context.Context) error)</code></td>
 </tr>
 </tbody>
 </table>
@@ -390,7 +395,7 @@ hashKey = []byte(env.Require("HASH_KEY"))
 ```
 
 </td>
-<td><code>no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
+<td>⚠️ <code>no row matches this, since github_token is encrypted differently each time: store a keyed hash (HMAC) of it in its own column, and compare that</code></td>
 </tr>
 <tr>
 <td>
@@ -421,7 +426,7 @@ hashKey = []byte(env.Require("HASH_KEY"))
 ```
 
 </td>
-<td><code>model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: in place of this rule, query for a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
+<td>⚠️ <code>model.Unique accepts a value that is already taken, since github_token is encrypted differently each time: store a keyed hash (HMAC) of it in its own column, and query for that in place of this rule</code></td>
 </tr>
 </tbody>
 </table>
@@ -456,7 +461,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>Owner.Posts's tag is model:"hasmany", but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes</code></td>
+<td>❌ <code>Owner.Posts's tag is model:"hasmany", but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes</code></td>
 </tr>
 <tr>
 <td>
@@ -470,7 +475,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>Owner.Posts is a has_many relationship, so it's a slice of models, but it's a *models.Post</code></td>
+<td>❌ <code>Owner.Posts is a has_many relationship, so it's a slice of models, but it's a *models.Post</code></td>
 </tr>
 <tr>
 <td>
@@ -485,7 +490,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>Owner.Total is a count, so its name is a relationship's followed by Count, such as CommentsCount for Comments</code></td>
+<td>❌ <code>Owner.Total is a count, so its name is a relationship's followed by Count, such as CommentsCount for Comments</code></td>
 </tr>
 <tr>
 <td>
@@ -501,7 +506,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>Post has no relationship "coments": its relationships are user, comments</code></td>
+<td>❌ <code>Post has no relationship "coments": its relationships are user, comments</code></td>
 </tr>
 <tr>
 <td>
@@ -526,7 +531,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post] (Post has no method with this signature: declare it)</code></td>
+<td>❌ <code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post] (declare it on Post)</code></td>
 </tr>
 <tr>
 <td>
@@ -541,7 +546,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>the user relationship reads Reply's user_id column, but Reply has no field for it (add the field UserID to Reply, or name its column with foreign_key)</code></td>
+<td>❌ <code>the user relationship reads Reply's user_id column, but Reply has no field for it (add the field UserID to Reply, or name its column with foreign_key)</code></td>
 </tr>
 </tbody>
 </table>
@@ -559,6 +564,9 @@ These writes compile, and return no error. The framework says nothing about them
 `model.Update` compares each value with the model's field, and leaves out one that is equal. So a field that is set before the call hides its own change: the model in memory looks right, and the row keeps the old value. In Laravel for PHP, `$post->title = $title; $post->update([...])` saves both.
 
 Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
+
+> [!NOTE]
+> Fixed in the framework by [#820](https://github.com/laravel/go-framework/pull/820) for a map, a slice, or a pointer, and not released yet. v0.5.0 still has the bug. A text or a number, as below, is still left out.
 
 <table>
 <thead>
@@ -579,7 +587,7 @@ Give `model.Update` the new value, and leave the field alone. It fills the field
 ```
 
 </td>
-<td><code>model.Update leaves title as it is in the database, since it compares p.Title with itself: assign the new value to a variable instead of p.Title, and give model.Update the variable</code></td>
+<td>⚠️ <code>model.Update doesn't write title, since p.Title already holds the new value: pass name to it, and remove the assignment to p.Title</code></td>
 </tr>
 <tr>
 <td>
@@ -594,7 +602,7 @@ Give `model.Update` the new value, and leave the field alone. It fills the field
 ```
 
 </td>
-<td><code>model.Update leaves title as it is in the database, since p.Title already holds this value: remove the assignment to p.Title</code></td>
+<td>⚠️ <code>model.Update doesn't write title, since p.Title already holds the new value: remove the assignment to p.Title</code></td>
 </tr>
 </tbody>
 </table>
@@ -641,7 +649,7 @@ Read the request into a struct that has only the fields that it may set. When th
 ```
 
 </td>
-<td><code>the request can choose the ID of the row that model.Create stores, since Validate reads "id" into the requests.Post: read the request into a struct that has only the fields it may set, and copy them into a requests.Post</code></td>
+<td>⚠️ <code>a request can choose the ID of the new requests.Post, since Validate reads "id" into it: read the request into a struct with only the fields that it may set, and copy them</code></td>
 </tr>
 <tr>
 <td>
@@ -672,7 +680,7 @@ Read the request into a struct that has only the fields that it may set. When th
 ```
 
 </td>
-<td><code>the request can choose the row that model.Save writes, since ValidateInto reads "id" into the requests.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the requests.Post</code></td>
+<td>⚠️ <code>a request can overwrite any requests.Post, since ValidateInto reads "id" into the one that model.Save writes: read the request into a struct with only the fields that it may set, and copy them</code></td>
 </tr>
 </tbody>
 </table>
@@ -709,7 +717,7 @@ Read the request into a struct that has only the fields that it may set. When th
 ```
 
 </td>
-<td><code>model.Update and model.Save don't write this to slug, since they write values, not what Updating sets on the model: set values["slug"] instead</code></td>
+<td>⚠️ <code>this slug is never written, since an update writes what is in values, not the model: set values["slug"]</code></td>
 </tr>
 </tbody>
 </table>
@@ -756,7 +764,7 @@ The analyzer reports such a delete when no package of the program sets `deleted_
 ```
 
 </td>
-<td><code>model.Delete removes the rows of main.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at</code></td>
+<td>⚠️ <code>model.Delete removes the rows of main.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at</code></td>
 </tr>
 </tbody>
 </table>
@@ -797,7 +805,7 @@ The delete is mostly in another package than `main`. Then the report is at the `
 ```
 
 </td>
-<td><code>form.Title.Value writes a zero value for a request that omits it, since model.Update leaves out a Sometimes, not its Value: give form.Title</code></td>
+<td>⚠️ <code>model.Update sets title to a zero value for a request without one, since form.Title.Value is a zero value then: pass form.Title</code></td>
 </tr>
 </tbody>
 </table>
@@ -1030,7 +1038,7 @@ Nor does it report anything when one of these is true:
 - The code is in a test.
 
 > [!WARNING]
-> These reports are wrong, and need a `//nolint:modelwrite` in golangci-lint:
+> These reports are wrong, and need a `//nolint:laravelgolint` in golangci-lint:
 >
 > - An import whose clients are meant to choose the number of an ID, or a request whose ID a middleware refuses.
 > - A delete, when something else than the Go code of this program sets `deleted_at`: a trigger in a `.sql` file, or another program on the same database, such as a second command of the module. Also when the column is left over, or when a listener for `model.Deleted` keeps a copy.

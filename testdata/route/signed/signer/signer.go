@@ -19,9 +19,9 @@ func main() {
 	route := routing.New()
 	route.Get("/invitations/{user}", ok).Name("invitations.accept")
 	g := &urls.Generator{}
-	g.SignedRoute("invitations.accept", "user", 1)                 // want `this signed link is never checked, since nothing in the program verifies a signature: add middleware\.ValidateSignature\{\} to the route "invitations\.accept", or call Request\.HasValidSignature in its handler`
-	g.TemporarySignedRoute("invitations.accept", 0)                // want `this signed link is never checked`
-	g.TemporarySignedRouteUntil("invitations.accept", time.Time{}) // want `this signed link is never checked`
+	g.SignedRoute("invitations.accept", "user", 1)                 // want `anyone can change this signed link, since nothing in the program verifies its signature: add middleware\.ValidateSignature\{\} to the route "invitations\.accept"`
+	g.TemporarySignedRoute("invitations.accept", 0)                // want `anyone can change this signed link, since nothing in the program verifies its signature: add middleware\.ValidateSignature\{\} to the route "invitations\.accept"`
+	g.TemporarySignedRouteUntil("invitations.accept", time.Time{}) // want `anyone can change this signed link, since nothing in the program verifies its signature: add middleware\.ValidateSignature\{\} to the route "invitations\.accept"`
 	spread := func() (context.Context, string) { return context.Background(), "invitations.accept" }
 	urls.SignedRoute(spread())
 }

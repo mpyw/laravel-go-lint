@@ -1,6 +1,6 @@
 a query that is returned is unread
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
 index 93d188f5c4fd..734588b30d36 100644

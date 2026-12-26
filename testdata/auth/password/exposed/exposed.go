@@ -61,7 +61,7 @@ var Sent = []Case{single, created, value, direct, list, listed, mapped, paginate
 func single(r *web.Request) *web.Response {
 	user := auth.User[models.User](r)
 
-	return web.JSON(user) // want `^web\.JSON sends the password hash in models\.User\.Password, since JSON keeps every exported field: send a struct with only the fields that the page needs$` `^web\.JSON sends the remember token in models\.User\.RememberToken, since JSON keeps every exported field: send a struct with only the fields that the page needs$`
+	return web.JSON(user) // want `^web\.JSON leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs$` `^web\.JSON leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs$`
 }
 
 func created(r *web.Request) *web.Response {
@@ -70,17 +70,17 @@ func created(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.Created(user) // want `web\.Created sends the password hash` `web\.Created sends the remember token`
+	return web.Created(user) // want `web\.Created leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `web\.Created leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 }
 
 func value(r *web.Request) *web.Response {
 	user := r.User[models.User]()
 
-	return web.JSON(*user) // want `web\.JSON sends the password hash` `web\.JSON sends the remember token`
+	return web.JSON(*user) // want `web\.JSON leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `web\.JSON leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 }
 
 func direct(r *web.Request) *web.Response {
-	return web.JSON(r.User[models.User]()) // want `web\.JSON sends the password hash` `web\.JSON sends the remember token`
+	return web.JSON(r.User[models.User]()) // want `web\.JSON leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `web\.JSON leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 }
 
 func list(r *web.Request) *web.Response {
@@ -164,28 +164,28 @@ func unkeyed(r *web.Request) *web.Response {
 func props(r *web.Request) *web.Response {
 	user := r.User[models.User]()
 
-	return inertia.Render("Profile", inertia.Props{"user": user}) // want `^the page sends the password hash in models\.User\.Password` `^the page sends the remember token`
+	return inertia.Render("Profile", inertia.Props{"user": user}) // want `^the page leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `^the page leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 }
 
 func assigned(r *web.Request) *web.Response {
 	data := inertia.Props{}
-	data["user"] = r.User[models.User]() // want `the page sends the password hash` `the page sends the remember token`
+	data["user"] = r.User[models.User]() // want `the page leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `the page leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 
 	return inertia.Render("Profile", data)
 }
 
 func shared(r *web.Request) *web.Response {
-	inertia.Share(r, "user", r.User[models.User]()) // want `the page sends the password hash` `the page sends the remember token`
+	inertia.Share(r, "user", r.User[models.User]()) // want `the page leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `the page leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 
 	return inertia.Render("Profile")
 }
 
 func rendered(r *web.Request) *web.Response {
-	return inertia.RenderPage(page{User: r.User[models.User]()}) // want `the page sends the password hash` `the page sends the remember token`
+	return inertia.RenderPage(page{User: r.User[models.User]()}) // want `the page leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `the page leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 }
 
 func wrappedProp(r *web.Request) *web.Response {
-	return inertia.Render("Profile", inertia.Props{"user": inertia.Always(r.User[models.User]())}) // want `the page sends the password hash` `the page sends the remember token`
+	return inertia.Render("Profile", inertia.Props{"user": inertia.Always(r.User[models.User]())}) // want `the page leaks the password hash in models\.User\.Password, since JSON holds every exported field: send a struct with only the fields that the page needs` `the page leaks the remember token in models\.User\.RememberToken, since JSON holds every exported field: send a struct with only the fields that the page needs`
 }
 
 func referred(r *web.Request) *web.Response {

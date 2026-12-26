@@ -1,0 +1,15 @@
+the reports of droppedresult need rows in SITES.md
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1030,7 +1030,6 @@
+ 	"signer",
+ 	"uploadname",
+ 	"uploadform",
+-	"builder",
+ 	"propfunc",
+ 	"unfilled",
+ 	"debounced",

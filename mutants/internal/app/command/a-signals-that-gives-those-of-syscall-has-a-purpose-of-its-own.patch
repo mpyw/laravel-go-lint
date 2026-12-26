@@ -3,13 +3,13 @@ a Signals that gives those of syscall has a purpose of its own
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..de855eccdcd4 100644
+index 9e12055a2de1..6609d36b068c 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -78,7 +78,7 @@
+@@ -79,7 +79,7 @@
  	{
  		"Signals", "() []os.Signal", "Signals() []os.Signal",
- 		"the command traps no signal",
+ 		"%s traps no signal",
 -		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal", "syscall.Signal") },
 +		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal") },
  	},

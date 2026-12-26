@@ -215,12 +215,12 @@ type MissingAggregateColumn struct {
 
 type MissingScope struct {
 	ID    int64
-	Posts []Post `model:"has_many,scope=Featured"` // want `MissingScope.Posts's tag has the option scope=Featured, so Post has the method func \(Post\) Featured\(q \*model.Builder\[Post\]\) \*model.Builder\[Post\](?<hint> \(Post has no method with this signature: declare it\))$`
+	Posts []Post `model:"has_many,scope=Featured"` // want `MissingScope.Posts's tag has the option scope=Featured, so Post has the method func \(Post\) Featured\(q \*model.Builder\[Post\]\) \*model.Builder\[Post\](?<hint> \(declare it on Post\))$`
 }
 
 type WrongScope struct {
 	ID    int64
-	Posts []Post `model:"has_many,scope=Titled"` // want `WrongScope\.Posts's tag has the option scope=Titled, so Post has the method func \(Post\) Titled\(q \*model\.Builder\[Post\]\) \*model\.Builder\[Post\](?<hint> \(Post has no method with this signature: declare it\))$`
+	Posts []Post `model:"has_many,scope=Titled"` // want `WrongScope\.Posts's tag has the option scope=Titled, so Post has the method func \(Post\) Titled\(q \*model\.Builder\[Post\]\) \*model\.Builder\[Post\](?<hint> \(declare it on Post\))$`
 }
 
 type GoodScope struct {

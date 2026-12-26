@@ -473,7 +473,7 @@ func (f *function) check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.No
 			return
 		}
 	}
-	pass.ReportRangef(name, "another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns")
+	pass.ReportRangef(name, "a visitor can overwrite this file, since the name comes from the upload: call Upload.Store, which makes a random name, and keep the path that it returns")
 }
 
 // uploads returns the uploads whose names are in e, as named reads it.

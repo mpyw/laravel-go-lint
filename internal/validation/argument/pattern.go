@@ -44,12 +44,11 @@ func Pattern(name, pattern string) string {
 	if name == "NotRegex" {
 		what = "passes every text"
 	}
-	why := "which needs a character before the start or after the end of the text"
 	if fix := patternWithoutDelimiters(pattern); fix != "" {
-		why = fmt.Sprintf("whose delimiters Go reads as characters; write %#q", fix)
+		return fmt.Sprintf("rule.%s %s, since Go reads the %s around %#q as characters: write %#q", name, what, pattern[:1], pattern, fix)
 	}
 
-	return fmt.Sprintf("rule.%s %s: no text matches %#q, %s", name, what, pattern, why)
+	return fmt.Sprintf("rule.%s %s, since no text matches %#q, which needs a character before the start or after the end of the text", name, what, pattern)
 }
 
 // patternDiffers and patternDiffersInUnicode match a pattern with a part that

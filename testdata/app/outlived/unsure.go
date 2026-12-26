@@ -72,7 +72,7 @@ func Cleanup(r *web.Request) error {
 	return db.Transaction(r, func(tx context.Context) error {
 		return db.AfterCommit(tx, func(context.Context) error {
 			r.AfterResponse(func() {
-				_ = model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\) instead of tx, whose transaction has ended\))$`
+				_ = model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\): the transaction of tx has ended\))$`
 			})
 
 			return nil

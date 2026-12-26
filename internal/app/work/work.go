@@ -24,6 +24,7 @@
 package work
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -42,13 +43,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-// A moment is when work runs, as a report on a request says it. It is empty for
-// work that runs while the request is live.
+// A moment is when work runs, as a report on a request says it: how the call fails, and
+// when the request is canceled. It is empty for work that runs while the request is live.
 type moment string
 
 const (
-	later   moment = "canceled once the response is sent, and this work may still run then"
-	cleanup moment = "canceled before this function runs"
+	later   moment = "fails when it runs after the response, since %s is canceled then"
+	cleanup moment = "fails here, since %s is canceled before this function runs"
 )
 
 // A taker is a function that runs work later: the place of the work in its
@@ -171,12 +172,12 @@ func answered(pass *analysis.Pass, functions *ended.Functions, stack []ast.Node)
 	if !ok {
 		return
 	}
-	words := types.ExprString(arg) + " is canceled by defer " + l.by + " as this function returns, and the stream runs after that, so the visitor gets no answer"
+	words := "the visitor gets no answer, since defer " + l.by + " cancels " + types.ExprString(arg) + " before the stream runs"
 	from := variableOf(info, ast.Unparen(l.from.Args[0]))
 	// A context may be of a transaction, as that of a function that db.TransactionValue
 	// runs is, which has ended when the stream runs. A request has none.
 	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) && typename.Is(from.Type(), ended.Request) {
-		words += ": give Stream " + from.Name() + " instead"
+		words += ": pass " + from.Name() + " to Stream"
 	}
 	pass.ReportRangef(arg, "%s", words)
 }
@@ -393,12 +394,13 @@ type lapse struct {
 	when  lapsing
 }
 
-// A lapsing is when a function has canceled a context, for work that it starts.
+// A lapsing is when a function has canceled a context, for work that it starts: how the
+// call fails, by the deferred call and the context.
 type lapsing string
 
 const (
-	before lapsing = " before this function runs"
-	during lapsing = " once the function around this work returns, and this work may still run then"
+	before lapsing = "fails here, since defer %s cancels %s before this function runs"
+	during lapsing = "fails when it runs after the function around it returns, since defer %s cancels %s then"
 )
 
 // cancels are the functions that give a context, and the function that cancels it.
@@ -685,7 +687,7 @@ func (c *check) message(own *ast.Field, given ended.Given) string {
 		}
 	}
 
-	return types.ExprString(given.Arg) + " is " + string(c.runs) + ", so " + called(given) + " fails: " + live(own, given)
+	return called(given) + " " + fmt.Sprintf(string(c.runs), types.ExprString(given.Arg)) + ": " + live(own, given)
 }
 
 // lapse adds to c.made the contexts that block makes and cancels in two statements,
@@ -766,7 +768,7 @@ func (c *check) canceled(own *ast.Field, given ended.Given) string {
 	if !ok || len(c.openers) > 0 {
 		return ""
 	}
-	message := types.ExprString(given.Arg) + " is canceled by defer " + l.by + string(l.when) + ", so " + called(given) + " fails"
+	message := called(given) + " " + fmt.Sprintf(string(l.when), l.by, types.ExprString(given.Arg))
 	if fix := c.revives(own, given); fix != "" {
 		message += ": " + fix
 	}
@@ -787,7 +789,7 @@ func (c *check) revives(own *ast.Field, given ended.Given) string {
 	case from == nil && given.Joins && len(c.over) > 0:
 		return ""
 	case from != nil && c.serves() && typename.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
-		return "use " + from.Name() + " instead"
+		return "use " + from.Name()
 	}
 
 	return live(nil, given)
@@ -815,7 +817,7 @@ func (c *check) outlives(own *ast.Field, arg ast.Expr, tx *types.Var) string {
 		return ""
 	}
 
-	return "use " + own.Names[0].Name + " instead of " + types.ExprString(arg) + ", whose transaction has ended"
+	return "use " + own.Names[0].Name + ": the transaction of " + types.ExprString(arg) + " has ended"
 }
 
 // request is the hint of outlives in work without a context: the request that opened
@@ -831,7 +833,7 @@ func (c *check) request(arg ast.Expr, tx *types.Var) string {
 		name = "context.WithoutCancel(" + name + ")"
 	}
 
-	return "use " + name + " instead of " + types.ExprString(arg) + ", whose transaction has ended"
+	return "use " + name + ": the transaction of " + types.ExprString(arg) + " has ended"
 }
 
 // serves reports whether the request of the handler is live when the work runs.
@@ -877,5 +879,5 @@ func live(own *ast.Field, given ended.Given) string {
 		ctx = arg + ".WithContext(" + ctx + ")"
 	}
 
-	return name + "use " + ctx + " instead"
+	return name + "use " + ctx
 }

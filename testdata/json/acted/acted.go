@@ -89,15 +89,15 @@ var Cases = []cases.Case{
 	{Fails: "that couldn't be encoded", Run: func(r *web.Request) (*web.Response, error) {
 		action := Snooze{}
 
-		return carried(r, slack.Button{Label: "Later", Action: action}, action) // want `every message with the action acted\.Snooze fails, since encoding/json/v2 can't encode its field For of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return carried(r, slack.Button{Label: "Later", Action: action}, action) // want `every message with the action acted\.Snooze fails, since its field For, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "doesn't decode", Run: func(r *web.Request) (*web.Response, error) {
 		action := Escalate{1}
 
-		return carried(r, &slack.Button{Label: "Up", Action: action}, action) // want `a click can't read the action acted\.Escalate back, since encoding/json/v2 can't decode its field To of type acted\.Level from the text that its own method writes: give acted\.Level an UnmarshalText method$`
+		return carried(r, &slack.Button{Label: "Up", Action: action}, action) // want `a click can't read the action acted\.Escalate back, since its field To is stored as text by a method of acted\.Level, and none reads it: give acted\.Level an UnmarshalText method$`
 	}},
 	{Fails: "the click lost the reason", Run: func(r *web.Request) (*web.Response, error) {
-		return carried(r, slack.Button{Label: "Mute", Action: Mute{ID: 1, reason: "noise"}}, Mute{ID: 1, reason: "noise"}) // want `this message with the action acted\.Mute loses a value, since encoding/json/v2 leaves out its field reason of type string, which isn't exported: export the field, or set it in Handle$`
+		return carried(r, slack.Button{Label: "Mute", Action: Mute{ID: 1, reason: "noise"}}, Mute{ID: 1, reason: "noise"}) // want `this message with the action acted\.Mute loses its field reason, since JSON leaves out unexported fields: export it, or set it in Handle$`
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
 		return carried(r, slack.Button{Label: "Yes", Action: Vote{ID: 1, choice: "yes"}}, Vote{choice: "yes"})

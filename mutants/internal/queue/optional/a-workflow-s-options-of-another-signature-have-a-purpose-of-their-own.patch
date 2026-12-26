@@ -3,15 +3,15 @@ a workflow's options of another signature have a purpose of their own
 Check: go test -count=1 ./workflow
 
 diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
-index fed6a896a495..1ab25cd7b5b9 100644
+index 0bd2b4378405..02f85ef97b94 100644
 --- a/internal/queue/optional/optional.go
 +++ b/internal/queue/optional/optional.go
-@@ -77,7 +77,7 @@
+@@ -81,7 +81,7 @@
  // type, or in its value (workflow/workflow.go:225).
  var workflowMethods = []method{
- 	{"WorkflowName", "() string", "its runs are stored under the name of its type", nil, nil},
--	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "the workflow gets the default options, without a queue of its own", nil, givesOptions},
-+	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "the workflow gets the default options, without a queue of its own", nil, nil},
- 	{jobtype.Failed, jobtype.FailedSignature, "nothing of its own runs when a run fails for good", nil, nil},
+ 	{"WorkflowName", "() string", "%s is stored under the name of its type", nil, nil},
+-	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "%s runs with the default options", nil, givesOptions},
++	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "%s runs with the default options", nil, nil},
+ 	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
  }
  

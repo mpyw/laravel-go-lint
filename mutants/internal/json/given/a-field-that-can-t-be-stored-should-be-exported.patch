@@ -3,15 +3,15 @@ a field that can't be stored should be exported
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/given/given.go b/internal/json/given/given.go
-index 364071e8f8af..1dd1d3cf0ff1 100644
+index ee85bb9a305e..3d0191353b34 100644
 --- a/internal/json/given/given.go
 +++ b/internal/json/given/given.go
-@@ -136,7 +136,7 @@
+@@ -157,7 +157,7 @@
  		case !field.Exported():
  			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil && !r.zero(field.Type(), value) {
  				fix := "set it in " + r.place
 -				if Keeps(field.Type()) {
 +				if true {
- 					fix = "export the field, or " + fix
+ 					fix = "export it, or " + fix
  				}
- 				r.found.Lost = &Lost{at, field.Type(), fix}
+ 				r.found.Lost = &Lost{at, "JSON leaves out unexported fields: " + fix}

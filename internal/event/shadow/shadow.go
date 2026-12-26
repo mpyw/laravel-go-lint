@@ -408,14 +408,11 @@ func (c *checker) compare(at ast.Expr, earlier, added []Channel, movable bool) {
 		if later.Private {
 			kind = "private"
 		}
-		words := fmt.Sprintf("the callback of the %s channel %s%s is never asked who may join, since %s%s is registered before it and matches each of its names", kind, later.Pattern, later.place(), e.Pattern, e.place())
+		words := fmt.Sprintf("the callback of the %s channel %s%s never decides who may join, since %s%s comes first and matches it", kind, later.Pattern, later.place(), e.Pattern, e.place())
 		// One that may be there before both decides when it is, wherever later goes.
-		if !slices.ContainsFunc(earlier[:place], takes) {
-			words += fmt.Sprintf(", so the callback of %s decides", e.Pattern)
-			// Of two patterns with the same names, either may be the one that is meant.
-			if movable && !covers(later.Pattern, e.Pattern) {
-				words += fmt.Sprintf(": register %s before %s", later.Pattern, e.Pattern)
-			}
+		// Of two patterns with the same names, either may be the one that is meant.
+		if !slices.ContainsFunc(earlier[:place], takes) && movable && !covers(later.Pattern, e.Pattern) {
+			words += fmt.Sprintf(": register %s before %s", later.Pattern, e.Pattern)
 		}
 		c.report(at, words)
 	}

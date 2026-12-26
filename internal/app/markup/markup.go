@@ -111,7 +111,7 @@ func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 // styles or has a key of Markup's, or "".
 func unknown(name string) string {
 	if style, ok := styles[name]; ok {
-		return "Markup prints <" + name + "> as text, since it has no style of that name: write " + style + " before the text and </> after it"
+		return "Markup prints <" + name + "> as text, since it isn't a style of Markup: write " + style + "...</>"
 	}
 	attributes := strings.Split(name, ";")
 	if !slices.ContainsFunc(attributes, isStyle) || slices.ContainsFunc(attributes, isPlaceholder) || taken(attributes) {

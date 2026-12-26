@@ -50,18 +50,18 @@ func Shared(r *web.Request, order *Order) {
 	})
 	// The use that opens the transaction and the one in it are two edits.
 	r.Background(func(ctx context.Context) error {
-		return db.Transaction(r, func(tx context.Context) error { // want `^r is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use ctx instead$`
+		return db.Transaction(r, func(tx context.Context) error { // want `^db\.Transaction fails when it runs after the response, since r is canceled then: use ctx$`
 			return model.Create(r, order) // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
 		})
 	})
 	r.AfterResponse(func() {
-		_ = db.Transaction(r, func(tx context.Context) error { // want `^r is canceled before this function runs, so db\.Transaction fails: use context\.WithoutCancel\(r\) instead$`
+		_ = db.Transaction(r, func(tx context.Context) error { // want `^db\.Transaction fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
 			return model.Create(r, order) // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
 		})
 	})
 	_ = db.Transaction(r, func(tx context.Context) error {
 		laravel.Background(tx, func(ctx context.Context) error {
-			return db.Transaction(tx, func(ctx context.Context) error { // want `^the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+			return db.Transaction(tx, func(ctx context.Context) error { // want `^the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 					return model.Query[Order]().Count(tx) // want `^tx bypasses the transaction opened with db\.Transaction; use ctx instead \[outer-context\]$`
 				})
@@ -85,32 +85,32 @@ func Forms(r *web.Request, order *Order) {
 		// function of AfterResponse, and only the report there names the cause.
 		inside := r.Context() // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
 		r.AfterResponse(func() {
-			_ = model.Create(r, order)           // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
-			_ = save(1, r)                       // want `^r is canceled before this function runs, so model\.Create in background\.save fails: use r\.WithContext\(context\.WithoutCancel\(r\)\) instead$`
-			_ = model.Create(ctx, order)         // want `^ctx is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
-			_ = model.Create(r.Context(), order) // want `^r\.Context\(\) is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
-			_ = model.Create(inside, order)      // want `^inside is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(inside\) instead$`
+			_ = model.Create(r, order)           // want `^model\.Create fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
+			_ = save(1, r)                       // want `^model\.Create in background\.save fails here, since r is canceled before this function runs: use r\.WithContext\(context\.WithoutCancel\(r\)\)$`
+			_ = model.Create(ctx, order)         // want `^model\.Create fails here, since ctx is canceled before this function runs: use context\.WithoutCancel\(ctx\)$`
+			_ = model.Create(r.Context(), order) // want `^model\.Create fails here, since r\.Context\(\) is canceled before this function runs: use context\.WithoutCancel\(r\.Context\(\)\)$`
+			_ = model.Create(inside, order)      // want `^model\.Create fails here, since inside is canceled before this function runs: use context\.WithoutCancel\(inside\)$`
 		})
 		_, err := cache.Flexible(tx, "orders", 0, time.Hour, func(tx context.Context) (int, error) {
-			_ = model.Create(ctx, order)         // want `^ctx is canceled once the response is sent, and this work may still run then, so model\.Create fails: use tx instead$`
+			_ = model.Create(ctx, order)         // want `^model\.Create fails when it runs after the response, since ctx is canceled then: use tx$`
 			_ = model.Create(r.Context(), order) // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
 			_ = model.Create(inside, order)
 
-			return 1, save(1, r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create in background\.save fails: use r\.WithContext\(tx\) instead$`
+			return 1, save(1, r) // want `^model\.Create in background\.save fails when it runs after the response, since r is canceled then: use r\.WithContext\(tx\)$`
 		})
 
 		return err
 	})
 	_ = db.Transaction(ctx, func(tx context.Context) error {
 		r.AfterResponse(func() {
-			_ = model.Create(ctx, order)         // want `^ctx is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
-			_ = model.Create(r, order)           // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
-			_ = model.Create(r.Context(), order) // want `^r\.Context\(\) is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
+			_ = model.Create(ctx, order)         // want `^model\.Create fails here, since ctx is canceled before this function runs: use context\.WithoutCancel\(ctx\)$`
+			_ = model.Create(r, order)           // want `^model\.Create fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
+			_ = model.Create(r.Context(), order) // want `^model\.Create fails here, since r\.Context\(\) is canceled before this function runs: use context\.WithoutCancel\(r\.Context\(\)\)$`
 		})
 
 		_, err := cache.Flexible(tx, "orders", 0, time.Hour, func(tx context.Context) (int, error) {
 			_ = model.Create(ctx, order) // want `^ctx bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
-			_ = model.Create(r, order)   // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use tx instead$`
+			_ = model.Create(r, order)   // want `^model\.Create fails when it runs after the response, since r is canceled then: use tx$`
 
 			return 1, nil
 		})
@@ -119,8 +119,8 @@ func Forms(r *web.Request, order *Order) {
 	})
 	_ = db.Transaction(r.Context(), func(tx context.Context) error {
 		r.AfterResponse(func() {
-			_ = model.Create(r, order)           // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
-			_ = model.Create(r.Context(), order) // want `^r\.Context\(\) is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
+			_ = model.Create(r, order)           // want `^model\.Create fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
+			_ = model.Create(r.Context(), order) // want `^model\.Create fails here, since r\.Context\(\) is canceled before this function runs: use context\.WithoutCancel\(r\.Context\(\)\)$`
 		})
 
 		return nil

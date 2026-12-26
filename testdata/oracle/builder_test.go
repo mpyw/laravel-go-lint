@@ -31,7 +31,7 @@ import (
 
 // TestADroppedCopyHasNoEffect runs each case of package builder against the
 // framework. The framework gives no message, so the cases aren't an area: a
-// want of builderresult is in our words. Instead each case shows what the
+// want of droppedresult is in our words. Instead each case shows what the
 // framework does with the value: what a router answers, for example.
 //
 // It must do the same after Drop as with a value that Drop was never given

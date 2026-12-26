@@ -1,6 +1,6 @@
 a group may call any function
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..7cb1e60c1bcf 100644

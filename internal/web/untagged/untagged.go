@@ -209,7 +209,7 @@ func (r read) at(field *types.Var) (analysis.Range, string) {
 // unchecked reports a tag of rules on field.
 func (r read) unchecked(field *types.Var, tag string) {
 	at, label := r.at(field)
-	words := "the " + tag + " tag of " + label + " checks nothing, since Request." + r.name + " reads no " + tag + " tag"
+	words := "the " + tag + " tag of " + label + " does nothing, since Request." + r.name + " doesn't read it"
 	into := r.name == "ValidateInto" || r.name == "ValidateIntoBag" || r.name == "QueryInto"
 	named, ok := types.Unalias(r.form).(*types.Named)
 	// A type that is declared in a function has no methods.
@@ -228,7 +228,7 @@ func (r read) unchecked(field *types.Var, tag string) {
 // unfilled reports a tag that gives field another name than input fills it by.
 func (r read) unfilled(st *types.Struct, field *types.Var, tag, value string) {
 	at, label := r.at(field)
-	words := "input fills " + label + " from \"" + field.Name() + "\", not \"" + value + "\", since Request." + r.name + " reads no " + tag + " tag"
+	words := "\"" + value + "\" never fills " + label + ", since Request." + r.name + " doesn't read the " + tag + " tag"
 	if hint.Ours(r.pass, field.Pkg()) && nameable(st, field, value) {
 		words += ": tag it json:\"" + value + "\""
 	}

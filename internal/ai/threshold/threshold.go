@@ -5,10 +5,12 @@
 package threshold
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
 	"go/types"
+	"math"
 	"reflect"
 	"strconv"
 	"strings"
@@ -21,20 +23,17 @@ import (
 
 const pkg = "go.laravel.com/ai"
 
-// advice is the fix of each report.
-const advice = "write it as a part of 1, such as 0.8 for 80 percent"
-
 // methods are the methods of ai that are given a threshold, by types.Func.FullName,
 // with what a report says of a call. Their comparisons are at
 // ai/classification.go:137, :140, :143, :154, :211, :610, and :750.
 var methods = map[string]string{
-	"(*go.laravel.com/ai.PendingBoolean).Threshold":        "Bool is always false",
-	"(*go.laravel.com/ai.PendingSliceChoice[T]).Threshold": "no choice is ever taken",
-	"(go.laravel.com/ai.BooleanAnswer).IsTrueAbove":        "IsTrueAbove is always false",
-	"(go.laravel.com/ai.BooleanAnswer).IsFalseAbove":       "IsFalseAbove is always false",
-	"(go.laravel.com/ai.BooleanAnswer).IsConfident":        "IsConfident is always false",
-	"(go.laravel.com/ai.ChoiceAnswer).IsConfident":         "IsConfident is always false",
-	"(go.laravel.com/ai.ScoreAnswer).MeetsNormalized":      "MeetsNormalized is always false",
+	"(*go.laravel.com/ai.PendingBoolean).Threshold":        "Bool is always false, since no probability",
+	"(*go.laravel.com/ai.PendingSliceChoice[T]).Threshold": "no choice is ever taken, since no probability",
+	"(go.laravel.com/ai.BooleanAnswer).IsTrueAbove":        "IsTrueAbove is always false, since no probability",
+	"(go.laravel.com/ai.BooleanAnswer).IsFalseAbove":       "IsFalseAbove is always false, since no probability",
+	"(go.laravel.com/ai.BooleanAnswer).IsConfident":        "IsConfident is always false, since no probability",
+	"(go.laravel.com/ai.ChoiceAnswer).IsConfident":         "IsConfident is always false, since no probability",
+	"(go.laravel.com/ai.ScoreAnswer).MeetsNormalized":      "MeetsNormalized is always false, since no normalized score",
 }
 
 // Run reports each threshold above 1.
@@ -60,8 +59,19 @@ func Run(pass *analysis.Pass) {
 		if v == nil || !constant.Compare(v, token.GTR, constant.MakeInt64(1)) {
 			return
 		}
-		pass.ReportRangef(call.Args[0], "%s, since a probability is at most 1: %s", always, advice)
+		pass.ReportRangef(call.Args[0], "%s is above 1: %s", always, advice(constant.ToFloat(v)))
 	})
+}
+
+// advice is the fix of a threshold n: what looks like a percentage as the part of 1 that it
+// stands for.
+func advice(n constant.Value) string {
+	part, _ := constant.Float64Val(n)
+	if part >= 10 && part < 100 && part == math.Trunc(part) {
+		return fmt.Sprintf("write %g as %g", part, part/100)
+	}
+
+	return "write it as a part of 1, such as 0.8"
 }
 
 // classified reports the fields of the type of a call of ai.ClassifyAs whose ai tag has
@@ -87,10 +97,11 @@ func classified(pass *analysis.Pass, call *ast.CallExpr) {
 			continue
 		}
 		text := threshold(tag.Get("ai"))
-		if n, err := strconv.ParseFloat(text, 64); err != nil || !(n > 1) {
+		n, err := strconv.ParseFloat(text, 64)
+		if err != nil || !(n > 1) {
 			continue
 		}
-		pass.ReportRangef(call, "%s.%s is always false, since its threshold of %s is above 1, the highest probability: %s", types.TypeString(t, types.RelativeTo(pass.Pkg)), field.Name(), text, advice)
+		pass.ReportRangef(call, "%s.%s is always false, since no probability is above its threshold of %s: %s", types.TypeString(t, types.RelativeTo(pass.Pkg)), field.Name(), text, advice(constant.MakeFloat64(n)))
 	}
 }
 

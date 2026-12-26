@@ -16,7 +16,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "middlewareexclusion",
 	Doc:      "report calls that leave out or replace no middleware, such as route.Without(middleware.TrimStrings{}), which runs on every request before the route is chosen, or Without(web.MiddlewareFunc(func...)), since a function literal matches only itself",
-	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#middlewareexclusion",
+	URL:      "https://mpyw.github.io/laravel-go-lint/middleware/#middlewareexclusion",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, exclusion.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		exclusion.Literals(pass)

@@ -39,8 +39,8 @@ const (
 
 // words are the report of each field that is never sent.
 var words = map[string]string{
-	"HTML":     "%s is never sent, since View is set, and what the view renders replaces it: remove HTML, or View%s",
-	"TextView": "%s is never rendered, since Text is set, and is the plain-text body already: remove TextView, or Text%s",
+	"HTML":     "%s is never sent, since View replaces it: remove HTML or View%s",
+	"TextView": "%s is never rendered, since Text replaces it: remove TextView or Text%s",
 }
 
 // A Fact is that of a function, such as a Build method, that returns a message with fields

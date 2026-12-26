@@ -35,5 +35,10 @@ func Layouts(info *types.Info, call *ast.CallExpr) string {
 		texts = append(texts, fmt.Sprintf("%#q", layout))
 	}
 
-	return fmt.Sprintf("rule.DateFormat accepts only the text %s: write the layout as Go does, with January 2, 2006 at 15:04:05, such as `2006-01-02`", strings.Join(texts, " or "))
+	it := "it"
+	if len(texts) > 1 {
+		it = "them"
+	}
+
+	return fmt.Sprintf("rule.DateFormat accepts only the text %s, since Go finds no date or time in %s: write %[2]s with January 2, 2006 at 15:04:05, as in `2006-01-02`", strings.Join(texts, " or "), it)
 }

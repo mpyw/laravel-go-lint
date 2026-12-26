@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "notification",
 	Doc:      "report a notification that can't be delivered: an email, a text, or a Slack message for a type that can't receive it, a message that no channel sends, and a route of the wrong type in notification.Routes",
-	URL:      "https://mpyw.github.io/laravel-go-lint/events/#notification",
+	URL:      "https://mpyw.github.io/laravel-go-lint/mail/#notification",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		message.Run(pass)

@@ -3,9 +3,10 @@ a field that is set first is written by Update
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..92c430de 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -660,7 +660,7 @@
+@@ -687,7 +687,7 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
  		}
  		if c.Name == "Update" {
  			// Update leaves a column whose field already holds the value.

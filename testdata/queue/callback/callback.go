@@ -69,21 +69,21 @@ var Cases = []Case{
 		return err
 	}},
 	{[]any{Import{}, Ended{}}, func(ctx context.Context) error {
-		_, err := queue.OnQueue("slow").Batch(Import{}).Then(Ended{}).Dispatch(ctx) // want `the batch's Then callback callback\.Ended has no Then method(?<hint> \(its Then method has a pointer receiver and the callback is a value: give the method a value receiver, or list and give a pointer\))$`
+		_, err := queue.OnQueue("slow").Batch(Import{}).Then(Ended{}).Dispatch(ctx) // want `the batch's Then callback callback\.Ended has no Then method(?<hint> \(its Then method has a pointer receiver and the callback is a value: give the method a value receiver\))$`
 		return err
 	}},
 	{[]any{Import{}, Ended{}}, func(ctx context.Context) error {
-		_, err := queue.NewBatch(Import{}).Catch(Ended{}).Dispatch(ctx) // want `the batch's Catch callback callback\.Ended has no Catch method(?<hint> \(its Catch method has a pointer receiver and the callback is a value: give the method a value receiver, or list and give a pointer\))$`
+		_, err := queue.NewBatch(Import{}).Catch(Ended{}).Dispatch(ctx) // want `the batch's Catch callback callback\.Ended has no Catch method(?<hint> \(its Catch method has a pointer receiver and the callback is a value: give the method a value receiver\))$`
 		return err
 	}},
 
 	// The application knows another form, and says so first.
 	{[]any{Import{}, &Twofold{}}, func(ctx context.Context) error {
-		_, err := queue.NewBatch(Import{}).Then(Twofold{}).Dispatch(ctx) // want `callback\.Twofold isn't a job the application knows: add callback\.Twofold\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &callback\.Twofold\{\}, and can't have both: give that\))$`
+		_, err := queue.NewBatch(Import{}).Then(Twofold{}).Dispatch(ctx) // want `callback\.Twofold isn't a job the application knows: add callback\.Twofold\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &callback\.Twofold\{\}: don't add this, and give that\))$`
 		return err
 	}},
 	{[]any{Import{}, &Twofold{}}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Import{}).Catch(Twofold{}).Dispatch(ctx) // want `callback\.Twofold isn't a job the application knows: add callback\.Twofold\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &callback\.Twofold\{\}, and can't have both: give that\))$`
+		_, err := queue.NewChain(Import{}).Catch(Twofold{}).Dispatch(ctx) // want `callback\.Twofold isn't a job the application knows: add callback\.Twofold\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &callback\.Twofold\{\}: don't add this, and give that\))$`
 		return err
 	}},
 

@@ -3,14 +3,14 @@ a date rule isn't known
 Check: go test -count=1 -run TestDateRulesAreTheFrameworks ./internal/validation/rules
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index dd4ecf556802..ca7d6430e072 100644
+index 8c22af793521..5acfd45ee323 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -34,7 +34,6 @@
+@@ -36,7 +36,6 @@
  		"AfterToday":    dateOfEither,
  		"Before":        dateOfEither,
  		"BeforeOrEqual": dateOfEither,
 -		"BeforeToday":   dateOfEither,
- 		"Date":          {reads: form.Calendar, words: "a date.Date or text", fix: "; use rule.DateTime"},
+ 		"Date":          {reads: form.Calendar, words: "a date.Date or text", fix: "use rule.DateTime"},
  		"DateEquals":    dateOfEither,
  		"DateFormat":    {reads: form.Text, words: "text"},

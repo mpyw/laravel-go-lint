@@ -63,20 +63,20 @@ func (Tagged[T]) Authorize(*web.Request) error { return refuse() }
 // Cases are the calls that read a form. Package validated has the calls that the reports name.
 var Cases = []func(r *web.Request) error{
 	func(r *web.Request) error {
-		_, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		_, err := r.Bind[UpdatePost]() // want `^the Authorize method of unasked\.UpdatePost refuses nobody here, since Request\.Bind never runs it: call Request\.Validate$`
 		return err
 	},
 	func(r *web.Request) error {
 		var form DeletePost
-		return r.BindInto(&form) // want `^Request\.BindInto never runs the Authorize method of unasked\.DeletePost, since it only reads the input: call Request\.ValidateInto, which runs the method before it reads the input$`
+		return r.BindInto(&form) // want `^the Authorize method of unasked\.DeletePost refuses nobody here, since Request\.BindInto never runs it: call Request\.ValidateInto$`
 	},
 	func(r *web.Request) error {
-		_, err := r.JSON[MovePost]() // want `^Request\.JSON never runs the Authorize method of unasked\.MovePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		_, err := r.JSON[MovePost]() // want `^the Authorize method of unasked\.MovePost refuses nobody here, since Request\.JSON never runs it: call Request\.Validate$`
 		return err
 	},
 	func(r *web.Request) error {
 		var form Tagged[string]
-		return (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Authorize method of unasked\.Tagged\[string\], since it only reads the input: call Request\.ValidateInto, which runs the method before it reads the input$`
+		return (*web.Request).JSONInto(r, &form) // want `^the Authorize method of unasked\.Tagged\[string\] refuses nobody here, since Request\.JSONInto never runs it: call Request\.ValidateInto$`
 	},
 
 	// This one takes a method that validates another form as a value.
@@ -84,7 +84,7 @@ var Cases = []func(r *web.Request) error{
 		read := (r.Validate[Bare])
 		_, _ = read()
 		_ = (r.ValidateInto)(&Bare{})
-		_, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		_, err := r.Bind[UpdatePost]() // want `^the Authorize method of unasked\.UpdatePost refuses nobody here, since Request\.Bind never runs it: call Request\.Validate$`
 		return err
 	},
 
@@ -92,7 +92,7 @@ var Cases = []func(r *web.Request) error{
 	// gives it to functions that ask nothing of it.
 	func(r *web.Request) error {
 		log := helper.Log
-		form, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		form, err := r.Bind[UpdatePost]() // want `^the Authorize method of unasked\.UpdatePost refuses nobody here, since Request\.Bind never runs it: call Request\.Validate$`
 		log(form, nil)
 		helper.Log(form.Rules(), nil)
 		_, _ = r.Query[Bare]()

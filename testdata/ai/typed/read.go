@@ -134,47 +134,47 @@ func pay(context.Context, orderTotal) (string, error) { return "ok", nil }
 // Read have a field that no answer sets.
 var Read = []Case{
 	{[]string{`{"total":"1.5"}`, `{"total":{}}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[invoice]("typed").Prompt("q").Run(ctx) // want `every answer that sets invoice\.Total is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object: make Total a string, and parse it`
+		_, err := ai.AgentOf[invoice]("typed").Prompt("q").Run(ctx) // want `every answer that sets invoice\.Total is refused, since ai asks the model for an object, which numeric\.Decimal can't read: make Total a string, and parse it`
 
 		return err
 	}},
 	{[]string{`{"on":"2026-01-02"}`, `{"on":{"Year":2026,"Month":1,"Day":2}}`}, func(ctx context.Context) error {
-		_, err := ai.Structured[due]("q").Run(ctx) // want `every answer that sets due\.On is refused, since date\.Date is read from a string, and ai asks the model for an object: make On a string, and parse it`
+		_, err := ai.Structured[due]("q").Run(ctx) // want `every answer that sets due\.On is refused, since ai asks the model for an object, which date\.Date can't read: make On a string, and parse it`
 
 		return err
 	}},
 	{[]string{`{"owner":"0190b5a0-0000-7000-8000-000000000000"}`, `{"owner":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}`}, func(ctx context.Context) error {
-		_, err := ai.Output[owned](ai.Prompt("q")).Run(ctx) // want `every answer that sets owned\.Owner is refused, since uuid\.UUID is read from a string, and ai asks the model for a list: make Owner a string, and parse it`
+		_, err := ai.Output[owned](ai.Prompt("q")).Run(ctx) // want `every answer that sets owned\.Owner is refused, since ai asks the model for a list, which uuid\.UUID can't read: make Owner a string, and parse it`
 
 		return err
 	}},
 	{[]string{`{"stars":1}`, `{"stars":"1"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[review]("typed").Prompt("q").Run(ctx) // want `every answer that sets review\.Stars is refused, since Stars is read from a string, and ai asks the model for a number: give Stars a Schema method that returns the schema of a string`
+		_, err := ai.AgentOf[review]("typed").Prompt("q").Run(ctx) // want `every answer that sets review\.Stars is refused, since ai asks the model for a number, which Stars can't read: give Stars a Schema method that returns the schema of a string`
 
 		return err
 	}},
 	{[]string{`{"on":true}`, `{"on":"on"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[setting]("typed").Prompt("q").Run(ctx) // want `every answer that sets setting\.On is refused, since Switch is read from a string, and ai asks the model for a boolean: give Switch a Schema method`
+		_, err := ai.AgentOf[setting]("typed").Prompt("q").Run(ctx) // want `every answer that sets setting\.On is refused, since ai asks the model for a boolean, which Switch can't read: give Switch a Schema method that returns the schema of a string`
 
 		return err
 	}},
 	{[]string{`{"path":[]}`, `{"path":"a/b"}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[page]("typed").Prompt("q").Run(ctx) // want `every answer that sets page\.Path is refused, since Path is read from a string, and ai asks the model for a list: give Path a Schema method`
+		_, err := ai.AgentOf[page]("typed").Prompt("q").Run(ctx) // want `every answer that sets page\.Path is refused, since ai asks the model for a list, which Path can't read: give Path a Schema method that returns the schema of a string`
 
 		return err
 	}},
 	{[]string{`{"total":"1"}`, `{"total":{}}`, `{"total":null}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[insisted]("typed").Prompt("q").Run(ctx) // want `every answer that sets insisted\.Total is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object$`
+		_, err := ai.AgentOf[insisted]("typed").Prompt("q").Run(ctx) // want `every answer that sets insisted\.Total is refused, since ai asks the model for an object, which numeric\.Decimal can't read$`
 
 		return err
 	}},
 	{[]string{`{"prices":["1"]}`, `{"prices":[{}]}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[lines]("typed").Prompt("q").Run(ctx) // want `every answer that puts a value in lines\.Prices is refused, since numeric\.Decimal is read from a string`
+		_, err := ai.AgentOf[lines]("typed").Prompt("q").Run(ctx) // want `every answer that puts a value in lines\.Prices is refused, since ai asks the model for an object, which numeric\.Decimal can't read`
 
 		return err
 	}},
 	{[]string{`{"days":[["2026-01-02"]]}`, `{"days":[[{}]]}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[spread]("typed").Prompt("q").Run(ctx) // want `every answer that puts a value in spread\.Days is refused, since date\.Date is read from a string`
+		_, err := ai.AgentOf[spread]("typed").Prompt("q").Run(ctx) // want `every answer that puts a value in spread\.Days is refused, since ai asks the model for an object, which date\.Date can't read`
 
 		return err
 	}},
@@ -186,7 +186,7 @@ var ReadTools = []struct {
 	Give    func(agent ai.Definition[string]) ai.Definition[string]
 }{
 	{[]string{`{"total":"1.5"}`, `{"total":{}}`}, func(agent ai.Definition[string]) ai.Definition[string] {
-		return agent.Tools(ai.Function("order", "Orders.", pay)) // want `every answer that sets orderTotal\.Total is refused, since numeric\.Decimal is read from a string`
+		return agent.Tools(ai.Function("order", "Orders.", pay)) // want `every answer that sets orderTotal\.Total is refused, since ai asks the model for an object, which numeric\.Decimal can't read: make Total a string, and parse it`
 	}},
 }
 

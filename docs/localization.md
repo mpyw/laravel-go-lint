@@ -10,6 +10,11 @@ Each report is the output of `laravelgolint` on the example. In the examples, `c
 
 ## What it reports
 
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
 ### translation
 
 The framework says nothing about this mistake, so the report is in the analyzer's own words.
@@ -34,7 +39,7 @@ The report needs both: a name that fills nothing, and a placeholder that is left
 ```
 
 </td>
-<td><code>lang.Get leaves ":name" in the text, since "user" fills nothing: name it "name"</code></td>
+<td>⚠️ <code>lang.Get shows ":name" as it is, since nothing fills it: rename "user" to "name"</code></td>
 </tr>
 <tr>
 <td>
@@ -45,7 +50,7 @@ The report needs both: a name that fills nothing, and a placeholder that is left
 ```
 
 </td>
-<td><code>lang.Choice leaves ":total" in the text, since "all" fills nothing: name it "total"</code></td>
+<td>⚠️ <code>lang.Choice shows ":total" as it is, since nothing fills it: rename "all" to "total"</code></td>
 </tr>
 </tbody>
 </table>

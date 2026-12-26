@@ -27,7 +27,7 @@ func Run(pass *analysis.Pass, chains []chain.Chain) {
 			if n := pass.TypesInfo.Types[step.Args[0]].Value; n != nil && constant.Sign(n) < 1 {
 				continue
 			}
-			pass.ReportRangef(step.At, "Limit has no effect on this search, since %s has a page size of its own, and its pages go on past the limit", c.Run.Name)
+			pass.ReportRangef(step.At, "Limit does nothing here, since %s goes on past it, page by page", c.Run.Name)
 		}
 	}
 }

@@ -11,7 +11,7 @@ import (
 const (
 	folder = "web/unrun/programs/"
 	module = "example.com/app/"
-	report = "Request.Bind at example.com/app/web/unrun/programs/drafts/drafts.go:9 never runs the Rules method of requests.StorePost, since it only reads the input: call Request.Validate, which reads the input and runs the method"
+	report = "the Rules method of requests.StorePost checks nothing, since Request.Bind at example.com/app/web/unrun/programs/drafts/drafts.go:9 never runs it: call Request.Validate"
 )
 
 // source is a package with imports of the framework and of the other sources, and code.

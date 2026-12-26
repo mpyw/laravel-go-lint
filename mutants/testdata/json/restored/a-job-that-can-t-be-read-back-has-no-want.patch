@@ -3,14 +3,14 @@ a job that can't be read back has no want
 Check: cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle
 
 diff --git a/testdata/json/restored/restored.go b/testdata/json/restored/restored.go
-index ef3ef5b7b693..564d2db7bbf8 100644
+index 73fe76ffaccf..ecbf44ce24fd 100644
 --- a/testdata/json/restored/restored.go
 +++ b/testdata/json/restored/restored.go
-@@ -515,7 +515,7 @@
+@@ -525,7 +525,7 @@
  	}},
  	{[]any{Notify{}}, func(ctx context.Context) error {
  		var port Port
--		return queue.DispatchSync(ctx, Notify{Sender: port}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: declare the field as restored\.Port, or make the value in Handle$`
+-		return queue.DispatchSync(ctx, Notify{Sender: port}) // want `the queue can't read restored\.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as restored\.Port$`
 +		return queue.DispatchSync(ctx, Notify{Sender: port})
  	}},
  	{[]any{Notify{}}, func(ctx context.Context) error {

@@ -27,10 +27,10 @@ type Case struct {
 // Cases are the cases that the oracle runs.
 var Cases = []Case{
 	{func(route *routing.Router) {
-		route.Get("/posts/{post}", ok).Where("post", routing.In()) // want `each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts`
+		route.Get("/posts/{post}", ok).Where("post", routing.In()) // want `each request that has this parameter gets a 404, since routing\.In is given no values: give it the values that it accepts`
 	}, "/posts/news", 404},
 	{func(route *routing.Router) {
-		scoped := route.Where("post", routing.In()) // want `each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts`
+		scoped := route.Where("post", routing.In()) // want `each request that has this parameter gets a 404, since routing\.In is given no values: give it the values that it accepts`
 		scoped.Get("/posts/{post}", ok)
 	}, "/posts/news", 404},
 	{func(route *routing.Router) {

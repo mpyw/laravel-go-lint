@@ -657,7 +657,7 @@ func (f *function) report(write *ast.CallExpr, model types.Type, field *types.Va
 		input = ast.Unparen(star.X)
 	}
 	sel := input.(*ast.SelectorExpr)
-	fix := "hash a password that was sent with hash.Make, and leave the field alone when none was"
+	fix := "store hash.Make of the password when the request has one, and else leave the field alone"
 	if f.required(f.variable(sel.X), sel.Sel.Name) {
 		text := types.ExprString(input)
 		if _, ok := f.pass.TypesInfo.TypeOf(input).Underlying().(*types.Pointer); ok {
@@ -674,5 +674,5 @@ func (f *function) report(write *ast.CallExpr, model types.Type, field *types.Va
 		}
 	}
 	name := types.TypeString(model, (*types.Package).Name)
-	f.pass.Reportf(value.Pos(), "%s.%s is stored as the request sent it, since nothing hashes a password on a write: %s", name, field.Name(), fix)
+	f.pass.Reportf(value.Pos(), "%s.%s is stored in plain text, since nothing hashes it on a write: %s", name, field.Name(), fix)
 }

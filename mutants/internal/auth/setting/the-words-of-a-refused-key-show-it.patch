@@ -1,6 +1,6 @@
 the words of a refused key show it
 
-Check: go test -count=1 ./cryptsetting
+Check: go test -count=1 ./cryptconfig
 
 diff --git a/internal/auth/setting/key.go b/internal/auth/setting/key.go
 --- a/internal/auth/setting/key.go

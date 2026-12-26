@@ -66,8 +66,8 @@ class AreasTests(unittest.TestCase):
 
 
 class FlagTests(unittest.TestCase):
-    def test_a_mistyped_flag_plans_nothing(self):
-        for arguments in (["--bas", "x"], ["--bse", "x"], ["--base"], ["origin/main"]):
+    def test_an_argument_plans_nothing(self):
+        for arguments in (["--base", "origin/main"], ["schedule"]):
             with mock.patch("sys.argv", ["gomutants-areas.py", *arguments]), mock.patch.object(g, "areas") as planned:
                 with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                     g.main()

@@ -1,0 +1,15 @@
+the words of logattr need a row in SITES.md
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1067,7 +1067,6 @@ var silent = []string{
+ 	"ignored",
+ 	"copied",
+ 	"bound",
+-	"paired",
+ 	"jobsignature",
+ 	"flowsignature",
+ 	"uncaught",

@@ -8,11 +8,11 @@
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
   <!-- site:skip -->
-  <p><a href="https://mpyw.github.io/laravel-go-lint/">Documentation</a>, with a page for each area of Laravel Go</p>
+  <p><a href="https://mpyw.github.io/laravel-go-lint/">Documentation</a>, with a page for each topic of Laravel Go</p>
   <!-- /site:skip -->
 </div>
 
-Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before the program runs. The framework would panic on them, return an error, or silently ignore them. [What it checks](#what-it-checks) lists the areas of the framework, with a page for each.
+Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before the program runs. The framework would panic on them, return an error, or silently ignore them. [What it checks](#what-it-checks) lists the topics, with a page for each.
 
 ## Overview
 
@@ -64,9 +64,16 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 ## What it checks
 
-Each area of Laravel Go has a page. The page of a checked area shows every report of its analyzers, and the code that they leave alone.
+Each topic of Laravel Go has a page. It shows every report of its analyzers, and the code that they leave alone. A label says how a mistake shows:
 
-| Area | Analyzer | What it finds |
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
+### Data
+
+| Page | Analyzer | What it finds |
 | --- | --- | --- |
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation) | Relationship names that the model doesn't have |
 | | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
@@ -79,10 +86,18 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
 | | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
+| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
+| | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
+
+### Requests and authentication
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
-| | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
-| | [`middlewareexclusion`](docs/routes.md#middlewareexclusion) | Calls that leave out or replace no middleware |
+| [Middleware and CORS](docs/middleware.md) | [`middlewarestack`](docs/middleware.md#middlewarestack) | Middleware that loosens nothing beside the default one |
+| | [`corsorigin`](docs/middleware.md#corsorigin) | CORS settings that let other sites read the responses |
+| | [`middlewareexclusion`](docs/middleware.md#middlewareexclusion) | Calls that leave out or replace no middleware |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
 | | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, and statuses that answer with a 500 |
@@ -93,43 +108,59 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
-| | [`authsetup`](docs/auth.md#authsetup) | Guards or providers set up twice, and providers that can't verify an email |
+| | [`authconfig`](docs/auth.md#authconfig) | Guards and providers set up twice or wrongly, and social logins that nothing registers |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
-| | [`socialprovider`](docs/auth.md#socialprovider) | Social providers that stop the boot, or that nothing registers |
-| | [`cryptsetting`](docs/auth.md#cryptsetting) | Constant hash rounds, cipher names, and keys that fail on each run |
+| | [`cryptconfig`](docs/auth.md#cryptconfig) | Constant hash rounds, cipher names, and keys that fail on each run |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |
-| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
-| | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
-| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
-| [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
-| | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
-| | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
-| | [`consolecommand`](docs/app.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
-| | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
-| | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
-| | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
-| | [`consolemarkup`](docs/app.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
-| | [`middlewarestack`](docs/app.md#middlewarestack) | Middleware that loosens nothing beside the default one |
-| [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
-| | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
+
+### Work in the background
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
+| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
+| [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
+| [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
+
+### Events and messages
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
-| | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
-| | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that run nothing when clicked |
-| | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
+| [Mail and notifications](docs/mail.md) | [`notification`](docs/mail.md#notification) | Notifications that can't be delivered |
+| | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
+| | [`slackaction`](docs/mail.md#slackaction) | Slack buttons and menus that run nothing when clicked |
+| | [`mailbody`](docs/mail.md#mailbody) | Email bodies that another body replaces, and are never sent |
+
+### The whole application
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
+| [Services](docs/services.md) | [`servicetype`](docs/services.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
+| [Config and feature flags](docs/config.md) | [`sharedwrite`](docs/config.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
+| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
+| | [`consoleprompt`](docs/console.md#consoleprompt) | Command prompts that fail before they ask |
+| | [`consolemarkup`](docs/console.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
+| [Logging and tracing](docs/logging.md) | [`logattr`](docs/logging.md#logattr) | Log and trace values without a key, and keys without a value |
+| [Dropped results](docs/dropped-results.md) | [`droppedresult`](docs/dropped-results.md#droppedresult) | Calls that do nothing, since their result is dropped |
+
+### Values and outside services
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
+| [Dates and durations](docs/dates.md) | [`dateformat`](docs/dates.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
+| | [`durationunit`](docs/dates.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
+| [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
+| [File storage](docs/storage.md) | [`storagepath`](docs/storage.md#storagepath) | Storage paths that every disk refuses |
+| [Cache and Redis](docs/cache.md) | [`cachelock`](docs/cache.md#cachelock) | Cache locks that don't guard their work, or that are never released |
+| | [`redisclient`](docs/cache.md#redisclient) | A `Close` of a Redis client that the application shares |
+| [HTTP client](docs/http-client.md) | [`httpresult`](docs/http-client.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
 | [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
 | | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
-| [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
-| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
-| | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
-| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
-| [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
-| | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
-| | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |
-| | [`redisclient`](docs/infra.md#redisclient) | A `Close` of a Redis client that the application shares |
-| | [`httpresult`](docs/infra.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
-| | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
-| | [`dateformat`](docs/infra.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 
@@ -154,7 +185,7 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 laravelgolint ./...
 ```
 
-Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -builderresult=false ./...`.
+Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -droppedresult=false ./...`.
 
 <details>
 <summary>Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
@@ -219,7 +250,7 @@ linters:
       laravelgolint:
         type: module
         settings:
-          builderresult: false  # turns one analyzer off
+          droppedresult: false  # turns one analyzer off
 ```
 
 Without `settings`, every analyzer runs.

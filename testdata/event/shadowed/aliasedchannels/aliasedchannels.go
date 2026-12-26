@@ -18,6 +18,6 @@ func deny(*web.Request) (bool, error) { return false, nil }
 func Routes() laravel.Routes {
 	return laravel.Routes{Channels: func(c *Channels) {
 		c.PrivateRequest("orders.{order}", allow)
-		c.PrivateRequest("orders.latest", deny) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+		c.PrivateRequest("orders.latest", deny) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 	}}
 }

@@ -9,7 +9,7 @@ import (
 )
 
 var options = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-	m.Global.Append(middleware.TrimStrings{Except: []string{"bio"}}) // want `the Except of this middleware\.TrimStrings has no effect`
+	m.Global.Append(middleware.TrimStrings{Except: []string{"bio"}}) // want `this Except has no effect, since the default middleware\.TrimStrings still runs: pass your middleware\.TrimStrings to m\.Replace`
 }}
 
 func main() { _ = options.Env }

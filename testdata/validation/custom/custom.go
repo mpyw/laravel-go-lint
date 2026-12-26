@@ -156,57 +156,57 @@ var Unseen = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, agree{})) // want `^validation never calls the Implicit method of custom\.agree, since it has a pointer receiver and the rule is a value, so the rule is skipped on a blank field: give a pointer to the rule$`
+			rule.Field(&f.Terms, agree{})) // want `^custom\.agree is skipped on a blank field, since its Implicit method has a pointer receiver and the rule is a value: give a pointer to the rule$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, wrong{})) // want `^validation never calls the Implicit method of custom\.wrong, since it has another signature, so the rule is skipped on a blank field: declare it as Implicit\(\) bool$`
+			rule.Field(&f.Terms, wrong{})) // want `^custom\.wrong is skipped on a blank field, since its Implicit method has the wrong signature: declare it as Implicit\(\) bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, named{})) // want `^validation never calls the Implicit method of custom\.named, since it has another signature, so the rule is skipped on a blank field: declare it as Implicit\(\) bool$`
+			rule.Field(&f.Terms, named{})) // want `^custom\.named is skipped on a blank field, since its Implicit method has the wrong signature: declare it as Implicit\(\) bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, &both{})) // want `^validation never calls the Implicit method of custom\.both, since it has another signature, so the rule is skipped on a blank field: declare it as Implicit\(\) bool$`
+			rule.Field(&f.Terms, &both{})) // want `^custom\.both is skipped on a blank field, since its Implicit method has the wrong signature: declare it as Implicit\(\) bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, rule.When(true, rule.Message(agree{}, "Accept.")))) // want `Implicit method of custom\.agree`
+			rule.Field(&f.Terms, rule.When(true, rule.Message(agree{}, "Accept.")))) // want `custom\.agree is skipped on a blank field, since its Implicit method has a pointer receiver and the rule is a value: give a pointer to the rule`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, generic[int]{})) // want `Implicit method of custom\.generic\[int\]`
+			rule.Field(&f.Terms, generic[int]{})) // want `custom\.generic\[int\] is skipped on a blank field, since its Implicit method has a pointer receiver and the rule is a value: give a pointer to the rule`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, strict{on: true})) // want `Implicit method of custom\.strict`
+			rule.Field(&f.Terms, strict{on: true})) // want `custom\.strict is skipped on a blank field, since its Implicit method has a pointer receiver and the rule is a value: give a pointer to the rule`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, shared.Accepted{})) // want `Implicit method of shared\.Accepted, since it has a pointer receiver`
+			rule.Field(&f.Terms, shared.Accepted{})) // want `shared\.Accepted is skipped on a blank field, since its Implicit method has a pointer receiver and the rule is a value: give a pointer to the rule`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, unwritten{})) // want `Implicit method of custom\.unwritten`
+			rule.Field(&f.Terms, unwritten{})) // want `custom\.unwritten is skipped on a blank field, since its Implicit method has a pointer receiver and the rule is a value: give a pointer to the rule`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, reasoned{})) // want `Implicit method of custom\.reasoned`
+			rule.Field(&f.Terms, reasoned{})) // want `custom\.reasoned is skipped on a blank field, since its Implicit method has the wrong signature: declare it as Implicit\(\) bool`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms, struct{ wrong }{})) // want `validation never calls the Implicit method of struct \{ custom\.wrong \}, since it has another signature, so the rule is skipped on a blank field: declare the Implicit method of custom\.wrong as Implicit\(\) bool$`
+			rule.Field(&f.Terms, struct{ wrong }{})) // want `struct \{ custom\.wrong \} is skipped on a blank field, since its Implicit method has the wrong signature: declare the Implicit method of custom\.wrong as Implicit\(\) bool$`
 	},
 }
 

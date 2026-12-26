@@ -21,7 +21,7 @@ type Order struct{}
 func (Order) Handle(*workflow.Run) error { return nil }
 
 // WorkflowOptions names a queue.
-func (Order) WorkflowOptions() queue.Options { // want `the framework never calls the WorkflowOptions method of flowsignature\.Order, since it has another signature, so the workflow gets the default options, without a queue of its own: declare it as WorkflowOptions\(\) workflow\.Options$`
+func (Order) WorkflowOptions() queue.Options { // want `flowsignature\.Order runs with the default options, since its WorkflowOptions method has the wrong signature: declare it as WorkflowOptions\(\) workflow\.Options$`
 	shared.Call("WorkflowOptions")
 
 	return queue.Options{Queue: "slow"}
@@ -34,7 +34,7 @@ type Refund struct{}
 func (Refund) Handle(*workflow.Run) (int, error) { return 0, nil }
 
 // WorkflowOptions names a queue.
-func (*Refund) WorkflowOptions(context.Context) workflow.Options { // want `the framework never calls the WorkflowOptions method of flowsignature\.Refund, since it has another signature, so the workflow gets the default options, without a queue of its own: declare it as WorkflowOptions\(\) workflow\.Options, with a value receiver$`
+func (*Refund) WorkflowOptions(context.Context) workflow.Options { // want `flowsignature\.Refund runs with the default options, since its WorkflowOptions method has the wrong signature: declare it as WorkflowOptions\(\) workflow\.Options, with a value receiver$`
 	shared.Call("WorkflowOptions")
 
 	return workflow.Options{Queue: "slow"}

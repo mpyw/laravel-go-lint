@@ -3,7 +3,7 @@ a pipe with arguments is given to Shell
 Check: go test -count=1 ./schedule
 
 diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
-index cb6bed0dad07..6959405bf419 100644
+index db7be7caadda..0c22b62f4db9 100644
 --- a/internal/schedule/program/program.go
 +++ b/internal/schedule/program/program.go
 @@ -113,10 +113,6 @@
@@ -14,6 +14,6 @@ index cb6bed0dad07..6959405bf419 100644
 -			return ""
 -		}
 -
- 		return ": call Shell with it"
+ 		return ": call Shell"
  	case strings.ContainsAny(line, "&;") || !isKnown(words) && !isOption(words[1]) && words[1][0] != '/':
  		return ""

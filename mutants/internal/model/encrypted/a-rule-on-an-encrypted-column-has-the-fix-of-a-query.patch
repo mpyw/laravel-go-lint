@@ -5,14 +5,14 @@ Check: go test -count=1 ./modelcolumn
 diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
 --- a/internal/model/encrypted/encrypted.go
 +++ b/internal/model/encrypted/encrypted.go
-@@ -40,8 +40,8 @@
+@@ -39,8 +39,8 @@
  	// No hash keeps the order of the values.
- 	ordered = "this compares the stored text of %s, not its value, since it" + cause
- 	found   = "%s finds no row, so it tries to create one on each call, since %s" + cause + look
--	unique  = "model.Unique lets through a value that a row already holds, since %s" + cause + query
+ 	ordered = "this compares encrypted text, not the values of %[1]s, since %[1]s" + cause
+ 	found   = "%s tries to create a row on each call, since %s" + cause + keyed + "look the row up by that"
+-	unique  = "model.Unique accepts a value that is already taken, since %s" + cause + query
 -	exists  = "model.Exists refuses every value, since %s" + cause + query
-+	unique  = "model.Unique lets through a value that a row already holds, since %s" + cause + hash
++	unique  = "model.Unique accepts a value that is already taken, since %s" + cause + hash
 +	exists  = "model.Exists refuses every value, since %s" + cause + hash
- 	upsert  = "model.Upsert never updates a row for a conflict of %s, since it" + cause + ": name columns that are not encrypted"
+ 	upsert  = "model.Upsert never updates a row by %s, since it" + cause + ": name a column that isn't encrypted"
  )
  

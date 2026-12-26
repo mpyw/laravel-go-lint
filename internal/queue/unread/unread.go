@@ -22,10 +22,8 @@ import (
 )
 
 const (
-	backoff = "the queue never waits for this Backoff, since these options allow a single try, and a Backoff is the wait before the next: " +
-		"set Tries to 2 or more beside it, or RetryFor, such as time.Hour"
-	maxErrors = "this MaxErrors changes nothing, since these options allow a single try, so the first error is the last: " +
-		"set Tries to %s or more beside it, or RetryFor, such as time.Hour"
+	backoff   = "this Backoff is never used, since these options allow a single try: set Tries to 2 or more"
+	maxErrors = "this MaxErrors does nothing, since these options allow a single try: set Tries to %s or more"
 )
 
 // Run reports these options in each literal that a JobOptions method returns. A package

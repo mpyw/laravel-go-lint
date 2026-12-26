@@ -3,15 +3,15 @@ the fix of a database rule is always rule.Each
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
-index 5deb26958f1f..50a63de55403 100644
+index 9b79fd3831a8..b51a571f3119 100644
 --- a/internal/validation/rules/rules.go
 +++ b/internal/validation/rules/rules.go
-@@ -287,7 +287,7 @@
+@@ -288,7 +288,7 @@
  		return
  	}
- 	format := "%s on %s.%s fails for every value, without a query: it can't compare %s with a column"
+ 	fix := ""
 -	if holdsValues(field.Type) {
 +	if true {
- 		format += eachFix
+ 		fix = eachFix
  		if name == "model.Unique" && len(call.Args) == 0 {
  			// The rule takes the column from the last part of the element's

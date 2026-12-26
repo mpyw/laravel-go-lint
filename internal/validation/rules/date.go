@@ -6,8 +6,10 @@
 package rules
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
+	"strings"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
@@ -35,10 +37,10 @@ var (
 		"Before":        dateOfEither,
 		"BeforeOrEqual": dateOfEither,
 		"BeforeToday":   dateOfEither,
-		"Date":          {reads: form.Calendar, words: "a date.Date or text", fix: "; use rule.DateTime"},
+		"Date":          {reads: form.Calendar, words: "a date.Date or text", fix: "use rule.DateTime"},
 		"DateEquals":    dateOfEither,
 		"DateFormat":    {reads: form.Text, words: "text"},
-		"DateTime":      {reads: form.Instant, words: "a time.Time or text", fix: "; use rule.Date"},
+		"DateTime":      {reads: form.Instant, words: "a time.Time or text", fix: "use rule.Date"},
 		"TodayOrAfter":  dateOfEither,
 		"TodayOrBefore": dateOfEither,
 	}
@@ -68,63 +70,73 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 	}
 	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}
 	switch {
+	case read&rule.reads != 0 && limit.Path != "":
+		format += because("it can't compare %s, %s, with %s, %s", c.fieldsFix(held, field, limit))
+		args = append(args, field.Path, article(value), limit.Path, article(limited))
 	case read&rule.reads != 0:
-		reason := "it can't compare %s with %s"
-		args = append(args, value, limited)
-		if limit.Path != "" {
-			reason += ", which %s.%s holds"
-			args = append(args, c.form.Type, limit.Path)
-		}
-		format += because(reason, c.dateFix(name, held, field, limit))
+		_, call := c.built(e)
+		format += because("it can't compare %s, %s, with %s", limitFix(name, held, call.Args[0]))
+		args = append(args, field.Path, article(value), article(limited))
 	case name == "DateFormat" && read != 0:
-		format += because("it checks text, and the field holds a %s, which input writes "+writtenDates[read], "remove the rule")
-		args = append(args, value)
+		format += because("the field is %s, not text", "remove the rule")
+		args = append(args, article(value))
 	default:
-		format += ": it checks " + rule.words + ", not %s"
-		args = append(args, value)
+		fix := ""
 		item, _ := form.Item(field.Type)
 		if _, held := form.DatesIn(item); held&want != 0 {
-			format += eachFix
+			fix = eachFix
+		} else if read != 0 {
+			fix = rule.fix
 		}
-		if read != 0 {
-			format += rule.fix
-		}
+		format += because("it checks "+rule.words+", not %s", fix)
+		args = append(args, value)
 	}
 	if words := schema.TypeWords(format, args...); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
 }
 
-// writtenDates say how input writes a date of each kind (web/bind.go:479, :486).
-var writtenDates = map[form.Dates]string{
-	form.Calendar: "as 2006-01-02",
-	form.Instant:  "in RFC 3339",
-}
-
 // midnights say how each rule compares a time.Time with a day, by the midnight that starts
 // it or the one that ends it. A rule that takes only the midnight that starts the day, or
 // refuses the rest of it, is another check. For rule.DateEquals, no one rule does it.
 var midnights = map[string]string{
-	"After":         "use rule.AfterOrEqual with the midnight that ends the day, which AddDays(1) and In give",
-	"AfterOrEqual":  "convert the date.Date with its In method, which gives the midnight that starts the day",
-	"Before":        "convert the date.Date with its In method, which gives the midnight that starts the day",
-	"BeforeOrEqual": "use rule.Before with the midnight that ends the day, which AddDays(1) and In give",
+	"After":         "use rule.AfterOrEqual with %s.AddDays(1).In(loc), the midnight that ends the day",
+	"AfterOrEqual":  "write %s.In(loc), the midnight that starts the day",
+	"Before":        "write %s.In(loc), the midnight that starts the day",
+	"BeforeOrEqual": "use rule.Before with %s.AddDays(1).In(loc), the midnight that ends the day",
 }
 
-// dateFix says how the rule of that name can compare field with limit, which holds the
-// other kind of date, a date.Date or a time.Time. It returns "" when limit holds neither,
-// as held says, when the user can't change both fields, and when no rule does.
-func (c *check) dateFix(name string, held form.Dates, field, limit *form.Field) string {
-	switch {
-	case limit.Path != "" && (held == 0 || !c.declares(field) || !c.declares(limit)):
+// fieldsFix says how a rule can compare field with limit, a field that holds another kind of
+// date. It returns "" when limit holds no date, as held says, and when the user can't change
+// both fields.
+func (c *check) fieldsFix(held form.Dates, field, limit *form.Field) string {
+	if held == 0 || !c.declares(field) || !c.declares(limit) {
 		return ""
-	case limit.Path != "":
-		return "make both a date.Date, or both a time.Time"
-	case held == form.Instant:
-		return "convert the time.Time with date.Of, which gives the day in its time zone"
 	}
 
-	return midnights[name]
+	return "make both a date.Date, or both a time.Time"
+}
+
+// limitFix says how the rule of that name can compare its field with limit, the value of a
+// date.Date or a time.Time, as held says, when the field holds the other. It returns "" when
+// no rule does.
+func limitFix(name string, held form.Dates, limit ast.Expr) string {
+	code := types.ExprString(ast.Unparen(limit))
+	if held == form.Instant {
+		if strings.Contains(code, "…") {
+			code = "at"
+		}
+
+		return "write date.Of(" + code + "), the day in its time zone"
+	}
+	if _, pointed := ast.Unparen(limit).(*ast.StarExpr); pointed || strings.Contains(code, "…") {
+		code = "day"
+	}
+	if midnights[name] == "" {
+		return ""
+	}
+
+	return fmt.Sprintf(midnights[name], code)
 }
 
 // dateLimit returns what a rule such as rule.After, given e, compares the

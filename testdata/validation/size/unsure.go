@@ -91,6 +91,6 @@ func refused() {
 	_ = validation.For(&f,
 		rule.Field(&f.secret, rule.Max(1)),       // want `field pointer of type \*bool on size\.rare refers to an unexported or json:"-" field`
 		rule.Field(&f.Title, rule.GT(&g.Active)), // want `field pointer of type \*bool does not point to a field of size\.rare \(pass pointers to fields of the struct given to validation\.For\)`
-		rule.Field(&f.Active, rule.GT(&g.Title)), // want `rule\.GT on size\.rare\.Active fails for every value: it needs a size, and bool has none$` `field pointer of type \*string does not point to a field of size\.rare \(pass pointers to fields of the struct given to validation\.For\)`
+		rule.Field(&f.Active, rule.GT(&g.Title)), // want `rule\.GT on size\.rare\.Active fails for every value, since a bool has no size$` `field pointer of type \*string does not point to a field of size\.rare \(pass pointers to fields of the struct given to validation\.For\)`
 	)
 }

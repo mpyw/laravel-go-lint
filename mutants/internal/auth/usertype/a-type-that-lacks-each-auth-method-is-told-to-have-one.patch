@@ -3,15 +3,15 @@ a type that lacks each auth method is told to have one
 Check: go test -count=1 ./authuser
 
 diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
-index cd3f387ed793..81d434b4f27c 100644
+index c082d403b829..8900a613174f 100644
 --- a/internal/auth/usertype/usertype.go
 +++ b/internal/auth/usertype/usertype.go
-@@ -155,7 +155,7 @@
- 		return jobtype.Fix(pass, user, name, source, "its "+name+" method", "declare %s as "+source)
- 	case !hint.Editable(pass, user):
- 		return ""
--	case !wrong && lacks == 1:
-+	case !wrong:
- 		return "give it the method " + source
+@@ -159,7 +159,7 @@
+ 		if fix := jobtype.Fix(pass, user, name, source, "it", "declare %s as "+source); fix != "" {
+ 			return jobtype.WrongSignature(name) + ": " + fix
+ 		}
+-	case !wrong && lacks == 1 && hint.Editable(pass, user):
++	case !wrong && hint.Editable(pass, user):
+ 		return "it has no " + name + " method: give it " + source
  	}
  

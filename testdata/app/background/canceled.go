@@ -25,7 +25,7 @@ var Canceled = []web.Handler{
 		laravel.Background(ctx, func(context.Context) error {
 			Sent()
 
-			return webhooks.Send(ctx, URL) // want `^ctx is canceled by defer cancel\(\) once the function around this work returns, and this work may still run then, so httpclient\.Post in webhooks\.Send fails: name the context of this function literal, such as ctx, and use it instead$`
+			return webhooks.Send(ctx, URL) // want `^httpclient\.Post in webhooks\.Send fails when it runs after the function around it returns, since defer cancel\(\) cancels ctx then: name the context of this function literal, such as ctx, and use it$`
 		})
 
 		return web.NoContent()
@@ -47,7 +47,7 @@ var Canceled = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return model.Create(timed, &Order{}) // want `^timed is canceled by defer stop\(\) once the function around this work returns, and this work may still run then, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
+			return model.Create(timed, &Order{}) // want `^model\.Create fails when it runs after the function around it returns, since defer stop\(\) cancels timed then: use context\.WithoutCancel\(timed\)$`
 		})
 
 		return web.NoContent()
@@ -57,7 +57,7 @@ var Canceled = []web.Handler{
 		work := func(ctx context.Context) error {
 			Sent()
 
-			return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+			return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 		}
 		r.Background(work)
 
@@ -73,7 +73,7 @@ var Finished = []web.Handler{
 		laravel.OnFinish(ctx, func(context.Context) error {
 			Sent()
 
-			return model.Create(ctx, &Order{}) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: name the context of this function literal, such as ctx, and use it instead$`
+			return model.Create(ctx, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: name the context of this function literal, such as ctx, and use it$`
 		})
 
 		return web.NoContent()
@@ -94,7 +94,7 @@ var Finished = []web.Handler{
 		defer cancel()
 		r.AfterResponse(func() {
 			Sent()
-			Cleaned(model.Create(ctx, &Order{})) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+			Cleaned(model.Create(ctx, &Order{})) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: use context\.WithoutCancel\(ctx\)$`
 		})
 
 		return web.NoContent()
@@ -105,7 +105,7 @@ var Finished = []web.Handler{
 
 		return web.Stream(func(io.Writer) error {
 			Sent()
-			Cleaned(model.Create(ctx, &Order{})) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use r instead$`
+			Cleaned(model.Create(ctx, &Order{})) // want `^model\.Create fails here, since defer cancel\(\) cancels ctx before this function runs: use r$`
 
 			return nil
 		})
@@ -130,7 +130,7 @@ var Finished = []web.Handler{
 			return db.AfterCommit(timed, func(ctx context.Context) error {
 				Sent()
 
-				return webhooks.Send(timed, URL) // want `^timed is canceled by defer cancel\(\) before this function runs, so httpclient\.Post in webhooks\.Send fails: use ctx instead$`
+				return webhooks.Send(timed, URL) // want `^httpclient\.Post in webhooks\.Send fails here, since defer cancel\(\) cancels timed before this function runs: use ctx$`
 			})
 		}); err != nil {
 			return web.Fail(err)
@@ -145,7 +145,7 @@ var Finished = []web.Handler{
 			laravel.Background(timed, func(ctx context.Context) error {
 				Sent()
 
-				return webhooks.Send(timed, URL) // want `^timed is canceled by defer cancel\(\) before this function runs, so httpclient\.Post in webhooks\.Send fails: use ctx instead$`
+				return webhooks.Send(timed, URL) // want `^httpclient\.Post in webhooks\.Send fails here, since defer cancel\(\) cancels timed before this function runs: use ctx$`
 			})
 
 			return nil
@@ -161,7 +161,7 @@ var Finished = []web.Handler{
 		laravel.OnFinish(r, func(ctx context.Context) error {
 			Sent()
 
-			return model.Create(held, &Order{}) // want `^held is canceled by defer stop\(nil\) before this function runs, so model\.Create fails: use ctx instead$`
+			return model.Create(held, &Order{}) // want `^model\.Create fails here, since defer stop\(nil\) cancels held before this function runs: use ctx$`
 		})
 
 		return web.NoContent()
@@ -174,7 +174,7 @@ var Finished = []web.Handler{
 			laravel.OnFinish(timed, func(ctx context.Context) error {
 				Sent()
 
-				return model.Create(timed, &Order{}) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use ctx instead$`
+				return model.Create(timed, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels timed before this function runs: use ctx$`
 			})
 
 			return nil
@@ -187,7 +187,7 @@ var Finished = []web.Handler{
 		defer cancel()
 		r.AfterResponse(func() {
 			Sent()
-			Cleaned(model.Create(timed, &Order{})) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
+			Cleaned(model.Create(timed, &Order{})) // want `^model\.Create fails here, since defer cancel\(\) cancels timed before this function runs: use context\.WithoutCancel\(timed\)$`
 		})
 
 		return web.NoContent()
@@ -216,7 +216,7 @@ var Finished = []web.Handler{
 			_, err := cache.Remember(timed, "orders", time.Hour, func(ctx context.Context) (int, error) {
 				Sent()
 
-				return model.Query[Order]().Count(timed) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Builder\.Count fails: use context\.WithoutCancel\(timed\) instead$`
+				return model.Query[Order]().Count(timed) // want `^model\.Builder\.Count fails here, since defer cancel\(\) cancels timed before this function runs: use context\.WithoutCancel\(timed\)$`
 			})
 
 			return err
@@ -231,7 +231,7 @@ var Finished = []web.Handler{
 			Sent()
 			ctx = timed
 
-			return errors.Join(ctx.Err(), model.Create(timed, &Order{})) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
+			return errors.Join(ctx.Err(), model.Create(timed, &Order{})) // want `^model\.Create fails here, since defer cancel\(\) cancels timed before this function runs: use context\.WithoutCancel\(timed\)$`
 		})
 
 		return web.NoContent()
@@ -245,16 +245,16 @@ func Elsewhere(r *web.Request, ctx context.Context) *web.Response {
 	timed, cancel := context.WithTimeout(db.Connection(r, "reports"), time.Minute)
 	defer cancel()
 	laravel.OnFinish(r, func(ctx context.Context) error {
-		return model.Create(timed, &Order{}) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
+		return model.Create(timed, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels timed before this function runs: use context\.WithoutCancel\(timed\)$`
 	})
 	laravel.OnFinish(timed, func(ctx context.Context) error {
-		return model.Create(timed, &Order{}) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use ctx instead$`
+		return model.Create(timed, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels timed before this function runs: use ctx$`
 	})
 	laravel.Background(db.Connection(r, "reports"), func(ctx context.Context) error {
-		return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+		return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use context\.WithoutCancel\(r\)$`
 	})
 	(*web.Request).Background(r, func(ctx context.Context) error {
-		return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+		return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 	})
 	other, stop := context.WithTimeout(ctx, time.Minute)
 	defer stop()
@@ -263,10 +263,10 @@ func Elsewhere(r *web.Request, ctx context.Context) *web.Response {
 
 	return web.Stream(func(io.Writer) error {
 		for r := range 1 {
-			_ = model.Create(again, &Order{ID: int64(r + 1)}) // want `^again is canceled by defer end\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(again\) instead$`
+			_ = model.Create(again, &Order{ID: int64(r + 1)}) // want `^model\.Create fails here, since defer end\(\) cancels again before this function runs: use context\.WithoutCancel\(again\)$`
 		}
 
-		return model.Create(other, &Order{}) // want `^other is canceled by defer stop\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(other\) instead$`
+		return model.Create(other, &Order{}) // want `^model\.Create fails here, since defer stop\(\) cancels other before this function runs: use context\.WithoutCancel\(other\)$`
 	})
 }
 
@@ -385,13 +385,13 @@ func Unknown(r *web.Request) error {
 		own, stop := context.WithTimeout(r, time.Minute) // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
 		defer stop()
 		r.AfterResponse(func() {
-			_ = model.Create(own, &Order{}) // want `^own is canceled by defer stop\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(own\) instead$`
+			_ = model.Create(own, &Order{}) // want `^model\.Create fails here, since defer stop\(\) cancels own before this function runs: use context\.WithoutCancel\(own\)$`
 		})
 		timed, cancel := context.WithTimeout(context.WithoutCancel(tx), time.Minute)
 		defer cancel()
 		r.AfterResponse(func() {
-			_ = webhooks.Send(timed, URL)     // want `^timed is canceled by defer cancel\(\) before this function runs, so httpclient\.Post in webhooks\.Send fails: use context\.WithoutCancel\(timed\) instead$`
-			_ = model.Create(timed, &Order{}) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails$`
+			_ = webhooks.Send(timed, URL)     // want `^httpclient\.Post in webhooks\.Send fails here, since defer cancel\(\) cancels timed before this function runs: use context\.WithoutCancel\(timed\)$`
+			_ = model.Create(timed, &Order{}) // want `^model\.Create fails here, since defer cancel\(\) cancels timed before this function runs$`
 		})
 
 		return nil

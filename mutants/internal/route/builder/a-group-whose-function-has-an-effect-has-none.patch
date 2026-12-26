@@ -1,6 +1,6 @@
 a group whose function has an effect has none
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..9eb85a09cfdb 100644

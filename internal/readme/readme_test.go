@@ -52,8 +52,17 @@ var (
 	rowTag        = regexp.MustCompile(`<tr\b`)
 	tablePattern  = regexp.MustCompile(`(?s)<table>\s*<thead>\s*<tr>(.*?)</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>`)
 	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```(go|diff)\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
-	reportPattern = regexp.MustCompile(`^<code>(.*?)</code>`)
+	reportPattern = regexp.MustCompile(`^(❌ |⚠️ )?<code>(.*?)</code>`)
+	// A text block, which has no place for the label of a report.
+	textPattern = regexp.MustCompile("(?m)^```text\n(.*)")
 )
+
+// legend says what the labels of the reports stand for. The README and each page with reports
+// have it.
+const legend = `| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |`
 
 // The header of a table of reports, and of a table of silent examples.
 const (
@@ -97,15 +106,15 @@ func examples(t *testing.T) []example {
 
 // examplesOf reads every table of a page. A table it can't read, or a row
 // whose code isn't a Go block or a diff, is an error, so no example goes
-// unchecked.
+// unchecked. So is a report without a label before it.
 func examplesOf(page, text string) ([]example, error) {
 	var es []example
-	tables := tablePattern.FindAllStringSubmatch(text, -1)
+	tables := tablePattern.FindAllStringSubmatchIndex(text, -1)
 	if n := len(tableTag.FindAllStringIndex(text, -1)); n != len(tables) {
 		return nil, fmt.Errorf("%s has %d tables, but the test reads only %d", page, n, len(tables))
 	}
 	for _, table := range tables {
-		header, body := table[1], table[2]
+		header, body := text[table[2]:table[3]], text[table[4]:table[5]]
 		rows := rowPattern.FindAllStringSubmatch(body, -1)
 		if n := len(rowTag.FindAllStringIndex(body, -1)); n != len(rows) {
 			return nil, fmt.Errorf("a table of %s has %d rows, but only %d hold a go or a diff block and a cell", page, n, len(rows))
@@ -118,13 +127,16 @@ func examplesOf(page, text string) ([]example, error) {
 				if r == nil {
 					return nil, fmt.Errorf("the %s row for %q gives no report", page, code)
 				}
+				if r[1] == "" {
+					return nil, fmt.Errorf("the %s report %q needs a label before it, ❌ or ⚠️", page, r[2])
+				}
 				// HTML shows a run of spaces as one, so a page writes
 				// each space after the first as &nbsp;, which stands
 				// for a space.
-				if strings.Contains(r[1], "  ") {
-					return nil, fmt.Errorf("the %s report %q holds two spaces, which HTML shows as one: write the second as &nbsp;", page, r[1])
+				if strings.Contains(r[2], "  ") {
+					return nil, fmt.Errorf("the %s report %q holds two spaces, which HTML shows as one: write the second as &nbsp;", page, r[2])
 				}
-				report := html.UnescapeString(strings.ReplaceAll(r[1], "&nbsp;", " "))
+				report := html.UnescapeString(strings.ReplaceAll(r[2], "&nbsp;", " "))
 				if language == "go" {
 					es = append(es, example{page, "", code, report})
 					continue
@@ -146,6 +158,10 @@ func examplesOf(page, text string) ([]example, error) {
 		if _, ok := settings[page]; !ok && len(rows) > 0 {
 			return nil, fmt.Errorf("%s has examples, but settings has no source for them", page)
 		}
+	}
+
+	if m := textPattern.FindStringSubmatch(text); m != nil {
+		return nil, fmt.Errorf("the %s report %q is in a text block, which holds no label: write ❌ or ⚠️ and the report as code", page, m[1])
 	}
 
 	return es, nil
@@ -188,27 +204,27 @@ func row(header, language, code, cell string) string {
 }
 
 func TestExamplesOfAPage(t *testing.T) {
-	const report = "<code>a &lt; b</code>"
+	const report = "❌ <code>a &lt; b</code>"
 	for _, tt := range []struct {
 		name, text string
 		want       []example
 		err        string
 	}{
-		{"Go code with a report", row(reportedHeader, "go", "f()\n", report), []example{{"app.md", "", "f()\n", "a < b"}}, ""},
-		{"Go code that is silent", row(silentHeader, "go", "f()\n", "It is right."), []example{{"app.md", "", "f()\n", ""}}, ""},
+		{"Go code with a report", row(reportedHeader, "go", "f()\n", report), []example{{"console.md", "", "f()\n", "a < b"}}, ""},
+		{"Go code that is silent", row(silentHeader, "go", "f()\n", "It is right."), []example{{"console.md", "", "f()\n", ""}}, ""},
 		{
 			"a diff",
 			row(reportedHeader, "diff", " func() {\n-\tf(1)\n+\tx := 2\n+\tf(x)\n\n \tg()\n }\n", report),
 			[]example{
-				{"app.md", oldSide, "func() {\n\tf(1)\n\n\tg()\n}\n", "a < b"},
-				{"app.md", newSide, "func() {\n\tx := 2\n\tf(x)\n\n\tg()\n}\n", ""},
+				{"console.md", oldSide, "func() {\n\tf(1)\n\n\tg()\n}\n", "a < b"},
+				{"console.md", newSide, "func() {\n\tx := 2\n\tf(x)\n\n\tg()\n}\n", ""},
 			},
 			"",
 		},
 		{
 			"a diff that only takes a line away",
 			row(reportedHeader, "diff", " f()\n-g()\n", report),
-			[]example{{"app.md", oldSide, "f()\ng()\n", "a < b"}, {"app.md", newSide, "f()\n", ""}},
+			[]example{{"console.md", oldSide, "f()\ng()\n", "a < b"}, {"console.md", newSide, "f()\n", ""}},
 			"",
 		},
 		{"a line without a mark", row(reportedHeader, "diff", " f(func() {\n-\tg()\n\th()\n })\n", report), nil, "doesn't start with a space, - or +"},
@@ -217,9 +233,11 @@ func TestExamplesOfAPage(t *testing.T) {
 		{"a silent diff", row(silentHeader, "diff", "-f()\n+g()\n", "It is right."), nil, "no report to fix"},
 		{"another language", row(reportedHeader, "console", "$ f\n", report), nil, "only 0 hold a go or a diff block"},
 		{"a row without a report", row(reportedHeader, "diff", "-f()\n+g()\n", "a"), nil, "gives no report"},
+		{"a report without a label", "#### F\n\n❌ It fails.\n\n" + row(reportedHeader, "go", "f()\n", "<code>a</code>"), nil, "needs a label"},
+		{"a report in a text block", "```text\na\n```\n", nil, "is in a text block"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := examplesOf("app.md", tt.text)
+			got, err := examplesOf("console.md", tt.text)
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("the page has the examples %q, not %q", got, tt.want)
 			}
@@ -227,6 +245,18 @@ func TestExamplesOfAPage(t *testing.T) {
 				t.Errorf("the error is %v, not one with %q", err, tt.err)
 			}
 		})
+	}
+}
+
+func TestEachPageWithReportsSaysWhatTheLabelsStandFor(t *testing.T) {
+	for _, path := range pages(t) {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (strings.Contains(string(text), reportedHeader) || filepath.Base(path) == "README.md") && !strings.Contains(string(text), "\n"+legend+"\n") {
+			t.Errorf("%s has no table with the legend %q", path, legend)
+		}
 	}
 }
 
@@ -1380,6 +1410,13 @@ var (
 )
 `
 
+// The sources of the pages about a whole application, and of those about values and outside
+// services.
+var (
+	appPages   = setting{appPreamble, nil, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"}
+	infraPages = setting{infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"}
+)
+
 // settings has a setting for each page with examples.
 //
 // On the models page, an example that declares a method of Land needs its
@@ -1500,22 +1537,37 @@ var (
 	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{
-		// The report on a global middleware is only in a program.
-		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
-		// And that on a signed link that nothing checks.
+		// The report on a signed link that nothing checks is only in a program.
 		`SignedRoute(r, "leave"`: fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
 	}, "func _(route *routing.Router) {\n"},
-	"validation.md":   {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"database.md":     {databasePreamble, nil, ""},
-	"web.md":          {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"app.md":          {appPreamble, map[string]string{"func bootstrap(": inProgram(appPreamble, "")}, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
-	"queues.md":       {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
-	"json.md":         {jsonPreamble, nil, "func _(r *web.Request) {\n"},
-	"app-context.md":  {appContextPreamble, nil, "func _(t *testing.T) {\n"},
-	"search.md":       {searchPreamble, nil, "func _(r *web.Request) {\n"},
-	"events.md":       {eventsPreamble, nil, "func _(r *web.Request) {\n"},
-	"infra.md":        {infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"},
-	"ai.md":           {aiPreamble, nil, ""},
+	"validation.md":      {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"database.md":        {databasePreamble, nil, ""},
+	"web.md":             {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"queues.md":          {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"workflows.md":       {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"json.md":            {jsonPreamble, nil, "func _(r *web.Request) {\n"},
+	"app-context.md":     {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"search.md":          {searchPreamble, nil, "func _(r *web.Request) {\n"},
+	"events.md":          {eventsPreamble, nil, "func _(r *web.Request) {\n"},
+	"mail.md":            {eventsPreamble, nil, "func _(r *web.Request) {\n"},
+	"ai.md":              {aiPreamble, nil, ""},
+	"background-work.md": appPages,
+	"services.md":        appPages,
+	"config.md":          appPages,
+	"logging.md":         appPages,
+	"console.md":         appPages,
+	"numbers.md":         infraPages,
+	"dates.md":           infraPages,
+	"storage.md":         infraPages,
+	"cache.md":           infraPages,
+	"http-client.md":     infraPages,
+	"dropped-results.md": {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"middleware.md": {routesPreamble, map[string]string{
+		// The report on a global middleware is only in a program, and so are those on the
+		// middleware of an application.
+		"Without(middleware.TrimStrings": inProgram(routesPreamble, ""),
+		"func bootstrap(":                inProgram(appPreamble, ""),
+	}, "func _(route *routing.Router) {\n"},
 	"localization.md": {localizationPreamble, nil, ""},
 }
 
@@ -1659,9 +1711,9 @@ func counts(side, line string, inExample bool) bool {
 
 // dropsResults says whether an example's report is only of the result that it drops.
 // Most examples show one call, and leave out what the program does with its result, so
-// builderresult counts on the page about it alone.
+// droppedresult counts on the page about it alone.
 func dropsResults(page, analyzer string) bool {
-	return analyzer == "builderresult" && page != "routes.md"
+	return analyzer == "droppedresult" && page != "dropped-results.md"
 }
 
 func TestCounts(t *testing.T) {
@@ -1797,7 +1849,8 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 		for i, s := range spans {
 			if r.pos.Filename == s.path && !dropsResults(es[i].page, r.analyzer) && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
 				// The pages name the example's package requests.
-				got[i] = append(got[i], strings.ReplaceAll(r.message, fmt.Sprintf("example%d.", i), "requests."))
+				example := fmt.Sprintf("example%d.", i)
+				got[i] = append(got[i], strings.NewReplacer(" an "+example, " a requests.", example, "requests.").Replace(r.message))
 			}
 		}
 	}

@@ -21,49 +21,49 @@ const slug = "[a-z0-9-]+"
 // Regexes are the cases of rule.Regex.
 var Regexes = []Case{
 	func() (validation.Rule, string) {
-		return rule.Regex("/^[a-z]+$/"), "abc" // want "rule\\.Regex fails for every value: no text matches `/\\^\\[a-z\\]\\+\\$/`, whose delimiters Go reads as characters; write `\\^\\[a-z\\]\\+\\$`$"
+		return rule.Regex("/^[a-z]+$/"), "abc" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^\\[a-z\\]\\+\\$/` as characters: write `\\^\\[a-z\\]\\+\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return Regex("/^" + slug + "$/"), "a-b" // want "rule\\.Regex fails for every value: no text matches `/\\^\\[a-z0-9-\\]\\+\\$/`, whose delimiters Go reads as characters; write `\\^\\[a-z0-9-\\]\\+\\$`$"
+		return Regex("/^" + slug + "$/"), "a-b" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^\\[a-z0-9-\\]\\+\\$/` as characters: write `\\^\\[a-z0-9-\\]\\+\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex(`/^\d+$/i`), "123" // want "rule\\.Regex fails for every value: no text matches `/\\^\\\\d\\+\\$/i`, whose delimiters Go reads as characters; write `\\(\\?i\\)\\^\\\\d\\+\\$`$"
+		return rule.Regex(`/^\d+$/i`), "123" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^\\\\d\\+\\$/i` as characters: write `\\(\\?i\\)\\^\\\\d\\+\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/^[a-z]+$/u"), "abc" // want "; write `\\^\\[a-z\\]\\+\\$`$"
+		return rule.Regex("/^[a-z]+$/u"), "abc" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^\\[a-z\\]\\+\\$/u` as characters: write `\\^\\[a-z\\]\\+\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/^a.b$/usi"), "A\nb" // want "; write `\\(\\?si\\)\\^a\\.b\\$`$"
+		return rule.Regex("/^a.b$/usi"), "A\nb" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^a\\.b\\$/usi` as characters: write `\\(\\?si\\)\\^a\\.b\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/^b$/m"), "a\nb" // want "; write `\\(\\?m\\)\\^b\\$`$"
+		return rule.Regex("/^b$/m"), "a\nb" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^b\\$/m` as characters: write `\\(\\?m\\)\\^b\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("#^/posts/[0-9]+$#"), "/posts/1" // want "; write `\\^/posts/\\[0-9\\]\\+\\$`$"
+		return rule.Regex("#^/posts/[0-9]+$#"), "/posts/1" // want "rule\\.Regex fails for every value, since Go reads the # around `#\\^/posts/\\[0-9\\]\\+\\$#` as characters: write `\\^/posts/\\[0-9\\]\\+\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex(`~\A[a-z]+\z~`), "abc" // want "; write `\\\\A\\[a-z\\]\\+\\\\z`$"
+		return rule.Regex(`~\A[a-z]+\z~`), "abc" // want "rule\\.Regex fails for every value, since Go reads the ~ around `~\\\\A\\[a-z\\]\\+\\\\z~` as characters: write `\\\\A\\[a-z\\]\\+\\\\z`$"
 	},
 	// The \ is escaped, so this is no \w.
 	func() (validation.Rule, string) {
-		return rule.Regex(`/^a\\w$/u`), `a\w` // want "; write `\\^a\\\\\\\\w\\$`$"
+		return rule.Regex(`/^a\\w$/u`), `a\w` // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^a\\\\\\\\w\\$/u` as characters: write `\\^a\\\\\\\\w\\$`$"
 	},
 	// One of ^ and $ is enough.
 	func() (validation.Rule, string) {
-		return rule.Regex("/^[a-z]+/"), "abc" // want "; write `\\^\\[a-z\\]\\+`$"
+		return rule.Regex("/^[a-z]+/"), "abc" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^\\[a-z\\]\\+/` as characters: write `\\^\\[a-z\\]\\+`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/[a-z]+$/"), "abc" // want "; write `\\[a-z\\]\\+\\$`$"
+		return rule.Regex("/[a-z]+$/"), "abc" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\[a-z\\]\\+\\$/` as characters: write `\\[a-z\\]\\+\\$`$"
 	},
 	// Neither branch matches: the first starts with /^, and the other ends with $/.
 	func() (validation.Rule, string) {
-		return rule.Regex("/^a|b$/"), "a" // want "; write `\\^a\\|b\\$`$"
+		return rule.Regex("/^a|b$/"), "a" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^a\\|b\\$/` as characters: write `\\^a\\|b\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/^(a|b)?$/"), "a" // want "; write `\\^\\(a\\|b\\)\\?\\$`$"
+		return rule.Regex("/^(a|b)?$/"), "a" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\^\\(a\\|b\\)\\?\\$/` as characters: write `\\^\\(a\\|b\\)\\?\\$`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/(^a)+/").Message("Wrong."), "a" // want "; write `\\(\\^a\\)\\+`$"
+		return rule.Regex("/(^a)+/").Message("Wrong."), "a" // want "rule\\.Regex fails for every value, since Go reads the / around `/\\(\\^a\\)\\+/` as characters: write `\\(\\^a\\)\\+`$"
 	},
 	// The rest has no Go pattern that is known to be the one that is meant. Under u,
 	// PHP's \w is a letter of any script, and Go's isn't.
@@ -83,7 +83,7 @@ var Regexes = []Case{
 		return rule.Regex(`/^a{,2}$/`), "aa" // want ", which needs a character before the start or after the end of the text$"
 	},
 	func() (validation.Rule, string) {
-		return rule.Regex("/^[a-z]+$/x"), "abc" // want "rule\\.Regex fails for every value: no text matches `/\\^\\[a-z\\]\\+\\$/x`, which needs a character before the start or after the end of the text$"
+		return rule.Regex("/^[a-z]+$/x"), "abc" // want "rule\\.Regex fails for every value, since no text matches `/\\^\\[a-z\\]\\+\\$/x`, which needs a character before the start or after the end of the text$"
 	},
 	func() (validation.Rule, string) {
 		return rule.Regex("/^a$/b/"), "a" // want ", which needs a character before the start or after the end of the text$"
@@ -124,10 +124,10 @@ var Regexes = []Case{
 // NotRegexes are the cases of rule.NotRegex.
 var NotRegexes = []Case{
 	func() (validation.Rule, string) {
-		return rule.NotRegex("/^admin/i"), "Admin" // want "rule\\.NotRegex passes every text: no text matches `/\\^admin/i`, whose delimiters Go reads as characters; write `\\(\\?i\\)\\^admin`$"
+		return rule.NotRegex("/^admin/i"), "Admin" // want "rule\\.NotRegex passes every text, since Go reads the / around `/\\^admin/i` as characters: write `\\(\\?i\\)\\^admin`$"
 	},
 	func() (validation.Rule, string) {
-		return rule.NotRegex("^$x"), "x" // want "rule\\.NotRegex passes every text: no text matches `\\^\\$x`, which needs a character before the start or after the end of the text$"
+		return rule.NotRegex("^$x"), "x" // want "rule\\.NotRegex passes every text, since no text matches `\\^\\$x`, which needs a character before the start or after the end of the text$"
 	},
 
 	func() (validation.Rule, string) { return rule.NotRegex("(?i)^admin"), "Admin" },

@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "consolecommand",
 	Doc:      "report optional methods of a console command, such as Flags or Arguments, that the framework never calls, since they have another signature or a pointer receiver, and options that are lost, since the Flags method has a value receiver and binds them to a copy of the command, and a Many on an argument that isn't the last",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#consolecommand",
+	URL:      "https://mpyw.github.io/laravel-go-lint/console/#consolecommand",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		command.Run(pass)

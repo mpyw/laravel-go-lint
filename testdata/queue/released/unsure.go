@@ -151,7 +151,7 @@ type Gen[T any] struct{ Value T }
 
 // Handle runs the job.
 func (*Gen[T]) Handle(context.Context) error {
-	return queue.Release(soon()) // want `^the queue never runs \*released\.Gen\[int\] again after this release, since it has no JobOptions method, and so a single try: declare JobOptions\(\) queue\.Options on \*released\.Gen\[T\], and return a RetryFor, such as time\.Hour, or a Tries of 2 or more$`
+	return queue.Release(soon()) // want `^\*released\.Gen\[int\] never runs again after this release, since a job has a single try by default: declare JobOptions\(\) queue\.Options on \*released\.Gen\[T\], and return a RetryFor, such as time\.Hour$`
 }
 
 // Unsure is a list of them, but for one that nothing here gives the queue.

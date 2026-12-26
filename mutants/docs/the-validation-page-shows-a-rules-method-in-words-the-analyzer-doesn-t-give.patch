@@ -3,15 +3,15 @@ the validation page shows a Rules method in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index f2bdf33d38bf..e5fdc667aaf3 100644
+index 16a0c4df..8cc27665 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -133,7 +133,7 @@
+@@ -138,7 +138,7 @@ Validation calls a form's `Rules() validation.Rules`. A call of `web.Request` al
  ```
  
  </td>
--<td><code>the Rules method of requests.StorePost returns []validation.Rule, so Laravel would ignore it: declare it as func (*requests.StorePost) Rules() validation.Rules</code></td>
-+<td><code>the Rules method of requests.StorePost returns []validation.Rules, so Laravel would ignore it: declare it as func (*requests.StorePost) Rules() validation.Rules</code></td>
+-<td>❌ <code>the Rules method of requests.StorePost returns []validation.Rule, so Laravel would ignore it: declare it as func (*requests.StorePost) Rules() validation.Rules</code></td>
++<td>❌ <code>the Rules method of requests.StorePost returns []validation.Rules, so Laravel would ignore it: declare it as func (*requests.StorePost) Rules() validation.Rules</code></td>
  </tr>
  <tr>
  <td>

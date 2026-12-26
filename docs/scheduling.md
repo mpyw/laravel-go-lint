@@ -8,6 +8,11 @@ Four things are checked today, by one analyzer. Each report is in the framework'
 
 ## What it reports
 
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### schedule
@@ -34,7 +39,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "*/5 8-17 * *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+<td>❌ <code>the task emails:send: the cron expression "*/5 8-17 * *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
 </tr>
 <tr>
 <td>
@@ -45,7 +50,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "0 0 * * 8": the day of the week "8" isn't from 0 to 7</code></td>
+<td>❌ <code>the task emails:send: the cron expression "0 0 * * 8": the day of the week "8" isn't from 0 to 7</code></td>
 </tr>
 <tr>
 <td>
@@ -56,7 +61,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "*/0 * * * *": the minute step "0" isn't a whole number above zero</code></td>
+<td>❌ <code>the task emails:send: the cron expression "*/0 * * * *": the minute step "0" isn't a whole number above zero</code></td>
 </tr>
 <tr>
 <td>
@@ -67,7 +72,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "* 17-8 * * *": the hour range "17-8" runs backward (to go past 23, write 17-23,0-8)</code>. Every day has these hours. For the nights of some days only, use one task for each part, since the hours after midnight are of the next day</td>
+<td>❌ <code>the task emails:send: the cron expression "* 17-8 * * *": the hour range "17-8" runs backward (to go past 23, write 17-23,0-8)</code>. Every day has these hours. For the nights of some days only, use one task for each part, since the hours after midnight are of the next day</td>
 </tr>
 <tr>
 <td>
@@ -78,7 +83,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the time "8am" isn't a time of day such as 13:00</code></td>
+<td>❌ <code>the task emails:send: the time "8am" isn't a time of day such as 13:00</code></td>
 </tr>
 <tr>
 <td>
@@ -89,7 +94,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the time "nine" isn't a time of day such as 13:00</code></td>
+<td>❌ <code>the task emails:send: the time "nine" isn't a time of day such as 13:00</code></td>
 </tr>
 <tr>
 <td>
@@ -100,7 +105,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "60 * * * *": the minute "60" isn't from 0 to 59</code></td>
+<td>❌ <code>the task emails:send: the cron expression "60 * * * *": the minute "60" isn't from 0 to 59</code></td>
 </tr>
 <tr>
 <td>
@@ -111,7 +116,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "-1 * * * *": the minute "" isn't from 0 to 59 ("-1" is read as a range without a start)</code>. In place of a negative day of the month, use <code>LastDayOfMonth</code></td>
+<td>❌ <code>the task emails:send: the cron expression "-1 * * * *": the minute "" isn't from 0 to 59 ("-1" is read as a range without a start)</code>. In place of a negative day of the month, use <code>LastDayOfMonth</code></td>
 </tr>
 <tr>
 <td>
@@ -122,7 +127,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "0 10 0 * *": the day of the month "0" isn't from 1 to 31</code></td>
+<td>❌ <code>the task emails:send: the cron expression "0 10 0 * *": the day of the month "0" isn't from 1 to 31</code></td>
 </tr>
 <tr>
 <td>
@@ -133,7 +138,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "0 9,24 * * *": the hour "24" isn't from 0 to 23</code></td>
+<td>❌ <code>the task emails:send: the cron expression "0 9,24 * * *": the hour "24" isn't from 0 to 23</code></td>
 </tr>
 <tr>
 <td>
@@ -145,7 +150,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "* * * * " needs five fields, such as */5 8-17 * * MON-FRI (give Days a day, such as time.Monday)</code>. For every day, leave <code>Days</code> out</td>
+<td>❌ <code>the task emails:send: the cron expression "* * * * " needs five fields, such as */5 8-17 * * MON-FRI (give Days a day, such as time.Monday)</code>. For every day, leave <code>Days</code> out</td>
 </tr>
 <tr>
 <td>
@@ -156,7 +161,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
+<td>❌ <code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
 </tr>
 <tr>
 <td>
@@ -169,7 +174,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task report: the time "nine" isn't a time of day such as 13:00</code></td>
+<td>❌ <code>the task report: the time "nine" isn't a time of day such as 13:00</code></td>
 </tr>
 <tr>
 <td>
@@ -180,7 +185,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task : a function needs a name</code></td>
+<td>❌ <code>the task : a function needs a name</code></td>
 </tr>
 <tr>
 <td>
@@ -191,18 +196,18 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task report: only commands, programs, and shell commands have output to send to a file: log from a function or job instead</code></td>
+<td>❌ <code>the task report: only commands, programs, and shell commands have output to send to a file: log from a function or job instead</code></td>
 </tr>
 <tr>
 <td>
 
 ```diff
 -s.Command("emails:send").OnQueue("emails")
-+s.Job(SendEmails{}).OnQueue("emails")
++s.Command("emails:send")
 ```
 
 </td>
-<td><code>the task emails:send: OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job</code></td>
+<td>❌ <code>the task emails:send: OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job</code></td>
 </tr>
 <tr>
 <td>
@@ -213,7 +218,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task schedule:run: the scheduler's commands can't be scheduled</code>. Let the server's cron run <code>schedule:run</code>, and schedule only commands of your own</td>
+<td>❌ <code>the task schedule:run: the scheduler's commands can't be scheduled</code>. Let the server's cron run <code>schedule:run</code>, and schedule only commands of your own</td>
 </tr>
 <tr>
 <td>
@@ -224,7 +229,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task emails:send "unclosed: the command line "emails:send \"unclosed" has an unmatched quote or escape</code></td>
+<td>❌ <code>the task emails:send "unclosed: the command line "emails:send \"unclosed" has an unmatched quote or escape</code></td>
 </tr>
 <tr>
 <td>
@@ -235,7 +240,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task # a comment: the command line is empty (put the command before the #, which starts a comment)</code></td>
+<td>❌ <code>the task # a comment: the command line is empty (put the command before the #, which starts a comment)</code></td>
 </tr>
 <tr>
 <td>
@@ -246,10 +251,12 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```
 
 </td>
-<td><code>the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s</code></td>
+<td>❌ <code>the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s</code></td>
 </tr>
 </tbody>
 </table>
+
+Only a job runs on a queue. To put work on one, write a job, and schedule it with `s.Job`.
 
 The report is `Check`'s error without its `schedule: ` prefix, but for the hint. The task's name is the one the framework gives it: the name passed to `Call` or `Name`, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of the job, such as `jobs.Digest`.
 
@@ -286,7 +293,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>the task report never runs, since no month of the cron expression "0 0 30 2 *" has a day 30 or later</code></td>
+<td>⚠️ <code>the task report never runs, since no month of the cron expression "0 0 30 2 *" has a day 30 or later</code></td>
 </tr>
 <tr>
 <td>
@@ -297,7 +304,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>this task never starts its program, since Exec takes all of "node scripts/report.js" as the program's name: pass each argument on its own, as in Exec("node", "scripts/report.js")</code></td>
+<td>❌ <code>this task never starts its program, since Exec takes all of "node scripts/report.js" as its name: write Exec("node", "scripts/report.js")</code></td>
 </tr>
 <tr>
 <td>
@@ -308,7 +315,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as the program's name: call Shell with it</code></td>
+<td>❌ <code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as its name: call Shell</code></td>
 </tr>
 </tbody>
 </table>
@@ -336,7 +343,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>the task emails:send never runs, since it is due at 00:00 only, and Between("08:00", "17:00") doesn't let it run then: give it a time in the window, as in At("08:00")</code></td>
+<td>⚠️ <code>the task emails:send never runs, since it is due at 00:00, outside Between("08:00", "17:00"): give it a time inside, such as At("08:00")</code></td>
 </tr>
 <tr>
 <td>
@@ -347,7 +354,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>Weekly replaces the time that At gives the task emails:send, since the last call wins: call At after Weekly</code></td>
+<td>⚠️ <code>Weekly replaces the time that At gives the task emails:send, since the last call wins: call At after Weekly</code></td>
 </tr>
 <tr>
 <td>
@@ -358,7 +365,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>the task emails:send runs on the days that Monthly names and on those that Mondays names, since cron takes a day that matches either</code></td>
+<td>⚠️ <code>the task emails:send runs on the days of Monthly and also on those of Mondays, since cron runs a task when either matches</code></td>
 </tr>
 <tr>
 <td>
@@ -369,7 +376,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>the task emails:send runs every minute of every Monday, since Mondays picks no time: give it one, as in At("08:00"), or call EveryMinute if each minute is meant</code></td>
+<td>⚠️ <code>the task emails:send runs every minute of every Monday, since Mondays picks no time: add one, such as At("08:00"), or call EveryMinute if you mean each minute</code></td>
 </tr>
 </tbody>
 </table>
@@ -405,7 +412,7 @@ It can't see whether a function that returns options is the application's, wheth
 ```
 
 </td>
-<td><code>the tick "" has no name: give it one, such as flush-view-counts</code></td>
+<td>❌ <code>the tick "" has no name: give it one, such as flush-view-counts</code></td>
 </tr>
 <tr>
 <td>
@@ -423,7 +430,7 @@ It can't see whether a function that returns options is the application's, wheth
 ```
 
 </td>
-<td><code>the tick "a" has the name of another tick: give each a name of its own</code></td>
+<td>❌ <code>the tick "a" has the name of another tick: give each a name of its own</code></td>
 </tr>
 <tr>
 <td>
@@ -440,7 +447,7 @@ It can't see whether a function that returns options is the application's, wheth
 ```
 
 </td>
-<td><code>the tick "a" has no Run function</code></td>
+<td>❌ <code>the tick "a" has no Run function</code></td>
 </tr>
 <tr>
 <td>
@@ -457,7 +464,7 @@ It can't see whether a function that returns options is the application's, wheth
 ```
 
 </td>
-<td><code>the tick "a" needs an interval longer than zero in Every</code></td>
+<td>❌ <code>the tick "a" needs an interval longer than zero in Every</code></td>
 </tr>
 <tr>
 <td>
@@ -479,7 +486,7 @@ It can't see whether a function that returns options is the application's, wheth
 ```
 
 </td>
-<td><code>the tick "a" has a jitter of 1s, which must be shorter than its interval of 1s</code></td>
+<td>❌ <code>the tick "a" has a jitter of 1s, which must be shorter than its interval of 1s</code></td>
 </tr>
 <tr>
 <td>
@@ -495,7 +502,7 @@ It can't see whether a function that returns options is the application's, wheth
 ```
 
 </td>
-<td><code>the tick "a" needs an interval longer than zero in Every</code></td>
+<td>❌ <code>the tick "a" needs an interval longer than zero in Every</code></td>
 </tr>
 </tbody>
 </table>
@@ -528,7 +535,7 @@ The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the
 ```
 
 </td>
-<td><code>task.Map: the limit is 0, but it must be at least 1, such as 5</code></td>
+<td>❌ <code>task.Map: the limit is 0, but it must be at least 1, such as 5</code></td>
 </tr>
 <tr>
 <td>
@@ -539,7 +546,7 @@ The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the
 ```
 
 </td>
-<td><code>task.Each: the limit is -1, but it must be at least 1, such as 5</code></td>
+<td>❌ <code>task.Each: the limit is -1, but it must be at least 1, such as 5</code></td>
 </tr>
 <tr>
 <td>
@@ -550,7 +557,7 @@ The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the
 ```
 
 </td>
-<td><code>task.First: pass at least one function</code></td>
+<td>❌ <code>task.First: pass at least one function</code></td>
 </tr>
 </tbody>
 </table>

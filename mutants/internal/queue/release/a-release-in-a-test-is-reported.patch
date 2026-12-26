@@ -3,10 +3,10 @@ a release in a test is reported
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
-index 08bde3fb42a3..79c3b462e823 100644
+index b01085a57181..56d73a6e5eea 100644
 --- a/internal/queue/release/release.go
 +++ b/internal/queue/release/release.go
-@@ -51,7 +51,7 @@
+@@ -52,7 +52,7 @@
  			continue
  		}
  		at, what := released(pass, job.Type)
@@ -14,4 +14,4 @@ index 08bde3fb42a3..79c3b462e823 100644
 +		if at == nil || seen[at.Pos()] {
  			continue
  		}
- 		why, change := none, job.Type
+ 		format, args := never+what+none, []any{job.Type, declared(job.Type)}

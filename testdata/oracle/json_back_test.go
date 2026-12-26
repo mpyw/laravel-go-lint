@@ -19,8 +19,8 @@ import (
 )
 
 // jsonError matches what encoding/json/v2 says of a value that it can't encode or
-// decode: which of the two, the type that it fails at, and the reason, if it has one.
-var jsonError = regexp.MustCompile(`json: (?:cannot|unable to) (marshal|unmarshal)(?: JSON .*?)?(?: from| into) Go (.+?)(?: within "[^"]*")?(?:: (.*))?$`)
+// decode: which of the two, the type that it fails at, and the place and the reason, if it has them.
+var jsonError = regexp.MustCompile(`json: (?:cannot|unable to) (marshal|unmarshal)(?: JSON .*?)?(?: from| into) Go (.+?)(?: within "([^"]*)")?(?:: (.*))?$`)
 
 // judge holds the failure of a case, or "", to its wants. A want says which of the
 // mistakes it is: a value that can't be encoded, one that can't be decoded, or a
@@ -35,9 +35,9 @@ func judge(t *testing.T, wants []*regexp.Regexp, failure string, lost error, sta
 		return
 	}
 	want := wants[0].String()
-	if strings.Contains(want, "loses a value") {
+	if strings.Contains(want, " loses ") {
 		if failure != lost.Error() {
-			t.Errorf("an analyzer says that the case loses a value, but it gives %q", failure)
+			t.Errorf("an analyzer says that the case loses a field, but it gives %q", failure)
 		}
 		return
 	}
@@ -45,20 +45,33 @@ func judge(t *testing.T, wants []*regexp.Regexp, failure string, lost error, sta
 	if m == nil {
 		t.Fatalf("an analyzer reports the case, but it gives %q", failure)
 	}
-	verb := map[string]string{"marshal": "can't encode ", "unmarshal": "can't decode "}[m[1]]
-	if !strings.Contains(want, verb) || !regexp.MustCompile(stage[m[1]]).MatchString(failure) {
+	says := map[string]string{"marshal": " can't be written as JSON", "unmarshal": " back, since "}[m[1]]
+	if !strings.Contains(want, says) || !regexp.MustCompile(stage[m[1]]).MatchString(failure) {
 		t.Errorf("the framework fails with %q, but the want is %s", failure, want)
 	}
 	// The fix may name the type too, so only the place counts: a field of the type, or the
 	// value itself.
 	typ := regexp.QuoteMeta(m[2])
-	if !strings.Contains(want, " of type "+typ) && (!regexp.MustCompile(verb+`it\b`).MatchString(want) || !strings.Contains(want, typ)) {
+	said := strings.Contains(want, ", a "+typ+", ") || strings.Contains(want, ", an "+typ+", ") || strings.Contains(want, " a method of "+typ+", ")
+	if m[3] == "" {
+		said = !strings.Contains(want, " its ") && strings.Contains(want, typ)
+	} else if strings.HasPrefix(m[4], "cannot derive concrete type for nil interface") {
+		// The report says only that it is an interface.
+		said = strings.Contains(want, ", an interface, held")
+	}
+	if !said {
 		t.Errorf("json/v2 refuses %s, but the want is %s", m[2], want)
+	}
+	if m[3] != "" {
+		place := regexp.MustCompile(`its (?:field|element) ([^ ,]+)`).FindStringSubmatch(want)
+		if place == nil || strings.Trim(regexp.MustCompile(`\W+`).ReplaceAllString(place[1], "/"), "/") != strings.Trim(m[3], "/") {
+			t.Errorf("json/v2 refuses %s, but the want is %s", m[3], want)
+		}
 	}
 	// The report gives the reasons for a struct, and says in words of its own what is
 	// wrong with a time.Duration and an interface.
-	if strings.HasPrefix(m[3], "Go struct") && !strings.Contains(want, regexp.QuoteMeta(" ("+m[3]+")")) {
-		t.Errorf("json/v2 gives the reason %q, but the want is %s", m[3], want)
+	if strings.HasPrefix(m[4], "Go struct") && !strings.Contains(want, regexp.QuoteMeta(" ("+m[4]+")")) {
+		t.Errorf("json/v2 gives the reason %q, but the want is %s", m[4], want)
 	}
 }
 

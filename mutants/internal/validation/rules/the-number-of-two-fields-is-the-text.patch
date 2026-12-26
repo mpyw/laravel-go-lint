@@ -3,12 +3,12 @@ the number of two fields is the text
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..788ab694b0cd 100644
+index efeb21c46498..879db64bdf61 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -108,7 +108,7 @@
- 		format += ", since it can't compare the %s of %s with the %s of %s, which %s.%s holds"
- 		args = append(args, measure, field.Type, against, other.Type, c.form.Type, other.Path)
+@@ -104,7 +104,7 @@
+ 	default:
+ 		fix := ""
  		text := field
 -		if against == form.Length {
 +		if false {

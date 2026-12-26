@@ -33,7 +33,7 @@ const structFormat = "RenderPage needs a struct Page, not %s"
 
 // The words for a scroll prop without ScrollMetadata are ours, since the
 // framework's name the prop, which the call doesn't show.
-const scrollFormat = "a page with this scroll prop fails to render, since a %s isn't a page of items: give inertia.Scroll a paginator, such as a query's CursorPaginate returns"
+const scrollFormat = "a page with this scroll prop fails to render, since %s isn't a paginator: give inertia.Scroll what a query's CursorPaginate returns"
 
 // headFormat is the framework's words for a prop called head (guardHead,
 // inertia/inertia.go:265), of the page or a shared one. inertia.Share panics with
@@ -45,10 +45,12 @@ const headFormat = `the %s prop %q would replace the page's head, which Laravel 
 // encoding/json/v2, one of which it picks at random as the program starts. The fix, when
 // one is certain, comes after a colon.
 const (
-	functionFormat = "a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is a %s"
-	functionFix    = ": use a func(context.Context) (%s, error) instead"
-	fieldFormat    = "a page with this %s fails to render, since Laravel calls only a func(context.Context) (T, error), and its field %s is a %s"
-	fieldFix       = ": declare %s of %s as func(context.Context) (%s, error)"
+	functionFormat = "a page with this prop fails to render, since Laravel can't call a %s"
+	functionFix    = ": make it a func(context.Context) (%s, error)"
+	fieldFormat    = "a page with this %s fails to render, since Laravel can't call its field %s, a %s"
+	fieldFix       = ": declare %s as func(context.Context) (%s, error)"
+	// form ends the cause where there is no fix, which would show it.
+	form = ", but only a func(context.Context) (T, error)"
 )
 
 // Run reports the props of a package that fail each page that has them. It
@@ -224,7 +226,11 @@ func (c checker) scroll(e ast.Expr) {
 		}
 		c.function(e, t, value)
 	} else if neverPaged(t) {
-		c.words(e, "", scrollFormat, t)
+		what := any(t)
+		if name := schema.TypeWords("%s", t); name != "" {
+			what = typename.WithArticle(name)
+		}
+		c.words(e, "", scrollFormat, what)
 	}
 }
 
@@ -252,7 +258,7 @@ func neverPaged(t types.Type) bool {
 // function reports the function e of type t. value is what one that Laravel calls has to
 // give in its place, or nil when that isn't known.
 func (c checker) function(e ast.Expr, t, value types.Type) {
-	fix := ""
+	fix := form
 	if value != nil {
 		fix = schema.TypeWords(functionFix, value)
 	}
@@ -278,7 +284,7 @@ func (c checker) page(e ast.Expr) {
 			c.ReportRangef(e, headFormat, "page", name)
 		}
 		if neverCalled(f.of.Type()) {
-			c.words(e, c.redeclared(f), fieldFormat, t, f.of.Name(), f.of.Type())
+			c.words(e, c.redeclared(t, f), fieldFormat, t, f.of.Name(), f.of.Type())
 		}
 	}
 }
@@ -372,16 +378,22 @@ func (c checker) words(at ast.Expr, fix, format string, args ...any) {
 	}
 }
 
-// redeclared is the fix for the field f, or "" when there is none: the field is of another
+// redeclared is the fix for the field f of the page type t, or the form that the field
+// needs when there is no fix: the field is of another
 // module, of a generic type, whose other instances need its type, or embedded, or loaded
 // can't tell what the function gives.
-func (c checker) redeclared(f field) string {
+func (c checker) redeclared(t types.Type, f field) string {
 	value := loaded(f.of.Type())
 	if value == nil || f.of.Embedded() || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
-		return ""
+		return form
 	}
 
-	return schema.TypeWords(fieldFix, f.of.Name(), f.in, value)
+	name := f.of.Name()
+	if !types.Identical(f.in, t) {
+		name += schema.TypeWords(" of %s", f.in)
+	}
+
+	return schema.TypeWords(fieldFix, name, value)
 }
 
 // loaded returns the type of the value that a function of type t gives for its prop: that

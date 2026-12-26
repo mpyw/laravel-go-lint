@@ -376,7 +376,7 @@ func TestAStartOfATypeThatIsNoWorkflowFails(t *testing.T) {
 // workflow, besides Handle.
 var optionalMethods = []string{"JobOptions", "Middleware", "Failed", "JobName", "UniqueID", "DebounceID", "WorkflowName", "WorkflowOptions"}
 
-var neverCalled = regexp.MustCompile(`never calls the (\w+) method`)
+var neverCalled = regexp.MustCompile(`, since its (\w+) method`)
 
 // TestAMethodWithAPointerReceiverIsNeverCalled runs each case of the packages
 // optional and uncalled. The framework must call each optional method that the type

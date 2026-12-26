@@ -67,7 +67,7 @@ func value(v interface{ Value() (any, error) }) (*web.Response, error) {
 var Cases = []cases.Case{
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
 		type Row struct {
-			Prefs db.JSON[Prefs] // want `every write of a db\.JSON column of jsoncolumn\.Prefs fails, since encoding/json/v2 can't encode its field Every of type time\.Duration: use an int64 instead, such as a number of seconds$`
+			Prefs db.JSON[Prefs] // want `every write of a db\.JSON column of jsoncolumn\.Prefs fails, since its field Every, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		}
 		_, err := Row{}.Prefs.Value()
 

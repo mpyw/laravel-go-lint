@@ -115,35 +115,35 @@ type Case struct {
 // in the call or in the run, or returns ErrLost.
 var Starts = []Case{
 	{Trial{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Trial{UserID: 1}) // want `every start of stepped\.Trial fails, since encoding/json/v2 can't encode its field Grace of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.Start(ctx, Trial{UserID: 1}) // want `every start of stepped\.Trial fails, since its field Grace, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{&Trial{}, func(ctx context.Context) error {
-		_, err := workflow.StartOnce(ctx, "trials.1", &Trial{}) // want `every start of \*stepped\.Trial fails, since encoding/json/v2 can't encode its field Grace of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.StartOnce(ctx, "trials.1", &Trial{}) // want `every start of \*stepped\.Trial fails, since its field Grace, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{Trial{}, func(ctx context.Context) error {
-		_, err := workflow.OnQueue("slow").Start(ctx, Trial{}) // want `every start of stepped\.Trial fails, since encoding/json/v2 can't encode its field Grace of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.OnQueue("slow").Start(ctx, Trial{}) // want `every start of stepped\.Trial fails, since its field Grace, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{Import{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Import{Ledger: Ledger{ID: 1}}) // want `every start of stepped\.Import fails, since encoding/json/v2 can't encode its field Ledger\.Kept of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.Start(ctx, Import{Ledger: Ledger{ID: 1}}) // want `every start of stepped\.Import fails, since its field Ledger\.Kept, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{Approve{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Approve{Sender: Client{}}) // want `this start of stepped\.Approve fails, since encoding/json/v2 can't encode its field Sender of type stepped\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := workflow.Start(ctx, Approve{Sender: Client{}}) // want `this start of stepped\.Approve fails, since its field Sender, a stepped\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
 		return err
 	}},
 	{Approve{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Approve{Sender: Mail{}}) // want `a run can't read stepped\.Approve back, since encoding/json/v2 can't decode its field Sender of type stepped\.Sender, an interface with methods: declare the field as stepped\.Mail, or make the value in Handle$`
+		_, err := workflow.Start(ctx, Approve{Sender: Mail{}}) // want `a run can't read stepped\.Approve back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as stepped\.Mail$`
 		return err
 	}},
 	{Rank{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Rank{}) // want `a run can't read stepped\.Rank back, since encoding/json/v2 can't decode its field Level of type stepped\.Level from the text that its own method writes: give stepped\.Level an UnmarshalText method$`
+		_, err := workflow.Start(ctx, Rank{}) // want `a run can't read stepped\.Rank back, since its field Level is stored as text by a method of stepped\.Level, and none reads it: give stepped\.Level an UnmarshalText method$`
 		return err
 	}},
 	{Renew{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Renew{ID: 1, key: "a"}) // want `this start of stepped\.Renew loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle$`
+		_, err := workflow.Start(ctx, Renew{ID: 1, key: "a"}) // want `this start of stepped\.Renew loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 
@@ -192,49 +192,49 @@ func rank(context.Context) (Level, error) { return 1, nil }
 // Steps are what a workflow does. A run of one with a want fails.
 var Steps = []func(run *workflow.Run) error{
 	func(run *workflow.Run) error {
-		_, err := run.Step("wait", wait) // want `every step that returns time\.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds$`
+		_, err := run.Step("wait", wait) // want `every step that returns time\.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := (*workflow.Run).Step(run, "charge", charge, workflow.Tries(1)) // want `every step that returns stepped\.Receipt fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := (*workflow.Run).Step(run, "charge", charge, workflow.Tries(1)) // want `every step that returns stepped\.Receipt fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		task := run.Go("wait", wait) // want `every step that returns time\.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds$`
+		task := run.Go("wait", wait) // want `every step that returns time\.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds$`
 		_, err := task.Wait()
 
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("rank", rank) // want `a run can't read the stepped\.Level of a step back, since encoding/json/v2 can't decode it from the text that its own method writes: give stepped\.Level an UnmarshalText method$`
+		_, err := run.Step("rank", rank) // want `a run can't read the stepped\.Level of a step back, since it is stored as text by a method of stepped\.Level, and none reads it: give stepped\.Level an UnmarshalText method$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", text) // want `every step that returns strings\.Builder fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\)$`
+		_, err := run.Step("load", text) // want `every step that returns strings\.Builder fails, since it can't be written as JSON \(Go struct has no exported fields\)$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", client) // want `every step that returns http\.Client fails, since encoding/json/v2 can't encode its field CheckRedirect of type func\(\*http\.Request, \[\]\*http\.Request\) error$`
+		_, err := run.Step("load", client) // want `every step that returns http\.Client fails, since its field CheckRedirect, a func\(\*http\.Request, \[\]\*http\.Request\) error, can't be written as JSON$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", undo) // want `every step that returns func\(\) fails, since encoding/json/v2 can't encode it \(JSON has no form for a func\)$`
+		_, err := run.Step("load", undo) // want `every step that returns func\(\) fails, since it can't be written as JSON \(JSON has no form for a func\)$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", address) // want `every step that returns unsafe\.Pointer fails, since encoding/json/v2 can't encode it \(JSON has no form for an unsafe\.Pointer\)$`
+		_, err := run.Step("load", address) // want `every step that returns unsafe\.Pointer fails, since it can't be written as JSON \(JSON has no form for an unsafe\.Pointer\)$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", service) // want `every step that returns stepped\.wired fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field db out$`
+		_, err := run.Step("load", service) // want `every step that returns stepped\.wired fails, since it can't be written as JSON \(Go struct has no exported fields\): remove the field db$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", both) // want `every step that returns stepped\.mixed fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field id$`
+		_, err := run.Step("load", both) // want `every step that returns stepped\.mixed fails, since it can't be written as JSON \(Go struct has no exported fields\): export the field id$`
 		return err
 	},
 	func(run *workflow.Run) error {
-		_, err := run.Step("load", stats) // want `every step that returns sql\.DBStats fails, since encoding/json/v2 can't encode its field WaitDuration of type time\.Duration$`
+		_, err := run.Step("load", stats) // want `every step that returns sql\.DBStats fails, since its field WaitDuration, a time\.Duration, can't be written as JSON$`
 		return err
 	},
 
@@ -261,10 +261,10 @@ type (
 )
 
 // Handle returns a length of time.
-func (Timed) Handle(*workflow.Run) (time.Duration, error) { return 0, nil } // want `every run that returns time\.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds$`
+func (Timed) Handle(*workflow.Run) (time.Duration, error) { return 0, nil } // want `every run that returns time\.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds$`
 
 // Handle returns one in a struct.
-func (*Charged) Handle(*workflow.Run) (receipt Receipt, err error) { return receipt, nil } // want `every run that returns stepped\.Receipt fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+func (*Charged) Handle(*workflow.Run) (receipt Receipt, err error) { return receipt, nil } // want `every run that returns stepped\.Receipt fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 
 // Handle returns a level, which the framework never decodes.
 func (Leveled) Handle(*workflow.Run) (Level, error) { return 1, nil }
@@ -340,27 +340,27 @@ func (Replay) Handle(run *workflow.Run) error {
 // started first, and waits for it.
 var Resumes = []Case{
 	{Ask[time.Duration]{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, workflow.Token[time.Duration]("answer"), time.Hour) // want `every resume with time\.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.Resume(ctx, workflow.Token[time.Duration]("answer"), time.Hour) // want `every resume with time\.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{Ask[Receipt]{}, func(ctx context.Context) error {
-		_, err := workflow.ResumeURL(ctx, "answer", Receipt{ID: 1}) // want `every resume with stepped\.Receipt fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.ResumeURL(ctx, "answer", Receipt{ID: 1}) // want `every resume with stepped\.Receipt fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{Ask[Approve]{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", Approve{Sender: Client{}}) // want `this resume with stepped\.Approve fails, since encoding/json/v2 can't encode its field Sender of type stepped\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := workflow.Resume(ctx, "answer", Approve{Sender: Client{}}) // want `this resume with stepped\.Approve fails, since its field Sender, a stepped\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
 		return err
 	}},
 	{Ask[*Approve]{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", &Approve{Sender: Mail{}}) // want `a run can't read the \*stepped\.Approve of a resume back, since encoding/json/v2 can't decode its field Sender of type stepped\.Sender, an interface with methods: declare the field as stepped\.Mail, or make the value in the workflow$`
+		_, err := workflow.Resume(ctx, "answer", &Approve{Sender: Mail{}}) // want `a run can't read the \*stepped\.Approve of a resume back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as stepped\.Mail$`
 		return err
 	}},
 	{Ask[Level]{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", Level(1)) // want `a run can't read the stepped\.Level of a resume back, since encoding/json/v2 can't decode it from the text that its own method writes: give stepped\.Level an UnmarshalText method$`
+		_, err := workflow.Resume(ctx, "answer", Level(1)) // want `a run can't read the stepped\.Level of a resume back, since it is stored as text by a method of stepped\.Level, and none reads it: give stepped\.Level an UnmarshalText method$`
 		return err
 	}},
 	{Vote{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", Answer{Yes: true, by: "a"}) // want `this resume with stepped\.Answer loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the workflow$`
+		_, err := workflow.Resume(ctx, "answer", Answer{Yes: true, by: "a"}) // want `this resume with stepped\.Answer loses its field by, since JSON leaves out unexported fields: export it, or set it in the workflow$`
 		return err
 	}},
 

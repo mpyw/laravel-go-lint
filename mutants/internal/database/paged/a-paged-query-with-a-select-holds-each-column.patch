@@ -3,9 +3,10 @@ a paged query with a Select holds each column
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..b65345a6 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -187,7 +187,7 @@
+@@ -188,7 +188,7 @@ func reversed(links []call.Call) []call.Call {
  func kept(name string) bool {
  	return slices.ContainsFunc([]string{"Where", "OrWhere", "Has", "OrHas", "DoesntHave", "OrDoesntHave", "OrderBy", "With"}, func(prefix string) bool {
  		return strings.HasPrefix(name, prefix)

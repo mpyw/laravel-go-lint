@@ -40,7 +40,7 @@ type method struct {
 	// signature is the one that the framework asks for, as jobtype.Signature writes
 	// it, and source as an application declares it.
 	signature, source string
-	// without is what the framework does without the method.
+	// without is what the framework does without the method, with %s for the command.
 	without string
 	// mistaken reports whether a method of this name, with another signature, is one
 	// that was meant for the framework, and not for a purpose of its own.
@@ -59,41 +59,41 @@ const (
 var methods = []method{
 	{
 		flags, "(*flag.FlagSet) ", "Flags(flags *flag.FlagSet)",
-		"the command has no options of its own",
+		"%s has none of its options",
 		func(sig *types.Signature) bool {
 			return isEmpty(sig) || names(sig.Params(), "flag.FlagSet") || names(sig.Results(), "flag.FlagSet")
 		},
 	},
 	{
 		"Arguments", "() []go.laravel.com.Argument", "Arguments() []laravel.Argument",
-		"the command accepts no arguments",
+		"%s accepts no arguments",
 		func(sig *types.Signature) bool {
 			return names(sig.Results(), "go.laravel.com.Argument") || sig.Params().Len() == 0 && names(sig.Results(), "string")
 		},
 	},
 	{
 		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation(args []string) console.Isolation",
-		"the command has no --isolated option, and two runs of it may overlap",
+		"%s has no --isolated option, so two runs may overlap",
 		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
 	},
 	{
 		"Signals", "() []os.Signal", "Signals() []os.Signal",
-		"the command traps no signal",
+		"%s traps no signal",
 		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal", "syscall.Signal") },
 	},
 	{
 		"Aliases", "() []string", "Aliases() []string",
-		"the command has no other name",
+		"%s has no alias",
 		func(sig *types.Signature) bool { return sig.Params().Len() == 0 && names(sig.Results(), "string") },
 	},
 	{
 		longRunning, "() bool", "LongRunning() bool",
-		"one trace span lasts as long as the command, and no tick runs while it does",
+		"no tick can run while %s does, and one trace span covers its whole run",
 		isSwitch,
 	},
 	{
 		withTicks, "() bool", "WithTicks() bool",
-		"no tick runs while the command does",
+		"no tick runs while %s does",
 		isSwitch,
 	},
 }
@@ -163,11 +163,11 @@ func (c checker) command(declared *types.TypeName) {
 			c.arguments(fn)
 		case jobtype.Signature(t, m.name) != m.signature:
 			if m.mistaken(fn.Signature()) && !jobtype.Called(c.Pass, fn.Origin()) {
-				c.once(object{fn}, "the framework never calls the %s method of %s, since it has another signature, so %s: declare it as %s", m.name, name, m.without, m.source)
+				c.once(object{fn}, m.without+", since "+jobtype.WrongSignature(m.name)+": declare it as "+m.source, name)
 			}
 		case m.name == withTicks:
 			if jobtype.Method(t, longRunning) == nil && c.asks(fn) {
-				c.once(object{fn}, "the framework never calls the %s method of %s, since the command has no LongRunning method, so %s: declare LongRunning() bool on %s, and return true", m.name, name, m.without, name)
+				c.once(object{fn}, m.without+", since WithTicks needs a LongRunning method: declare LongRunning() bool on %s, and return true", name, name)
 			}
 		case m.name == flags:
 			decl, ok := c.declaration(fn)
@@ -175,7 +175,7 @@ func (c checker) command(declared *types.TypeName) {
 				continue
 			}
 			if field := binding.Lost(c.TypesInfo, decl); field != nil {
-				c.once(field, "Run never sees the option in %s, since the Flags method of %s has a value receiver and fills a copy: change the receiver of Flags to *%s, and list a pointer to the command", types.ExprString(field), name, jobtype.Text(fn.Origin().Signature().Recv().Type()))
+				c.once(field, "%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), jobtype.Text(fn.Origin().Signature().Recv().Type()), name)
 			}
 		}
 	}
@@ -231,7 +231,7 @@ func (c checker) listed() {
 					continue
 				}
 				if m.signature != "() bool" || c.asks(jobtype.Method(types.NewPointer(t), m.name)) {
-					c.ReportRangef(value, "the framework never calls the %s method of %s, since it has a pointer receiver and the command is a value, so %s: list a *%s instead", m.name, jobtype.Text(t), m.without, jobtype.Text(t))
+					c.ReportRangef(value, m.without+", since "+jobtype.PointerReceiver(m.name, "command")+": list a *%s", jobtype.Text(t), jobtype.Text(t))
 				}
 			}
 		}
@@ -296,7 +296,7 @@ func (c checker) arguments(fn *types.Func) {
 	}
 	for i, e := range list.Elts {
 		if name, many := c.manyOf(e); many != nil && i < len(list.Elts)-1 {
-			c.once(many, "%s takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many", name)
+			c.once(many, "%s takes only one value, since Many works only on the last argument: list it last", name)
 		}
 	}
 }

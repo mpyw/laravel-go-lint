@@ -1,0 +1,17 @@
+the mail page shows a report the analyzer doesn't give
+
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/mail.md b/docs/mail.md
+index c16a1c21..3b416986 100644
+--- a/docs/mail.md
++++ b/docs/mail.md
+@@ -139,7 +139,7 @@ Laravel finds the channel of a message in `Channels` by its exact type.
+ ```
+ 
+ </td>
+-<td>❌ <code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
++<td>❌ <code>no channel sends sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
+ </tr>
+ </tbody>
+ </table>

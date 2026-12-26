@@ -135,8 +135,8 @@ func check(pass *analysis.Pass) (reports Reports) {
 // words says why ServicesOf doesn't find what BuildServices keeps, and gives the
 // fix. The types have names, so their text is known.
 func words(build string, pointer *types.Pointer) string {
-	return schema.TypeWords("laravel.ServicesOf[%s] panics, since %s returns a pointer and laravel.BuildServices adds another, which makes a %s: declare %s to return %s, not %s",
-		pointer, build, types.NewPointer(pointer), build, pointer.Elem(), pointer)
+	return schema.TypeWords("laravel.ServicesOf[%s] panics, since laravel.BuildServices makes a pointer of what %s returns, which is one already: declare %s to return %s",
+		pointer, build, build, pointer.Elem())
 }
 
 // builderOf is what words calls the function that a laravel.BuildServices is

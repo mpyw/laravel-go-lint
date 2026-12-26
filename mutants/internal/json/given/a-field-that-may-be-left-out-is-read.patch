@@ -3,12 +3,12 @@ a field that may be left out is read
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/given/given.go b/internal/json/given/given.go
-index 364071e8f8af..a6046b01b8e3 100644
+index ee85bb9a305e..80744795bbee 100644
 --- a/internal/json/given/given.go
 +++ b/internal/json/given/given.go
-@@ -141,7 +141,7 @@
+@@ -162,7 +162,7 @@
  				}
- 				r.found.Lost = &Lost{at, field.Type(), fix}
+ 				r.found.Lost = &Lost{at, "JSON leaves out unexported fields: " + fix}
  			}
 -		case k >= 0 && !stored[k].Optional:
 +		case k >= 0:

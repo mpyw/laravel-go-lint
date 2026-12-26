@@ -3,15 +3,15 @@ the queues page shows a report the analyzer doesn't give
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/queues.md b/docs/queues.md
-index 9bfbe9a9acf2..74edb374e426 100644
+index 3d0a54db..9fd40c42 100644
 --- a/docs/queues.md
 +++ b/docs/queues.md
-@@ -180,7 +180,7 @@
+@@ -187,7 +187,7 @@ A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a jo
  ```
  
  </td>
--<td><code>every dispatch of []requests.Resize fails, since a slice isn't a job: dispatch each job in it</code></td>
-+<td><code>every dispatch of []requests.Resize fails, since a list isn't a job: dispatch each job in it</code></td>
+-<td>❌ <code>every dispatch of []requests.Resize fails, since a slice isn't a job: dispatch each job in it</code></td>
++<td>❌ <code>every dispatch of []requests.Resize fails, since a list isn't a job: dispatch each job in it</code></td>
  </tr>
  <tr>
  <td>

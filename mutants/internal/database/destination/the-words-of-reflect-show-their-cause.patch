@@ -3,13 +3,13 @@ the words of reflect show their cause
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index da504b736d60..2c32eb63fcc0 100644
+index 066a626ef378..c80141f3dc4b 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -98,7 +98,7 @@
- // read one row into a pointer to a struct. It is "" when the words show what to change, or
+@@ -99,7 +99,7 @@
  // when no fix is certain.
- func fix(name string, needed need, t types.Type) string {
+ func fix(info *types.Info, name string, needed need, value ast.Expr) string {
+ 	t := info.TypeOf(value)
 -	if formats[needed] == elemFormat {
 +	if needed == sets {
  		switch u := t.Underlying().(type) {

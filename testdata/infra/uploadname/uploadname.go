@@ -32,7 +32,7 @@ var Cases = []Case{
 			return "", err
 		}
 		photo := form.Photo
-		return photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name) // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 	func(r *web.Request) (string, error) {
 		form, err := r.Bind[avatar]()
@@ -40,7 +40,7 @@ var Cases = []Case{
 			return "", err
 		}
 		photo := form.Photo
-		return photo.StoreAs(r, storage.From(r).Disk("public"), "", "photo-"+photo.Name+".bak") // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, storage.From(r).Disk("public"), "", "photo-"+photo.Name+".bak") // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 	func(r *web.Request) (string, error) {
 		form, err := r.Bind[avatar]()
@@ -50,7 +50,7 @@ var Cases = []Case{
 		photo := form.Photo
 		disk := storage.From(r)
 		name := photo.Name
-		return photo.StoreAs(r, disk, "avatars", name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, disk, "avatars", name) // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 	func(r *web.Request) (string, error) {
 		form, err := r.Bind[avatar]()
@@ -58,7 +58,7 @@ var Cases = []Case{
 			return "", err
 		}
 		photo := form.Photo
-		return photo.StoreAs(r, public, "avatars", fmt.Sprintf("%s", photo.Name)) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, public, "avatars", fmt.Sprintf("%s", photo.Name)) // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 	func(r *web.Request) (string, error) {
 		form, err := r.Bind[avatar]()
@@ -66,7 +66,7 @@ var Cases = []Case{
 			return "", err
 		}
 		photo := form.Photo
-		return photo.StoreAs(r, public, "", path.Join("avatars", photo.Name)) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, public, "", path.Join("avatars", photo.Name)) // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 	func(r *web.Request) (string, error) {
 		form, err := r.Bind[avatar]()
@@ -76,7 +76,7 @@ var Cases = []Case{
 		photo := form.Photo
 		// This is given nothing of the upload.
 		walk(&loop{})
-		if at, err := photo.StoreAs(r, public, "avatars", photo.Name); err == nil { // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		if at, err := photo.StoreAs(r, public, "avatars", photo.Name); err == nil { // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 			return at, nil
 		}
 		if err := r.Err(); err != nil {
@@ -101,7 +101,7 @@ var Cases = []Case{
 		var also = "avatars/" + photo.Name
 		slog.Info("upload", "at", keptAt, "also", also, "of", photo.Name)
 		fmt.Println((photo.Name))
-		return photo.StoreAs(r, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, public, "avatars", photo.Name) // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	}, func(r *web.Request) (string, error) {
 		// A pointer to the form, and what a literal does with it, show here.
 		var form avatar
@@ -111,7 +111,7 @@ var Cases = []Case{
 		// Nothing that this literal is given can hold an upload.
 		store := func(ctx context.Context, _ map[string]int, _ func(int) bool, _ struct{ kept []string }, _ *loop) (string, error) {
 			sent := &form
-			return sent.Photo.StoreAs(ctx, public, "avatars", sent.Photo.Name) // want `another upload with the same name overwrites this file`
+			return sent.Photo.StoreAs(ctx, public, "avatars", sent.Photo.Name) // want `a visitor can overwrite this file`
 		}
 		var ctx context.Context = r
 		return store(ctx, nil, nil, struct{ kept []string }{}, nil)
@@ -121,7 +121,7 @@ var Cases = []Case{
 			Photos []*web.Upload `json:"avatar"`
 		}]()
 		for _, photo := range form.Photos {
-			at, err = photo.StoreAs(r, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file`
+			at, err = photo.StoreAs(r, public, "avatars", photo.Name) // want `a visitor can overwrite this file`
 		}
 		return at, err
 	},
@@ -138,7 +138,7 @@ func (photos) store(r *web.Request) (string, error) {
 		return "", err
 	}
 
-	return form.Photo.StoreAs(r, public, "avatars", form.Photo.Name) // want `another upload with the same name overwrites this file`
+	return form.Photo.StoreAs(r, public, "avatars", form.Photo.Name) // want `a visitor can overwrite this file`
 }
 
 // after asks about the name when the file is there already.
@@ -147,7 +147,7 @@ func after(r *web.Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	at, err := form.Photo.StoreAs(r, public, "avatars", form.Photo.Name) // want `another upload with the same name overwrites this file`
+	at, err := form.Photo.StoreAs(r, public, "avatars", form.Photo.Name) // want `a visitor can overwrite this file`
 	if form.Photo.Name == "logo.png" {
 		return "", err
 	}

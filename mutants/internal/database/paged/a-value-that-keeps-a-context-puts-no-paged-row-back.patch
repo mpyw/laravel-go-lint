@@ -3,14 +3,15 @@ a value that keeps a context puts no paged row back
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..5371de70 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -615,7 +615,7 @@ func (r reader) quiet(fn *types.Func, c call.Call, expr *ast.CallExpr) bool {
+@@ -542,7 +542,7 @@ func (r reader) quiet(expr *ast.CallExpr, seen map[*types.Func]bool) bool {
+ 	// ends the loop.
+ 	return slices.Contains(local, fn.Pkg().Path()) && fn.Name() != "Exit" && !strings.Contains(fn.FullName(), "Process") &&
+ 		!slices.ContainsFunc(given, func(e ast.Expr) bool {
+-			return !isFunc(r.info.TypeOf(e)) && holds(r.info.TypeOf(e), map[types.Type]bool{})
++			return isFunc(r.info.TypeOf(e)) && holds(r.info.TypeOf(e), map[types.Type]bool{})
+ 		})
+ }
  
- 		return !takes || slices.Contains(reads, fn.Name())
- 	}
--	if slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) }) {
-+	if slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) && false }) {
- 		return false
- 	}
- 	// A function that writes needs a context or a connection, and may fail. One without a

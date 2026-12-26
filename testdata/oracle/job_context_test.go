@@ -2,14 +2,19 @@ package oracle_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"testing"
 
 	"go.laravel.com"
+	"go.laravel.com/ai"
+	"go.laravel.com/aitest"
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 
@@ -152,6 +157,57 @@ func TestAJobHasNoUser(t *testing.T) {
 			// Both connections run each method that reads.
 			if !slices.Equal(userless.Seen, make([]string, 2*len(c.reads))) {
 				t.Errorf("the job reads the users %q", userless.Seen)
+			}
+		})
+	}
+}
+
+// TestAnOwnerWithoutAUserIsNotChecked dispatches each case of userless.Chat, as a user who
+// is logged in, for a conversation of another user. The first ten must get it, though
+// ai refuses the user who dispatched them. The next one must store a conversation without
+// an owner, and the last one must list none.
+func TestAnOwnerWithoutAUserIsNotChecked(t *testing.T) {
+	const starting, all = 10, 12
+	file, line := placeOf(userless.Chat.Handle)
+	if wants := len(wantsWithin(t, file, line)); wants != all {
+		t.Fatalf("the job has %d wants, not one for each of the %d cases", wants, all)
+	}
+	for i := range all {
+		t.Run(strconv.Itoa(i), func(t *testing.T) {
+			options := agentOptions()
+			options.Jobs = []any{userless.Chat{}}
+			options.Config.Queue.Default = "sync"
+			client := laraveltest.New(t, options)
+			aitest.New(client).RespondFunc(func(aitest.RecordedRequest) (aitest.Reply, error) { return aitest.Text("hi"), nil })
+			ctx := auth.WithUser(client.Context(), &userless.User{ID: 7})
+			if err := ai.CreateTables(ctx); err != nil {
+				t.Fatal(err)
+			}
+			first, err := ai.Prompt("secret").ForUser(ai.OwnerFor("8")).Run(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := ai.Conversations().Find(ctx, first.ConversationID, ai.OwnerFromContext(ctx)); err == nil {
+				t.Fatal("ai gives the dispatcher the conversation of another user")
+			}
+			err = queue.DispatchSync(ctx, userless.Chat{ID: first.ConversationID, Case: i})
+			// A conversation that isn't paused has nothing to resume, which ai says once it
+			// has let the job read it.
+			if _, read := errors.AsType[*ai.ApprovalMismatchError](err); err != nil && !read {
+				t.Errorf("the job fails: %v", err)
+			}
+			conversations, err := db.Table("agent_conversations").Get[struct{ UserID *string }](ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			unowned := 0
+			for _, c := range conversations {
+				if c.UserID == nil {
+					unowned++
+				}
+			}
+			if want := map[bool]int{true: 1}[i == starting]; unowned != want {
+				t.Errorf("the job stores %d conversations without an owner, want %d", unowned, want)
 			}
 		})
 	}

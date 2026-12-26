@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
@@ -129,10 +130,10 @@ func read(pass *analysis.Pass, call *ast.CallExpr, t types.Type) {
 	why := ""
 	if i, ok := t.Underlying().(*types.Interface); ok {
 		if _, generic := types.Unalias(t).(*types.TypeParam); !generic && !i.Empty() {
-			why = "encoding/json/v2 can't decode it, an interface with methods: read it as the type that was stored"
+			why = decode.Hidden("", "read it as the type that was stored").Words()
 		}
 	} else if typename.Is(t, "time.Duration") {
-		why = "encoding/json/v2 can't decode it (no default representation): read it as an int64, and store it as one"
+		why = "JSON can't hold one: store and read an int64"
 	}
 	if words := schema.TypeWords("every read of a stored %s fails, since ", t); why != "" && words != "" {
 		pass.ReportRangef(call, "%s", words+why)

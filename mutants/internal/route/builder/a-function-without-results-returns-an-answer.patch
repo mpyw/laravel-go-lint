@@ -1,17 +1,17 @@
 a function without results returns an answer
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
-index 45dca5d57190..41b974f8b2eb 100644
+index 1ebedadf089d..a97890938d03 100644
 --- a/internal/route/builder/builder.go
 +++ b/internal/route/builder/builder.go
-@@ -58,7 +58,7 @@
+@@ -60,7 +60,7 @@
  			switch {
  			case b.Answers:
  				fix := ""
 -				if returned(pass, call, stack) {
 +				if returned(pass, call, stack) || true {
- 					fix = ": return the " + b.Returns
+ 					fix = ": return it"
  				}
- 				pass.ReportRangef(call, "%s only returns %s, so this call has no effect, and the code after it runs%s", fn.Name(), answers[b.Returns], fix)
+ 				pass.ReportRangef(call, "this %s %s, since its %s isn't returned%s", fn.Name(), answers[b.Returns], b.Returns, fix)

@@ -39,7 +39,7 @@ import (
 const signingSecret = "secret"
 
 // unlistedRE finds the action's type in a want of slackaction.
-var unlistedRE = regexp.MustCompile(`application has ([\w.]+)`)
+var unlistedRE = regexp.MustCompile(`doesn't list ([\w.]+)`)
 
 // TestAClickOnAnUnlistedActionDoesNothing posts the buttons and menus of each application
 // to Slack, and clicks each as Slack does. The action must run, but for one that a want

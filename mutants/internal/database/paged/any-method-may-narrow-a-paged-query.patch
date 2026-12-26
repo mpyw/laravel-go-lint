@@ -3,9 +3,10 @@ any method may narrow a paged query
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..94748c9a 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -205,7 +205,7 @@
+@@ -206,7 +206,7 @@ func (r reader) loop(pass *analysis.Pass, loop *ast.RangeStmt, stack []ast.Node)
  		return
  	}
  	q, ok := r.chain(c.Receiver, map[types.Object]bool{})

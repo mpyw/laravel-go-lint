@@ -63,7 +63,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -77,7 +77,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Update(ctx, &posts[i], db.Values{"status": "done"}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Update(ctx, &posts[i], db.Values{"status": "done"}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -91,7 +91,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": time.Now()}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": time.Now()}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -105,7 +105,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": nil}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": nil}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -119,7 +119,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -133,7 +133,7 @@ var Cases = []Case{
 				return err
 			}
 			for _, p := range posts {
-				if err := model.Delete(ctx, &p); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Delete(ctx, &p); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -147,7 +147,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset$`
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page$`
 					return err
 				}
 			}
@@ -161,7 +161,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset$`
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page$`
 					return err
 				}
 			}
@@ -175,7 +175,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset$`
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page$`
 					return err
 				}
 			}
@@ -189,7 +189,7 @@ var Cases = []Case{
 				return err
 			}
 			for _, p := range posts {
-				if _, err := model.Query[post]().WhereEq("id", p.ID).Update(ctx, db.Values{"notified": true}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if _, err := model.Query[post]().WhereEq("id", p.ID).Update(ctx, db.Values{"notified": true}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -204,7 +204,7 @@ var Cases = []Case{
 			}
 			for _, p := range posts {
 				if p.Votes >= 0 {
-					if _, err := model.Query[post]().Where("id", "=", p.ID).Delete(ctx); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+					if _, err := model.Query[post]().Where("id", "=", p.ID).Delete(ctx); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 						return err
 					}
 				}
@@ -219,7 +219,7 @@ var Cases = []Case{
 				return err
 			}
 			for _, p := range posts {
-				if _, err := db.Table("paged_posts").WhereEq("id", p.ID).Update(ctx, db.Values{"notified": true}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if _, err := db.Table("paged_posts").WhereEq("id", p.ID).Update(ctx, db.Values{"notified": true}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -234,7 +234,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}
@@ -249,7 +249,7 @@ var Cases = []Case{
 				return err
 			}
 			for i := range posts {
-				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": &now}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": &now}); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}

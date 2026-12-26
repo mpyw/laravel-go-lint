@@ -1,16 +1,16 @@
 a text message has no queue
 
-Check: go test -count=1 ./queuedmessage
+Check: go test -count=1 ./queuemessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
-index 841b8e251d87..1051f07dd2b0 100644
+index 7b0e39d5a750..2f1e661a436f 100644
 --- a/internal/event/placement/placement.go
 +++ b/internal/event/placement/placement.go
 @@ -22,7 +22,6 @@
  var senders = map[string]string{
- 	"go.laravel.com/mail":         "the email",
- 	"go.laravel.com/notification": "the notification",
--	"go.laravel.com/sms":          "the text message",
+ 	"go.laravel.com/mail":         "this email",
+ 	"go.laravel.com/notification": "this notification",
+-	"go.laravel.com/sms":          "this text message",
  }
  
  // setters are the methods that place a message on the queue. Package notification has

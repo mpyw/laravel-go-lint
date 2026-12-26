@@ -3,7 +3,7 @@ a comparison of a field without a size is to be removed
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..3e5b7ca30122 100644
+index efeb21c46498..f36f80994d7b 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
 @@ -88,7 +88,7 @@
@@ -14,4 +14,4 @@ index 10c3ad05d5d2..3e5b7ca30122 100644
 +		if true {
  			fix = sizelessFix(field.Type)
  		}
- 		format += because("it needs a size, and %s has none", fix)
+ 		if other != nil && form.AreDates(field.Type, other.Type) {

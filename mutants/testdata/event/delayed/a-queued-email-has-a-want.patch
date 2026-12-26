@@ -3,11 +3,11 @@ a queued email has a want
 Check: cd testdata && go test -count=1 -run TestAMessageWithADelayIsSentAtOnce ./oracle
 
 diff --git a/testdata/event/delayed/delayed.go b/testdata/event/delayed/delayed.go
-index 0848648dc8b3..48d034429645 100644
+index dcf150f38f65..c11a44bdf1bd 100644
 --- a/testdata/event/delayed/delayed.go
 +++ b/testdata/event/delayed/delayed.go
 @@ -60,7 +60,7 @@
- 		return sms.To(number).OnConnection("sync").Send(ctx, "Hello") // want `^Send sends the text message at once, since only Queue reads what OnConnection sets: call Queue in place of Send$`
+ 		return sms.To(number).OnConnection("sync").Send(ctx, "Hello") // want `^Send sends this text message at once, since only Queue reads OnConnection: call Queue$`
  	},
  
 -	func(ctx context.Context) error { return mail.To(customer).Delay(soon).Queue(ctx, welcome) },

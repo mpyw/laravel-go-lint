@@ -3,11 +3,12 @@ Unprepared takes a value
 Check: go test -count=1 ./rawinput
 
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+index 236bfc11f266..2a5e3e7eeab2 100644
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -352,7 +352,6 @@
+@@ -454,7 +454,6 @@
  	case native:
- 		placeholder = "placeholder of the database"
+ 		placeholder = "a placeholder of the database"
  	case none:
 -		return ""
  	}

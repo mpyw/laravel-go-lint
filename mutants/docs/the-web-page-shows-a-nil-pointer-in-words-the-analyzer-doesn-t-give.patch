@@ -3,15 +3,15 @@ the web page shows a nil pointer in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/web.md b/docs/web.md
-index 25eb475f4167..80b18270e590 100644
+index 1dbed0ca..4a41e3cd 100644
 --- a/docs/web.md
 +++ b/docs/web.md
-@@ -434,7 +434,7 @@
+@@ -440,7 +440,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself,
  ```
  
  </td>
--<td><code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
-+<td><code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which may not run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
+-<td>❌ <code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
++<td>❌ <code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which may not run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
  </tr>
  <tr>
  <td>

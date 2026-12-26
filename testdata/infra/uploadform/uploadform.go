@@ -82,7 +82,7 @@ var Cases = []Case{
 		if err != nil {
 			return err
 		}
-		_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `a visitor can overwrite this file, since the name comes from the upload: call Upload\.Store, which makes a random name, and keep the path that it returns`
 
 		return err
 	},
@@ -91,7 +91,7 @@ var Cases = []Case{
 		if err != nil {
 			return err
 		}
-		_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `another upload with the same name overwrites this file`
+		_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `a visitor can overwrite this file`
 
 		return err
 	},
@@ -103,7 +103,7 @@ var Cases = []Case{
 		pointer := &form
 		avatar := (*pointer).Avatar
 		name := avatar.Name
-		_, err = avatar.StoreAs(r, storage.Use("public"), "avatars", name) // want `another upload with the same name overwrites this file`
+		_, err = avatar.StoreAs(r, storage.Use("public"), "avatars", name) // want `a visitor can overwrite this file`
 
 		return err
 	},
@@ -112,7 +112,7 @@ var Cases = []Case{
 		if err != nil {
 			return err
 		}
-		_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `another upload with the same name overwrites this file`
+		_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `a visitor can overwrite this file`
 
 		return err
 	},
@@ -121,7 +121,7 @@ var Cases = []Case{
 		if err := r.ValidateInto(&form, rule.Field(&form.Avatar, rule.Required)); err != nil {
 			return err
 		}
-		_, err := form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `another upload with the same name overwrites this file`
+		_, err := form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name) // want `a visitor can overwrite this file`
 
 		return err
 	},
@@ -130,7 +130,7 @@ var Cases = []Case{
 		if err != nil {
 			return err
 		}
-		_, err = form.Files[0].StoreAs(r, storage.Use("public"), "avatars", form.Files[0].Name) // want `another upload with the same name overwrites this file`
+		_, err = form.Files[0].StoreAs(r, storage.Use("public"), "avatars", form.Files[0].Name) // want `a visitor can overwrite this file`
 
 		return err
 	},

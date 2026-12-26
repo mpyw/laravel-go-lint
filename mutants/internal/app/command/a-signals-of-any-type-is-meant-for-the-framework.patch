@@ -3,13 +3,13 @@ a Signals of any type is meant for the framework
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..4b788a5b06b0 100644
+index 9e12055a2de1..4959e85ed30f 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -78,7 +78,7 @@
+@@ -79,7 +79,7 @@
  	{
  		"Signals", "() []os.Signal", "Signals() []os.Signal",
- 		"the command traps no signal",
+ 		"%s traps no signal",
 -		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal", "syscall.Signal") },
 +		func(sig *types.Signature) bool { return true },
  	},

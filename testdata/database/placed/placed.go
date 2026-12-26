@@ -28,10 +28,10 @@ const id = "id"
 // posts.
 var Tables = []func(c context.Context) error{
 	func(c context.Context) error {
-		return schema.Create(c, "posts", func(t T) { t.ID(); t.Text("a").After("id") }) // want "^After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: remove After, and add the column where it belongs among the others$"
+		return schema.Create(c, "posts", func(t T) { t.ID(); t.Text("a").After("id") }) // want "^After makes Create fail on MySQL and MariaDB, since only Alter can place a column: remove After, and move this column's call to its place$"
 	},
 	func(c context.Context) error {
-		return schema.Create(c, "posts", func(t T) { t.Text("a"); t.ID().First() }) // want "^First makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: remove First, and add the column where it belongs among the others$"
+		return schema.Create(c, "posts", func(t T) { t.Text("a"); t.ID().First() }) // want "^First makes Create fail on MySQL and MariaDB, since only Alter can place a column: remove First, and move this column's call to its place$"
 	},
 	func(c context.Context) error {
 		return s(c).Create(c, "posts", func(t T) { t.ID(); t.Text("a").After(id).Nullable() }) // want "^After makes Create fail"
@@ -40,7 +40,7 @@ var Tables = []func(c context.Context) error{
 		return schema.Create(c, "posts", func(t T) { t.ID(); t.ForeignID("user_id").After("id").Constrained() }) // want "^After makes Create fail"
 	},
 	func(c context.Context) error {
-		return schema.Create(c, "posts", func(t T) { t.ID(); t.After("id", func(t T) { t.Text("a").Nullable() }) }) // want "^After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: move the columns out of After, to where they belong among the others$"
+		return schema.Create(c, "posts", func(t T) { t.ID(); t.After("id", func(t T) { t.Text("a").Nullable() }) }) // want "^After makes Create fail on MySQL and MariaDB, since only Alter can place a column: move the columns out of After, to their place$"
 	},
 	func(c context.Context) error {
 		return schema.Create(c, "posts", func(t T) { t.ID(); t.After("id", (func(u T) { u.ForeignID("b").References("users") })) }) // want "^After makes Create fail"

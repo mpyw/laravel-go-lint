@@ -120,7 +120,23 @@ class ComposeNavTests(unittest.TestCase):
         self.assertEqual([g for _n, _t, g in nav if g], ["Command Details"] * 4)
         self.assertEqual(errors, [])
 
-    def test_areas_group_sits_between_what_it_checks_and_how_it_is_checked(self):
+    def test_the_groups_and_the_order_are_those_of_the_readme(self):
+        readme = (
+            "## What it checks\n\n### Data\n\n| Page | Analyzer | What it finds |\n| --- | --- | --- |\n"
+            "| [Models](docs/models.md) | [`a`](docs/models.md#a) | x |\n| | [`b`](docs/models.md#b) | x |\n"
+            "| [Search](docs/search.md) | [`c`](docs/search.md#c) | x |\n\n### Time\n\n"
+            "| [Dates](docs/dates.md) | [`d`](docs/dates.md#d) | x |\n\n## Next\n\n### Other\n\n| [No](docs/no.md) | x |\n"
+        )
+        self.assertEqual(
+            b.doc_nav(readme),
+            {
+                "models.md": {"group": "Data", "after": "what-it-checks.md"},
+                "search.md": {"group": "Data", "after": "what-it-checks.md"},
+                "dates.md": {"group": "Time", "after": "search.md"},
+            },
+        )
+
+    def test_the_groups_sit_between_what_it_checks_and_how_it_is_checked(self):
         readme_nav = [
             ("index.md", "Home", None),
             ("what-it-checks.md", "What it checks", None),
@@ -132,6 +148,7 @@ class ComposeNavTests(unittest.TestCase):
         names = [n for n, _t, _g in nav]
         self.assertEqual(names, ["index.md", "what-it-checks.md", *b.DOC_NAV, "how-it-is-checked.md"])
         self.assertEqual(names[2], "models.md")
+        self.assertEqual({g for n, _t, g in nav if n in b.DOC_NAV}, {v["group"] for v in b.DOC_NAV.values()})
         self.assertEqual(errors, [])
 
     def test_missing_after_target_is_an_error(self):
@@ -384,7 +401,7 @@ COMING_SOON = (
 
 
 class ReadmeTableTests(unittest.TestCase):
-    HEAD = "## What it checks\n\n| Area | Analyzer | What it finds |\n| --- | --- | --- |\n"
+    HEAD = "## What it checks\n\n| Page | Analyzer | What it finds |\n| --- | --- | --- |\n"
     ONE = "| [A](docs/a.md) | [`one`](docs/a.md#one) | %s |\n"
     TWO = "| | [`one`](docs/b.md#one) | Short |\n"
     WANTED = [("a", "one"), ("b", "one")]
@@ -394,6 +411,10 @@ class ReadmeTableTests(unittest.TestCase):
 
     def test_short_phrases_of_every_analyzer_pass(self):
         self.assertEqual(self.errors(self.ONE % ("x" * d.PHRASE_MAX) + self.TWO), [])
+
+    def test_the_rows_of_the_labels_pass(self):
+        legend = "| Label | What happens |\n| --- | --- |\n| ❌ | It fails |\n| ⚠️ | It is wrong |\n"
+        self.assertEqual(self.errors(self.ONE % "x" + self.TWO + "\n" + legend), [])
 
     def test_the_target_of_a_link_has_no_length(self):
         self.assertEqual(self.errors(self.ONE % ("[x](https://example.com/" + "y" * 90 + ")") + self.TWO), [])
@@ -531,6 +552,30 @@ class DocsLinkTests(unittest.TestCase):
             count, errors = d.docs_errors(docs)
         self.assertEqual(count, 2)
         self.assertEqual([e.split(": ")[0] for e in errors], ["docs/models.md:1", "docs/sub/x.md", "docs/sub/x.md:1"])
+
+
+class MovedPages(unittest.TestCase):
+    PAGE = (
+        "# Old\n\nEach topic of this page now has a page of its own.\n\n| Analyzer | Page |\n| --- | --- |\n"
+        '| <a id="numeric"></a>`numeric` | [Numbers](numbers.md#numeric) |\n'
+    )
+
+    def test_a_split_page_has_no_analyzers_and_keeps_their_anchors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            (docs / "numbers.md").write_text("| [`numeric`](#numeric) | x |\n\n## What it reports\n\n### numeric\n".replace("| [", "\n| [", 1), encoding="utf-8")
+            (docs / "old.md").write_text(self.PAGE, encoding="utf-8")
+            self.assertEqual(d.docs_errors(docs)[1], [])
+            self.assertEqual(d.documented(docs), [("numbers", "numeric")])
+            for old, new in (('id="numeric"', 'id="other"'), ("numbers.md#numeric", "numbers.md#other"), ("| Page |", "| Where |")):
+                (docs / "old.md").write_text(self.PAGE.replace(old, new), encoding="utf-8")
+                self.assertNotEqual(d.docs_errors(docs)[1], [], new)
+
+    def test_the_repository_keeps_the_split_pages_and_the_anchors_of_routes(self):
+        for page in ("app.md", "infra.md"):
+            self.assertRegex((d.DOCS / page).read_text(encoding="utf-8"), d.MOVED_RE)
+        for name in ("builderresult", "middlewareexclusion"):
+            self.assertIn(f'<a id="{name}"></a>', (d.DOCS / "routes.md").read_text(encoding="utf-8"))
 
 
 class ConflictMarkers(unittest.TestCase):

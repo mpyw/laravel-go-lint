@@ -3,14 +3,14 @@ a command's method that is never called has no want
 Check: cd testdata && go test -count=1 -run TestAnOptionalMethodOfACommandIsNeverCalled ./oracle
 
 diff --git a/testdata/app/ignored/ignored.go b/testdata/app/ignored/ignored.go
-index 0eb5e37ceaf6..d8cb2d8e0a83 100644
+index ad560f13b084..399bed2c6d72 100644
 --- a/testdata/app/ignored/ignored.go
 +++ b/testdata/app/ignored/ignored.go
 @@ -47,7 +47,7 @@
- func (*Wrong) Flags(flag.FlagSet) { called.Note("Flags") } // want `the framework never calls the Flags method of ignored\.Wrong, since it has another signature, so the command has no options of its own: declare it as Flags\(flags \*flag\.FlagSet\)$`
+ func (*Wrong) Flags(flag.FlagSet) { called.Note("Flags") } // want `ignored\.Wrong has none of its options, since its Flags method has the wrong signature: declare it as Flags\(flags \*flag\.FlagSet\)$`
  
  // Arguments gives the names only.
--func (*Wrong) Arguments() []string { // want `the framework never calls the Arguments method of ignored\.Wrong, since it has another signature, so the command accepts no arguments: declare it as Arguments\(\) \[\]laravel\.Argument$`
+-func (*Wrong) Arguments() []string { // want `ignored\.Wrong accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments\(\) \[\]laravel\.Argument$`
 +func (*Wrong) Arguments() []string {
  	called.Note("Arguments")
  

@@ -48,7 +48,9 @@ var eventMethods = []string{
 	"AtDispatch", "ShouldQueue",
 }
 
-var neverCalledOf = regexp.MustCompile(`the (\w+) method of ([\w.]+)`)
+// neverCalledOf finds the type and the method in a want on a method that the framework
+// never calls. A want on an option of a command names the command at its end.
+var neverCalledOf = regexp.MustCompile(`(\w+\.\w+)[^:]*, since (?:its )?(\w+) (?:method|needs)|, since (Flags) has .* list a \*(\w+\.\w+)`)
 
 // neverCalledMethods returns the methods that the wants of a file say the framework
 // never calls, each as its type and its name, with the text of the want.
@@ -61,7 +63,10 @@ func neverCalledMethods(t *testing.T, place any) map[string]string {
 		for _, want := range wantsAt(t, file, line) {
 			text := strings.ReplaceAll(want.String(), `\`, "")
 			m := neverCalledOf.FindStringSubmatch(text)
-			never[m[2]+"."+m[1]] = text
+			if m == nil {
+				t.Fatalf("the want %q names no method", want)
+			}
+			never[m[1]+m[4]+"."+m[2]+m[3]] = text
 		}
 	}
 
@@ -122,7 +127,7 @@ func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
 }
 
 // TestAnIgnoredBroadcastWithSendsTheWholeEvent reads what subscribers get when the
-// framework never calls BroadcastWith. A want that says that they receive the whole
+// framework never calls BroadcastWith. A want that says that they get the whole
 // event means that they get the note that the method leaves out. Another want means that
 // they don't: the event can't be a payload, or writes its own.
 func TestAnIgnoredBroadcastWithSendsTheWholeEvent(t *testing.T) {
@@ -140,7 +145,7 @@ func TestAnIgnoredBroadcastWithSendsTheWholeEvent(t *testing.T) {
 				t.Fatalf("subscribers get %q, with the error %v", got, err)
 			}
 			want := never[strings.TrimPrefix(fmt.Sprintf("%T", e), "*")+".BroadcastWith"]
-			if leaks, reported := strings.Contains(got, "fragile"), strings.Contains(want, "every subscriber receives the whole event"); leaks != reported {
+			if leaks, reported := strings.Contains(got, "fragile"), strings.Contains(want, "every subscriber gets the whole "); leaks != reported {
 				t.Errorf("subscribers get %q, with the error %v, but an analyzer says %q", got, err, want)
 			}
 		})

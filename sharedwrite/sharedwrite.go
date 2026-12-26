@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "sharedwrite",
 	Doc:      "report writes that a request makes to what every request shares: an assignment into config.From(r), such as config.From(r).App.Debug = true, a feature flag's Before or ForGuests, and a cache.Remember or cache.Flexible under a constant key whose function returns what it reads of the user or the session",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#sharedwrite",
+	URL:      "https://mpyw.github.io/laravel-go-lint/config/#sharedwrite",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		shared.Run(pass)

@@ -3,14 +3,15 @@ a function of the package puts no paged row back
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..23754933 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -494,7 +494,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[
- 			return nil
+@@ -519,7 +519,7 @@ func (r reader) quiet(expr *ast.CallExpr, seen map[*types.Func]bool) bool {
  		}
  		seen[fn.Origin()] = true
--		writes := r.writesIn(code, seen)
-+		writes := r.writesIn(code, seen)[:0]
- 		for i := range writes {
- 			// They are over when this call is.
- 			writes[i].at = expr.End()
+ 
+-		return len(r.unsureIn(code, seen)) == 0
++		return len(r.unsureIn(code, seen)) >= 0
+ 	}
+ 
+ 	given := slices.Clone(expr.Args)

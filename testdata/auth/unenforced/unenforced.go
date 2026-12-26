@@ -93,7 +93,7 @@ var Handlers = []Case[Handler]{
 	// The error of these is no denial.
 	{
 		func(r *web.Request) *web.Response {
-			_, err := auth.Can(r, Owner()) // want `^auth\.Can refuses nobody here, since its error is nil for a user who may not: call auth\.Authorize, and stop when its error isn't nil$`
+			_, err := auth.Can(r, Owner()) // want `^auth\.Can refuses nobody here, since it returns false, not an error, for a user who may not: call auth\.Authorize, and stop when it returns an error$`
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -109,7 +109,7 @@ var Handlers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			if _, err := auth.Allows(r, r.User[user.Member](), Owner()); err != nil { // want `^auth\.Allows refuses nobody here, since its error is nil for a user who may not: call auth\.AuthorizeFor, and stop when its error isn't nil$`
+			if _, err := auth.Allows(r, r.User[user.Member](), Owner()); err != nil { // want `^auth\.Allows refuses nobody here, since it returns false, not an error, for a user who may not: call auth\.AuthorizeFor, and stop when it returns an error$`
 				return web.Fail(err)
 			}
 			return done()
@@ -123,7 +123,7 @@ var Handlers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			var _, err = Owner().Allowed(r) // want `^Ability\.Allowed refuses nobody here, since its error is nil for a user who may not: call auth\.Authorize with the ability, and stop when its error isn't nil$`
+			var _, err = Owner().Allowed(r) // want `^Ability\.Allowed refuses nobody here, since it returns false, not an error, for a user who may not: call auth\.Authorize with the ability, and stop when it returns an error$`
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -139,7 +139,7 @@ var Handlers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			_, err := Seen().Allowed(r) // want `^GuestAbility\.Allowed refuses nobody here, since its error is nil for a user who may not: call auth\.Authorize with the ability, and stop when its error isn't nil$`
+			_, err := Seen().Allowed(r) // want `^GuestAbility\.Allowed refuses nobody here, since it returns false, not an error, for a user who may not: call auth\.Authorize with the ability, and stop when it returns an error$`
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -158,7 +158,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if err := auth.Authorize(r, Owner()); err != nil {
-				web.Fail(err) // want `^web\.Fail refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.Fail(err) // want `^web\.Fail refuses nobody here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -172,7 +172,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				(web.Abort(403)) // want `^web\.Abort refuses nobody here, since it only makes a response, which is dropped: return it$`
+				(web.Abort(403)) // want `^web\.Abort refuses nobody here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -186,7 +186,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.Abortf(403, "The post isn't yours.") // want `^web\.Abortf refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.Abortf(403, "The post isn't yours.") // want `^web\.Abortf refuses nobody here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -200,7 +200,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.Invalid("post", "The post isn't yours.") // want `^web\.Invalid refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.Invalid("post", "The post isn't yours.") // want `^web\.Invalid refuses nobody here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -214,7 +214,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.InvalidErrors(nil) // want `^web\.InvalidErrors refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.InvalidErrors(nil) // want `^web\.InvalidErrors refuses nobody here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -228,7 +228,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.Redirect("/login") // want `^web\.Redirect does nothing here, since it only makes a response, which is dropped: return it$`
+				web.Redirect("/login") // want `^web\.Redirect does nothing here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -242,7 +242,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.RedirectRoute("login") // want `^web\.RedirectRoute does nothing here, since it only makes a response, which is dropped: return it$`
+				web.RedirectRoute("login") // want `^web\.RedirectRoute does nothing here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -256,7 +256,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.Back().With("status", "The post isn't yours.").WithInput() // want `^web\.Back does nothing here, since it only makes a response, which is dropped: return it$`
+				web.Back().With("status", "The post isn't yours.").WithInput() // want `^web\.Back does nothing here, since its response is dropped: return it$`
 			}
 			return done()
 		},
@@ -270,7 +270,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				auth.DenyAsNotFound() // want `^auth\.DenyAsNotFound refuses nobody here, since it only makes an error, which is dropped: return web\.Fail with it$`
+				auth.DenyAsNotFound() // want `^auth\.DenyAsNotFound refuses nobody here, since its error is dropped: return web\.Fail with it$`
 			}
 			return done()
 		},
@@ -330,7 +330,7 @@ var Failings = []Case[Failing]{
 	{
 		func(ctx context.Context) error {
 			if auth.User[user.Member](ctx).ID != 2 {
-				auth.Deny("You don't own it.") // want `^auth\.Deny refuses nobody here, since it only makes an error, which is dropped: return it$`
+				auth.Deny("You don't own it.") // want `^auth\.Deny refuses nobody here, since its error is dropped: return it$`
 			}
 			done()
 			return nil
@@ -346,7 +346,7 @@ var Failings = []Case[Failing]{
 	{
 		func(ctx context.Context) error {
 			if auth.User[user.Member](ctx).ID != 2 {
-				auth.DenyWithStatus(401) // want `^auth\.DenyWithStatus refuses nobody here, since it only makes an error, which is dropped: return it$`
+				auth.DenyWithStatus(401) // want `^auth\.DenyWithStatus refuses nobody here, since its error is dropped: return it$`
 			}
 			done()
 			return nil
@@ -362,7 +362,7 @@ var Failings = []Case[Failing]{
 	{
 		func(ctx context.Context) error {
 			if auth.User[user.Member](ctx).ID != 2 {
-				web.Errorf(403, "You don't own it.") // want `^web\.Errorf refuses nobody here, since it only makes an error, which is dropped: return it$`
+				web.Errorf(403, "You don't own it.") // want `^web\.Errorf refuses nobody here, since its error is dropped: return it$`
 			}
 			done()
 			return nil
@@ -472,7 +472,7 @@ var Strangers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			_, err := auth.Validate[user.Member](r, "a@example.com", "wrong") // want `^auth\.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password: stop when the user is nil$`
+			_, err := auth.Validate[user.Member](r, "a@example.com", "wrong") // want `^auth\.Validate refuses nobody here, since its user, nil for a wrong password, is dropped: stop when the user is nil$`
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -491,7 +491,7 @@ var Strangers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			_, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong") // want `^auth\.ValidateResetToken refuses nobody here, since its user is dropped, which is nil for a wrong or expired token: stop when the user is nil$`
+			_, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong") // want `^auth\.ValidateResetToken refuses nobody here, since its user, nil for a wrong or expired token, is dropped: stop when the user is nil$`
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -546,12 +546,12 @@ func NoFix(r *web.Request, posts []int) {
 		r.HasValidSignature() // want `^Request\.HasValidSignature refuses nobody here, since its answer is dropped$`
 	})
 	each(func(int) {
-		auth.Validate[user.Member](r, "a", "b") // want `^auth\.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password$`
+		auth.Validate[user.Member](r, "a", "b") // want `^auth\.Validate refuses nobody here, since its user, nil for a wrong password, is dropped$`
 	})
 	defer auth.Authorize(r, Owner()) // want `^auth\.Authorize refuses nobody here, since its error is dropped$`
 	go auth.Authorize(r, Owner())    // want `^auth\.Authorize refuses nobody here, since its error is dropped$`
-	web.Fail(errors.New("no"))       // want `^web\.Fail refuses nobody here, since it only makes a response, which is dropped$`
-	auth.Deny("no")                  // want `^auth\.Deny refuses nobody here, since it only makes an error, which is dropped$`
+	web.Fail(errors.New("no"))       // want `^web\.Fail refuses nobody here, since its response is dropped$`
+	auth.Deny("no")                  // want `^auth\.Deny refuses nobody here, since its error is dropped$`
 }
 
 // Counted has a result that is no refusal.

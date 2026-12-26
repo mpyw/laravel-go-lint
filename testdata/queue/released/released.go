@@ -25,7 +25,7 @@ type Wait struct{ Uploaded bool }
 // Handle runs the job.
 func (j Wait) Handle(context.Context) error {
 	if !j.Uploaded {
-		return queue.Release(soon()) // want `^the queue never runs released\.Wait again after this release, since it has no JobOptions method, and so a single try: declare JobOptions\(\) queue\.Options on released\.Wait, and return a RetryFor, such as time\.Hour, or a Tries of 2 or more$`
+		return queue.Release(soon()) // want `^released\.Wait never runs again after this release, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.Wait, and return a RetryFor, such as time\.Hour$`
 	}
 
 	return nil
@@ -36,7 +36,7 @@ type Only struct{}
 
 // Handle runs the job.
 func (Only) Handle(context.Context) error {
-	return (queue.Release(soon())) // want `^the queue never runs released\.Only again after this release, since its JobOptions method allows a single try: set RetryFor, such as time\.Hour, or a Tries of 2 or more, in the JobOptions method of released\.Only$`
+	return (queue.Release(soon())) // want `^released\.Only never runs again after this release, since its JobOptions method allows a single try: set RetryFor there, such as time\.Hour$`
 }
 
 // JobOptions gives the job one try.
@@ -55,7 +55,7 @@ type Borrowed struct{ Once }
 
 // Handle runs the job.
 func (Borrowed) Handle(context.Context) error {
-	return queue.Release(soon()) // want `the queue never runs released\.Borrowed again after this release, since its JobOptions method allows a single try: set RetryFor, such as time\.Hour, or a Tries of 2 or more, in the JobOptions method of released\.Once$`
+	return queue.Release(soon()) // want `released\.Borrowed never runs again after this release, since its JobOptions method allows a single try: set RetryFor in that of released\.Once, such as time\.Hour$`
 }
 
 // A Reset has the zero value of each option.
@@ -63,7 +63,7 @@ type Reset struct{}
 
 // Handle runs the job.
 func (*Reset) Handle(context.Context) error {
-	return queue.Release(soon()) // want `the queue never runs \*released\.Reset again after this release, since its JobOptions method allows a single try: .*`
+	return queue.Release(soon()) // want `\*released\.Reset never runs again after this release, since its JobOptions method allows a single try: set RetryFor there, such as time\.Hour`
 }
 
 // JobOptions sets nothing.
@@ -78,7 +78,7 @@ type Later struct{ Early bool }
 func (j Later) Handle(context.Context) error {
 	defer func() { _ = recover() }()
 	if j.Early {
-		return queue.Release(soon()) // want `the queue never runs released\.Later again after this release, since it has no JobOptions method, and so a single try: .*`
+		return queue.Release(soon()) // want `released\.Later never runs again after this release, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.Later, and return a RetryFor, such as time\.Hour`
 	}
 
 	return queue.Release(soon())
@@ -89,7 +89,7 @@ type Named struct{}
 
 // Handle runs the job.
 func (Named) Handle(context.Context) (err error) {
-	return queue.Release(soon()) // want `the queue never runs released\.Named again after this release, since it has no JobOptions method, and so a single try: .*`
+	return queue.Release(soon()) // want `released\.Named never runs again after this release, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.Named, and return a RetryFor, such as time\.Hour`
 }
 
 // A Chore is a part of the next two, which share one report.
@@ -97,7 +97,7 @@ type Chore struct{}
 
 // Handle runs the job.
 func (Chore) Handle(context.Context) error {
-	return queue.Release(soon()) // want `the queue never runs released\.Weekly again after this release, since it has no JobOptions method, and so a single try: .*`
+	return queue.Release(soon()) // want `released\.Weekly never runs again after this release, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.Weekly, and return a RetryFor, such as time\.Hour`
 }
 
 // These run a Chore. The last has the tries for it.
@@ -131,7 +131,7 @@ func (Held) Handle(context.Context) error { return nil }
 
 // Middleware holds the job.
 func (Held) Middleware() []queue.Middleware {
-	return []queue.Middleware{hold, through} // want `^the queue never runs released\.Held again after this middleware releases it, since it has no JobOptions method, and so a single try: declare JobOptions\(\) queue\.Options on released\.Held, and return a RetryFor, such as time\.Hour, or a Tries of 2 or more$`
+	return []queue.Middleware{hold, through} // want `^released\.Held never runs again after this middleware releases it, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.Held, and return a RetryFor, such as time\.Hour$`
 }
 
 // Handle runs the job.
@@ -139,7 +139,7 @@ func (HeldFor) Handle(context.Context) error { return nil }
 
 // Middleware holds the job.
 func (j HeldFor) Middleware() []queue.Middleware {
-	return []queue.Middleware{holdFor(j.UserID)} // want `the queue never runs released\.HeldFor again after this middleware releases it, since it has no JobOptions method, and so a single try: .*`
+	return []queue.Middleware{holdFor(j.UserID)} // want `released\.HeldFor never runs again after this middleware releases it, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.HeldFor, and return a RetryFor, such as time\.Hour`
 }
 
 // Handle runs the job.
@@ -147,7 +147,7 @@ func (HeldIn) Handle(context.Context) error { return nil }
 
 // Middleware holds the job, in the function of a literal, which starts a case of its own.
 func (HeldIn) Middleware() []queue.Middleware {
-	return []queue.Middleware{func(ctx context.Context, next func(context.Context) error) error { // want `the queue never runs released\.HeldIn again after this middleware releases it, since it has no JobOptions method, and so a single try: .*`
+	return []queue.Middleware{func(ctx context.Context, next func(context.Context) error) error { // want `released\.HeldIn never runs again after this middleware releases it, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.HeldIn, and return a RetryFor, such as time\.Hour`
 		return queue.Release(soon())
 	}}
 }

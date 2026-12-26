@@ -1,9 +1,9 @@
 a test's memo is thrown away
 
 Values that nothing shares, writes to what every request shares, and tags that are
-printed: the oncevalue, sharedwrite, and consolemarkup analyzers.
+printed: the droppedresult, sharedwrite, and consolemarkup analyzers.
 
-Check: go test -count=1 ./oncevalue
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/app/once/once.go b/internal/app/once/once.go
 index 8c39a3890c13..22d5b1b37362 100644

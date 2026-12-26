@@ -89,7 +89,7 @@ func TestWholePrograms(t *testing.T) {
 	}
 	got := vetted.Messages(t, stack.Analyzer, "example.com/app", sources)
 	for _, name := range want {
-		if len(got[name]) != 1 || !strings.HasPrefix(got[name][0], "the Except of the middleware.ValidateCSRFToken at example.com/app/app/loosened/options/options.go:18 has no effect") {
+		if len(got[name]) != 1 || !strings.HasPrefix(got[name][0], "the Except at example.com/app/app/loosened/options/options.go:18 has no effect") {
 			t.Errorf("%s has the reports %q, with this code beside it: %s", name, got[name], codes[name])
 		}
 		delete(got, name)

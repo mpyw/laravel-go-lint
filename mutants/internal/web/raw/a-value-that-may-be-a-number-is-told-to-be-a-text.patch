@@ -3,14 +3,15 @@ a value that may be a number is told to be a text
 Check: go test -count=1 ./rawinput
 
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+index 236bfc11f266..41e3378f1d26 100644
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -365,7 +365,7 @@
- 		return ": write a ? in its place, and give db.In with a slice of the values as the argument, each converted with strconv when it is a number"
+@@ -469,7 +469,7 @@
+ 		return ": choose the column or the order in a switch over the ones that you allow"
  	}
  
--	return fmt.Sprintf(": give a value as the argument of a %s, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow", placeholder)
-+	return fmt.Sprintf(": give a value as the argument of a %s, and choose a column or an order in a switch over the ones that you allow", placeholder)
+-	return fmt.Sprintf(": write %s for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow", placeholder)
++	return fmt.Sprintf(": write %s for a value, and pass it as an argument; choose a column or an order in a switch over the ones that you allow", placeholder)
  }
  
  var (

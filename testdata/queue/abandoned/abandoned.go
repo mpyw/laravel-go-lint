@@ -40,7 +40,7 @@ func (Do) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_ = run.Do("a", fail) // want `the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle`
+		_ = run.Do("a", fail) // want `the run can end without this Do, since it runs on a goroutine of its own: start the step with run\.Go, and wait for it in Handle`
 	}()
 	wg.Wait()
 
@@ -55,7 +55,7 @@ func (Step) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_, _ = run.Step("a", failing) // want `the run can't suspend at this Step, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle`
+		_, _ = run.Step("a", failing) // want `the run can end without this Step, since it runs on a goroutine of its own: start the step with run\.Go, and wait for it in Handle`
 	}()
 	wg.Wait()
 
@@ -70,7 +70,7 @@ func (Sleep) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_ = run.Sleep(time.Hour) // want `the run can't suspend at this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
+		_ = run.Sleep(time.Hour) // want `the run can end without this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -86,7 +86,7 @@ func (SleepUntil) Handle(run *workflow.Run) error {
 	until := run.StartedAt().Add(time.Hour)
 	go func() {
 		defer wg.Done()
-		_ = run.SleepUntil(until) // want `the run can't suspend at this SleepUntil, since it runs on a goroutine of its own: call it outside the goroutine`
+		_ = run.SleepUntil(until) // want `the run can end without this SleepUntil, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -101,7 +101,7 @@ func (WaitFor) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_, _ = run.WaitFor(workflow.Token[string]("a")) // want `the run can't suspend at this WaitFor, since it runs on a goroutine of its own: call it outside the goroutine`
+		_, _ = run.WaitFor(workflow.Token[string]("a")) // want `the run can end without this WaitFor, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -116,7 +116,7 @@ func (WaitWithin) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_, _, _ = run.WaitWithin(workflow.Token[string]("b"), time.Hour) // want `the run can't suspend at this WaitWithin, since it runs on a goroutine of its own: call it outside the goroutine`
+		_, _, _ = run.WaitWithin(workflow.Token[string]("b"), time.Hour) // want `the run can end without this WaitWithin, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -132,7 +132,7 @@ func (Next) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_, _ = inbox.Next() // want `the run can't suspend at this Next, since it runs on a goroutine of its own: call it outside the goroutine`
+		_, _ = inbox.Next() // want `the run can end without this Next, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -148,7 +148,7 @@ func (NextWithin) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_, _, _ = inbox.NextWithin(time.Hour) // want `the run can't suspend at this NextWithin, since it runs on a goroutine of its own: call it outside the goroutine`
+		_, _, _ = inbox.NextWithin(time.Hour) // want `the run can end without this NextWithin, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -164,7 +164,7 @@ func (Waited) Handle(run *workflow.Run) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		_, _ = task.Wait() // want `the run can't suspend at this Wait, since it runs on a goroutine of its own: call it outside the goroutine`
+		_, _ = task.Wait() // want `the run can end without this Wait, since it runs on a goroutine of its own: call it outside the goroutine`
 	}()
 	wg.Wait()
 
@@ -175,7 +175,7 @@ func (Waited) Handle(run *workflow.Run) error {
 type Direct struct{}
 
 func (Direct) Handle(run *workflow.Run) error {
-	go run.Sleep(time.Hour) // want `the run can't suspend at this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
+	go run.Sleep(time.Hour) // want `the run can end without this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
 	time.Sleep(10 * time.Millisecond)
 
 	return nil
@@ -188,7 +188,7 @@ func (Nested) Handle(run *workflow.Run) error {
 	var wg wait
 	wg.Add(1)
 	go func() {
-		go run.Sleep(time.Hour) // want `the run can't suspend at this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
+		go run.Sleep(time.Hour) // want `the run can end without this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
 		wg.Done()
 	}()
 	wg.Wait()
@@ -203,7 +203,7 @@ type Grouped struct{}
 func (Grouped) Handle(run *workflow.Run) error {
 	var wg sync.WaitGroup
 	wg.Go(func() {
-		_ = run.Do("a", fail) // want `the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle`
+		_ = run.Do("a", fail) // want `the run can end without this Do, since it runs on a goroutine of its own: start the step with run\.Go, and wait for it in Handle`
 	})
 	wg.Go(nothing)
 	(*sync.WaitGroup).Go(&wg, nothing)
@@ -260,7 +260,7 @@ func (Fanned) Handle(run *workflow.Run) error {
 	errs := make([]error, 2)
 	for i := range errs {
 		wg.Go((func() {
-			errs[i] = run.Do(string(rune('a'+i)), fail) // want `the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle`
+			errs[i] = run.Do(string(rune('a'+i)), fail) // want `the run can end without this Do, since it runs on a goroutine of its own: start the step with run\.Go, and wait for it in Handle`
 		}))
 	}
 	wg.Wait()
@@ -274,7 +274,7 @@ type Optioned struct{}
 func (Optioned) Handle(run *workflow.Run) error {
 	var wg sync.WaitGroup
 	wg.Go(func() {
-		_ = run.Do("a", fail, workflow.Backoff(time.Hour), (workflow.Timeout(time.Hour))) // want `the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle`
+		_ = run.Do("a", fail, workflow.Backoff(time.Hour), (workflow.Timeout(time.Hour))) // want `the run can end without this Do, since it runs on a goroutine of its own: start the step with run\.Go, and wait for it in Handle`
 	})
 	wg.Wait()
 
@@ -297,7 +297,7 @@ func (Earlier) Handle(run *workflow.Run) error {
 	}
 	var wg sync.WaitGroup
 	wg.Go(func() {
-		_ = run.Do("a", fail) // want `the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle`
+		_ = run.Do("a", fail) // want `the run can end without this Do, since it runs on a goroutine of its own: start the step with run\.Go, and wait for it in Handle`
 	})
 	wg.Wait()
 
@@ -311,7 +311,7 @@ func (Labeled) Handle(run *workflow.Run) error {
 	id := run.ID()
 loop:
 	for {
-		go run.Sleep(time.Hour) // want `the run can't suspend at this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
+		go run.Sleep(time.Hour) // want `the run can end without this Sleep, since it runs on a goroutine of its own: call it outside the goroutine`
 
 		break loop
 	}

@@ -3,12 +3,12 @@ a struct of any package has fields to export
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
-index 6103bb3bfd32..791af11a43f4 100644
+index b910834d0d2e..cdd4ade6e195 100644
 --- a/internal/json/encode/encode.go
 +++ b/internal/json/encode/encode.go
-@@ -71,7 +71,7 @@
- func (f *Failure) Words(pass *analysis.Pass, root types.Type, s Storage) string {
- 	words := "encoding/json/v2 can't encode " + Place(f.path, f.typ)
+@@ -76,7 +76,7 @@
+ 	}
+ 	words += " can't be written as JSON"
  	reason, fix := f.reason, ""
 -	if f.fix != nil && hint.Ours(pass, f.pkg) {
 +	if f.fix != nil {

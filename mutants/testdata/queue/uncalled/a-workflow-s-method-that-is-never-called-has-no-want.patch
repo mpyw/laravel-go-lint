@@ -3,14 +3,14 @@ a workflow's method that is never called has no want
 Check: cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle
 
 diff --git a/testdata/queue/uncalled/uncalled.go b/testdata/queue/uncalled/uncalled.go
-index 505f0207aa03..3001e3f89f53 100644
+index db674229320f..f30c8688fb0a 100644
 --- a/testdata/queue/uncalled/uncalled.go
 +++ b/testdata/queue/uncalled/uncalled.go
 @@ -162,7 +162,7 @@
  		return err
  	}},
  	{Mixed{}, func(ctx context.Context) error {
--		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{}) // want `the framework never calls the Failed method of uncalled\.Mixed, .*`
+-		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{}) // want `nothing of its own runs when uncalled\.Mixed fails for good, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
 +		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{})
  		return err
  	}},

@@ -1,6 +1,6 @@
 a call that has an effect has a want
 
-The dropped results of builders, the builderresult analyzer.
+The dropped results of builders, the droppedresult analyzer.
 
 Check: cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle
 

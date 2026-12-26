@@ -5,7 +5,7 @@ Check: go test -count=1 ./queuejob
 diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
 --- a/internal/queue/userless/userless.go
 +++ b/internal/queue/userless/userless.go
-@@ -97,7 +97,7 @@
+@@ -120,7 +120,7 @@
  	if !ok || !typename.Is(ctx.Type(), "context.Context") || variable.Changed(pass.TypesInfo, method.Body, ctx) {
  		return
  	}
@@ -13,4 +13,4 @@ diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userl
 +	if false && asks(pass.TypesInfo, method.Body) {
  		return
  	}
- 	ast.Inspect(method.Body, func(n ast.Node) bool {
+ 	// uses has what ai does with each argument of a call of it.

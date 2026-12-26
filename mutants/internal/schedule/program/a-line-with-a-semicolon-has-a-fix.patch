@@ -3,13 +3,13 @@ a line with a semicolon has a fix
 Check: go test -count=1 ./schedule
 
 diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
-index cb6bed0dad07..f5cf468b57cd 100644
+index db7be7caadda..a4ecb8704a11 100644
 --- a/internal/schedule/program/program.go
 +++ b/internal/schedule/program/program.go
 @@ -118,7 +118,7 @@
  		}
  
- 		return ": call Shell with it"
+ 		return ": call Shell"
 -	case strings.ContainsAny(line, "&;") || !isKnown(words) && !isOption(words[1]) && words[1][0] != '/':
 +	case !isKnown(words) && !isOption(words[1]) && words[1][0] != '/':
  		return ""

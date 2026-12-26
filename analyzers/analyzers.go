@@ -8,30 +8,31 @@ import (
 	"github.com/mpyw/laravel-go-lint/aiagent"
 	"github.com/mpyw/laravel-go-lint/aischema"
 	"github.com/mpyw/laravel-go-lint/appcontext"
+	"github.com/mpyw/laravel-go-lint/authconfig"
 	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
-	"github.com/mpyw/laravel-go-lint/authsetup"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/broadcastchannel"
-	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/cachelock"
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
-	"github.com/mpyw/laravel-go-lint/cryptsetting"
+	"github.com/mpyw/laravel-go-lint/corsorigin"
+	"github.com/mpyw/laravel-go-lint/cryptconfig"
 	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbnotfound"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/droppedresult"
 	"github.com/mpyw/laravel-go-lint/durationunit"
 	"github.com/mpyw/laravel-go-lint/event"
 	"github.com/mpyw/laravel-go-lint/faker"
 	"github.com/mpyw/laravel-go-lint/httpresult"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
-	"github.com/mpyw/laravel-go-lint/keyvalue"
+	"github.com/mpyw/laravel-go-lint/logattr"
 	"github.com/mpyw/laravel-go-lint/mailbody"
 	"github.com/mpyw/laravel-go-lint/middlewareexclusion"
 	"github.com/mpyw/laravel-go-lint/middlewarestack"
@@ -41,9 +42,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelwrite"
 	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/numeric"
-	"github.com/mpyw/laravel-go-lint/oncevalue"
-	"github.com/mpyw/laravel-go-lint/queuedmessage"
 	"github.com/mpyw/laravel-go-lint/queuejob"
+	"github.com/mpyw/laravel-go-lint/queuemessage"
 	"github.com/mpyw/laravel-go-lint/rawinput"
 	"github.com/mpyw/laravel-go-lint/redisclient"
 	"github.com/mpyw/laravel-go-lint/routetable"
@@ -55,7 +55,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
-	"github.com/mpyw/laravel-go-lint/socialprovider"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/translation"
 	"github.com/mpyw/laravel-go-lint/userpassword"
@@ -80,7 +79,7 @@ var All = []*analysis.Analyzer{
 	dbtransaction.Analyzer,
 	dbnotfound.Analyzer,
 	routetable.Analyzer,
-	builderresult.Analyzer,
+	droppedresult.Analyzer,
 	routeurl.Analyzer,
 	middlewareexclusion.Analyzer,
 	webform.Analyzer,
@@ -93,7 +92,6 @@ var All = []*analysis.Analyzer{
 	backgroundctx.Analyzer,
 	servicetype.Analyzer,
 	consoleprompt.Analyzer,
-	oncevalue.Analyzer,
 	sharedwrite.Analyzer,
 	consolemarkup.Analyzer,
 	appcontext.Analyzer,
@@ -108,17 +106,17 @@ var All = []*analysis.Analyzer{
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
 	consolecommand.Analyzer,
-	keyvalue.Analyzer,
+	logattr.Analyzer,
 	middlewarestack.Analyzer,
+	corsorigin.Analyzer,
 	authresult.Analyzer,
 	authlookup.Analyzer,
-	authsetup.Analyzer,
+	authconfig.Analyzer,
 	userpassword.Analyzer,
-	socialprovider.Analyzer,
-	cryptsetting.Analyzer,
+	cryptconfig.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
-	queuedmessage.Analyzer,
+	queuemessage.Analyzer,
 	slackaction.Analyzer,
 	mailbody.Analyzer,
 	durationunit.Analyzer,

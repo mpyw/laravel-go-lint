@@ -3,9 +3,10 @@ a write of any rows is of one row
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..82f0e770 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -671,7 +671,7 @@
+@@ -698,7 +698,7 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
  		}
  	case b.query.owner:
  		q, ok := b.chain(c.Receiver, map[types.Object]bool{})

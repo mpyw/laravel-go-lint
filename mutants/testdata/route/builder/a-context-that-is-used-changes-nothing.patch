@@ -3,15 +3,15 @@ a context that is used changes nothing
 Check: cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle
 
 diff --git a/testdata/route/builder/contexts.go b/testdata/route/builder/contexts.go
-index 5dda88827d23..5f30914641c0 100644
+index 94c587650206..f8276b30547b 100644
 --- a/testdata/route/builder/contexts.go
 +++ b/testdata/route/builder/contexts.go
 @@ -72,7 +72,7 @@
  	},
  	{
- 		func(ctx context.Context) { event.Muted(ctx) }, // want "Muted returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+ 		func(ctx context.Context) { event.Muted(ctx) }, // want "this Muted changes nothing, since it returns a new context, which is dropped: use the context it returns"
 -		func(ctx context.Context) context.Context { return event.Muted(ctx) },
 +		func(ctx context.Context) context.Context { return ctx },
  	},
  	{
- 		func(ctx context.Context) { search.Muted(ctx) }, // want "Muted returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+ 		func(ctx context.Context) { search.Muted(ctx) }, // want "this Muted changes nothing, since it returns a new context, which is dropped: use the context it returns"

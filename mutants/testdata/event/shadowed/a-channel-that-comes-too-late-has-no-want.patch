@@ -3,14 +3,14 @@ a channel that comes too late has no want
 Check: cd testdata && go test -count=1 -run TestAnEarlierChannelDecides ./oracle
 
 diff --git a/testdata/event/shadowed/shadowed.go b/testdata/event/shadowed/shadowed.go
-index 1fd01129ee6a..3e36230d1c4b 100644
+index f710168e7ec2..58ca06771614 100644
 --- a/testdata/event/shadowed/shadowed.go
 +++ b/testdata/event/shadowed/shadowed.go
 @@ -34,7 +34,7 @@
  	{Subscribe: "private-orders.latest", Meant: "orders.latest", Options: func() laravel.Options {
  		return serve(func(channel *routing.Channels) {
  			channel.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
--			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+-			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 +			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest"))
  		})
  	}},

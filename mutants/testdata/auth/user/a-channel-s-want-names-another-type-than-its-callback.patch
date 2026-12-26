@@ -3,15 +3,14 @@ a channel's want names another type than its callback
 Check: cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle
 
 diff --git a/testdata/auth/user/user.go b/testdata/auth/user/user.go
-index 14fb6d44cb80..5cca8c764ee9 100644
 --- a/testdata/auth/user/user.go
 +++ b/testdata/auth/user/user.go
 @@ -210,7 +210,7 @@
- 		channel.Private("here", joinTeam) // want `Channels\.Private\[user\.Team\] panics on every subscription, since no guard can log in a user of that type: declare the callback's second parameter as a pointer to the type that auth\.Session or auth\.Via logs in, and check there that this user may join, or, if that is user\.Team, give it the methods of auth\.Authenticatable$`
+ 		channel.Private("here", joinTeam) // want `Channels\.Private\[user\.Team\] panics on every subscription, since a user\.Team can't log in: declare the callback's second parameter as a pointer to the type that auth\.Session or auth\.Via logs in, and check there that this user may join$`
  	},
  	func(channel *routing.Channels) {
--		channel.Presence("here", joinPointed) // want `Channels\.Presence\[user\.Pointed\] panics on every subscription, since no guard can log in a user of that type: only \*user\.Pointed implements auth\.Authenticatable, so give its auth methods value receivers$`
-+		channel.Presence("here", joinPointed) // want `Channels\.Presence\[user\.Team\] panics on every subscription, since no guard can log in a user of that type: only \*user\.Pointed implements auth\.Authenticatable, so give its auth methods value receivers$`
+-		channel.Presence("here", joinPointed) // want `Channels\.Presence\[user\.Pointed\] panics on every subscription, since its auth methods have pointer receivers: give them value receivers$`
++		channel.Presence("here", joinPointed) // want `Channels\.Presence\[user\.Team\] panics on every subscription, since its auth methods have pointer receivers: give them value receivers$`
  	},
  	func(channel *routing.Channels) {
  		channel.Private("here", func(_ *web.Request, _ *Member) (bool, error) {

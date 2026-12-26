@@ -28,8 +28,7 @@ import (
 type Found struct {
 	// Encode is of a value in an interface, which can't be encoded for its own type.
 	Encode *encode.Failure
-	// Decode is of an interface with methods that holds a value. json.Unmarshal
-	// can't tell which type to make for it (arshal_default.go:1921).
+	// Decode is of an interface with methods that holds a value.
 	Decode *decode.Failure
 	// Lost is of an unexported field that is set. The value is decoded without it.
 	Lost *Lost
@@ -37,14 +36,10 @@ type Found struct {
 
 // A Lost is an unexported field that a literal sets.
 type Lost struct {
-	path string
-	typ  types.Type
-	fix  string
-}
-
-// Words says why the field is lost, to go after a "since".
-func (l *Lost) Words() string {
-	return "encoding/json/v2 leaves out " + encode.Place(l.path, l.typ) + ", which isn't exported: " + l.fix
+	// Path is where it is in the value.
+	Path string
+	// Words say why it is lost, to go after a "since", with the fix.
+	Words string
 }
 
 // Find reads the literal e of a value that is stored as a t. The two have the same
@@ -163,9 +158,9 @@ func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
 			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil && !r.zero(field.Type(), value) {
 				fix := "set it in " + r.place
 				if Keeps(field.Type()) {
-					fix = "export the field, or " + fix
+					fix = "export it, or " + fix
 				}
-				r.found.Lost = &Lost{at, field.Type(), fix}
+				r.found.Lost = &Lost{at, "JSON leaves out unexported fields: " + fix}
 			}
 		case k >= 0 && !stored[k].Optional:
 			r.value(stored[k].Type, value, at)
@@ -216,9 +211,9 @@ func (r *reader) held(t types.Type, e ast.Expr, path string) {
 		what, alike = "elements", r.alike
 	}
 	if alike && returns(concrete) {
-		fix = "declare the " + what + " as " + schema.TypeString(r.info.TypeOf(e)) + ", or " + fix
+		fix = "declare the " + what + " as " + schema.TypeString(r.info.TypeOf(e))
 	}
-	r.found.Decode = &decode.Failure{Path: path, Type: t, Why: ", an interface with methods", Fix: fix}
+	r.found.Decode = decode.Hidden(path, fix)
 }
 
 // returns reports whether a value of t, when it can be encoded, may be decoded from that. A

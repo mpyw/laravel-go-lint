@@ -160,18 +160,18 @@ func packaged(r register) laravel.Options {
 // Lists are the cases: each gives an application its workflows.
 var Lists = []func() laravel.Options{
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Pointed{}}} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
+		return laravel.Options{Workflows: []any{Pointed{}}} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Onboard{}, 1: Holder{}}} // want `listed\.Holder isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the Handle method of listed\.Pointed a value receiver, or list and start a pointer\))$`
+		return laravel.Options{Workflows: []any{Onboard{}, 1: Holder{}}} // want `listed\.Holder isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the Handle method of listed\.Pointed a value receiver\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Box[int]{}}} // want `listed\.Box\[int\] isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
+		return laravel.Options{Workflows: []any{Box[int]{}}} // want `listed\.Box\[int\] isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{shared.Approve{}}} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
+		return laravel.Options{Workflows: []any{shared.Approve{}}} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
-	func() laravel.Options { return packaged(func(app *registrar) { app.Workflows(Onboard{}, Pointed{}) }) }, // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
+	func() laravel.Options { return packaged(func(app *registrar) { app.Workflows(Onboard{}, Pointed{}) }) }, // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	func() laravel.Options { return packaged(func(app *registrar) { (*registrar).Workflows(app, User{}) }) }, // want `listed\.User isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
 
 	// These have no Handle method that reflect lists.
@@ -231,10 +231,10 @@ var Lists = []func() laravel.Options{
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Workflows: All} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
+		return laravel.Options{Workflows: All} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: shared.Workflows} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
+		return laravel.Options{Workflows: shared.Workflows} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 
 	// An application boots with these.

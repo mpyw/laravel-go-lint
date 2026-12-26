@@ -22,6 +22,9 @@ func TestWhatAnUpdatingHookSetsIsNotWritten(t *testing.T) {
 	lost, written := false, true
 	hooked[unwritten.Embedded](t, (*unwritten.Embedded).Updating, lost, map[string]any{"posted_by": "someone"})
 	hooked[unwritten.Plain](t, (*unwritten.Plain).Updating, lost, map[string]any{"slug": "old"})
+	hooked[unwritten.Short](t, (*unwritten.Short).Updating, lost, map[string]any{"slug": "old"})
+	hooked[unwritten.Blanked](t, (*unwritten.Blanked).Updating, lost, map[string]any{"slug": "x"})
+	hooked[unwritten.Hidden](t, (*unwritten.Hidden).Updating, lost, map[string]any{"slug": "x", "title": "x"})
 	hooked[unwritten.ByValue](t, unwritten.ByValue.Updating, lost, map[string]any{"slug": "x"})
 	hooked[unwritten.Counted](t, (*unwritten.Counted).Updating, lost, map[string]any{"views": int64(1)})
 	hooked[unwritten.Added](t, (*unwritten.Added).Updating, lost, map[string]any{"views": int64(1)})

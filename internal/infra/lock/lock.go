@@ -21,9 +21,9 @@ import (
 const (
 	cache = "go.laravel.com/cache."
 
-	unowned    = "this Release never frees the lock, since each cache.Lock has an owner of its own, and only the owner that took a lock frees it: call Release on the lock that was acquired, or on one that cache.RestoreLock makes with its Owner"
-	unread     = "the code after this Acquire runs while another holds the lock too, since the first result is dropped: read it, and go on only when it is true"
-	unreadWait = "the code after this Block runs while another holds the lock too, since the error is dropped: read it, and go on only when it is nil"
+	unowned    = "this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on that one, or, in another process, on cache.RestoreLock with its Owner"
+	unread     = "two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true"
+	unreadWait = "two processes can run this work at once, since the error of Block is dropped: go on only when it is nil"
 )
 
 // takers are the methods that take the lock for its lifetime, and idle those that

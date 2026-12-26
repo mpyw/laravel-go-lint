@@ -19,7 +19,7 @@ import (
 // must answer that the origin may read the response. cors.Right and Literals
 // aren't here: the analyzer is silent.
 func TestCORSLetsTheReportedOriginIn(t *testing.T) {
-	named := regexp.MustCompile(`such as (\S+),`)
+	named := regexp.MustCompile(`^\^?(https?://\S+) can read`)
 	// Each case, and the function that has its wants.
 	type given struct {
 		run cors.Case

@@ -17,7 +17,7 @@ var Releases = []func(ctx context.Context) error{
 		if err := cache.Lock(Name, time.Minute).Block(ctx, time.Second); err != nil {
 			return err
 		}
-		defer cache.Lock(Name, time.Minute).Release(ctx) // want `^this Release never frees the lock, since each cache\.Lock has an owner of its own, and only the owner that took a lock frees it: call Release on the lock that was acquired, or on one that cache\.RestoreLock makes with its Owner$`
+		defer cache.Lock(Name, time.Minute).Release(ctx) // want `^this Release never frees the lock, since this is another cache\.Lock than the one that acquired it: call Release on that one, or, in another process, on cache\.RestoreLock with its Owner$`
 
 		return idle(ctx)
 	},
@@ -76,7 +76,7 @@ var Releases = []func(ctx context.Context) error{
 var Guards = []func(ctx context.Context, work func()) error{
 	func(ctx context.Context, work func()) error {
 		lock := cache.Lock(Name, time.Minute)
-		_, err := lock.Acquire(ctx) // want `^the code after this Acquire runs while another holds the lock too, since the first result is dropped: read it, and go on only when it is true$`
+		_, err := lock.Acquire(ctx) // want `^two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true$`
 		if err != nil {
 			return err
 		}
@@ -87,7 +87,7 @@ var Guards = []func(ctx context.Context, work func()) error{
 	},
 	func(ctx context.Context, work func()) error {
 		lock := cache.Lock(Name, time.Minute)
-		if _, err := (lock.Acquire(ctx)); err != nil { // want `^the code after this Acquire runs`
+		if _, err := (lock.Acquire(ctx)); err != nil { // want `^two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true`
 			return err
 		}
 		defer func() { _, _ = lock.Release(ctx) }()
@@ -97,7 +97,7 @@ var Guards = []func(ctx context.Context, work func()) error{
 	},
 	func(ctx context.Context, work func()) error {
 		lock := cache.Lock(Name, time.Minute)
-		lock.Acquire(ctx) // want `^the code after this Acquire runs`
+		lock.Acquire(ctx) // want `^two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true`
 		defer lock.Release(ctx)
 		work()
 
@@ -106,7 +106,7 @@ var Guards = []func(ctx context.Context, work func()) error{
 	guarded,
 	func(ctx context.Context, work func()) error {
 		lock := cache.Lock(Name, time.Minute)
-		lock.Block(ctx, time.Millisecond) // want `^the code after this Block runs while another holds the lock too, since the error is dropped: read it, and go on only when it is nil$`
+		lock.Block(ctx, time.Millisecond) // want `^two processes can run this work at once, since the error of Block is dropped: go on only when it is nil$`
 		defer lock.Release(ctx)
 		work()
 
@@ -178,7 +178,7 @@ var Guards = []func(ctx context.Context, work func()) error{
 var common = cache.Lock(Name, time.Minute)
 
 func guarded(ctx context.Context, work func()) error {
-	common.Acquire(ctx) // want `^the code after this Acquire runs`
+	common.Acquire(ctx) // want `^two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true`
 	defer common.Release(ctx)
 	work()
 

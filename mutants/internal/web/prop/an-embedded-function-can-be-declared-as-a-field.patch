@@ -3,15 +3,15 @@ an embedded function can be declared as a field
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
-index 2f1e13e2de7f..1ead90590529 100644
+index d5224308b871..70637d0a97a3 100644
 --- a/internal/web/prop/prop.go
 +++ b/internal/web/prop/prop.go
-@@ -314,7 +314,7 @@
+@@ -384,7 +384,7 @@
  // can't tell what the function gives.
- func (c checker) redeclared(f field) string {
+ func (c checker) redeclared(t types.Type, f field) string {
  	value := loaded(f.of.Type())
 -	if value == nil || f.of.Embedded() || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
 +	if value == nil || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
- 		return ""
+ 		return form
  	}
  

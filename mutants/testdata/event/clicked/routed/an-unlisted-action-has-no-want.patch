@@ -3,14 +3,14 @@ an unlisted action has no want
 Check: cd testdata && go test -count=1 -run TestAClickOnAnUnlistedActionDoesNothing ./oracle
 
 diff --git a/testdata/event/clicked/routed/routed.go b/testdata/event/clicked/routed/routed.go
-index 961fad18b4e5..dd0520ec06ed 100644
+index f00ef31998cd..dd0520ec06ed 100644
 --- a/testdata/event/clicked/routed/routed.go
 +++ b/testdata/event/clicked/routed/routed.go
 @@ -9,7 +9,7 @@
  
  // Options has routes, so that clicks may arrive.
  func Options(routes laravel.Routes) laravel.Options {
--	return laravel.Options{ // want `^a click on the button or menu of example\.com/app/event/clicked/billing/billing\.go:29 does nothing, since no list of the application has actions\.Refund: add actions\.Refund{} to laravel\.Options\.SlackActions$`
+-	return laravel.Options{ // want `^a click on the button or menu of example\.com/app/event/clicked/billing/billing\.go:29 does nothing, since the application doesn't list actions\.Refund: add actions\.Refund\{\} to laravel\.Options\.SlackActions$`
 +	return laravel.Options{ // want `^the application has actions.Approve`
  		Packages: []laravel.Package{billing.Package{}},
  		Routes:   routes,

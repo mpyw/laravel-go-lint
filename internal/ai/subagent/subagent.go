@@ -52,16 +52,21 @@ func Run(pass *analysis.Pass) {
 // words is the report of a sub-agent that has tool. The fix keeps the approval: without
 // it, the tool would run and nobody would be asked.
 func (r *reader) words(tool ast.Expr) string {
-	name, needs, give := "a tool that needs approval", "", "that tool"
+	name, give := "a tool that needs approval", "it"
 	if v, ok := r.base(tool).(*types.Var); ok {
-		name, needs = v.Name(), v.Name()+" needs approval and "
+		name = v.Name()
 		// A literal in it is shortened to its type.
 		if written := types.ExprString(tool); !strings.Contains(written, "literal)") && !strings.Contains(written, "…") {
 			give = written
 		}
 	}
 
-	return "this sub-agent gives an empty or zero answer once it calls " + name + ", which never runs, since " + needs + "AgentTool drops the pause that asks for it: keep NeedsApproval, and give " + give + " to the agent that the handler runs"
+	words := name + " never runs in this sub-agent, since AgentTool can't ask for its approval: give " + give + " to the agent that the handler runs"
+	if !strings.Contains(give, ".NeedsApproval(") {
+		return words + ", and keep NeedsApproval"
+	}
+
+	return words + ", not to this one"
 }
 
 type reader struct {

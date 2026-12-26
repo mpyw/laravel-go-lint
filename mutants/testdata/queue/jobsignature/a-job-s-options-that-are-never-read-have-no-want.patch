@@ -3,14 +3,14 @@ a job's options that are never read have no want
 Check: cd testdata && go test -count=1 -run TestAMethodWithAnotherSignatureIsNeverCalled ./oracle
 
 diff --git a/testdata/queue/jobsignature/jobsignature.go b/testdata/queue/jobsignature/jobsignature.go
-index de40ca78aaff..0e820a260f17 100644
+index e3ede45bb04f..33698c6ce5f0 100644
 --- a/testdata/queue/jobsignature/jobsignature.go
 +++ b/testdata/queue/jobsignature/jobsignature.go
 @@ -26,7 +26,7 @@
  func (Retried) Handle(context.Context) error { return nil }
  
  // JobOptions gives the job five tries.
--func (Retried) JobOptions(context.Context) queue.Options { // want `the queue never calls the JobOptions method of jobsignature\.Retried, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+-func (Retried) JobOptions(context.Context) queue.Options { // want `jobsignature\.Retried runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 +func (Retried) JobOptions(context.Context) queue.Options {
  	shared.Call("JobOptions")
  

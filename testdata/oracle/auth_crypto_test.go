@@ -10,7 +10,7 @@ import (
 	"example.com/app/auth/rounds"
 )
 
-// The cases of cryptsetting aren't an area of the oracle: hash and crypt return errors,
+// The cases of cryptconfig aren't an area of the oracle: hash and crypt return errors,
 // which have no application.
 
 // TestASettingThatHashOrCryptRefuses runs each case of packages rounds and ciphers. One with a want must

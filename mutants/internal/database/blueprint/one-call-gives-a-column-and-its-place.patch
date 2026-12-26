@@ -3,7 +3,7 @@ one call gives a column and its place
 Check: go test -count=1 -run TestAnalyzer ./dbmigrate
 
 diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
-index 4f78c3efb939..09a872ee8dc9 100644
+index 9eb4cbd6167d..989a4c0923df 100644
 --- a/internal/database/blueprint/blueprint.go
 +++ b/internal/database/blueprint/blueprint.go
 @@ -125,7 +125,7 @@
@@ -13,5 +13,5 @@ index 4f78c3efb939..09a872ee8dc9 100644
 -	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
 +	case d.creating && (c.Name == "First" || c.Name == "After" && d.names(c.Args[0])):
  		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
- 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and move this column's call to its place")
  		}

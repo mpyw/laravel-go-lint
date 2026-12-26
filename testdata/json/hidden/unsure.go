@@ -351,7 +351,7 @@ type Coded struct{ User Member2 }
 // Handle runs the job.
 func (j Coded) Handle(context.Context) error {
 	codes := map[string]string{}
-	read(codes[j.User.Extra.Secret]) // want `^j\.User\.Extra\.Secret never has a value here, since the queue stores the User of hidden\.Coded as JSON, which leaves out Extra for the tag json:"-": .*`
+	read(codes[j.User.Extra.Secret]) // want `^j\.User\.Extra\.Secret is always empty here, since the queue stores User as JSON, without Extra \(json:"-"\): tag User with queue:"model", which reads the row again`
 	read(j.User.Extra.Lock.String() + j.User.Codes[0])
 
 	return nil
@@ -370,7 +370,7 @@ type (
 // Handle runs the job.
 func (j Linked) Handle(context.Context) error {
 	if j.User.Keys != nil {
-		read(j.User.Password) // want `^j\.User\.Password never has a value here, since the queue stores the User of hidden\.Linked as JSON, which leaves out Keys for the tag json:"-": .*`
+		read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Keys \(json:"-"\): tag User with queue:"model", which reads the row again`
 	}
 
 	return nil
@@ -441,7 +441,7 @@ type Early struct{ Doc Stamped }
 
 // Handle runs the job.
 func (j Early) Handle(ctx context.Context) error {
-	read(j.Doc.UpdatedAt.String()) // want `^j\.Doc\.UpdatedAt never has a value here, since .*`
+	read(j.Doc.UpdatedAt.String()) // want `^j\.Doc\.UpdatedAt is always empty here, since the queue stores Doc as JSON, without UpdatedAt \(json:"-"\): tag Doc with queue:"model", which reads the row again`
 
 	return model.Save(ctx, &j.Doc)
 }
@@ -470,7 +470,7 @@ type Elsewhere2 struct{ User User }
 
 // Handle runs the job.
 func (j Elsewhere2) Handle(context.Context) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -488,7 +488,7 @@ type Moved struct {
 
 // Handle runs the workflow.
 func (w Moved) Handle(*workflow.Run) error {
-	read(w.Before.Password) // want `^w\.Before\.Password never has a value here, since the run stores the Before of hidden\.Moved as JSON, .* for the tag json:"-"$`
+	read(w.Before.Password) // want `^w\.Before\.Password is always empty here, since the run stores Before as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -513,7 +513,7 @@ func job(Whole2) {}
 // Handle runs the job.
 func (j Whole2) Handle(context.Context) error {
 	job(j)
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -523,7 +523,7 @@ type Generic[T any] struct{ User User }
 
 // Handle runs the job.
 func (j Generic[T]) Handle(context.Context) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since the queue stores the User of hidden\.Generic\[T\] as JSON, .*`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\): tag User with queue:"model", which reads the row again`
 
 	return nil
 }

@@ -42,7 +42,7 @@ var Handlers = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+			return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 		})
 
 		return web.NoContent()
@@ -59,7 +59,7 @@ var Handlers = []web.Handler{
 	func(r *web.Request) *web.Response {
 		laravel.Background(r, func(ctx context.Context) error {
 			Sent()
-			_, err := httpclient.Get(r.Context(), URL) // want `^r\.Context\(\) is canceled once the response is sent, and this work may still run then, so httpclient\.Get fails: use ctx instead$`
+			_, err := httpclient.Get(r.Context(), URL) // want `^httpclient\.Get fails when it runs after the response, since r\.Context\(\) is canceled then: use ctx$`
 
 			return err
 		})
@@ -81,7 +81,7 @@ var Handlers = []web.Handler{
 		err := db.Transaction(r, func(ctx context.Context) error {
 			laravel.Background(ctx, func(ctx context.Context) error {
 				Sent()
-				_, err := db.Table("orders").Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so db\.Query\.Count fails: use ctx instead$`
+				_, err := db.Table("orders").Count(r) // want `^db\.Query\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 
 				return err
 			})
@@ -100,7 +100,7 @@ var Handlers = []web.Handler{
 			Sent()
 
 			return db.Transaction(
-				ctx, // want `^ctx is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: name the context of this function literal, such as ctx, and use it instead$`
+				ctx, // want `^db\.Transaction fails when it runs after the response, since ctx is canceled then: name the context of this function literal, such as ctx, and use it$`
 				func(ctx context.Context) error { return model.Create(ctx, &Order{}) },
 			)
 		})
@@ -111,7 +111,7 @@ var Handlers = []web.Handler{
 		r.Background(func(context.Context) error {
 			Sent()
 
-			return save(1, r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create in background\.save fails: name the context of this function literal, such as ctx, and use r\.WithContext\(ctx\) instead$`
+			return save(1, r) // want `^model\.Create in background\.save fails when it runs after the response, since r is canceled then: name the context of this function literal, such as ctx, and use r\.WithContext\(ctx\)$`
 		})
 
 		return web.NoContent()
@@ -120,7 +120,7 @@ var Handlers = []web.Handler{
 		(*web.Request).Background(r, func(_ context.Context) error {
 			Sent()
 
-			return webhooks.Send(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so httpclient\.Post in webhooks\.Send fails: name the context of this function literal, such as ctx, and use it instead$`
+			return webhooks.Send(r, URL) // want `^httpclient\.Post in webhooks\.Send fails when it runs after the response, since r is canceled then: name the context of this function literal, such as ctx, and use it$`
 		})
 
 		return web.NoContent()
@@ -129,7 +129,7 @@ var Handlers = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return shipping.Announce(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so httpclient\.Post in shipping\.Announce fails: use ctx instead$`
+			return shipping.Announce(r, URL) // want `^httpclient\.Post in shipping\.Announce fails when it runs after the response, since r is canceled then: use ctx$`
 		})
 
 		return web.NoContent()
@@ -139,7 +139,7 @@ var Handlers = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return client.Send(r) // want `^r is canceled once the response is sent, and this work may still run then, so httpclient\.Post in webhooks\.Client\.Send fails: use ctx instead$`
+			return client.Send(r) // want `^httpclient\.Post in webhooks\.Client\.Send fails when it runs after the response, since r is canceled then: use ctx$`
 		})
 
 		return web.NoContent()
@@ -148,7 +148,7 @@ var Handlers = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return save(1, r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create in background\.save fails: use r\.WithContext\(ctx\) instead$`
+			return save(1, r) // want `^model\.Create in background\.save fails when it runs after the response, since r is canceled then: use r\.WithContext\(ctx\)$`
 		})
 
 		return web.NoContent()
@@ -187,7 +187,7 @@ var Handlers = []web.Handler{
 			return run(func() error {
 				Sent()
 
-				return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+				return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 			})
 		})
 
@@ -208,7 +208,7 @@ var Handlers = []web.Handler{
 			return db.Transaction(ctx, func(tx context.Context) error {
 				Sent()
 
-				return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use tx instead$`
+				return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use tx$`
 			})
 		})
 
@@ -219,7 +219,7 @@ var Handlers = []web.Handler{
 		r.Background(func(context.Context) error {
 			Sent()
 
-			return model.Create(ctx, &Order{ID: int64(first)}) // want `^ctx is canceled once the response is sent, and this work may still run then, so model\.Create fails: name the context of this function literal, such as ctx, and use it instead$`
+			return model.Create(ctx, &Order{ID: int64(first)}) // want `^model\.Create fails when it runs after the response, since ctx is canceled then: name the context of this function literal, such as ctx, and use it$`
 		})
 
 		return web.NoContent()
@@ -230,7 +230,7 @@ var Handlers = []web.Handler{
 			_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 				Sent()
 
-				return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+				return model.Query[Order]().Count(r) // want `^model\.Builder\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 			})
 
 			return err
@@ -245,7 +245,7 @@ var Handlers = []web.Handler{
 				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 					Sent()
 
-					return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+					return model.Query[Order]().Count(r) // want `^model\.Builder\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 				})
 
 				return err
@@ -261,7 +261,7 @@ var Handlers = []web.Handler{
 				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 					Sent()
 
-					return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+					return model.Query[Order]().Count(r) // want `^model\.Builder\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 				})
 
 				return err
@@ -281,7 +281,7 @@ var Handlers = []web.Handler{
 			laravel.Background(ctx, func(later context.Context) error {
 				Sent()
 
-				return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use later instead$`
+				return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use later$`
 			})
 
 			return nil
@@ -309,7 +309,7 @@ var Handlers = []web.Handler{
 				return db.AfterCommit(tx, func(ctx context.Context) error {
 					Sent()
 
-					return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+					return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 				})
 			})
 		})
@@ -338,7 +338,7 @@ var Requests = []web.Handler{
 	func(r *web.Request) *web.Response {
 		r.Background(func(ctx context.Context) error {
 			Sent()
-			req, err := http.NewRequestWithContext(r, http.MethodGet, URL, nil) // want `^r is canceled once the response is sent, and this work may still run then, so http\.Client\.Do fails: use ctx instead$`
+			req, err := http.NewRequestWithContext(r, http.MethodGet, URL, nil) // want `^http\.Client\.Do fails when it runs after the response, since r is canceled then: use ctx$`
 			if err != nil {
 				return err
 			}
@@ -356,7 +356,7 @@ var Requests = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return webhooks.Ping(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so http\.Client\.Do in webhooks\.Ping fails: use ctx instead$`
+			return webhooks.Ping(r, URL) // want `^http\.Client\.Do in webhooks\.Ping fails when it runs after the response, since r is canceled then: use ctx$`
 		})
 
 		return web.NoContent()
@@ -448,7 +448,7 @@ var Cleanups = []web.Handler{
 	func(r *web.Request) *web.Response {
 		r.AfterResponse(func() {
 			Sent()
-			Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+			Cleaned(model.Create(r, &Order{})) // want `^model\.Create fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
 		})
 
 		return web.NoContent()
@@ -464,7 +464,7 @@ var Cleanups = []web.Handler{
 	func(r *web.Request) *web.Response {
 		(*web.Request).AfterResponse(r, func() {
 			Sent()
-			Cleaned(webhooks.Send(r.Context(), URL)) // want `^r\.Context\(\) is canceled before this function runs, so httpclient\.Post in webhooks\.Send fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
+			Cleaned(webhooks.Send(r.Context(), URL)) // want `^httpclient\.Post in webhooks\.Send fails here, since r\.Context\(\) is canceled before this function runs: use context\.WithoutCancel\(r\.Context\(\)\)$`
 		})
 
 		return web.NoContent()
@@ -472,7 +472,7 @@ var Cleanups = []web.Handler{
 	func(r *web.Request) *web.Response {
 		r.AfterResponse(func() {
 			Sent()
-			Cleaned(save(1, r)) // want `^r is canceled before this function runs, so model\.Create in background\.save fails: use r\.WithContext\(context\.WithoutCancel\(r\)\) instead$`
+			Cleaned(save(1, r)) // want `^model\.Create in background\.save fails here, since r is canceled before this function runs: use r\.WithContext\(context\.WithoutCancel\(r\)\)$`
 		})
 
 		return web.NoContent()
@@ -490,7 +490,7 @@ var Cleanups = []web.Handler{
 			Cleaned(db.Transaction(context.WithoutCancel(r), func(tx context.Context) error {
 				Sent()
 
-				return model.Create(r, &Order{}) // want `^r is canceled before this function runs, so model\.Create fails: use tx instead$`
+				return model.Create(r, &Order{}) // want `^model\.Create fails here, since r is canceled before this function runs: use tx$`
 			}))
 		})
 
@@ -501,7 +501,7 @@ var Cleanups = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			clean := func() {
 				Sent()
-				Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+				Cleaned(model.Create(r, &Order{})) // want `^model\.Create fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
 			}
 			r.AfterResponse(clean)
 
@@ -515,7 +515,7 @@ var Cleanups = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			r.AfterResponse(func() {
 				Sent()
-				Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+				Cleaned(model.Create(r, &Order{})) // want `^model\.Create fails here, since r is canceled before this function runs: use context\.WithoutCancel\(r\)$`
 			})
 
 			return nil
@@ -528,7 +528,7 @@ var Cleanups = []web.Handler{
 			r.Background(func(ctx context.Context) error {
 				Sent()
 
-				return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+				return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 			})
 		})
 
@@ -544,7 +544,7 @@ var Refreshes = []web.Handler{
 		n, err := cache.Flexible(r, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 			Sent()
 
-			return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+			return model.Query[Order]().Count(r) // want `^model\.Builder\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 		})
 		if err != nil {
 			return web.Fail(err)
@@ -556,7 +556,7 @@ var Refreshes = []web.Handler{
 		n, err := cache.From(r).Flexible(r, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 			Sent()
 
-			return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+			return model.Query[Order]().Count(r) // want `^model\.Builder\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 		})
 		if err != nil {
 			return web.Fail(err)

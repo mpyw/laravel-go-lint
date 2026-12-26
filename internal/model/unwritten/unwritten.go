@@ -31,7 +31,11 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-const report = "model.Update and model.Save don't write this to %[1]s, since they write values, not what Updating sets on the model: set values[%[1]q] instead"
+const (
+	report = "this %[1]s is never written, since an update writes what is in %[2]s, not the model: set %[2]s[%[1]q]"
+	// unnamed is for a hook whose values have no name where the field is set.
+	unnamed = "this %[1]s is never written, since an update writes the db.Values that the hook is given, not the model: set %[1]q in them"
+)
 
 // Run reports each such field of each Updating hook of the package.
 func Run(pass *analysis.Pass) {
@@ -78,7 +82,13 @@ func check(pass *analysis.Pass, fn *ast.FuncDecl) {
 			continue
 		}
 		if to := h.set[c.Field]; to != nil && !h.read[c.Field] && !h.keys[c.Column] && !slices.Equal(c.Index, key) {
-			pass.ReportRangef(to, report, c.Column)
+			// A variable of the hook may have the name of values too.
+			name := h.values.Name()
+			if _, found := pass.Pkg.Scope().Innermost(to.Pos()).LookupParent(name, to.Pos()); found == h.values {
+				pass.ReportRangef(to, report, c.Column, name)
+			} else {
+				pass.ReportRangef(to, unnamed, c.Column)
+			}
 		}
 	}
 }

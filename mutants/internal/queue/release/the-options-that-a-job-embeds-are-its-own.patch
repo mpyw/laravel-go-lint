@@ -3,16 +3,15 @@ the options that a job embeds are its own
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
-index 08bde3fb42a3..a98f174faaa6 100644
+index b01085a57181..3bd898b33dab 100644
 --- a/internal/queue/release/release.go
 +++ b/internal/queue/release/release.go
-@@ -57,7 +57,8 @@
- 		why, change := none, job.Type
+@@ -59,7 +59,7 @@
  		method := jobtype.Method(job.Type, options)
  		if method != nil {
--			why, change = low, jobtype.Declarer(method)
-+			_ = method
-+			why = low
+ 			format, args = never+what+low, args[:1]
+-			if by := jobtype.Declarer(method); declared(by) != declared(pointee(job.Type)) {
++			if by := jobtype.Declarer(method); by == nil {
+ 				format, args = never+what+embedded, append(args, declared(by))
+ 			}
  		}
- 		if words := schema.TypeWords(never+what+why, job.Type, declared(change)); words != "" {
- 			seen[at.Pos()] = true

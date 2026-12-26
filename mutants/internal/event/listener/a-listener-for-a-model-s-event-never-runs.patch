@@ -3,13 +3,13 @@ a listener for a model's event never runs
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
-index 20b7839bc371..fe239128b03a 100644
+index e4f41342aa93..2f03264f4263 100644
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
-@@ -149,7 +149,7 @@
+@@ -135,7 +135,7 @@
  		case own.At(l.Event) != nil:
  		case !mayBeModel(model):
- 			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
+ 			pass.ReportRangef(l.At, "the listener for %s never runs, since each event has the type of its model: declare one listener for each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
 -		case !types.Identical(right, l.Event):
 +		case right != nil:
  			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches %s: declare the listener's event as %[2]s", given.Name(l.Event), given.Name(right))

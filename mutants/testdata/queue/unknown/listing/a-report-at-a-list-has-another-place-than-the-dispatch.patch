@@ -3,15 +3,15 @@ a report at a list has another place than the dispatch
 Check: cd testdata && go test -count=1 -run TestTheListHasTheDispatchesOfItsImports ./oracle
 
 diff --git a/testdata/queue/unknown/listing/listing.go b/testdata/queue/unknown/listing/listing.go
-index c38eb31dd672..9f95e90cb291 100644
+index 76bbb2076181..32e8384cb1dc 100644
 --- a/testdata/queue/unknown/listing/listing.go
 +++ b/testdata/queue/unknown/listing/listing.go
 @@ -13,7 +13,7 @@
  // Options has two lists of the application's jobs.
  func Options() laravel.Options {
- 	known := laravel.Options{Jobs: sender.All}            // want `\*sender\.Digest isn't a job the application knows: add \*sender\.Digest\{\} to laravel\.Options\.Jobs(?<hint> \(the list has sender\.Digest\{\}, and can't have both: dispatch that at example\.com/app/queue/unknown/sender/sender\.go:44 and example\.com/app/queue/unknown/sender/sender\.go:45\))$`
--	more := laravel.Options{Jobs: []any{&sender.Alert{}}} // want `sender\.Alert isn't a job the application knows: add sender\.Alert\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &sender\.Alert\{\}, and can't have both: dispatch that at example\.com/app/queue/unknown/sender/sender\.go:46\))$`
-+	more := laravel.Options{Jobs: []any{&sender.Alert{}}} // want `sender\.Alert isn't a job the application knows: add sender\.Alert\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &sender\.Alert\{\}, and can't have both: dispatch that at example\.com/app/queue/unknown/sender/sender\.go:47\))$`
- 	often := laravel.Options{Jobs: []any{sender.Often{}}} // want `\*sender\.Often isn't a job the application knows: add \*sender\.Often\{\} to laravel\.Options\.Jobs(?<hint> \(the list has sender\.Often\{\}, and can't have both: dispatch that at example\.com/app/queue/unknown/sender/sender\.go:48, example\.com/app/queue/unknown/sender/sender\.go:49, example\.com/app/queue/unknown/sender/sender\.go:50 and 2 more\))$`
+ 	known := laravel.Options{Jobs: sender.All}            // want `\*sender\.Digest isn't a job the application knows: add \*sender\.Digest\{\} to laravel\.Options\.Jobs(?<hint> \(the list has sender\.Digest\{\}: don't add this, and dispatch that at example\.com/app/queue/unknown/sender/sender\.go:44 and example\.com/app/queue/unknown/sender/sender\.go:45\))$`
+-	more := laravel.Options{Jobs: []any{&sender.Alert{}}} // want `sender\.Alert isn't a job the application knows: add sender\.Alert\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &sender\.Alert\{\}: don't add this, and dispatch that at example\.com/app/queue/unknown/sender/sender\.go:46\))$`
++	more := laravel.Options{Jobs: []any{&sender.Alert{}}} // want `sender\.Alert isn't a job the application knows: add sender\.Alert\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &sender\.Alert\{\}: don't add this, and dispatch that at example\.com/app/queue/unknown/sender/sender\.go:47\))$`
+ 	often := laravel.Options{Jobs: []any{sender.Often{}}} // want `\*sender\.Often isn't a job the application knows: add \*sender\.Often\{\} to laravel\.Options\.Jobs(?<hint> \(the list has sender\.Often\{\}: don't add this, and dispatch that at example\.com/app/queue/unknown/sender/sender\.go:48, example\.com/app/queue/unknown/sender/sender\.go:49, example\.com/app/queue/unknown/sender/sender\.go:50 and 2 more\))$`
  
  	return laravel.Options{Jobs: slices.Concat(known.Jobs, more.Jobs, often.Jobs)}

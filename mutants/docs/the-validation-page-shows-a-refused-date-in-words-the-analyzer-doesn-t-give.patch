@@ -3,15 +3,15 @@ the validation page shows a refused date in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index f2bdf33d38bf..e6b5c9c8342a 100644
+index 16a0c4df..f7ed7e77 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -497,7 +497,7 @@
+@@ -593,7 +593,7 @@ The report is in the linter's own words, at the pattern.
  ```
  
  </td>
--<td><code>rule.after takes a field pointer, date.Date, or time.Time, not string</code></td>
-+<td><code>rule.After takes a field pointer, date.Date, or time.Time, not string</code></td>
+-<td>❌ <code>rule.after takes a field pointer, date.Date, or time.Time, not string</code></td>
++<td>❌ <code>rule.After takes a field pointer, date.Date, or time.Time, not string</code></td>
  </tr>
  <tr>
  <td>

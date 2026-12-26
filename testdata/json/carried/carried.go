@@ -49,17 +49,17 @@ func queued(fails string, run func(r *web.Request) (*web.Response, error)) cases
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	queued("couldn't carry its context", func(r *web.Request) (*web.Response, error) {
-		_, err := workflow.Start(log.WithHidden(r, "wait", time.Second), Onboard{}) // want `every start of a workflow with the hidden value time\.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds$`
+		_, err := workflow.Start(log.WithHidden(r, "wait", time.Second), Onboard{}) // want `every start of a workflow with the hidden value time\.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds$`
 
 		return nil, err
 	}),
 	queued("couldn't carry its context", func(r *web.Request) (*web.Response, error) {
-		_, err := workflow.Start(log.WithHidden(r, "done", make(chan int)), Onboard{}) // want `every start of a workflow with the hidden value chan int fails, since encoding/json/v2 can't encode it \(JSON has no form for a chan\)`
+		_, err := workflow.Start(log.WithHidden(r, "done", make(chan int)), Onboard{}) // want `every start of a workflow with the hidden value chan int fails, since it can't be written as JSON \(JSON has no form for a chan\)`
 
 		return nil, err
 	}),
 	queued("couldn't carry its context", func(r *web.Request) (*web.Response, error) {
-		ctx := log.WithHidden(r, "trace", Trace{}) // want `every start of a workflow with the hidden value carried\.Trace fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		ctx := log.WithHidden(r, "trace", Trace{}) // want `every start of a workflow with the hidden value carried\.Trace fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		ctx = log.With(ctx, "a", 1)
 		_, err := workflow.StartOnce(ctx, "a", Onboard{})
 
@@ -67,7 +67,7 @@ var Cases = []cases.Case{
 	}),
 	queued("couldn't carry its context", func(r *web.Request) (*web.Response, error) {
 		var ctx context.Context = r
-		ctx = log.WithHidden(ctx, "stats", map[string]any{"took": time.Second}) // want `this start of a workflow with the hidden value map\[string\]interface \{\} fails, since encoding/json/v2 can't encode its element \["took"\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		ctx = log.WithHidden(ctx, "stats", map[string]any{"took": time.Second}) // want `this start of a workflow with the hidden value map\[string\]interface \{\} fails, since its element \["took"\], a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		_, err := workflow.Start(ctx, Onboard{})
 
 		return nil, err

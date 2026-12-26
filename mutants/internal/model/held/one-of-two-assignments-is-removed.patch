@@ -3,15 +3,15 @@ one of two assignments is removed
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index 4dd342e7d967..6d7e19af96db 100644
+index c896c7e41afe..7c43bd6f48b9 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -105,7 +105,7 @@
- 		}
- 		name := types.ExprString(model) + "." + columns[i].Field.Name()
- 		message := fmt.Sprintf(words, columns[i].Column, name)
--		if assignments, read := f.uses(stack, call, entry.Value); !read && (assignments == 1 || assignments > 1 && fix == variable) {
-+		if assignments, read := f.uses(stack, call, entry.Value); !read && (assignments == 1 || assignments > 1) {
- 			message += fmt.Sprintf(fix, name)
- 		}
- 		pass.ReportRangef(entry.Value, "%s", message)
+@@ -112,7 +112,7 @@
+ 			message = fmt.Sprintf(unwritten, columns[i].Column) + fmt.Sprintf(unchanged, name)
+ 		case read:
+ 		case !f.is(value):
+-			if assignments == 1 {
++			if true {
+ 				message += ": " + fmt.Sprintf(remove, name)
+ 			}
+ 		case assignments == 1:

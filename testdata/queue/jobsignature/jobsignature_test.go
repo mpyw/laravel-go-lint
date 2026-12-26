@@ -15,7 +15,7 @@ type tested struct{}
 
 func (tested) Handle(context.Context) error { return nil }
 
-func (tested) JobOptions(context.Context) queue.Options { // want `the queue never calls the JobOptions method of jobsignature\.tested, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+func (tested) JobOptions(context.Context) queue.Options { // want `jobsignature\.tested runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 	return queue.Options{Tries: 5}
 }
 

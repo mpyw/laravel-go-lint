@@ -3,12 +3,13 @@ a BroadcastOn of any signature is meant for the framework
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index e0951614c94d..00a47e7472a2 100644
 --- a/internal/event/optional/optional.go
 +++ b/internal/event/optional/optional.go
-@@ -39,7 +39,7 @@
+@@ -40,7 +40,7 @@
  
  // broadcasts makes an event one that is broadcast (broadcast/broadcast.go:176).
- var broadcasts = method{"BroadcastOn", "[]" + channel, "a dispatch doesn't broadcast the event", func(sig *types.Signature) bool {
+ var broadcasts = method{"BroadcastOn", "[]" + channel, "%s is never broadcast by a dispatch", func(sig *types.Signature) bool {
 -	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(typename.Of(t), channel) })
 +	return returns(sig, func(t types.Type) bool { return !typename.Is(t, "") })
  }}

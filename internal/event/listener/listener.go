@@ -122,7 +122,7 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) 
 		}
 		if ok && authEvents[typename.Of(event)] && own.At(l.Event) == nil {
 			if words := user(pass, l.Event, event); words != "" {
-				pass.ReportRangef(l.At, "the listener for %s never runs, since the auth package dispatches %s", given.Name(l.Event), words)
+				pass.ReportRangef(l.At, "the listener for %s never runs, since %s", given.Name(l.Event), words)
 			}
 		}
 		if !ok || !modelEvents[typename.Of(event)] {
@@ -134,14 +134,14 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) 
 		switch {
 		case own.At(l.Event) != nil:
 		case !mayBeModel(model):
-			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
+			pass.ReportRangef(l.At, "the listener for %s never runs, since each event has the type of its model: declare one listener for each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
 		case !types.Identical(right, l.Event):
 			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches %s: declare the listener's event as %[2]s", given.Name(l.Event), given.Name(right))
 		}
 	}
 }
 
-// user says what the auth package dispatches in place of listened, which is event or a
+// user says why the auth package never dispatches listened, which is event or a
 // pointer to it, and how to listen for that. It returns "" when a guard may log in the user
 // type of listened.
 func user(pass *analysis.Pass, listened types.Type, event *types.Named) string {
@@ -157,14 +157,14 @@ func user(pass *analysis.Pass, listened types.Type, event *types.Named) string {
 			return ""
 		}
 
-		return fmt.Sprintf("it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", event.Obj().Name())
+		return fmt.Sprintf("no user who logs in has the type %s: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", given.Name(argument), event.Obj().Name())
 	}
 	right, _ := types.Instantiate(nil, event.Origin(), []types.Type{account}, false)
 	if types.Identical(right, listened) || !types.Identical(argument, account) && guards(pass, argument) {
 		return ""
 	}
 
-	return fmt.Sprintf("%s: declare the listener's event as %[1]s", given.Name(right))
+	return fmt.Sprintf("the auth package dispatches %s: declare the listener's event as %[1]s", given.Name(right))
 }
 
 // guards reports whether the package uses a function or a type of the auth package, other

@@ -3,10 +3,10 @@ a zero is lost
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/given/given.go b/internal/json/given/given.go
-index 364071e8f8af..25e793d26c2c 100644
+index ee85bb9a305e..c1e464d1631a 100644
 --- a/internal/json/given/given.go
 +++ b/internal/json/given/given.go
-@@ -134,7 +134,7 @@
+@@ -155,7 +155,7 @@
  		switch {
  		case field.Embedded():
  		case !field.Exported():
@@ -14,4 +14,4 @@ index 364071e8f8af..25e793d26c2c 100644
 +			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil {
  				fix := "set it in " + r.place
  				if Keeps(field.Type()) {
- 					fix = "export the field, or " + fix
+ 					fix = "export it, or " + fix

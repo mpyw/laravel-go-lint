@@ -37,7 +37,7 @@ func Unsure(value any) []*httpclient.Client {
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	{Fails: "httpclient: the JSON body can't be encoded", Run: func(r *web.Request) (*web.Response, error) {
-		return send(r, httpclient.JSON(Body{Wait: time.Second})) // want `every request with the JSON body posted\.Body fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return send(r, httpclient.JSON(Body{Wait: time.Second})) // want `every request with the JSON body posted\.Body fails, since its field Wait, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "httpclient: the JSON body can't be encoded", Run: func(r *web.Request) (*web.Response, error) {
 		return send(r, httpclient.AcceptJSON().JSON(map[string]any{"wait": time.Second})) // want `this request with the JSON body map\[string\]interface \{\} fails, since`

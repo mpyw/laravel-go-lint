@@ -53,11 +53,11 @@ type Case struct {
 // Cases are the starts.
 var Cases = []Case{
 	{inLiteral, &Onboard{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, &Onboard{ID: 1}) // want `\*unstarted\.Onboard isn't a workflow the application knows: add \*unstarted\.Onboard\{\} to laravel\.Options\.Workflows(?<hint> \(the list has unstarted\.Onboard\{\}, and can't have both: start that\))$`
+		_, err := workflow.Start(ctx, &Onboard{ID: 1}) // want `\*unstarted\.Onboard isn't a workflow the application knows: add \*unstarted\.Onboard\{\} to laravel\.Options\.Workflows(?<hint> \(the list has unstarted\.Onboard\{\}: don't add this, and start that\))$`
 		return err
 	}},
 	{inVariable, Approve{}, func(ctx context.Context) error {
-		_, err := workflow.OnQueue("slow").StartOnce(ctx, "approve.1", Approve{ID: 1}) // want `unstarted\.Approve isn't a workflow the application knows: add unstarted\.Approve\{\} to laravel\.Options\.Workflows(?<hint> \(the list has &unstarted\.Approve\{\}, and can't have both: start that\))$`
+		_, err := workflow.OnQueue("slow").StartOnce(ctx, "approve.1", Approve{ID: 1}) // want `unstarted\.Approve isn't a workflow the application knows: add unstarted\.Approve\{\} to laravel\.Options\.Workflows(?<hint> \(the list has &unstarted\.Approve\{\}: don't add this, and start that\))$`
 		return err
 	}},
 

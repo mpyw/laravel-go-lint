@@ -35,7 +35,7 @@ type Embedded struct {
 }
 
 func (e *Embedded) Updating(context.Context, db.Values) error {
-	e.PostedBy = "someone" // want `model\.Update and model\.Save don't write this to posted_by, since they write values, not what Updating sets on the model: set values\["posted_by"\] instead`
+	e.PostedBy = "someone" // want `this posted_by is never written, since an update writes the db\.Values that the hook is given, not the model: set "posted_by" in them`
 
 	return nil
 }
@@ -43,7 +43,37 @@ func (e *Embedded) Updating(context.Context, db.Values) error {
 type Plain Post
 
 func (p *Plain) Updating(_ context.Context, values db.Values) error {
-	p.Slug = slug(p.Title) // want `model\.Update and model\.Save don't write this to slug, since they write values, not what Updating sets on the model: set values\["slug"\] instead`
+	p.Slug = slug(p.Title) // want `this slug is never written, since an update writes what is in values, not the model: set values\["slug"\]`
+
+	return nil
+}
+
+// Short has another name for the values.
+type Short Post
+
+func (p *Short) Updating(_ context.Context, v db.Values) error {
+	p.Slug = slug(p.Title) // want `this slug is never written, since an update writes what is in v, not the model: set v\["slug"\]`
+
+	return nil
+}
+
+// Blanked can't name the values.
+type Blanked Post
+
+func (p *Blanked) Updating(_ context.Context, _ db.Values) error {
+	p.Slug = "x" // want `this slug is never written, since an update writes the db\.Values that the hook is given, not the model: set "slug" in them`
+
+	return nil
+}
+
+// Hidden has a variable with the name of the values where it sets the first field.
+type Hidden Post
+
+func (p *Hidden) Updating(_ context.Context, values db.Values) error {
+	for _, values := range []string{"x"} {
+		p.Slug = values // want `this slug is never written, since an update writes the db\.Values that the hook is given, not the model: set "slug" in them`
+	}
+	p.Title = "x" // want `this title is never written, since an update writes what is in values, not the model: set values\["title"\]`
 
 	return nil
 }
@@ -51,7 +81,7 @@ func (p *Plain) Updating(_ context.Context, values db.Values) error {
 type ByValue Post
 
 func (p ByValue) Updating(context.Context, db.Values) error {
-	p.Slug = "x" // want `don't write this to slug`
+	p.Slug = "x" // want `this slug is never written, since an update writes the db\.Values that the hook is given, not the model: set "slug" in them`
 
 	return nil
 }
@@ -59,7 +89,7 @@ func (p ByValue) Updating(context.Context, db.Values) error {
 type Counted Post
 
 func (p *Counted) Updating(context.Context, db.Values) error {
-	p.Views++ // want `don't write this to views`
+	p.Views++ // want `this views is never written, since an update writes the db\.Values that the hook is given, not the model: set "views" in them`
 
 	return nil
 }
@@ -67,7 +97,7 @@ func (p *Counted) Updating(context.Context, db.Values) error {
 type Added Post
 
 func (p *Added) Updating(context.Context, db.Values) error {
-	p.Views += 1 // want `don't write this to views`
+	p.Views += 1 // want `this views is never written, since an update writes the db\.Values that the hook is given, not the model: set "views" in them`
 
 	return nil
 }
@@ -75,7 +105,7 @@ func (p *Added) Updating(context.Context, db.Values) error {
 type Itself Post
 
 func (p *Itself) Updating(context.Context, db.Values) error {
-	p.Slug = slug(p.Slug) // want `don't write this to slug`
+	p.Slug = slug(p.Slug) // want `this slug is never written, since an update writes the db\.Values that the hook is given, not the model: set "slug" in them`
 
 	return nil
 }
@@ -93,7 +123,7 @@ type Ignored Post
 
 // The values have no name, so nothing of them is set.
 func (p *Ignored) Updating(context.Context, db.Values) error {
-	p.Slug = "x" // want `don't write this to slug`
+	p.Slug = "x" // want `this slug is never written, since an update writes the db\.Values that the hook is given, not the model: set "slug" in them`
 	p.scratch = "x"
 
 	return errors.New("locked")
@@ -102,7 +132,7 @@ func (p *Ignored) Updating(context.Context, db.Values) error {
 type Read Post
 
 func (p *Read) Updating(_ context.Context, values db.Values) error {
-	p.Slug, p.Title = slug(p.Title), "x" // want `don't write this to slug` `don't write this to title`
+	p.Slug, p.Title = slug(p.Title), "x" // want `this slug is never written, since an update writes what is in values, not the model: set values\["slug"\]` `this title is never written, since an update writes what is in values, not the model: set values\["title"\]`
 	if len(values) > 0 {
 		delete(values, "views")
 	}

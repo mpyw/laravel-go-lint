@@ -5,6 +5,7 @@ package handle
 
 import (
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 
@@ -43,20 +44,19 @@ func reason(pass *analysis.Pass, job dispatch.Value) string {
 	t := job.Type
 	_, unnamed := types.Unalias(t).(*types.Slice)
 	source := jobtype.Source(jobtype.Handle, jobtype.HandleSignature)
-	declare := func() string { return jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source) }
 	switch {
 	case jobtype.IsWorkflow(t):
-		return "its Handle method is a workflow's: " + jobtype.Or("start it with workflow.Start", declare())
+		return "it is a workflow: start it with workflow.Start"
 	case jobtype.Signature(t, jobtype.Handle) != "":
-		return jobtype.Because("its Handle method has another signature than the queue's", declare())
+		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source))
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
-		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
 	case IsCallback(t):
-		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
+		return "it is a callback, not a job: give it to " + place(t)
 	case !unnamed && !holdsJobs(t):
 		return "it isn't a job: give it a method Handle(ctx context.Context) error"
 	case job.How == dispatch.Several:
-		return "the queue takes a slice as the jobs in it only when its type has no name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)
+		return "the queue doesn't look into a slice whose type has a name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)
 	}
 
 	return "a slice isn't a job: dispatch each job in it"
@@ -71,14 +71,28 @@ func holdsJobs(t types.Type) bool {
 
 // IsCallback reports whether t has a method that the queue calls when the jobs of a
 // batch or a chain end.
-func IsCallback(t types.Type) bool {
+func IsCallback(t types.Type) bool { return len(ends(t)) > 0 }
+
+// ends returns the names of those methods of t.
+func ends(t types.Type) (names []string) {
 	for name, signatures := range Callbacks {
-		for _, signature := range signatures {
-			if jobtype.Signature(t, name) == signature {
-				return true
-			}
+		if slices.Contains(signatures, jobtype.Signature(t, name)) {
+			names = append(names, name)
 		}
 	}
 
-	return false
+	return names
+}
+
+// place is where a program gives the callback t to a batch or a chain.
+func place(t types.Type) string {
+	names := ends(t)
+	switch {
+	case len(names) > 1:
+		return "a batch's Then, Catch, or Finally, or a chain's Catch"
+	case names[0] == "Catch":
+		return "the Catch of a batch or a chain"
+	}
+
+	return "a batch's " + names[0]
 }

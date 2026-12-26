@@ -38,24 +38,24 @@ var opts = map[string]any{"filter": "shared = true"}
 var Cases = []func(context.Context) error{
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereEq("team_id", team).
-			Options(map[string]any{"filter": "shared = true"}). // want `the condition on team_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option, and call a Where method for each condition in it$`
+			Options(map[string]any{"filter": "shared = true"}). // want `Meilisearch ignores the condition on team_id, since the option "filter" replaces it: write the conditions of "filter" as Where calls, and remove the option$`
 			Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").
-			Options(map[string]any{"filter": "shared = true"}). // want `the conditions on team_id and status are never sent to Meilisearch, since the option "filter" replaces the filter built of them: remove the option, and call a Where method for each condition in it$`
+			Options(map[string]any{"filter": "shared = true"}). // want `Meilisearch ignores the conditions on team_id and status, since the option "filter" replaces them: write the conditions of "filter" as Where calls, and remove the option$`
 			WhereEq("team_id", team).WhereIn("status", []string{"open"}).Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {
 		q := search.Query[Document]("x").WhereNe("team_id", team)
-		_, err := q.Options(map[string]any{"filter_by": "shared:=true"}).Get(ctx) // want `the condition on team_id is never sent to Typesense, since the option "filter_by" replaces the filter built of it: remove the option, and call a Where method for each condition in it$`
+		_, err := q.Options(map[string]any{"filter_by": "shared:=true"}).Get(ctx) // want `Typesense ignores the condition on team_id, since the option "filter_by" replaces it: write the conditions of "filter_by" as Where calls, and remove the option$`
 		return err
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereNe(column, team).WhereEq("status", "open").
-			Options(map[string]any{"filter": "shared = true"}). // want `the condition on status is never sent to Meilisearch`
+			Options(map[string]any{"filter": "shared = true"}). // want `Meilisearch ignores the condition on status, since the option "filter" replaces it: write the conditions of "filter" as Where calls, and remove the option`
 			Get(ctx)
 		return err
 	},
@@ -63,21 +63,21 @@ var Cases = []func(context.Context) error{
 		_, err := search.Query[Document]("x").
 			When(Admin, func(b *search.Builder[Document]) *search.Builder[Document] {
 				return b.WhereEqIf(Admin, "team_id", team).
-					Options(map[string]any{"filter": "shared = true"}) // want `the condition on team_id is never sent to Meilisearch`
+					Options(map[string]any{"filter": "shared = true"}) // want `Meilisearch ignores the condition on team_id, since the option "filter" replaces it: write the conditions of "filter" as Where calls, and remove the option`
 			}).Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").
 			When(!Admin, func(b *search.Builder[Document]) *search.Builder[Document] { return b.WhereEq("team_id", team) }).
-			Options(map[string]any{"filter": nil}). // want `the condition on team_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option$`
+			Options(map[string]any{"filter": nil}). // want `Meilisearch ignores the condition on team_id, since the option "filter" replaces it: remove the option$`
 			Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").
 			WhereEq("team_id", team).
-			Options(map[string]any{"filter": ""}). // want `the condition on team_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option$`
+			Options(map[string]any{"filter": ""}). // want `Meilisearch ignores the condition on team_id, since the option "filter" replaces it: remove the option$`
 			Get(ctx)
 
 		return err
@@ -85,20 +85,20 @@ var Cases = []func(context.Context) error{
 	// No Where method says what these filters do.
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereEq("team_id", team).
-			Options(map[string]any{"filter": "shared = true OR title = \"a\""}). // want `the condition on team_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: put the rest of the option in parentheses, and join each condition to it with AND, its value escaped$`
+			Options(map[string]any{"filter": "shared = true OR title = \"a\""}). // want `Meilisearch ignores the condition on team_id, since the option "filter" replaces it: put the option in parentheses, and add AND and the condition, its value escaped$`
 			Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereEq("team_id", team).
-			Options(map[string]any{"filter_by": "shared:=true || title:=a"}). // want `the condition on team_id is never sent to Typesense, since the option "filter_by" replaces the filter built of it: put the rest of the option in parentheses, and join each condition to it with &&, its value escaped$`
+			Options(map[string]any{"filter_by": "shared:=true || title:=a"}). // want `Typesense ignores the condition on team_id, since the option "filter_by" replaces it: put the option in parentheses, and add && and the condition, its value escaped$`
 			Get(ctx)
 		return err
 	},
 	// The later option is given to an administrator only, or is another.
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereEq("team_id", team).
-			Options(map[string]any{"filter": "shared = true"}). // want `the condition on team_id is never sent to Meilisearch`
+			Options(map[string]any{"filter": "shared = true"}). // want `Meilisearch ignores the condition on team_id, since the option "filter" replaces it: write the conditions of "filter" as Where calls, and remove the option`
 			Options(map[string]any{"facets": []string{"title"}}).
 			When(Admin, func(b *search.Builder[Document]) *search.Builder[Document] {
 				return b.Options(map[string]any{"filter": "team_id = 1"})

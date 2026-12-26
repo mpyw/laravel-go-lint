@@ -20,7 +20,7 @@ type Item struct {
 // Store creates the item once the response is sent.
 func Store(r *Request) *web.Response {
 	r.Background(func(context.Context) error {
-		return model.Create(r, &Item{Name: "a"}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: name the context of this function literal, such as ctx, and use it instead$`
+		return model.Create(r, &Item{Name: "a"}) // want `^model\.Create fails when it runs after the response, since r is canceled then: name the context of this function literal, such as ctx, and use it$`
 	})
 
 	return web.NoContent()

@@ -1,0 +1,17 @@
+the logging page shows a wrong pair in words the analyzer doesn't give
+
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/logging.md b/docs/logging.md
+index 231b0963..c6520d5a 100644
+--- a/docs/logging.md
++++ b/docs/logging.md
+@@ -41,7 +41,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
+ ```
+ 
+ </td>
+-<td>⚠️ <code>log.With puts "order" under the key "!BADKEY", since no value follows it</code></td>
++<td>⚠️ <code>log.With puts "order" under the key "!BADKEY", since it has no value</code></td>
+ </tr>
+ <tr>
+ <td>

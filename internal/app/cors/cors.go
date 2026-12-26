@@ -142,7 +142,7 @@ func check(pass *analysis.Pass, literal *ast.CompositeLit) {
 		if star {
 			why = "AllowedOrigins has \"*\""
 		}
-		pass.ReportRangef(credentials, "any site may call these paths with the visitor's cookies and read the answers, since AllowCredentials is set and %s: list the origins in AllowedOrigins, or remove AllowCredentials", why)
+		pass.ReportRangef(credentials, "any site can read these answers with the visitor's cookies (open CORS), since AllowCredentials is set and %s: list your sites in AllowedOrigins", why)
 
 		return
 	}
@@ -345,7 +345,7 @@ func match(pass *analysis.Pass, at ast.Expr, pattern string, posix bool) {
 	if !posix {
 		advice = mend(pattern)
 	}
-	pass.ReportRangef(at, "this pattern also matches the origin of another site, such as %s, since %s%s", other, cause, advice)
+	pass.ReportRangef(at, "%s can read your answers too, since %s%s", other, cause, advice)
 }
 
 // hole finds an origin of another site that a pattern matches, from an origin of a site
@@ -357,7 +357,7 @@ func hole(pattern string) (other, cause string) {
 	if r == nil {
 		return "", ""
 	}
-	const dot = "a . in it matches any character"
+	const dot = "a . in this pattern matches any character"
 	escaped := regexp.MustCompile(r.escaped)
 	dotted := func(o string) bool { return !escaped.MatchString("https://"+o) && !escaped.MatchString("http://"+o) }
 	// A find gives an origin of another site that is like one of the pattern's own.
@@ -376,10 +376,10 @@ func hole(pattern string) (other, cause string) {
 	}
 	undotted := func(scheme, host, port string) (string, string) {
 		own := site(host)
-		cause := `it doesn't require a \. before ` + own
+		cause := `this pattern doesn't require a \. before ` + own
 		if strings.HasPrefix(own, "-") {
 			// A . there would name no host.
-			cause = "any name may stand before " + own
+			cause = "this pattern lets any name stand before " + own
 		}
 
 		return longer(cause, func(string) bool { return true })(scheme, host, port)
@@ -408,12 +408,12 @@ func hole(pattern string) (other, cause string) {
 	for _, find := range []find{
 		// No .* takes a new line, and no [^/]* a slash, so a match goes past these
 		// only when no ^ or $ is in its way.
-		longer("no ^ starts its match", func(o string) bool { return r.matches("/\n" + o) }),
-		onward("no $ ends its match", "/\n"),
+		longer("no ^ starts the match of this pattern", func(o string) bool { return r.matches("/\n" + o) }),
+		onward("no $ ends the match of this pattern", "/\n"),
 		longer(dot, dotted),
 		letter,
 		undotted,
-		onward("its host may go on before the $", ""),
+		onward("the host may go on before the $ of this pattern", ""),
 	} {
 		for _, o := range r.origins {
 			parts := origin.FindStringSubmatch(o)
@@ -425,9 +425,6 @@ func hole(pattern string) (other, cause string) {
 
 	return "", ""
 }
-
-// anyPort ends a match at the end of an origin, with or without a port.
-const anyPort = `(:\d+)?$`
 
 // written are the patterns that mend is certain of, once their dots are escaped: a ^, a
 // scheme, what stands before the host, the host, a port, a .* that lets it go on, and a $.
@@ -472,25 +469,19 @@ func mend(pattern string) string {
 		// Any name may go on before the first one here.
 		return ""
 	}
+	if port == "" && (end == "" || goes != "") && (name == "localhost" || name == "127.0.0.1") {
+		// A server of the developer has a port of its own.
+		port = `(:\d+)?`
+	}
 	fixed := start + scheme + before + host + port + "$"
-	orPort := ""
-	if port == "" && (end == "" || goes != "") {
-		orPort = anyPort + " to allow any port"
-	}
-	switch {
-	case fixed == pattern+"$":
-		if orPort != "" {
-			orPort = ", or with " + orPort
-		}
-
-		return ": end it with $" + orPort
-	case fixed == escaped:
-		return `: escape it with a \, as in ` + fixed
-	case orPort != "":
-		orPort = ", or end it with " + orPort
+	switch fixed {
+	case pattern + "$":
+		return ": end it with $"
+	case escaped:
+		return `: write \., as in ` + fixed
 	}
 
-	return ": write " + fixed + orPort
+	return ": write " + fixed
 }
 
 // A sample is a text that a pattern may match.

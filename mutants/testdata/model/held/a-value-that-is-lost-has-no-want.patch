@@ -3,14 +3,14 @@ a value that is lost has no want
 Check: cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle
 
 diff --git a/testdata/model/held/held.go b/testdata/model/held/held.go
-index c11d646b5954..5bdd9930c60b 100644
+index e962bbe7e76c..85cc3eb7f077 100644
 --- a/testdata/model/held/held.go
 +++ b/testdata/model/held/held.go
 @@ -97,7 +97,7 @@
  	func(ctx context.Context, post *Post) error {
  		post.Votes += 2
  		err := model.Update(ctx, post, db.Values{
--			"votes": (post.Votes), // want `leaves votes as it is`
+-			"votes": (post.Votes), // want `model\.Update doesn't write votes, since post\.Votes already holds the new value: pass the new value to it, and remove the assignment to post\.Votes`
 +			"votes": (post.Votes),
  			"slug":  "other",
  		})

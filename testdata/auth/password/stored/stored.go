@@ -27,7 +27,7 @@ func literal(r *web.Request) error {
 	if err != nil {
 		return err
 	}
-	user := models.User{Email: form.Email, Password: form.Password} // want `^models\.User\.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash\.Make\(r, form\.Password\) returns$`
+	user := models.User{Email: form.Email, Password: form.Password} // want `^models\.User\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns$`
 
 	return model.Create(r, &user)
 }
@@ -37,7 +37,7 @@ func literalPointer(r *web.Request) error {
 	if err != nil {
 		return err
 	}
-	user := &models.User{Email: form.Email, Password: (form.Password)} // want `^models\.User\.Password is stored as the request sent it, since nothing hashes a password on a write: hash a password that was sent with hash\.Make, and leave the field alone when none was$`
+	user := &models.User{Email: form.Email, Password: (form.Password)} // want `^models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone$`
 	if err := model.Create(r, user); err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func direct(r *web.Request) error {
 		return err
 	}
 
-	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `models\.User\.Password is stored as the request sent it`
+	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns`
 }
 
 func assigned(r *web.Request) error {
@@ -66,7 +66,7 @@ func assigned(r *web.Request) error {
 		return err
 	}
 	user.Email = form.Email
-	user.Password = form.Password // want `models\.User\.Password is stored as the request sent it`
+	user.Password = form.Password // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns`
 
 	return model.Create(r, &user)
 }
@@ -80,7 +80,7 @@ func saved(r *web.Request) error {
 	if err != nil {
 		return err
 	}
-	user.Password = form.Password // want `models\.User\.Password is stored as the request sent it`
+	user.Password = form.Password // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns`
 
 	return model.Save(r, &user)
 }
@@ -90,7 +90,7 @@ func bound(r *web.Request) error {
 	if err := r.BindInto(&form); err != nil {
 		return err
 	}
-	var user = models.User{Email: form.Email, Password: form.Password} // want `models\.User\.Password is stored as the request sent it`
+	var user = models.User{Email: form.Email, Password: form.Password} // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 
 	return model.Create(r, &user)
 }
@@ -100,7 +100,7 @@ func into(r *web.Request) error {
 	if err := r.ValidateInto(form); err != nil {
 		return err
 	}
-	user := models.Pointed{Password: &form.Password} // want `models\.Pointed\.Password is stored as the request sent it, .*store what hash\.Make\(r, form\.Password\) returns`
+	user := models.Pointed{Password: &form.Password} // want `models\.Pointed\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns`
 
 	return model.Create(r, &user)
 }
@@ -112,7 +112,7 @@ func declared(r *web.Request) error {
 	if err := r.ValidateInto(&form); err != nil {
 		return err
 	}
-	user := models.User{Password: *form.Password} // want `models\.User\.Password is stored as the request sent it, .*leave the field alone when none was`
+	user := models.User{Password: *form.Password} // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 	_ = user.Email
 
 	return model.Create(r, &user)
@@ -125,7 +125,7 @@ func transaction(r *web.Request) error {
 	}
 
 	return db.Transaction(r, func(ctx context.Context) error {
-		return model.Create(ctx, &models.User{Password: form.Password}) // want `models\.User\.Password is stored as the request sent it, .*store what hash\.Make\(ctx, form\.Password\) returns`
+		return model.Create(ctx, &models.User{Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(ctx, form\.Password\) returns`
 	})
 }
 
@@ -136,7 +136,7 @@ func trimmed(r *web.Request) error {
 	}
 	form.Email = "a@b.c"
 
-	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `models\.User\.Password is stored as the request sent it`
+	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 }
 
 func embedded(r *web.Request) error {
@@ -145,7 +145,7 @@ func embedded(r *web.Request) error {
 		return err
 	}
 	var member models.Member
-	member.Password = form.Password // want `models\.Member\.Password is stored as the request sent it`
+	member.Password = form.Password // want `models\.Member\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns`
 
 	return model.Create(r, &member)
 }
@@ -158,7 +158,7 @@ func invited(r *web.Request) error {
 	}
 	user := models.User{Email: form.Email}
 	if form.Password != nil && *form.Password != "" {
-		user.Password = *form.Password // want `models\.User\.Password is stored as the request sent it, .*: hash a password that was sent with hash\.Make, and leave the field alone when none was$`
+		user.Password = *form.Password // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone$`
 	}
 
 	return model.Create(r, &user)
@@ -174,7 +174,7 @@ func edited(r *web.Request) error {
 		return err
 	}
 	if "" != (form.Password) {
-		user.Password = form.Password // want `leave the field alone when none was`
+		user.Password = form.Password // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 	}
 
 	return model.Save(r, &user)
@@ -198,7 +198,7 @@ func inlineOptional(r *web.Request) error {
 		return err
 	}
 
-	return model.Create(r, &models.User{Password: form.Password}) // want `leave the field alone when none was`
+	return model.Create(r, &models.User{Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 }
 
 // Rules on a field of a field say nothing of the form's own.
@@ -213,7 +213,7 @@ func inlineOdd(r *web.Request) error {
 		return hash.ErrTooLong
 	}
 
-	return model.Create(r, &models.User{Password: form.Password}) // want `leave the field alone when none was`
+	return model.Create(r, &models.User{Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 }
 
 func based(r *web.Request) error {
@@ -222,7 +222,7 @@ func based(r *web.Request) error {
 		return err
 	}
 
-	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `leave the field alone when none was`
+	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 }
 
 // The user is another one after it is assigned.
@@ -469,7 +469,7 @@ func renamed(r *web.Request) error {
 	if err != nil {
 		return err
 	}
-	user := models.User{Password: form.Password} // want `^models\.User\.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash\.Make\(r, form\.Password\) returns$`
+	user := models.User{Password: form.Password} // want `^models\.User\.Password is stored in plain text, since nothing hashes it on a write: store what hash\.Make\(r, form\.Password\) returns$`
 	if err := model.Create(r, &user); err != nil {
 		return err
 	}
@@ -965,7 +965,7 @@ func checkedForm(r *web.Request) error {
 		return err
 	}
 
-	return model.Create(r, &models.User{Email: "a@example.com", Password: form.Password}) // want `leave the field alone when none was`
+	return model.Create(r, &models.User{Email: "a@example.com", Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 }
 
 // A form that only one name has is as good as a plain one.
@@ -1213,5 +1213,5 @@ func unread(r *web.Request) error {
 		return err
 	}
 
-	return model.Create(r, &models.User{Password: form.Password}) // want `leave the field alone when none was`
+	return model.Create(r, &models.User{Password: form.Password}) // want `models\.User\.Password is stored in plain text, since nothing hashes it on a write: store hash\.Make of the password when the request has one, and else leave the field alone`
 }

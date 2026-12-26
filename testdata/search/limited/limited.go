@@ -15,7 +15,7 @@ import (
 // follows. The table has five.
 var Searches = []func(ctx context.Context) (n int, more bool, err error){
 	func(ctx context.Context) (int, bool, error) {
-		found, err := search.Query[models.Ticket]("").Limit(2).Paginate(ctx, pagination.Page{Number: 1, Size: 3}) // want `Limit has no effect on this search, since Paginate has a page size of its own, and its pages go on past the limit$`
+		found, err := search.Query[models.Ticket]("").Limit(2).Paginate(ctx, pagination.Page{Number: 1, Size: 3}) // want `Limit does nothing here, since Paginate goes on past it, page by page$`
 		if err != nil {
 			return 0, false, err
 		}
@@ -23,7 +23,7 @@ var Searches = []func(ctx context.Context) (n int, more bool, err error){
 	},
 	func(ctx context.Context) (int, bool, error) {
 		size := 2
-		_, q := size, search.Query[models.Ticket]("").Limit(size).OrderBy("code") // want `Limit has no effect on this search, since SimplePaginate has a page size of its own, and its pages go on past the limit$`
+		_, q := size, search.Query[models.Ticket]("").Limit(size).OrderBy("code") // want `Limit does nothing here, since SimplePaginate goes on past it, page by page$`
 		found, err := q.SimplePaginate(ctx, pagination.Page{Number: 1, Size: 3})
 		if err != nil {
 			return 0, false, err

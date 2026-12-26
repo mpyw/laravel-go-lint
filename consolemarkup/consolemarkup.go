@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "consolemarkup",
 	Doc:      "report tags that Console.Markup prints as text, since it doesn't know them, such as <info> or <fg=grey>",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#consolemarkup",
+	URL:      "https://mpyw.github.io/laravel-go-lint/console/#consolemarkup",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		markup.Run(pass)

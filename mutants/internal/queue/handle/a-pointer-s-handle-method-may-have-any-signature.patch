@@ -3,15 +3,15 @@ a pointer's Handle method may have any signature
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index f3eb3e1f4615..671fe07b9386 100644
+index 2cbe1203e047..50966899f3f2 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
 @@ -49,7 +49,7 @@
- 		return "its Handle method is a workflow's: " + jobtype.Or("start it with workflow.Start", declare())
+ 		return "it is a workflow: start it with workflow.Start"
  	case jobtype.Signature(t, jobtype.Handle) != "":
- 		return jobtype.Because("its Handle method has another signature than the queue's", declare())
+ 		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source))
 -	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
 +	case jobtype.PointerSignature(t, jobtype.Handle) != "":
- 		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+ 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
  	case IsCallback(t):
- 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
+ 		return "it is a callback, not a job: give it to " + place(t)

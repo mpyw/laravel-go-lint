@@ -78,7 +78,7 @@ func Run(pass *analysis.Pass) {
 		}
 		for _, value := range values {
 			if words := refused(needed, pass.TypesInfo.Types[value]); words != "" {
-				pass.ReportRangef(value, "%s", hint.Add(words, fix(c.Name, needed, pass.TypesInfo.TypeOf(value))))
+				pass.ReportRangef(value, "%s", hint.Add(words, fix(pass.TypesInfo, c.Name, needed, value)))
 			}
 		}
 	})
@@ -92,12 +92,13 @@ var every = map[string]string{"FirstInto": "GetInto", "SelectOneInto": "SelectIn
 // into its one destination.
 var single = map[string]string{"GetInto": "FirstInto", "SelectInto": "SelectOneInto"}
 
-// fix is the hint for a destination of type t, which the function or method name refuses.
+// fix is the hint for the destination value, which the function or method name refuses.
 // The words of reflect say nothing of the call, and a pointer to what can hold no column,
 // such as a slice of rows, fails in the driver instead. The other words don't say how to
 // read one row into a pointer to a struct. It is "" when the words show what to change, or
 // when no fix is certain.
-func fix(name string, needed need, t types.Type) string {
+func fix(info *types.Info, name string, needed need, value ast.Expr) string {
+	t := info.TypeOf(value)
 	if formats[needed] == elemFormat {
 		switch u := t.Underlying().(type) {
 		case *types.Slice:
@@ -113,7 +114,11 @@ func fix(name string, needed need, t types.Type) string {
 			return ""
 		}
 
-		return name + " needs a pointer as its destination"
+		if info.Types[value].Addressable() {
+			return "give " + name + " a pointer, such as &" + types.ExprString(ast.Unparen(value))
+		}
+
+		return "give " + name + " a pointer"
 	}
 	p, ok := t.Underlying().(*types.Pointer)
 	if !ok || single[name] == "" {

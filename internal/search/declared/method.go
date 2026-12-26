@@ -18,7 +18,7 @@ func (m *Model) readDocumentMethod(name string) {
 	if sig == nil {
 		return
 	}
-	fix := methodHint("SearchDocument")
+	fix := methodHint
 	// The type of a variadic parameter is a slice.
 	if sig.Params().Len() == 1 && typename.Is(sig.Params().At(0).Type(), "context.Context") &&
 		sig.Results().Len() == 2 && typename.Is(sig.Results().At(1).Type(), "error") {
@@ -44,25 +44,25 @@ func (m *Model) readMethods(reader *schema.Reader, s *schema.Model) {
 	if name := "SearchIndexed"; m.methodSignature(name) != nil {
 		builder, found := reader.ScopeModel(m.typ, name)
 		if !found || builder != nil && builder.Usable() && !types.Identical(builder.Model, s.Model) {
-			m.problem(methodHint(name), wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
+			m.problem(methodHint, wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
 		} else if param := m.methodEmbedsBuilder(name); param != nil {
 			m.problem("", "a search on the database engine finds the rows that %s's %s leaves out, since the method takes a %s: declare it as func (%s) %[2]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", m.typ, name, param, s.Name)
 		}
 	}
 	if name := "SearchEmbeddingDimensions"; !methodReturns(m.methodSignature(name), 0, types.Int) {
-		m.problem(methodHint(name), wrong+"() int", m.typ, name, s.Name)
+		m.problem(methodHint, wrong+"() int", m.typ, name, s.Name)
 	}
 	if name := "SearchEmbeddingInput"; !methodReturns(m.methodSignature(name), 0, types.String) {
-		m.problem(methodHint(name), wrong+"() string", m.typ, name, s.Name)
+		m.problem(methodHint, wrong+"() string", m.typ, name, s.Name)
 	}
 	name := "SearchNeedsReindex"
 	sig := m.methodSignature(name)
 	switch {
 	case !methodReturns(sig, 1, types.Bool):
-		m.problem(methodHint(name), wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+		m.problem(methodHint, wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
 	case sig == nil || m.methodTakesUpdated(sig):
 	case methodStruct(sig.Params().At(0).Type()):
-		m.problem(methodHint(name), wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+		m.problem(methodHint, wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
 	default:
 		// New looks for the fields of the parameter's type before it looks at its
 		// kind, and reflect panics on a type without fields.
@@ -72,9 +72,7 @@ func (m *Model) readMethods(reader *schema.Reader, s *schema.Model) {
 
 // methodHint is the hint for a method with a wrong signature. What the framework calls
 // its signature is the one that it wants, and reads as the one that the method has.
-func methodHint(name string) string {
-	return "declare " + name + " with this signature, not the one it has now"
-}
+const methodHint = "change it to this signature"
 
 // methodSignature returns the signature of the method called name of a pointer to
 // the model, or nil when it has none. New finds a method with either receiver.

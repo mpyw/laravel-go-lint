@@ -34,43 +34,43 @@ var (
 // Layouts are the cases of the rule.
 var Layouts = []Case{
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("Y-m-d"), []string{"Y-m-d"} // want "rule\\.DateFormat accepts only the text `Y-m-d`: write the layout as Go does, with January 2, 2006 at 15:04:05, such as `2006-01-02`$"
+		return rule.DateFormat("Y-m-d"), []string{"Y-m-d"} // want "rule\\.DateFormat accepts only the text `Y-m-d`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`$"
 	},
 	func() (validation.Rule, []string) {
-		return DateFormat("d/m/Y H:i"), []string{"d/m/Y H:i"} // want "rule\\.DateFormat accepts only the text `d/m/Y H:i`: write the layout as Go does"
+		return DateFormat("d/m/Y H:i"), []string{"d/m/Y H:i"} // want "rule\\.DateFormat accepts only the text `d/m/Y H:i`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return (rule.DateFormat)(string(php)), []string{"d.m.Y"} // want "rule\\.DateFormat accepts only the text `d\\.m\\.Y`: write the layout as Go does"
+		return (rule.DateFormat)(string(php)), []string{"d.m.Y"} // want "rule\\.DateFormat accepts only the text `d\\.m\\.Y`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return rule.DateFormat(`Y-m-d\TH:i:sP`), []string{`Y-m-d\TH:i:sP`} // want "rule\\.DateFormat accepts only the text `Y-m-d\\\\TH:i:sP`: write the layout as Go does"
+		return rule.DateFormat(`Y-m-d\TH:i:sP`), []string{`Y-m-d\TH:i:sP`} // want "rule\\.DateFormat accepts only the text `Y-m-d\\\\TH:i:sP`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("D, d M Y"), []string{"D, d M Y"} // want "rule\\.DateFormat accepts only the text `D, d M Y`: write the layout as Go does"
+		return rule.DateFormat("D, d M Y"), []string{"D, d M Y"} // want "rule\\.DateFormat accepts only the text `D, d M Y`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("YYYY-MM-DD"), []string{"YYYY-MM-DD"} // want "rule\\.DateFormat accepts only the text `YYYY-MM-DD`: write the layout as Go does"
+		return rule.DateFormat("YYYY-MM-DD"), []string{"YYYY-MM-DD"} // want "rule\\.DateFormat accepts only the text `YYYY-MM-DD`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("%Y-%m-%d"), []string{"%Y-%m-%d"} // want "rule\\.DateFormat accepts only the text `%Y-%m-%d`: write the layout as Go does"
+		return rule.DateFormat("%Y-%m-%d"), []string{"%Y-%m-%d"} // want "rule\\.DateFormat accepts only the text `%Y-%m-%d`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("Y-m-d", "d/m/Y"), []string{"Y-m-d", "d/m/Y"} // want "rule\\.DateFormat accepts only the text `Y-m-d` or `d/m/Y`: write the layout as Go does"
+		return rule.DateFormat("Y-m-d", "d/m/Y"), []string{"Y-m-d", "d/m/Y"} // want "rule\\.DateFormat accepts only the text `Y-m-d` or `d/m/Y`, since Go finds no date or time in them: write them with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("Y-m-d").Message("Wrong."), []string{"Y-m-d"} // want "rule\\.DateFormat accepts only the text `Y-m-d`: write the layout as Go does"
+		return rule.DateFormat("Y-m-d").Message("Wrong."), []string{"Y-m-d"} // want "rule\\.DateFormat accepts only the text `Y-m-d`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	// No digit here is one that Go reads.
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("8/9/07"), []string{"8/9/07"} // want "rule\\.DateFormat accepts only the text `8/9/07`: write the layout as Go does"
+		return rule.DateFormat("8/9/07"), []string{"8/9/07"} // want "rule\\.DateFormat accepts only the text `8/9/07`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	// January, Monday, and MST need their own case.
 	func() (validation.Rule, []string) {
-		return rule.DateFormat("JAN mon mst Janus"), []string{"JAN mon mst Janus"} // want "rule\\.DateFormat accepts only the text `JAN mon mst Janus`: write the layout as Go does"
+		return rule.DateFormat("JAN mon mst Janus"), []string{"JAN mon mst Janus"} // want "rule\\.DateFormat accepts only the text `JAN mon mst Janus`, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 	// The rule isn't checked for a blank text.
 	func() (validation.Rule, []string) {
-		return rule.DateFormat(""), []string{""} // want "rule\\.DateFormat accepts only the text ``: write the layout as Go does"
+		return rule.DateFormat(""), []string{""} // want "rule\\.DateFormat accepts only the text ``, since Go finds no date or time in it: write it with January 2, 2006 at 15:04:05, as in `2006-01-02`"
 	},
 
 	func() (validation.Rule, []string) {

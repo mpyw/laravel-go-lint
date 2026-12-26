@@ -24,7 +24,7 @@ import (
 
 // words says what keeps a status. Its verbs are what answers, the status, and the fix
 // with its colon, or "".
-const words = "%s answers with a 500, not a %d, since the framework keeps a status from 400 to 599 alone%s"
+const words = "%s answers with a 500, not a %d, since an error can only have a status from 400 to 599%s"
 
 // makers are the functions that make an error of the status that their first
 // argument gives.
@@ -75,7 +75,7 @@ func instead(name string, status int64) string {
 	case name == "Errorf":
 		return ""
 	case status < 300:
-		return fmt.Sprintf(": use a response that is no error, such as web.Text with WithStatus(%d)", status)
+		return fmt.Sprintf(`: return a response such as web.Text("").WithStatus(%d)`, status)
 	case status == http.StatusFound:
 		return ": use web.Redirect"
 	case slices.Contains([]int64{http.StatusMovedPermanently, http.StatusSeeOther, http.StatusTemporaryRedirect, http.StatusPermanentRedirect}, status):

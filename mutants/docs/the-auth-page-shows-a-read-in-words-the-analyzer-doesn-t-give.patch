@@ -3,15 +3,15 @@ the auth page shows a read in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/auth.md b/docs/auth.md
-index 9cac85fd7416..8c7cfa16ce5c 100644
+index 1334bf6a..b23aaa38 100644
 --- a/docs/auth.md
 +++ b/docs/auth.md
-@@ -133,7 +133,7 @@
+@@ -309,7 +309,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
  ```
  
  </td>
--<td><code>Request.User[requests.Customer] panics on every call, since no guard can log in a user of that type: only *requests.Customer implements auth.Authenticatable, so give its auth methods value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
-+<td><code>Request.User[requests.Client] panics on every call, since no guard can log in a user of that type: only *requests.Customer implements auth.Authenticatable, so give its auth methods value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
+-<td>❌ <code>Request.User[requests.Customer] panics on every call, since its auth methods have pointer receivers: give them value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
++<td>❌ <code>Request.User[requests.Client] panics on every call, since its auth methods have pointer receivers: give them value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
  </tr>
  <tr>
  <td>

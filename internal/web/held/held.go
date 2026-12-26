@@ -22,6 +22,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -46,7 +47,7 @@ func Run(pass *analysis.Pass) {
 		case *ast.TypeAssertExpr:
 			// A type switch names the types that its author isn't sure of.
 			if n.Type != nil {
-				r.check(n, n.X, pass.TypesInfo.TypeOf(n.Type), "this assertion never holds")
+				r.check(n, n.X, pass.TypesInfo.TypeOf(n.Type), "this assertion always fails")
 			}
 		case *ast.BinaryExpr:
 			switch n.Op {
@@ -147,16 +148,17 @@ func (r reader) check(at ast.Node, value ast.Expr, t types.Type, what string) {
 
 		return pkg.Name()
 	})
-	words := what + ", since a session keeps its values as JSON, and "
+	words := what + ", since a session "
 	if encode.Find(t) != nil {
 		// The value can't be there, so no other way to read it helps.
-		r.pass.ReportRangef(at, "%s", words+"Put panics on each "+name)
+		r.pass.ReportRangef(at, "%s", words+"can't hold "+typename.WithArticle(name)+", on which Put panics")
 
 		return
 	}
-	words += "gives back no " + name
 	if as := form(t); as != "" {
-		words += ", but " + as
+		words += "gives back " + as + ", not " + typename.WithArticle(name)
+	} else {
+		words += "never gives back " + typename.WithArticle(name)
 	}
 	get := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	if get.Sel.Name == "Get" && r.pass.TypesInfo.Types[get.X].IsValue() && returns(t, map[types.Type]bool{}) {
@@ -183,7 +185,7 @@ func form(t types.Type) string {
 	case *types.Slice:
 		// A list of bytes is a string in JSON.
 		if basic, ok := u.Elem().Underlying().(*types.Basic); !ok || basic.Kind() != types.Uint8 {
-			return "an []any"
+			return "a []any"
 		}
 	case *types.Map, *types.Struct:
 		return "a map[string]any"

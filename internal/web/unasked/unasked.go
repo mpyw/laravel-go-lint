@@ -49,8 +49,8 @@ var asking = map[string]string{
 }
 
 const (
-	authorizeWords = "Request.%s never runs the Authorize method of %s, since it only reads the input: call Request.%s, which runs the method before it reads the input"
-	rulesWords     = "Request.%s%s never runs the Rules method of %s, since it only reads the input: call Request.%s, which reads the input and runs the method"
+	authorizeWords = "the Authorize method of %[2]s refuses nobody here, since Request.%[1]s never runs it: call Request.%[3]s"
+	rulesWords     = "the Rules method of %[3]s checks nothing, since Request.%[1]s%[2]s never runs it: call Request.%[4]s"
 )
 
 // A Fact is what a package, and all those that it imports, do with forms that have rules. A

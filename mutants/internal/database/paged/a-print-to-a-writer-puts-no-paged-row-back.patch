@@ -1,0 +1,17 @@
+a print to a writer puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..4ddbc028 100644
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -471,7 +471,7 @@ func (r reader) unsureIn(code ast.Node, seen map[*types.Func]bool) (ends []token
+ // Mailable may do anything. One that puts back a row of the loop isn't one of those, and
+ // most loops that have this mistake log or send something.
+ var quiet = []string{
+-	"context", "errors", "log", "log/slog",
++	"context", "errors", "fmt", "log", "log/slog",
+ 	"go.laravel.com/console", "go.laravel.com/crypt", "go.laravel.com/date", "go.laravel.com/hash", "go.laravel.com/lang",
+ 	"go.laravel.com/log", "go.laravel.com/number", "go.laravel.com/numeric", "go.laravel.com/str", "go.laravel.com/tracing",
+ }

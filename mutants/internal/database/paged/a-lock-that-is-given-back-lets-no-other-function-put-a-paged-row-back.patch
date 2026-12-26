@@ -1,0 +1,17 @@
+a lock that is given back lets no other function put a paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..937db0d6 100644
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -480,7 +480,7 @@ var quiet = []string{
+ // what they are given, such as an io.Writer. sync isn't one, since it lets others go on.
+ var local = []string{
+ 	"bufio", "bytes", "cmp", "crypto/sha256", "encoding/base64", "encoding/csv", "encoding/hex", "encoding/json", "fmt", "io",
+-	"maps", "math", "net/url", "os", "path", "path/filepath", "regexp", "slices", "sort", "strconv", "strings", "sync/atomic",
++	"maps", "math", "net/url", "os", "path", "path/filepath", "regexp", "slices", "sort", "strconv", "strings", "sync", "sync/atomic",
+ 	"time", "unicode", "unicode/utf8",
+ }
+ 

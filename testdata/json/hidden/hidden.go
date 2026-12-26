@@ -103,7 +103,7 @@ type Rename struct{ User User }
 func (j Rename) Handle(ctx context.Context) error {
 	j.User.Name = "Ada"
 
-	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since the queue stores the User of hidden\.Rename as JSON, which leaves out Password and Token for the tag json:"-": tag User with queue:"model", which reads the row again for the job$`
+	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since the queue stores User as JSON, without Password and Token \(json:"-"\): tag User with queue:"model", which reads the row again$`
 }
 
 // Verify reads the password of its user. It is a pointer.
@@ -114,7 +114,7 @@ func (j *Verify) Handle(context.Context) error {
 	if j.User == nil {
 		return nil
 	}
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since the queue stores the User of hidden\.Verify as JSON, which leaves out Password for the tag json:"-": tag User with queue:"model", which reads the row again for the job$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\): tag User with queue:"model", which reads the row again$`
 
 	return nil
 }
@@ -127,7 +127,7 @@ func (j Copied) Handle(ctx context.Context) error {
 	user := j.User
 	user.Name = "Ada"
 
-	return model.Save(ctx, &user) // want `^model\.Save empties password and token in the row, since the queue stores the User of hidden\.Copied as JSON, .*: tag User with queue:"model", which reads the row again for the job$`
+	return model.Save(ctx, &user) // want `^model\.Save empties password and token in the row, since the queue stores User as JSON, without Password and Token \(json:"-"\): tag User with queue:"model", which reads the row again$`
 }
 
 // Declared saves a copy that another declaration makes.
@@ -136,7 +136,7 @@ type Declared struct{ User *User }
 // Handle runs the job.
 func (j Declared) Handle(ctx context.Context) error {
 	var user, again = *j.User, *j.User
-	read(again.Password) // want `^again\.Password never has a value here, since .*: tag User with queue:"model", which reads the row again for the job$`
+	read(again.Password) // want `^again\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\): tag User with queue:"model", which reads the row again$`
 
 	return model.Save(ctx, (&user))
 }
@@ -152,7 +152,7 @@ type Based struct {
 
 // Handle runs the job.
 func (j Based) Handle(context.Context) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since the queue stores the User of hidden\.Based as JSON, which leaves out Password for the tag json:"-"$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -163,7 +163,7 @@ type Counted struct{ User User }
 // Handle runs the job.
 func (j Counted) Handle(context.Context) error {
 	if len(j.User.Posts) == 0 {
-		read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+		read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 	}
 
 	return nil
@@ -175,7 +175,7 @@ type Greeted struct{ User User }
 // Handle runs the job.
 func (j Greeted) Handle(context.Context) error {
 	greet(j.User)
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -186,7 +186,7 @@ type Hashed struct{ User User }
 // Handle runs the job.
 func (j Hashed) Handle(context.Context) error {
 	_, _ = j.User.Hash(), j.name()
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -199,7 +199,7 @@ type Welcomed struct{ Account Account }
 // Handle runs the job.
 func (j Welcomed) Handle(context.Context) error {
 	welcome(j.Account)
-	read(j.Account.Password) // want `^j\.Account\.Password never has a value here, since the queue stores the Account of hidden\.Welcomed as JSON, which leaves out Keys for the tag json:"-": tag Account with queue:"model", which reads the row again for the job$`
+	read(j.Account.Password) // want `^j\.Account\.Password is always empty here, since the queue stores Account as JSON, without Keys \(json:"-"\): tag Account with queue:"model", which reads the row again$`
 
 	return nil
 }
@@ -214,7 +214,7 @@ func (j Elsewhere) Handle(ctx context.Context) error {
 	}
 	j.User.Name = "Ada"
 
-	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since .* for the tag json:"-"$`
+	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since the queue stores User as JSON, without Password and Token \(json:"-"\)$`
 }
 
 // Half sets one of the two columns.
@@ -224,7 +224,7 @@ type Half struct{ User User }
 func (j Half) Handle(ctx context.Context) error {
 	j.User.Password = "new"
 
-	return model.Save(ctx, &j.User) // want `^model\.Save empties token in the row, since the queue stores the User of hidden\.Half as JSON, which leaves out Token for the tag json:"-": tag User with .*`
+	return model.Save(ctx, &j.User) // want `^model\.Save empties token in the row, since the queue stores User as JSON, without Token \(json:"-"\): tag User with queue:"model", which reads the row again`
 }
 
 // Loaded loads the posts of its user, which changes no column.
@@ -236,7 +236,7 @@ func (j Loaded) Handle(ctx context.Context) error {
 		return err
 	}
 
-	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since .* for the tag json:"-"$`
+	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since the queue stores User as JSON, without Password and Token \(json:"-"\)$`
 }
 
 // Compared holds one user at two times, which the tag would read as one.
@@ -245,7 +245,7 @@ type Compared struct{ Before, After User }
 // Handle runs the job.
 func (j Compared) Handle(context.Context) error {
 	if j.Before.Name == j.After.Name {
-		read(j.Before.Password) // want `^j\.Before\.Password never has a value here, since the queue stores the Before of hidden\.Compared as JSON, which leaves out Password for the tag json:"-"$`
+		read(j.Before.Password) // want `^j\.Before\.Password is always empty here, since the queue stores Before as JSON, without Password \(json:"-"\)$`
 	}
 
 	return nil
@@ -256,7 +256,7 @@ type Followed struct{ User User }
 
 // Handle runs the job.
 func (j Followed) Handle(context.Context) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)$`
 
 	return nil
 }
@@ -289,7 +289,7 @@ func (j Guarded) Middleware() []queue.Middleware { return refresh(&j.User) }
 
 // Handle runs the job.
 func (j Guarded) Handle(context.Context) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .*`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\)`
 
 	return nil
 }
@@ -338,7 +338,7 @@ type Onboard struct{ User User }
 
 // Handle runs the workflow.
 func (w Onboard) Handle(run *workflow.Run) error {
-	read(w.User.Password) // want `^w\.User\.Password never has a value here, since the run stores the User of hidden\.Onboard as JSON, which leaves out Password for the tag json:"-": give the workflow the ID of the model instead, and read the model in each step that needs it$`
+	read(w.User.Password) // want `^w\.User\.Password is always empty here, since the run stores User as JSON, without Password \(json:"-"\): give the workflow the ID of the User, and read the model in each step that needs it$`
 
 	return nil
 }
@@ -348,7 +348,7 @@ type Store struct{ User User }
 
 // Handle runs the workflow.
 func (w Store) Handle(run *workflow.Run) error {
-	return model.Save(run, &w.User) // want `^model\.Save empties password and token in the row, since the run stores the User of hidden\.Store as JSON, which leaves out Password and Token for the tag json:"-"$`
+	return model.Save(run, &w.User) // want `^model\.Save empties password and token in the row, since the run stores User as JSON, without Password and Token \(json:"-"\)$`
 }
 
 // Tagged is stored with the ID of its user.
@@ -422,7 +422,7 @@ func (Failing) Handle(context.Context) error { return queue.Fail(context.Cancele
 
 // Failed is told of it.
 func (j Failing) Failed(_ context.Context, _ error) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .*`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\): tag User with queue:"model", which reads the row again`
 
 	return nil
 }
@@ -432,7 +432,7 @@ type Done struct{ User User }
 
 // Finally runs the callback.
 func (j Done) Finally(context.Context) error {
-	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .*`
+	read(j.User.Password) // want `^j\.User\.Password is always empty here, since the queue stores User as JSON, without Password \(json:"-"\): tag User with queue:"model", which reads the row again`
 
 	return nil
 }

@@ -3,14 +3,14 @@ an option that is lost has no want
 Check: cd testdata && go test -count=1 -run TestAnOptionOfACopyIsLost ./oracle
 
 diff --git a/testdata/app/copied/copied.go b/testdata/app/copied/copied.go
-index df92ed871ff9..d6d77810a5db 100644
+index 82c428cae5bb..fe28b80ee9a0 100644
 --- a/testdata/app/copied/copied.go
 +++ b/testdata/app/copied/copied.go
 @@ -107,7 +107,7 @@
  
  // Flags declares the options.
  func (d Deep) Flags(flags *flag.FlagSet) {
--	flags.IntVar(&d.opts.days, "days", 30, "") // want `Run never sees the option in d\.opts\.days, since the Flags method of copied\.Deep has a value receiver and fills a copy: `
+-	flags.IntVar(&d.opts.days, "days", 30, "") // want `d\.opts\.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver \*copied\.Deep, and list a \*copied\.Deep`
 +	flags.IntVar(&d.opts.days, "days", 30, "")
  }
  

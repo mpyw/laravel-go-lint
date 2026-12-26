@@ -25,7 +25,7 @@ func Store(r *Request) *web.Response {
 			return nil, err
 		}
 		if err := model.Create(ctx, &Item{Name: "b"}); err != nil {
-			return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web\.Fail is given, and call web\.Fail outside the transaction$`
+			return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction$`
 		}
 
 		return web.NoContent(), nil

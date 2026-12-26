@@ -13,8 +13,11 @@
 package iterated
 
 import (
+	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -25,8 +28,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-const report = "a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that %s gives: " +
-	"take the error as the second variable, and return it"
+const report = "a failed query runs this loop one last time with %s, and then ends it as if it were done, since the loop drops the error of %s: %s, and return %s when it isn't nil"
 
 // Run reports each range over a query's iterator that has no variable for the error.
 func Run(pass *analysis.Pass) {
@@ -41,9 +43,28 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		if fn := iterator(pass.TypesInfo, expr); fn != nil {
-			pass.ReportRangef(expr, report, fn.Name())
+			pass.ReportRangef(expr, "%s", words(fn, loop))
 		}
 	})
+}
+
+// words is the report on loop, over the iterator that fn gives.
+func words(fn *types.Func, loop *ast.RangeStmt) string {
+	key, name, last := "_", fn.Name(), "an empty value"
+	if fn.Pkg().Path() == call.Model && strings.HasPrefix(name, "Chunk") {
+		// The query for a relationship may be the one that fails.
+		last = "a page that is empty or lacks its relationships"
+	}
+	if loop.Key != nil {
+		id, ok := loop.Key.(*ast.Ident)
+		if !ok || loop.Tok != token.DEFINE && id.Name != "_" || id.Name == "err" {
+			// Without :=, the loop can't declare the error.
+			return fmt.Sprintf(report, last, name, "take the error as the second variable", "it")
+		}
+		key = id.Name
+	}
+
+	return fmt.Sprintf(report, last, name, "write for "+key+", err := range", "err")
 }
 
 // iterator returns the function or method of db or model that expr calls, when it

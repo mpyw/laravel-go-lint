@@ -3,15 +3,15 @@ a slice of a named type is a job without a Handle method
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index f3eb3e1f4615..2821c18b0af6 100644
+index 2cbe1203e047..22ede0dd04f0 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
 @@ -53,7 +53,7 @@
- 		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+ 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
  	case IsCallback(t):
- 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
+ 		return "it is a callback, not a job: give it to " + place(t)
 -	case !unnamed && !holdsJobs(t):
 +	case !unnamed:
  		return "it isn't a job: give it a method Handle(ctx context.Context) error"
  	case job.How == dispatch.Several:
- 		return "the queue takes a slice as the jobs in it only when its type has no name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)
+ 		return "the queue doesn't look into a slice whose type has a name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)

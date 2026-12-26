@@ -37,13 +37,13 @@ func unchanged(q *db.Query) {
 }
 
 func release() error {
-	queue.Release(60) // want "Release only returns an error, so this call has no effect, and the code after it runs: return the error"
+	queue.Release(60) // want "this Release does nothing, since its error isn't returned: return it"
 
 	return nil
 }
 
 // guest forgets the client that acts as the member.
 func guest(client *laraveltest.Client, q *db.Query) {
-	client.ActingAs(&Member{ID: "1"}) // want "ActingAs returns a new client and leaves the old one as it was, so this call has no effect: use the client it returns"
-	q.Limit(3)                        // want "Limit returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+	client.ActingAs(&Member{ID: "1"}) // want "this ActingAs changes nothing, since it returns a new client, which is dropped: use the client it returns"
+	q.Limit(3)                        // want "this Limit changes nothing, since it returns a new query, which is dropped: use the query it returns"
 }

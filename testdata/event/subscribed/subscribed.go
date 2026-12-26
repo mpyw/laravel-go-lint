@@ -67,57 +67,57 @@ type Case struct {
 var Cases = []Case{
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Health: "/up", Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("orders.{id}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r)) }) // want `the callback of the channel orders\.\{id\} always gets an empty "order", since the pattern has only \{id\}: pass "id" to FromRoute, or name the parameter \{order\} in the pattern$`
+			channel.PrivateRequest("orders.{id}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r)) }) // want `the callback of the channel orders\.\{id\} always gets an empty "order", since the pattern has only \{id\}: pass "id" to FromRoute$`
 		}})
 	}},
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r, "id")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order", or name the parameter \{id\} in the pattern$`
+			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r, "id")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order"$`
 		}})
 	}},
 	{Subscribe: "private-orders.first", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(model.FromRouteBy[Order](r, "slug", "slug")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "slug", since the pattern has only \{order\}: read "order", or name the parameter \{slug\} in the pattern$`
+			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(model.FromRouteBy[Order](r, "slug", "slug")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "slug", since the pattern has only \{order\}: read "order"$`
 		}})
 	}},
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("orders.{id}", func(r *web.Request) (bool, error) { return found(model.Query[Order]().FromRoute(r)) }) // want `the callback of the channel orders\.\{id\} always gets an empty "order", since the pattern has only \{id\}: pass "id" to FromRoute, or name the parameter \{order\} in the pattern$`
+			channel.PrivateRequest("orders.{id}", func(r *web.Request) (bool, error) { return found(model.Query[Order]().FromRoute(r)) }) // want `the callback of the channel orders\.\{id\} always gets an empty "order", since the pattern has only \{id\}: pass "id" to FromRoute$`
 		}})
 	}},
 	{Subscribe: "private-orders.first", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(model.Query[Order]().FromRouteBy(r, slug, "slug")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "slug", since the pattern has only \{order\}: read "order", or name the parameter \{slug\} in the pattern$`
+			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(model.Query[Order]().FromRouteBy(r, slug, "slug")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "slug", since the pattern has only \{order\}: read "order"$`
 		}})
 	}},
 	{Subscribe: "private-articles.first", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("articles.{slug}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Article](r)) }) // want `the callback of the channel articles\.\{slug\} always gets an empty "article", since the pattern has only \{slug\}: pass "slug" to FromRoute, or name the parameter \{article\} in the pattern$`
+			channel.PrivateRequest("articles.{slug}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Article](r)) }) // want `the callback of the channel articles\.\{slug\} always gets an empty "article", since the pattern has only \{slug\}: pass "slug" to FromRoute$`
 		}})
 	}},
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(r.PathInt("id")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order", or name the parameter \{id\} in the pattern$`
+			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) { return found(r.PathInt("id")) }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order"$`
 		}})
 	}},
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.Private("orders.{order}", func(r *web.Request, _ *User) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order", or name the parameter \{id\} in the pattern$`
+			channel.Private("orders.{order}", func(r *web.Request, _ *User) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order"$`
 		}})
 	}},
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.Private[User]("orders.{order}", func(r *web.Request, _ *User) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order", or name the parameter \{id\} in the pattern$`
+			channel.Private[User]("orders.{order}", func(r *web.Request, _ *User) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order"$`
 		}})
 	}},
 	{Subscribe: "presence-teams.7", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.Presence("teams.{team}", func(r *web.Request, _ *User) (*broadcast.Member, error) { return member(r.PathValue("id")), nil }) // want `the callback of the channel teams\.\{team\} always gets an empty "id", since the pattern has only \{team\}: read "team", or name the parameter \{id\} in the pattern$`
+			channel.Presence("teams.{team}", func(r *web.Request, _ *User) (*broadcast.Member, error) { return member(r.PathValue("id")), nil }) // want `the callback of the channel teams\.\{team\} always gets an empty "id", since the pattern has only \{team\}: read "team"$`
 		}})
 	}},
 	{Subscribe: "presence-teams.7", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PresenceRequest("teams.{team}", func(r *web.Request) (*broadcast.Member, error) { return member(r.PathValue("id")), nil }) // want `the callback of the channel teams\.\{team\} always gets an empty "id", since the pattern has only \{team\}: read "team", or name the parameter \{id\} in the pattern$`
+			channel.PresenceRequest("teams.{team}", func(r *web.Request) (*broadcast.Member, error) { return member(r.PathValue("id")), nil }) // want `the callback of the channel teams\.\{team\} always gets an empty "id", since the pattern has only \{team\}: read "team"$`
 		}})
 	}},
 	{Subscribe: "private-orders", Options: func() laravel.Options {
@@ -146,7 +146,7 @@ var Cases = []Case{
 	}},
 	{Subscribe: "private-teams.7.rooms.1", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
-			channel.PrivateRequest("teams.{team}.rooms.{room}", func(r *web.Request) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel teams\.\{team\}\.rooms\.\{room\} always gets an empty "id", since the pattern has only \{team\} and \{room\}: read "team" or "room", or add \{id\} to the pattern$`
+			channel.PrivateRequest("teams.{team}.rooms.{room}", func(r *web.Request) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel teams\.\{team\}\.rooms\.\{room\} always gets an empty "id", since the pattern has only \{team\} and \{room\}: read "team" or "room"$`
 		}})
 	}},
 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
@@ -211,7 +211,7 @@ var Cases = []Case{
 }
 
 func order(r *web.Request) (bool, error) {
-	return found(model.FromRoute[Order](r)) // want `the callback of the channel orders\.\{id\} always gets an empty "order", since the pattern has only \{id\}: pass "id" to FromRoute, or name the parameter \{order\} in the pattern$`
+	return found(model.FromRoute[Order](r)) // want `the callback of the channel orders\.\{id\} always gets an empty "order", since the pattern has only \{id\}: pass "id" to FromRoute$`
 }
 
 // either serves two patterns, and handles the parameter that one lacks.
@@ -234,7 +234,7 @@ func (Billing) Register(app *laravel.Registrar) error {
 }
 
 func billed(r *web.Request) (bool, error) {
-	return r.PathValue("id") == "1", nil // want `the callback of the channel billing\.\{invoice\} always gets an empty "id", since the pattern has only \{invoice\}: read "invoice", or name the parameter \{id\} in the pattern$`
+	return r.PathValue("id") == "1", nil // want `the callback of the channel billing\.\{invoice\} always gets an empty "id", since the pattern has only \{invoice\}: read "invoice"$`
 }
 
 func teams(route *routing.Router, _ *config.Config) {

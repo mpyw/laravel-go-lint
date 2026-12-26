@@ -60,74 +60,74 @@ func only(_ any, err error) error { return err }
 // Queries each run one query with the context.
 var Queries = []func(ctx context.Context) error{
 	// Each function that takes SQL and its values.
-	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, ids)) },           // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
-	func(ctx context.Context) error { return only(db.SelectOne[Tag](ctx, byID, ids)) },        // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
-	func(ctx context.Context) error { return db.SelectInto(ctx, &[]Tag{}, byID, ids) },        // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
-	func(ctx context.Context) error { return db.SelectOneInto(ctx, &Tag{}, byID, ids) },       // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
-	func(ctx context.Context) error { return db.SelectSets(ctx, []any{&[]Tag{}}, byID, ids) }, // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, ids)) },           // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
+	func(ctx context.Context) error { return only(db.SelectOne[Tag](ctx, byID, ids)) },        // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
+	func(ctx context.Context) error { return db.SelectInto(ctx, &[]Tag{}, byID, ids) },        // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
+	func(ctx context.Context) error { return db.SelectOneInto(ctx, &Tag{}, byID, ids) },       // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
+	func(ctx context.Context) error { return db.SelectSets(ctx, []any{&[]Tag{}}, byID, ids) }, // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	func(ctx context.Context) error {
-		return only(db.Exec(ctx, "delete from bound_tags where id in (?)", ids)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(db.Exec(ctx, "delete from bound_tags where id in (?)", ids)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		for _, err := range db.Cursor[Tag](ctx, byID, ids) { // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		for _, err := range db.Cursor[Tag](ctx, byID, ids) { // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 			return err
 		}
 		return nil
 	},
-	func(ctx context.Context) error { return only(db.From(ctx).Select[Tag](ctx, byID, ids)) },      // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
-	func(ctx context.Context) error { return only(store{db.From(ctx)}.Exec(ctx, byID, ids)) },      // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
-	func(ctx context.Context) error { return only(tags().WhereRaw("id in (?)", ids).Exists(ctx)) }, // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+	func(ctx context.Context) error { return only(db.From(ctx).Select[Tag](ctx, byID, ids)) },      // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
+	func(ctx context.Context) error { return only(store{db.From(ctx)}.Exec(ctx, byID, ids)) },      // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
+	func(ctx context.Context) error { return only(tags().WhereRaw("id in (?)", ids).Exists(ctx)) }, // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	func(ctx context.Context) error {
-		return only(tags().Where("id", "=", 9).OrWhereRaw("id in (?)", ids).Exists(ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().Where("id", "=", 9).OrWhereRaw("id in (?)", ids).Exists(ctx)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().SelectRaw("id in (?) as known", ids).Get[int](ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().SelectRaw("id in (?) as known", ids).Get[int](ctx)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().OrderByRaw("id in (?) desc", ids).Get[Tag](ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().OrderByRaw("id in (?) desc", ids).Get[Tag](ctx)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().GroupBy("id").HavingRaw("id in (?)", ids).Pluck[int](ctx, "id")) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().GroupBy("id").HavingRaw("id in (?)", ids).Pluck[int](ctx, "id")) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		return only(model.Query[Tag]().WhereRaw("id in (?)", ids).Get(ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(model.Query[Tag]().WhereRaw("id in (?)", ids).Get(ctx)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().Update(ctx, db.Values{"name": db.Raw("case when id in (?) then 'x' end", ids)})) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().Update(ctx, db.Values{"name": db.Raw("case when id in (?) then 'x' end", ids)})) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 
 	// Other slices, and other ways to write the list.
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name NOT IN ( ? ) and id > ?", names, id).Exists(ctx)) // want `^in \(\?\) doesn't get the items of names, since db binds a \[\]string as one value: write db\.In\(names\) instead of names$`
+		return only(tags().WhereRaw("name NOT IN ( ? ) and id > ?", names, id).Exists(ctx)) // want `^in \(\?\) doesn't search the items of names, since a \[\]string is bound as one value: write db\.In\(names\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name <> '?' and id > ? and id in\n(?)", id, values).Exists(ctx)) // want `^in \(\?\) doesn't get the items of values, since db binds a \[\]interface \{\} as one value: write db\.In\(values\) instead of values$`
+		return only(tags().WhereRaw("name <> '?' and id > ? and id in\n(?)", id, values).Exists(ctx)) // want `^in \(\?\) doesn't search the items of values, since a \[\]interface \{\} is bound as one value: write db\.In\(values\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw(`"name" in (?)`, roles{"a"}).Exists(ctx)) // want `^in \(\?\) doesn't get the items of roles\{…\}, since db binds a bound\.roles as one value: write db\.In\(roles\{…\}\) instead of roles\{…\}$`
+		return only(tags().WhereRaw(`"name" in (?)`, roles{"a"}).Exists(ctx)) // want `^in \(\?\) doesn't search the items of roles\{…\}, since a bound\.roles is bound as one value: write db\.In\(roles\{…\}\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name in (?)", []status{"a"}).Exists(ctx)) // want `^in \(\?\) doesn't get the items of \[\]status\{…\}, since db binds a \[\]bound\.status as one value: write db\.In\(\[\]status\{…\}\) instead of \[\]status\{…\}$`
+		return only(tags().WhereRaw("name in (?)", []status{"a"}).Exists(ctx)) // want `^in \(\?\) doesn't search the items of \[\]status\{…\}, since a \[\]bound\.status is bound as one value: write db\.In\(\[\]status\{…\}\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name in (?)", texts).Exists(ctx)) // want `^in \(\?\) doesn't get the items of texts, since db binds a \[\]\[\]uint8 as one value: write db\.In\(texts\) instead of texts$`
+		return only(tags().WhereRaw("name in (?)", texts).Exists(ctx)) // want `^in \(\?\) doesn't search the items of texts, since a \[\]\[\]uint8 is bound as one value: write db\.In\(texts\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name in (?)", days).Exists(ctx)) // want `^in \(\?\) doesn't get the items of days, since db binds a \[\]time\.Time as one value: write db\.In\(days\) instead of days$`
+		return only(tags().WhereRaw("name in (?)", days).Exists(ctx)) // want `^in \(\?\) doesn't search the items of days, since a \[\]time\.Time is bound as one value: write db\.In\(days\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("id in (?)", codes).Exists(ctx)) // want `^in \(\?\) doesn't get the items of codes, since db binds a \[\]bound\.code as one value: write db\.In\(codes\) instead of codes$`
+		return only(tags().WhereRaw("id in (?)", codes).Exists(ctx)) // want `^in \(\?\) doesn't search the items of codes, since a \[\]bound\.code is bound as one value: write db\.In\(codes\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("id in (?) or id in (?)", db.In(ids), ids).Exists(ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().WhereRaw("id in (?) or id in (?)", db.In(ids), ids).Exists(ctx)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name ?? 'a' and id in (?)", ids).Exists(ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+		return only(tags().WhereRaw("name ?? 'a' and id in (?)", ids).Exists(ctx)) // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 	},
 	func(ctx context.Context) error {
 		return only(db.Select[Tag](ctx,
 			byID,
-			ids, // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+			ids, // want `^in \(\?\) doesn't search the items of ids, since a \[\]int64 is bound as one value: write db\.In\(ids\)$`
 		))
 	},
 

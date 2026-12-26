@@ -1,0 +1,18 @@
+the page of dropped results lists a kept result that is dropped
+
+Check: go test -count=1 -timeout=20m ./internal/readme
+
+diff --git a/docs/dropped-results.md b/docs/dropped-results.md
+index e87875c16a79..dac05defb4bd 100644
+--- a/docs/dropped-results.md
++++ b/docs/dropped-results.md
+@@ -398,8 +398,7 @@ route.Get("/admin", show).Middleware(auth.Authenticate{})
+ <td>
+ 
+ ```go
+-admin := route.Prefix("/admin")
+-_ = admin
++route.Prefix("/admin")
+ ```
+ 
+ </td>

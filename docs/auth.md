@@ -10,10 +10,9 @@ The guards and the user providers that a program sets up are checked too: a colu
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
-| [`authsetup`](#authsetup) | Two guards or two providers where one is left, and a provider that can't store a [verification](#a-provider-that-cant-store-a-verification) |
+| [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
-| [`socialprovider`](#socialprovider) | A social provider that `laravel.New` refuses, and a login with one that nothing registers |
-| [`cryptsetting`](#cryptsetting) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
+| [`cryptconfig`](#cryptconfig) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -38,6 +37,11 @@ type Team struct{ ID, OwnerID int64 }
 
 ## What it reports
 
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### modelcolumn
@@ -60,7 +64,7 @@ The analyzer reads a value that is written where the framework gets it: given to
 ```
 
 </td>
-<td><code>Member has no column "login": its columns are id, handle, email, options, address_street, address_city</code></td>
+<td>❌ <code>Member has no column "login": its columns are id, handle, email, options, address_street, address_city</code></td>
 </tr>
 <tr>
 <td>
@@ -73,7 +77,7 @@ The analyzer reads a value that is written where the framework gets it: given to
 ```
 
 </td>
-<td><code>Member has no column "handel": its columns are id, handle, email, options, address_street, address_city (did you mean "handle"?)</code>. A type that embeds <code>auth.ModelUsers</code> is read too, unless it has a <code>FindForLogin</code> of its own</td>
+<td>❌ <code>Member has no column "handel": its columns are id, handle, email, options, address_street, address_city (did you mean "handle"?)</code>. A type that embeds <code>auth.ModelUsers</code> is read too, unless it has a <code>FindForLogin</code> of its own</td>
 </tr>
 <tr>
 <td>
@@ -86,7 +90,7 @@ The analyzer reads a value that is written where the framework gets it: given to
 ```
 
 </td>
-<td><code>Member has no column "settings": its columns are id, handle, email, options, address_street, address_city</code>. A JSON path is checked by its column</td>
+<td>❌ <code>Member has no column "settings": its columns are id, handle, email, options, address_street, address_city</code>. A JSON path is checked by its column</td>
 </tr>
 <tr>
 <td>
@@ -99,7 +103,7 @@ The analyzer reads a value that is written where the framework gets it: given to
 ```
 
 </td>
-<td><code>Member's address is a models.Address, which spans the columns address_*, but it was given a string (the string is the login: set Username to a column that holds it)</code>. An embedded struct spans several columns. Choose one that is unique, since a login finds the first user with the value</td>
+<td>❌ <code>Member's address is a models.Address, which spans the columns address_*, but it was given a string (the string is the login: set Username to a column that holds it)</code>. An embedded struct spans several columns. Choose one that is unique, since a login finds the first user with the value</td>
 </tr>
 </tbody>
 </table>
@@ -108,7 +112,7 @@ The analyzer reads a value that is written where the framework gets it: given to
 
 Some checks need to know what a whole program sets up. An application that `laravel new` makes shows it in two files, and gets all of them:
 
-```text
+```go
 // main.go
 func main() {
 	laravel.Run(bootstrap.Options())
@@ -124,9 +128,9 @@ func Options() laravel.Options {
 | --- | --- | --- |
 | A login by a [column that the user model lacks](#the-guards-of-a-program) | `modelcolumn` | `main.go` |
 | A password reset for a model without `email`, or a logout for one without `id` | `modelcolumn` | `main.go` |
-| A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authsetup` | `main.go` |
-| A login with a [social provider that nothing registers](#socialprovider) | `socialprovider` | `main.go` |
-| [Two guards in one stack, or two providers](#authsetup) of one type | `authsetup` | `bootstrap/app.go` |
+| A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authconfig` | `main.go` |
+| A login with a [social provider that nothing registers](#a-login-with-a-provider-that-nothing-registers) | `authconfig` | `main.go` |
+| [Two guards in one stack, or two providers](#authconfig) of one type | `authconfig` | `bootstrap/app.go` |
 
 A report in `main.go` names the file and the line of the mistake. Three things keep the first four rows working:
 
@@ -171,7 +175,7 @@ Which user type has a provider is known only from the options of a program. So t
 ```
 
 </td>
-<td><code>Staff has no column "email": its columns are id, handle (set auth.Session's Username to the column of the login)</code>. Without a <code>Username</code>, a login is looked up by <code>email</code></td>
+<td>❌ <code>Staff has no column "email": its columns are id, handle (set auth.Session's Username to the column of the login)</code>. Without a <code>Username</code>, a login is looked up by <code>email</code></td>
 </tr>
 <tr>
 <td>
@@ -199,7 +203,7 @@ Which user type has a provider is known only from the options of a program. So t
 ```
 
 </td>
-<td><code>Staff has no column "handel": its columns are id, handle (did you mean "handle"?)</code>. The <code>Username</code> of <code>auth.Session</code> is the column only for a type that <code>Options.Users</code> has no provider for</td>
+<td>❌ <code>Staff has no column "handel": its columns are id, handle (did you mean "handle"?)</code>. The <code>Username</code> of <code>auth.Session</code> is the column only for a type that <code>Options.Users</code> has no provider for</td>
 </tr>
 <tr>
 <td>
@@ -231,7 +235,7 @@ Which user type has a provider is known only from the options of a program. So t
 ```
 
 </td>
-<td><code>Staff has no column "email": its columns are id, handle (give laravel.Users a provider with its own FindByEmail, and its ModelUsers the Username "handle")</code>. <code>auth.SendResetLink</code>, <code>SendResetLinkWith</code>, and <code>ValidateResetToken</code> look the user up by <code>email</code> too, and so does <code>auth.Validate</code>, which needs a <code>FindForLogin</code></td>
+<td>❌ <code>Staff has no column "email": its columns are id, handle (give laravel.Users a provider with its own FindByEmail, and its ModelUsers the Username "handle")</code>. <code>auth.SendResetLink</code>, <code>SendResetLinkWith</code>, and <code>ValidateResetToken</code> look the user up by <code>email</code> too, and so does <code>auth.Validate</code>, which needs a <code>FindForLogin</code></td>
 </tr>
 <tr>
 <td>
@@ -261,7 +265,7 @@ Which user type has a provider is known only from the options of a program. So t
 ```
 
 </td>
-<td><code>Keyed has no column "id": its columns are staff_id, email (give laravel.Users a provider with its own UpdateRememberToken)</code>. A logout changes the remember token of the user with <code>Where("id", …)</code>, whatever the key's column is</td>
+<td>❌ <code>Keyed has no column "id": its columns are staff_id, email (give laravel.Users a provider with its own UpdateRememberToken)</code>. A logout changes the remember token of the user with <code>Where("id", …)</code>, whatever the key's column is</td>
 </tr>
 </tbody>
 </table>
@@ -273,7 +277,7 @@ A call is read only in a function that a route of the program is certain to run:
 
 ### authuser
 
-`auth.User`, `r.User`, and the functions that check an ability for the logged-in user take any type. A guard, which is what `auth.Session`, `auth.Via`, and `auth.WithUser` give a request, logs in only an `auth.Authenticatable`. The compiler holds those three to it, but not the code that reads the user. So the usual mistake is a user model whose auth methods have pointer receivers, or an ability of something other than a user. The fix is to ask for the type that the route's guard logs in, here `Member`.
+`auth.User`, `r.User`, and the functions that check an ability for the logged-in user take any type. A guard, which is what `auth.Session`, `auth.Via`, and `auth.WithUser` give a request, logs in only an `auth.Authenticatable`. The compiler holds those three to it, but not the code that reads the user. So the usual mistake is a user model whose auth methods have pointer receivers, or an ability of something other than a user. The fix is to ask for the type that the route's guard logs in, with `auth.Session` or `auth.Via`, here `Member`. When the other type is meant to log in, give it the methods of `auth.Authenticatable` with value receivers, and give its route a guard of its own.
 
 Such a read panics each time, for a guest too. The framework says one thing on a route without a guard, such as `web: GET /teams has no authentication for models.Team`, and another on one with a guard, such as `web: GET /teams logs in models.User, not models.Team`. Neither says that no guard can help, so the report is in the linter's own words.
 
@@ -305,7 +309,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>Request.User[requests.Customer] panics on every call, since no guard can log in a user of that type: only *requests.Customer implements auth.Authenticatable, so give its auth methods value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
+<td>❌ <code>Request.User[requests.Customer] panics on every call, since its auth methods have pointer receivers: give them value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
 </tr>
 <tr>
 <td>
@@ -326,7 +330,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.Authorize[requests.Team] panics on every call, since no guard can log in a user of that type: pass an ability of the type that auth.Session or auth.Via logs in, and check there what this user may do, or, if that is requests.Team, give it the methods of auth.Authenticatable</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
+<td>❌ <code>auth.Authorize[requests.Team] panics on every call, since a requests.Team can't log in: pass an ability of the type that auth.Session or auth.Via logs in, and check there what this user may do</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
 </tr>
 <tr>
 <td>
@@ -338,7 +342,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.User[interface {}] panics on every call, since no guard can log in a user of that type: read the user as the type that auth.Session or auth.Via logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
+<td>❌ <code>auth.User[interface {}] panics on every call, since an interface {} can't log in: read the user as the type that auth.Session or auth.Via logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
 </tr>
 <tr>
 <td>
@@ -356,7 +360,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.User[requests.Clerk] panics on every call, since no guard can log in a user of that type: read the user as the type that auth.Session or auth.Via logs in, or, if that is requests.Clerk, declare its AuthIdentifier method as AuthIdentifier() string</code>. Here the guard logs in a <code>Clerk</code>. Where it logs in a <code>Member</code>, read a <code>Member</code>. Don't add a second guard for the same table: every member could then be a <code>Clerk</code></td>
+<td>❌ <code>auth.User[requests.Clerk] panics on every call, since its AuthIdentifier method has the wrong signature: declare it as AuthIdentifier() string</code>. Here the guard logs in a <code>Clerk</code>. Where it logs in a <code>Member</code>, read a <code>Member</code>. Don't add a second guard for the same table: every member could then be a <code>Clerk</code></td>
 </tr>
 <tr>
 <td>
@@ -374,7 +378,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>Channels.Private[requests.Team] panics on every subscription, since no guard can log in a user of that type: declare the callback's second parameter as a pointer to the type that auth.Session or auth.Via logs in, and check there that this user may join, or, if that is requests.Team, give it the methods of auth.Authenticatable</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
+<td>❌ <code>Channels.Private[requests.Team] panics on every subscription, since a requests.Team can't log in: declare the callback's second parameter as a pointer to the type that auth.Session or auth.Via logs in, and check there that this user may join</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
 </tr>
 </tbody>
 </table>
@@ -400,6 +404,9 @@ A check of `go.laravel.com/auth` stops nothing itself. It gives its caller an er
 
 The framework gives no message, so the report is in the linter's own words. In the examples, `UpdateTeam` is a policy function that gives an `auth.Ability[Member]`.
 
+> [!NOTE]
+> `auth.Validate` returns no error for a wrong password, which is reported upstream as [#934](https://github.com/laravel/go-framework/issues/934).
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -421,7 +428,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Authorize refuses nobody here, since its error is dropped: return web.Fail(err) when its error isn't nil</code>. The same goes for <code>_ = auth.Authorize(…)</code></td>
+<td>⚠️ <code>auth.Authorize refuses nobody here, since its error is dropped: return web.Fail(err) when its error isn't nil</code>. The same goes for <code>_ = auth.Authorize(…)</code></td>
 </tr>
 <tr>
 <td>
@@ -439,7 +446,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Can refuses nobody here, since its error is nil for a user who may not: call auth.Authorize, and stop when its error isn't nil</code>. The answer of <code>auth.Can</code> is its first result. Its error is for a check that fails itself, as when the database is down</td>
+<td>⚠️ <code>auth.Can refuses nobody here, since it returns false, not an error, for a user who may not: call auth.Authorize, and stop when it returns an error</code>. The answer of <code>auth.Can</code> is its first result. Its error is for a check that fails itself, as when the database is down</td>
 </tr>
 <tr>
 <td>
@@ -461,7 +468,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password: stop when the user is nil</code></td>
+<td>⚠️ <code>auth.Validate refuses nobody here, since its user, nil for a wrong password, is dropped: stop when the user is nil</code></td>
 </tr>
 <tr>
 <td>
@@ -479,7 +486,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>web.Fail refuses nobody here, since it only makes a response, which is dropped: return it</code>. The error is read here, so no other linter sees the mistake</td>
+<td>⚠️ <code>web.Fail refuses nobody here, since its response is dropped: return it</code>. The error is read here, so no other linter sees the mistake</td>
 </tr>
 <tr>
 <td>
@@ -498,7 +505,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Deny refuses nobody here, since it only makes an error, which is dropped: return it</code></td>
+<td>⚠️ <code>auth.Deny refuses nobody here, since its error is dropped: return it</code></td>
 </tr>
 </tbody>
 </table>
@@ -508,7 +515,7 @@ These functions are read:
 | Functions | What the code has to do with the result |
 | --- | --- |
 | `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
-| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it |
+| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it. This is reported upstream as [#939](https://github.com/laravel/go-framework/issues/939) |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
 | `auth.Validate` and `auth.ValidateResetToken` | Stop when the user is nil |
 | `auth.CheckPassword` and `r.HasValidSignature` | Stop when the answer is false |
@@ -541,6 +548,9 @@ The report is in our words, since the framework's 404 says nothing about the loo
 
 A method is reported once `laravel.Users` is given its type. In the package that declares the method, the report is at the `return`. In any other, it is at the call of `laravel.Users`, and names the method, such as `accounts.Users.Find`.
 
+> [!NOTE]
+> Reported upstream as [#942](https://github.com/laravel/go-framework/issues/942).
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -563,7 +573,7 @@ A method is reported once `laravel.Users` is given its type. In the package that
 ```
 
 </td>
-<td><code>a session of a user who is gone gets a 404 on every page instead of being logged out, since Find returns the query's not-found error: return auth.Found(&amp;user, err)</code></td>
+<td>❌ <code>a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth.Found(&amp;user, err)</code></td>
 </tr>
 <tr>
 <td>
@@ -587,7 +597,7 @@ A method is reported once `laravel.Users` is given its type. In the package that
 ```
 
 </td>
-<td><code>a login that no user matches gets a 404 instead of an error on its form, since FindForLogin returns the query's not-found error: return auth.Found(&amp;user, err)</code>. <code>FindByEmail</code> is read too, which a password reset calls</td>
+<td>❌ <code>a login that no user matches gets a 404 instead of an error on its form, since FindForLogin returns the query's not-found error: return auth.Found(&amp;user, err)</code>. <code>FindByEmail</code> is read too, which a password reset calls</td>
 </tr>
 <tr>
 <td>
@@ -602,12 +612,12 @@ A method is reported once `laravel.Users` is given its type. In the package that
 ```
 
 </td>
-<td><code>a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via returns the query's not-found error: return auth.Found(&amp;user, err)</code>. A guard given to <code>Or</code> is read too, and a function of the same package that either is given.</td>
+<td>❌ <code>a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via returns the query's not-found error: return auth.Found(&amp;user, err)</code>. A guard given to <code>Or</code> is read too, and a function of the same package that either is given.</td>
 </tr>
 </tbody>
 </table>
 
-### authsetup
+### authconfig
 
 An application is set up with guards and with user providers, and `auth` takes one of each. In the examples, `Clerk` and `Staff` are user types, `clerks` embeds `auth.ModelUsers[Clerk]`, and `lookups` is an `auth.Users[Verified]` without `MarkEmailAsVerified`.
 
@@ -629,7 +639,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since auth.Session[main.Staff] runs after it and takes its place: keep one of them</code>. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
+<td>❌ <code>auth.Session[main.Clerk] logs no one in on m.Web, since the auth.Session[main.Staff] after it replaces it: keep one of them</code>. Code that reads or logs in a <code>Clerk</code> panics. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
 </tr>
 <tr>
 <td>
@@ -644,7 +654,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td><code>Options.Users has two for main.Clerk, main.clerks and auth.ModelUsers[main.Clerk]: keep one</code>. <code>laravel.New</code> returns this error, so the application doesn't start</td>
+<td>❌ <code>Options.Users has two for main.Clerk, main.clerks and auth.ModelUsers[main.Clerk]: keep one</code>. <code>laravel.New</code> returns this error, so the application doesn't start</td>
 </tr>
 </tbody>
 </table>
@@ -686,7 +696,86 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td><code>VerifyEmail stores the verification with the application's Users, but main.verifiedUsers has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers</code>. The error is what <code>auth.VerifyEmail</code> returns for every user who follows the link</td>
+<td>❌ <code>VerifyEmail stores the verification with the application's Users, but main.verifiedUsers has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers</code>. The error is what <code>auth.VerifyEmail</code> returns for every user who follows the link</td>
+</tr>
+</tbody>
+</table>
+
+#### A social provider that Laravel refuses
+
+A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so such a name is reported only when a value of the type is listed in `laravel.Options.Packages`, or given to the `Packages` method of a `laravel.Registrar`. When another package has the list, the report is there, and says where the name is. The reports are in the framework's words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Enterprise struct{}
+
+ func (Enterprise) Register(app *laravel.Registrar) error {
+-	app.SocialProvider("github", social.OAuth2{
++	app.SocialProvider("github-enterprise", social.OAuth2{
+ 		User: social.UserInfo("https://git.example.com/userinfo"),
+ 	})
+
+ 	return nil
+ }
+
+ _ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td>❌ <code>the social provider name "github" is Laravel's: give the package's provider a name of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Gitlab struct{}
+
+ func (Gitlab) Register(app *laravel.Registrar) error {
+ 	app.SocialProvider("gitlab", social.OAuth2{
+ 		ClientID: "laravel",
++		User:     social.UserInfo("https://gitlab.com/oauth/userinfo"),
+ 	})
+
+ 	return nil
+ }
+```
+
+</td>
+<td>❌ <code>the social provider gitlab has no User function: set User, such as to social.UserInfo with the provider's user info URL</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A login with a provider that nothing registers
+
+`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`. The options must be [those of a program that answers requests](#an-application-of-laravel-new).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{SocialProviders: map[social.Provider]social.OAuth2{
+ 	"gitlab": {User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
+ }}
+
+-_ = social.Redirect(r, "GitLab")
++_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td>❌ <code>social.Redirect answers 404, since no provider has the name "GitLab": write "gitlab"</code></td>
 </tr>
 </tbody>
 </table>
@@ -722,7 +811,7 @@ The database gets the password that the visitor typed. Whoever reads the table r
 ```
 
 </td>
-<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash.Make(r, form.Password) returns</code></td>
+<td>⚠️ <code>requests.Account.Password is stored in plain text, since nothing hashes it on a write: store what hash.Make(r, form.Password) returns</code></td>
 </tr>
 <tr>
 <td>
@@ -740,7 +829,7 @@ The database gets the password that the visitor typed. Whoever reads the table r
 ```
 
 </td>
-<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: hash a password that was sent with hash.Make, and leave the field alone when none was</code></td>
+<td>⚠️ <code>requests.Account.Password is stored in plain text, since nothing hashes it on a write: store hash.Make of the password when the request has one, and else leave the field alone</code></td>
 </tr>
 </tbody>
 </table>
@@ -774,7 +863,7 @@ A handler that answers with a user sends the password hash and the remember toke
 ```
 
 </td>
-<td><code>web.JSON sends the password hash in requests.Profile.Password, since JSON keeps every exported field: send a struct with only the fields that the page needs</code></td>
+<td>⚠️ <code>web.JSON leaks the password hash in requests.Profile.Password, since JSON holds every exported field: send a struct with only the fields that the page needs</code></td>
 </tr>
 </tbody>
 </table>
@@ -784,84 +873,7 @@ A handler that answers with a user sends the password hash and the remember toke
 
 A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
 
-### socialprovider
-
-A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so such a name is reported only when a value of the type is listed in `laravel.Options.Packages`, or given to the `Packages` method of a `laravel.Registrar`. When another package has the list, the report is there, and says where the name is. The reports are in the framework's words.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- type Enterprise struct{}
-
- func (Enterprise) Register(app *laravel.Registrar) error {
--	app.SocialProvider("github", social.OAuth2{
-+	app.SocialProvider("github-enterprise", social.OAuth2{
- 		User: social.UserInfo("https://git.example.com/userinfo"),
- 	})
-
- 	return nil
- }
-
- _ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
-```
-
-</td>
-<td><code>the social provider name "github" is Laravel's: give the package's provider a name of its own</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Gitlab struct{}
-
- func (Gitlab) Register(app *laravel.Registrar) error {
- 	app.SocialProvider("gitlab", social.OAuth2{
- 		ClientID: "laravel",
-+		User:     social.UserInfo("https://gitlab.com/oauth/userinfo"),
- 	})
-
- 	return nil
- }
-```
-
-</td>
-<td><code>the social provider gitlab has no User function: set User, such as to social.UserInfo with the provider's user info URL</code></td>
-</tr>
-</tbody>
-</table>
-
-`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`. The options must be [those of a program that answers requests](#an-application-of-laravel-new).
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- _ = laravel.Options{SocialProviders: map[social.Provider]social.OAuth2{
- 	"gitlab": {User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
- }}
-
--_ = social.Redirect(r, "GitLab")
-+_ = social.Redirect(r, "gitlab")
-```
-
-</td>
-<td><code>social.Redirect answers 404 for the provider "GitLab", since nothing registers it: give social.Redirect "gitlab"</code></td>
-</tr>
-</tbody>
-</table>
-
-### cryptsetting
+### cryptconfig
 
 A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher or a key. Each of these returns an error on every run. A key is never shown in a report.
 
@@ -882,7 +894,7 @@ A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher 
 ```
 
 </td>
-<td><code>crypto/bcrypt: cost 2 is outside allowed inclusive range 4..31</code>. Zero stands for the default of 12</td>
+<td>❌ <code>crypto/bcrypt: cost 2 is outside allowed inclusive range 4..31</code>. Zero stands for the default of 12</td>
 </tr>
 <tr>
 <td>
@@ -893,7 +905,7 @@ A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher 
 ```
 
 </td>
-<td><code>the cipher "aes-256-ctr" isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm</code></td>
+<td>❌ <code>the cipher "aes-256-ctr" isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm</code></td>
 </tr>
 <tr>
 <td>
@@ -904,7 +916,7 @@ A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher 
 ```
 
 </td>
-<td><code>the application encryption key is 16 bytes, but AES-256-CBC needs 32; run `go run . key:generate --force` to replace it (this is the key of the call, not APP_KEY)</code>. The framework's words are those of <code>APP_KEY</code>: don't replace it for this</td>
+<td>❌ <code>the application encryption key is 16 bytes, but AES-256-CBC needs 32; run `go run . key:generate --force` to replace it (this is the key of the call, not APP_KEY)</code>. The framework's words are those of <code>APP_KEY</code>: don't replace it for this</td>
 </tr>
 </tbody>
 </table>
@@ -1265,7 +1277,7 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 
 A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. A call in a test doesn't count. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
 
-### Silent cases of `authsetup`
+### Silent cases of `authconfig`
 
 <table>
 <thead>
@@ -1305,6 +1317,81 @@ func main() {
 
 </td>
 <td>Only a list that is written as <code>Users</code> is read</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{Register: func(app *laravel.Registrar) error {
+	app.SocialProvider("github", social.OAuth2{
+		User: social.UserInfo("https://git.example.com/userinfo"),
+	})
+
+	return nil
+}}
+```
+
+</td>
+<td>The application may replace Laravel's providers</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Enterprise struct{ Replace bool }
+
+func (e Enterprise) Register(app *laravel.Registrar) error {
+	if e.Replace {
+		app.SocialProvider("github", social.OAuth2{
+			User: social.UserInfo("https://git.example.com/userinfo"),
+		})
+	}
+
+	return nil
+}
+
+_ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td>A type may be a package and the application's <code>Options.Register</code>, and ask which it is. So a name of Laravel's is read only in a statement of the method itself, after none that may return. Nor is a type read that isn't seen in a list of packages, such as one that is only given as <code>Options.Register</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+name := social.Provider(r.PathValue("provider"))
+_ = social.Redirect(r, name)
+```
+
+</td>
+<td>The name isn't a constant, and a name that nothing registers gets the 404 that it should</td>
+</tr>
+<tr>
+<td>
+
+```go
+const provider = ""
+
+if provider != "" {
+	_ = social.Redirect(r, provider)
+}
+```
+
+</td>
+<td>An empty constant with a name may have a value in another build, and code asks first. The same holds for the name that <code>SocialProvider</code> is given</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{SocialProviders: nil}
+
+_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
 </tr>
 </tbody>
 </table>
@@ -1461,92 +1548,7 @@ A model with a `Creating` or an `Updating` method has no report on its writes, s
 
 A response isn't checked where its value comes from a parameter, another function, a query with selected columns, or a query that a function of yours gets or gives, such as a scope, which may filter the rows, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
-### Silent cases of `socialprovider`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-_ = laravel.Options{Register: func(app *laravel.Registrar) error {
-	app.SocialProvider("github", social.OAuth2{
-		User: social.UserInfo("https://git.example.com/userinfo"),
-	})
-
-	return nil
-}}
-```
-
-</td>
-<td>The application may replace Laravel's providers</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Enterprise struct{ Replace bool }
-
-func (e Enterprise) Register(app *laravel.Registrar) error {
-	if e.Replace {
-		app.SocialProvider("github", social.OAuth2{
-			User: social.UserInfo("https://git.example.com/userinfo"),
-		})
-	}
-
-	return nil
-}
-
-_ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
-```
-
-</td>
-<td>A type may be a package and the application's <code>Options.Register</code>, and ask which it is. So a name of Laravel's is read only in a statement of the method itself, after none that may return. Nor is a type read that isn't seen in a list of packages, such as one that is only given as <code>Options.Register</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-name := social.Provider(r.PathValue("provider"))
-_ = social.Redirect(r, name)
-```
-
-</td>
-<td>The name isn't a constant, and a name that nothing registers gets the 404 that it should</td>
-</tr>
-<tr>
-<td>
-
-```go
-const provider = ""
-
-if provider != "" {
-	_ = social.Redirect(r, provider)
-}
-```
-
-</td>
-<td>An empty constant with a name may have a value in another build, and code asks first. The same holds for the name that <code>SocialProvider</code> is given</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = laravel.Options{SocialProviders: nil}
-
-_ = social.Redirect(r, "gitlab")
-```
-
-</td>
-<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
-</tr>
-</tbody>
-</table>
-
-### Silent cases of `cryptsetting`
+### Silent cases of `cryptconfig`
 
 A test has no report, since it may give a setting to see it refused.
 

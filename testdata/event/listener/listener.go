@@ -61,7 +61,7 @@ var Listeners = []func() laravel.Listener{
 		return laravel.Listen(run[*UserCreated]) // want `the listener for \*listener\.UserCreated never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.Listen(run[model.Created[any]]) // want `the listener for model\.Created\[any\] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model\.Created\[models\.User\]$`
+		return laravel.Listen(run[model.Created[any]]) // want `the listener for model\.Created\[any\] never runs, since each event has the type of its model: declare one listener for each model, such as model\.Created\[models\.User\]$`
 	},
 	func() laravel.Listener {
 		return laravel.ListenQueued(greetPointer) // want `the listener for model\.Created\[\*listener\.User\] never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`

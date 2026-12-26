@@ -3,15 +3,15 @@ a want has another reason than json/v2 gives for a value in a call
 Check: cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle
 
 diff --git a/testdata/json/restored/restored.go b/testdata/json/restored/restored.go
-index ef3ef5b7b693..bb1454846033 100644
+index 73fe76ffaccf..37258b25fdb3 100644
 --- a/testdata/json/restored/restored.go
 +++ b/testdata/json/restored/restored.go
-@@ -463,7 +463,7 @@
+@@ -469,7 +469,7 @@
  var Dispatches = []Case{
  	// The value in the call can't be encoded.
  	{[]any{Notify{}}, func(ctx context.Context) error {
--		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
-+		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client \(Go struct has no fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+-		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since its field Sender, a restored\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
++		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since its field Sender, a restored\.Client, can't be written as JSON \(Go struct has no fields\): remove the field, or tag it json:"-"$`
  		return err
  	}},
  	{[]any{Payload{}}, func(ctx context.Context) error {

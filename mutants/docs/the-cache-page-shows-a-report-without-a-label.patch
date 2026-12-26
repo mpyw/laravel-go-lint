@@ -1,0 +1,17 @@
+the cache page shows a report without a label
+
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/cache.md b/docs/cache.md
+index 747cbfae..0772c62c 100644
+--- a/docs/cache.md
++++ b/docs/cache.md
+@@ -77,7 +77,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
+ ```
+ 
+ </td>
+-<td>⚠️ <code>two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true</code></td>
++<td><code>two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true</code></td>
+ </tr>
+ <tr>
+ <td>

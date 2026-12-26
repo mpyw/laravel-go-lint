@@ -3,12 +3,12 @@ the fix lists an action in a package that can't import it
 Check: go test -count=1 ./slackaction
 
 diff --git a/internal/event/action/action.go b/internal/event/action/action.go
-index 6fd85d8fafcd..2f62b5f06ea3 100644
+index bc7a13f5b2bc..a5c1e1a83b71 100644
 --- a/internal/event/action/action.go
 +++ b/internal/event/action/action.go
-@@ -387,7 +387,7 @@
+@@ -386,7 +386,7 @@
  		listed[used.Name] = true
- 		words := fmt.Sprintf("a click on %s does nothing, since no list of the application has %s", where, used.Type)
+ 		words := fmt.Sprintf("a click on %s does nothing, since the application doesn't list %s", where, used.Type)
  		// The options of a package that this one imports may not be able to import the action.
 -		if r.at != nil {
 +		if true {

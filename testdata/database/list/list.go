@@ -101,7 +101,7 @@ func condition() (string, any) { return column, ids }
 // Queries are the cases of db.Query.
 var Queries = []func() Built{
 	func() Built { return users().WhereIn("id", id) },    // want `WhereIn needs a slice or a subquery, but it was given int64$`
-	func() Built { return users().WhereNotIn("id", id) }, // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(WhereNotIn takes what WhereIn takes: for one value, use WhereNe\))$`
+	func() Built { return users().WhereNotIn("id", id) }, // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(for one value, use WhereNe\))$`
 
 	// The types of values, as %T prints them.
 	func() Built { return users().WhereIn("id", 1) },                             // want `WhereIn needs a slice or a subquery, but it was given int`
@@ -159,8 +159,8 @@ var Queries = []func() Built{
 	func() Built { return users().WhereNotIn("id", *posts()) },                 // want `WhereIn needs a slice or a subquery, but it was given db\.Query$`
 	func() Built { return users().WhereNotIn("id", db.Raw("select 1")) },       // want `WhereIn needs a slice or a subquery, but it was given db\.Expr$`
 	func() Built { return users().WhereNotIn("id", nil) },                      // want `WhereIn needs a slice or a subquery, but it was given <nil>$`
-	func() Built { return users().WhereNotIn("id", &id) },                      // want `WhereIn needs a slice or a subquery, but it was given \*int64(?<hint> \(WhereNotIn takes what WhereIn takes: for one value, use WhereNe\))$`
-	func() Built { return users().WhereNotIn("id", (db.In(1))) },               // want `WhereIn needs a slice or a subquery, but it was given db\.Expr(?<hint> \(WhereNotIn takes what WhereIn takes: for one value, use WhereNe\))$`
+	func() Built { return users().WhereNotIn("id", &id) },                      // want `WhereIn needs a slice or a subquery, but it was given \*int64(?<hint> \(for one value, use WhereNe\))$`
+	func() Built { return users().WhereNotIn("id", (db.In(1))) },               // want `WhereIn needs a slice or a subquery, but it was given db\.Expr(?<hint> \(for one value, use WhereNe\))$`
 
 	// WhereIn takes a subquery, and returns the error that it keeps.
 	func() Built { return users().WhereIn("id", posts().WhereIn("id", id)) },         // want `WhereIn needs a slice or a subquery, but it was given int64`
@@ -181,7 +181,7 @@ var Queries = []func() Built{
 		return users().
 			WhereIn("id", id). // want `WhereIn needs a slice or a subquery, but it was given int64`
 			OrderBy("id").
-			WhereNotIn("name", name) // want `WhereIn needs a slice or a subquery, but it was given string(?<hint> \(WhereNotIn takes what WhereIn takes: for one value, use WhereNe\))$`
+			WhereNotIn("name", name) // want `WhereIn needs a slice or a subquery, but it was given string(?<hint> \(for one value, use WhereNe\))$`
 	},
 
 	func() Built { return users().WhereIn("id", ids) },
@@ -210,14 +210,14 @@ var Queries = []func() Built{
 // Builders are the cases of model.Builder, and of model.FindMany.
 var Builders = []func() Built{
 	func() Built { return model.Query[Post]().WhereIn("user_id", id) },                    // want `WhereIn needs a slice or a subquery, but it was given int64`
-	func() Built { return model.Query[Post]().WhereNotIn("user_id", id) },                 // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(WhereNotIn takes what WhereIn takes: for one value, use WhereNe\))$`
+	func() Built { return model.Query[Post]().WhereNotIn("user_id", id) },                 // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(for one value, use WhereNe\))$`
 	func() Built { return model.Query[Post]().WhereIn("user_id", model.Query[User]()) },   // want `WhereIn needs a slice or a subquery, but it was given \*model\.Builder\[example\.com/app/model/models\.User\](?<hint> \(end it with Select and one column, which makes a subquery\))$`
 	func() Built { return model.Query[Post]().WhereIn("users.anything", id) },             // want `WhereIn needs a slice or a subquery, but it was given int64`
 	func() Built { return drafts{model.Query[Post]()}.WhereIn("user_id", id) },            // want `WhereIn needs a slice or a subquery, but it was given int64`
 	func() Built { return (*model.Builder[Post]).WhereIn(model.Query[Post](), "id", id) }, // want `WhereIn needs a slice or a subquery, but it was given int64`
-	func() Built { return rows(model.Query[Post]().FindMany(ctx, id)) },                   // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(FindMany gives its keys to WhereIn: for one key, use Find\))$`
-	func() Built { return rows(model.FindMany[Post](ctx, id)) },                           // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(FindMany gives its keys to WhereIn: for one key, use Find\))$`
-	func() Built { return rows(model.FindMany[Post](ctx, db.In(id))) },                    // want `WhereIn needs a slice or a subquery, but it was given db\.Expr(?<hint> \(FindMany gives its keys to WhereIn: for one key, use Find\))$`
+	func() Built { return rows(model.Query[Post]().FindMany(ctx, id)) },                   // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(for one key, use Find\))$`
+	func() Built { return rows(model.FindMany[Post](ctx, id)) },                           // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(for one key, use Find\))$`
+	func() Built { return rows(model.FindMany[Post](ctx, db.In(id))) },                    // want `WhereIn needs a slice or a subquery, but it was given db\.Expr(?<hint> \(for one key, use Find\))$`
 
 	func() Built { return rows(model.FindMany[Post](ctx, &ids)) },                // want `WhereIn needs a slice or a subquery, but it was given \*\[\]int64$`
 	func() Built { return rows(model.FindMany[Post](ctx, (db.In(ids)))) },        // want `WhereIn needs a slice or a subquery, but it was given db\.Expr(?<hint> \(remove db\.In: FindMany takes the list itself\))$`

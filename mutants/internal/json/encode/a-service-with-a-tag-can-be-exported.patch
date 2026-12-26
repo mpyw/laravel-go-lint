@@ -3,15 +3,15 @@ a service with a tag can be exported
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
-index 6103bb3bfd32..b43e047c4781 100644
+index b910834d0d2e..9c5971cbb49a 100644
 --- a/internal/json/encode/encode.go
 +++ b/internal/json/encode/encode.go
-@@ -560,7 +560,7 @@
+@@ -564,7 +564,7 @@
+ // untagged is the fix for v, a field with a json tag that isn't exported.
  func untagged(v *types.Var) func(Storage) string {
  	return func(s Storage) string {
- 		out := ` json:"-" to keep it out of the JSON`
 -		if s.Keeps(v.Type()) {
 +		if true {
- 			return "export the field " + v.Name() + ", or tag it" + out
+ 			return "export the field " + v.Name() + `, or tag it json:"-"`
  		}
  

@@ -23,7 +23,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "dateformat",
 	Doc:      "report a date.Date of go.laravel.com/date that is formatted by a layout that Go finds no date or time in, such as \"Y-m-d\" of PHP, which writes the layout itself for every date",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#dateformat",
+	URL:      "https://mpyw.github.io/laravel-go-lint/dates/#dateformat",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
@@ -51,5 +51,5 @@ func check(pass *analysis.Pass, call *ast.CallExpr) {
 	if layout == "" || !datelayout.Plain(layout) {
 		return
 	}
-	pass.ReportRangef(arg, "Format writes the text %#q for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`", layout)
+	pass.ReportRangef(arg, "Format writes the text %#q for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`", layout)
 }

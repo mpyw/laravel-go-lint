@@ -135,8 +135,22 @@ func (r *reader) report(name string, e ast.Expr) {
 		return
 	}
 	if d := r.short(e); d > 0 {
-		r.pass.ReportRangef(e, "%s gets a duration of %s, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second", name, d)
+		unit := "nanoseconds"
+		if d == 1 {
+			unit = "nanosecond"
+		}
+		r.pass.ReportRangef(e, "%s gets %d %s, since the number has no unit: write its unit, as in %s*time.Second", name, d.Nanoseconds(), unit, factor(e))
 	}
+}
+
+// factor is the code of e as a factor.
+func factor(e ast.Expr) string {
+	code := types.ExprString(ast.Unparen(e))
+	if _, ok := ast.Unparen(e).(*ast.BinaryExpr); ok {
+		return "(" + code + ")"
+	}
+
+	return code
 }
 
 const (

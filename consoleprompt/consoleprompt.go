@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "consoleprompt",
 	Doc:      "report prompts of a console command that fail each time, before they ask: a console.Default, console.Defaults, or console.Validate of another type than the answer, such as c.Ask(ctx, \"Port?\", console.Default(8080)), and a default of c.Search",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#consoleprompt",
+	URL:      "https://mpyw.github.io/laravel-go-lint/console/#consoleprompt",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		prompt.Run(pass)

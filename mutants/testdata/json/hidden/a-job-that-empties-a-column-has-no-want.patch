@@ -3,14 +3,14 @@ a job that empties a column has no want
 Check: cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle
 
 diff --git a/testdata/json/hidden/hidden.go b/testdata/json/hidden/hidden.go
-index 144e5b25cfe5..596351327f3c 100644
+index a431afa70cd6..8e590c22e4a9 100644
 --- a/testdata/json/hidden/hidden.go
 +++ b/testdata/json/hidden/hidden.go
 @@ -103,7 +103,7 @@
  func (j Rename) Handle(ctx context.Context) error {
  	j.User.Name = "Ada"
  
--	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since the queue stores the User of hidden\.Rename as JSON, which leaves out Password and Token for the tag json:"-": tag User with queue:"model", which reads the row again for the job$`
+-	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since the queue stores User as JSON, without Password and Token \(json:"-"\): tag User with queue:"model", which reads the row again$`
 +	return model.Save(ctx, &j.User)
  }
  

@@ -97,7 +97,7 @@ type Case struct {
 // Starts are the cases of the functions that start a workflow.
 var Starts = []Case{
 	{nil, Pointed{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Pointed{ID: 1}) // want `every start of started\.Pointed fails, since its Handle method has a pointer receiver and the workflow is a value: give the method a value receiver, or list and start a pointer$`
+		_, err := workflow.Start(ctx, Pointed{ID: 1}) // want `every start of started\.Pointed fails, since its Handle method has a pointer receiver and the workflow is a value: give the method a value receiver$`
 		return err
 	}},
 	{nil, shared.Approve{}, func(ctx context.Context) error {
@@ -110,7 +110,7 @@ var Starts = []Case{
 		return err
 	}},
 	{nil, Holder{}, func(ctx context.Context) error {
-		_, err := workflow.OnQueue("slow").Start(ctx, Holder{}) // want `every start of started\.Holder fails, since its Handle method has a pointer receiver and the workflow is a value: give the Handle method of started\.Pointed a value receiver, or list and start a pointer$`
+		_, err := workflow.OnQueue("slow").Start(ctx, Holder{}) // want `every start of started\.Holder fails, since its Handle method has a pointer receiver and the workflow is a value: give the Handle method of started\.Pointed a value receiver$`
 		return err
 	}},
 	{nil, Box[int]{}, func(ctx context.Context) error {
@@ -124,11 +124,11 @@ var Starts = []Case{
 
 	// These have a method called Handle, and not the one that a workflow has.
 	{nil, Bare{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Bare{}) // want `every start of started\.Bare fails, since its Handle method has another signature than the framework's: declare it as Handle\(run \*workflow\.Run\) error$`
+		_, err := workflow.Start(ctx, Bare{}) // want `every start of started\.Bare fails, since its Handle method has the wrong signature: declare it as Handle\(run \*workflow\.Run\) error$`
 		return err
 	}},
 	{nil, Job{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Job{}) // want `every start of started\.Job fails, since its Handle method is a job's: declare it as Handle\(run \*workflow\.Run\) error, or dispatch it with queue\.Dispatch$`
+		_, err := workflow.Start(ctx, Job{}) // want `every start of started\.Job fails, since it is a job: dispatch it with queue\.Dispatch$`
 		return err
 	}},
 
@@ -147,7 +147,7 @@ var Starts = []Case{
 	}},
 
 	{nil, Terse{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Terse{}) // want `every start of started\.Terse fails, since its Failed method has another signature than the framework's: declare it as Failed\(ctx context\.Context, err error\) error$`
+		_, err := workflow.Start(ctx, Terse{}) // want `every start of started\.Terse fails, since its Failed method has the wrong signature: declare it as Failed\(ctx context\.Context, err error\) error$`
 		return err
 	}},
 

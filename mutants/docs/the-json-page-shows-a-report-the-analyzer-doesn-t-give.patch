@@ -3,15 +3,15 @@ the JSON page shows a report the analyzer doesn't give
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/json.md b/docs/json.md
-index ec09a867d208..ab629c40ce90 100644
+index 047fe7b7..f9345f3b 100644
 --- a/docs/json.md
 +++ b/docs/json.md
-@@ -46,7 +46,7 @@
+@@ -51,7 +51,7 @@ The reports are in the analyzer's own words. The framework's error goes on with
  ```
  
  </td>
--<td><code>every dispatch of requests.Remind fails, since encoding/json/v2 can't encode its field Wait of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
-+<td><code>every dispatch of requests.Remind fails, since encoding/json/v2 can't encode its field Wait of type time.Duration: use an int instead, such as a number of seconds</code></td>
+-<td>❌ <code>every dispatch of requests.Remind fails, since its field Wait, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
++<td>❌ <code>every dispatch of requests.Remind fails, since its field Wait, a time.Duration, can't be written as JSON: make it an int, such as a number of seconds</code></td>
  </tr>
  <tr>
  <td>

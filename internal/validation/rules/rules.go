@@ -29,6 +29,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/argument"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
@@ -286,18 +287,19 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 	if ok, known := form.Compares(field.Type); ok || !known {
 		return
 	}
-	format := "%s on %s.%s fails for every value, without a query: it can't compare %s with a column"
+	fix := ""
 	if holdsValues(field.Type) {
-		format += eachFix
+		fix = eachFix
 		if name == "model.Unique" && len(call.Args) == 0 {
 			// The rule takes the column from the last part of the element's
 			// path, which is its index or key (model/rule.go:327).
-			format += ", and name the column"
+			fix += ", and name the column"
 		}
 	}
+	format := "%s on %s.%s fails for every value" + because("it can't compare %s with a column", fix)
 	if !inEach(field) && form.HasComparedField(field.Type) {
-		format = "%s on %s.%s fails for every value, without a query, since it can't compare a struct with a column: " +
-			"give the rule to the field of %s whose value the column holds"
+		format = "%s on %s.%s fails for every value, since it can't compare a struct with a column: " +
+			"give the rule to a field of %s"
 	}
 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
 		c.pass.ReportRangef(call, "%s", words)
@@ -312,9 +314,9 @@ func (c *check) distinct(e ast.Expr, field *form.Field) {
 	if field == nil || inEach(field) {
 		return
 	}
-	format := "rule.Distinct on %s.%s never fails, since it compares only the values that one rule.Each gives it, and here no rule.Each does"
+	format := "rule.Distinct on %s.%s never fails, since it compares values only inside rule.Each"
 	if holdsValues(field.Type) {
-		format = "rule.Distinct on %s.%s never fails: outside rule.Each, it has no other value to compare with" + eachFix
+		format += ": " + eachFix
 	}
 	c.pass.ReportRangef(e, format, schema.TypeString(c.form.Type), field.Path)
 }
@@ -326,34 +328,44 @@ func (c *check) upload(name string, e ast.Expr, field *form.Field) {
 	if field == nil || !form.NeverUpload(field.Type) {
 		return
 	}
-	format := "rule.%s on %s.%s fails for every value: it checks one upload, not %s"
+	fix := ""
 	if c.uploads && !inEach(field) && form.HoldsUploads(field.Type) {
-		format += eachFix
+		fix = eachFix
 	}
 	if c.uploads && !inEach(field) && form.ListsUploads(field.Type) && c.declares(field) {
-		format = "rule.%s on %s.%s fails for every value, since it checks one upload, not %s: " +
-			"declare the field as []*web.Upload, and put the rule in a rule.Each"
+		fix = "declare the field as []*web.Upload, and put the rule in rule.Each"
 		if array, ok := field.Type.Underlying().(*types.Array); ok {
 			// The array has room for no more, and a request may give it fewer.
-			format += fmt.Sprintf(", beside a rule.Max(%d)", array.Len())
+			fix += fmt.Sprintf(", beside a rule.Max(%d)", array.Len())
 		}
 	}
+	format := "rule.%s on %s.%s fails for every value" + because("it checks one upload, not %s", fix)
 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
 }
 
-// eachFix ends a report whose fix is known to be the rule in a rule.Each.
-const eachFix = "; use rule.Each to check each element"
+// eachFix is the fix of a report on a rule that each element of the field can have.
+const eachFix = "put it in rule.Each"
 
-// because ends a report with its reason, and with what to change when that is certain. A
-// reason without a fix keeps the words of earlier releases.
+// because ends a report with its reason, a format, and with what to change, plain text, when
+// that is certain.
 func because(reason, fix string) string {
 	if fix == "" {
-		return ": " + reason
+		return ", since " + reason
 	}
 
-	return ", since " + reason + ": " + fix
+	return ", since " + reason + ": " + strings.ReplaceAll(fix, "%", "%%")
+}
+
+// article is t after "a" or "an", as an argument of schema.TypeWords. It is t itself when
+// the text of t isn't known, for which there is no report.
+func article(t types.Type) any {
+	if name := schema.TypeWords("%s", t); name != "" {
+		return typename.WithArticle(name)
+	}
+
+	return t
 }
 
 // declares reports whether the user can change the type that field, or the one that it is

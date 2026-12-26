@@ -1,15 +1,20 @@
 # Routes
 
-The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, and so are the calls that leave a middleware out.
+The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [pages that emails link to](#pages-that-emails-link-to) without a parameter, [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
-| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs, and [signed links that nothing checks](#a-signed-link-that-nothing-checks) |
-| [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
+
+<a id="builderresult"></a><a id="dropped-results"></a>[`droppedresult`](dropped-results.md#droppedresult) is on the page of dropped results, and <a id="middlewareexclusion"></a>[`middlewareexclusion`](middleware.md#middlewareexclusion) on that of middleware.
 
 ## What it reports
+
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 
@@ -37,7 +42,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>"user-{id}" mixes text and a parameter: a parameter fills a whole segment, as in /users/{user}</code></td>
+<td>❌ <code>"user-{id}" mixes text and a parameter: a parameter fills a whole segment, as in /users/{user}</code></td>
 </tr>
 <tr>
 <td>
@@ -48,7 +53,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>"{user-id}" isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores</code></td>
+<td>❌ <code>"{user-id}" isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores</code></td>
 </tr>
 <tr>
 <td>
@@ -59,7 +64,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>only the last parameters of a path may be optional, and "comments" follows one</code></td>
+<td>❌ <code>only the last parameters of a path may be optional, and "comments" follows one</code></td>
 </tr>
 <tr>
 <td>
@@ -70,7 +75,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>"{path...}" matches the rest of the path, so it must come last</code></td>
+<td>❌ <code>"{path...}" matches the rest of the path, so it must come last</code></td>
 </tr>
 <tr>
 <td>
@@ -81,7 +86,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>the parameter "team" appears twice</code>. The prefixes written in the same expression are read with the path</td>
+<td>❌ <code>the parameter "team" appears twice</code>. The prefixes written in the same expression are read with the path</td>
 </tr>
 <tr>
 <td>
@@ -92,7 +97,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>a path can't have an empty segment</code></td>
+<td>❌ <code>a path can't have an empty segment</code></td>
 </tr>
 <tr>
 <td>
@@ -103,7 +108,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>a route's path can't contain spaces</code></td>
+<td>❌ <code>a route's path can't contain spaces</code></td>
 </tr>
 <tr>
 <td>
@@ -114,7 +119,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>"{}" isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores</code>. The path is the text after the method</td>
+<td>❌ <code>"{}" isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores</code>. The path is the text after the method</td>
 </tr>
 <tr>
 <td>
@@ -125,7 +130,7 @@ A parameter fills a whole segment. To keep a text beside one, give the text a se
 ```
 
 </td>
-<td><code>the parameter "team" appears twice</code>. A fallback has its router's prefix as its path</td>
+<td>❌ <code>the parameter "team" appears twice</code>. A fallback has its router's prefix as its path</td>
 </tr>
 </tbody>
 </table>
@@ -162,7 +167,7 @@ Two routes can each be fine and still stop the boot together. `http.ServeMux`, w
 ```
 
 </td>
-<td><code>pattern "GET /users/{id}" conflicts with pattern "GET /users/{user}": GET /users/{id} matches the same requests as GET /users/{user}</code></td>
+<td>❌ <code>pattern "GET /users/{id}" conflicts with pattern "GET /users/{user}": GET /users/{id} matches the same requests as GET /users/{user}</code></td>
 </tr>
 <tr>
 <td>
@@ -173,7 +178,7 @@ Two routes can each be fine and still stop the boot together. `http.ServeMux`, w
 ```
 
 </td>
-<td><code>pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts (/posts/{page?} answers /posts too: write it without a ?, or delete the other route)</code></td>
+<td>❌ <code>pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts (/posts/{page?} answers /posts too: write it without a ?, or delete the other route)</code></td>
 </tr>
 <tr>
 <td>
@@ -185,7 +190,7 @@ Two routes can each be fine and still stop the boot together. `http.ServeMux`, w
 ```
 
 </td>
-<td><code>pattern "GET /{path...}" conflicts with pattern "/old": GET /{path...} matches fewer methods than /old, but has a more general path pattern (the redirect at /old answers every method, not only GET)</code></td>
+<td>❌ <code>pattern "GET /{path...}" conflicts with pattern "/old": GET /{path...} matches fewer methods than /old, but has a more general path pattern (the redirect at /old answers every method, not only GET)</code></td>
 </tr>
 <tr>
 <td>
@@ -197,7 +202,7 @@ Two routes can each be fine and still stop the boot together. `http.ServeMux`, w
 ```
 
 </td>
-<td><code>the name "users.show" already belongs to GET /users/{user}</code></td>
+<td>❌ <code>the name "users.show" already belongs to GET /users/{user}</code></td>
 </tr>
 <tr>
 <td>
@@ -212,7 +217,7 @@ Two routes can each be fine and still stop the boot together. `http.ServeMux`, w
 ```
 
 </td>
-<td><code>the name "admin.home" already belongs to GET /admin (the router starts each name with "admin.")</code>. The prefixes of a router in a variable and of a group are read</td>
+<td>❌ <code>the name "admin.home" already belongs to GET /admin (the router starts each name with "admin.")</code>. The prefixes of a router in a variable and of a group are read</td>
 </tr>
 </tbody>
 </table>
@@ -246,7 +251,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 ```
 
 </td>
-<td><code>it restricts the parameter "{user}", but the route has no such parameter</code>. The name goes without the braces</td>
+<td>❌ <code>it restricts the parameter "{user}", but the route has no such parameter</code>. The name goes without the braces</td>
 </tr>
 <tr>
 <td>
@@ -258,7 +263,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 ```
 
 </td>
-<td><code>it restricts the parameter "post:slug", but the route has no such parameter (write "post", without the :slug)</code></td>
+<td>❌ <code>it restricts the parameter "post:slug", but the route has no such parameter (write "post")</code></td>
 </tr>
 <tr>
 <td>
@@ -271,7 +276,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 ```
 
 </td>
-<td><code>it restricts the parameter "id", but the route has no such parameter</code>. The function makes the router, so it shows every parameter</td>
+<td>❌ <code>it restricts the parameter "id", but the route has no such parameter</code>. The function makes the router, so it shows every parameter</td>
 </tr>
 <tr>
 <td>
@@ -283,7 +288,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 ```
 
 </td>
-<td><code>routing.Matches: error parsing regexp: missing closing ]: `[a-z)$`</code>. The framework puts the pattern in <code>^(?:</code> and <code>)$</code> first, and the words show the end of that</td>
+<td>❌ <code>routing.Matches: error parsing regexp: missing closing ]: `[a-z)$`</code>. The framework puts the pattern in <code>^(?:</code> and <code>)$</code> first, and the words show the end of that</td>
 </tr>
 </tbody>
 </table>
@@ -319,7 +324,7 @@ A handler can read only the parameters of its route. `r.PathValue` gives `""` fo
 ```
 
 </td>
-<td><code>the handler always gets an empty "order", since its route GET /orders/{id} has only {id}: pass "id" to FromRoute</code></td>
+<td>❌ <code>the handler always gets an empty "order", since its route GET /orders/{id} has only {id}: pass "id" to FromRoute</code></td>
 </tr>
 <tr>
 <td>
@@ -337,7 +342,7 @@ A handler can read only the parameters of its route. `r.PathValue` gives `""` fo
 ```
 
 </td>
-<td><code>the handler always gets an empty "postId", since its route GET /posts/{post} has only {post}: read "post"</code></td>
+<td>❌ <code>the handler always gets an empty "postId", since its route GET /posts/{post} has only {post}: read "post"</code></td>
 </tr>
 <tr>
 <td>
@@ -355,7 +360,7 @@ A handler can read only the parameters of its route. `r.PathValue` gives `""` fo
 ```
 
 </td>
-<td><code>the handler always gets an empty "post", since its route GET /posts/{slug} has only {slug}</code>. <code>FromRoute</code> looks for the ID, unless the path names a column, so <code>slug</code> as its parameter would find nothing</td>
+<td>❌ <code>the handler always gets an empty "post", since its route GET /posts/{slug} has only {slug}</code>. <code>FromRoute</code> looks for the ID, unless the path names a column, so <code>slug</code> as its parameter would find nothing</td>
 </tr>
 </tbody>
 </table>
@@ -381,9 +386,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 Routes: laravel.Routes{Web: routes.Web},
 ```
 
-```text
-bootstrap/app.go:2:29: orders.Show always gets an empty "order" at app/handlers/orders/orders.go:3, since its route GET /orders/{id} at app/routes/web.go:3 has only {id}: pass "id" to FromRoute
-```
+❌ `bootstrap/app.go:2:29: orders.Show always gets an empty "order" at app/handlers/orders/orders.go:3, since its route GET /orders/{id} at app/routes/web.go:3 has only {id}: pass "id" to FromRoute`
 
 The analyzer follows a router into the functions that it is given to, also those of other packages, and a request into the functions that the handler calls. Of those, it counts a read whose error the function gives back at once.
 
@@ -408,7 +411,7 @@ The application boots with these. `routing.In` without values accepts no paramet
 ```
 
 </td>
-<td><code>each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
+<td>❌ <code>each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
 </tr>
 <tr>
 <td>
@@ -419,7 +422,7 @@ The application boots with these. `routing.In` without values accepts no paramet
 ```
 
 </td>
-<td><code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
+<td>⚠️ <code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
 </tr>
 </tbody>
 </table>
@@ -448,7 +451,7 @@ It is read where a `laravel.Routes` or a `laravel.Registrar` is given the functi
 ```
 
 </td>
-<td><code>the route named password.reset is /reset-password, so password reset links can't fill its {token} parameter: give it a path such as /reset-password/{token}</code></td>
+<td>❌ <code>the route named password.reset is /reset-password, so password reset links can't fill its {token} parameter: give it a path such as /reset-password/{token}</code></td>
 </tr>
 </tbody>
 </table>
@@ -476,349 +479,14 @@ Register the route on the group's router. A route that is meant to be open belon
 ```
 
 </td>
-<td><code>this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group</code></td>
-</tr>
-</tbody>
-</table>
-
-### builderresult
-
-#### A dropped router
-
-A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
-
-To fix a report, use the value that the call returns. In the examples, `throttle` is a `middleware.Throttle`.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
--route.Middleware(auth.Authenticate{})
--route.Get("/admin", show)
-+admin := route.Middleware(auth.Authenticate{})
-+admin.Get("/admin", show)
-```
-
-</td>
-<td><code>Middleware returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. Anyone can open <code>/admin</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
--_ = route.Prefix("/admin").Name("admin.")
-+admin := route.Prefix("/admin").Name("admin.")
-+admin.Get("/", show).Name("home")
-```
-
-</td>
-<td><code>Name returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. The report names the last call, whose result is dropped</td>
-</tr>
-<tr>
-<td>
-
-```diff
--throttle.WithKey("team:9")
--route.Middleware(throttle).Get("/search", show)
-+team := throttle.WithKey("team:9")
-+route.Middleware(team).Get("/search", show)
-```
-
-</td>
-<td><code>WithKey returns a new throttle and leaves the old one as it was, so this call has no effect: use the throttle it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- func share(r *web.Request, next web.Next) *web.Response {
--	view.Share(r, "team", team)
--
--	return next(r)
-+	return next(view.Share(r, "team", team))
- }
-```
-
-</td>
-<td><code>Share returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
-</tr>
-</tbody>
-</table>
-
-A result is dropped when the call is a statement of its own, is assigned to `_`, or comes after `go` or `defer`.
-
-#### A dropped query
-
-A query never changes either, nor does a page of a paginator, a mailer, an HTTP client, a date, or a decimal. Each method returns a changed copy. In Laravel for PHP, `$query->where(...)` changes the query, so the same line in Go looks right. It does nothing: the query reads, updates, or deletes the rows that the condition should have left out.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- func list(ctx context.Context, slug string) ([]Post, error) {
- 	q := model.Query[Post]()
- 	if slug != "" {
--		q.Where("slug", "=", slug)
-+		q = q.Where("slug", "=", slug)
- 	}
-
- 	return q.Get(ctx)
- }
-```
-
-</td>
-<td><code>Where returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- func popular(q *db.Query) *db.Query {
- 	return q.WhereGroup(func(q *db.Query) *db.Query {
--		q.Where("votes", ">", 100)
-+		q = q.Where("votes", ">", 100)
-
- 		return q
- 	})
- }
-```
-
-</td>
-<td><code>Where returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns</code>. A group without a condition is left out</td>
-</tr>
-<tr>
-<td>
-
-```diff
--func onlyLive(q *db.Query) {
--	q = q.Where("status", "=", "live")
-+func onlyLive(q *db.Query) *db.Query {
-+	return q.Where("status", "=", "live")
- }
-```
-
-</td>
-<td><code>this call of Where has no effect, since nothing uses the new query that it gives q</code>. The query of the caller stays as it was</td>
-</tr>
-</tbody>
-</table>
-
-The last report is on a variable that the function only assigns: nothing reads it, returns it, or takes its address.
-
-The methods that change their receiver have no report, such as those of a `*schedule.Task`, a `*routing.Route`, a `*web.Response`, an `*inertia.Prop`, and the columns of a migration. The analyzer has a list of the others, [made from the framework's source](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/table.go):
-
-| Of | Which |
-| --- | --- |
-| Queries of `db`, `model`, and `search` | Every method that returns a query |
-| `pagination`, `mail`, `notification`, `sms`, `broadcast` | Every method that returns a page, a mailer, a notifier, a texter, or a broadcaster, and the functions that make one, such as `mail.To` |
-| `queue`, `workflow` | Those of a chain, a batch, a dispatch, and a start, and the functions that make one, such as `queue.OnQueue` |
-| `httpclient`, `process` | Every method that returns a client or a runner, and the functions that make one |
-| `factory`, `date`, `numeric`, `str` | Every method and function that returns a changed factory, date, decimal, or text, but for `(*factory.Faker).With` |
-| `validation/rule`, and the rules of `model` | Every method that returns a changed rule, and most functions that make one |
-| `routing`, `middleware`, `web`, `view` | The methods of a router, a throttle, a feature requirement, and a handler, and `view.Share`, `web.Capture`, `(*web.Request).WithContext`, and `WithHTTP` |
-| `laraveltest`, `webtest` | The methods of a test's client that return one, such as `ActingAs` |
-
-#### An answer that isn't returned
-
-In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `queue.Release` only makes an error, and `web.JSON` only a response. Neither does anything until the function returns it.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- func (j Sync) Handle(ctx context.Context) error {
- 	if debug {
--		queue.Release(time.Minute)
-+		return queue.Release(time.Minute)
- 	}
-
- 	return nil
- }
-```
-
-</td>
-<td><code>Release only returns an error, so this call has no effect, and the code after it runs: return the error</code>. The job counts as done</td>
-</tr>
-<tr>
-<td>
-
-```diff
- func status(r *web.Request) *web.Response {
- 	if debug {
--		web.JSON(db.Values{"debug": true})
-+		return web.JSON(db.Values{"debug": true})
- 	}
-
- 	return web.Text("up")
- }
-```
-
-</td>
-<td><code>JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response</code></td>
-</tr>
-</tbody>
-</table>
-
-It reads every function that only makes a `*web.Response`, such as `web.JSON`, `web.View`, `web.File`, and `inertia.Render`, and those that only make an error, with a fix where the function around the call can return it: `queue.Release`, `queue.Delete`, `queue.Fail`, `workflow.Fatal`, `workflow.RetryAfter`, `workflow.RetryAt`, `console.Exit`, and `console.Usagef`. [`authresult`](auth.md#authresult) reports the refusals, such as `web.Abort`, `web.Redirect`, and `auth.Deny`.
-
-#### A dropped context
-
-A context never changes. `log.With` returns a new one with the value, and only what is given that context sees it. In Laravel for PHP, `Context::add` changes the context of the whole request, so a call of `log.With` on a line of its own looks right. It does nothing, and no log line has the value.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- func identify(r *web.Request, next web.Next) *web.Response {
--	log.With(r, "tenant", team)
--
--	return next(r)
-+	return next(r.WithContext(log.With(r, "tenant", team)))
- }
-```
-
-</td>
-<td><code>With returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- func identify(r *web.Request, next web.Next) *web.Response {
--	r.WithContext(log.With(r, "tenant", team))
--
--	return next(r)
-+	return next(r.WithContext(log.With(r, "tenant", team)))
- }
-```
-
-</td>
-<td><code>WithContext returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- func sales(ctx context.Context) (int, error) {
--	db.Connection(ctx, "reporting")
--
--	return db.Table("sales").Count(ctx)
-+	return db.Table("sales").Count(db.Connection(ctx, "reporting"))
- }
-```
-
-</td>
-<td><code>Connection returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The query runs on the default connection</td>
-</tr>
-<tr>
-<td>
-
-```diff
- func signUp(ctx context.Context, e SignedUp) error {
--	broadcast.ToOthers(ctx)
--
--	return event.Dispatch(ctx, e)
-+	return event.Dispatch(broadcast.ToOthers(ctx), e)
- }
-```
-
-</td>
-<td><code>ToOthers returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- func dashboard(ctx context.Context) string {
--	lang.WithLocale(ctx, "es")
--
--	return lang.Get(ctx, "Dashboard")
-+	return lang.Get(lang.WithLocale(ctx, "es"), "Dashboard")
- }
-```
-
-</td>
-<td><code>WithLocale returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The text stays in the language of the request</td>
-</tr>
-</tbody>
-</table>
-
-These are all the functions and methods of the framework that are given a context first and return a changed one, but for `db.ReadFromWriter`:
-
-| Of | Functions and methods |
-| --- | --- |
-| `log` | `With`, `WithHidden`, `Without`, `WithoutHidden` |
-| `auth`, `auth/social` | `WithUser`, `Fake`, `FakeDenied` |
-| `db` | `Concurrent`, `Connection`, `Outside`, `TrackWrites`, `Writer` |
-| `broadcast` | `ExceptSocket`, `ToOthers`, `WithRequestSocket` |
-| `event`, `search` | `Muted` |
-| `lang` | `WithLocale` |
-| `factory`, `head`, `vite` | `WithFaker`, `NewContext`, `WithCSPNonce` |
-| `*laravel.App`, `*db.DB` | `Context` |
-
-#### A dropped agent
-
-The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, and a dropped `Approve` leaves the run waiting for an answer.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- agent := ai.Agent("support")
--agent.Tools(search)
-+agent = agent.Tools(search)
- _, _ = agent.Prompt("Where is my order?").Run(ctx)
-```
-
-</td>
-<td><code>Tools returns a new definition and leaves the old one as it was, so this call has no effect: use the definition it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- decisions := ai.NewDecisions()
- for _, id := range ids {
--	decisions.Approve(id)
-+	decisions = decisions.Approve(id)
- }
- _ = decisions
-```
-
-</td>
-<td><code>Approve returns a new decision list and leaves the old one as it was, so this call has no effect: use the decision list it returns</code></td>
+<td>⚠️ <code>this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register it on admin</code></td>
 </tr>
 </tbody>
 </table>
 
 ### routeurl
 
-The URL of a named route fails when the call that builds it runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports two mistakes in the parameters before that, and a signed link that nothing checks.
+<a id="urls-of-named-routes"></a>The URL of a named route fails when the call that builds it runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports two mistakes in the parameters before that, and a signed link that nothing checks.
 
 #### Names and values
 
@@ -840,7 +508,7 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
 ```
 
 </td>
-<td><code>give the parameters as names and values in pairs, or as one urls.Params</code>. <code>tab</code> has no value</td>
+<td>❌ <code>give the parameters as names and values in pairs, or as one urls.Params</code>. <code>tab</code> has no value</td>
 </tr>
 <tr>
 <td>
@@ -854,7 +522,7 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
 ```
 
 </td>
-<td><code>give the parameters as names and values in pairs, or as one urls.Params</code></td>
+<td>❌ <code>give the parameters as names and values in pairs, or as one urls.Params</code></td>
 </tr>
 <tr>
 <td>
@@ -866,7 +534,7 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
 ```
 
 </td>
-<td><code>the parameter name 2 isn't a string</code>. The name and the value are the wrong way around</td>
+<td>❌ <code>the parameter name 2 isn't a string</code>. The name and the value are the wrong way around</td>
 </tr>
 <tr>
 <td>
@@ -878,7 +546,7 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
 ```
 
 </td>
-<td><code>the parameter name &lt;nil&gt; isn't a string</code></td>
+<td>❌ <code>the parameter name &lt;nil&gt; isn't a string</code></td>
 </tr>
 </tbody>
 </table>
@@ -916,7 +584,7 @@ A call that leaves out a parameter of the route's path or domain fails, unless t
 ```
 
 </td>
-<td><code>route "comments.show": missing the "comment" parameter</code></td>
+<td>❌ <code>route "comments.show": missing the "comment" parameter</code></td>
 </tr>
 </tbody>
 </table>
@@ -935,9 +603,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 }
 ```
 
-```text
-routes/web.go:3:68: route "comments.show": missing the "comment" parameter, in the call at app/handlers/comments/comments.go:3
-```
+❌ `routes/web.go:3:68: route "comments.show": missing the "comment" parameter, in the call at app/handlers/comments/comments.go:3`
 
 One report lists all such calls of a route. A call in a package that imports the routes, such as `bootstrap`, is reported where it is.
 
@@ -979,88 +645,10 @@ To silence a wrong report on a function that another one calls, give the functio
 ```
 
 </td>
-<td><code>this signed link is never checked, since nothing in the program verifies a signature: add middleware.ValidateSignature{} to the route "leave", or call Request.HasValidSignature in its handler</code></td>
+<td>⚠️ <code>anyone can change this signed link, since nothing in the program verifies its signature: add middleware.ValidateSignature{} to the route "leave"</code></td>
 </tr>
 </tbody>
 </table>
-
-### middlewareexclusion
-
-The framework says nothing when a middleware to leave out or replace isn't there. The middleware that the code meant runs as it did.
-
-#### A function literal
-
-Middleware of a type is matched by the type. A function, made with `web.MiddlewareFunc` or `web.WrapMiddleware`, is matched by its code. So a function literal that is written in the call matches nothing, also when its body is that of the middleware.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
--route.Get("/about", show).Without(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return noIndex(r, next) }))
-+route.Get("/about", show).Without(web.MiddlewareFunc(noIndex))
-```
-
-</td>
-<td><code>Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware</code></td>
-</tr>
-</tbody>
-</table>
-
-The same holds for `Remove` and `Replace` of a `web.Stack` and of `*laravel.Middleware`.
-
-`Replace` gives the stack the function that it looks for, so it can't put one function in the place of another. The report on it asks for two calls: `Remove` takes the old middleware out, and `Append` or `Prepend` adds the new one. The new one is then at the end or the start of the stack, not in the old one's place, so check that the order is still right:
-
-```go
-m.Web.Remove(web.MiddlewareFunc(noIndex))
-m.Web.Append(web.MiddlewareFunc(noArchive))
-```
-
-#### A global middleware
-
-Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- _ = laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
--	route.Post("/snippets", show).Without(middleware.TrimStrings{})
-+	route.Post("/snippets", show)
- }}}
-```
-
-</td>
-<td><code>Without excludes no middleware.TrimStrings, since Laravel runs it on every request before it chooses a route: remove it from Without</code></td>
-</tr>
-</tbody>
-</table>
-
-The fix changes nothing that the program does: the input of the route is trimmed, as it was. To turn `TrimStrings`, `ConvertEmptyStrings`, or `SecurityHeaders` off for the route, keep the `Without`, and move the middleware to the `web` group in the `Middleware` function of `laravel.Options`:
-
-```go
-m.Remove(middleware.TrimStrings{})
-m.Web.Prepend(middleware.TrimStrings{})
-```
-
-The routes of `API` and `Bare` then run without it. Add it to `m.API` too when they need it. To leave single fields as they are, name them in `Except` instead, as in `m.Replace(middleware.TrimStrings{Except: []string{"snippet"}})`, and remove the `Without`. `ConvertEmptyStrings` has an `Except` too.
-
-The report is only in a program, package `main`, since `main` may change the options that another package builds. The call is mostly in another package. Then the report is at the `main` function, and names the call:
-
-```text
-cmd/server/main.go:9:6: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings in this application, since Laravel runs it on every request before it chooses a route
-```
-
-This report names no fix. Another application of the module may share the route and move the middleware, and then it needs the call.
 
 ## When it stays silent
 
@@ -1524,101 +1112,6 @@ _ = laravel.Options{Routes: laravel.Routes{Web: web}}
 </tbody>
 </table>
 
-### Silent cases of `builderresult`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-route.Get("/admin", show).Middleware(auth.Authenticate{})
-```
-
-</td>
-<td>This is the <code>Middleware</code> of a <code>*routing.Route</code>, which changes the route in place. So do the other methods of a route, and those of a <code>*web.Response</code>.</td>
-</tr>
-<tr>
-<td>
-
-```go
-admin := route.Prefix("/admin")
-_ = admin
-```
-
-</td>
-<td>The result is kept in a variable. The analyzer doesn't look for a use of it.</td>
-</tr>
-<tr>
-<td>
-
-```go
-prefix := route.Prefix
-prefix("/admin")
-```
-
-</td>
-<td>The call is through a variable, which may hold any function.</td>
-</tr>
-<tr>
-<td>
-
-```go
-db.ReadFromWriter(r)
-```
-
-</td>
-<td>This marks the request itself, so its later queries read from the writer without the result.</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = db.Connection(r, "reporting")
-```
-
-</td>
-<td>The call panics when the connection isn't configured, so it may be a check. <code>db.Writer</code> is left alone in the same way.</td>
-</tr>
-<tr>
-<td>
-
-```go
-q := db.Table("posts")
-q.Scope(published)
-```
-
-</td>
-<td>The call gives the query to <code>published</code>, which may do anything. A function that is written in the call has a report when it only builds what it returns.</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = model.Query[Post]().Where("slug", "=", "first")
-```
-
-</td>
-<td>A wrong column panics, so this may be a check that the column is there. <code>_ =</code> has no report when a call in the expression may refuse its value with a panic. In a test, no such call has one, since a test may want the panic, and nor has any <code>_ =</code>.</td>
-</tr>
-<tr>
-<td>
-
-```go
-web.JSON("closed").WithStatus(422)
-```
-
-</td>
-<td>A method of a <code>*web.Response</code> changes the response in place, so the last call has an effect. The response is lost all the same.</td>
-</tr>
-</tbody>
-</table>
-
-The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go), [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
-
 ### Silent cases of `routeurl`
 
 <table>
@@ -1751,48 +1244,6 @@ A call isn't compared with the routes either when:
 - the call is a method of a `*urls.Generator`, which has routes of its own.
 
 The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go), and those of the parameters that a route needs in [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named).
-
-### Silent cases of `middlewareexclusion`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-skipped := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return next(r) })
-route.Middleware(skipped).Get("/about", show).Without(skipped)
-```
-
-</td>
-<td>A function literal in a variable may be added as middleware too.</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Get("/about", show).Without(middleware.ValidateCSRFToken{})
-```
-
-</td>
-<td>The <code>web</code> group runs this middleware, and <code>Without</code> takes it out.</td>
-</tr>
-</tbody>
-</table>
-
-A global middleware isn't reported either when:
-
-- the program names its type anywhere else, such as `m.Web.Append(middleware.TrimStrings{})`, since a route may then have it in its stack,
-- the program reads `Global` of `*laravel.Middleware` other than to call a method, such as `m.Web = append(m.Web, m.Global...)`,
-- the program doesn't know the function that changes its stacks where it gives it to the application, such as one in a variable or a parameter in `laravel.Options{Middleware: change}`, or assigns it, as in `o.Middleware = change`,
-- no program that builds `laravel.Options` imports the call's package,
-- the call is in a package of another module, whose docs may ask the application to move the middleware,
-- the call is in a test.
-
-The cases are in [`excluded`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/excluded).
 
 ## What is still planned
 

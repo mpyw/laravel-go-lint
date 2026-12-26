@@ -35,7 +35,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "workflow",
 	Doc:      "report workflows that stop the boot when they are listed, and fail each time they are started, since their type has no method Handle(run *workflow.Run) error, as a value whose Handle has a pointer receiver, or has a Failed method with another signature than the framework's, workflows that are started as a pointer and listed as a value, or the other way round, which the application doesn't know, steps, sleeps, waits, and inbox reads that a run reaches twice under one name, which fails it, sleeps without a name and generated tokens that a run reaches while a task of run.Go is outstanding, which fails it too, calls of workflow.CurrentStep that are given the run and not the context of a step, which panic, steps, sleeps, and waits that a go statement or a WaitGroup's Go calls last, so that the run is completed without them, mail and texts that Handle sends outside a step before a run.Sleep, which are sent again when the run goes on, fields tagged queue:\"model\", which only a job's store by the ID of the model, and optional methods of a workflow, such as WorkflowOptions, that the framework never calls since they have a pointer receiver or another signature than the framework's",
-	URL:      "https://mpyw.github.io/laravel-go-lint/queues/#workflow",
+	URL:      "https://mpyw.github.io/laravel-go-lint/workflows/#workflow",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		workflows := dispatch.Workflows(pass)

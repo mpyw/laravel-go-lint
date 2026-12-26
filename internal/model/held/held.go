@@ -30,12 +30,14 @@ import (
 )
 
 const (
-	itself  = "model.Update leaves %s as it is in the database, since it compares %s with itself"
-	already = "model.Update leaves %s as it is in the database, since %s already holds this value"
+	unwritten = "model.Update doesn't write %s, since "
+	already   = "%s already holds the new value"
+	unchanged = "%s is the value that the model already has"
 
-	// The fixes hold only when nothing else reads the field before the call.
-	variable = ": assign the new value to a variable instead of %s, and give model.Update the variable"
-	remove   = ": remove the assignment to %s"
+	// The fixes hold only when nothing else reads the field before the call. The first %s is
+	// what to pass.
+	give   = "pass %s to it, and "
+	remove = "remove the assignment to %s"
 )
 
 // Run reports each value of a literal given to model.Update that is the same column's
@@ -92,25 +94,47 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 			continue
 		}
 		f := field{pass.TypesInfo, model, root, columns[i].Field}
-		words, fix := itself, variable
 		value := ast.Unparen(entry.Value)
 		assigned := f.assigned(stack)
 		if !f.is(value) {
 			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) {
 				continue
 			}
-			words, fix = already, remove
 		}
 		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
 			continue
 		}
 		name := types.ExprString(model) + "." + columns[i].Field.Name()
-		message := fmt.Sprintf(words, columns[i].Column, name)
-		if assignments, read := f.uses(stack, call, entry.Value); !read && (assignments == 1 || assignments > 1 && fix == variable) {
-			message += fmt.Sprintf(fix, name)
+		assignments, read := f.uses(stack, call, entry.Value)
+		message := fmt.Sprintf(unwritten, columns[i].Column) + fmt.Sprintf(already, name)
+		switch {
+		case assignments == 0:
+			message = fmt.Sprintf(unwritten, columns[i].Column) + fmt.Sprintf(unchanged, name)
+		case read:
+		case !f.is(value):
+			if assignments == 1 {
+				message += ": " + fmt.Sprintf(remove, name)
+			}
+		case assignments == 1:
+			message += ": " + f.passed(assigned) + fmt.Sprintf(remove, name)
+		default:
+			message += ": pass the new value to it, and remove the assignments to " + name
 		}
 		pass.ReportRangef(entry.Value, "%s", message)
 	}
+}
+
+// passed is the fix that passes what assigned, the last value of the field, holds: by its name
+// when it is a variable of the field's type.
+func (f field) passed(assigned ast.Expr) string {
+	what := "the new value"
+	if id, ok := assigned.(*ast.Ident); ok {
+		if v, ok := f.info.Uses[id].(*types.Var); ok && types.Identical(v.Type(), f.of.Type()) {
+			what = v.Name()
+		}
+	}
+
+	return fmt.Sprintf(give, what)
 }
 
 // columnsOf gives the columns of the model that t, a pointer, points to. There are none

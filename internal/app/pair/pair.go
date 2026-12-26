@@ -55,7 +55,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		if arg, why := to.bad(pass.TypesInfo, call.Args[to.skip:]); arg != nil {
-			pass.ReportRangef(arg, `%s gives %s the key "!BADKEY", since %s`, to.name, types.ExprString(arg), why)
+			pass.ReportRangef(arg, `%s puts %s under the key "!BADKEY", since %s`, to.name, types.ExprString(arg), why)
 		}
 	})
 }
@@ -80,7 +80,7 @@ func (to taker) bad(info *types.Info, args []ast.Expr) (ast.Expr, string) {
 		case mayBeKey(t):
 			return nil, ""
 		default:
-			return args[i], "a key is a string, and " + to.other(info, args, i)
+			return args[i], "a key must be a string, not " + to.other(info, args, i)
 		}
 	}
 
@@ -91,16 +91,16 @@ func (to taker) bad(info *types.Info, args []ast.Expr) (ast.Expr, string) {
 // certain.
 func (to taker) other(info *types.Info, args []ast.Expr, i int) string {
 	t := info.TypeOf(args[i])
-	what := "this is " + types.TypeString(t, (*types.Package).Name)
 	if t == types.Typ[types.UntypedNil] {
-		return "this is nil"
+		return "nil"
 	}
+	what := typename.WithArticle(types.TypeString(t, (*types.Package).Name))
 	code := types.ExprString(args[i])
 	switch {
 	case typename.Is(t, otelKey) && to.pairs(info, args[i+1:]):
 		return fmt.Sprintf("%s: write string(%s)", what, code)
 	case len(args) == 1 && isAnys(t) && !isLiteral(args[i]):
-		return fmt.Sprintf("%s: write %s... to give what it holds", what, code)
+		return fmt.Sprintf("%s: write %s...", what, code)
 	}
 
 	return what

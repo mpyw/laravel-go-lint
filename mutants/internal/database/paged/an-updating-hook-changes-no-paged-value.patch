@@ -3,9 +3,10 @@ an Updating hook changes no paged value
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..09209f1b 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -664,7 +664,7 @@
+@@ -691,7 +691,7 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
  				return false
  			}
  			// An Updating hook may change the values.

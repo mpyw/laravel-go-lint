@@ -28,7 +28,7 @@ type method struct {
 	// signature is the one that the framework takes, as jobtype.Signature writes
 	// it.
 	signature string
-	// without is what the framework does without the method.
+	// without is what the framework does without the method, with %s for the type.
 	without string
 	// fields are those of queue.Options of which the job must set one for the
 	// method to do anything, or none for a method that always counts.
@@ -59,48 +59,50 @@ func givesOptions(sig *types.Signature) bool {
 // ask for it.
 func anySignature(*types.Signature) bool { return true }
 
-const options = "JobOptions"
+const (
+	options  = "JobOptions"
+	unfailed = "nothing of its own runs when %s fails for good"
+)
 
 // methods are the optional methods of a job, which define looks up in the job's
 // type, or in its value (queue/job.go:264), and encode in its value
 // (queue/queue.go:601). The ID methods matter only to a job whose options make it
 // unique or debounced.
 var methods = []method{
-	{options, "() go.laravel.com/queue.Options", "the job gets the default options, such as a single try", nil, givesOptions},
-	{"Middleware", "() []go.laravel.com/queue.Middleware", "the job runs without its middleware", nil, nil},
-	{jobtype.Failed, jobtype.FailedSignature, "nothing runs when the job fails for good", nil, nil},
-	{"JobName", "() string", "the job is stored under the name of its type", nil, nil},
-	{"UniqueID", "() string", "a unique job has one lock for all its values", []string{"Unique", "UniqueFor"}, nil},
-	{"DebounceID", "() string", "a debounced job gives way to the next one with any values", []string{"DebounceFor"}, anySignature},
+	{options, "() go.laravel.com/queue.Options", "%s runs with the default options, such as a single try", nil, givesOptions},
+	{"Middleware", "() []go.laravel.com/queue.Middleware", "%s runs without its middleware", nil, nil},
+	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
+	{"JobName", "() string", "%s is stored under the name of its type", nil, nil},
+	{"UniqueID", "() string", "a unique %s blocks every other, whatever its values", []string{"Unique", "UniqueFor"}, nil},
+	{"DebounceID", "() string", "a debounced %s replaces the one that waits, whatever its values", []string{"DebounceFor"}, anySignature},
 }
 
 // workflowMethods are those of a workflow, which define looks up in the workflow's
 // type, or in its value (workflow/workflow.go:225).
 var workflowMethods = []method{
-	{"WorkflowName", "() string", "its runs are stored under the name of its type", nil, nil},
-	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "the workflow gets the default options, without a queue of its own", nil, givesOptions},
-	{jobtype.Failed, jobtype.FailedSignature, "nothing of its own runs when a run fails for good", nil, nil},
+	{"WorkflowName", "() string", "%s is stored under the name of its type", nil, nil},
+	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "%s runs with the default options", nil, givesOptions},
+	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
 }
 
 // Jobs reports each method that the queue never calls on one of jobs. A value that
 // isn't a job itself fails, and package handle reports it when it is dispatched.
 func Jobs(pass *analysis.Pass, jobs []dispatch.Value) {
-	report(pass, jobs, jobtype.IsJob, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s", "dispatch")
-	declared(pass, jobtype.IsJob, methods, "queue")
+	report(pass, jobs, jobtype.IsJob, methods, "job", "dispatch")
+	declared(pass, jobtype.IsJob, methods)
 }
 
 // Workflows reports each method that the framework never calls on one of
 // workflows. A value that isn't a workflow itself is package workflow's to report.
 func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
-	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s", "start")
-	declared(pass, jobtype.IsWorkflow, workflowMethods, "framework")
+	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "workflow", "start")
+	declared(pass, jobtype.IsWorkflow, workflowMethods)
 }
 
 // report reports each of methods that the framework never calls on one of values,
-// once: at the first of the values of that type that runs says can run. The format
-// takes the method's name, the type, and what the framework does without the method. In
-// the fix after it, use is what the program does with the value.
-func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, format, use string) {
+// once: at the first of the values of that type that runs says can run. The
+// what says what the values are, and use what the program does with them, for the fix.
+func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, what, use string) {
 	var seen typeutil.Map
 	for _, value := range values {
 		if !runs(value.Type) || seen.Set(value.Type, true) != nil {
@@ -110,7 +112,7 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 			if jobtype.PointerSignature(value.Type, m.name) != m.signature || m.fields != nil && lacks(pass, value.Type, m.fields) {
 				continue
 			}
-			words := schema.TypeWords(format, m.name, value.Type, m.without)
+			words := schema.TypeWords(m.without+", since "+jobtype.PointerReceiver(m.name, what), value.Type)
 			if words != "" {
 				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), "list and "+use+" a pointer")))
 			}
@@ -124,7 +126,7 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 // where the method is. A method that the package calls itself has a purpose of its own
 // (jobtype.Called). One of another package is left out, and a type of a test is no reason
 // to report code outside the tests.
-func declared(pass *analysis.Pass, runs func(types.Type) bool, methods []method, who string) {
+func declared(pass *analysis.Pass, runs func(types.Type) bool, methods []method) {
 	reported := map[*types.Func]bool{}
 	scope := pass.Pkg.Scope()
 	for _, name := range scope.Names() {
@@ -152,7 +154,7 @@ func declared(pass *analysis.Pass, runs func(types.Type) bool, methods []method,
 				// A value of the type would lack the method still.
 				change += ", with a value receiver"
 			}
-			words := fmt.Sprintf("the %s never calls the %s method of %s, since it has another signature, so %s", who, m.name, jobtype.Text(typ.Type()), m.without)
+			words := fmt.Sprintf(m.without, jobtype.Text(typ.Type())) + ", since " + jobtype.WrongSignature(m.name)
 			pass.Report(analysis.Diagnostic{
 				Pos: fn.Pos(), End: fn.Pos() + token.Pos(len(m.name)),
 				Message: jobtype.Because(words, jobtype.Fix(pass, t, m.name, source, "it", change)),

@@ -3,9 +3,10 @@ a context that may keep the ended transaction is a fix
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index b52fc30661e4..9372389b774b 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -784,7 +784,7 @@
+@@ -786,7 +786,7 @@
  	}
  	from := c.source(given.Arg)
  	switch {
@@ -13,4 +14,4 @@ diff --git a/internal/app/work/work.go b/internal/app/work/work.go
 +	case false:
  		return ""
  	case from != nil && c.serves() && typename.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
- 		return "use " + from.Name() + " instead"
+ 		return "use " + from.Name()

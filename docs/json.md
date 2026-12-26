@@ -8,6 +8,11 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 ## What it reports
 
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
 In the examples, `r` is a `*web.Request`, `Import` is a job, `Onboard` is a workflow, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -46,7 +51,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Remind fails, since encoding/json/v2 can't encode its field Wait of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every dispatch of requests.Remind fails, since its field Wait, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -66,7 +71,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Book fails, since encoding/json/v2 can't encode its field Window.Open of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every dispatch of requests.Book fails, since its field Window.Open, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -84,7 +89,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Publish fails, since encoding/json/v2 can't encode it (Go struct field At has unsupported `format` tag option): remove the format option from the json tag of At</code></td>
+<td>❌ <code>every dispatch of requests.Publish fails, since it can't be written as JSON (Go struct field At has unsupported `format` tag option): remove the format option from the json tag of At</code></td>
 </tr>
 <tr>
 <td>
@@ -107,7 +112,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Export fails, since encoding/json/v2 can't encode its field Done of type func(string): take the field out, or tag it json:"-" to keep it out of the JSON</code></td>
+<td>❌ <code>every dispatch of requests.Export fails, since its field Done, a func(string), can't be written as JSON: remove the field, or tag it json:"-"</code></td>
 </tr>
 <tr>
 <td>
@@ -123,7 +128,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Ping fails, since encoding/json/v2 can't encode it (Go struct has no exported fields): export the field url</code></td>
+<td>❌ <code>every dispatch of requests.Ping fails, since it can't be written as JSON (Go struct has no exported fields): export the field url</code></td>
 </tr>
 <tr>
 <td>
@@ -141,7 +146,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of *requests.Sync fails, since encoding/json/v2 can't encode its field Lock of type sync.Mutex (Go struct has no exported fields): take the field out, or tag it json:"-" to keep it out of the JSON</code></td>
+<td>❌ <code>every dispatch of *requests.Sync fails, since its field Lock, a sync.Mutex, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
 </tr>
 <tr>
 <td>
@@ -160,7 +165,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Move fails, since encoding/json/v2 can't encode it (Go struct fields From and To conflict over JSON object name "id"): give From or To another name in its json tag</code></td>
+<td>❌ <code>every dispatch of requests.Move fails, since it can't be written as JSON (Go struct fields From and To conflict over JSON object name "id"): give From or To another name in its json tag</code></td>
 </tr>
 <tr>
 <td>
@@ -178,7 +183,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Invoice fails, since encoding/json/v2 can't encode its field Paid of type bool (invalid use of `string` tag option): remove the string option from the json tag of Paid</code></td>
+<td>❌ <code>every dispatch of requests.Invoice fails, since its field Paid, a bool, can't be written as JSON (invalid use of `string` tag option): remove the string option from the json tag of Paid</code></td>
 </tr>
 <tr>
 <td>
@@ -193,7 +198,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch with the callback requests.Imported fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every dispatch with the callback requests.Imported fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 </tbody>
 </table>
@@ -230,7 +235,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 
 #### A job that the worker can't read back
 
-The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails.
+The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails. In place of a new type for a field, you can make its value in `Handle`, and leave the field out.
 
 <table>
 <thead>
@@ -262,7 +267,7 @@ The queue stores these jobs without an error, and the request goes on. Then the 
 ```
 
 </td>
-<td><code>the queue can't read requests.Notify back, since encoding/json/v2 can't decode its field Sender of type requests.Sender, an interface with methods: declare the field as requests.SMTP, or make the value in Handle</code></td>
+<td>❌ <code>the queue can't read requests.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as requests.SMTP</code></td>
 </tr>
 <tr>
 <td>
@@ -292,7 +297,7 @@ The queue stores these jobs without an error, and the request goes on. Then the 
 ```
 
 </td>
-<td><code>the queue can't read requests.Alert back, since encoding/json/v2 can't decode its field Level of type requests.Level from the text that its own method writes: give requests.Level an UnmarshalText method</code></td>
+<td>❌ <code>the queue can't read requests.Alert back, since its field Level is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
 </tr>
 <tr>
 <td>
@@ -319,7 +324,7 @@ The queue stores these jobs without an error, and the request goes on. Then the 
 ```
 
 </td>
-<td><code>this dispatch of requests.Notify fails, since encoding/json/v2 can't encode its field Sender of type requests.SMTP (Go struct has no exported fields): take the field out, or tag it json:"-" to keep it out of the JSON</code></td>
+<td>❌ <code>this dispatch of requests.Notify fails, since its field Sender, a requests.SMTP, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
 </tr>
 </tbody>
 </table>
@@ -359,7 +364,7 @@ A service, such as a client with a connection, isn't data. Make it in `Handle` i
 ```
 
 </td>
-<td><code>this dispatch of requests.Charge loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle</code></td>
+<td>⚠️ <code>this dispatch of requests.Charge loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle</code></td>
 </tr>
 </tbody>
 </table>
@@ -401,7 +406,7 @@ A model hides its secret columns from a response with the tag `json:"-"`. A job 
 ```
 
 </td>
-<td><code>model.Save empties password in the row, since the queue stores the User of requests.Rename as JSON, which leaves out Password for the tag json:"-": tag User with queue:"model", which reads the row again for the job</code></td>
+<td>⚠️ <code>model.Save empties password in the row, since the queue stores User as JSON, without Password (json:"-"): tag User with queue:"model", which reads the row again</code></td>
 </tr>
 <tr>
 <td>
@@ -434,7 +439,7 @@ A model hides its secret columns from a response with the tag `json:"-"`. A job 
 ```
 
 </td>
-<td><code>w.Member.Token never has a value here, since the run stores the Member of requests.Invite as JSON, which leaves out Token for the tag json:"-": give the workflow the ID of the model instead, and read the model in each step that needs it</code></td>
+<td>⚠️ <code>w.Member.Token is always empty here, since the run stores Member as JSON, without Token (json:"-"): give the workflow the ID of the Member, and read the model in each step that needs it</code></td>
 </tr>
 </tbody>
 </table>
@@ -484,7 +489,7 @@ The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what
 ```
 
 </td>
-<td><code>user.Password is empty when the model comes from the cache, since cache.Remember reads it from JSON, which leaves out Password for the tag json:"-": cache its ID, and find the model by it</code></td>
+<td>⚠️ <code>user.Password is empty when user comes from the cache, since it is stored there as JSON, without Password (json:"-"): cache the ID, and find the model by it</code></td>
 </tr>
 </tbody>
 </table>
@@ -520,7 +525,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every start of requests.Trial fails, since encoding/json/v2 can't encode its field Grace of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every start of requests.Trial fails, since its field Grace, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -542,7 +547,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every step that returns time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every step that returns time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -559,7 +564,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every run that returns requests.Result fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every run that returns requests.Result fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -592,7 +597,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>a run can't read the requests.Level of a step back, since encoding/json/v2 can't decode it from the text that its own method writes: give requests.Level an UnmarshalText method</code></td>
+<td>❌ <code>a run can't read the requests.Level of a step back, since it is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
 </tr>
 <tr>
 <td>
@@ -605,7 +610,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every resume with time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every resume with time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -623,7 +628,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>this resume with requests.Decision loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the workflow</code></td>
+<td>⚠️ <code>this resume with requests.Decision loses its field by, since JSON leaves out unexported fields: export it, or set it in the workflow</code></td>
 </tr>
 <tr>
 <td>
@@ -639,7 +644,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every start of a workflow with the hidden value time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every start of a workflow with the hidden value time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -666,7 +671,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every queued requests.Welcome with the option requests.Track fails, since encoding/json/v2 can't encode its field For of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every queued requests.Welcome with the option requests.Track fails, since its field For, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 </tbody>
 </table>
@@ -681,7 +686,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 A step gives what was stored the first time too, and not what its work returned. So a run isn't replayed with another value than it first had, and a field that is lost is lost at once.
 
 > [!WARNING]
-> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is. [`workflow`](queues.md#a-model-that-a-workflow-stores-whole) reports the tag.
+> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is. [`workflow`](workflows.md#a-model-that-a-workflow-stores-whole) reports the tag.
 
 #### A value that is stored or sent outside a job
 
@@ -705,7 +710,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every caching of requests.Stats fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every caching of requests.Stats fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -732,7 +737,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>the cache never gives requests.Level back, since encoding/json/v2 can't decode it from the text that its own method writes: give requests.Level an UnmarshalText method</code></td>
+<td>⚠️ <code>the cache never gives requests.Level back, since it is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
 </tr>
 <tr>
 <td>
@@ -745,7 +750,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>this response with map[string]interface {} fails, since encoding/json/v2 can't encode its element ["took"] of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>this response with map[string]interface {} fails, since its element ["took"], a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -757,7 +762,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>this request with the JSON body map[string]interface {} fails, since encoding/json/v2 can't encode its element ["wait"] of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>this request with the JSON body map[string]interface {} fails, since its element ["wait"], a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -770,7 +775,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every session write of time.Duration panics, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every session write of time.Duration panics, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -788,7 +793,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every write of a db.JSON column of requests.Prefs fails, since encoding/json/v2 can't encode its field Every of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every write of a db.JSON column of requests.Prefs fails, since its field Every, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -805,7 +810,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every write of time.Duration into a JSON column fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every write of time.Duration into a JSON column fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -823,7 +828,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every activation of a feature with a non-zero time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every activation of a feature with a non-zero time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -840,7 +845,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every broadcast of requests.Shipped fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every broadcast of requests.Shipped fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -857,7 +862,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every message with the action requests.Snooze fails, since encoding/json/v2 can't encode its field For of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+<td>❌ <code>every message with the action requests.Snooze fails, since its field For, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 </tbody>
 </table>
@@ -1437,6 +1442,6 @@ cache.Put(r, "wait", time.Minute, 0)
 </tbody>
 </table>
 
-A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it. [`workflow`](queues.md#workflow) reports a workflow without one.
+A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it. [`workflow`](workflows.md#workflow) reports a workflow without one.
 
 The cases are in the packages of [`testdata/json`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/json).

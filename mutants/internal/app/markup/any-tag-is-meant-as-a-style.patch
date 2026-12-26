@@ -3,11 +3,11 @@ any tag is meant as a style
 Check: go test -count=1 ./consolemarkup
 
 diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
-index 6bcb4b44e8c3..fd45e4c0c5a1 100644
+index 23e322d91318..fc4f9d8d3a70 100644
 --- a/internal/app/markup/markup.go
 +++ b/internal/app/markup/markup.go
 @@ -114,7 +114,7 @@
- 		return "Markup prints <" + name + "> as text, since it has no style of that name: write " + style + " before the text and </> after it"
+ 		return "Markup prints <" + name + "> as text, since it isn't a style of Markup: write " + style + "...</>"
  	}
  	attributes := strings.Split(name, ";")
 -	if !slices.ContainsFunc(attributes, isStyle) || slices.ContainsFunc(attributes, isPlaceholder) || taken(attributes) {

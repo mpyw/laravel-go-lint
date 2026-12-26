@@ -3,15 +3,15 @@ the auth page shows a report the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/auth.md b/docs/auth.md
-index 9cac85fd7416..266ec262795e 100644
+index 1334bf6a..c7242222 100644
 --- a/docs/auth.md
 +++ b/docs/auth.md
-@@ -55,7 +55,7 @@
+@@ -64,7 +64,7 @@ The analyzer reads a value that is written where the framework gets it: given to
  ```
  
  </td>
--<td><code>Member has no column "login": its columns are id, handle, email, options, address_street, address_city</code></td>
-+<td><code>Member has no column "logon": its columns are id, handle, email, options, address_street, address_city</code></td>
+-<td>❌ <code>Member has no column "login": its columns are id, handle, email, options, address_street, address_city</code></td>
++<td>❌ <code>Member has no column "logon": its columns are id, handle, email, options, address_street, address_city</code></td>
  </tr>
  <tr>
  <td>

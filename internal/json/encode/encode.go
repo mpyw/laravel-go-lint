@@ -70,7 +70,11 @@ func (s Storage) hides(t types.Type) bool { return find(t, "") == nil && !s.Keep
 // at random as the program starts (errorModalVerb, errors.go:328), and names the place as
 // a JSON pointer. Its reason is in parentheses.
 func (f *Failure) Words(pass *analysis.Pass, root types.Type, s Storage) string {
-	words := "encoding/json/v2 can't encode " + Place(f.path, f.typ)
+	words := Place(f.path)
+	if of := schema.TypeWords("%s", f.typ); f.path != "" && of != "" {
+		words += ", " + typename.WithArticle(of) + ","
+	}
+	words += " can't be written as JSON"
 	reason, fix := f.reason, ""
 	if f.fix != nil && hint.Ours(pass, f.pkg) {
 		fix = f.fix(s)
@@ -78,7 +82,7 @@ func (f *Failure) Words(pass *analysis.Pass, root types.Type, s Storage) string 
 	switch {
 	case fix != "":
 	case reason == "" && isDuration(f.typ) && (f.path == "" || isElement(f.path) || f.typed(pass, root)):
-		fix = "use an int64 instead, such as a number of seconds"
+		fix = "make it an int64, such as a number of seconds"
 	case f.path == "" || isElement(f.path):
 		if reason == "" {
 			reason = "JSON has no form for " + kindOf(f.typ)
@@ -195,7 +199,7 @@ func pointed(t types.Type) types.Type {
 
 // leave is the fix that keeps a field out of the JSON.
 func leave(field string) string {
-	return "take " + field + ` out, or tag it json:"-" to keep it out of the JSON`
+	return "remove " + field + `, or tag it json:"-"`
 }
 
 // Under returns the Failure of a value that holds one of type t in an interface at path. f
@@ -232,9 +236,9 @@ func export(s *types.Struct) func(Storage) string {
 		case len(stored)+len(others) == 0:
 			return ""
 		case len(stored) == 0 && storage.In == "":
-			return "take " + listed(others) + " out"
+			return "remove " + listed(others)
 		case len(stored) == 0:
-			return "take " + listed(others) + " out, and make the value in " + storage.In
+			return "remove " + listed(others) + ", and make the value in " + storage.In
 		case len(others) == 0 || storage.In == "":
 			return "export " + listed(stored)
 		}
@@ -256,9 +260,9 @@ func listed(names []string) string {
 	return "the fields " + strings.Join(names[:last], ", ") + " and " + names[last]
 }
 
-// Place names the place at path in a value, which has the type t there: a field, an
-// element of a list, or the value itself.
-func Place(path string, t types.Type) string {
+// Place names the place at path in a value: a field, an element of a list, or the value
+// itself.
+func Place(path string) string {
 	if path == "" {
 		return "it"
 	}
@@ -267,7 +271,7 @@ func Place(path string, t types.Type) string {
 		kind = "element "
 	}
 
-	return "its " + kind + path + schema.TypeWords(" of type %s", t)
+	return "its " + kind + path
 }
 
 // isElement reports whether the place at path is an element of a value that is a list.
@@ -560,12 +564,11 @@ func nameless(v *types.Var) func(Storage) string {
 // untagged is the fix for v, a field with a json tag that isn't exported.
 func untagged(v *types.Var) func(Storage) string {
 	return func(s Storage) string {
-		out := ` json:"-" to keep it out of the JSON`
 		if s.Keeps(v.Type()) {
-			return "export the field " + v.Name() + ", or tag it" + out
+			return "export the field " + v.Name() + `, or tag it json:"-"`
 		}
 
-		return "tag " + v.Name() + out
+		return "tag " + v.Name() + ` json:"-"`
 	}
 }
 

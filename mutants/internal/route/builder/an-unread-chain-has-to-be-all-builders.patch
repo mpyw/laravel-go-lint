@@ -1,6 +1,6 @@
 an unread chain has to be all builders
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
 index 93d188f5c4fd..c0c624457ffb 100644

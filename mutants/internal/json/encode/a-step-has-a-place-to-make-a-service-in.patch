@@ -3,15 +3,15 @@ a step has a place to make a service in
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
-index 6103bb3bfd32..34b4b4d60599 100644
+index b910834d0d2e..c1b20d554635 100644
 --- a/internal/json/encode/encode.go
 +++ b/internal/json/encode/encode.go
-@@ -230,7 +230,7 @@
+@@ -235,7 +235,7 @@
  		switch {
  		case len(stored)+len(others) == 0:
  			return ""
 -		case len(stored) == 0 && storage.In == "":
 +		case false:
- 			return "take " + listed(others) + " out"
+ 			return "remove " + listed(others)
  		case len(stored) == 0:
- 			return "take " + listed(others) + " out, and make the value in " + storage.In
+ 			return "remove " + listed(others) + ", and make the value in " + storage.In

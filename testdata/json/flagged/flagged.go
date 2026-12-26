@@ -80,7 +80,7 @@ var (
 )
 
 func limitsFlag() *feature.Flag[feature.Global, Limits] {
-	return feature.Define("limits", limits) // want `every activation of a feature with a non-zero flagged\.Limits fails, since encoding/json/v2 can't encode its field Window of type time\.Duration: use an int64 instead, such as a number of seconds$`
+	return feature.Define("limits", limits) // want `every activation of a feature with a non-zero flagged\.Limits fails, since its field Window, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 }
 
 func windowFlag() *feature.Flag[feature.Global, time.Duration] {
@@ -88,7 +88,7 @@ func windowFlag() *feature.Flag[feature.Global, time.Duration] {
 }
 
 func namerFlag() *feature.Flag[feature.Global, Namer] {
-	return feature.Define("namer", namer) // want `the store never gives back a non-zero flagged\.Namer, since encoding/json/v2 can't decode it, an interface with methods: use a type that isn't an interface$`
+	return feature.Define("namer", namer) // want `the store never gives back a non-zero flagged\.Namer, since JSON doesn't say which type the interface held: use a type that isn't an interface$`
 }
 
 func plainFlag() *feature.Flag[feature.Global, Plain] { return feature.Define("plain", plain) }

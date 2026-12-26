@@ -3,9 +3,10 @@ the length of a page changes it
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..2a6adad7 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -435,7 +435,7 @@ func (b *body) name(name *ast.Ident, value ast.Expr, harmless map[ast.Node]bool)
+@@ -418,7 +418,7 @@ func (b *body) name(name *ast.Ident, value ast.Expr, harmless map[ast.Node]bool)
  
  // called finds the arguments that a call in the loop leaves as they are.
  func (b *body) called(expr *ast.CallExpr, harmless, kept map[ast.Node]bool) {

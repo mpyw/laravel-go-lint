@@ -3,11 +3,12 @@ a type that can't be decoded has no report
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index ba31a2940172..233ec4d2aa05 100644
 --- a/internal/json/stored/stored.go
 +++ b/internal/json/stored/stored.go
-@@ -82,7 +82,7 @@ func Report(pass *analysis.Pass, v Value) {
+@@ -82,7 +82,7 @@
  	if failure == nil && v.Held != "" && methodsOnly(v.As) {
- 		back, failure = v.Held, &decode.Failure{Type: v.As, Why: ", an interface with methods", Fix: "use a type that isn't an interface"}
+ 		back, failure = v.Held, decode.Hidden("", "use a type that isn't an interface")
  	}
 -	if failure == nil {
 +	if true {

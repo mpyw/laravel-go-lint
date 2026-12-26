@@ -28,7 +28,8 @@ type method struct {
 	name string
 	// results are the types that it returns, as jobtype.Signature writes them.
 	results string
-	// without is what the framework does without the method.
+	// without is what the framework does without the method, with %s for the event, or for
+	// the job of a listener.
 	without string
 	// mistaken reports whether a method of this name, with another signature, is one
 	// that was meant for the framework, and not for a purpose of its own.
@@ -38,14 +39,14 @@ type method struct {
 const channel = "go.laravel.com/broadcast.Channel"
 
 // broadcasts makes an event one that is broadcast (broadcast/broadcast.go:176).
-var broadcasts = method{"BroadcastOn", "[]" + channel, "a dispatch doesn't broadcast the event", func(sig *types.Signature) bool {
+var broadcasts = method{"BroadcastOn", "[]" + channel, "%s is never broadcast by a dispatch", func(sig *types.Signature) bool {
 	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(typename.Of(t), channel) })
 }}
 
 // atDispatch is read when an event is dispatched (event/event.go:297). Its name could
 // be that of a time too, so another signature is a mistake only when it gives a bool,
 // or takes and gives nothing.
-var atDispatch = method{"AtDispatch", "bool", "inside a transaction, its listeners wait for the commit", func(sig *types.Signature) bool {
+var atDispatch = method{"AtDispatch", "bool", "in a transaction, the listeners of %s wait for the commit", func(sig *types.Signature) bool {
 	return sig.Params().Len()+sig.Results().Len() == 0 || returns(sig, func(t types.Type) bool {
 		basic, ok := t.Underlying().(*types.Basic)
 
@@ -54,20 +55,20 @@ var atDispatch = method{"AtDispatch", "bool", "inside a transaction, its listene
 }}
 
 // shouldQueue is read from the job of a queued listener (laravel/listen.go:153).
-var shouldQueue = method{"ShouldQueue", "bool", "the listener queues a job for every event", anySignature}
+var shouldQueue = method{"ShouldQueue", "bool", "%s is queued for every event", anySignature}
 
 const payload = "BroadcastWith"
 
 // shaping are the methods of an event that is broadcast (broadcast/broadcast.go:366 to
 // :394, and :519). On such an event, their names have no other purpose.
 var shaping = []method{
-	{payload, "any", "its payload is the event itself, not what the method returns", anySignature},
-	{"BroadcastWhen", "bool", "the event is broadcast each time", anySignature},
-	{"BroadcastAs", "string", "the event is broadcast under the name of its type", anySignature},
-	{"BroadcastVia", "string", "the event doesn't choose its connection", anySignature},
-	{"BroadcastNow", "bool", "the broadcast goes through the queue", anySignature},
-	{"BroadcastQueue", "string, string", "the event doesn't choose its queue", anySignature},
-	{"BroadcastProps", "any", "Inertia's live props get no values from the event", anySignature},
+	{payload, "any", "the payload of %s is the event itself", anySignature},
+	{"BroadcastWhen", "bool", "%s is broadcast every time", anySignature},
+	{"BroadcastAs", "string", "%s is broadcast under the name of its type", anySignature},
+	{"BroadcastVia", "string", "%s doesn't choose its connection", anySignature},
+	{"BroadcastNow", "bool", "the broadcast of %s goes through the queue", anySignature},
+	{"BroadcastQueue", "string, string", "%s doesn't choose its queue", anySignature},
+	{"BroadcastProps", "any", "Inertia's live props get no values from %s", anySignature},
 }
 
 func anySignature(*types.Signature) bool { return true }
@@ -100,7 +101,7 @@ func (m method) source() string {
 // (broadcast/broadcast.go:482), so that no subscriber gets it.
 func (m method) consequence(t types.Type) string {
 	if m.name == payload && encode.Shows(t) {
-		return "every subscriber receives the whole event as JSON, not what the method returns"
+		return "every subscriber gets the whole %s"
 	}
 
 	return m.without
@@ -110,7 +111,7 @@ func (m method) consequence(t types.Type) string {
 // it and change.
 func (m method) words(pass *analysis.Pass, t types.Type, cause, it, change string) string {
 	return jobtype.Because(
-		fmt.Sprintf("the framework never calls the %s method of %s, since %s, so %s", m.name, given.Name(t), cause, m.consequence(t)),
+		fmt.Sprintf(m.consequence(t), given.Name(t))+", since "+cause,
 		jobtype.Fix(pass, t, m.name, m.source(), it, change),
 	)
 }
@@ -197,7 +198,7 @@ func declaredByEvent(t types.Type, m method) bool {
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "%s", m.words(pass, t, "it has a pointer receiver and the "+what+" is a value", "the method", "give %s a value receiver"))
+		pass.ReportRangef(at, "%s", m.words(pass, t, jobtype.PointerReceiver(m.name, what), "the method", "give %s a value receiver"))
 	}
 }
 
@@ -212,5 +213,5 @@ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "%s", m.words(pass, t, "it has another signature", "it", "declare %s as "+m.source()))
+	pass.ReportRangef(at, "%s", m.words(pass, t, jobtype.WrongSignature(m.name), "it", "declare %s as "+m.source()))
 }

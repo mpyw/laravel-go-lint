@@ -3,9 +3,10 @@ an order of another column keeps the ChunkByID fix
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..337b53c6 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -609,7 +609,7 @@
+@@ -636,7 +636,7 @@ func (b *body) reorders(l call.Call) bool {
  	}
  	column, ok := call.Text(b.info, l.Args[0])
  

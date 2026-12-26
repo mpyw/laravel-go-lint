@@ -3,14 +3,14 @@ work that fails after the response has no want
 Check: cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle
 
 diff --git a/testdata/app/background/background.go b/testdata/app/background/background.go
-index b8edf6bbbfdd..df352e357a0f 100644
+index f24580dbcb2e..44096db62c81 100644
 --- a/testdata/app/background/background.go
 +++ b/testdata/app/background/background.go
 @@ -42,7 +42,7 @@
  		r.Background(func(ctx context.Context) error {
  			Sent()
  
--			return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+-			return model.Create(r, &Order{}) // want `^model\.Create fails when it runs after the response, since r is canceled then: use ctx$`
 +			return model.Create(r, &Order{})
  		})
  

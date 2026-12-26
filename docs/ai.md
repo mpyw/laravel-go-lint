@@ -9,9 +9,14 @@ These mistakes with `go.laravel.com/ai` are checked today: a setting that nothin
 
 Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
 
-A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](app.md#work-that-uses-a-canceled-context).
+A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](background-work.md#work-that-uses-a-canceled-context).
 
 ## What it reports
+
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 ### aiagent
 
@@ -19,9 +24,12 @@ The framework says nothing about these mistakes, or fails with an error that doe
 
 #### A timeout that nothing reads
 
-`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `builderresult` doesn't tell you to use the copy, since the copy has no limit either.
+`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `droppedresult` doesn't tell you to use the copy, since the copy has no limit either.
 
 The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
+
+> [!NOTE]
+> Fixed in the framework by [#933](https://github.com/laravel/go-framework/pull/933), and not released yet. v0.5.0 still has the bug.
 
 <table>
 <thead>
@@ -39,7 +47,7 @@ The same fix doesn't work for `Stream` that is answered with a response, since t
 ```
 
 </td>
-<td><code>Timeout is never read by ai, so it limits nothing: give Run a context from context.WithTimeout instead</code></td>
+<td>⚠️ <code>this Timeout limits nothing, since ai never reads it: give Run a context from context.WithTimeout</code></td>
 </tr>
 </tbody>
 </table>
@@ -64,7 +72,7 @@ A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.
 ```
 
 </td>
-<td><code>"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai.Provider("openai") first</code></td>
+<td>⚠️ <code>"openai" is never asked, since the Failover after this Provider replaces it: put ai.Provider("openai") first in Failover</code></td>
 </tr>
 <tr>
 <td>
@@ -75,7 +83,7 @@ A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.
 ```
 
 </td>
-<td><code>Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider</code></td>
+<td>⚠️ <code>this Failover is never used, since the Provider after it replaces it: put ai.Provider("openai") first in the list, and remove Provider</code></td>
 </tr>
 </tbody>
 </table>
@@ -100,7 +108,7 @@ Don't add `Remember` or `ForUser` to a prompt that goes on from an `ai.ApprovalT
 ```
 
 </td>
-<td><code>Meta is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
+<td>⚠️ <code>Meta is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
 </tr>
 <tr>
 <td>
@@ -111,7 +119,7 @@ Don't add `Remember` or `ForUser` to a prompt that goes on from an `ai.ApprovalT
 ```
 
 </td>
-<td><code>ConversationTitle is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
+<td>⚠️ <code>ConversationTitle is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
 </tr>
 </tbody>
 </table>
@@ -124,6 +132,9 @@ Give the tool that needs approval to the agent that the handler runs, or run the
 
 > [!WARNING]
 > Don't remove `NeedsApproval` to make the report go away. The tool would then run, and nobody would be asked.
+
+> [!NOTE]
+> Reported upstream as [#943](https://github.com/laravel/go-framework/issues/943).
 
 <table>
 <thead>
@@ -142,7 +153,7 @@ Give the tool that needs approval to the agent that the handler runs, or run the
 ```
 
 </td>
-<td><code>this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund.NeedsApproval() to the agent that the handler runs</code></td>
+<td>⚠️ <code>refund never runs in this sub-agent, since AgentTool can't ask for its approval: give refund.NeedsApproval() to the agent that the handler runs, not to this one</code></td>
 </tr>
 </tbody>
 </table>
@@ -165,7 +176,7 @@ A run takes at most 10 steps, or as many as `MaxSteps` gives. The step after the
 ```
 
 </td>
-<td><code>StepCountIs(20) never stops this run, since the run fails with *ai.TooManyStepsError when it needs step 11: add MaxSteps(20)</code></td>
+<td>❌ <code>StepCountIs(20) never stops this run, since the run fails with *ai.TooManyStepsError when it needs step 11: add MaxSteps(20)</code></td>
 </tr>
 </tbody>
 </table>
@@ -188,7 +199,7 @@ A probability, a confidence, and a normalized score are at most 1. A threshold w
 ```
 
 </td>
-<td><code>Bool is always false, since a probability is at most 1: write it as a part of 1, such as 0.8 for 80 percent</code></td>
+<td>⚠️ <code>Bool is always false, since no probability is above 1: write 80 as 0.8</code></td>
 </tr>
 <tr>
 <td>
@@ -203,7 +214,7 @@ A probability, a confidence, and a normalized score are at most 1. A threshold w
 ```
 
 </td>
-<td><code>Triage.Spam is always false, since its threshold of 80 is above 1, the highest probability: write it as a part of 1, such as 0.8 for 80 percent</code></td>
+<td>⚠️ <code>Triage.Spam is always false, since no probability is above its threshold of 80: write 80 as 0.8</code></td>
 </tr>
 </tbody>
 </table>
@@ -214,7 +225,7 @@ The values of an `enum` are strings, and `ai` compares them with the answer as i
 
 #### An enum on another type
 
-In a `Schema` method of your own, write the values of the `enum` as `ai` decodes them from JSON: a plain `string`, a `float64`, or a `bool`. `[]any{1, 2}` holds values of the type `int`, which no answer equals, so write `[]any{1.0, 2.0}`. A constant of a named string type is refused too, so convert it with `string(...)`.
+In a `Schema` method of your own, write the values of the `enum` as `ai` decodes them from JSON: a plain `string`, a `float64`, or a `bool`. `[]any{1, 2}` holds values of the type `int`, which no answer equals, so write `[]any{1.0, 2.0}`. A constant of a named string type is refused too, so convert it with `string(...)`. A field that should hold one of a few numbers can be a `string` too, which you parse.
 
 The report has no fix for a type that a method reads, since its `enum` isn't the only mistake: a field that an answer must set is reported [for its type](#a-type-that-is-read-from-text) instead. Nor has it one when two fields have the same JSON name. No value of a map is checked, so an `enum` in one refuses nothing, and isn't reported.
 
@@ -236,7 +247,7 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 ```
 
 </td>
-<td><code>every answer that sets Invoice.Priority is refused, since the values of an enum are strings and Priority has the type int: use min and max in place of the enum, or make Priority a string</code></td>
+<td>❌ <code>every answer that sets Invoice.Priority is refused, since an enum allows only strings and Priority is an int: replace the enum with min and max</code></td>
 </tr>
 <tr>
 <td>
@@ -257,7 +268,7 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 ```
 
 </td>
-<td><code>every answer that sets Ticket.Labels is refused, since the values of an enum are strings and Labels has the type []string: move the enum to a type of the item's own with a Schema method</code></td>
+<td>❌ <code>every answer that sets Ticket.Labels is refused, since an enum allows only strings and Labels is a []string: give the item a type of its own, with the enum in its Schema method</code></td>
 </tr>
 <tr>
 <td>
@@ -272,7 +283,7 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 ```
 
 </td>
-<td><code>every answer that sets Refund.Approved is refused, since the values of an enum are strings and Approved has the type bool: remove the enum</code></td>
+<td>❌ <code>every answer that sets Refund.Approved is refused, since an enum allows only strings and Approved is a bool: remove the enum</code></td>
 </tr>
 </tbody>
 </table>
@@ -299,7 +310,7 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 ```
 
 </td>
-<td><code>the enum of State.Status allows "open " and " closed", since ai splits it at | without trimming: remove the spaces around each |</code></td>
+<td>⚠️ <code>State.Status can only be "open " or " closed", with the spaces, since ai keeps them in an enum: remove the spaces around each |</code></td>
 </tr>
 </tbody>
 </table>
@@ -328,7 +339,7 @@ The same goes for a struct, a list, a number, or a bool of your own with an `Unm
 ```
 
 </td>
-<td><code>every answer that sets Bill.Total is refused, since numeric.Decimal is read from a string, and ai asks the model for an object: make Total a string, and parse it</code></td>
+<td>❌ <code>every answer that sets Bill.Total is refused, since ai asks the model for an object, which numeric.Decimal can't read: make Total a string, and parse it</code></td>
 </tr>
 </tbody>
 </table>

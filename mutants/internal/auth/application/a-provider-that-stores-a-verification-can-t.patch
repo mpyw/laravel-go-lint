@@ -1,6 +1,6 @@
 a provider that stores a verification can't
 
-Check: go test -count=1 ./authsetup
+Check: go test -count=1 ./authconfig
 
 diff --git a/internal/auth/application/application.go b/internal/auth/application/application.go
 --- a/internal/auth/application/application.go

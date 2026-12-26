@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "servicetype",
 	Doc:      "report services built as a type that laravel.ServicesOf doesn't ask for, as laravel.BuildServices(services.New) does when New returns a *Services: the application then holds a **Services, and laravel.ServicesOf[*Services] panics",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#servicetype",
+	URL:      "https://mpyw.github.io/laravel-go-lint/services/#servicetype",
 	Requires: []*analysis.Analyzer{services.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		services.Run(pass)

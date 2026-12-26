@@ -30,9 +30,9 @@ const laravel = "go.laravel.com"
 // it looks for, so naming another function there would change nothing. The old
 // one has to go, and the new one gets a place of its own.
 const (
-	withoutLiteral = "Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
-	removeLiteral  = "Remove removes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
-	replaceLiteral = "Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right"
+	withoutLiteral = "Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware"
+	removeLiteral  = "Remove removes nothing here, since no middleware is this function literal: give it the function that you added as middleware"
+	replaceLiteral = "Replace replaces nothing here, since no middleware is this function literal: take the old one out with Remove, and add this one where its order is right"
 )
 
 // literalMethods are the methods that look for a middleware among others, and

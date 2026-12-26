@@ -7,6 +7,7 @@
 package userless
 
 import (
+	"cmp"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -27,8 +28,30 @@ import (
 var reads = map[string]string{
 	"go.laravel.com/auth.ID": "auth.ID is empty here, since a job runs without the user who dispatched it: " +
 		"store the user's ID in a field of %s",
-	"go.laravel.com/ai.OwnerFromContext": "ai.OwnerFromContext gives an Owner without a user here, since a job runs without the user who dispatched it, " +
-		"and ai checks no owner for such an Owner: store the user's ID in a field of %s, and give that to ai.OwnerFor",
+	owner: "this Owner has no user, so ai %[2]s, since a job runs without the user who dispatched it: " +
+		"store the user's ID in a field of %[1]s, and pass that to ai.OwnerFor",
+}
+
+const (
+	owner = "go.laravel.com/ai.OwnerFromContext"
+
+	unchecked = "doesn't check whose conversation it is"
+	// anyUse is of an Owner that goes to a variable, or to Conversation or ForUser, which
+	// may read or start one. ForUser reads one when the chain has a Continue too.
+	anyUse = "can read anyone's conversation with it, or store one without its user"
+)
+
+// owned says what each function of ai does with an Owner without a user (ai/agent.go:415,
+// :769, :794, and ai/conversation.go:227 to :325). No other function of ai with
+// one of these names takes an Owner.
+var owned = map[string]string{
+	"ListFor":        "lists no conversation",
+	"Continue":       unchecked,
+	"Delete":         unchecked,
+	"Find":           unchecked,
+	"Messages":       unchecked,
+	"RecentMessages": unchecked,
+	"Resume":         unchecked,
 }
 
 // Run reports those reads in the Handle and Failed methods of the package's jobs. A
@@ -100,19 +123,33 @@ func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 	if asks(pass.TypesInfo, method.Body) {
 		return
 	}
+	// uses has what ai does with each argument of a call of it.
+	uses := map[ast.Expr]string{}
 	ast.Inspect(method.Body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
-		if !ok || len(call.Args) != 1 {
+		if !ok {
 			return true
 		}
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
 		if fn == nil {
 			return true
 		}
+		if use := owned[fn.Name()]; use != "" && fn.Pkg() != nil && fn.Pkg().Path() == "go.laravel.com/ai" {
+			for _, arg := range call.Args {
+				uses[ast.Unparen(arg)] = use
+			}
+		}
+		if len(call.Args) != 1 {
+			return true
+		}
 		words, reading := reads[fn.FullName()]
 		id, isName := ast.Unparen(call.Args[0]).(*ast.Ident)
 		if reading && isName && pass.TypesInfo.Uses[id] == ctx {
-			pass.ReportRangef(call, words, name)
+			args := []any{name}
+			if fn.FullName() == owner {
+				args = append(args, cmp.Or(uses[call], anyUse))
+			}
+			pass.ReportRangef(call, words, args...)
 		}
 
 		return true

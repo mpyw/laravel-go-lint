@@ -3,9 +3,10 @@ a context of the package is always Chunk's
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..81da0f08 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -247,7 +247,7 @@
+@@ -248,7 +248,7 @@ func (r reader) context(pass *analysis.Pass, e ast.Expr, stack []ast.Node) *type
  		return nil
  	}
  	if v.Parent() == pass.Pkg.Scope() {

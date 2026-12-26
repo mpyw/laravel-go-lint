@@ -104,6 +104,6 @@ func report(pass *analysis.Pass, what string, value ast.Expr, secrets []origin.S
 		}
 		reported = append(reported, field)
 		owner := types.TypeString(s.Owner, (*types.Package).Name)
-		pass.Reportf(value.Pos(), "%s sends %s in %s.%s, since JSON keeps every exported field: send a struct with only the fields that the page needs", what, s.Words, owner, field.Name())
+		pass.Reportf(value.Pos(), "%s leaks %s in %s.%s, since JSON holds every exported field: send a struct with only the fields that the page needs", what, s.Words, owner, field.Name())
 	}
 }

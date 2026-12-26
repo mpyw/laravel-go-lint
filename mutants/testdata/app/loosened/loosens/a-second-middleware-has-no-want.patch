@@ -3,14 +3,13 @@ a second middleware has no want
 Check: cd testdata && go test -count=1 -run TestAMiddlewareBesideADefaultOneLoosensNothing ./oracle
 
 diff --git a/testdata/app/loosened/loosens/loosens.go b/testdata/app/loosened/loosens/loosens.go
-index ca3f1904dc8d..2180fc5bd9a1 100644
 --- a/testdata/app/loosened/loosens/loosens.go
 +++ b/testdata/app/loosened/loosens/loosens.go
 @@ -4,6 +4,6 @@
  
  import "example.com/app/app/loosened/beside"
  
--func main() { // want `^the Except of the middleware\.ValidateCSRFToken at example\.com/app/app/loosened/beside/beside\.go:21 has no effect, since the default one still runs without it: give it to m\.Replace instead$` `^the AllowSameSite of the middleware\.ValidateCSRFToken at example\.com/app/app/loosened/beside/beside\.go:24 has no effect, since the default one still runs without it: give it to m\.Replace instead$` `^the Except and AllowSameSite of the middleware\.ValidateCSRFToken at example\.com/app/app/loosened/beside/beside\.go:27 have no effect, since the default one still runs without it: give it to m\.Replace instead$` `^the Except of the middleware\.TrimStrings at example\.com/app/app/loosened/beside/beside\.go:31 has no effect, since the default one still runs without it: give it to app\.Replace instead$` `^the Except of the middleware\.ConvertEmptyStrings at example\.com/app/app/loosened/beside/beside\.go:45 has no effect, since the default one still runs without it: give it to m\.Replace instead$` `^the Except of the middleware\.ValidateCSRFToken at example\.com/app/app/loosened/beside/beside\.go:38 has no effect, since the default one still runs without it: join its settings with those of the other one after it in a single middleware\.ValidateCSRFToken, and give that to m\.Replace instead$`
+-func main() { // want `^the Except at example\.com/app/app/loosened/beside/beside\.go:21 has no effect, since the default middleware\.ValidateCSRFToken still runs: pass your middleware\.ValidateCSRFToken to m\.Replace$` `^the AllowSameSite at example\.com/app/app/loosened/beside/beside\.go:24 has no effect, since the default middleware\.ValidateCSRFToken still runs: pass your middleware\.ValidateCSRFToken to m\.Replace$` `^the Except and AllowSameSite settings at example\.com/app/app/loosened/beside/beside\.go:27 have no effect, since the default middleware\.ValidateCSRFToken still runs: pass your middleware\.ValidateCSRFToken to m\.Replace$` `^the Except at example\.com/app/app/loosened/beside/beside\.go:31 has no effect, since the default middleware\.TrimStrings still runs: pass your middleware\.TrimStrings to app\.Replace$` `^the Except at example\.com/app/app/loosened/beside/beside\.go:45 has no effect, since the default middleware\.ConvertEmptyStrings still runs: pass your middleware\.ConvertEmptyStrings to m\.Replace$` `^the Except at example\.com/app/app/loosened/beside/beside\.go:38 has no effect, since the default middleware\.ValidateCSRFToken still runs: put all settings in one middleware\.ValidateCSRFToken, and pass it to m\.Replace$`
 +func main() {
  	_ = beside.Cases
  }

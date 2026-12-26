@@ -3,15 +3,15 @@ the validation page shows a size rule in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index f2bdf33d38bf..7e4d2b16c856 100644
+index 16a0c4df..09cb1a6a 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -1136,7 +1136,7 @@
+@@ -1232,7 +1232,7 @@ The report is in the linter's own words, at the rule. To compare a day with a mo
  ```
  
  </td>
--<td><code>rule.Max on requests.StoreEvent.public fails for every value, since it needs a size, and bool has none: remove the rule, or use rule.Accepted or rule.Declined if one value is wrong</code></td>
-+<td><code>rule.Max on requests.StoreEvent.public fails for every value, since it takes a size, and bool has none: remove the rule, or use rule.Accepted or rule.Declined if one value is wrong</code></td>
+-<td>❌ <code>rule.Max on requests.StoreEvent.public fails for every value, since a bool has no size: remove the rule</code></td>
++<td>❌ <code>rule.Max on requests.StoreEvent.public fails for every value, since the bool has no size: remove the rule</code></td>
  </tr>
  <tr>
  <td>

@@ -1,4 +1,4 @@
-// Package people has the user types of the cases of authsetup.
+// Package people has the user types of the cases of authconfig.
 package people
 
 // A User can be logged in.

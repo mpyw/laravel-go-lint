@@ -1,202 +1,24 @@
-# Events, broadcasting and notifications
+# Events and broadcasting
 
-A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Such mistakes are reported today. More checks of mail, SMS, and Slack messages are planned. [`rawinput`](web.md#a-requests-text-in-slack-markup) reports the text of a request in the markup of a Slack message.
+An event can compile and still broadcast what you meant to keep private, and a listener can compile and never run. Such mistakes are reported today.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for an event of a model or a user that never runs |
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
-| [`queuedmessage`](#queuedmessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
-| [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
-| [`mailbody`](#mailbody) | An HTML beside a `View`, or a `TextView` beside a `Text`, which the email never holds |
 
-In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in. `customer` is an address, `shipped` is an email, and `paid` is a notification. `Approve` and `Refund` are Slack actions.
-
-Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
+<a id="notification"></a>[`notification`](mail.md#notification) is on the page of mail and notifications.
 
 ## What it reports
 
-### notification
-
-Laravel builds the messages for all recipients before it sends any. So one of these mistakes stops the whole send, for the other recipients and channels too. Each report is the panic, in the framework's words.
-
-#### A notifiable that can't receive a message
-
-The second parameter of `Messages` is the notifiable. Its type needs a method for each channel that `Messages` fills in:
-
-| Message | Method of the notifiable |
+| Label | What happens |
 | --- | --- |
-| `Mail` | `MailAddress() mail.Address` |
-| `sms.Text` | `SMSNumber() string` |
-| `slack.Message` | `SlackRoute() slack.Route` |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
+In the examples, `User` is a model, and `Account` is the type that `auth.Session` logs in. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels.
 
-```diff
- type InvoicePaid struct{ ID int64 }
-
- func (n InvoicePaid) Messages(
- 	ctx context.Context, user *User,
- ) (notification.Messages, error) {
- 	return notification.Messages{
- 		Mail: mail.Message{Subject: "Your invoice is paid"},
- 	}, nil
- }
-+
-+func (u *User) MailAddress() mail.Address {
-+	return mail.Addr(u.Email)
-+}
-```
-
-</td>
-<td><code>*requests.User can't receive the mail channel: implement mail.Recipient (give requests.User a method MailAddress() mail.Address)</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type InvoicePaid struct{ ID int64 }
-
- func (n InvoicePaid) Messages(
- 	ctx context.Context, user *User,
- ) (notification.Messages, error) {
- 	messages := notification.Messages{}
- 	if n.ID > 0 {
- 		text := sms.Text{Body: "Your invoice is paid"}
- 		messages.Channels = append(messages.Channels, text)
- 	}
-
- 	return messages, nil
- }
-+
-+func (u *User) SMSNumber() string { return u.Phone }
-```
-
-</td>
-<td><code>*requests.User can't receive the sms channel: implement sms.Notifiable (give requests.User a method SMSNumber() string)</code>. The messages may be built in a variable</td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Team struct{ Channel string }
-
- func (t *Team) SlackRoute() slack.Route {
- 	return slack.Route{Channel: t.Channel}
- }
-
- type Deployed struct{}
-
- func (Deployed) Messages(
--	ctx context.Context, team Team,
-+	ctx context.Context, team *Team,
- ) (notification.Messages, error) {
- 	return notification.Messages{
- 		Channels: []any{slack.Message{Text: "Deployed"}},
- 	}, nil
- }
-```
-
-</td>
-<td><code>requests.Team can't receive the slack channel: implement slack.Notifiable (take a *requests.Team in Messages, since SlackRoute has a pointer receiver)</code>. The notifiable is a value</td>
-</tr>
-</tbody>
-</table>
-
-#### A message that no channel sends
-
-Laravel finds the channel of a message in `Channels` by its exact type.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- type Shipped struct{}
-
- func (Shipped) Messages(
- 	ctx context.Context, to notification.Routes,
- ) (notification.Messages, error) {
- 	return notification.Messages{
--		Channels: []any{&sms.Text{Body: "Shipped"}},
-+		Channels: []any{sms.Text{Body: "Shipped"}},
- 	}, nil
- }
-```
-
-</td>
-<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
-</tr>
-</tbody>
-</table>
-
-#### A route of the wrong type
-
-A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sms"`, and a `slack.Route` for `"slack"`. A route of another type panics when a notification that is sent to it has a message for that channel. Without one, the route has no effect.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
--ops := notification.Routes{"mail": "ops@example.com"}
-+ops := notification.Routes{
-+	"mail": mail.Addr("ops@example.com"),
-+}
- _ = ops
-```
-
-</td>
-<td><code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Phone string
-
- phone := Phone("+15555550123")
--ops := notification.Routes{"sms": phone}
-+ops := notification.Routes{"sms": string(phone)}
- _ = ops
-```
-
-</td>
-<td><code>the sms route in notification.Routes is a requests.Phone, but the channel takes a string</code>. The type must be exactly the channel's</td>
-</tr>
-<tr>
-<td>
-
-```diff
- ops := notification.Routes{
--	"slack": "https://hooks.slack.com/services/T0/B0/XXXX",
-+	"slack": slack.Route{
-+		Webhook: "https://hooks.slack.com/services/T0/B0/XXXX",
-+	},
- }
- _ = ops
-```
-
-</td>
-<td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route (put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...})</code></td>
-</tr>
-</tbody>
-</table>
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### event
 
@@ -219,6 +41,9 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 
 > [!WARNING]
 > A `BroadcastWith` that Laravel never calls leaks data. Subscribers get every field that the event's JSON has, also those that the method was meant to leave out. The report says so when the event is a struct with such fields. An event without exported fields, or one that is no struct, can't be a payload, so its broadcast fails instead. One with a `MarshalJSON` of its own sends what that gives.
+
+> [!NOTE]
+> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, the broadcast returns an error. `BroadcastOn`, `AtDispatch`, and `ShouldQueue` are still ignored without a word.
 
 <table>
 <thead>
@@ -245,7 +70,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+<td>⚠️ <code>every subscriber gets the whole requests.OrderShipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
 </tr>
 <tr>
 <td>
@@ -263,7 +88,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the BroadcastOn method of requests.OrderShipped, since it has a pointer receiver and the event is a value, so a dispatch doesn't broadcast the event: give the method a value receiver</code></td>
+<td>⚠️ <code>requests.OrderShipped is never broadcast by a dispatch, since its BroadcastOn method has a pointer receiver and the event is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -279,7 +104,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since it has another signature, so inside a transaction, its listeners wait for the commit: declare it as AtDispatch() bool</code></td>
+<td>⚠️ <code>in a transaction, the listeners of requests.OrderPlaced wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch() bool</code></td>
 </tr>
 <tr>
 <td>
@@ -309,7 +134,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since it has another signature, so the listener queues a job for every event: declare it as ShouldQueue() bool</code></td>
+<td>⚠️ <code>requests.SendReceipt is queued for every event, since its ShouldQueue method has the wrong signature: declare it as ShouldQueue() bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -342,7 +167,7 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
 ```
 
 </td>
-<td><code>the listener for model.Created[*requests.User] never runs, since the model package dispatches model.Created[requests.User]: declare the listener's event as model.Created[requests.User]</code></td>
+<td>⚠️ <code>the listener for model.Created[*requests.User] never runs, since the model package dispatches model.Created[requests.User]: declare the listener's event as model.Created[requests.User]</code></td>
 </tr>
 <tr>
 <td>
@@ -365,7 +190,7 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
 ```
 
 </td>
-<td><code>the listener for model.Deleted[any] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.Deleted[models.User]</code></td>
+<td>⚠️ <code>the listener for model.Deleted[any] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -392,7 +217,7 @@ The `auth` package does the same for a user who logs in or out: it dispatches `a
 ```
 
 </td>
-<td><code>the listener for auth.LoggedIn[*requests.Account] never runs, since the auth package dispatches auth.LoggedIn[requests.Account]: declare the listener's event as auth.LoggedIn[requests.Account]</code></td>
+<td>⚠️ <code>the listener for auth.LoggedIn[*requests.Account] never runs, since the auth package dispatches auth.LoggedIn[requests.Account]: declare the listener's event as auth.LoggedIn[requests.Account]</code></td>
 </tr>
 <tr>
 <td>
@@ -409,7 +234,7 @@ The `auth` package does the same for a user who logs in or out: it dispatches `a
 ```
 
 </td>
-<td><code>the listener for auth.LoggedOut[any] never runs, since the auth package dispatches it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
+<td>⚠️ <code>the listener for auth.LoggedOut[any] never runs, since no user who logs in has the type any: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -440,7 +265,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters} (name it orders.{order} here, in the event, and in the browser)</code>. An event then names <code>orders.42</code></td>
+<td>❌ <code>the broadcast channel orders/{order} isn't a channel name with {parameters} (name it orders.{order} here, in the event, and in the browser)</code>. An event then names <code>orders.42</code></td>
 </tr>
 <tr>
 <td>
@@ -460,7 +285,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug} (write {order}, and find it by slug in the callback)</code>. Only a route's path can name a field</td>
+<td>❌ <code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug} (write {order}, and find it by slug in the callback)</code>. Only a route's path can name a field</td>
 </tr>
 <tr>
 <td>
@@ -473,7 +298,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>the broadcast channel teams.{id}.rooms.{id} has an invalid or repeated parameter {id}</code></td>
+<td>❌ <code>the broadcast channel teams.{id}.rooms.{id} has an invalid or repeated parameter {id}</code></td>
 </tr>
 </tbody>
 </table>
@@ -498,7 +323,7 @@ Laravel Go has no encrypted channels. It refuses each name that starts with `pri
 ```
 
 </td>
-<td><code>no one can subscribe to the private channel encrypted-orders.{order}, since the framework refuses each name that starts with private-encrypted-: name it orders.{order} here, in the event, and in the browser</code></td>
+<td>❌ <code>no one can subscribe to the private channel encrypted-orders.{order}, since the framework refuses each name that starts with private-encrypted-: name it orders.{order} here, in the event, and in the browser</code></td>
 </tr>
 </tbody>
 </table>
@@ -524,7 +349,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.latest is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides: register orders.latest before orders.{order}</code></td>
+<td>⚠️ <code>the callback of the private channel orders.latest never decides who may join, since orders.{order} comes first and matches it: register orders.latest before orders.{order}</code></td>
 </tr>
 <tr>
 <td>
@@ -537,7 +362,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.{id} is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
+<td>⚠️ <code>the callback of the private channel orders.{id} never decides who may join, since orders.{order} comes first and matches it</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 <tr>
 <td>
@@ -550,7 +375,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot. If you need both checks, write them in one callback before you delete the other</td>
+<td>❌ <code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 </tbody>
 </table>
@@ -561,7 +386,7 @@ The channels of a package come before those of your application, whatever the or
 
 #### A parameter that the pattern doesn't have
 
-A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong.
+A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong. The other fix is to rename the parameter in the pattern, as in `orders.{order}`.
 
 Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
 
@@ -591,7 +416,7 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 ```
 
 </td>
-<td><code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute, or name the parameter {order} in the pattern</code></td>
+<td>❌ <code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute</code></td>
 </tr>
 <tr>
 <td>
@@ -610,323 +435,14 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 ```
 
 </td>
-<td><code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team", or name the parameter {id} in the pattern</code></td>
+<td>❌ <code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team"</code></td>
 </tr>
 </tbody>
 </table>
 
 When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`, and names the file and the line of the read.
 
-### queuedmessage
-
-`Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
-
-The report is in our words, since the framework says nothing.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- _ = mail.To(customer).
- 	Delay(10*time.Minute).
--	Send(r, shipped)
-+	Queue(r, shipped)
-```
-
-</td>
-<td><code>Send sends the email at once, since only Queue reads what Delay sets: call Queue in place of Send</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
--_ = notification.OnQueue("low").Send(r, paid, customer)
-+_ = notification.OnQueue("low").Queue(r, paid, customer)
-```
-
-</td>
-<td><code>Send sends the notification at once, since only Queue reads what OnQueue sets: call Queue in place of Send</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- _ = sms.To("+15555550123").
- 	OnConnection("redis").
- 	Delay(time.Hour).
--	Send(r, "How was your stay?")
-+	Queue(r, "How was your stay?")
-```
-
-</td>
-<td><code>Send sends the text message at once, since only Queue reads what OnConnection and Delay set: call Queue in place of Send</code></td>
-</tr>
-</tbody>
-</table>
-
-`Queue` isn't `Send` with a delay in all else:
-
-- It needs a queue worker that runs.
-- It returns before the provider answers. When the provider refuses the message, the job fails, and `Queue` has returned no error. Code that shows that error to the user has to find it elsewhere.
-- An email with an attachment of `mail.AttachFS` can't be queued, and `Queue` returns an error for it. Attach the file with `mail.AttachDisk`, `mail.AttachFile`, or `mail.AttachData`.
-
-To send the message at once on purpose, remove the calls before `Send`.
-
-### slackaction
-
-A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- func Options(routes laravel.Routes) laravel.Options {
- 	return laravel.Options{
- 		Routes: routes,
- 		SlackActions: []slack.Action{
- 			Approve{},
-+			Refund{},
- 		},
- 	}
- }
-
- func button(id int64) slack.Button {
- 	return slack.Button{
- 		Label:  "Refund",
- 		Action: Refund{InvoiceID: id},
- 	}
- }
-```
-
-</td>
-<td><code>a click on this button or menu does nothing, since no list of the application has requests.Refund: add requests.Refund{} to laravel.Options.SlackActions</code></td>
-</tr>
-</tbody>
-</table>
-
-The button is mostly in another package than the options. The report is then at the list, or at the `laravel.Options` when it has `Routes` and no list, and names the file and the line of the button. The package of the options has to import that of the button, at any depth, as it does when its routes or its jobs send the message.
-
-A button of a package that imports that of the options has the report without the fix, since the options may not be able to import its action.
-
-> [!WARNING]
-> Two programs can get a wrong report:
->
-> - One whose `main` appends to the `SlackActions` of what `bootstrap.Options()` returns. The report is in `bootstrap`, which can't see `main`.
-> - One with a second application that imports the package of the buttons only for a plain message. The buttons are never posted there, and its options need no action.
->
-> List the action there too, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
-
-An action is found by its name, which is that of its type, or what its `ActionName` method returns. So a button with the type of an old name has no report when a listed action has that name.
-
-A name with a `#` in it runs on no click, whether the action is listed or not. A button carries the name with a `#` after it, and Laravel takes what comes before the first `#` for the name.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- type Resend struct{ InvoiceID int64 }
-
- func (Resend) ActionName() string {
--	return "resend#v2"
-+	return "resend.v2"
- }
-
- func (Resend) Handle(context.Context, *slack.Interaction) error { return nil }
-```
-
-</td>
-<td><code>a click never runs requests.Resend, since the framework cuts an action's name at its first "#": take the "#" out of the name</code></td>
-</tr>
-</tbody>
-</table>
-
-### mailbody
-
-A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
-
-The report is in our words, since the framework says nothing.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- _ = mail.To(customer).Send(r, mail.Message{
- 	Subject: "Your order has shipped",
- 	View:    "mails.shipped",
--	HTML:    "<p>Your order has shipped.</p>",
- })
-```
-
-</td>
-<td><code>this HTML is never sent, since View is set, and what the view renders replaces it: remove HTML, or View</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- _ = mail.To(customer).Send(r, mail.Message{
- 	Subject:  "Your order has shipped",
- 	Text:     "Your order has shipped.",
--	TextView: "mails.shipped",
- })
-```
-
-</td>
-<td><code>this TextView is never rendered, since Text is set, and is the plain-text body already: remove TextView, or Text</code></td>
-</tr>
-</tbody>
-</table>
-
-A literal is read where the framework gets it as it is written: given to a function of Laravel, or set as the `Mail` of a `notification.Messages`. One that a `Build` method returns, or a function that gives a `mail.Mailable`, is read once a package gives that email to Laravel in one of these two ways. In the package that declares the method or the function, the report is at the field. In any other, it is at the first place that sends the email, and ends with the name, such as `in mails.Welcome.Build`.
-
 ## When it stays silent
-
-### Silent cases of `notification`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-type Welcome struct{}
-
-func (Welcome) Messages(
-	ctx context.Context, to any,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Mail: mail.Message{Subject: "Welcome"},
-	}, nil
-}
-```
-
-</td>
-<td>The notifiable is an interface, so it may hold a type that can receive the email. The same goes for a type parameter</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Alert struct{ Text string }
-
-type Failed struct{}
-
-func (Failed) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Channels: []any{Alert{Text: "It failed"}},
-	}, nil
-}
-```
-
-</td>
-<td>The application, or a package, may have a channel for the type. The options that list it are most often in another package. So a <code>mail.Message</code> or a <code>string</code> in <code>Channels</code> isn't reported either</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Reminder struct{ Email mail.Mailable }
-
-func (n Reminder) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	return notification.Messages{Mail: n.Email}, nil
-}
-```
-
-</td>
-<td>The email may be nil, which sends none</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Digest struct{}
-
-func texts() []any {
-	return []any{sms.Text{Body: "Your digest"}}
-}
-
-func (Digest) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	return notification.Messages{Channels: texts()}, nil
-}
-```
-
-</td>
-<td>The analyzer doesn't follow the messages out of <code>Messages</code>, nor a list in a variable of its own</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Paid struct{}
-
-func (Paid) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Mail: mail.Message{Subject: "Paid"},
-	}, nil
-}
-
-type Forwarded struct{ User *User }
-
-func (n Forwarded) Messages(
-	ctx context.Context, to notification.Routes,
-) (notification.Messages, error) {
-	return Paid{}.Messages(ctx, n.User)
-}
-```
-
-</td>
-<td>Another notification calls <code>Paid</code>'s method, and sends its email to a notifiable of another type. A call in a test doesn't count. One in another package isn't seen, nor is a call through an interface</td>
-</tr>
-<tr>
-<td>
-
-```go
-ops := notification.Routes{}
-ops["mail"] = "ops@example.com"
-```
-
-</td>
-<td>Only the routes in a literal are read, with constant names</td>
-</tr>
-</tbody>
-</table>
-
-Messages returned beside an error in a variable, as in `return messages, err`, aren't checked, also when the error is nil. The framework drops them when it isn't.
-
-A channel of your own that sends a `*sms.Text` or a `*slack.Message` is seen only in the package of the notification. With one in another package, the report on such a pointer is wrong. A notifier that a program makes itself, with `notification.New`, is taken to have the channels of the application.
-
-The cases are in [`channel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/channel.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/unsure.go), [`ownchannel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ownchannel/ownchannel.go), and [`ondemand.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ondemand/ondemand.go).
 
 ### Silent cases of `event`
 
@@ -1204,149 +720,8 @@ func Channels(channel *routing.Channels) {
 
 The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go), [`shadowed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/shadowed.go), and [`shadowed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/unsure.go).
 
-### Silent cases of `queuedmessage`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-mailer := mail.To(customer).Delay(10 * time.Minute)
-_ = mailer.Send(r, shipped)
-```
-
-</td>
-<td>Only a chain of calls is read, not a variable. The email is sent at once.</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = mail.To(customer).Delay(0).Send(r, shipped)
-```
-
-</td>
-<td>This is right: there is no delay to lose.</td>
-</tr>
-</tbody>
-</table>
-
-A file of a test has no report. The cases are in [`delayed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/delayed/delayed.go).
-
-### Silent cases of `slackaction`
-
-One list that can't be read silences each report of the application: the action may be in it. A list is read when it is written in the options, in a call of `Registrar.SlackActions`, or as a variable of a package that nothing changes.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-func Options(routes laravel.Routes) laravel.Options {
-	return laravel.Options{
-		Routes:       routes,
-		SlackActions: listedActions(),
-	}
-}
-
-func button(id int64) slack.Button {
-	return slack.Button{
-		Label:  "Refund",
-		Action: Refund{InvoiceID: id},
-	}
-}
-```
-
-</td>
-<td>What a function returns isn't followed. The click does nothing when <code>Refund</code> isn't in it.</td>
-</tr>
-<tr>
-<td>
-
-```go
-func button(action slack.Action) slack.Button {
-	return slack.Button{Label: "Run", Action: action}
-}
-```
-
-</td>
-<td>The type of the action is known only when the program runs.</td>
-</tr>
-</tbody>
-</table>
-
-Nor is there a report for an action whose `ActionName` returns anything but a constant, for a button in a file of a test, or for options without `Routes` and without a list, as those of a command. The cases are in [`clicked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/clicked).
-
-### Silent cases of `mailbody`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-func withNote(note string) mail.Mailable {
-	return mail.Message{
-		Text:     note,
-		TextView: "mails.shipped",
-	}
-}
-```
-
-</td>
-<td><code>note</code> may be empty, and the view is then the plain-text body</td>
-</tr>
-<tr>
-<td>
-
-```go
-func withView(view string) mail.Mailable {
-	return mail.Message{
-		View: view,
-		HTML: "<p>Your order has shipped.</p>",
-	}
-}
-```
-
-</td>
-<td><code>view</code> may be empty, and the HTML is then sent</td>
-</tr>
-<tr>
-<td>
-
-```go
-message := mail.Message{
-	View: "mails.shipped",
-	HTML: "<p>Your order has shipped.</p>",
-}
-message.View = ""
-_ = mail.To(customer).Send(r, message)
-```
-
-</td>
-<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that its package calls itself isn't read, nor one that the package that sends the email calls. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read. What a test builds or reads doesn't count</td>
-</tr>
-</tbody>
-</table>
-
-An email that is only given to a function of yours has no report, such as a mailable that another one wraps to send its HTML. Nor has one that is sent as an interface from a variable, or only in a test.
-
-The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/mailbody) and the packages in its folder.
-
 ## What is still planned
 
 - Broadcast channel names that Laravel refuses, and what a channel's callback returns
-- Mail addresses, phone numbers, and Slack messages that fail each time they are sent
 
 The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.

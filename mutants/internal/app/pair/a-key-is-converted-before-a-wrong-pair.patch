@@ -1,6 +1,6 @@
 a key is converted before a wrong pair
 
-Check: go test -count=1 ./keyvalue
+Check: go test -count=1 ./logattr
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
 index 9301b1c98ae6..9bffafbc8344 100644

@@ -49,6 +49,11 @@ type Comment struct {
 
 ## What it reports
 
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
+
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### searchmodel
@@ -78,7 +83,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable (did you mean "text"?)</code></td>
+<td>❌ <code>requests.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable (did you mean "text"?)</code></td>
 </tr>
 <tr>
 <td>
@@ -96,7 +101,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.Title has the search tag option "weight=0", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable</code></td>
+<td>❌ <code>requests.Post.Title has the search tag option "weight=0", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable</code></td>
 </tr>
 <tr>
 <td>
@@ -114,7 +119,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.Body's search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches</code></td>
+<td>❌ <code>requests.Post.Body's search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches</code></td>
 </tr>
 <tr>
 <td>
@@ -132,7 +137,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.ID is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID</code></td>
+<td>❌ <code>requests.Post.ID is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID</code></td>
 </tr>
 <tr>
 <td>
@@ -151,7 +156,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.Slug's search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"</code></td>
+<td>❌ <code>requests.Post.Slug's search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"</code></td>
 </tr>
 <tr>
 <td>
@@ -170,7 +175,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.Votes is tagged to match text, but it's a int64: tag a string field</code></td>
+<td>❌ <code>requests.Post.Votes is tagged to match text, but it's a int64: tag a string field</code></td>
 </tr>
 <tr>
 <td>
@@ -189,7 +194,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post.Tags is a []string, which an index can't hold: tag a string, number, bool, or time.Time field</code></td>
+<td>❌ <code>requests.Post.Tags is a []string, which an index can't hold: tag a string, number, bool, or time.Time field</code></td>
 </tr>
 <tr>
 <td>
@@ -207,7 +212,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>requests.Post has no field that a search matches: tag the fields to search with search:"text", search:"prefix", or search:"fulltext", such as a Title string field</code></td>
+<td>❌ <code>requests.Post has no field that a search matches: tag the fields to search with search:"text", search:"prefix", or search:"fulltext", such as a Title string field</code></td>
 </tr>
 </tbody>
 </table>
@@ -250,7 +255,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (declare SearchDocument with this signature, not the one it has now)</code></td>
+<td>❌ <code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -274,7 +279,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (declare SearchIndexed with this signature, not the one it has now)</code></td>
+<td>❌ <code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -296,7 +301,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (declare SearchEmbeddingDimensions with this signature, not the one it has now)</code></td>
+<td>❌ <code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -323,7 +328,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (declare SearchEmbeddingInput with this signature, not the one it has now)</code></td>
+<td>❌ <code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -347,7 +352,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (declare SearchNeedsReindex with this signature, not the one it has now)</code></td>
+<td>❌ <code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (change it to this signature)</code></td>
 </tr>
 </tbody>
 </table>
@@ -380,7 +385,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>laravel.New panics on requests.Post's SearchNeedsReindex, since its parameter isn't a struct: declare it as func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
+<td>❌ <code>laravel.New panics on requests.Post's SearchNeedsReindex, since its parameter isn't a struct: declare it as func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -403,7 +408,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>laravel.Options.Searchable lists *models.Post, which isn't a model: list a zero value of each model type, such as models.Post{}</code></td>
+<td>❌ <code>laravel.Options.Searchable lists *models.Post, which isn't a model: list a zero value of each model type, such as models.Post{}</code></td>
 </tr>
 <tr>
 <td>
@@ -416,7 +421,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>laravel.Options.Searchable lists string, which isn't a model: list a zero value of each model type, such as models.Post{}</code></td>
+<td>❌ <code>laravel.Options.Searchable lists string, which isn't a model: list a zero value of each model type, such as models.Post{}</code></td>
 </tr>
 </tbody>
 </table>
@@ -456,7 +461,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>a search on the database engine finds the rows that requests.Post's SearchIndexed leaves out, since the method takes a *requests.PostQuery: declare it as func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post]</code></td>
+<td>⚠️ <code>a search on the database engine finds the rows that requests.Post's SearchIndexed leaves out, since the method takes a *requests.PostQuery: declare it as func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post]</code></td>
 </tr>
 </tbody>
 </table>
@@ -489,7 +494,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>a search of `requests.Post` can't filter on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `requests.Post`'s `Views` field</code></td>
+<td>❌ <code>a search of `requests.Post` can't filter on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `requests.Post`'s `Views` field</code></td>
 </tr>
 <tr>
 <td>
@@ -508,7 +513,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>a search of `requests.Post` can't sort on `user_id`, which isn't tagged `search:"sortable"`; add `sortable` to the search tag of `requests.Post`'s `UserID` field</code></td>
+<td>❌ <code>a search of `requests.Post` can't sort on `user_id`, which isn't tagged `search:"sortable"`; add `sortable` to the search tag of `requests.Post`'s `UserID` field</code></td>
 </tr>
 <tr>
 <td>
@@ -521,7 +526,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>`models.Post` has no column `slgu` (did you mean "slug"?)</code></td>
+<td>❌ <code>`models.Post` has no column `slgu` (did you mean "slug"?)</code></td>
 </tr>
 <tr>
 <td>
@@ -534,7 +539,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>`models.Ticket` has no column `created_at` (give Latest a column, such as "code": without one, it sorts by created_at)</code></td>
+<td>❌ <code>`models.Ticket` has no column `created_at` (give Latest a column, such as "code": without one, it sorts by created_at)</code></td>
 </tr>
 <tr>
 <td>
@@ -566,7 +571,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>`requests.ArticleDocument` has no field for `user_id`; `requests.Article`'s SearchDocument returns a `requests.ArticleDocument`, whose fields replace the model's in the index, so add the field to `requests.ArticleDocument`, tagged `search:"filterable"`</code></td>
+<td>❌ <code>`requests.ArticleDocument` has no field for `user_id`; `requests.Article`'s SearchDocument returns a `requests.ArticleDocument`, whose fields replace the model's in the index, so add the field to `requests.ArticleDocument`, tagged `search:"filterable"`</code></td>
 </tr>
 </tbody>
 </table>
@@ -598,7 +603,7 @@ An option outside a `When` whose function calls `Semantic` fails the search only
 ```
 
 </td>
-<td><code>MinSimilarity sets the least similarity of a semantic or hybrid search, but the search of `models.Post` is a text search; call Semantic or Hybrid, or remove MinSimilarity (call MinSimilarity where Semantic is called, in the function given to When)</code></td>
+<td>❌ <code>MinSimilarity sets the least similarity of a semantic or hybrid search, but the search of `models.Post` is a text search; call Semantic or Hybrid, or remove MinSimilarity (call MinSimilarity where Semantic is called, in the function given to When)</code></td>
 </tr>
 <tr>
 <td>
@@ -612,7 +617,7 @@ An option outside a `When` whose function calls `Semantic` fails the search only
 ```
 
 </td>
-<td><code>Weights weighs a hybrid search's text and semantic rankings, but the search of `models.Post` is a semantic search; call Hybrid in place of Semantic, or remove Weights</code></td>
+<td>❌ <code>Weights weighs a hybrid search's text and semantic rankings, but the search of `models.Post` is a semantic search; call Hybrid in place of Semantic, or remove Weights</code></td>
 </tr>
 <tr>
 <td>
@@ -625,7 +630,7 @@ An option outside a `When` whose function calls `Semantic` fails the search only
 ```
 
 </td>
-<td><code>a semantic search of `models.Post` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone</code></td>
+<td>❌ <code>a semantic search of `models.Post` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone</code></td>
 </tr>
 </tbody>
 </table>
@@ -665,7 +670,7 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 ```
 
 </td>
-<td><code>a semantic search of `models.Post` compares the meaning of its terms, so it needs terms; run a text search when the terms are empty (a request may leave out params.Q: call Semantic and MinSimilarity only when it isn't blank)</code></td>
+<td>❌ <code>a semantic search of `models.Post` compares the meaning of its terms, so it needs terms; run a text search when the terms are empty (a request may leave out params.Q: call Semantic and MinSimilarity only when it isn't blank)</code></td>
 </tr>
 </tbody>
 </table>
@@ -692,7 +697,7 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 ```
 
 </td>
-<td><code>Limit has no effect on this search, since Paginate has a page size of its own, and its pages go on past the limit</code></td>
+<td>⚠️ <code>Limit does nothing here, since Paginate goes on past it, page by page</code></td>
 </tr>
 </tbody>
 </table>
@@ -718,7 +723,7 @@ An option has the place of the parameter of its name. Meilisearch's `filter` and
 ```
 
 </td>
-<td><code>the condition on user_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option, and call a Where method for each condition in it</code></td>
+<td>⚠️ <code>Meilisearch ignores the condition on user_id, since the option "filter" replaces it: write the conditions of "filter" as Where calls, and remove the option</code></td>
 </tr>
 </tbody>
 </table>

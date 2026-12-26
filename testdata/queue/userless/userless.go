@@ -1,6 +1,6 @@
 // Package userless holds the cases of the jobs that read a user from their context,
-// which queuejob checks. The oracle dispatches Note, Draft, Audit, and Labeled, as a user
-// who is logged in, and they must see none.
+// which queuejob checks. The oracle dispatches Note, Draft, Audit, Labeled, and
+// Chat, as a user who is logged in, and they must see none.
 package userless
 
 import (
@@ -45,11 +45,58 @@ func (*Draft) JobOptions() queue.Options { return queue.Options{} }
 
 func (*Draft) Handle(ctx context.Context) error {
 	read := func() {
-		Seen = append(Seen, ai.OwnerFromContext(ctx).UserID) // want `ai\.OwnerFromContext gives an Owner without a user here, since a job runs without the user who dispatched it, and ai checks no owner for such an Owner: store the user's ID in a field of Draft, and give that to ai\.OwnerFor`
+		Seen = append(Seen, ai.OwnerFromContext(ctx).UserID) // want `^this Owner has no user, so ai can read anyone's conversation with it, or store one without its user, since a job runs without the user who dispatched it: store the user's ID in a field of Draft, and pass that to ai\.OwnerFor$`
 	}
 	read()
 
 	return nil
+}
+
+// Chat gives ai the Owner of its context. The oracle dispatches it for the conversation of
+// another user, which each case but the last two gets.
+type Chat struct {
+	ID   ai.ConversationID
+	Case int
+}
+
+func (Chat) JobOptions() queue.Options { return queue.Options{} }
+
+func (j Chat) Handle(ctx context.Context) error {
+	store := ai.Conversations()
+	var err error
+	switch j.Case {
+	case 0:
+		_, err = ai.Prompt("hi").Continue(j.ID, ai.OwnerFromContext(ctx)).Run(ctx) // want `^this Owner has no user, so ai doesn't check whose conversation it is, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 1:
+		_, err = store.Find(ctx, j.ID, (ai.OwnerFromContext(ctx))) // want `^this Owner has no user, so ai doesn't check whose conversation it is, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 2:
+		_, err = store.Messages(ctx, j.ID, ai.OwnerFromContext(ctx)) // want `^this Owner has no user, so ai doesn't check whose conversation it is, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 3:
+		_, err = store.RecentMessages(ctx, j.ID, 5, ai.OwnerFromContext(ctx)) // want `^this Owner has no user, so ai doesn't check whose conversation it is, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 4:
+		_, err = ai.Prompt("hi").Conversation(j.ID, ai.OwnerFromContext(ctx)).Run(ctx) // want `^this Owner has no user, so ai can read anyone's conversation with it, or store one without its user, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 5:
+		owner := ai.OwnerFromContext(ctx) // want `^this Owner has no user, so ai can read anyone's conversation with it, or store one without its user, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+		_, err = store.Find(ctx, j.ID, owner)
+	case 6:
+		err = store.Delete(ctx, j.ID, ai.OwnerFromContext(ctx)) // want `^this Owner has no user, so ai doesn't check whose conversation it is, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 7:
+		_, err = ai.Agent("helper").Resume(j.ID, ai.Approve("call"), ai.OwnerFromContext(ctx)).Run(ctx) // want `^this Owner has no user, so ai doesn't check whose conversation it is, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 8:
+		_, err = ai.Prompt("hi").Continue(j.ID).ForUser(ai.OwnerFromContext(ctx)).Run(ctx) // want `^this Owner has no user, so ai can read anyone's conversation with it, or store one without its user, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 9:
+		_, err = ai.Prompt("hi").ForUser(ai.OwnerFromContext(ctx)).Continue(j.ID).Run(ctx) // want `^this Owner has no user, so ai can read anyone's conversation with it, or store one without its user, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 10:
+		_, err = ai.Prompt("hi").ForUser(ai.OwnerFromContext(ctx)).Run(ctx) // want `^this Owner has no user, so ai can read anyone's conversation with it, or store one without its user, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+	case 11:
+		var listed []ai.Conversation
+		listed, err = store.ListFor(ctx, ai.OwnerFromContext(ctx), 5) // want `^this Owner has no user, so ai lists no conversation, since a job runs without the user who dispatched it: store the user's ID in a field of Chat, and pass that to ai\.OwnerFor$`
+		if len(listed) != 0 {
+			err = errors.New("the job lists a conversation")
+		}
+	}
+
+	return err
 }
 
 // Audit is known by its dispatch.

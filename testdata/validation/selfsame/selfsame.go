@@ -59,12 +59,12 @@ var Fails = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Active, rule.GT(&f.Active))) // want `^rule\.GT on selfsame\.post\.active fails for every value: it needs a size, and bool has none$`
+			rule.Field(&f.Active, rule.GT(&f.Active))) // want `^rule\.GT on selfsame\.post\.active fails for every value, since a bool has no size$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Active, rule.LTE(&f.Active))) // want `^rule\.LTE on selfsame\.post\.active fails for every value: it needs a size, and bool has none$`
+			rule.Field(&f.Active, rule.LTE(&f.Active))) // want `^rule\.LTE on selfsame\.post\.active fails for every value, since a bool has no size$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -84,7 +84,7 @@ var Dateless = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Active, rule.After(&f.Active))) // want `^rule\.After on selfsame\.post\.active fails for every value: it checks a date\.Date, a time\.Time, or text, not bool$`
+			rule.Field(&f.Active, rule.After(&f.Active))) // want `^rule\.After on selfsame\.post\.active fails for every value, since it checks a date\.Date, a time\.Time, or text, not bool$`
 	},
 }
 

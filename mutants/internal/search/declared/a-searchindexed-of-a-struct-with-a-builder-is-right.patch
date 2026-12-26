@@ -3,13 +3,12 @@ a SearchIndexed of a struct with a builder is right
 Check: go test -count=1 ./searchmodel
 
 diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
-index a8d882e5f212..dfa699916606 100644
 --- a/internal/search/declared/method.go
 +++ b/internal/search/declared/method.go
-@@ -44,7 +44,7 @@
+@@ -45,7 +45,7 @@
  		builder, found := reader.ScopeModel(m.typ, name)
  		if !found || builder != nil && builder.Usable() && !types.Identical(builder.Model, s.Model) {
- 			m.problem(methodHint(name), wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
+ 			m.problem(methodHint, wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
 -		} else if param := m.methodEmbedsBuilder(name); param != nil {
 +		} else if param := m.methodEmbedsBuilder(name); param == nil && s == nil {
  			m.problem("", "a search on the database engine finds the rows that %s's %s leaves out, since the method takes a %s: declare it as func (%s) %[2]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", m.typ, name, param, s.Name)

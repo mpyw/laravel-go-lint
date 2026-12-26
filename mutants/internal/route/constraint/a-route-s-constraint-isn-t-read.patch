@@ -5,12 +5,12 @@ The constraints of a route, and the patterns of routing.Matches.
 Check: go test -count=1 ./routetable
 
 diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
-index 977b7ce8e5fd..ec2122a54125 100644
+index 07d1c42642c4..00d0ac136b98 100644
 --- a/internal/route/constraint/constraint.go
 +++ b/internal/route/constraint/constraint.go
 @@ -38,7 +38,7 @@
  		if at := valueless(pass, call); at != nil {
- 			pass.ReportRangef(at, "each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts")
+ 			pass.ReportRangef(at, "each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts")
  		}
 -		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
 +		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Wheres" {

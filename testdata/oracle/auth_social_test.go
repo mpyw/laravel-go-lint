@@ -24,7 +24,7 @@ import (
 	"example.com/app/auth/social/replacing"
 )
 
-// The cases of socialprovider aren't an area of the oracle: a name that Laravel refuses is a
+// The social cases of authconfig aren't an area of the oracle: a name that Laravel refuses is a
 // problem of the whole application, and a login with a provider that nothing registers
 // answers 404 without a word.
 

@@ -968,14 +968,18 @@ func dueNever(info *types.Info, st state, calls []*ast.CallExpr, texts [5]string
 		why = shut + " lets it run at no time at which it is due"
 	}
 	if len(minutes) == 1 && len(hours) == 1 {
-		why = fmt.Sprintf("it is due at %02d:%02d only, and %s", hours[0], minutes[0], shut+" doesn't let it run then")
-		if len(windows) > 1 {
-			why = fmt.Sprintf("it is due at %02d:%02d only, and %s", hours[0], minutes[0], shut+" don't let it run then")
+		switch {
+		case len(windows) > 1:
+			why = fmt.Sprintf("it is due at %02d:%02d only, and %s don't let it run then", hours[0], minutes[0], shut)
+		case windows[0].inside:
+			why = fmt.Sprintf("it is due at %02d:%02d, outside %s", hours[0], minutes[0], shut)
+		default:
+			why = fmt.Sprintf("it is due at %02d:%02d, inside %s", hours[0], minutes[0], shut)
 		}
 	}
 	message := fmt.Sprintf("the task %s never runs, since %s", st.name.v, why)
 	if len(windows) == 1 && windows[0].inside {
-		message += fmt.Sprintf(": give it a time in the window, as in At(%q)", start)
+		message += fmt.Sprintf(": give it a time inside, such as At(%q)", start)
 	}
 
 	return last, message, true
@@ -1059,7 +1063,7 @@ func dueEither(_ *types.Info, st state, calls []*ast.CallExpr, texts [5]string) 
 		return 0, "", false
 	}
 
-	return max(day, weekday), fmt.Sprintf("the task %s runs on the days that %s names and on those that %s names, since cron takes a day that matches either", st.name.v, period, days), true
+	return max(day, weekday), fmt.Sprintf("the task %s runs on the days of %s and also on those of %s, since cron runs a task when either matches", st.name.v, period, days), true
 }
 
 // dueEveryMinute is a task whose days are picked and no time, which keeps the minute and
@@ -1081,5 +1085,5 @@ func dueEveryMinute(_ *types.Info, st state, calls []*ast.CallExpr, _ [5]string)
 		on = "each of its Days"
 	}
 
-	return day, fmt.Sprintf(`the task %s runs every minute of %s, since %s picks no time: give it one, as in At("08:00"), or call EveryMinute if each minute is meant`, st.name.v, on, name), true
+	return day, fmt.Sprintf(`the task %s runs every minute of %s, since %s picks no time: add one, such as At("08:00"), or call EveryMinute if you mean each minute`, st.name.v, on, name), true
 }

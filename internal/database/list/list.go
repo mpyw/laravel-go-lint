@@ -98,9 +98,9 @@ func fix(info *types.Info, c call.Call, value ast.Expr) string {
 	case !isOne(t):
 		return ""
 	case c.Name == "FindMany":
-		return "FindMany gives its keys to WhereIn: for one key, use Find"
+		return "for one key, use Find"
 	case c.Name == "WhereNotIn":
-		return "WhereNotIn takes what WhereIn takes: for one value, use WhereNe"
+		return "for one value, use WhereNe"
 	}
 
 	return ""

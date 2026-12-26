@@ -3,15 +3,15 @@ an event that json/v2 refuses shows its fields
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
-index 7454e7de453b..8f67932bbd6a 100644
+index e0951614c94d..c9b7292411d3 100644
 --- a/internal/event/optional/optional.go
 +++ b/internal/event/optional/optional.go
-@@ -98,7 +98,7 @@
+@@ -100,7 +100,7 @@
  // encodes the event itself, and refuses one that doesn't encode as an object
  // (broadcast/broadcast.go:482), so that no subscriber gets it.
  func (m method) consequence(t types.Type) string {
 -	if m.name == payload && encode.Shows(t) {
 +	if m.name == payload && (encode.Shows(t) || true) {
- 		return "every subscriber receives the whole event as JSON, not what the method returns"
+ 		return "every subscriber gets the whole %s"
  	}
  

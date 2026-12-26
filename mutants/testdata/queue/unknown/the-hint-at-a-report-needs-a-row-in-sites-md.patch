@@ -3,15 +3,15 @@ the hint at a report needs a row in SITES.md
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 
 diff --git a/testdata/queue/unknown/unknown.go b/testdata/queue/unknown/unknown.go
-index 35ae8747469a..a048637d0da4 100644
+index 1131a907551c..766ce0bb6b81 100644
 --- a/testdata/queue/unknown/unknown.go
 +++ b/testdata/queue/unknown/unknown.go
 @@ -99,7 +99,7 @@
  // Cases are the dispatches.
  var Cases = []Case{
  	{inLiteral, &Mail{}, func(ctx context.Context) error {
--		_, err := queue.Dispatch(ctx, &Mail{ID: 1}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs(?<hint> \(the list has unknown\.Mail\{\}, and can't have both: dispatch that\))$`
-+		_, err := queue.Dispatch(ctx, &Mail{ID: 1}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs \(the list has unknown\.Mail\{\}, and can't have both: dispatch that\)`
+-		_, err := queue.Dispatch(ctx, &Mail{ID: 1}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs(?<hint> \(the list has unknown\.Mail\{\}: don't add this, and dispatch that\))$`
++		_, err := queue.Dispatch(ctx, &Mail{ID: 1}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs \(the list has unknown\.Mail\{\}: don't add this, and dispatch that\)`
  		return err
  	}},
  	{inLiteral, &Mail{}, func(ctx context.Context) error {

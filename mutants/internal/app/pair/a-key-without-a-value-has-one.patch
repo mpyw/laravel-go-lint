@@ -1,8 +1,8 @@
 a key without a value has one
 
-The keys and values of a log and a trace, the keyvalue analyzer.
+The keys and values of a log and a trace, the logattr analyzer.
 
-Check: go test -count=1 ./keyvalue
+Check: go test -count=1 ./logattr
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
 index 9301b1c98ae6..f8dd8ec4f08e 100644

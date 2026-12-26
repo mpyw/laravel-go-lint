@@ -3,9 +3,10 @@ a loop around a Chunk doesn't read again
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..08e735b7 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -60,7 +60,7 @@
+@@ -62,7 +62,7 @@ func Run(pass *analysis.Pass) {
  		}
  	})
  	in.WithStack([]ast.Node{(*ast.RangeStmt)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {

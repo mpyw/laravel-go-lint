@@ -3,12 +3,12 @@ no time is certain not to be nil
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index 4dd342e7d967..b4e1b8e11ad5 100644
+index c896c7e41afe..ef12a182d750 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -100,7 +100,7 @@
+@@ -101,7 +101,7 @@
+ 				continue
  			}
- 			words, fix = already, remove
  		}
 -		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
 +		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() {
