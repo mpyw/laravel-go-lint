@@ -519,6 +519,27 @@ var Skips = []Loop{
 
 // Reads read each row.
 var Reads = []Loop{
+	// The page is given other rows after the write, which then takes one of those.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+			}
+			for i := range 2 {
+				if i == 1 {
+					if err := gone(model.Delete(ctx, &posts[0])); err != nil {
+						return err
+					}
+				}
+				posts = shifted(posts)
+			}
+		}
+
+		return nil
+	},
 	// A request may reach a program that creates the row again.
 	func(ctx, other context.Context, see func(int64)) error {
 		again.ctx = ctx

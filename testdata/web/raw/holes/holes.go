@@ -471,7 +471,7 @@ func Handler() web.Handler {
 }
 
 // Commands are those that a shell runs.
-var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, Evaluated, Interpreted, Clustered, Tested, TestedInOne, PasswordAsked}
+var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, AssignedPath, Evaluated, Interpreted, Clustered, Tested, TestedInOne, PasswordAsked}
 
 func output(res *process.Result, err error) *web.Response {
 	if err != nil {
@@ -536,6 +536,11 @@ func Local(r *web.Request) *web.Response {
 // Assigned sets a variable for the program, which only a shell does.
 func Assigned(r *web.Request) *web.Response {
 	return output(process.Shell(r, "LANG=C echo "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// AssignedPath sets a variable to a path that ends like the name of a program.
+func AssignedPath(r *web.Request) *web.Response {
+	return output(process.Shell(r, "X=/usr/bin/cat "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
 }
 
 // Evaluated has an option that takes code, and stays code as an argument.

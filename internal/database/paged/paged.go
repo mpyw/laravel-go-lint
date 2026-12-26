@@ -384,9 +384,6 @@ func (b *body) read(block *ast.BlockStmt) {
 					b.moved = append(b.moved, n)
 				}
 			}
-			if n.Op == token.AND && b.pointer(n.X) {
-				b.moved = append(b.moved, n)
-			}
 		case *ast.SelectorExpr:
 			harmless[ast.Unparen(n.X)] = true
 			// A method with a pointer receiver takes the row's address.

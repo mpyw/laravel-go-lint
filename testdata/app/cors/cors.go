@@ -68,7 +68,9 @@ var Cases = []Case{
 	},
 	func(s *web.Stack) {
 		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
-			regexp.MustCompilePOSIX(`^https://[x-z]{3}\.example\.com`),         // want `such as https://xxx\.example\.com\.evil\.test, since no \$ ends its match$`
+			regexp.MustCompilePOSIX(`^https://[x-z]{3}\.example\.com`), // want `such as https://xxx\.example\.com\.evil\.test, since no \$ ends its match$`
+			// The fix for any port has a \d, which MustCompilePOSIX panics on.
+			regexp.MustCompilePOSIX(`^https://app\.example\.com`),              // want `such as https://app\.example\.com\.evil\.test, since no \$ ends its match$`
 			regexp.MustCompile(`^https://(a\.example\.com|b\.example\.org)\b`), // want `such as https://a\.example\.com\.evil\.test, since`
 			regexp.MustCompile(`^https://(www\.){0,2}example\.net()`),          // want `such as https://www\.example\.net\.evil\.test, since`
 		}})
