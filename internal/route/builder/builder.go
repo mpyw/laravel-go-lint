@@ -160,8 +160,15 @@ func kept(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func, stack []ast.N
 	if !ok || v.Parent() == nil || v.Parent() == v.Pkg().Scope() || !types.AssignableTo(pass.TypesInfo.TypeOf(call), v.Type()) {
 		return ""
 	}
+	function := stack[0]
+	for _, n := range stack {
+		switch n.(type) {
+		case *ast.FuncDecl, *ast.FuncLit:
+			function = n
+		}
+	}
 	read := false
-	ast.Inspect(around(stack), func(n ast.Node) bool {
+	ast.Inspect(function, func(n ast.Node) bool {
 		if s, ok := n.(*ast.ExprStmt); ok {
 			if other, ok := ast.Unparen(s.X).(*ast.CallExpr); ok && startOf(pass, other) != nil {
 				return false
@@ -177,20 +184,6 @@ func kept(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func, stack []ast.N
 	}
 
 	return id.Name + " = " + types.ExprString(call.Fun) + given
-}
-
-// around is the body of the function around a statement, the last node of stack.
-func around(stack []ast.Node) *ast.BlockStmt {
-	for _, n := range slices.Backward(stack) {
-		switch n := n.(type) {
-		case *ast.FuncDecl:
-			return n.Body
-		case *ast.FuncLit:
-			return n.Body
-		}
-	}
-
-	return nil
 }
 
 // answers are what a function that Answers doesn't do when its result is dropped, by the

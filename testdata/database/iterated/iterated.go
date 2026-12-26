@@ -110,6 +110,15 @@ var Cases = []func(context.Context, func(string)) error{
 
 		return nil
 	},
+	// The loop can't declare the error, since it declares no variable.
+	func(ctx context.Context, seen func(string)) error {
+		var p post
+		for p = range posts().LazyByID(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of LazyByID: take the error as the second variable, and return it when it isn't nil`
+			seen(p.Title)
+		}
+
+		return nil
+	},
 }
 
 // Loaded give a page of real posts with the error of the query for their comments.

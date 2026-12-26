@@ -154,6 +154,15 @@ func (Finally) Finally(context.Context) error { return nil }
 // Finally is given the batch.
 func (FinallyBatch) Finally(context.Context, *queue.Batch) error { return nil }
 
+// An Ending is a callback for two places.
+type Ending struct{}
+
+// Then is called when each job is done.
+func (Ending) Then(context.Context) error { return nil }
+
+// Finally is called after that.
+func (Ending) Finally(context.Context) error { return nil }
+
 // A Later has a Then method that no batch can call.
 type Later struct{}
 
@@ -364,6 +373,10 @@ var Dispatches = []Case{
 	}},
 	{nil, FinallyBatch{}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, FinallyBatch{}) // want `every dispatch of handle\.FinallyBatch fails, since it is a callback, not a job: .*`
+		return err
+	}},
+	{nil, Ending{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Ending{}) // want `every dispatch of handle\.Ending fails, since it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch`
 		return err
 	}},
 
