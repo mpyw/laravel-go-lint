@@ -425,7 +425,7 @@ func method(info *types.Info, call *ast.CallExpr, methods map[string]string) (wo
 		return "", nil
 	}
 
-	if words = methods[fn.FullName()]; words == "" {
+	if words = methods[typename.Function(fn)]; words == "" {
 		return "", nil
 	}
 

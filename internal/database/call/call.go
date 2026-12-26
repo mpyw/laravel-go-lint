@@ -59,7 +59,7 @@ func Of(info *types.Info, expr *ast.CallExpr) Call {
 		return Call{}
 	}
 	c := Call{
-		Owner: strings.TrimSuffix(fn.Origin().FullName(), "."+fn.Name()),
+		Owner: strings.TrimSuffix(typename.Function(fn.Origin()), "."+fn.Name()),
 		Name:  fn.Name(),
 		Args:  expr.Args,
 		expr:  expr,

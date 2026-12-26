@@ -20,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/web/input"
 )
@@ -134,8 +135,9 @@ var explained = regexp.MustCompile(`(?i)^\s*(explain|describe|desc|analyze)\b`)
 func Run(pass *analysis.Pass, facts *credential.Facts) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	c := &check{pass: pass, facts: facts, functions: map[ast.Node]*input.Function{}, reported: map[ast.Expr]bool{}, holding: map[*types.Var]bool{}}
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
+		if !push || tests.Has(n.Pos()) {
 			return push
 		}
 		call := n.(*ast.CallExpr)

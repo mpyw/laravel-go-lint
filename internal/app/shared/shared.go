@@ -20,6 +20,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -264,8 +265,9 @@ var cachedFills = map[string]bool{
 // Cached reports each call that stores one visitor's value under a key for all.
 func Cached(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
+		if !push || tests.Has(n.Pos()) {
 			return true
 		}
 		cachedCall(pass, n.(*ast.CallExpr), stack)

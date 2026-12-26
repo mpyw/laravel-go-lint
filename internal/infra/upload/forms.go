@@ -112,7 +112,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 					mayHold(info.TypeOf(target), fields)
 				}
 			}
-			if fn := typeutil.StaticCallee(info, call); fn != nil && fn.FullName() == rulePath+".Field" {
+			if fn := typeutil.StaticCallee(info, call); fn != nil && typename.Function(fn) == rulePath+".Field" {
 				field := pointed(info, call.Args[0], shown)
 				if holds(info.TypeOf(call.Args[0])) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
 					if field == nil {

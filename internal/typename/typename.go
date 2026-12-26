@@ -136,3 +136,18 @@ func WithArticle(name string) string {
 
 	return "a " + name
 }
+
+// Function is the full name of fn, as its FullName gives it, when a package of the framework
+// declares it, and "" otherwise. FullName builds a text each time, so a check that looks each
+// call of a program up among the framework's functions asks Function instead.
+func Function(fn *types.Func) string {
+	const framework = "go.laravel.com"
+	if fn.Pkg() == nil {
+		return ""
+	}
+	if rest, ok := strings.CutPrefix(fn.Pkg().Path(), framework); !ok || rest != "" && rest[0] != '/' {
+		return ""
+	}
+
+	return fn.FullName()
+}

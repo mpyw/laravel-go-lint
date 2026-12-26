@@ -59,7 +59,7 @@ func Run(pass *analysis.Pass) {
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil || !functions[fn.FullName()] {
+		if fn == nil || !functions[typename.Function(fn)] {
 			return
 		}
 		// The type of a method expression, as in (*urls.Generator).Route,
@@ -110,12 +110,12 @@ func isString(info *types.Info, e ast.Expr) bool {
 // its own.
 func Given(info *types.Info, call *ast.CallExpr) (route string, given map[string]bool, ok bool) {
 	fn := typeutil.StaticCallee(info, call)
-	if fn != nil && fn.FullName() == "go.laravel.com/urls.Has" && len(call.Args) == 2 {
+	if fn != nil && typename.Function(fn) == "go.laravel.com/urls.Has" && len(call.Args) == 2 {
 		route, _ = registration.Text(info, call.Args[1])
 
 		return route, nil, false
 	}
-	if fn == nil || !functions[fn.FullName()] || fn.Signature().Recv() != nil {
+	if fn == nil || !functions[typename.Function(fn)] || fn.Signature().Recv() != nil {
 		return "", nil, false
 	}
 	// The name is after the context, which only web.RedirectRoute lacks. One

@@ -305,7 +305,7 @@ func (w works) given(call *ast.CallExpr) (*ast.FuncLit, taker) {
 	if fn == nil {
 		return nil, taker{}
 	}
-	to, ok := takers[fn.Origin().FullName()]
+	to, ok := takers[typename.Function(fn.Origin())]
 	args := entry.Args(info, call)
 	// One call may give all the arguments.
 	if !ok || to.place >= len(args) {

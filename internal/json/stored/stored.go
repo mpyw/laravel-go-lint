@@ -17,6 +17,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/json/given"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -113,7 +114,7 @@ func Calls(pass *analysis.Pass, names map[string]bool, visit func(call *ast.Call
 		if fn == nil {
 			return
 		}
-		name := fn.Origin().FullName()
+		name := typename.Function(fn.Origin())
 		if !names[name] {
 			return
 		}

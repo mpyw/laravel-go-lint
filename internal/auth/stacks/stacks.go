@@ -14,8 +14,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
-	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 )
 
 const (
@@ -35,8 +35,9 @@ type Function struct {
 // Of reads each function of the package that may be an application's middleware, but
 // for those that may take a guard out again.
 func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
+	tests := testfile.Of(pass)
 	for n := range in.PreorderSeq((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
-		if pathvalue.InTest(pass, n) {
+		if tests.Has(n.Pos()) {
 			continue
 		}
 		var name string

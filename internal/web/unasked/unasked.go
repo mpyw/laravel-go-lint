@@ -33,6 +33,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
@@ -270,11 +271,12 @@ func readPackage(pass *analysis.Pass, fact *Fact) (result findings) {
 	var validated typeutil.Map
 	// any is whether a call may validate any form.
 	any := false
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push {
 			return true
 		}
-		inTest := strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go")
+		inTest := tests.Has(n.Pos())
 		if literal, ok := n.(*ast.CompositeLit); ok {
 			fact.Application = fact.Application || !inTest && len(literal.Elts) > 0 && typename.Is(pass.TypesInfo.TypeOf(literal), "go.laravel.com.Options")
 			return true

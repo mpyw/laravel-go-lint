@@ -24,7 +24,8 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
-	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -125,8 +126,9 @@ var writers = map[string]struct {
 
 // read gives the reports on a package. A test may send an ID on purpose, so one has none.
 func read(pass *analysis.Pass, in *inspector.Inspector) (reports Reports) {
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if push && !dispatch.InTest(pass, n.Pos()) {
+		if push && !tests.Has(n.Pos()) {
 			if words := wordsOf(pass, n.(*ast.CallExpr), stack); words != "" {
 				reports = append(reports, analysis.Diagnostic{Pos: n.Pos(), End: n.End(), Message: words})
 			}
@@ -144,7 +146,7 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 	if fn == nil {
 		return ""
 	}
-	at, ok := takers[fn.FullName()]
+	at, ok := takers[typename.Function(fn)]
 	if !ok {
 		return ""
 	}

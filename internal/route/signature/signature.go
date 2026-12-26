@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/constant"
-	"go/token"
 	"go/types"
 	"path/filepath"
 	"reflect"
@@ -33,6 +32,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/guard"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -232,6 +232,7 @@ func read(pass *analysis.Pass, fact *Fact) map[Call]*ast.CallExpr {
 	own := map[Call]*ast.CallExpr{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	g := guard.New(pass.TypesInfo, in)
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.Ident)(nil), (*ast.BasicLit)(nil), (*ast.Field)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push {
 			return true
@@ -248,7 +249,7 @@ func read(pass *analysis.Pass, fact *Fact) map[Call]*ast.CallExpr {
 		case *ast.BasicLit:
 			fact.reads(pass, text(pass.TypesInfo, n))
 		case *ast.CallExpr:
-			if inTest(pass, n.Pos()) {
+			if tests.Has(n.Pos()) {
 				return true
 			}
 			if given, ok := g.Given(n, stack); ok {
@@ -264,7 +265,7 @@ func read(pass *analysis.Pass, fact *Fact) map[Call]*ast.CallExpr {
 				return true
 			}
 			// The arguments may be one call of several results.
-			at, ok := signing[fn.FullName()]
+			at, ok := signing[typename.Function(fn)]
 			if !ok || len(n.Args) <= at {
 				return true
 			}
@@ -318,7 +319,7 @@ func checks(obj types.Object) bool {
 	case *types.TypeName:
 		return obj.Pkg() != nil && checking[obj.Pkg().Path()+"."+obj.Name()]
 	case *types.Func:
-		if checking[obj.Origin().FullName()] {
+		if checking[typename.Function(obj.Origin())] {
 			return true
 		}
 		signature := obj.Signature()
@@ -330,8 +331,4 @@ func checks(obj types.Object) bool {
 	}
 
 	return false
-}
-
-func inTest(pass *analysis.Pass, pos token.Pos) bool {
-	return strings.HasSuffix(pass.Fset.Position(pos).Filename, "_test.go")
 }

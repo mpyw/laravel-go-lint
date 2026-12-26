@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 )
 
 // loosens are the settings of each default middleware that only loosen it, and the stacks
@@ -175,8 +176,9 @@ func read(pass *analysis.Pass) Package {
 			values[e.Sel] = true
 		}
 	}
+	tests := testfile.Of(pass)
 	for n := range in.PreorderSeq((*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil), (*ast.Ident)(nil)) {
-		if strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
+		if tests.Has(n.Pos()) {
 			continue
 		}
 		switch n := n.(type) {

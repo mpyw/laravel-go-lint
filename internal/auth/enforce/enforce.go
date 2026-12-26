@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -97,8 +98,9 @@ func Reads(name string) bool {
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	statements := []ast.Node{(*ast.ExprStmt)(nil), (*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil), (*ast.GoStmt)(nil), (*ast.DeferStmt)(nil)}
+	tests := testfile.Of(pass)
 	in.WithStack(statements, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
+		if !push || tests.Has(n.Pos()) {
 			return push
 		}
 		at := around(pass.TypesInfo, stack)
