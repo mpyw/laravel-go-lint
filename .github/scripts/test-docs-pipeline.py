@@ -412,6 +412,10 @@ class ReadmeTableTests(unittest.TestCase):
     def test_short_phrases_of_every_analyzer_pass(self):
         self.assertEqual(self.errors(self.ONE % ("x" * d.PHRASE_MAX) + self.TWO), [])
 
+    def test_the_rows_of_the_labels_pass(self):
+        legend = "| Label | What happens |\n| --- | --- |\n| ❌ | It fails |\n| ⚠️ | It is wrong |\n"
+        self.assertEqual(self.errors(self.ONE % "x" + self.TWO + "\n" + legend), [])
+
     def test_the_target_of_a_link_has_no_length(self):
         self.assertEqual(self.errors(self.ONE % ("[x](https://example.com/" + "y" * 90 + ")") + self.TWO), [])
 

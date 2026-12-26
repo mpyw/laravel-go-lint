@@ -156,6 +156,8 @@ def url_errors(docs: Path, analyzers: list[str]) -> list[str]:
 # The longest phrase of the README's table of analyzers, in characters as shown.
 PHRASE_MAX = 90
 README_HEAD = ("| Page | Analyzer | What it finds |", "| --- | --- | --- |")
+# The rows of the table that says what the labels mean, whose text internal/readme checks.
+README_LEGEND_RE = re.compile(r"\| (?:Label|---|❌|⚠️) \| [^|]+ \|")
 README_ROW_RE = re.compile(r"\|[^|]*\| \[`(\w+)`\]\(docs/([\w-]+)\.md#\1\) \| (.+) \|")
 
 
@@ -178,7 +180,7 @@ def readme_errors(text: str, wanted: list[tuple[str, str]]) -> list[str]:
     """
     m = _b.CHECKS_RE.search(text)
     lines = [line.rstrip() for line in (m[1] if m else "").splitlines() if line.startswith("|")]
-    table = [line for line in lines if line not in README_HEAD]
+    table = [line for line in lines if line not in README_HEAD and not README_LEGEND_RE.fullmatch(line)]
     errors, found = [], []
     for line in table:
         row = README_ROW_RE.fullmatch(line)
