@@ -281,7 +281,7 @@ When the framework changes a rule, change the mirror in `internal/model/schema` 
 
 Keep the docs and the analyzers' behavior in sync: each report the README and the docs pages show is the output of `laravelgolint`. `internal/readme` runs every row of every `Code`/`Report` and `Code`/`Why it isn't checked` table, and each page with such tables needs its source in `settings` there. The README holds what is true of every area, and one example. Its tables stay short: one row for each analyzer in "What it checks", with one phrase of at most 90 characters, and no list of cases. A new check of an analyzer that has a row changes the topic's page, and not the README, nor say there how it is checked. `check-docs-links.py` checks the length. Each report and silent case goes on the page of its topic.
 
-The site has a folder for each minor version, such as `0.5`, and `latest` is another name of the newest. `pages.yml` builds `main` into the folder of the version that the README installs, so the bump of a new minor version adds a folder, and the one before stays as it is. An analyzer's `URL` has `latest`, so no bump changes it.
+The site has a folder for each minor version, such as `0.5`. `pages.yml` builds `v0.5.x` into `0.5`, and `main` into the version after the newest such branch. `latest` is another name of the newest version that has a tag, and a version without a tag is marked as unreleased. An analyzer's `URL` has `latest`, so no bump changes it.
 
 One page has one topic, such as `docs/cache.md`, so that a user finds it by its name. An area may have several. The "What it checks" of the README has the groups of pages and their order, and the site's menu takes both from there. `docs/app.md` and `docs/infra.md` were split. They stay, and only name the new page of each analyzer, since released versions link to them.
 
@@ -366,9 +366,21 @@ mutpatch keeps the result of a control until something that its check reads chan
 CI runs all controls in 8 shards. It takes the kept results from the last run of the pull request, or of `main`. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them.
 
 > [!WARNING]
-> Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
+> Don't cancel the run of CI on the newest commit of `main` or of a branch such as `v0.5.x`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
 
-`tag.yml` and `release.yml` don't look at CI. So release only a commit whose files were green in CI, on `main` or in its pull request. When the run on `main` is red, fix that before anything else is merged.
+`tag.yml` and `release.yml` don't look at CI. So release only a commit whose files were green in CI, on its branch or in its pull request. When the run on `main` is red, fix that before anything else is merged.
+
+## The branches
+
+| Branch | Holds | Takes |
+| --- | --- | --- |
+| `main` | The newest minor version, or the one that comes next | Everything |
+| `v0.5.x`, and so on | The minor version before | Fixes of false reports, of crashes, and of its docs. No new check |
+
+- Before the first change for a new minor version of Laravel Go, cut a branch such as `v0.6.x` from `main`. Then `main` is for the new one, and the branch before the last gets no more fixes.
+- Fix on `main` first, then `git cherry-pick -x` to the branch. When the bug is only in the old version, fix it on the branch alone.
+- A pull request goes to the branch that it is for, and CI, the site, and releases work the same on each: `gh workflow run tag_and_release.yml --ref v0.5.x -f version=v0.5.12`.
+- The bump of the README's version is a part of each release.
 
 ## Working as an agent
 

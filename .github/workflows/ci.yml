@@ -3,9 +3,9 @@ name: CI
 on:
   # A branch runs through its pull request, so that a commit runs once.
   push:
-    branches: [main]
+    branches: [main, "v*.x"]
   pull_request:
-    branches: [main]
+    branches: [main, "v*.x"]
   workflow_dispatch:
 
 permissions:

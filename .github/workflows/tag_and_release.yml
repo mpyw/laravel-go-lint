@@ -23,3 +23,11 @@ jobs:
     with:
       version: ${{ inputs.version }}
     secrets: inherit
+
+  site:
+    needs: [release]
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

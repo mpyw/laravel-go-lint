@@ -56,4 +56,6 @@ release:
     name: laravel-go-lint
   draft: false
   prerelease: auto
+  # GitHub picks the highest version, so a patch of an older one doesn't take "Latest".
+  make_latest: legacy
   name_template: "v{{.Version}}"
