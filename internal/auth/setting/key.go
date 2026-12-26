@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 // The framework's words (crypt/crypt.go:82, :158, :179, :212, and :218), without the prefix
@@ -117,14 +118,17 @@ func keyOfNew(pass *analysis.Pass, call *ast.CallExpr) {
 	}
 }
 
-// keyText returns the constant string that e is.
+// keyText returns the constant string that e is. An empty one counts only when it is written
+// out: code compares a named one with "" before it uses it.
 func keyText(pass *analysis.Pass, e ast.Expr) (string, bool) {
 	value := pass.TypesInfo.Types[e].Value
 	if value == nil || value.Kind() != constant.String {
 		return "", false
 	}
 
-	return constant.StringVal(value), true
+	text := constant.StringVal(value)
+
+	return text, text != "" || variable.Literal(e)
 }
 
 // keyLength returns the number of bytes of a key, or false for one that isn't valid base64

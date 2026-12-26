@@ -1,5 +1,6 @@
 // Package variable tells whether a function may change a variable that a check
-// takes for the value it started with.
+// takes for the value it started with, and whether a constant has a name that code may
+// compare.
 package variable
 
 import (
@@ -44,6 +45,21 @@ func Changed(info *types.Info, code ast.Node, v *types.Var, but ...ast.Node) boo
 	})
 
 	return found
+}
+
+// Literal reports whether e is a value written out, without a name in it. A constant with a
+// name may have another value in another build, so code may compare it before it uses it, as
+// in if key == "" { return nil }.
+func Literal(e ast.Expr) bool {
+	named := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		_, ok := n.(*ast.Ident)
+		named = named || ok
+
+		return !named
+	})
+
+	return !named
 }
 
 // Seen reports whether the name of v, written at pos, stands for v.

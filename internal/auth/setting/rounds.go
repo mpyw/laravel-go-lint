@@ -8,6 +8,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 // roundsRefused is what (hash.Hasher).Make returns for a cost that bcrypt doesn't take
@@ -27,8 +29,9 @@ const (
 	roundsHasher = "go.laravel.com/hash.Hasher"
 )
 
-// roundsCheck reports a call of (hash.Hasher).Make on a Hasher whose Rounds is a constant
-// that bcrypt doesn't take. Zero stands for the default.
+// roundsCheck reports a call of (hash.Hasher).Make on a Hasher whose Rounds is a number
+// that bcrypt doesn't take. Zero stands for the default. Code may compare a constant with a
+// name before it uses it, so only a number that is written out counts.
 //
 //declscope:shared // Run's check of this file's settings
 func roundsCheck(pass *analysis.Pass, in inspector.Cursor, call *ast.CallExpr) {
@@ -63,6 +66,10 @@ func roundsOf(info *types.Info, in inspector.Cursor, e ast.Expr) (int64, bool) {
 	value := literal.Elts[0]
 	if pair, ok := value.(*ast.KeyValueExpr); ok {
 		value = pair.Value
+	}
+
+	if !variable.Literal(value) {
+		return 0, false
 	}
 
 	return constant.Int64Val(constant.ToInt(info.Types[value].Value))

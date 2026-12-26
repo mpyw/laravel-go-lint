@@ -36,6 +36,22 @@ var Cases = []func() error{
 		_, err := hash.Hasher{Rounds: 0}.Make("secret")
 		return err
 	},
+	// Code may compare a constant with the rounds that bcrypt takes.
+	func() error {
+		hasher := hash.Hasher{}
+		if few >= hash.MinRounds {
+			hasher = hash.Hasher{Rounds: few}
+		}
+		_, err := hasher.Make("secret")
+		return err
+	},
+	func() error {
+		if few < hash.MinRounds {
+			return nil
+		}
+		_, err := hash.Hasher{Rounds: few}.Make("secret")
+		return err
+	},
 	// Only a call of Make reads the rounds.
 	func() error {
 		hash.Hasher{Rounds: 2}.CheckLogin("secret", "")
@@ -61,6 +77,9 @@ func Unsure(rounds int) {
 	_, _ = first.Make("secret")
 	_, _ = second.Make("secret")
 }
+
+// few is a constant that another build may have more of.
+const few = 2
 
 var shared = hash.Hasher{Rounds: 2}
 

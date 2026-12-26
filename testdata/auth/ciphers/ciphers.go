@@ -13,6 +13,8 @@ const (
 	key32 = "base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 	key16 = "base64:MDEyMzQ1Njc4OWFiY2RlZg=="
 	short = "base64:c2hvcnQ="
+	// unset is empty in this build.
+	unset = ""
 )
 
 // Ciphers parses names.
@@ -28,6 +30,14 @@ var Ciphers = []func() error{
 	},
 	func() error {
 		_, err := crypt.ParseCipher("AES-256-GCM")
+		return err
+	},
+	// Code may ask first whether a constant is set.
+	func() error {
+		if unset == "" {
+			return nil
+		}
+		_, err := crypt.ParseCipher(unset)
 		return err
 	},
 }
@@ -78,6 +88,20 @@ var Keys = []func() error{
 	func() error {
 		_, err := crypt.New("0123456789abcdef", crypt.AES128CBC)
 		return err
+	},
+	func() error {
+		if unset == "" {
+			return nil
+		}
+		_, err := crypt.New(unset, crypt.AES256CBC)
+		return err
+	},
+	func() error {
+		if unset != "" {
+			_, err := crypt.New(key32, crypt.AES256CBC, unset, short)
+			return err
+		}
+		return nil
 	},
 }
 
