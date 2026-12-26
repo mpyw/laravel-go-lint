@@ -1,6 +1,6 @@
 the storage page shows a report the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/infra.md b/docs/infra.md
 index 31d543ae6615..52d6d943c73f 100644

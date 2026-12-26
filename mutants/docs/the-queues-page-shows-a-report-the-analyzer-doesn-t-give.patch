@@ -1,6 +1,6 @@
 the queues page shows a report the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/queues.md b/docs/queues.md
 index 9bfbe9a9acf2..74edb374e426 100644

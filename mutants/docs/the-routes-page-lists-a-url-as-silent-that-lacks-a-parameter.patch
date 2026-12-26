@@ -1,6 +1,6 @@
 the routes page lists a URL as silent that lacks a parameter
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
 index 5ceac3afd5d8..afd56a5b7d37 100644

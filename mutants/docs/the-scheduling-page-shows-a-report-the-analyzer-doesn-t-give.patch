@@ -1,6 +1,6 @@
 the scheduling page shows a report the analyzer doesn't give
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/scheduling.md b/docs/scheduling.md
 index f75224a85cd5..393f2e833655 100644

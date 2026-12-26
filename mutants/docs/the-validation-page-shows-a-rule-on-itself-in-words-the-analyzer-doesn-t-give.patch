@@ -1,6 +1,6 @@
 the validation page shows a rule on itself in words the analyzer doesn't give
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
 index f2bdf33d38bf..52cc752610aa 100644

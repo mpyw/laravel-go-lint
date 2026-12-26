@@ -1,6 +1,6 @@
 the app page shows a report the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/app.md b/docs/app.md
 index b42bdad0022b..553860e962e8 100644

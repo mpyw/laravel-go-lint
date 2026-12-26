@@ -10,7 +10,9 @@ env:
 checks:
   # --- Checks that take 5 to 7 GB, since they load every fixture or every example.
   # A runner has 16 GB, so one of them runs at a time.
-  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
+  # Those of the docs' examples have taken over 10 minutes on a busy runner, which is
+  # where go test stops, so they give it a -timeout of their own.
+  - match: ^go test (?:-count=1 |-timeout=20m |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
     packages: [./$1, ./cmd/laravelgolint]
     files: [testdata, docs, README.md, go.mod]
     serial: true
