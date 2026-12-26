@@ -25,7 +25,7 @@ const (
 )
 
 // Looked is the fact of a form's Rules method, which runs before a handler has
-// the form (web/validate.go:819, validation/structs.go:594). Only a form that
+// the form (web/validate.go:816, validation/structs.go:577). Only a form that
 // holds an upload has one. An Authorize method runs before the form has its
 // input (web/validate.go:119), so it sees no name.
 type Looked struct {

@@ -1,8 +1,8 @@
 // Package signature reports a signed link to a named route in a program that
 // never verifies a signature. urls.SignedRoute only adds the signature to the
-// URL (urls/signed.go:111-121). middleware.ValidateSignature
+// URL (urls/signed.go:109-119). middleware.ValidateSignature
 // (middleware/signature.go:23-26) or (*web.Request).HasValidSignature
-// (web/request.go:727-729) has to check it, and without one, anyone changes the
+// (web/request.go:736-738) has to check it, and without one, anyone changes the
 // link. Line numbers are those of go.laravel.com v0.5.0.
 //
 // The call, the route, and the check may be in three packages, so what each

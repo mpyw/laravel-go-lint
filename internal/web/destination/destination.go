@@ -20,7 +20,7 @@ import (
 const request = "(*go.laravel.com/web.Request)."
 
 // The framework's words, with the type that its %T prints: those of BindInto
-// (web/bind.go:53), and of structTarget (web/validate.go:143), which every call
+// (web/bind.go:54), and of structTarget (web/validate.go:143), which every call
 // that validates makes first.
 const (
 	pointerFormat = "Bind and Validate need a non-nil pointer, not %s"

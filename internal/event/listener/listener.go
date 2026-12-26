@@ -23,7 +23,7 @@ import (
 )
 
 // modelEvents are the events that the model package dispatches for a write, each as a
-// value, whose type argument is the model's struct (model/write.go:56, :411, :448,
+// value, whose type argument is the model's struct (model/write.go:56, :436, :473,
 // :671). A model of another type panics before that (model/model.go:229, :232).
 // TestModelEventsAreTheFrameworks reads the framework's source for them.
 var modelEvents = map[string]bool{

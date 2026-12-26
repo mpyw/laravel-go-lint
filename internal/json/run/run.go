@@ -52,10 +52,10 @@ func Run(pass *analysis.Pass) {
 }
 
 // call reports the result of a step, which is encoded once the step's work is done
-// (attempt, workflow/run.go:400) and decoded each time that the run comes to the step,
-// the first time too (runStep, :240), and the value of a resume (workflow/start.go:342,
-// workflow/url.go:71), which the run decodes as it waits for it (receive,
-// workflow/run.go:748).
+// (attempt, workflow/run.go:396) and decoded each time that the run comes to the step,
+// the first time too (runStep, :240), and the value of a resume (workflow/start.go:332,
+// workflow/url.go:72), which the run decodes as it waits for it (receive,
+// workflow/run.go:744).
 func call(pass *analysis.Pass, call *ast.CallExpr) {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 	if fn == nil {

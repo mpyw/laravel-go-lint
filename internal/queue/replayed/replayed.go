@@ -3,7 +3,7 @@
 // operations of the run are remembered (workflow/run.go:42-52), so the advance that goes on
 // after the sleep sends them again. Line numbers are those of go.laravel.com v0.5.0.
 //
-// A send with nothing to send returns an error (mail/mail.go:524, mail/queue.go:102,
+// A send with nothing to send returns an error (mail/mail.go:530, mail/queue.go:132,
 // sms/message.go:54), so one whose error Handle returns either sends again or fails the
 // run. No other work is certain to be done twice: a step may have changed what a query
 // finds, and an email from mail.Render keeps its ID, by which a provider knows it.

@@ -38,7 +38,7 @@ type method struct {
 
 const channel = "go.laravel.com/broadcast.Channel"
 
-// broadcasts makes an event one that is broadcast (broadcast/broadcast.go:176).
+// broadcasts makes an event one that is broadcast (broadcast/broadcast.go:177).
 var broadcasts = method{"BroadcastOn", "[]" + channel, "%s is never broadcast by a dispatch", func(sig *types.Signature) bool {
 	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(typename.Of(t), channel) })
 }}
@@ -59,7 +59,7 @@ var shouldQueue = method{"ShouldQueue", "bool", "%s is queued for every event", 
 
 const payload = "BroadcastWith"
 
-// shaping are the methods of an event that is broadcast (broadcast/broadcast.go:366 to
+// shaping are the methods of an event that is broadcast (broadcast/broadcast.go:436 to
 // :394, and :519). On such an event, their names have no other purpose.
 var shaping = []method{
 	{payload, "any", "the payload of %s is the event itself", anySignature},
@@ -98,7 +98,7 @@ func (m method) source() string {
 
 // consequence is what the framework does without m of t. Without BroadcastWith, it
 // encodes the event itself, and refuses one that doesn't encode as an object
-// (broadcast/broadcast.go:482), so that no subscriber gets it.
+// (broadcast/broadcast.go:552), so that no subscriber gets it.
 func (m method) consequence(t types.Type) string {
 	if m.name == payload && encode.Shows(t) {
 		return "every subscriber gets the whole %s"

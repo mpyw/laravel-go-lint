@@ -28,7 +28,7 @@ const (
 	model = "go.laravel.com/model"
 )
 
-// contains are the methods that encode the value that they look for (db/json.go:235).
+// contains are the methods that encode the value that they look for (db/json.go:280).
 var contains = map[string]bool{
 	"(*" + db + ".Query).WhereJSONContains":              true,
 	"(*" + db + ".Query).WhereJSONDoesntContain":         true,
@@ -38,7 +38,7 @@ var contains = map[string]bool{
 }
 
 // updates are the functions that update a row with the values of their last argument, and
-// encode the value of a path into a JSON column (db/json.go:437). The values that another
+// encode the value of a path into a JSON column (db/json.go:520). The values that another
 // function takes may be those of a lookup, which compares what the path holds:
 // laraveltest's AssertDatabaseHas, and the attributes of UpdateOrInsert.
 var updates = map[string]bool{
@@ -84,8 +84,8 @@ func Run(pass *analysis.Pass) {
 
 // fields reports the fields of a declared struct that have the type db.JSON[T] or
 // crypt.Encrypted[T], or a pointer to one, whose T no value of can be written
-// (db/json_column.go:39). An Encrypted string is encrypted as it is
-// (crypt/encrypted.go:49). A type that is written as text, and that nothing decodes, has no
+// (db/json_column.go:46). An Encrypted string is encrypted as it is
+// (crypt/encrypted.go:51). A type that is written as text, and that nothing decodes, has no
 // report: the program may only read the column, which another one fills with numbers. So has
 // one that decodes itself, and can't be encoded.
 func fields(pass *analysis.Pass, s *ast.StructType) {

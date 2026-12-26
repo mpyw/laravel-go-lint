@@ -353,7 +353,7 @@ theorem checkAt_two (part : Str) :
   rw [checkField_eq (fieldAt_good 2 (by decide))]; rfl
 
 /-- The validator over the five fields, against `parseExpression`
-(`schedule/cron.go:38-68`): when the expression splits into the five
+(`schedule/cron.go:38-66`): when the expression splits into the five
 parts, the first field whose check isn't ok decides the parse. The
 parse is ok when none is, the field's error when that field's check is
 an error, and a panic when it panics. A later field never matters:
@@ -607,7 +607,7 @@ theorem parseExpr_weekday (text : Str) (e : Expr) (h : parseExpr text = .ok e) :
   · cases h
 
 /-- Sunday: a weekday field that matches 7 also matches 0 in what
-`parseExpression` gives (`schedule/cron.go:62-64`), so `SUN`, `0`, and
+`parseExpression` gives (`schedule/cron.go:62-62`), so `SUN`, `0`, and
 `7` run on the same day. -/
 theorem parseExpr_sunday (text : Str) (e : Expr) (h : parseExpr text = .ok e)
     (h7 : e.weekday.testBit 7 = true) : e.weekday.testBit 0 = true := by

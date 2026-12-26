@@ -56,7 +56,7 @@ var others = map[bool][]string{
 	false: {
 		`func Change(m *laravel.Middleware) { m.Remove(middleware.TrimStrings{}) }`,
 		`func Change(m *laravel.Middleware) { m.Web.Append(middleware.TrustHosts{}) }`,
-		`func Change(m *laravel.Middleware) { m.Proxies = nil }`,
+		`func Change(m *laravel.Middleware) { m.TrustedProxies = nil }`,
 		`func Read(m *laravel.Middleware) int { return len(names(m.Web, m)) }; func names(s web.Stack, _ *laravel.Middleware) []string { return s.Names() }`,
 		`func Read(m *laravel.Middleware, f func(*laravel.Middleware)) { f(m); for _, one := range m.Web { println(one) } }`,
 		`var Other = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Remove(middleware.ValidateCSRFToken{}) }}`,

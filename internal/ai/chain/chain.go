@@ -94,7 +94,7 @@ func Run(pass *analysis.Pass) {
 
 // timeout reports a Timeout of an agent or a prompt. Both set runConfig.timeout
 // (ai/agent.go:389, :754), and nothing reads it: the request of a step is built without a
-// timeout (ai/loop.go:845). The Timeout of every other builder and of a tool works.
+// timeout (ai/loop.go:759). The Timeout of every other builder and of a tool works.
 func timeout(pass *analysis.Pass, c call, stack []ast.Node) {
 	if c.of != "Definition" && c.of != "Pending" {
 		return
@@ -212,7 +212,7 @@ func named(info *types.Info, e ast.Expr) (string, bool) {
 	if fn == nil || fn.FullName() != pkg+".Provider" {
 		return "", false
 	}
-	// An empty name stands for the default provider (ai/provider.go:142), whose name the
+	// An empty name stands for the default provider (ai/provider.go:158), whose name the
 	// configuration gives.
 	v := info.Types[expr.Args[0]].Value
 	if v == nil || constant.StringVal(v) == "" {
@@ -232,7 +232,7 @@ var starts = []string{"ContinueWith", "Messages", "Prompt"}
 
 // stored reports the settings of a stored conversation in a chain that goes from the
 // start of a prompt to Run or Stream, and never stores one. Only flushConversation reads
-// them, and it returns at once without remember (ai/loop.go:136).
+// them, and it returns at once without remember (ai/loop.go:149).
 //
 // A run that a token resumes makes no conversation, whatever remember says
 // (ai/loop.go:77). With Remember or ForUser it would store messages without the ID of one,
@@ -293,7 +293,7 @@ const defaultSteps = 10
 
 // steps reports a StepCountIs that asks for more steps than the run may take, in a
 // chain that goes from ai.Agent, ai.AgentOf, ai.Prompt, or ai.Structured to Run or
-// Stream. The run fails at the step after its limit (ai/loop.go:345), before the
+// Stream. The run fails at the step after its limit (ai/loop.go:337), before the
 // condition, which is read after a step, can hold.
 //
 // Any other condition may stop the run first, so there is no report when there is one.

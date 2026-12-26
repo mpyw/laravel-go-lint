@@ -2,7 +2,7 @@
 # The walk for what input can't bind to
 
 Each call of `web.Request` that is given a form walks its type with
-`checkBindSchema` (`web/bind.go:157-213`), after the walk for a misplaced
+`checkBindSchema` (`web/bind.go:169-225`), after the walk for a misplaced
 `validation.Sometimes` (`Walk.lean`). It panics on a `transform` tag that it
 doesn't know, on one of a field that holds no text, and on a type that input
 can't bind to, such as a func.
@@ -68,7 +68,7 @@ inductive Holds where
   deriving DecidableEq
 
 /-- Whether a type holds text whose casing input can change, asked for `n` steps:
-`isTransformableStringType` (`web/bind.go:215-245`). `seen` are the types around
+`isTransformableStringType` (`web/bind.go:227-257`). `seen` are the types around
 it. -/
 def holds (w : World) : Nat → List Nat → Nat → Holds
   | 0, _, _ => .stuck

@@ -314,8 +314,8 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 
 // distinct reports e, a rule.Distinct, when no rule.Each is around it. The rule
 // fails when the pattern of its field names another field with the same value
-// (validation/field.go:690), and only the * of a rule.Each names more than one
-// (validation/paths.go:236). For takes no field of a form whose text isn't known.
+// (validation/field.go:700), and only the * of a rule.Each names more than one
+// (validation/paths.go:223). For takes no field of a form whose text isn't known.
 func (c *check) distinct(e ast.Expr, field *form.Field) {
 	if field == nil || inEach(field) {
 		return

@@ -65,8 +65,8 @@ const (
 )
 
 // methods are the optional methods of a job, which define looks up in the job's
-// type, or in its value (queue/job.go:264), and encode in its value
-// (queue/queue.go:601). The ID methods matter only to a job whose options make it
+// type, or in its value (queue/job.go:270), and encode in its value
+// (queue/queue.go:637). The ID methods matter only to a job whose options make it
 // unique or debounced.
 var methods = []method{
 	{options, "() go.laravel.com/queue.Options", "%s runs with the default options, such as a single try", nil, givesOptions},

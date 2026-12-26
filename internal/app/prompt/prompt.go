@@ -20,7 +20,7 @@ import (
 )
 
 // The framework's words, without its package's prefix: those of mistyped,
-// checksOf, and Search (console/prompt.go:838, :863, :547).
+// checksOf, and Search (console/prompt.go:770, :795, :532).
 const (
 	mistyped    = "the default %v of the prompt %q is a %v, but its answers are %v"
 	misvalidate = "the prompt %q validates its answers as %v, but they're %v"

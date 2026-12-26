@@ -21,12 +21,12 @@ const (
 	workflow = "go.laravel.com/workflow"
 	run      = "(*" + workflow + ".Run)."
 
-	// words are those of the panic (workflow/run.go:435).
+	// words are those of the panic (workflow/run.go:431).
 	words = "workflow.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run.Step"
 )
 
 // Run reports each call of workflow.CurrentStep whose argument is a *workflow.Run. Only the
-// context of a step holds what it reads (attempt, workflow/run.go:338), and the run is the
+// context of a step holds what it reads (attempt, workflow/run.go:334), and the run is the
 // one around it.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

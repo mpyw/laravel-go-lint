@@ -1,7 +1,7 @@
 /-!
 # The walk for what JSON can't hold
 
-The queue stores a job as JSON, with `encoding/json/v2` (`queue/job.go:407`). The
+The queue stores a job as JSON, with `encoding/json/v2` (`queue/job.go:441`). The
 package refuses some types whatever their value: a func, a `time.Duration`, or a
 struct with two fields of one name. A job that is certain to hold one fails each
 dispatch.

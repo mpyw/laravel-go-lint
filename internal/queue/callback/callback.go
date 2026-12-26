@@ -20,7 +20,7 @@ import (
 
 // Run reports each of callbacks whose type lacks the method that its place calls. A
 // batch looks it up when it is dispatched (build, queue/batch.go:257). A chain doesn't,
-// and calls nothing when a job fails (callbackMethod.call, queue/job.go:356). A value
+// and calls nothing when a job fails (callbackMethod.call, queue/job.go:390). A value
 // that is no job and no callback stops the boot, or isn't known, so it has no report here.
 func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
 	for _, value := range callbacks {
@@ -55,7 +55,7 @@ func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
 const none = "it has no "
 
 // missing says why the framework finds no method on value, with the fix. A job can't have
-// one beside its Handle, which would stop the boot (queue/job.go:336), so it needs a type
+// one beside its Handle, which would stop the boot (queue/job.go:370), so it needs a type
 // beside it. A type of a function can't declare one, and a generic one isn't the type that
 // the call names. A method of the pointer with another signature is two mistakes, and not known.
 func missing(pass *analysis.Pass, value dispatch.Value, method string, job bool) (why string, known bool) {

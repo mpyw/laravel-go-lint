@@ -24,7 +24,7 @@ import (
 )
 
 // A clause is a set of the parts of a query that an update or delete can't
-// have (db/write.go:487).
+// have (db/write.go:612).
 type clause uint8
 
 const (
@@ -112,7 +112,7 @@ var writes = map[string]int{
 	"Delete": none, "DeleteReturning": none, "DeleteReturningInto": none,
 }
 
-// The framework's words (db/write.go:488, :519), with the alias of the
+// The framework's words (db/write.go:613, :644), with the alias of the
 // subquery. TestCheckIsTheFrameworks reads them from its source.
 const (
 	clausesWords   = `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn("id", subquery)`
@@ -197,7 +197,7 @@ func read(info *types.Info, e ast.Expr) (query, bool) {
 }
 
 // optional is the interface of a value that an update leaves out when it is
-// absent, as a validation.Sometimes is (db/write.go:636).
+// absent, as a validation.Sometimes is (db/write.go:763).
 var optional = types.NewInterfaceType([]*types.Func{
 	types.NewFunc(token.NoPos, nil, "OptionalValue", types.NewSignatureType(nil, nil, nil, nil, types.NewTuple(
 		types.NewVar(token.NoPos, nil, "", types.Universe.Lookup("any").Type()),

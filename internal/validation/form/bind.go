@@ -11,7 +11,7 @@ import (
 	"slices"
 )
 
-// The panics of checkBindSchema (web/bind.go:157), without their prefix. The
+// The panics of checkBindSchema (web/bind.go:169), without their prefix. The
 // framework names a field by the name that input has for it.
 const (
 	unknownTransform   = "field %s on %s has unknown transform %q; use \"lowercase\" or \"uppercase\""
@@ -22,7 +22,7 @@ const (
 	unboundFormMethods = "cannot bind request input into non-empty interface type %s; use a concrete type"
 )
 
-// A bindWalk is one run of checkBindSchema (web/bind.go:157), on a type that
+// A bindWalk is one run of checkBindSchema (web/bind.go:169), on a type that
 // dot.CheckSometimes accepts. A transform tag that the framework doesn't know,
 // or on a field that holds no text, and a type that input can't bind to are what
 // it refuses. The framework returns at once for *web.Upload and []*web.Upload.
@@ -167,7 +167,7 @@ func unbound(t types.Type) (inField, alone string) {
 	return "", ""
 }
 
-// mayHoldText mirrors isTransformableStringType (web/bind.go:215): it reports
+// mayHoldText mirrors isTransformableStringType (web/bind.go:227): it reports
 // whether a field of type t holds text whose casing input can change. It is true
 // when a type parameter decides, at which visit then stops.
 func mayHoldText(t types.Type) bool {

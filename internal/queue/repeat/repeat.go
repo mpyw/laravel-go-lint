@@ -1,6 +1,6 @@
 // Package repeat reports the operations of a workflow that are certain to reach one
 // name twice in a run: a step, a named sleep, a wait for a token, or the first read
-// of a token's inbox. The run then fails (reach, workflow/run.go:839). Line numbers
+// of a token's inbox. The run then fails (reach, workflow/run.go:835). Line numbers
 // are those of go.laravel.com v0.5.0.
 package repeat
 

@@ -1,6 +1,6 @@
 // Package debounce reports a debounced job about one record that has no DebounceID,
 // such as type Reindex struct{ PostID int64 } whose options set DebounceFor. The
-// job's name is then its ID (queue/queue.go:626), so a dispatch for post 2 makes the
+// job's name is then its ID (queue/queue.go:662), so a dispatch for post 2 makes the
 // worker remove the one that waits for post 1 (queue/debounce.go:84). Nothing fails.
 // Line numbers are those of go.laravel.com v0.5.0.
 //

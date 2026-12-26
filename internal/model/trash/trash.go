@@ -4,8 +4,8 @@
 //
 // Laravel for PHP has soft deletes: a model that uses them sets deleted_at when it is
 // deleted. Laravel Go only makes the column (SoftDeletes, db/schema_blueprint.go:432).
-// Delete, Destroy, and the Delete of a query remove the rows (model/write.go:437, :568,
-// model/query.go:852), and the framework says nothing.
+// Delete, Destroy, and the Delete of a query remove the rows (model/write.go:462, :593,
+// model/query.go:884), and the framework says nothing.
 //
 // A program that sets deleted_at itself has soft deletes of its own, and knows what it
 // removes. The code that sets it may be in any package, so what each deletes and sets is a

@@ -8,7 +8,7 @@ import (
 )
 
 // collectionRules are the functions and variables of package rule that fail for
-// a value that isn't a list or a map (validation/rule/size.go:725).
+// a value that isn't a list or a map (validation/rule/size.go:720).
 // TestCollectionRulesAreTheFrameworks reads the framework's source for them.
 var collectionRules = map[string]bool{
 	"AllowedKeys":   true,

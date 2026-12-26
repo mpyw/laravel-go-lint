@@ -37,7 +37,7 @@ const scrollFormat = "a page with this scroll prop fails to render, since %s isn
 
 // headFormat is the framework's words for a prop called head (guardHead,
 // inertia/inertia.go:265), of the page or a shared one. inertia.Share panics with
-// the same words after its name (inertia/page.go:370).
+// the same words after its name (inertia/page.go:363).
 const headFormat = `the %s prop %q would replace the page's head, which Laravel sends as the prop "head": rename it`
 
 // The words for a function that the framework doesn't call. They are ours: the
@@ -169,7 +169,7 @@ func (c checker) body(e ast.Expr) *ast.BlockStmt {
 var anyMap = types.NewMap(types.Typ[types.String], types.NewInterfaceType(nil, nil))
 
 // props reads the props of e, when it is a literal of one of the two types whose
-// values the framework takes as props (asMap, inertia/resolve.go:269). kind is
+// values the framework takes as props (asMap, inertia/resolve.go:277). kind is
 // "page" or "shared", or "" for props inside others, where head is a name like
 // any other. It skips the values of the names in later, and adds its own names.
 func (c checker) props(e ast.Expr, kind string, later map[string]bool) {
@@ -216,7 +216,7 @@ func (c checker) value(e ast.Expr) {
 }
 
 // scroll is value for a scroll prop. The page fails for a function that Laravel calls too
-// when what it gives isn't a page of items (inertia/resolve.go:210), so that has no fix.
+// when what it gives isn't a page of items (inertia/resolve.go:218), so that has no fix.
 func (c checker) scroll(e ast.Expr) {
 	c.props(e, "", map[string]bool{})
 	if t := c.TypesInfo.TypeOf(e); neverCalled(t) {
@@ -235,7 +235,7 @@ func (c checker) scroll(e ast.Expr) {
 }
 
 // neverPaged reports whether a value of type t is certain to be no page of items
-// when a scroll prop is resolved (inertia/resolve.go:210). A value of an interface
+// when a scroll prop is resolved (inertia/resolve.go:218). A value of an interface
 // or of a type parameter may be one, a function is called first, and a *inertia.Prop
 // takes part as itself.
 func neverPaged(t types.Type) bool {
@@ -423,7 +423,7 @@ func loaded(t types.Type) types.Type {
 var errorType = types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
 
 // neverCalled reports whether the values of t are functions that the framework
-// doesn't call (asFunc, inertia/resolve.go:240), and that JSON can't hold. A type
+// doesn't call (asFunc, inertia/resolve.go:248), and that JSON can't hold. A type
 // with methods may encode itself.
 func neverCalled(t types.Type) bool {
 	sig, ok := t.Underlying().(*types.Signature)

@@ -1,8 +1,8 @@
 // Package acted reports the Slack actions of go.laravel.com/slack that a button or a
 // menu can't carry, or that a click can't read back. The element carries the action as
-// JSON (encode, slack/action.go:402), which the check of the message refuses when it
+// JSON (encode, slack/action.go:405), which the check of the message refuses when it
 // fails (slack/check.go:136), and the job of a click decodes it into the type that the
-// application lists (decode, slack/action.go:202). Line numbers are those of
+// application lists (decode, slack/action.go:205). Line numbers are those of
 // go.laravel.com v0.5.0.
 package acted
 
@@ -34,7 +34,7 @@ func Run(pass *analysis.Pass) {
 			if entry, ok := element.(*ast.KeyValueExpr); ok && entry.Key.(*ast.Ident).Name == "Action" {
 				stored.Given(pass, entry.Value, stored.Value{
 					Act: "message with the action %s", Back: "a click can't read the action %s back", In: "Handle",
-					// The element calls the method on the value that it is given (actionName, slack/action.go:417).
+					// The element calls the method on the value that it is given (actionName, slack/action.go:420).
 					Kept: job.Asks(pass.TypesInfo.TypeOf(entry.Value), []string{"ActionName"}),
 				})
 			}

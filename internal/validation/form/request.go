@@ -10,7 +10,7 @@ import "go/types"
 // Bound returns the problem that each call of web.Request, such as Bind, panics
 // on first for t, or nil. The call walks t with dot.CheckSometimes
 // (internal/dot/struct.go:201), which refuses a misplaced Sometimes, and then
-// with checkBindSchema (web/bind.go:157), which refuses a type that input can't
+// with checkBindSchema (web/bind.go:169), which refuses a type that input can't
 // bind to. One that only binds the form looks for nothing else.
 func Bound(t types.Type) *Problem {
 	found, _ := boundWalks(t)

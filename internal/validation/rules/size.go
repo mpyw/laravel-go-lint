@@ -74,7 +74,7 @@ func comparedSizesFix(measure form.Measure, t types.Type, dated string) string {
 // size reports e, the rule of that name, when it fails for every value of
 // field: field, or the other field that the rule compares it with, has no
 // size, or the two are measured by different things
-// (validation/rule/size.go:241, :674). other is nil when the rule takes none,
+// (validation/rule/size.go:241, :669). other is nil when the rule takes none,
 // or it isn't known. The rule isn't checked for a value that is missing or null.
 //
 //declscope:shared // rules.go calls it for each rule

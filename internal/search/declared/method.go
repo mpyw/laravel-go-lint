@@ -87,7 +87,7 @@ func (m *Model) methodSignature(name string) *types.Signature {
 // methodEmbedsBuilder returns the parameter of the method called name, which ScopeModel
 // finds, when it is a pointer to a struct that embeds the model's builder. New takes such
 // a method (scopeOf, model/relation.go:604), and a sync calls it, but a search asks for
-// the one signature (indexedQuery, search/query.go:480), and says nothing when the method
+// the one signature (indexedQuery, search/query.go:481), and says nothing when the method
 // has another.
 func (m *Model) methodEmbedsBuilder(name string) types.Type {
 	param := m.methodSignature(name).Params().At(0).Type()

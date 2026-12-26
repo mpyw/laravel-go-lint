@@ -195,7 +195,7 @@ func hears(value dispatch.Value) bool {
 }
 
 // signatures are what define says that each method of a job or a callback takes, in
-// its order (queue/job.go:305-323).
+// its order (queue/job.go:321-357).
 var signatures = []struct {
 	name, takes string
 	allowed     []string
@@ -209,7 +209,7 @@ var signatures = []struct {
 	{"Finally", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Finally"]},
 }
 
-// refuseJob gives the errors that define returns for a job (queue/job.go:264), all at
+// refuseJob gives the errors that define returns for a job (queue/job.go:270), all at
 // once. An empty JobName and a queue tag that it refuses aren't read. Either comes
 // before the errors of a type that is no job, or a job and a callback, which hold
 // once it is gone.

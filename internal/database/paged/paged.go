@@ -7,7 +7,7 @@
 //		}
 //	}
 //
-// Chunk reads each page with an offset (db/read.go:1137, model/query.go:757), so a
+// Chunk reads each page with an offset (db/read.go:1140, model/query.go:769), so a
 // page skips as many rows as the last one took out of the match. Nothing fails, and
 // a table with fewer rows than a page passes. ChunkByID filters past the last key
 // instead. Line numbers are those of go.laravel.com v0.5.0.

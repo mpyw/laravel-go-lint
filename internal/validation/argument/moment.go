@@ -21,7 +21,7 @@ import (
 const momentRules = "go.laravel.com/validation/rule."
 
 // moments are the functions that give their argument to dated, with the name
-// that each gives it (validation/rule/date.go:80). TestMomentsAreTheFrameworks
+// that each gives it (validation/rule/date.go:90). TestMomentsAreTheFrameworks
 // reads the framework's source for them.
 var moments = map[string]string{
 	momentRules + "After":         "after",
@@ -33,7 +33,7 @@ var moments = map[string]string{
 
 // Moment returns what the function of that full name, called with args, panics
 // with, without its "validation: ", or "" when it isn't known to panic. It
-// mirrors dated (validation/rule/date.go:126), which tells arguments apart by
+// mirrors dated (validation/rule/date.go:204), which tells arguments apart by
 // their type first.
 func Moment(info *types.Info, function string, args []ast.Expr) string {
 	name, ok := moments[function]

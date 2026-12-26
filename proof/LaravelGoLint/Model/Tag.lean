@@ -1,7 +1,7 @@
 /-!
 # Relationship tags
 
-The framework's `relationsOf` (`model/relation.go:127-214`) reads each
+The framework's `relationsOf` (`model/relation.go:126-217`) reads each
 field's `model` tag. For a relationship it first reads the field's type
 with `relatedType` (`relation.go:152`, `:271-297`), then the options one
 by one, assigning each to a field of the relation, so the last of a

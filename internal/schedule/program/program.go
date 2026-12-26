@@ -1,6 +1,6 @@
 // Package program reports a program of go.laravel.com/schedule's Exec that is a whole
 // command line. Exec takes it as the name of one program (schedule/schedule.go:169-174),
-// and runs it with exec.Command (schedule/run.go:451), so no run of the task starts
+// and runs it with exec.Command (schedule/run.go:449), so no run of the task starts
 // anything. Line numbers are those of go.laravel.com v0.5.0.
 package program
 

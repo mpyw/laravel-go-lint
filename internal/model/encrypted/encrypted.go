@@ -4,7 +4,7 @@
 //	model.Query[User]().WhereEq("github_token", token).First(ctx)
 //
 // where the field of github_token is a crypt.Encrypted. Each encryption of a value
-// gives another text (crypt/encrypted.go:49), and the database compares the text
+// gives another text (crypt/encrypted.go:51), and the database compares the text
 // that it holds, so no row is ever equal to a value, and every row differs from it.
 // Nothing fails. WhereNull and WhereNotNull work, and so does a condition on nil, or
 // on "", which may be a default that no model wrote. Line numbers are those of

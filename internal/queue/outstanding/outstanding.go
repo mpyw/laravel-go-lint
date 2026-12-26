@@ -27,7 +27,7 @@ const (
 
 // ordered are the operations that a run numbers in the order in which it reaches them,
 // with the error for one that it reaches while a task is outstanding
-// (workflow/run.go:613, :690). A sleep with an option may have a name, and then has no number.
+// (workflow/run.go:609, :686). A sleep with an option may have a name, and then has no number.
 var ordered = map[string]string{
 	run + "Sleep":      unnamed,
 	run + "SleepUntil": unnamed,

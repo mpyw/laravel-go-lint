@@ -1,7 +1,7 @@
 // Package action reports a Slack action of a button or a menu that the application
 // doesn't list. Slack sends the action's name back with a click, and the framework finds
 // no action of that name, logs a warning, and answers with a 200, so nothing happens
-// (slack/action.go:337). Line numbers are those of go.laravel.com v0.5.0.
+// (slack/action.go:340). Line numbers are those of go.laravel.com v0.5.0.
 //
 // The button, the action, and the list are mostly in three packages. The one that has the
 // laravel.Options imports the others, so what each uses and lists is a fact.
@@ -207,9 +207,9 @@ func (r *reader) read() {
 }
 
 // separated reports an ActionName that holds the "#" that ends an action's
-// name in the ID that a button or a menu carries (slack/action.go:399). A click
+// name in the ID that a button or a menu carries (slack/action.go:402). A click
 // gives the ID back, and the framework takes what comes before the first "#"
-// for the name (slack/action.go:333). The method may be one of a type that is
+// for the name (slack/action.go:336). The method may be one of a type that is
 // no action.
 func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
 	if !strings.Contains(name, "#") || dispatch.InTest(r.pass, fd.Pos()) {
@@ -264,7 +264,7 @@ func value(lit *ast.CompositeLit, name string) ast.Expr {
 }
 
 // name is what Slack sends back for an action of type t (actionName,
-// slack/action.go:413), or "" when it isn't known.
+// slack/action.go:416), or "" when it isn't known.
 func (r *reader) name(t types.Type) string {
 	if jobtype.Signature(t, naming) == "() string" {
 		return r.names[jobtype.Method(t, naming).FullName()]

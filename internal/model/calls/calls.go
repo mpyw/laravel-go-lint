@@ -436,7 +436,7 @@ func viaFactory(fn string, name Arg) *Spec {
 	return &spec
 }
 
-// login is what ModelUsers.FindForLogin (auth/users.go:81-85 of
+// login is what ModelUsers.FindForLogin (auth/users.go:129-133 of
 // go.laravel.com v0.5.0) checks: it calls Where on a Query[U] with
 // Username, =, and the login, a string.
 var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}

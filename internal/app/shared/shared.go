@@ -244,7 +244,7 @@ func packageVariable(info *types.Info, e ast.Expr) *types.Var {
 
 // A value of the cache is stored for every visitor. So the value that the function of
 // Remember or Flexible computes for the first one is what each gets until it expires
-// (cache/cache.go:382-397, :405-440). The report is of a key that is a constant, when
+// (cache/cache.go:385-400, :408-440). The report is of a key that is a constant, when
 // what the function returns is made of what it reads of who is signed in, or of the
 // session.
 
@@ -292,7 +292,7 @@ func cachedCall(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 	if key == nil || !isLiteral {
 		return
 	}
-	// A value that lasts no time isn't stored (cache/cache.go:230-232).
+	// A value that lasts no time isn't stored (cache/cache.go:233-235).
 	if ttl := pass.TypesInfo.Types[call.Args[len(call.Args)-2]].Value; ttl != nil && constant.Sign(ttl) <= 0 {
 		return
 	}

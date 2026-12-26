@@ -5,7 +5,7 @@
 //
 // It also reports a column that is given a place in a new table, with After or
 // First. The framework writes the place into the create table statement
-// (db/schema_grammar.go:426), where MySQL and MariaDB have no such words. SQLite
+// (db/schema_grammar.go:423), where MySQL and MariaDB have no such words. SQLite
 // and PostgreSQL get none, so a test on SQLite passes.
 package blueprint
 
@@ -25,7 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-// The framework's words (db/schema_blueprint.go:238, :951, :1018, :510, :687),
+// The framework's words (db/schema_blueprint.go:238, :949, :1016, :510, :685),
 // with the name of the column, the table, or the foreign key.
 // TestCallsAreTheFrameworks reads them from its source.
 const (
@@ -143,7 +143,7 @@ func (d definition) call(c call.Call) {
 }
 
 // names reports whether e is certain to name a column. The framework writes no
-// place for "" (db/schema_grammar.go:426).
+// place for "" (db/schema_grammar.go:423).
 func (d definition) names(e ast.Expr) bool {
 	name, ok := call.Text(d.pass.TypesInfo, e)
 

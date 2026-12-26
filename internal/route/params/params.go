@@ -19,7 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-// The framework's words (urls/urls.go:270, :277), which
+// The framework's words (urls/urls.go:273, :280), which
 // TestParametersAreReadAsTheFrameworkDoes holds to its source.
 const (
 	notPairs  = "give the parameters as names and values in pairs, or as one urls.Params"
@@ -45,7 +45,7 @@ var functions = map[string]bool{
 
 // Run reports each call whose parameters no route can take.
 //
-// The framework reads the parameters by the route's own (urls/urls.go:252).
+// The framework reads the parameters by the route's own (urls/urls.go:255).
 // One value alone is the value of a route's only parameter, and values that
 // start with anything but a string are models, which it matches to the
 // parameters by their types. So what it says of those depends on the route,
@@ -98,7 +98,7 @@ func isString(info *types.Info, e ast.Expr) bool {
 // Given reads a call that builds the URL of a named route of the
 // application: the route's name, and the names of the parameters that it
 // gives, each with whether the framework takes its value as one. It takes nil
-// and an empty text as none (urls/urls.go:491-500).
+// and an empty text as none (urls/urls.go:477-486).
 //
 // Of a call of urls.Has, which builds none, it gives only the name.
 //
@@ -131,7 +131,7 @@ func Given(info *types.Info, call *ast.CallExpr) (route string, given map[string
 	}
 	// A signed URL adds parameters of its own. The framework refuses a call
 	// that gives one of them, before it looks for a missing one
-	// (urls/urls.go:320-326).
+	// (urls/urls.go:323-329).
 	for _, own := range []string{"signature", "expires"} {
 		if _, taken := given[own]; taken {
 			return "", nil, false

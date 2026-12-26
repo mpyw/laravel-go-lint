@@ -65,7 +65,7 @@ var (
 )
 
 // genLoopTag is a Loop's field whose tag has an option has_many doesn't
-// take, which relationsOf panics on (model/relation.go:162): the field,
+// take, which relationsOf panics on (model/relation.go:161): the field,
 // the option, the kind, and the options has_many takes, in the order the
 // framework's format takes them after the type's name. The reader gives
 // an Issue for it and no Problem, since modeltag reports the tag where

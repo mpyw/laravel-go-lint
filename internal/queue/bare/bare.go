@@ -1,6 +1,6 @@
 // Package bare reports the operations of a run that a workflow's Handle leaves to a
 // goroutine of its own, after which Handle does nothing more with the run. An operation
-// suspends the run by marking it and ending its goroutine (workflow/run.go:890-898). A
+// suspends the run by marking it and ending its goroutine (workflow/run.go:886-894). A
 // Handle that waits for a task of run.Go ends too (:575-577), and so does one that reaches
 // another operation (:841-844). One that does neither returns, and the run is completed
 // (workflow/advance.go:138-160), so nothing tries the operation again. Line numbers are
@@ -159,7 +159,7 @@ func held(info *types.Info, c inspector.Cursor) (types.Object, bool) {
 }
 
 // triedAgain reports whether a step of call, one of Step, Do, and Go, is tried again when
-// it fails: it has the framework's three tries (workflow/run.go:187-193), since each of
+// it fails: it has the framework's three tries (workflow/run.go:183-189), since each of
 // its options is known to be another one.
 func triedAgain(info *types.Info, call *ast.CallExpr) bool {
 	if len(call.Args) < 2 {

@@ -210,7 +210,7 @@ func only(stack []ast.Expr) ast.Node {
 }
 
 // Overtaken reports each guard of a stack whose place a guard of another user type takes
-// right after it (internal/authguard/authguard.go:21). A middleware between the two may read
+// right after it (internal/authguard/authguard.go:48). A middleware between the two may read
 // the user of the first, and a nil stands for one.
 func Overtaken(pass *analysis.Pass, stack []ast.Expr, in string) (all []analysis.Diagnostic) {
 	for start := 0; start < len(stack); start++ {

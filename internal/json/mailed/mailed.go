@@ -1,5 +1,5 @@
 // Package mailed reports the transport options of an email that is queued and that JSON
-// can't hold. The queue stores the email as JSON (QueueEmail, mail/queue.go:105), and each
+// can't hold. The queue stores the email as JSON (QueueEmail, mail/queue.go:135), and each
 // option in it (MarshalJSON, mail/email.go:142). An email that is sent at once is never
 // encoded, and its option is right, so the report is at the call that queues it. The Build
 // method that makes the email is mostly in another package, so a fact on it tells of the

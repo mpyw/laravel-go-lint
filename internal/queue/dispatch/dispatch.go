@@ -29,7 +29,7 @@ const (
 	One How = iota
 	// Several is a job of a function that takes any number, and dispatches them.
 	// It takes a slice whose type has no name as the jobs in it (flattenJobs,
-	// queue/queue.go:436).
+	// queue/queue.go:465).
 	Several
 	// Listed is a job or a workflow that the application then knows, and nothing
 	// dispatches or starts.
@@ -134,7 +134,7 @@ type Value struct {
 // value's type could declare it (jobtype.Fix), and pointer says to use one, such as
 // "list and dispatch a pointer", when the user can't change the method. A pointer is no fix
 // for the job of laravel.ListenQueued: the boot calls JobName and JobOptions on a nil one
-// (define, queue/job.go:270), which panics for a method with a value receiver.
+// (define, queue/job.go:276), which panics for a method with a value receiver.
 func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
 	fix := jobtype.Fix(pass, v.Type, name, source, "the method", "give %s a value receiver")
 	if fix != "" || v.How == Heard {

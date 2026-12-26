@@ -13,14 +13,14 @@ import "go/types"
 func Held(t types.Type) types.Type { return unwrap(t) }
 
 // IsText reports whether a value of type t has the kind of a string, which is
-// what stringValue (validation/rule/text.go:311) reads.
+// what stringValue (validation/rule/text.go:304) reads.
 func IsText(t types.Type) bool {
 	b, ok := t.Underlying().(*types.Basic)
 
 	return ok && b.Info()&types.IsString != 0
 }
 
-// IsNumber mirrors the numbers that textOf (validation/rule/text.go:329) reads
+// IsNumber mirrors the numbers that textOf (validation/rule/text.go:322) reads
 // as they were submitted.
 func IsNumber(t types.Type) bool {
 	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
@@ -46,7 +46,7 @@ func IsValue(t types.Type) bool {
 }
 
 // IsScalar reports whether a field of type t never holds a list or a map, which
-// is what isList (validation/rule/size.go:725) looks for. A struct that isn't
+// is what isList (validation/rule/size.go:720) looks for. A struct that isn't
 // one of the four that input writes as one value may be given a map.
 func IsScalar(t types.Type) bool {
 	if isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date") ||

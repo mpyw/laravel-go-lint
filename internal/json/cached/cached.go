@@ -24,13 +24,13 @@ const path = "go.laravel.com/cache"
 type op int
 
 const (
-	// put stores args[at] (encode, cache/cache.go:573).
+	// put stores args[at] (encode, cache/cache.go:576).
 	put op = iota
-	// putMany stores each value of the map at args[at] (cache/cache.go:257).
+	// putMany stores each value of the map at args[at] (cache/cache.go:260).
 	putMany
 	// remember stores what its function returns, and reads it back (cache.go:383, :405).
 	remember
-	// get reads what is stored (decode, cache/cache.go:548).
+	// get reads what is stored (decode, cache/cache.go:551).
 	get
 )
 

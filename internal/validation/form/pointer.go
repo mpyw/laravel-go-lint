@@ -204,7 +204,7 @@ func indexFields(t types.Type, around indexed) []indexed {
 			at.syntax = f.name
 		}
 		out = append(out, at)
-		// For looks into a plain struct only (validation/paths.go:697).
+		// For looks into a plain struct only (validation/paths.go:638).
 		if t := f.v.Type(); isPlain(t) {
 			out = append(out, indexFields(t, at)...)
 		}
@@ -214,7 +214,7 @@ func indexFields(t types.Type, around indexed) []indexed {
 }
 
 // An embedded is what For also knows of when the embedded pointers of a form
-// aren't nil (validation/for.go:314).
+// aren't nil (validation/for.go:321).
 type embedded struct {
 	// structs are the types that they point to, in one another too.
 	structs []types.Type
@@ -264,7 +264,7 @@ func isStruct(t types.Type) bool {
 	return ok
 }
 
-// isPlain mirrors isPlainStruct (validation/paths.go:697): it reports whether t is a
+// isPlain mirrors isPlainStruct (validation/paths.go:638): it reports whether t is a
 // struct whose fields input names, not one value to it.
 func isPlain(t types.Type) bool {
 	return isStruct(t) && sometimesValue(t) == nil && !readsText(t)

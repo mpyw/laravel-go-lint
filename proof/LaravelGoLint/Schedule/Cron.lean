@@ -50,7 +50,7 @@ inductive FieldError where
 it with `"schedule: the task %s: "` (`schedule/task.go:287`). -/
 inductive Problem where
   /-- `"the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"`
-  (`schedule/cron.go:73`). -/
+  (`schedule/cron.go:71`). -/
   | fields (expr : Str)
   /-- `"the cron expression %q: %w"` (`:56`), wrapping the field `field`'s
   error. -/

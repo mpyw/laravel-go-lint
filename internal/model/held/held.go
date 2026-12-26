@@ -3,11 +3,11 @@
 // numbers are those of go.laravel.com v0.5.0.
 //
 // Update drops each value that its field of the model equals (model/write.go:325, dirty
-// and holds, model/events.go:62-99). It returns no error, runs no hook, and dispatches no
+// and holds, model/events.go:62-112). It returns no error, runs no hook, and dispatches no
 // event when none is left. So a value that the program put into the field before is never
 // written: post.Title = t, then model.Update(ctx, &post, db.Values{"title": post.Title}).
 //
-// Two pointers to a time are equal only when neither is nil (model/events.go:95), so a nil
+// Two pointers to a time are equal only when neither is nil (model/events.go:108), so a nil
 // one is written. An untyped nil is compared before that, and isn't (:83).
 package held
 

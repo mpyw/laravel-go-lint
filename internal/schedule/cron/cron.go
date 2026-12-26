@@ -2,7 +2,7 @@
 // cron fields and its times of day, and why not, in the framework's words.
 // It mirrors the validator of proof/LaravelGoLint/Schedule/Analyze.lean,
 // which checks each field without building its set, as the framework's
-// parseExpression (schedule/cron.go:38-151) would parse it.
+// parseExpression (schedule/cron.go:38-149) would parse it.
 package cron
 
 import (
@@ -197,7 +197,7 @@ func (f field) item(item string) (*Problem, error) {
 
 // check checks the field at i: its items in order, up to the first that
 // isn't ok. The day of the month leaves out its L items, as withoutLast
-// does (schedule/cron.go:80-92).
+// does (schedule/cron.go:78-90).
 func check(i int, part string) (*Problem, error) {
 	if i == 2 {
 		var kept []string
@@ -261,7 +261,7 @@ var monthDays = [13]int{0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
 
 // Never reports whether fields that the framework parses name no day that exists, such as
 // February 30, and gives the first day of the month that they name. The day of the month
-// and the month must both match (schedule/cron.go:163-170), unless the day of the week is
+// and the month must both match (schedule/cron.go:161-168), unless the day of the week is
 // restricted too: then either day will do, and every month has each day of the week. Every
 // day of every month, February 29 included, falls on each day of the week in some year.
 func Never(texts [5]string) (int, bool) {
@@ -292,7 +292,7 @@ func Never(texts [5]string) (int, bool) {
 }
 
 // span is the values that an item that the framework parses goes over
-// (schedule/cron.go:111-146). The parse finds no step that passes the largest int from the
+// (schedule/cron.go:109-144). The parse finds no step that passes the largest int from the
 // low value.
 func (f field) span(item string) (low, high, step int) {
 	span, stepText, stepped := strings.Cut(item, "/")
@@ -340,7 +340,7 @@ func Values(i int, text string) []int {
 }
 
 // Split is Cron's: the expression's five fields, or its problem
-// (schedule/cron.go:70-77, schedule/frequencies.go:37-45).
+// (schedule/cron.go:68-75, schedule/frequencies.go:37-45).
 func Split(expr string) ([5]string, *Problem) {
 	parts := strings.Fields(expr)
 	if len(parts) != 5 {

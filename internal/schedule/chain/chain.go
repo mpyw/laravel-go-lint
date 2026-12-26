@@ -920,7 +920,7 @@ func dueElsewhere(info *types.Info, st state, calls []*ast.CallExpr) (int, strin
 }
 
 // dueNever is a task whose windows let it run at none of the times at which it is due. A
-// window is asked at the due minute only (schedule/run.go:356-374).
+// window is asked at the due minute only (schedule/run.go:363-381).
 func dueNever(info *types.Info, st state, calls []*ast.CallExpr, texts [5]string) (int, string, bool) {
 	type window struct {
 		start, end int
@@ -1052,7 +1052,7 @@ func dueReplaced(info *types.Info, st state, calls []*ast.CallExpr, texts [5]str
 }
 
 // dueEither is a task of a period whose day of the week is picked too. Cron then runs it
-// on a day that matches either (schedule/cron.go:158-170).
+// on a day that matches either (schedule/cron.go:156-168).
 func dueEither(_ *types.Info, st state, calls []*ast.CallExpr, texts [5]string) (int, string, bool) {
 	day, weekday := st.fields[2].call, st.fields[4].call
 	if texts[2] == "*" || texts[4] == "*" {

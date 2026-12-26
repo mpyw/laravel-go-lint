@@ -24,7 +24,7 @@ an instance. For a `TableName` method of the `func() string` signature
 `return <constant string>`. `check.go` treats the table `""` as unknown.
 
 `db.TableName` is `str.Plural(str.Snake(name))` on both sides
-(`db/schema_blueprint.go:1211-1213`, `read.go`'s `table`), the same Go
+(`db/schema_blueprint.go:1209-1211`, `read.go`'s `table`), the same Go
 code, so it is the parameter `plural` here.
 
 Both sides take the name from the same `Named`, its `reflectName`, so the

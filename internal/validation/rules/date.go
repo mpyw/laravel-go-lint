@@ -142,7 +142,7 @@ func dateLimitFix(name string, held form.Dates, limit ast.Expr) string {
 // field with: other, the field that e is known to point to, or the value of e,
 // a field without a path. It returns nil when that isn't known, and when the
 // rule refuses the value, as it does one of any type but the two
-// (validation/rule/date.go:126).
+// (validation/rule/date.go:204).
 //
 //declscope:shared // rules.go calls it for the argument of a rule
 func (c *check) dateLimit(e ast.Expr, other *form.Field) *form.Field {

@@ -20,7 +20,7 @@ func TestAnalyzerListsItsFact(t *testing.T) {
 	}
 }
 
-// matches is (*routing.Channels).match for one pattern (routing/channels.go:280, :293).
+// matches is (*routing.Channels).match for one pattern (routing/channels.go:284, :297).
 func matches(pattern, name string) bool {
 	parts, values := strings.Split(pattern, "."), strings.Split(name, ".")
 	if len(parts) != len(values) {

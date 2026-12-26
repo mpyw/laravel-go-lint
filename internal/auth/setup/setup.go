@@ -504,7 +504,7 @@ func (g guards) agree(user string) bool {
 
 // advice is how to give user a provider with its own method, which leaves the logins as they
 // are, or "" when that isn't known. The Username of a guard is the column of a login only
-// without a provider (auth/guard.go:276-286).
+// without a provider (auth/guard.go:342-352).
 func (g guards) advice(user string, provided bool, method string) string {
 	all := g.of[user]
 	advice := "give laravel.Users a provider with its own " + method

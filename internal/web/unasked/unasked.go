@@ -3,7 +3,7 @@
 // the form, or send anything in it.
 //
 // Bind and BindInto check the types alone, and call no method of the form
-// (web/bind.go:96-110, with validate false at web/validate.go:809). JSON and JSONInto
+// (web/bind.go:97-111, with validate false at web/validate.go:809). JSON and JSONInto
 // unmarshal the body and no more (web/body.go:95-125). Line numbers are those of
 // go.laravel.com v0.5.0.
 //

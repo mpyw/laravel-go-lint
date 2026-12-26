@@ -4,7 +4,7 @@
 //	{Name: "2026_11_10_160000_index_posts_slug", Run: indexPostsSlug}
 //
 // where indexPostsSlug calls table.Index("slug").Online(). The framework writes
-// create index concurrently for PostgreSQL (db/schema_grammar.go:311), which
+// create index concurrently for PostgreSQL (db/schema_grammar.go:308), which
 // refuses that in a transaction. The other databases get a plain index, so a test
 // on SQLite passes, and the migration fails when it is deployed.
 package online
@@ -229,7 +229,7 @@ func (r reader) one(define *ast.FuncLit) bool {
 
 // indexes reports each index that define, the function that Create or Alter calls
 // with its blueprint, adds with Online in the same expression. A primary key is
-// never built online (db/schema_grammar.go:299).
+// never built online (db/schema_grammar.go:296).
 func (r reader) indexes(define *ast.FuncLit, fix string) {
 	blueprint := r.pass.TypesInfo.TypeOf(define).(*types.Signature).Params().At(0)
 	if variable.Changed(r.pass.TypesInfo, define.Body, blueprint) {

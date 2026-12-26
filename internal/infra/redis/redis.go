@@ -5,11 +5,11 @@
 //	defer views.Close()
 //
 // go.laravel.com/redis keeps one client for each connection and gives it to each
-// caller (redis/redis.go:127), among them the cache and session stores, and the
+// caller (redis/redis.go:136), among them the cache and session stores, and the
 // application closes them all when it closes.
 //
 // Connections.Add takes a client that it replaces out of the registry, and leaves
-// it open until the application closes (redis/redis.go:153-175), and Remove
+// it open until the application closes (redis/redis.go:162-184), and Remove
 // closes it (:181-193). Code that calls either, itself or in another package, may
 // be closing such a client. So a package that does has no report, and neither has
 // one that imports such a package, which a fact tells. A package that closes the

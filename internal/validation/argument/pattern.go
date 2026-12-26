@@ -35,7 +35,7 @@ func PatternHint(pattern string) string {
 // Pattern returns our words for rule.Regex or rule.NotRegex, by its name, given
 // a pattern that compiles and that no text matches, or "" when one may. Regex
 // then fails for every value, and NotRegex passes every text
-// (validation/rule/text.go:280, validation/rule/format.go:246).
+// (validation/rule/text.go:273, validation/rule/format.go:246).
 func Pattern(name, pattern string) string {
 	if patternMayMatch(pattern) {
 		return ""

@@ -7,7 +7,7 @@
 // set, unless the job has a RetryFor (exhausted, queue/worker.go:154, and tries,
 // queue/job.go:161). It reads both from the job's JobOptions alone: no connection,
 // flag, or setting changes them. The sync connection runs a job once, and drops a
-// release (runOnce, queue/worker.go:594).
+// release (runOnce, queue/worker.go:595).
 package release
 
 import (

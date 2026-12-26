@@ -5,7 +5,7 @@
 // A route may give the request parameters of its own: an application may serve
 // (*routing.Channels).Authorize at /{team}/broadcasting/auth. So only the channels of a
 // function that is seen to be given to laravel.Routes, or to Registrar.Channels, count.
-// The framework serves those at /broadcasting/auth (router.go:52-61). That function is
+// The framework serves those at /broadcasting/auth (router.go:56-65). That function is
 // most often in another package than the literal, so a fact holds the reports on it.
 // Line numbers are those of go.laravel.com v0.5.0.
 package parameter

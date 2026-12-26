@@ -3,7 +3,7 @@
 // Line numbers are those of go.laravel.com v0.5.0.
 //
 // ServicesOf takes the first of the application's services that is of the type it
-// asks for (laravel.go:822-829), so a *T and a **T are two types.
+// asks for (laravel.go:844-862), so a *T and a **T are two types.
 // laravel.BuildServices keeps a pointer to what its function returns (:803-809).
 //
 // The code that asks is mostly a From function beside the type, which the
@@ -36,7 +36,7 @@ const (
 	registrar = "(*go.laravel.com.Registrar).Services"
 )
 
-// own are the services that every application has (laravel.go:685).
+// own are the services that every application has (laravel.go:700).
 var own = []string{"*go.laravel.com/workflow.Workflows", "*go.laravel.com/search.Searcher"}
 
 // A Fact is the types of the services that a package asks for with

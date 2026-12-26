@@ -237,7 +237,7 @@ func reason(path string, empty bool) error {
 	return nil
 }
 
-// The rest is the framework's (storage/storage.go:745, :751), which
+// The rest is the framework's (storage/storage.go:832, :838), which
 // TestCleanIsTheFrameworks compares with its source.
 
 const temporaryPrefix = ".laravel-storage-"

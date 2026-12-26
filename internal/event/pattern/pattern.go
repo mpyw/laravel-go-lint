@@ -68,7 +68,7 @@ func (r Registration) Problem() string {
 		return words
 	}
 	// (*routing.Channels).authorize refuses the name before it looks for a pattern
-	// (routing/channels.go:206).
+	// (routing/channels.go:210).
 	if r.Private && strings.HasPrefix(r.Text, encrypted) {
 		name := r.Text
 		for strings.HasPrefix(name, encrypted) {
@@ -112,7 +112,7 @@ func Parameters(pattern string) (names []string) {
 }
 
 // problem returns the framework's words for a pattern that it can't read, or "". It
-// is the loop of (*routing.Channels).add (routing/channels.go:146). A route's path has
+// is the loop of (*routing.Channels).add (routing/channels.go:144). A route's path has
 // another parser, and shares only the names that a parameter can have.
 func problem(pattern string) string {
 	seen := map[string]bool{}
@@ -175,7 +175,7 @@ func paired(pattern string) bool {
 }
 
 // isChannelName reports whether the framework takes name as that of a public channel
-// (broadcast.Channel.Validate, broadcast/broadcast.go:140).
+// (broadcast.Channel.Validate, broadcast/broadcast.go:141).
 func isChannelName(name string) bool {
 	return name != "" && len(name) <= 200 && !strings.ContainsFunc(name, func(r rune) bool {
 		return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && !strings.ContainsRune("_-=@,.;", r)

@@ -2,8 +2,8 @@
 // request may omit: Value is then zero, and it is written.
 //
 // model.Update, Builder.Update, and Query.Update leave out a value with an OptionalValue
-// method that says that it is absent, as a Sometimes does (model/write.go:341-364,
-// db/write.go:643-664). Its Value is an ordinary value. Line numbers are those of
+// method that says that it is absent, as a Sometimes does (model/write.go:347-370,
+// db/write.go:770-791). Its Value is an ordinary value. Line numbers are those of
 // go.laravel.com v0.5.0.
 package absent
 

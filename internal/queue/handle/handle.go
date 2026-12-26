@@ -17,9 +17,9 @@ import (
 // Run reports each dispatch of a value without a Handle method. The framework
 // has two messages, and which one it gives depends on laravel.Options.Jobs. A
 // type that isn't in it fails each dispatch, with words that say to add the type
-// (definitionOf, queue/queue.go:649). When it is there, laravel.New fails (define,
-// queue/job.go:334), or each dispatch does when the type is a callback
-// (encode, queue/queue.go:606). A report says what is true of all three.
+// (definitionOf, queue/queue.go:685). When it is there, laravel.New fails (define,
+// queue/job.go:368), or each dispatch does when the type is a callback
+// (encode, queue/queue.go:642). A report says what is true of all three.
 func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 	for _, job := range jobs {
 		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
@@ -32,7 +32,7 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 }
 
 // Callbacks are the methods of a callback, with the Signatures that the framework
-// takes (queue/job.go:321).
+// takes (queue/job.go:355).
 var Callbacks = map[string][]string{
 	"Then":    {"(context.Context) error", "(context.Context, *go.laravel.com/queue.Batch) error"},
 	"Catch":   {"(context.Context, error) error", "(context.Context, *go.laravel.com/queue.Batch, error) error"},

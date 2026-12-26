@@ -1821,11 +1821,11 @@ func TestReadWantsReadsEveryPattern(t *testing.T) {
 
 func TestUnreportedPeelsWrappers(t *testing.T) {
 	task := site{"schedule/task.go:287", "error", "schedule: the task %s: %s"}
-	cron := site{"schedule/cron.go:57", "error", "the cron expression %q: %w"}
+	cron := site{"schedule/cron.go:55", "error", "the cron expression %q: %w"}
 	rows := []row{
 		{1, task, "Reported", "schedule: T1"},
 		{2, cron, "Reported", "schedule: T1"},
-		{3, site{"schedule/cron.go:147", "error", "the %s %q isn't from %d to %d"}, "Reported", "schedule: T4"},
+		{3, site{"schedule/cron.go:145", "error", "the %s %q isn't from %d to %d"}, "Reported", "schedule: T4"},
 		{4, site{"schedule/task.go:279", "error", "the application has no command named %s"}, "Missed", "#11"},
 	}
 	wants := map[string][]string{"schedule": {
