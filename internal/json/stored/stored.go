@@ -93,13 +93,13 @@ func Report(pass *analysis.Pass, v Value) {
 	}
 }
 
-// methodsOnly reports whether t is an interface with methods, none of which decodes
-// it.
+// methodsOnly reports whether t is an interface with methods. json.Unmarshal calls
+// no method of one, since it may be nil.
 func methodsOnly(t types.Type) bool {
 	i, ok := t.Underlying().(*types.Interface)
 	_, generic := types.Unalias(t).(*types.TypeParam)
 
-	return ok && !generic && !i.Empty() && !decode.Itself(t)
+	return ok && !generic && !i.Empty()
 }
 
 // Calls gives visit each call of a function or a method whose full name is in names,

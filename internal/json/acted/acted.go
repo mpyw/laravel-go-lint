@@ -8,32 +8,23 @@ package acted
 
 import (
 	"go/ast"
-	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/event/action"
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
-
-const slack = "go.laravel.com/slack"
-
-// carriers are the types of package slack whose field Action holds an action.
-// TestCarriersAreTheFrameworks of package internal/event/action finds them.
-var carriers = map[string]bool{"Button": true, "ConversationsSelect": true, "Option": true, "UsersSelect": true}
 
 // Run reports each action that JSON can't hold.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil)}, func(n ast.Node) {
 		lit := n.(*ast.CompositeLit)
-		t := pass.TypesInfo.TypeOf(lit)
-		if pointer, ok := t.Underlying().(*types.Pointer); ok {
-			t = pointer.Elem()
-		}
-		named, ok := types.Unalias(t).(*types.Named)
-		if !ok || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() != slack || !carriers[named.Obj().Name()] {
+		if !slices.Contains(action.Carriers, jobtype.Spell(pass.TypesInfo.TypeOf(lit))) {
 			return
 		}
 		// The names of the fields of these are given in every such literal that sets an

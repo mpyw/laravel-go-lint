@@ -39,9 +39,9 @@ const (
 	handle = "(context.Context, *go.laravel.com/slack.Interaction) error"
 )
 
-// carriers are the types with a field Action. TestCarriersAreTheFrameworks finds them in
+// Carriers are the types with a field Action. TestCarriersAreTheFrameworks finds them in
 // the framework's source.
-var carriers = []string{slack + "Button", slack + "ConversationsSelect", slack + "Option", slack + "UsersSelect"}
+var Carriers = []string{slack + "Button", slack + "ConversationsSelect", slack + "Option", slack + "UsersSelect"}
 
 // A Fact holds what a package and all those it imports use and list. A driver gives a
 // package only the facts of its direct imports, so each fact has the rest too.
@@ -187,7 +187,7 @@ func (r *reader) read() {
 		switch n := n.(type) {
 		case *ast.CompositeLit:
 			spelled := jobtype.Spell(r.pass.TypesInfo.TypeOf(n))
-			if slices.Contains(carriers, spelled) {
+			if slices.Contains(Carriers, spelled) {
 				r.use(value(n, "Action"))
 			} else if spelled == options {
 				r.application(n)

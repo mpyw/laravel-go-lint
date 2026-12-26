@@ -29,6 +29,11 @@ func send(r *web.Request, c *httpclient.Client) (*web.Response, error) {
 	return nil, err
 }
 
+// Unsure are bodies that may be encoded.
+func Unsure(value any) []*httpclient.Client {
+	return []*httpclient.Client{httpclient.JSON(value), httpclient.JSON(nil)}
+}
+
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	{Fails: "httpclient: the JSON body can't be encoded", Run: func(r *web.Request) (*web.Response, error) {

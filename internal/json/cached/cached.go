@@ -72,12 +72,14 @@ func Run(pass *analysis.Pass) {
 	}
 	stored.Calls(pass, names, func(call *ast.CallExpr, name string, args []ast.Expr) {
 		t := takers[name]
-		switch t.op {
-		case put, putMany:
-			// Nothing is stored for a lifetime that isn't positive (cache.go:230, :291).
+		// Nothing is stored for a lifetime that isn't positive (cache.go:230, :291).
+		if t.op != get {
 			if ttl := pass.TypesInfo.Types[args[t.ttl]].Value; ttl != nil && constant.Sign(ttl) <= 0 {
 				return
 			}
+		}
+		switch t.op {
+		case put, putMany:
 			v := stored.Value{Act: "caching of %s"}
 			if t.op == put {
 				stored.Given(pass, args[t.at], v)
@@ -107,10 +109,8 @@ func Run(pass *analysis.Pass) {
 // value returns the type argument of the call, which every function that reads has.
 func value(pass *analysis.Pass, call *ast.CallExpr) types.Type {
 	fun := ast.Unparen(call.Fun)
-	switch index := fun.(type) {
-	case *ast.IndexExpr:
-		fun = ast.Unparen(index.X)
-	case *ast.IndexListExpr:
+	// Each has one type parameter.
+	if index, ok := fun.(*ast.IndexExpr); ok {
 		fun = ast.Unparen(index.X)
 	}
 	id, _ := fun.(*ast.Ident)
@@ -126,7 +126,7 @@ func value(pass *analysis.Pass, call *ast.CallExpr) types.Type {
 func read(pass *analysis.Pass, call *ast.CallExpr, t types.Type) {
 	why := ""
 	if i, ok := t.Underlying().(*types.Interface); ok {
-		if _, generic := types.Unalias(t).(*types.TypeParam); !generic && !i.Empty() && !decode.Itself(t) {
+		if _, generic := types.Unalias(t).(*types.TypeParam); !generic && !i.Empty() {
 			why = "encoding/json/v2 can't decode it, an interface with methods: read it as the type that was stored"
 		}
 	} else if failure := decode.Find(t); failure != nil && failure.Path == "" {

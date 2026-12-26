@@ -8,6 +8,8 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"reflect"
+	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -56,6 +58,12 @@ func Run(pass *analysis.Pass) {
 // (:68). An Encrypted string is encrypted as it is (crypt/encrypted.go:49).
 func fields(pass *analysis.Pass, s *ast.StructType) {
 	for _, field := range s.Fields.List {
+		// A field that isn't a column is neither written nor read.
+		if field.Tag != nil {
+			if tag, err := strconv.Unquote(field.Tag.Value); err == nil && reflect.StructTag(tag).Get("db") == "-" {
+				continue
+			}
+		}
 		t := pass.TypesInfo.TypeOf(field.Type)
 		if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 			t = pointer.Elem()
@@ -92,8 +100,15 @@ func writes(pass *analysis.Pass, lit *ast.CompositeLit) {
 	for _, element := range lit.Elts {
 		entry := element.(*ast.KeyValueExpr)
 		key := pass.TypesInfo.Types[entry.Key].Value
-		if key != nil && strings.Contains(constant.StringVal(key), "->") {
+		if key != nil && strings.Contains(constant.StringVal(key), "->") && !expression(pass.TypesInfo.TypeOf(entry.Value)) {
 			stored.Given(pass, entry.Value, stored.Value{Act: "write of %s into a JSON column"})
 		}
 	}
+}
+
+// expression reports whether t is db.Expr, which is written as SQL.
+func expression(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == db && named.Obj().Name() == "Expr"
 }

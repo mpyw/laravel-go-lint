@@ -29,8 +29,8 @@ func TestCarriersAreTheFrameworks(t *testing.T) {
 			}
 		}
 	}
-	if !slices.Equal(carriers, want) {
-		t.Errorf("the types with an Action are %v, not %v", want, carriers)
+	if !slices.Equal(Carriers, want) {
+		t.Errorf("the types with an Action are %v, not %v", want, Carriers)
 	}
 }
 

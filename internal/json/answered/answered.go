@@ -57,11 +57,8 @@ func Run(pass *analysis.Pass) {
 // items reports the items of a stream, seq being the sequence of them. Each is
 // encoded by itself.
 func items(pass *analysis.Pass, at analysis.Range, seq types.Type) {
-	named, ok := types.Unalias(seq).(*types.Named)
-	if !ok || named.TypeArgs().Len() == 0 {
-		return
-	}
-	item(pass, at, named.TypeArgs().At(0))
+	// It is an iter.Seq2, whose first argument is the item's type.
+	item(pass, at, types.Unalias(seq).(*types.Named).TypeArgs().At(0))
 }
 
 func item(pass *analysis.Pass, at analysis.Range, t types.Type) {
