@@ -32,6 +32,15 @@ type note struct {
 
 func (note) TableName() string { return "paged_notes" }
 
+// reposted is a note that makes a post of its ID again.
+type reposted struct {
+	ID int64
+}
+
+func (reposted) TableName() string { return "paged_notes" }
+
+func (n *reposted) Creating(ctx context.Context) error { return reinsert(ctx, n.ID) }
+
 func (p *post) mark() { p.Notified = true }
 
 func (p post) title() string { return p.Status }
@@ -239,7 +248,7 @@ var Skips = []Loop{
 			}
 			for _, p := range posts {
 				see(p.ID)
-				if _, err := db.Table("paged_posts").WhereEq("id", p.ID).Delete(ctx); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out`
+				if _, err := db.Table("paged_posts").WhereEq("id", p.ID).Delete(ctx); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 				if err := model.Create(ctx, &note{ID: p.ID}); err != nil {
@@ -833,6 +842,44 @@ var Reads = []Loop{
 					return err
 				}
 				if err := reinsert(ctx, p.ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// The framework takes the spaces around a name away.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range db.Table(" paged_posts").OrderBy("id").Chunk[row](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				if _, err := db.Table(" paged_posts").WhereEq("id", p.ID).Delete(ctx); err != nil {
+					return err
+				}
+				if err := reinsert(ctx, p.ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// The hook of the note puts the row back.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range db.Table("paged_posts").OrderBy("id").Chunk[row](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				if _, err := db.Table("paged_posts").WhereEq("id", p.ID).Delete(ctx); err != nil {
+					return err
+				}
+				if err := model.Create(ctx, &reposted{ID: p.ID}); err != nil {
 					return err
 				}
 			}

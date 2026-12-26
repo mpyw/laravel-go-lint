@@ -540,6 +540,10 @@ func (r reader) added(c call.Call, expr *ast.CallExpr) write {
 	}
 	if model != nil {
 		w.table = r.tableOf(model)
+		// A Creating method may make a row of any table.
+		if hook, _, _ := types.LookupFieldOrMethod(model, true, nil, "Creating"); hook != nil {
+			w.table = ""
+		}
 	}
 
 	return w
@@ -788,7 +792,7 @@ func (b *body) other(w write) bool {
 // name two tables. Either may have a schema or an alias, and a database may ignore case.
 func differs(a, b string) bool {
 	plain := func(table string) string {
-		table, _, _ = strings.Cut(table, " ")
+		table, _, _ = strings.Cut(strings.TrimSpace(table), " ")
 
 		return table[strings.LastIndex(table, ".")+1:]
 	}

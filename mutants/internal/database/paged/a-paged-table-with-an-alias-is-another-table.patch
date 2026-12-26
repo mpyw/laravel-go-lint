@@ -5,12 +5,12 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -788,7 +788,7 @@ func differs(a, b string) bool {
+@@ -792,7 +792,7 @@ func (b *body) other(w write) bool {
  // name two tables. Either may have a schema or an alias, and a database may ignore case.
  func differs(a, b string) bool {
  	plain := func(table string) string {
--		table, _, _ = strings.Cut(table, " ")
-+		table, _, _ = strings.Cut(table, "\x00")
+-		table, _, _ = strings.Cut(strings.TrimSpace(table), " ")
++		table = strings.TrimSpace(table)
  
  		return table[strings.LastIndex(table, ".")+1:]
  	}

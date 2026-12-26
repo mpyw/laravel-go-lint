@@ -7,7 +7,7 @@ diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
 @@ -790,7 +790,7 @@ func differs(a, b string) bool {
  	plain := func(table string) string {
- 		table, _, _ = strings.Cut(table, " ")
+ 		table, _, _ = strings.Cut(strings.TrimSpace(table), " ")
  
 -		return table[strings.LastIndex(table, ".")+1:]
 +		return table
