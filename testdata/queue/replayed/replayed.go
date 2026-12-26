@@ -45,6 +45,8 @@ func keyed(key string) mail.Message {
 
 func built(run *workflow.Run) mail.Message { return keyed(string(run.ID())) }
 
+func key(run *workflow.Run) string { return string(run.ID()) }
+
 func texter(*workflow.Run) *sms.Texter { return sms.To("+15555550123") }
 
 func both(run *workflow.Run) (context.Context, mail.Mailable) { return run, welcome() }
@@ -116,6 +118,7 @@ var Cases = []any{
 	Texting{},
 	Between{},
 	Twice{},
+	Marking{},
 	Found{},
 }
 
@@ -152,6 +155,8 @@ var Unsure = []any{
 	Keyed{},
 	Named{},
 	Declared{},
+	Handed{},
+	Renamed{},
 	Ranged{},
 	Pointed{},
 	Read{},
@@ -173,6 +178,7 @@ var Unsure = []any{
 	Looping{},
 	Elsewhere{},
 	Aliased{},
+	Borrowed{},
 	Spread{},
 	Valued{},
 	Numbered{},
@@ -266,6 +272,24 @@ func (Twice) Handle(run *workflow.Run) error {
 		return err
 	}
 	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Marking writes to such a user, and a step comes before the sleep.
+type Marking struct{}
+
+// Handle runs the workflow.
+func (Marking) Handle(run *workflow.Run) error {
+	stat, err := model.Find[Stat](run, 1)
+	if err != nil {
+		return err
+	}
+	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
 		return err
 	}
 	return run.Sleep(day)
@@ -647,6 +671,31 @@ func (Declared) Handle(run *workflow.Run) error {
 	return run.Sleep(day)
 }
 
+// Handed gets that ID from a function that is given the run.
+type Handed struct{}
+
+// Handle runs the workflow.
+func (Handed) Handle(run *workflow.Run) error {
+	id := key(run)
+	if err := mail.Send(run, keyed(id)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Renamed asks another variable for it.
+type Renamed struct{}
+
+// Handle runs the workflow.
+func (Renamed) Handle(run *workflow.Run) error {
+	same := run
+	id := string(same.ID())
+	if err := mail.Send(run, keyed(id)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
 // Ranged takes it from a loop.
 type Ranged struct{}
 
@@ -906,6 +955,17 @@ func (Aliased) Handle(run *workflow.Run) error {
 	}
 	same := run
 	return same.Sleep(day)
+}
+
+// Borrowed makes another run sleep.
+type Borrowed struct{ Other *workflow.Run }
+
+// Handle runs the workflow.
+func (w Borrowed) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	return w.Other.Sleep(day)
 }
 
 // Spread gives the send its arguments from one call.

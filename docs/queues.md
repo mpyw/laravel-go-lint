@@ -1574,7 +1574,7 @@ Each time a run goes on after a `run.Sleep`, `Handle` is called from the top. On
 | Its error | An `if err != nil` right there returns it, as it is or in a `fmt.Errorf` |
 | What comes after | A `run.Sleep` of a constant time, with nothing before it that may end the run without an error |
 
-A second send without a recipient or a text returns an error, which then fails the run. So a send that a step was meant to empty shows too, and one whose error is dropped or logged isn't reported. Nor is one that is given the run's ID, or what an operation of the run gave, since the code may use it to send once.
+A second send without a recipient or a text returns an error, which then fails the run. So a send that a step was meant to empty shows too, and one whose error is dropped or logged isn't reported. Nor is one whose message is given the run, or has any variable once a step, a sleep, or `run.ID` came before it, since that may be a key by which it is sent once. A `Handle` that gives the run to a function that takes a `*workflow.Run` has no report.
 
 No other work outside a step is looked at: not a notification, a `Mailer` such as that of `mail.To`, an increment, a deferred call, or a send before a `run.SleepUntil`, `run.WaitFor`, `run.WaitWithin`, or `Inbox`.
 

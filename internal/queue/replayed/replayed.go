@@ -3,10 +3,10 @@
 // operations of the run are remembered (workflow/run.go:42-52), so the advance that goes on
 // after the sleep sends them again. Line numbers are those of go.laravel.com v0.5.0.
 //
-// A send with nothing to send returns an error (mail/mail.go:524, mail/queue.go:102, sms/message.go:54), so one
-// whose error Handle returns either sends again or fails the run. No other work is certain
-// to be done twice: a step may have changed what a query finds, and an email from
-// mail.Render keeps its ID, by which a provider knows it.
+// A send with nothing to send returns an error (mail/mail.go:524, mail/queue.go:102,
+// sms/message.go:54), so one whose error Handle returns either sends again or fails the
+// run. No other work is certain to be done twice: a step may have changed what a query
+// finds, and an email from mail.Render keeps its ID, by which a provider knows it.
 package replayed
 
 import (
@@ -46,8 +46,10 @@ func Run(pass *analysis.Pass) {
 		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) || jumps(fd.Body) || handle.Signature().Results().At(0).Name() != "" {
 			continue
 		}
-		h := handler{info: pass.TypesInfo, run: handle.Signature().Params().At(0), given: map[types.Object]bool{}}
-		h.walk(pass, fd.Body.List)
+		h := handler{info: pass.TypesInfo, run: handle.Signature().Params().At(0)}
+		if h.keeps(fd.Body) {
+			h.walk(pass, fd.Body.List)
+		}
 	}
 }
 
@@ -56,109 +58,87 @@ type handler struct {
 	info *types.Info
 	// run is its parameter.
 	run *types.Var
-	// given are the variables that hold what an operation of the run gave, or what
-	// is made of it, and run itself once it is changed.
-	given map[types.Object]bool
+	// operated reports that the walk has come past an operation of the run.
+	operated bool
 }
 
 // walk reads the statements of a Handle in order, up to the first that may end it for
 // another cause than an error.
 func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
-	var pending []*ast.CallExpr
+	pending := map[*ast.CallExpr]string{}
 	for i, statement := range statements {
-		h.follow(statement)
 		if call := direct(statement); call != nil {
 			switch {
 			case h.sleeps(call):
-				for _, send := range pending {
-					pass.ReportRangef(send, "%s runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step", h.sent(send))
+				for send, name := range pending {
+					pass.ReportRangef(send, "%s runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step", name)
 				}
-				pending = nil
+				clear(pending)
 			case h.sent(call) != "" && h.returned(statements[i:]):
-				pending = append(pending, call)
+				pending[call] = h.sent(call)
 			}
 		}
 		if !h.goesOn(statement) {
 			return
 		}
+		h.operated = h.operated || h.operates(statement)
 	}
 }
 
-// follow adds the variables that statement gives what an operation of the run gave. What a
-// step sets is there in one advance only, and run.ID may be a key that keeps a transport
-// from sending twice.
-func (h *handler) follow(statement ast.Stmt) {
-	operates := h.uses(statement)
-	ast.Inspect(statement, func(n ast.Node) bool {
+// keeps reports whether body only calls the methods of the run and gives it to functions
+// that take an interface, such as a context. Any other code may give the run the context of
+// a transaction, or use it under another name.
+func (h *handler) keeps(body *ast.BlockStmt) bool {
+	fine := map[ast.Expr]bool{}
+
+	return !slices.ContainsFunc(slices.Collect(ast.Preorder(body)), func(n ast.Node) bool {
 		switch n := n.(type) {
-		case *ast.AssignStmt:
-			for _, to := range n.Lhs {
-				h.set(to, operates)
-			}
-		case *ast.ValueSpec:
-			for _, name := range n.Names {
-				h.set(name, operates)
-			}
-		case *ast.RangeStmt:
-			h.set(n.Key, operates)
-			h.set(n.Value, operates)
-		case *ast.UnaryExpr:
-			h.set(n.X, operates && n.Op == token.AND)
-		}
-
-		return true
-	})
-}
-
-// set notes that the variable of e, or a part of it, has a value, which is of the run when
-// operates.
-func (h *handler) set(e ast.Expr, operates bool) {
-	for {
-		switch x := ast.Unparen(e).(type) {
 		case *ast.SelectorExpr:
-			e = x.X
-		case *ast.IndexExpr:
-			e = x.X
-		case *ast.StarExpr:
-			e = x.X
-		case *ast.Ident:
-			if object := h.info.ObjectOf(x); object != nil && (operates || object == h.run) {
-				h.given[object] = true
+			_, method := h.info.Uses[n.Sel].(*types.Func)
+			fine[ast.Unparen(n.X)] = method
+		case *ast.CallExpr:
+			signature, ok := h.info.TypeOf(n.Fun).Underlying().(*types.Signature)
+			for i, arg := range n.Args {
+				if ok && i < signature.Params().Len() && types.IsInterface(signature.Params().At(i).Type()) {
+					fine[ast.Unparen(arg)] = true
+				}
 			}
-
-			return
-		default:
-			return
+		case *ast.Ident:
+			return h.is(n) && !fine[n]
 		}
-	}
-}
 
-// uses reports whether n selects an operation of the run, or has what one gave.
-func (h *handler) uses(n ast.Node) bool {
-	return slices.ContainsFunc(slices.Collect(ast.Preorder(n)), func(n ast.Node) bool {
-		if selector, ok := n.(*ast.SelectorExpr); ok {
-			return h.is(selector.X)
-		}
-		id, ok := n.(*ast.Ident)
-
-		return ok && h.given[h.info.Uses[id]]
+		return false
 	})
 }
 
-// has reports whether e has the run, or what an operation of it gave.
-func (h *handler) has(e ast.Expr) bool {
+// operates reports whether n has a method of the run.
+func (h *handler) operates(n ast.Node) bool {
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(n)), func(n ast.Node) bool {
+		selector, ok := n.(*ast.SelectorExpr)
+
+		return ok && h.is(selector.X)
+	})
+}
+
+// tied reports whether e has the run, or a variable that may hold what an operation of the
+// run gave, such as its ID. A transport may know a message by that, and not send it twice.
+func (h *handler) tied(e ast.Expr) bool {
 	return slices.ContainsFunc(slices.Collect(ast.Preorder(e)), func(n ast.Node) bool {
 		id, ok := n.(*ast.Ident)
+		if !ok {
+			return false
+		}
+		variable, ok := h.info.Uses[id].(*types.Var)
 
-		return ok && (h.given[h.info.Uses[id]] || h.info.Uses[id] == h.run)
+		return ok && (h.operated || variable == h.run)
 	})
 }
 
-// is reports whether e is the run as Handle got it.
+// is reports whether e is the run.
 func (h *handler) is(e ast.Expr) bool {
 	id, ok := ast.Unparen(e).(*ast.Ident)
 
-	return ok && h.info.Uses[id] == h.run && !h.given[h.run]
+	return ok && h.info.Uses[id] == h.run
 }
 
 // direct is the call that a statement always makes first: the call that it is, that it
@@ -191,7 +171,7 @@ func direct(statement ast.Stmt) *ast.CallExpr {
 // may be one that a transport doesn't send twice.
 func (h *handler) sent(call *ast.CallExpr) string {
 	fn := typeutil.StaticCallee(h.info, call)
-	if fn == nil || len(call.Args) != 2 || !h.is(call.Args[0]) || h.has(call.Fun) || h.has(call.Args[1]) {
+	if fn == nil || len(call.Args) != 2 || !h.is(call.Args[0]) || h.tied(call.Fun) || h.tied(call.Args[1]) {
 		return ""
 	}
 
