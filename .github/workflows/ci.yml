@@ -85,13 +85,14 @@ jobs:
       # coverage.sh below, without -race: they start few goroutines of their
       # own. analyzers runs alone, since it runs every analyzer at once, which is
       # what the race detector is for. The others run two at a time. The step
-      # fails when go list does, and when grep leaves no package.
+      # fails when go list does, and when grep leaves no package. The script tries a
+      # package again when it hits a known race of go/types, and only then.
       - name: Run tests
         run: |
           all=$(go list ./...)
           others=$(grep -v -E '/(analyzers|internal/sites|internal/readme)$' <<< "$all")
-          go test -v -race ./analyzers/
-          go test -v -race -p 2 $others
+          python3 -I .github/scripts/go-test-race.py ./analyzers/
+          python3 -I .github/scripts/go-test-race.py -p 2 $others
 
       # Every statement is covered. The script runs the tests again, without
       # -race, runs the command over testdata, and writes the merged profile
@@ -291,3 +292,6 @@ jobs:
 
       - name: Test check-full-run.py
         run: python3 -I .github/scripts/test-check-full-run.py
+
+      - name: Test go-test-race.py
+        run: python3 -I .github/scripts/test-go-test-race.py
