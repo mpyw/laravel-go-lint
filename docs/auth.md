@@ -2,12 +2,15 @@
 
 Six mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, and a lookup of a user that gives a query's 404. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
+The guards and the user providers that a program sets up are checked too: a column that a whole program's lookups need and a user model lacks, two `auth.Session` middleware in one stack, two providers for one user type, and a provider that can't store the verification of an email address.
+
 | Analyzer | Reports |
 | --- | --- |
-| [`modelcolumn`](#modelcolumn) | A `Username` of `auth.ModelUsers` that names a column the user model lacks |
+| [`modelcolumn`](#modelcolumn) | A column that `auth.ModelUsers` reads and the user model lacks, such as the one that a `Username` names |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
+| [`authsetup`](#authsetup) | Two guards or two providers where one is left, and a provider that can't store a [verification](#a-provider-that-cant-store-a-verification) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
@@ -98,6 +101,106 @@ The analyzer reads a value that is written where the framework gets it: given to
 </tr>
 </tbody>
 </table>
+
+#### The guards of a program
+
+Which user type has a provider is known only from the whole program, so these reports are in package `main`. A report about code in another package names its place. A type that no `laravel.Users` of the program names is looked up by `auth.ModelUsers`. Here `Staff` has the columns `id` and `handle`, `Keyed` has its key in `staff_id`, and `staffUsers` and `keyedUsers` find and change users themselves.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func options() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(auth.Session[Staff]{})
++		m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ 	}}
+ }
+ 
+ func signIn(r *web.Request) error {
+ 	return auth.Attempt(r, "ada", "secret", false)
+ }
+```
+
+</td>
+<td><code>Staff has no column "email": its columns are id, handle (set auth.Session's Username to the column of the login)</code>. Without a <code>Username</code>, a login is looked up by <code>email</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func options() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(auth.Session[Staff]{Username: "handel"})
++		m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ 	}}
+ }
+ 
+ func signIn(r *web.Request) error {
+ 	return auth.Attempt(r, "ada", "secret", false)
+ }
+```
+
+</td>
+<td><code>Staff has no column "handel": its columns are id, handle (did you mean "handle"?)</code>. The <code>Username</code> of <code>auth.Session</code> is the column only for a type that <code>Options.Users</code> has no provider for</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-func options() laravel.Options {
+-	return laravel.Options{}
+-}
++func options() laravel.Options {
++	return laravel.Options{Users: []laravel.UserProvider{
++		laravel.Users[Staff](staffUsers{}),
++	}}
++}
+ 
+ func reset(r *web.Request, email, token string) error {
+ 	_, err := auth.ResetPassword[Staff](r, email, token, "secret")
+ 
+ 	return err
+ }
+```
+
+</td>
+<td><code>Staff has no column "email": its columns are id, handle (give laravel.Users a provider with its own FindByEmail)</code>. <code>auth.SendResetLink</code>, <code>SendResetLinkWith</code>, and <code>ValidateResetToken</code> look the user up by <code>email</code> too, and so does <code>auth.Validate</code>, which needs a <code>FindForLogin</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-func options() laravel.Options {
+-	return laravel.Options{Middleware: keyed}
+-}
++func options() laravel.Options {
++	return laravel.Options{Middleware: keyed, Users: []laravel.UserProvider{
++		laravel.Users[Keyed](keyedUsers{}),
++	}}
++}
+ 
+ func keyed(m *laravel.Middleware, _ *config.Config) {
+ 	m.Web.Append(auth.Session[Keyed]{})
+ }
+ 
+ func leave(r *web.Request) error {
+ 	return auth.Logout(r)
+ }
+```
+
+</td>
+<td><code>Keyed has no column "id": its columns are staff_id, email (give laravel.Users a provider with its own UpdateRememberToken)</code>. A logout changes the remember token of the user with <code>Where("id", …)</code>, whatever the key's column is</td>
+</tr>
+</tbody>
+</table>
+
+`auth.Attempt` and `auth.Logout` name no user type, so they are read only where every `auth.Session` of the program is of one type.
 
 ### authuser
 
@@ -460,6 +563,81 @@ The report asks for `auth.Found` only where it can't let in a user whom the code
 </tbody>
 </table>
 
+### authsetup
+
+An application is set up with guards and with user providers, and `auth` takes one of each. In the examples, `Clerk` and `Staff` are user types, `clerks` embeds `auth.ModelUsers[Clerk]`, and `lookups` is an `auth.Users[Verified]` without `MarkEmailAsVerified`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func options() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(auth.Session[Clerk]{}, auth.Session[Staff]{})
++		m.Web.Append(auth.Session[Clerk]{})
+ 	}}
+ }
+```
+
+</td>
+<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since auth.Session[main.Staff] runs after it and takes its place: keep one of them</code>. A request has one guard, and both read one key of the session. The calls of <code>Append</code> in one block, and the list of a route's <code>Middleware</code>, are read</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func options() laravel.Options {
+ 	return laravel.Options{Users: []laravel.UserProvider{
+ 		laravel.Users[Clerk](clerks{}),
+-		laravel.Users[Clerk](auth.ModelUsers[Clerk]{}),
+ 	}}
+ }
+```
+
+</td>
+<td><code>Options.Users has two for main.Clerk, main.clerks and auth.ModelUsers[main.Clerk]: keep one</code>. <code>laravel.New</code> returns this error, so the application doesn't start</td>
+</tr>
+</tbody>
+</table>
+
+#### A provider that can't store a verification
+
+`auth.VerifyEmail` stores the verification with the provider of the user type. A provider of `laravel.Options.Users` that has no `MarkEmailAsVerified` can't, and `VerifyEmail` returns an error for each user. The report is in package `main`, at the provider.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-type verifiedUsers struct{ lookups }
++type verifiedUsers struct{ auth.ModelUsers[Verified] }
+ 
+ func options() laravel.Options {
+ 	return laravel.Options{Users: []laravel.UserProvider{
+ 		laravel.Users[Verified](verifiedUsers{}),
+ 	}}
+ }
+ 
+ func verify(r *web.Request) (*Verified, error) {
+ 	return auth.VerifyEmail[Verified](r)
+ }
+```
+
+</td>
+<td><code>VerifyEmail stores the verification with the application's Users, but main.verifiedUsers has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers</code>. The error is what <code>auth.VerifyEmail</code> returns for every user who follows the link</td>
+</tr>
+</tbody>
+</table>
+
 ### userpassword
 
 Laravel for PHP hashes a password that a model casts as `hashed`, and leaves out of JSON what a model names in `$hidden`. Laravel Go does neither: a field is stored as it is, and every exported field is in the JSON. Both mistakes are security holes that no request fails for. A user type is one with the methods of `auth.Authenticatable`, and its password and remember token are the fields that `AuthPassword` and `AuthRememberToken` return.
@@ -566,11 +744,23 @@ A value is checked only when the same function shows where it comes from: a read
 <td>
 
 ```go
+func register[U auth.Authenticatable](users auth.Users[U]) laravel.UserProvider {
+	return laravel.Users[U](users)
+}
+```
+
+</td>
+<td>A <code>laravel.Users</code> of a type parameter leaves it unknown which user types have a provider, so no column of a program's guards is reported</td>
+</tr>
+<tr>
+<td>
+
+```go
 _ = auth.Session[Member]{Username: "login"}
 ```
 
 </td>
-<td>The framework uses it as a column only when <code>Options.Users</code> has no provider for <code>Member</code>. With one, it is only the form field that a failed login is reported on. The options are most often in another function or package, so the analyzer can't tell</td>
+<td>It isn't given to the framework. A guard that is, is read with the whole program, and has no report where <code>Options.Users</code> has a provider for <code>Member</code>, since the <code>Username</code> is then only the form field of a failed login. Nor where no call is certain to look a login up by it: the program calls no <code>auth.Attempt</code>, has guards of two user types, or gives two guards of <code>Member</code> two values</td>
 </tr>
 <tr>
 <td>
@@ -876,6 +1066,53 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 
 A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. A call in a test doesn't count. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
 
+### Silent cases of `authsetup`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func options() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		if cfg.App.Debug {
+			m.Web.Append(auth.Session[Clerk]{})
+		} else {
+			m.Web.Append(auth.Session[Staff]{})
+		}
+	}}
+}
+```
+
+</td>
+<td>Only one of the two runs. Guards in two stacks aren't compared either, nor those of a block that removes, replaces, or prepends a middleware, or that assigns a stack</td>
+</tr>
+<tr>
+<td>
+
+```go
+func options() laravel.Options {
+	users := []laravel.UserProvider{
+		laravel.Users[Clerk](clerks{}),
+		laravel.Users[Clerk](clerks{}),
+	}
+
+	return laravel.Options{Users: users[:1]}
+}
+```
+
+</td>
+<td>Only a list that is written as <code>Users</code> is read</td>
+</tr>
+</tbody>
+</table>
+
+`VerifyEmail` isn't reported where one of the type's providers can store the verification, or is given as an interface, nor where no provider of it is written in `Options.Users`.
+
 ### Silent cases of `userpassword`
 
 <table>
@@ -1029,6 +1266,5 @@ A response isn't checked where its value comes from a parameter, another functio
 ## What is still planned
 
 - A login page whose route lacks a parameter that an emailed link fills
-- `VerifyEmail` for a user type whose provider has no `MarkEmailAsVerified`
 
 The plan is in [mpyw/laravel-go-lint#6](https://github.com/mpyw/laravel-go-lint/issues/6), which lists every planned check, in order of value.

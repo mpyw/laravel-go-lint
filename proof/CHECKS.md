@@ -58,6 +58,7 @@ Some analyzers use other words:
 | `authuser` | The message depends on the route's guard |
 | `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
+| `authsetup`, on two guards of one stack | The framework takes the later guard without a message |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
 | `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
@@ -126,6 +127,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
+| A guard that `authsetup` says a later one replaces | Not be there when the logged-in user is read as its type |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
@@ -216,6 +218,8 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
 [The oracle of `authlookup`](../testdata/oracle/auth_lookup_test.go) runs each lookup of [`lookup.go`](../testdata/auth/lookup/lookup.go) for a user that no row holds: one with a report must give an error whose status is 404. It deletes a user who has a session, logs in an unknown one, and asks for a password reset through an application, and sends each guard a request without a token. It does the same with the lookups of [`accounts`](../testdata/auth/lookup/accounts/accounts.go), as [`enrolled`](../testdata/auth/lookup/enrolled/enrolled.go) gives them to auth, which has a report, and as [`adapted`](../testdata/auth/lookup/adapted/adapted.go) wraps them, which has none. It runs the lookups that refuse a banned member as they are and with the changes that their reports ask for: neither may give the member. [`unsure` cases](../testdata/auth/lookup/lookup.go) that handle the error must give `nil, nil`.
+
+[The oracle of a program's guards](../testdata/oracle/auth_setup_test.go) builds an application for each case. Each call of [`misspelled`](../testdata/auth/session/misspelled/misspelled.go), [`unmailed`](../testdata/auth/session/unmailed/unmailed.go), and [`unkeyed`](../testdata/auth/session/unkeyed/unkeyed.go) runs in a request, and must panic with the words of the report. The guards of [`stacks`](../testdata/auth/guards/stacks/stacks.go) with a report must leave no guard of the type that it names. `laravel.New` gets each list of [`providers`](../testdata/auth/guards/providers/providers.go), and a user of each type of [`verify`](../testdata/auth/guards/verify/verify.go) follows a verification link.
 
 The oracle runs each case of `userpassword` on SQLite, and reads what is stored. The text that a request sends must be in the database after each case of [`stored.go`](../testdata/auth/password/stored/stored.go) with a report, and a hash of it after each case that hashes. It serves each case of [`exposed.go`](../testdata/auth/password/exposed/exposed.go): the response of one with a report must hold the hash or the token that the report names, and that of a case in `Clean` neither. It serves the users that the guards of [`claims`](../testdata/auth/password/claims) log in, too: one that a guard makes itself has no secret, and one that it reads whole has those that the report names.
 
