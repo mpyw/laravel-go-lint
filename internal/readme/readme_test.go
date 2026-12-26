@@ -560,7 +560,9 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/pagination"
 	"go.laravel.com/mail"
+	"go.laravel.com/notification"
 	"go.laravel.com/process"
+	"go.laravel.com/slack"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -589,6 +591,7 @@ var (
 	_ = storage.From
 
 	support mail.Address
+	sales   Office
 )
 
 type User struct {
@@ -606,6 +609,16 @@ type ListUsers struct {
 
 func (f *ListUsers) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Sort, rule.In("id", "name")))
+}
+
+type Office struct{ ID int64 }
+
+func (Office) SlackRoute() slack.Route { return slack.Route{Channel: "C0123ABCDEF"} }
+
+type alert struct{ message slack.Message }
+
+func (a alert) Messages(context.Context, Office) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{a.message}}, nil
 }
 
 func save(*web.Request) error { return nil }
