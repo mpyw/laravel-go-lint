@@ -71,23 +71,20 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
 | ⚠️ | Nothing fails, but the result is wrong |
 
-### Data
+### Across the framework
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation) | Relationship names that the model doesn't have |
-| | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
-| | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
-| | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
-| [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
-| | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
-| | [`faker`](docs/factories.md#faker) | Faker calls that panic for their constant arguments, such as `Number(10, 1)` |
-| [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
-| | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
-| | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
-| | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
-| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
-| | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
+| [Dropped results](docs/dropped-results.md) | [`droppedresult`](docs/dropped-results.md#droppedresult) | Calls that do nothing, since their result is dropped |
+
+### Application
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
+| [Services](docs/services.md) | [`servicetype`](docs/services.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
+| [Config and feature flags](docs/config.md) | [`sharedwrite`](docs/config.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
 
 ### Requests and authentication
 
@@ -113,14 +110,62 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | | [`cryptconfig`](docs/auth.md#cryptconfig) | Constant hash rounds, cipher names, and keys that fail on each run |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |
 
-### Work in the background
+### Data
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
-| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
-| [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
-| [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
+| [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation) | Relationship names that the model doesn't have |
+| | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
+| | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
+| | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
+| [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
+| | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
+| | [`faker`](docs/factories.md#faker) | Faker calls that panic for their constant arguments, such as `Number(10, 1)` |
+| [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
+| | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
+| | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
+| | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
+| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
+| | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
+
+### Values and text
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
+| [Dates and durations](docs/dates.md) | [`dateformat`](docs/dates.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
+| | [`durationunit`](docs/dates.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
+| [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
+
+### Logging and tracing
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Logging and tracing](docs/logging.md) | [`logattr`](docs/logging.md#logattr) | Log and trace values without a key, and keys without a value |
+
+### Console
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
+| | [`consoleprompt`](docs/console.md#consoleprompt) | Command prompts that fail before they ask |
+| | [`consolemarkup`](docs/console.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
+
+### Files and cache
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [File storage](docs/storage.md) | [`storagepath`](docs/storage.md#storagepath) | Storage paths that every disk refuses |
+| [Cache and Redis](docs/cache.md) | [`cachelock`](docs/cache.md#cachelock) | Cache locks that don't guard their work, or that are never released |
+| | [`redisclient`](docs/cache.md#redisclient) | A `Close` of a Redis client that the application shares |
+
+### External APIs
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [HTTP client](docs/http-client.md) | [`httpresult`](docs/http-client.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
+| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
+| | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
 
 ### Events and messages
 
@@ -133,34 +178,14 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | | [`slackaction`](docs/mail.md#slackaction) | Slack buttons and menus that run nothing when clicked |
 | | [`mailbody`](docs/mail.md#mailbody) | Email bodies that another body replaces, and are never sent |
 
-### The whole application
+### Work in the background
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [Services](docs/services.md) | [`servicetype`](docs/services.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
-| [Config and feature flags](docs/config.md) | [`sharedwrite`](docs/config.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
-| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
-| | [`consoleprompt`](docs/console.md#consoleprompt) | Command prompts that fail before they ask |
-| | [`consolemarkup`](docs/console.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
-| [Logging and tracing](docs/logging.md) | [`logattr`](docs/logging.md#logattr) | Log and trace values without a key, and keys without a value |
-| [Dropped results](docs/dropped-results.md) | [`droppedresult`](docs/dropped-results.md#droppedresult) | Calls that do nothing, since their result is dropped |
-
-### Values and outside services
-
-| Page | Analyzer | What it finds |
-| --- | --- | --- |
-| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
-| [Dates and durations](docs/dates.md) | [`dateformat`](docs/dates.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
-| | [`durationunit`](docs/dates.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
-| [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
-| [File storage](docs/storage.md) | [`storagepath`](docs/storage.md#storagepath) | Storage paths that every disk refuses |
-| [Cache and Redis](docs/cache.md) | [`cachelock`](docs/cache.md#cachelock) | Cache locks that don't guard their work, or that are never released |
-| | [`redisclient`](docs/cache.md#redisclient) | A `Close` of a Redis client that the application shares |
-| [HTTP client](docs/http-client.md) | [`httpresult`](docs/http-client.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
-| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
-| | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
+| [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
+| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
+| [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
+| [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 
 ## How it is checked
 
