@@ -33,6 +33,22 @@ func Reset(ctx context.Context, id int64) error {
 	return err
 }
 
+// Reinsert adds a post.
+func Reinsert(ctx context.Context, id int64) error {
+	return db.Table("paged_posts").Insert(ctx, db.Values{"id": id, "status": "pending", "notified": false, "votes": 1})
+}
+
+// A Store adds posts.
+type Store interface {
+	Put(ctx context.Context, id int64) error
+}
+
+// Posts is the Store of the posts.
+type Posts struct{}
+
+// Put adds a post.
+func (Posts) Put(ctx context.Context, id int64) error { return Reinsert(ctx, id) }
+
 // A Writer keeps its context.
 type Writer struct{ Ctx context.Context }
 

@@ -936,10 +936,29 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 </td>
 <td><code>this pattern also matches the origin of another site, such as https://appxexample.com, since a . in it matches any character: escape it with a \, as in ^https://app\.example\.com$</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+-			regexp.MustCompile(`^https://.*example\.com$`),
++			regexp.MustCompile(`^https://([^/]+\.)?example\.com$`),
+ 		}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>this pattern also matches the origin of another site, such as https://evil-example.com, since it doesn't require a \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
+</tr>
 </tbody>
 </table>
 
-A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to start it with `^https?://([^/]+\.)?`, which lets in the domain and its subdomains, with a group around a pattern of several. When an end or a start alone would still let another site in, the report gives the whole pattern. It says what is wrong and no more when each change that it knows would let another site in, or leave out an origin that the pattern allows now.
+A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to write `^https?://([^/]+\.)?example\.com$`, which lets in the domain and its subdomains. A pattern that already says which ports it takes, such as with `(:3000)?`, keeps them. A pattern of a longer host that lets a name go on before it, such as `app\.example\.com`, gets no advice when it is reported: the site may be the whole host, as `example.me.uk` is, and then `evilexample.me.uk` would still match. Neither does one where a name before the host is written out in part, such as `^https://.*?example\.me\.uk` or `^https://pr-\d+\.example\.com`: with a `$` at its end it still lets in each name that fits, and someone else may own one.
+
+The report says what to write only when the pattern is one host that is written out, such as `example\.com`, with a scheme, a `.*` or subdomains, and a port around it. What it says to write only takes origins away. For any other pattern, such as `(example\.com|example\.org)$`, `^https://.*-example\.com$`, or `^https://.*example\.co\.uk$`, it says what is wrong and no more. A pattern that writes out no site, such as `^https?://.*$`, `\.local$`, or `^https://shop\d\.com`, has no report.
 
 ## When it stays silent
 

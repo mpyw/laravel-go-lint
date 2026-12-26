@@ -9,6 +9,8 @@ import (
 
 	"go.laravel.com/ai"
 	"go.laravel.com/numeric"
+
+	"example.com/app/ai/typed/foreign"
 )
 
 // A Case gives the framework the answers that set the field, and runs one.
@@ -148,6 +150,11 @@ func run[T any](ctx context.Context) error {
 
 // Refused each give a type whose enum no answer passes.
 var Refused = []Case{
+	{[]string{`{"score":1}`, `{"score":"1"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[foreign.Rated]("typed").Prompt("q").Run(ctx) // want `every answer that sets Rated\.Score is refused, since the values of an enum are strings and Score has the type example\.com/app/ai/typed/foreign\.Score: use min and max in place of the enum, or make Score a string`
+
+		return err
+	}},
 	{[]string{`{"level":1}`, `{"level":"1"}`}, func(ctx context.Context) error {
 		_, err := ai.AgentOf[number]("typed").Prompt("q").Run(ctx) // want `every answer that sets number\.Level is refused, since the values of an enum are strings and Level has the type Level: use min and max in place of the enum, or make Level a string`
 

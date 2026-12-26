@@ -116,8 +116,8 @@ func report(pass *analysis.Pass, c chain.Chain, option chain.Step, pair *ast.Key
 // fix is what to do about the option called key. A Where method escapes its value, so its
 // condition stays one, and it joins the others.
 func fix(key, filter string, constantFilter bool) string {
-	if !constantFilter {
-		// It is nil.
+	if !constantFilter || strings.TrimSpace(filter) == "" {
+		// It is nil, or says nothing to keep.
 		return "remove the option"
 	}
 	says := conditions[key]

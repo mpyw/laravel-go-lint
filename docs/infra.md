@@ -759,6 +759,18 @@ func store(ctx context.Context, disk *storage.Disk, avatar *web.Upload) {
 </td>
 <td>The disk may be the visitor's own.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func SaveAvatar(ctx context.Context, avatar *web.Upload) {
+	_, _ = avatar.StoreAs(ctx, storage.Use("public"), "avatars", avatar.Name)
+}
+```
+
+</td>
+<td>Another package may call it after a check of the name. A function that is given the upload is reported only when it isn't exported, each of its calls is in the package, and none may have checked the name. A method, a function that is used as a value, and a function literal that is kept in a variable have no report.</td>
+</tr>
 </tbody>
 </table>
 

@@ -19,7 +19,7 @@ The framework says nothing about these mistakes, or fails with an error that doe
 
 #### A timeout that nothing reads
 
-`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step.
+`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `builderresult` doesn't tell you to use the copy, since the copy has no limit either.
 
 The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
 

@@ -20,7 +20,18 @@ func (p *Photo) Rules() validation.Rules {
 	return validation.For(p, rule.Field(&p.File, rule.Required, rule.File))
 }
 
-// Store stores the upload of any form here, none of which looks it up.
-func Store(ctx context.Context, file *web.Upload) (string, error) {
+// store stores the upload of any form here, none of which looks it up.
+func store(ctx context.Context, file *web.Upload) (string, error) {
 	return file.StoreAs(ctx, storage.Use("public"), "photos", file.Name) // want `another upload with the same name overwrites this file`
+}
+
+// Handle stores the photo of a request.
+func Handle(r *web.Request) error {
+	form, err := r.Validate[Photo]()
+	if err != nil {
+		return err
+	}
+	_, err = store(r, form.File)
+
+	return err
 }

@@ -52,7 +52,7 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			fn, b, ok := called(pass, call)
-			if !ok || meant(pass, call, assigned) || !quiet(pass, call, fn, b) {
+			if !ok || leftToAIAgent(pass, call, fn) || meant(pass, call, assigned) || !quiet(pass, call, fn, b) {
 				continue
 			}
 			switch {
@@ -71,6 +71,20 @@ func Run(pass *analysis.Pass) {
 
 		return true
 	})
+}
+
+// leftToAIAgent says whether aiagent reports the call: a Timeout of an agent or a prompt,
+// which nothing reads (internal/ai/chain), so that to use the copy wouldn't help. aiagent
+// reads a method value alone, and not (ai.Pending[string]).Timeout(p, d).
+func leftToAIAgent(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func) bool {
+	switch fn.Origin().FullName() {
+	case "(go.laravel.com/ai.Definition[T]).Timeout", "(go.laravel.com/ai.Pending[T]).Timeout":
+	default:
+		return false
+	}
+	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	return ok && pass.TypesInfo.Selections[sel] != nil && pass.TypesInfo.Selections[sel].Kind() == types.MethodVal
 }
 
 // meant says whether code may drop a result on purpose: to see that the framework

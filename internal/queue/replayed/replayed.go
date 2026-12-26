@@ -1,9 +1,12 @@
-// Package replayed reports the messages that a workflow's Handle sends, and the counters
-// that it changes, outside a step and before a sleep or a wait. Each advance of a run
-// calls Handle from the top, and only the operations of the run are remembered
-// (workflow/run.go:42-52), so the advance that goes on after the sleep does them again. A
-// deferred call runs at the end of every advance. Line numbers are those of
-// go.laravel.com v0.5.0.
+// Package replayed reports the mail and the texts that a workflow's Handle sends outside a
+// step and before a run.Sleep. Each advance of a run calls Handle from the top, and only the
+// operations of the run are remembered (workflow/run.go:42-52), so the advance that goes on
+// after the sleep sends them again. Line numbers are those of go.laravel.com v0.5.0.
+//
+// A send with nothing to send returns an error (mail/mail.go:524, mail/queue.go:102,
+// sms/message.go:54), so one whose error Handle returns either sends again or fails the
+// run. No other work is certain to be done twice: a step may have changed what a query
+// finds, and an email from mail.Render keeps its ID, by which a provider knows it.
 package replayed
 
 import (
@@ -12,7 +15,6 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
-	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -22,34 +24,17 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
-const (
-	framework = "go.laravel.com/"
-	run       = "(*" + framework + "workflow.Run)."
-)
-
-// writes are the calls that do something again each time, each with the name that a
-// report gives it.
-var writes = map[string]string{}
-
-func init() {
-	// add takes the functions or the methods of one type, which a report names after said.
-	add := func(prefix, said string, names ...string) {
-		for _, name := range names {
-			writes[prefix+name] = said + name
-		}
-	}
-	add(framework+"mail.", "mail.", "Send", "Queue")
-	add("(*"+framework+"mail.Mailer).", "mail.", "Send", "Queue", "SendEmail", "QueueEmail")
-	add(framework+"notification.", "notification.", "Send", "Queue", "SendAll", "QueueAll")
-	add("(*"+framework+"notification.Notifier).", "notification.", "Send", "Queue", "SendAll", "QueueAll")
-	add("(*"+framework+"sms.Texter).", "sms.", "Send", "Queue")
-	add(framework+"model.", "model.", "Increment", "Decrement")
-	add("(*"+framework+"model.Builder[T]).", "", "Increment", "Decrement")
-	add("(*"+framework+"db.Query).", "", "Increment", "Decrement")
+// sends are the functions that send, each with the name that a report gives it.
+var sends = map[string]string{
+	"go.laravel.com/mail.Send":           "mail.Send",
+	"go.laravel.com/mail.Queue":          "mail.Queue",
+	"(*go.laravel.com/sms.Texter).Send":  "sms.Texter.Send",
+	"(*go.laravel.com/sms.Texter).Queue": "sms.Texter.Queue",
 }
 
 // Run reports each such call in the Handle method of a workflow. A Handle that the
-// package calls itself may be another's step.
+// package calls itself may be another's step. One that names its result may change its
+// error in a deferred function.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for c := range in.Root().Preorder((*ast.FuncDecl)(nil)) {
@@ -58,94 +43,102 @@ func Run(pass *analysis.Pass) {
 			continue
 		}
 		handle := pass.TypesInfo.Defs[fd.Name].(*types.Func)
-		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) || jumps(fd.Body) {
+		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) || jumps(fd.Body) || handle.Signature().Results().At(0).Name() != "" {
 			continue
 		}
-		walk(pass, fd.Body.List, handle.Signature().Params().At(0))
+		h := handler{info: pass.TypesInfo, run: handle.Signature().Params().At(0)}
+		if h.keeps(fd.Body) {
+			h.walk(pass, fd.Body.List)
+		}
 	}
 }
 
-// A write is a call that may be done again.
-type write struct {
-	call     *ast.CallExpr
-	name     string
-	deferred bool
+// A handler is the Handle method of a workflow.
+type handler struct {
+	info *types.Info
+	// run is its parameter.
+	run *types.Var
+	// operated reports that the walk has come past an operation of the run.
+	operated bool
 }
 
 // walk reads the statements of a Handle in order, up to the first that may end it for
 // another cause than an error.
-func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
-	info := pass.TypesInfo
-	var pending []write
-	// An inbox claims its token at once, so that a wait for it may have its value.
-	claimed := false
-	for _, statement := range statements {
-		ast.Inspect(statement, func(n ast.Node) bool {
-			id, ok := n.(*ast.Ident)
-			if ok {
-				// The method may be called through a value of it.
-				fn, ok := info.Uses[id].(*types.Func)
-				claimed = claimed || ok && fn.Origin().FullName() == run+"Inbox"
-			}
-
-			return true
-		})
-	}
-	for _, statement := range statements {
-		if d, ok := statement.(*ast.DeferStmt); ok {
-			pending = append(pending, deferredWrites(info, d.Call)...)
-
-			continue
-		}
-		call := direct(statement)
-		if call != nil {
-			if until := suspends(info, call, r); until != "" && (until == "run.Sleep" || !claimed) {
-				for _, w := range pending {
-					report(pass, w, until)
+func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
+	pending := map[*ast.CallExpr]string{}
+	for i, statement := range statements {
+		if call := direct(statement); call != nil {
+			switch {
+			case h.sleeps(call):
+				for send, name := range pending {
+					pass.ReportRangef(send, "%s runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step", name)
 				}
-				pending = nil
-			} else if name := written(info, call); name != "" {
-				pending = append(pending, write{call: call, name: name})
+				clear(pending)
+			case h.sent(call) != "" && h.returned(statements[i:]):
+				pending[call] = h.sent(call)
 			}
 		}
-		if !goesOn(info, statement) {
+		if !h.goesOn(statement) {
 			return
 		}
+		h.operated = h.operated || h.operates(statement)
 	}
 }
 
-// deferredWrites are the writes that a deferred call is certain to make: itself, or each
-// that the function literal that it calls gets to.
-func deferredWrites(info *types.Info, deferred *ast.CallExpr) []write {
-	if name := written(info, deferred); name != "" {
-		return []write{{deferred, name, true}}
-	}
-	literal, ok := ast.Unparen(deferred.Fun).(*ast.FuncLit)
-	if !ok {
-		return nil
-	}
-	var writes []write
-	for _, statement := range literal.Body.List {
-		if call := direct(statement); call != nil {
-			if name := written(info, call); name != "" {
-				writes = append(writes, write{call, name, true})
+// keeps reports whether body only calls the methods of the run and gives it to functions
+// that take an interface, such as a context. Any other code may give the run the context of
+// a transaction, or use it under another name.
+func (h *handler) keeps(body *ast.BlockStmt) bool {
+	fine := map[ast.Expr]bool{}
+
+	return !slices.ContainsFunc(slices.Collect(ast.Preorder(body)), func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectorExpr:
+			_, method := h.info.Uses[n.Sel].(*types.Func)
+			fine[ast.Unparen(n.X)] = method
+		case *ast.CallExpr:
+			signature, ok := h.info.TypeOf(n.Fun).Underlying().(*types.Signature)
+			for i, arg := range n.Args {
+				if ok && i < signature.Params().Len() && types.IsInterface(signature.Params().At(i).Type()) {
+					fine[ast.Unparen(arg)] = true
+				}
 			}
+		case *ast.Ident:
+			return h.is(n) && !fine[n]
 		}
-		if !goesOn(info, statement) {
-			break
-		}
-	}
 
-	return writes
+		return false
+	})
 }
 
-func report(pass *analysis.Pass, w write, until string) {
-	if w.deferred {
-		pass.ReportRangef(w.call, "the deferred %s runs at the end of every advance of the run, such as the one that %s suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after %[2]s", w.name, until)
+// operates reports whether n has a method of the run.
+func (h *handler) operates(n ast.Node) bool {
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(n)), func(n ast.Node) bool {
+		selector, ok := n.(*ast.SelectorExpr)
 
-		return
-	}
-	pass.ReportRangef(w.call, "%s runs again when the run goes on after %s, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step", w.name, until)
+		return ok && h.is(selector.X)
+	})
+}
+
+// tied reports whether e has the run, or a variable that may hold what an operation of the
+// run gave, such as its ID. A transport may know a message by that, and not send it twice.
+func (h *handler) tied(e ast.Expr) bool {
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(e)), func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+		if !ok {
+			return false
+		}
+		variable, ok := h.info.Uses[id].(*types.Var)
+
+		return ok && (h.operated || variable == h.run)
+	})
+}
+
+// is reports whether e is the run.
+func (h *handler) is(e ast.Expr) bool {
+	id, ok := ast.Unparen(e).(*ast.Ident)
+
+	return ok && h.info.Uses[id] == h.run
 }
 
 // direct is the call that a statement always makes first: the call that it is, that it
@@ -173,142 +166,57 @@ func direct(statement ast.Stmt) *ast.CallExpr {
 	return call
 }
 
-// written is the name of the write that call is, or "". A query that may ask for the column
-// that it counts in may find no row the second time.
-func written(info *types.Info, call *ast.CallExpr) string {
-	fn := typeutil.StaticCallee(info, call)
-	if fn == nil {
-		return ""
-	}
-	name := writes[fn.Origin().FullName()]
-	if (name == "Increment" || name == "Decrement") && mayAskForCounted(info, call) {
+// sent is the name of the function that call sends with, or "". One with another context
+// than the run may be undone with a transaction, and one that is given something of the run
+// may be one that a transport doesn't send twice.
+func (h *handler) sent(call *ast.CallExpr) string {
+	fn := typeutil.StaticCallee(h.info, call)
+	if fn == nil || len(call.Args) != 2 || !h.is(call.Args[0]) || h.tied(call.Fun) || h.tied(call.Args[1]) {
 		return ""
 	}
 
-	return name
+	return sends[fn.FullName()]
 }
 
-// mayAskForCounted reports whether the query that call counts with isn't certain to leave
-// the counted column alone: one that isn't built in the call, or one with that column, or
-// with a column or a function that isn't written out.
-func mayAskForCounted(info *types.Info, call *ast.CallExpr) bool {
-	if len(call.Args) < 2 {
-		// The arguments are the results of one call.
-		return true
-	}
-	counted := info.Types[call.Args[1]].Value
-	if counted == nil {
-		return true
-	}
-	query := calledOn(call)
-	if !builtHere(info, query) {
-		return true
-	}
-	column := constant.StringVal(counted)
-	column = column[strings.LastIndex(column, ".")+1:]
-
-	return slices.ContainsFunc(slices.Collect(ast.Preorder(query)), func(n ast.Node) bool {
-		c, ok := n.(*ast.CallExpr)
-
-		return ok && slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
-			t := info.Types[arg]
-			if t.Value != nil {
-				return t.Value.Kind() == constant.String && strings.Contains(constant.StringVal(t.Value), column)
-			}
-			switch t.Type.Underlying().(type) {
-			case *types.Signature:
-				_, literal := ast.Unparen(arg).(*ast.FuncLit)
-
-				return !literal
-			case *types.Pointer:
-				// Another query, which is read too when it is built here.
-				return !builtHere(info, arg)
-			case *types.Basic:
-				// A column that isn't a constant may be the counted one.
-				return arg == c.Args[0] && types.Identical(t.Type, types.Typ[types.String])
-			}
-
-			return false
-		})
-	})
-}
-
-// builtHere reports whether query is a chain of calls that begins with a function of the
-// framework, such as db.Table, so that each of its conditions is in it.
-func builtHere(info *types.Info, query ast.Expr) bool {
-	for {
-		call, ok := ast.Unparen(query).(*ast.CallExpr)
-		if !ok {
-			return false
-		}
-		fn := typeutil.StaticCallee(info, call)
-		if fn == nil {
-			return false
-		}
-		if fn.Signature().Recv() == nil {
-			return strings.HasPrefix(fn.FullName(), framework)
-		}
-		query = calledOn(call)
-	}
-}
-
-// calledOn is what the method of call is called on. A method is only called through a
-// selector, once its type arguments are off.
-func calledOn(call *ast.CallExpr) ast.Expr {
-	fun := ast.Unparen(call.Fun)
-	switch instance := fun.(type) {
-	case *ast.IndexExpr:
-		fun = ast.Unparen(instance.X)
-	case *ast.IndexListExpr:
-		fun = ast.Unparen(instance.X)
-	}
-
-	return fun.(*ast.SelectorExpr).X
-}
-
-// suspends is the name of the operation of r that call is, when it is certain to suspend
-// a run that reaches it first: a sleep or a wait of a positive time, or WaitFor.
-func suspends(info *types.Info, call *ast.CallExpr, r *types.Var) string {
-	fn := typeutil.StaticCallee(info, call)
-	if fn == nil {
-		return ""
-	}
+// sleeps reports whether call is a run.Sleep of a positive time, which suspends each run
+// that reaches it first.
+func (h *handler) sleeps(call *ast.CallExpr) bool {
+	fn := typeutil.StaticCallee(h.info, call)
 	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok {
-		return ""
+	if fn == nil || !ok || fn.FullName() != "(*go.laravel.com/workflow.Run).Sleep" || !h.is(selector.X) {
+		return false
 	}
-	if id, ok := ast.Unparen(selector.X).(*ast.Ident); !ok || info.Uses[id] != r {
-		return ""
-	}
-	positive := func(i int) bool {
-		if i >= len(call.Args) {
-			// The arguments are the results of one call.
-			return false
-		}
-		value := info.Types[call.Args[i]].Value
+	value := h.info.Types[call.Args[0]].Value
 
-		return value != nil && constant.Sign(value) > 0
-	}
-	switch fn.Origin().FullName() {
-	case run + "Sleep":
-		if positive(0) {
-			return "run.Sleep"
-		}
-	case run + "WaitFor":
-		return "run.WaitFor"
-	case run + "WaitWithin":
-		if positive(1) {
-			return "run.WaitWithin"
-		}
-	}
+	return value != nil && constant.Sign(value) > 0
+}
 
-	return ""
+// returned reports whether the error of the call that the first of statements makes is
+// returned: by the if that it begins, or by the next statement.
+func (h *handler) returned(statements []ast.Stmt) bool {
+	assign, ok := statements[0].(*ast.AssignStmt)
+	check, begins := statements[0].(*ast.IfStmt)
+	switch {
+	case begins:
+		assign, ok = check.Init.(*ast.AssignStmt)
+	case len(statements) > 1:
+		check, begins = statements[1].(*ast.IfStmt)
+		begins = begins && check.Init == nil
+	}
+	if !ok || !begins || len(check.Body.List) == 0 {
+		return false
+	}
+	_, last := check.Body.List[len(check.Body.List)-1].(*ast.ReturnStmt)
+	to, _ := assign.Lhs[0].(*ast.Ident)
+	err := h.failure(check)
+
+	return last && to != nil && err != nil && h.info.ObjectOf(to) == err
 }
 
 // goesOn reports whether a run that reaches statement goes on to the next, or returns an
 // error that it got.
-func goesOn(info *types.Info, statement ast.Stmt) bool {
-	if s, ok := statement.(*ast.IfStmt); ok && s.Else == nil && failed(info, s.Cond) {
+func (h *handler) goesOn(statement ast.Stmt) bool {
+	if s, ok := statement.(*ast.IfStmt); ok && h.failure(s) != nil {
 		return true
 	}
 	returns := false
@@ -324,11 +232,49 @@ func goesOn(info *types.Info, statement ast.Stmt) bool {
 	return !returns
 }
 
-// failed reports whether cond is err != nil.
-func failed(info *types.Info, cond ast.Expr) bool {
-	b, ok := ast.Unparen(cond).(*ast.BinaryExpr)
+// failure is the err of s, an if err != nil, when each return in it gives err as it is, or
+// what fmt.Errorf makes, and nil for any other if. Another return may end the run without
+// an error, as one for no row left does.
+func (h *handler) failure(s *ast.IfStmt) types.Object {
+	b, ok := ast.Unparen(s.Cond).(*ast.BinaryExpr)
+	if !ok || s.Else != nil || b.Op != token.NEQ || !h.info.Types[b.Y].IsNil() || !types.Identical(h.info.TypeOf(b.X), types.Universe.Lookup("error").Type()) {
+		return nil
+	}
+	id, ok := ast.Unparen(b.X).(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	err := h.info.Uses[id]
+	is := func(e ast.Expr) bool {
+		id, ok := ast.Unparen(e).(*ast.Ident)
 
-	return ok && b.Op == token.NEQ && info.Types[b.Y].IsNil() && types.Identical(info.TypeOf(b.X), types.Universe.Lookup("error").Type())
+		return ok && h.info.Uses[id] == err
+	}
+	if slices.ContainsFunc(slices.Collect(ast.Preorder(s.Body)), func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			return slices.ContainsFunc(n.Lhs, is)
+		case *ast.UnaryExpr:
+			return n.Op == token.AND && is(n.X)
+		case *ast.ReturnStmt:
+			if len(n.Results) == 0 {
+				return true
+			}
+			if made, ok := ast.Unparen(n.Results[0]).(*ast.CallExpr); ok {
+				fn := typeutil.StaticCallee(h.info, made)
+
+				return fn == nil || fn.FullName() != "fmt.Errorf"
+			}
+
+			return !is(n.Results[0])
+		}
+
+		return false
+	}) {
+		return nil
+	}
+
+	return err
 }
 
 // jumps reports whether body has a goto, so that its statements don't run in order.

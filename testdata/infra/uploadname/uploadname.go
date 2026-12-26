@@ -65,3 +65,31 @@ var Cases = []Case{
 		return photo.StoreAs(ctx, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 }
+
+// Attach stores a photo through helpers that only this package calls, none of
+// which asks about the name.
+func Attach(r *web.Request) error {
+	var form form
+	if err := r.BindInto(&form); err != nil {
+		return err
+	}
+	if err := attach(r, form.Photo); err != nil {
+		return err
+	}
+	keep := func(photo *web.Upload) error {
+		// A literal that is kept may be called anywhere below, after a check.
+		_, err := photo.StoreAs(r, public, "avatars", photo.Name)
+
+		return err
+	}
+
+	return keep(form.Photo)
+}
+
+func attach(ctx context.Context, photo *web.Upload) error { return inner(ctx, photo) }
+
+func inner(ctx context.Context, photo *web.Upload) error {
+	_, err := photo.StoreAs(ctx, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file`
+
+	return err
+}

@@ -3,6 +3,7 @@ package absent
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -94,6 +95,45 @@ var Cases = []func(r *web.Request) error{
 			return err
 		}
 		return model.Update(r, stored(r), db.Values{"votes": form.Votes.Value}) // want `^form\.Votes\.Value writes a zero value`
+	},
+}
+
+// Times write zero values that no checkbox sends.
+var Times = []func(r *web.Request) error{
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.At.Value}) // want `^form\.At\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Named.Value}) // want `^form\.Named\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Key.Value}) // want `^form\.Key\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Any.Value}) // want `^form\.Any\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.None.Value}) // want `^form\.None\.Value writes a zero value`
 	},
 }
 
@@ -199,6 +239,43 @@ type Chosen struct {
 	Tags   validation.Sometimes[[]string]  `json:"tags"`
 	Public validation.Sometimes[*bool]     `json:"public"`
 	Labels validation.Sometimes[*[]string] `json:"labels"`
+}
+
+// Grouped has the other fields that groups of checkboxes send.
+type Grouped struct {
+	Notify  validation.Sometimes[map[string]bool]   `json:"notify"`
+	Days    validation.Sometimes[[7]bool]           `json:"days"`
+	Allowed validation.Sometimes[*Flags]            `json:"allowed"`
+	Nested  validation.Sometimes[struct{ A Flags }] `json:"nested"`
+}
+
+// Flags are a struct of checkboxes.
+type Flags struct {
+	Email bool  `json:"email"`
+	SMS   *bool `json:"sms"`
+}
+
+// Timed has values that are no groups of checkboxes, such as a struct with a text, one
+// without a field that a request names, and an array of bytes.
+type Timed struct {
+	At    validation.Sometimes[time.Time] `json:"at"`
+	Named validation.Sometimes[struct {
+		A bool
+		B string
+	}] `json:"named"`
+	Key  validation.Sometimes[UUID]     `json:"key"`
+	Any  validation.Sometimes[any]      `json:"any"`
+	None validation.Sometimes[struct{}] `json:"none"`
+}
+
+// UUID is an array, as that of github.com/google/uuid is.
+type UUID [16]byte
+
+// UnmarshalText reads a UUID.
+func (u *UUID) UnmarshalText(text []byte) error {
+	copy(u[:], text)
+
+	return nil
 }
 
 // Published has a flag that a checkbox sends.
@@ -374,6 +451,13 @@ var Silent = []func(r *web.Request) error{
 			return err
 		}
 		return model.Update(r, stored(r), db.Values{"tags": db.In(form.Tags.Value), "public": form.Public.Value, "labels": form.Labels.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Grouped]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"notify": form.Notify.Value, "days": form.Days.Value, "allowed": form.Allowed.Value, "nested": form.Nested.Value})
 	},
 	// So does one of a form of another package, of what it embeds or holds, or of a generic
 	// one.

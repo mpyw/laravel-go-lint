@@ -17,13 +17,13 @@ var Cases = []handled.Case{
 	{Get: "/posts/1", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Posts} }}, // want `blog\.Edit always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:29, since its route GET /in/\{area\}/posts/\{id\}/edit at example\.com/app/route/handled/sites/sites\.go:20 has only \{area\} and \{id\}: read "id"$` `blog\.Show always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:21, since its route GET /posts/\{id\} at example\.com/app/route/handled/sites/sites\.go:15 has only \{id\}: pass "id" to FromRoute$`
 	{Get: "/in/none/posts/1/edit", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Posts} }},
 	{Get: "/lines/1", Routes: func() laravel.Routes { return laravel.Routes{Bare: sites.Lines} }}, // want `sites\.line always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:33, since its route GET /lines/\{id\} at example\.com/app/route/handled/sites/sites\.go:25 has only \{id\}$`
-	{Get: "/print", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Print, Bare: print} }},
+	{Get: "/print/1", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Print, Bare: print} }},
 	{Get: "/blogs/1", At: "banner", Routes: func() laravel.Routes { return laravel.Routes{Web: Banner} }},
 	{Get: "/shared", Routes: func() laravel.Routes { return laravel.Routes{Web: shared, Bare: sites.Area} }},
 	{Get: "/feed/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			own := routing.New()
-			sites.Feed(own) // want `blog\.Feed always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:51, since its route GET /feed/\{id\} at example\.com/app/route/handled/sites/sites\.go:49 has only \{id\}$`
+			sites.Feed(own) // want `blog\.Feed always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:45, since its route GET /feed/\{id\} at example\.com/app/route/handled/sites/sites\.go:49 has only \{id\}$`
 			handler, err := own.Handler()
 			if err == nil {
 				route.Get("/feed/{id}", handler)
@@ -33,7 +33,7 @@ var Cases = []handled.Case{
 }
 
 // Banner registers a handler of package blog.
-func Banner(route *routing.Router, _ *config.Config) { route.Get("/blogs/{blog}", blog.Banner) } // want `blog\.Banner always gets an empty "id" at example\.com/app/route/handled/blog/blog\.go:48, since its route GET /blogs/\{blog\} has only \{blog\}: read "blog"$`
+func Banner(route *routing.Router, _ *config.Config) { route.Get("/blogs/{blog}", blog.Banner) } // want `blog\.Banner always gets an empty "id" at example\.com/app/route/handled/blog/blog\.go:42, since its route GET /blogs/\{blog\} has only \{blog\}: read "blog"$`
 
 func print(route *routing.Router, _ *config.Config) { route.Get("/print/{post}", blog.Print) }
 
