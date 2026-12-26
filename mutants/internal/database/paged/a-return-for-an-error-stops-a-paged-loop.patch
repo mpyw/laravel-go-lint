@@ -3,9 +3,10 @@ a return for an error stops a paged loop
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..34df1ef1 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -286,7 +286,7 @@
+@@ -287,7 +287,7 @@ func (r reader) leaves(block *ast.BlockStmt) bool {
  			found = found || n.Tok == token.BREAK || n.Tok == token.GOTO
  		case *ast.ReturnStmt:
  			found = found || !slices.ContainsFunc(failures, func(b *ast.BlockStmt) bool {

@@ -1,0 +1,17 @@
+an iterator that the package keeps puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..b11a3326 100644
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -554,7 +554,7 @@ func (r reader) unread(e ast.Expr) bool {
+ 	case *ast.FuncLit:
+ 		return false
+ 	case *ast.CallExpr:
+-		if fn, named := typeutil.Callee(r.info, e).(*types.Func); named && r.bodies[fn.Origin()] == nil {
++		if fn, named := typeutil.Callee(r.info, e).(*types.Func); named && fn != nil {
+ 			return false
+ 		}
+ 	}

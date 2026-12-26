@@ -3,14 +3,15 @@ a function of the package may always put a paged row back
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..e706d25f 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -486,7 +486,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[
- 	case steps(c):
- 		return []write{{Call: c, at: expr.End()}}
+@@ -510,7 +510,7 @@ func (r reader) quiet(expr *ast.CallExpr, seen map[*types.Func]bool) bool {
+ 		// A function in a variable may do anything.
+ 		return false
  	}
 -	if code := r.bodies[fn.Origin()]; code != nil {
 +	if code := r.bodies[fn.Origin()]; code != nil && false {
- 		if seen == nil {
- 			seen = map[*types.Func]bool{}
+ 		if seen[fn.Origin()] {
+ 			return true
  		}

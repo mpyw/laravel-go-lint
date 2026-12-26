@@ -3,9 +3,10 @@ a write in a function literal is in the loop
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..3b4ce0ad 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -222,7 +222,7 @@
+@@ -223,7 +223,7 @@ func (r reader) loop(pass *analysis.Pass, loop *ast.RangeStmt, stack []ast.Node)
  	}
  	ast.Inspect(loop.Body, func(n ast.Node) bool {
  		switch n := n.(type) {

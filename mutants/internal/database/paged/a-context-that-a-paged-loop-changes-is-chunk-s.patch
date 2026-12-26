@@ -3,9 +3,10 @@ a context that a paged loop changes is Chunk's
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..c1bed39c 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -253,7 +253,7 @@
+@@ -254,7 +254,7 @@ func (r reader) context(pass *analysis.Pass, e ast.Expr, stack []ast.Node) *type
  
  		return v
  	}

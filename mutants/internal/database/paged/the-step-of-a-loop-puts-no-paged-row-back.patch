@@ -1,0 +1,17 @@
+the step of a loop puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..745ec340 100644
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -452,7 +452,7 @@ func (r reader) unsureIn(code ast.Node, seen map[*types.Func]bool) (ends []token
+ 			unsure = channel || r.unread(n.X)
+ 		case *ast.ForStmt:
+ 			// These run after the body too.
+-			for _, part := range []ast.Node{n.Cond, n.Post} {
++			for _, part := range []ast.Node{n.Cond} {
+ 				unsure = unsure || part != nil && len(r.unsureIn(part, seen)) > 0
+ 			}
+ 		}

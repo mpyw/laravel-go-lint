@@ -3,9 +3,10 @@ a context that a function changes is Chunk's
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..eea77ca9 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -257,7 +257,7 @@
+@@ -258,7 +258,7 @@ func (r reader) context(pass *analysis.Pass, e ast.Expr, stack []ast.Node) *type
  	ast.Inspect(stack[1], func(n ast.Node) bool {
  		// The loop may call a function that is written before it.
  		if literal, ok := n.(*ast.FuncLit); ok && !slices.Contains(stack, n) {

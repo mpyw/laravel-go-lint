@@ -3,9 +3,10 @@ a counter of a paged row isn't set
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..2d1cf6f9 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -362,7 +362,6 @@
+@@ -355,7 +355,6 @@ func (b *body) read(block *ast.BlockStmt) {
  				}
  			}
  		case *ast.IncDecStmt:

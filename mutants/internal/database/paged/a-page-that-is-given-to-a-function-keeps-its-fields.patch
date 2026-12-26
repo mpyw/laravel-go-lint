@@ -3,9 +3,10 @@ a page that is given to a function keeps its fields
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..a80dbe71 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -397,7 +397,7 @@ func (b *body) read(block *ast.BlockStmt) {
+@@ -380,7 +380,7 @@ func (b *body) read(block *ast.BlockStmt) {
  				}
  			}
  		case *ast.Ident:

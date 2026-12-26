@@ -3,9 +3,10 @@ a name that is given another row is the paged one
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..1ea78854 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -396,7 +396,7 @@
+@@ -406,7 +406,7 @@ func (b *body) identifies(e ast.Expr) bool {
  // else, is a row too.
  func (b *body) name(name *ast.Ident, value ast.Expr, harmless map[ast.Node]bool) {
  	v := b.info.Defs[name]

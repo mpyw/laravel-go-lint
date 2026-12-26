@@ -3,9 +3,10 @@ the ID of any value is a row's
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..a4220788 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -742,7 +742,7 @@
+@@ -735,7 +735,7 @@ func (b *body) byID(l call.Call) bool {
  	}
  	field, ok := ast.Unparen(value).(*ast.SelectorExpr)
  

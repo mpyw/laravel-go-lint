@@ -869,15 +869,21 @@ There is no report when:
 - the query or the page isn't written in the function, or the query has a `Select`
 - the values aren't constants
 - the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already, and a function other than those of `model` may make the row another one
-- a later write in the loop may put the row back. After a delete, that is one that may create a row of the same table, or a call of a function of another package or of an interface, which may do so. A function of the standard library that reaches no database, such as `os.Remove`, doesn't. After an update, so may a later call that isn't certain to leave the row alone:
+- the loop does anything after the write that isn't certain to put no row back. Any later write may do so, also one of another model or table: a hook such as `Creating`, a listener of `model.Created`, or a trigger of the database may write the row again
 
-| Later call | Is there still a report on the update? |
+These are certain. After anything else, there is no report:
+
+| Later in the loop | Which |
 | --- | --- |
-| A log, `append`, a query that only reads, a write of another model or another column | Yes |
-| A function or a method of the same package | Yes, when its body, and those of the functions of the package that it calls, do only such things |
-| `db.Exec` and other raw SQL, `queue.Dispatch`, `mail.Send`, and the like | No |
-| A function of another package | No, unless it returns a value and no error, and is given nothing that may hold a context or a connection |
-| A method of an interface, or a function in a variable | No |
+| A read | The methods of a query and the functions of `model` that only read, such as `Count`, `Get`, or `model.Load`. Not raw SQL, such as `db.Select` |
+| A log or an error | `log/slog`, `log`, `errors`, `laravel.Report` |
+| An email or a text that is sent at once | `Send` of `go.laravel.com/mail` and `go.laravel.com/sms`. Not `Queue`, and not a notification, which may store a row |
+| A call that reaches no database | Built-in functions such as `append`, common packages of the standard library such as `fmt`, `strings`, `os`, and `time`, and those of the framework for texts, numbers, dates, hashes, and the console. Not when one is given a function in a variable, or one of the standard library an interface, such as an `io.Writer` |
+| A function or a method of the same package | When its body, and those of the functions of the package that it calls, do only such things |
+
+When several writes of a loop take rows out, as in the branches of an `if`, only the last one has the report.
+
+A listener of the write itself, such as one of `model.Deleted`, isn't seen. When it puts the row back, the report is wrong.
 
 ### dbmigrate
 

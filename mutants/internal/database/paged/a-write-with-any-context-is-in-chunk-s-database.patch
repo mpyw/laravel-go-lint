@@ -3,9 +3,10 @@ a write with any context is in Chunk's database
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..e9861090 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -649,7 +649,7 @@
+@@ -676,7 +676,7 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
  	if c.Name != "Update" && c.Name != "Delete" || len(expr.Args) == 1 && isTuple(b.info.TypeOf(expr.Args[0])) {
  		return false
  	}

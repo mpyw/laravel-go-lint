@@ -8,23 +8,17 @@ import (
 	"go.laravel.com/db"
 )
 
-// Label gives a text for a status.
-func Label(status string) string { return "post " + status }
+// Shared is a context that Restore uses.
+var Shared context.Context
 
-// Join gives the first of the texts.
-func Join(texts []string) string { return texts[0] }
+// Restore adds a post, and gives its ID.
+func Restore(id int64) int64 {
+	if err := Reinsert(Shared, id); err != nil {
+		panic(err)
+	}
 
-// Votes reads votes.
-func Votes(votes *int64) int64 { return *votes }
-
-// A Tag may have a tag above it.
-type Tag struct {
-	Name   string
-	Parent *Tag
+	return id
 }
-
-// Text gives the name of a tag.
-func (t Tag) Text() string { return t.Name }
 
 // Reset puts a post back.
 func Reset(ctx context.Context, id int64) error {

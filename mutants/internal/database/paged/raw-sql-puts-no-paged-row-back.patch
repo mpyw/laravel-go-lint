@@ -3,14 +3,15 @@ raw SQL puts no paged row back
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..a374b873 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -613,7 +613,7 @@ func (r reader) quiet(fn *types.Func, c call.Call, expr *ast.CallExpr) bool {
- 			return typename.Is(v.Type(), "context.Context")
- 		})
- 
--		return !takes || slices.Contains(reads, fn.Name())
-+		return !takes || fn.Name() != ""
- 	}
- 	if slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) }) {
- 		return false
+@@ -491,7 +491,7 @@ var framework = []string{"go.laravel.com", "go.laravel.com/mail", "go.laravel.co
+ // dispatch no event. db.Select isn't one, since its SQL may write, nor is Commit, which
+ // runs callbacks.
+ var reads = []string{
+-	"Report", "ServicesOf", "Send", "From", "Context",
++	"Exec", "Report", "ServicesOf", "Send", "From", "Context",
+ 	"Get", "GetInto", "First", "FirstInto", "Find", "FindInto", "FindMany", "Sole", "SoleInto", "Value", "Pluck", "Exists",
+ 	"Count", "CountDistinct", "Sum", "Avg", "Min", "Max", "Chunk", "ChunkByID", "ChunkByIDDesc", "LazyByID", "LazyByIDDesc",
+ 	"Refresh", "Load", "LoadMany", "LoadMissing", "LoadManyMissing", "LoadCount", "LoadExists",

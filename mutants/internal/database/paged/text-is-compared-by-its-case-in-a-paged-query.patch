@@ -3,9 +3,10 @@ text is compared by its case in a paged query
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..1ef6b4f1 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -892,7 +892,7 @@
+@@ -820,7 +820,7 @@ func differ(a, b constant.Value) bool {
  		return false
  	}
  	if a.Kind() == constant.String {

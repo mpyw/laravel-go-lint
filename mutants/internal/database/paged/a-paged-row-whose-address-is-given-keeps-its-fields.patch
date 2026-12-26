@@ -3,9 +3,10 @@ a paged row whose address is given keeps its fields
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+index 10d90ce7..040c43a8 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -377,7 +377,7 @@ func (b *body) read(block *ast.BlockStmt) {
+@@ -363,7 +363,7 @@ func (b *body) read(block *ast.BlockStmt) {
  		case *ast.StarExpr:
  			harmless[ast.Unparen(n.X)] = true
  		case *ast.UnaryExpr:
