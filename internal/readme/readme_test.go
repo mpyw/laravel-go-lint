@@ -865,6 +865,10 @@ func (n Notice) Messages(context.Context, Customer) (notification.Messages, erro
 	return notification.Messages{Mail: n.Message}, nil
 }
 
+type Onboard struct{}
+
+func (Onboard) Handle(*workflow.Run) error { return nil }
+
 var (
 	_    = sendAfter
 	_    broadcast.Channel

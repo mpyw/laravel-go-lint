@@ -90,7 +90,8 @@ func check(pass *analysis.Pass) (reports Reports) {
 }
 
 // built returns the Build method that decl declares, and the report of an email of it that
-// is queued, or "" when the method may return one that can be encoded.
+// is queued, or "" when the method may return one that can be encoded, as one with a named
+// result may once a deferred call has changed it.
 func built(pass *analysis.Pass, decl *ast.FuncDecl) (fn *types.Func, says string) {
 	if decl.Name.Name != "Build" || decl.Recv == nil || decl.Body == nil {
 		return nil, ""
@@ -106,6 +107,8 @@ func built(pass *analysis.Pass, decl *ast.FuncDecl) (fn *types.Func, says string
 		switch n := n.(type) {
 		case *ast.FuncLit:
 			return false
+		case *ast.DeferStmt:
+			certain = certain && fn.Signature().Results().At(0).Name() == ""
 		case *ast.ReturnStmt:
 			var found []analysis.Diagnostic
 			if len(n.Results) == 1 {

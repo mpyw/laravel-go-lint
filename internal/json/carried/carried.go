@@ -1,9 +1,10 @@
-// Package carried reports the values of log.WithHidden that a queued job or a workflow
-// can't carry. A push of a job stores the hidden values of its context as JSON beside the
-// job (marshal, queue/payload.go:109), and the start of a workflow does so too
-// (encodeContext, workflow/advance.go:390). A value that nothing stores is right, so only
-// one that is certain to reach such a call has a report. Line numbers are those of
-// go.laravel.com v0.5.0.
+// Package carried reports the values of log.WithHidden that a workflow can't carry. The
+// start of a workflow stores the hidden values of its context as JSON (encodeContext,
+// workflow/advance.go:390), on every connection (newRun, workflow/start.go:272). A value
+// that nothing stores is right, so only one that is certain to reach such a call has a
+// report. A dispatch of a job has none: the connection sync, which is the default without
+// a database, runs the job at once and stores nothing (send, queue/queue.go:688). Line
+// numbers are those of go.laravel.com v0.5.0.
 package carried
 
 import (
@@ -20,27 +21,22 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
-	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 const (
 	log     = "go.laravel.com/log"
-	push    = "go.laravel.com/queue.Dispatch"
 	start   = "go.laravel.com/workflow."
 	pending = "(*go.laravel.com/workflow.PendingStart)."
 )
 
-// acts are the functions that store the context of their first argument, with what they do.
-// The sync connection runs a job at once, and stores nothing, so the first words name the
-// worker. A chain of queue.OnConnection may name that connection, and isn't read.
-var acts = map[string]string{
-	push:                  "dispatch to a worker with the hidden value %s",
-	start + "Start":       "start of a workflow with the hidden value %s",
-	start + "StartOnce":   "start of a workflow with the hidden value %s",
-	pending + "Start":     "start of a workflow with the hidden value %s",
-	pending + "StartOnce": "start of a workflow with the hidden value %s",
+// starts are the functions that store the context of their first argument.
+var starts = map[string]bool{
+	start + "Start":       true,
+	start + "StartOnce":   true,
+	pending + "Start":     true,
+	pending + "StartOnce": true,
 }
 
 // wrappers are the functions that give the context of their first argument with something
@@ -69,17 +65,13 @@ func Run(pass *analysis.Pass) {
 	for cur := range in.Root().Preorder((*ast.CallExpr)(nil)) {
 		call := cur.Node().(*ast.CallExpr)
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil || acts[fn.FullName()] == "" {
-			continue
-		}
-		// A test may record the jobs with a fake, which stores none.
-		if fn.FullName() == push && dispatch.InTest(pass, call.Pos()) {
+		if fn == nil || !starts[fn.FullName()] {
 			continue
 		}
 		for _, value := range hidden(pass.TypesInfo, entry.Args(pass.TypesInfo, call)[0], cur) {
 			if !reported[value] {
 				reported[value] = true
-				stored.Given(pass, value, stored.Value{Act: acts[fn.FullName()]})
+				stored.Given(pass, value, stored.Value{Act: "start of a workflow with the hidden value %s"})
 			}
 		}
 	}

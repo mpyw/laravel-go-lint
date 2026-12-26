@@ -39,6 +39,13 @@ var Cases = []cases.Case{
 	}),
 	queued("", func(r *web.Request) (*web.Response, error) { return nil, to().Queue(r, mails.Digest{}) }),
 	queued("", func(r *web.Request) (*web.Response, error) { return nil, to().Queue(r, mails.Wrapped{}) }),
+	queued("", func(r *web.Request) (*web.Response, error) { return nil, to().Queue(r, mails.Deferred{}) }),
+	queued(refused, func(r *web.Request) (*web.Response, error) {
+		return nil, to().Queue(r, mails.Logged{}) // want `every queued mails\.Logged with the option mails\.Track fails, since`
+	}),
+	queued(refused, func(r *web.Request) (*web.Response, error) {
+		return nil, to().Queue(r, mails.Titled{}) // want `every queued mails\.Titled with the option mails\.Track fails, since`
+	}),
 	queued("", func(r *web.Request) (*web.Response, error) {
 		// An email that is sent at once isn't encoded.
 		return nil, to().Send(r, mails.Welcome{})

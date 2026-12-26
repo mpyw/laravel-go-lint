@@ -70,6 +70,34 @@ func (Named) Build(context.Context) (message mail.Message) {
 	return
 }
 
+// A Deferred changes its email after the return.
+type Deferred struct{}
+
+// Build makes the email.
+func (Deferred) Build(context.Context) (message mail.Message) {
+	defer func() { message.Options = nil }()
+
+	return mail.Message{Subject: "a", Text: "a", Options: []mail.TransportOption{Track{}}}
+}
+
+// A Logged has a deferred call, which can't change a result without a name.
+type Logged struct{}
+
+// Build makes the email.
+func (Logged) Build(context.Context) mail.Message {
+	defer func() {}()
+
+	return mail.Message{Subject: "a", Text: "a", Options: []mail.TransportOption{Track{}}}
+}
+
+// A Titled has a result with a name, and nothing that changes it.
+type Titled struct{}
+
+// Build makes the email.
+func (Titled) Build(context.Context) (message mail.Message) {
+	return mail.Message{Subject: "a", Text: "a", Options: []mail.TransportOption{Track{}}}
+}
+
 // A Builder isn't an email.
 type Builder struct{}
 

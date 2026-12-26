@@ -8,7 +8,7 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 ## What it reports
 
-In the examples, `r` is a `*web.Request`, `Import` is a job, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
+In the examples, `r` is a `*web.Request`, `Import` is a job, `Onboard` is a workflow, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -632,14 +632,14 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
  func start(r *web.Request) error {
 -	ctx := log.WithHidden(r, "waited", time.Second)
 +	ctx := log.WithHidden(r, "waited_seconds", 1)
- 	_, err := queue.Dispatch(ctx, Import{})
+ 	_, err := workflow.Start(ctx, Onboard{})
 
  	return err
  }
 ```
 
 </td>
-<td><code>every dispatch to a worker with the hidden value time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+<td><code>every start of a workflow with the hidden value time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -875,7 +875,7 @@ The framework stores and sends much else as JSON with the same package.
 | The value of a feature | When it is stored. A zero value isn't encoded. A value that doesn't decode is resolved again in each request |
 | The payload and the Inertia props of a broadcast event | As the event is broadcast |
 | The action of a Slack button or menu | As the message is checked, and, for one that can't be read back, at the click |
-| A value of `log.WithHidden`, in the context of a `queue.Dispatch` or a start of a workflow in the same function | In the call, which returns the error. The `sync` connection stores no job, so a dispatch works there |
+| A value of `log.WithHidden`, in the context of a start of a workflow in the same function | In the call, which returns the error, on every connection |
 | A transport option of an email, in a call of `Queue` or `QueueEmail` | In the call, which returns the error. An email that is sent at once isn't encoded |
 
 ## When it stays silent
@@ -1360,7 +1360,21 @@ func traced(r *web.Request) context.Context {
 ```
 
 </td>
-<td>A value that no job carries is right. A context from another function, or one that a path may change, isn't followed.</td>
+<td>A value that no workflow carries is right. A context from another function, or one that a path may change, isn't followed.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func imported(r *web.Request) error {
+	_, err := queue.Dispatch(log.WithHidden(r, "waited", time.Second), Import{})
+
+	return err
+}
+```
+
+</td>
+<td>The <code>sync</code> connection, the default without a database, runs the job at once, and the job reads the value. On a connection that stores jobs, the dispatch fails.</td>
 </tr>
 <tr>
 <td>
