@@ -17,7 +17,7 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
 ## Overview
 
 > [!IMPORTANT]
-> The analyzers mirror `go.laravel.com` `v0.5.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
+> The analyzers mirror `go.laravel.com` `v0.6.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
 
 For example, `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
 
@@ -66,7 +66,7 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.11"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.6.0"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -84,7 +84,7 @@ Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn o
 
 ```toml
 [tools]
-"github:mpyw/laravel-go-lint" = "0.5.11"
+"github:mpyw/laravel-go-lint" = "0.6.0"
 ```
 
 As a tool dependency in `go.mod`:
@@ -109,7 +109,7 @@ go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.5.11
+VERSION=0.6.0
 REPO=https://github.com/mpyw/laravel-go-lint
 BASE="${REPO}/releases/download/v${VERSION}"
 curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
@@ -125,7 +125,7 @@ version: v2.13.1  # the golangci-lint release to build
 plugins:
   - module: github.com/mpyw/laravel-go-lint
     import: github.com/mpyw/laravel-go-lint/plugin
-    version: v0.5.11
+    version: v0.6.0
 ```
 
 Turn it on in `.golangci.yml`:
@@ -160,11 +160,14 @@ Use the release whose minor version is that of your `go.laravel.com`:
 
 | laravel-go-lint | `go.laravel.com` |
 | --- | --- |
+| `v0.6.x` | `v0.6` |
 | `v0.5.x` | `v0.5` |
 | `v0.4.x` | `v0.4` |
 | `v0.3.x` | `v0.3` |
 
 A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is for the newest framework version that laravel-go-lint supports.
+
+The newest two minor versions get fixes of false reports. New checks go into the newest one only.
 
 > [!NOTE]
 > This is how releases are numbered today, not a promise. Both projects are before v1.0, and the scheme may change, for example when a change here needs a minor version of its own. The release notes will say so.

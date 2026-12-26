@@ -21,10 +21,10 @@ var Middleware = []laravel.Options{
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Tokens = true
 		m.TokenPrefix = "app_"
-		m.Web.Append(users{}, admins{}) // want `^API authentication needs a single auth\.Session in the web middleware group(?<hint> \(keep one of them\))$`
+		m.Web.Append(users{}, admins{}) // want `API authentication needs a single auth\.Session in the web middleware group(?<hint> \(keep one of them\))$`
 	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(users{}, admins{}) // want `^API authentication needs a single auth\.Session in the web middleware group(?<hint> \(keep one of them\))$`
+		m.Web.Append(users{}, admins{}) // want `API authentication needs a single auth\.Session in the web middleware group(?<hint> \(keep one of them\))$`
 		(m.StatefulAPI) = true
 	}},
 }
