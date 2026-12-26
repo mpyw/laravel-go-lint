@@ -9,7 +9,7 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `r` is a `*web.Request`, and `s` is the `*schedule.Schedule` that a schedule function gets. `deliver` is a function of the package.
 

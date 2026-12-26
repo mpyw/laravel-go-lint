@@ -8,7 +8,7 @@ The paths that a storage disk is given, and the names of uploads, are checked to
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `r` is the `*web.Request` of a handler, `profile` is a row with the path of an avatar, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, and `team`, `name`, and `id` are variables.
 

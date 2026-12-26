@@ -10,7 +10,7 @@ Each report is the output of `laravelgolint` on the example. In the examples, `c
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 ### translation
 

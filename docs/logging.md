@@ -10,7 +10,7 @@ The keys and values of a log and a trace are checked today.
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `order` is a model, and `id` is a string.
 

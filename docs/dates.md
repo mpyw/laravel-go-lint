@@ -9,9 +9,9 @@ The layouts of dates, and durations without a unit, are checked today.
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
-In the examples, `r` is the `*web.Request` of a handler, and `due` is a `date.Date`.
+In the examples, `r` is the `*web.Request` of a handler, `due` is a `date.Date`, `team` is a string, `id` is a number, and `generate` is a function that needs a lock.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 

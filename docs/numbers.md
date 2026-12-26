@@ -8,7 +8,7 @@ Texts that are read as a decimal number, and comparisons of decimals, are checke
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, and `prices` is a list of them.
 

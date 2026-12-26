@@ -37,7 +37,7 @@ type Team struct{ ID, OwnerID int64 }
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -109,7 +109,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 Some checks need to know what a whole program sets up. An application that `laravel new` makes shows it in two files, and gets all of them:
 
-```text
+```go
 // main.go
 func main() {
 	laravel.Run(bootstrap.Options())
@@ -402,7 +402,7 @@ A use of such a function that isn't a call, as in `read := auth.User[Team]`, is 
 The framework gives no message, so the report is in the linter's own words. In the examples, `UpdateTeam` is a policy function that gives an `auth.Ability[Member]`.
 
 > [!NOTE]
-> Reported upstream: `auth.Validate` returns no error for a wrong password ([#934](https://github.com/laravel/go-framework/issues/934)), and the errors of `urls.Verify` have no status ([#939](https://github.com/laravel/go-framework/issues/939)).
+> `auth.Validate` returns no error for a wrong password, which is reported upstream as [#934](https://github.com/laravel/go-framework/issues/934).
 
 <table>
 <thead>
@@ -512,7 +512,7 @@ These functions are read:
 | Functions | What the code has to do with the result |
 | --- | --- |
 | `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
-| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it |
+| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it. This is reported upstream as [#939](https://github.com/laravel/go-framework/issues/939) |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
 | `auth.Validate` and `auth.ValidateResetToken` | Stop when the user is nil |
 | `auth.CheckPassword` and `r.HasValidSignature` | Stop when the answer is false |
@@ -636,7 +636,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td>⚠️ <code>auth.Session[main.Clerk] logs no one in on m.Web, since the auth.Session[main.Staff] after it replaces it: keep one of them</code>. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
+<td>❌ <code>auth.Session[main.Clerk] logs no one in on m.Web, since the auth.Session[main.Staff] after it replaces it: keep one of them</code>. Code that reads or logs in a <code>Clerk</code> panics. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
 </tr>
 <tr>
 <td>

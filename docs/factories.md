@@ -26,7 +26,7 @@ Without a name, the framework picks the one relationship that fits the models, a
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `users`, `posts`, `comments`, `authors`, and `books` are factories, and `u` is a `User` that exists.
 

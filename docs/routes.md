@@ -11,7 +11,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 

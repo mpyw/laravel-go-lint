@@ -10,7 +10,7 @@ The methods, the prompts, and the markup of a console command are checked today.
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `c` is the `*console.Console` of a command. `Base` is a struct with the `Name`, `Description`, and `Run` methods that make a type a command.
 

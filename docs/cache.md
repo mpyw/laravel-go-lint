@@ -9,7 +9,7 @@ Cache locks, and closes of a Redis client, are checked today. The other checks a
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `r` is the `*web.Request` of a handler, and `generate` is a function that needs a lock.
 

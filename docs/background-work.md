@@ -8,7 +8,7 @@ Work that runs after a response, a commit, or a function is checked today: it ma
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `r` is the `*web.Request` of a handler, `order` is a model, and `url` is a string.
 

@@ -8,7 +8,7 @@ The types of an application's services are checked today. The other checks are [
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 

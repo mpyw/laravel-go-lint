@@ -8,7 +8,7 @@ Most functions of Laravel Go find the application in the `ctx` that they are giv
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `r` is the `*web.Request` of a handler, `app` is what `laravel.New` returned, `t` is a `*testing.T`, and `client` is what `laraveltest.New` returned.
 

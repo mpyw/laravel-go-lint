@@ -8,7 +8,7 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 In the examples, `r` is a `*web.Request`, `Import` is a job, `Onboard` is a workflow, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
