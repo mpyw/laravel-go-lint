@@ -5,10 +5,15 @@ Check: go test -count=1 ./validationform
 diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
 --- a/internal/validation/form/form.go
 +++ b/internal/validation/form/form.go
-@@ -384,7 +384,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
- 			return true
- 		}
- 
+@@ -379,12 +379,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
+ 	// checkSchema takes a type that reads text as a scalar, unless it is the
+ 	// form itself, which is the first struct.
+ 	if w.schema && len(w.seen) > 0 && readsText(t) {
+-		if hasRules(t, nil) {
+-			w.found = &Problem{Type: t, format: textRules, args: []any{t}, Places: places(field)}
+-			return true
+-		}
+-
 -		return mayHaveMethod(t, "Rules")
 +		return false
  	}

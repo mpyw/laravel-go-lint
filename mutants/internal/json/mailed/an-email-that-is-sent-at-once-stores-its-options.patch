@@ -9,7 +9,7 @@ diff --git a/internal/json/mailed/mailed.go b/internal/json/mailed/mailed.go
  
  // queuers are the functions that queue the email of their second argument.
  var queuers = map[string]bool{
-+	mail + ".Send": true,
++	"(*" + mail + ".Mailer).Send": true,
  	mail + ".Queue":                     true,
  	"(*" + mail + ".Mailer).Queue":      true,
  	"(*" + mail + ".Mailer).QueueEmail": true,

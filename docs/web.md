@@ -2230,7 +2230,7 @@ func members(r *web.Request) *web.Response {
 
 For Slack markup, there is no report in these cases either:
 
-- The text is alone in the conversion, as in `slack.Markdown(form.Announcement)`, or its input has a name such as `message`, `text`, or `markdown`. It may be markup on purpose.
+- The text is alone in the conversion, as in `slack.Markdown(form.Announcement)`, or only with a value that isn't written out there, or its input has a name such as `message`, `text`, or `markdown`. It may be markup on purpose.
 - The markup goes to a function or a type of your own, or is compared. That code may take the mentions out.
 - The text is a field of a model, as in `slack.Markdown("New order from " + order.CustomerName)`, or the code is in the `Messages` method of a notification, which has no request. The code doesn't show who wrote the text, or whether it was escaped before it was stored. `slack.Markdownf` is right there too, unless it was.
 

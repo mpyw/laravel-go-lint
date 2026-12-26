@@ -10,7 +10,7 @@ diff --git a/internal/route/named/pages.go b/internal/route/named/pages.go
  	}
  	if known && !registration.SetsPrefix(pass) {
 -		prefixes["API"] = "/" + strings.Trim(cmp.Or(api, "/api"), "/")
-+		prefixes["API"] = "/" + strings.Trim(api, "/")
++		prefixes["API"] = "/" + strings.Trim(cmp.Or(api, ""), "/")
  	}
  
  	return prefixes

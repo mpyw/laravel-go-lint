@@ -162,17 +162,15 @@ func several(info *types.Info, call *ast.CallExpr) bool {
 	return ok
 }
 
-// number returns the constant that arg gives a parameter of type t, or nil. A
-// float64 is the nearest one to the constant.
+// number returns the constant that arg gives a parameter of type t, or nil. The
+// type checker has rounded it to that type.
 func number(info *types.Info, t types.Type, arg ast.Expr) constant.Value {
 	value := info.Types[arg].Value
 	if value == nil {
 		return nil
 	}
 	if b, ok := t.Underlying().(*types.Basic); ok && b.Info()&types.IsFloat != 0 {
-		f, _ := constant.Float64Val(value)
-
-		return constant.MakeFloat64(f)
+		return value
 	}
 
 	return constant.ToInt(value)

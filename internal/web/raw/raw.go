@@ -332,7 +332,8 @@ func (c *check) text(root ast.Node, use ast.Node, e ast.Expr, t taker, name stri
 	f := c.function(root)
 	pieces := f.Pieces(e)
 	// A text alone may be markup on purpose, such as an announcement that someone writes.
-	if t.in == slack && !slices.ContainsFunc(pieces, func(p input.Piece) bool { return p.Input == nil && (!p.Known || strings.TrimSpace(p.Constant) != "") }) {
+	// A piece that isn't known may be no more than a line break beside it.
+	if t.in == slack && !slices.ContainsFunc(pieces, func(p input.Piece) bool { return p.Input == nil && strings.TrimSpace(p.Constant) != "" }) {
 		return
 	}
 	line := ""

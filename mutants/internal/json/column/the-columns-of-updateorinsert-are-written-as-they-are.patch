@@ -13,3 +13,16 @@ diff --git a/internal/json/column/column.go b/internal/json/column/column.go
  	"(*" + db + ".Query).UpdateReturningInto": true,
  	"(*" + model + ".Builder[T]).Update":      true,
  	model + ".Update":                         true,
+@@ -67,8 +68,10 @@ func Run(pass *analysis.Pass) {
+ 		if name == model+".Update" && jobtype.Method(pass.TypesInfo.TypeOf(args[1]), "Updating") != nil {
+ 			return
+ 		}
+-		if lit, ok := ast.Unparen(args[len(args)-1]).(*ast.CompositeLit); ok {
+-			writes(pass, lit)
++		for _, arg := range args {
++			if lit, ok := ast.Unparen(arg).(*ast.CompositeLit); ok {
++				writes(pass, lit)
++			}
+ 		}
+ 	})
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

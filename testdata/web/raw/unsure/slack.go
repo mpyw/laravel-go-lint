@@ -18,6 +18,14 @@ func Announce(r *web.Request) *web.Response {
 	return web.JSON(slack.Message{Text: slack.Markdown(r.FormValue("name") + "\n")})
 }
 
+// AnnouncedLine has the line break in a variable.
+func AnnouncedLine(r *web.Request) *web.Response {
+	end := " "
+	end = "\n"
+
+	return web.JSON(slack.Message{Text: slack.Markdown(r.FormValue("name") + end)})
+}
+
 // Announced has an input whose name says that it may be markup.
 func Announced(r *web.Request) *web.Response {
 	return web.JSON(slack.Message{Text: slack.Markdown("Announcement: " + r.FormValue("message"))})
@@ -53,6 +61,24 @@ func CleanedMarkup(r *web.Request) *web.Response {
 	text = quiet(text)
 
 	return web.JSON(slack.Message{Text: text, Thread: string(quiet(slack.Markdown("Order of " + r.FormValue("name"))))})
+}
+
+// A PointedAt has rules that name it through its pointer.
+type PointedAt struct{ Name string }
+
+// Rules lets letters alone through.
+func (o *PointedAt) Rules() validation.Rules {
+	return validation.For(o, rule.Field(&(*o).Name, rule.Regex("^[a-z]+$")))
+}
+
+// PointedAtOrder sends a name that its form has checked.
+func PointedAtOrder(r *web.Request) (*web.Response, error) {
+	order, err := r.Validate[PointedAt]()
+	if err != nil {
+		return nil, err
+	}
+
+	return web.JSON(slack.Message{Text: slack.Markdown("New order from " + order.Name)}), nil
 }
 
 func quiet(text slack.Markdown) slack.Markdown {
