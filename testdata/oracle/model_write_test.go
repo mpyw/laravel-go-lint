@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/db"
@@ -38,8 +39,8 @@ func writeContext(t *testing.T) context.Context {
 	t.Cleanup(func() { _ = app.Close() })
 	ctx := app.Context(t.Context())
 	statements := []string{
-		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', thread_id integer not null default 0, body text, votes integer not null default 0, pinned boolean not null default false, status text not null default 'old', published_at datetime, deleted_at datetime)",
-		"insert into posts (id, title, body, published_at) values (1, 'old', 'old', '2026-01-01 00:00:00')",
+		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', thread_id integer not null default 0, body text, votes integer not null default 0, pinned boolean not null default false, status text not null default 'old', published_at datetime, edited_at datetime not null default '2026-01-01 00:00:00', note text, code text not null default 'aa', tags text not null default '[]', updated_at datetime, deleted_at datetime)",
+		"insert into posts (id, title, body, published_at, updated_at) values (1, 'old', 'old', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
 		"create table threads (id integer primary key)",
 		"insert into threads (id) values (1)",
 	}
@@ -111,6 +112,28 @@ func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
 	}
 	if row, err := model.Find[held.Hooked](ctx, 1); err != nil || row.Title != "hooked" {
 		t.Errorf("the title of the row is %q, with the error %v", row.Title, err)
+	}
+}
+
+// TestAnUpdatedAtIsWrittenWithAnotherValue shows why an updated_at has a report only when it
+// is the call's only value.
+func TestAnUpdatedAtIsWrittenWithAnotherValue(t *testing.T) {
+	at := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, c := range []struct {
+		update func(context.Context, *held.Stamped, time.Time) error
+		writes bool
+	}{{held.Dates, true}, {held.Date, false}} {
+		ctx := writeContext(t)
+		post, err := model.Find[held.Stamped](ctx, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.update(ctx, &post, at); err != nil {
+			t.Fatal(err)
+		}
+		if row, err := model.Find[held.Stamped](ctx, 1); err != nil || row.UpdatedAt.Equal(at) != c.writes {
+			t.Errorf("the updated_at of the row is %s, with the error %v", row.UpdatedAt, err)
+		}
 	}
 }
 

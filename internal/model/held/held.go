@@ -1,14 +1,15 @@
 // Package held reports the values that model.Update leaves as they are in the database,
 // since the model that it is given holds them already. The framework says nothing. Line
-// numbers are those of go.laravel.com v0.5.0.
+// numbers are those of go.laravel.com v0.6.0.
 //
-// Update drops each value that its field of the model equals (model/write.go:325, dirty
-// and holds, model/events.go:62-112). It returns no error, runs no hook, and dispatches no
+// Update drops each value that its field of the model equals (model/write.go:320, dirty
+// and holds, model/events.go:65-117). It returns no error, runs no hook, and dispatches no
 // event when none is left. So a value that the program put into the field before is never
 // written: post.Title = t, then model.Update(ctx, &post, db.Values{"title": post.Title}).
 //
-// Two pointers to a time are equal only when neither is nil (model/events.go:108), so a nil
-// one is written. An untyped nil is compared before that, and isn't (:83).
+// It writes a value that shares memory with the field, such as the same pointer, slice, or
+// map (sharesMemory, :122). It writes the updated_at that it is given when it writes any
+// other value (model/write.go:325).
 package held
 
 import (
@@ -85,6 +86,10 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 		return
 	}
 	columns := columnsOf(pass.TypesInfo.TypeOf(call.Args[1]))
+	if len(values.Elts) > 1 {
+		// Update writes the updated_at too when it writes one of the others.
+		columns = slices.DeleteFunc(columns, func(c schema.ColumnField) bool { return c.Column == "updated_at" })
+	}
 	for _, element := range values.Elts {
 		entry := element.(*ast.KeyValueExpr)
 		key := pass.TypesInfo.Types[entry.Key].Value
@@ -102,7 +107,10 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 				continue
 			}
 		}
-		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
+		// Two nil values share nothing, but those of a *time.Time aren't equal
+		// (model/events.go:111). An untyped nil is compared before that (:86).
+		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil() && !typename.Is(columns[i].Field.Type(), "*time.Time")
+		if mayShare(columns[i].Field.Type()) && !none {
 			continue
 		}
 		name := types.ExprString(model) + "." + columns[i].Field.Name()
@@ -174,22 +182,30 @@ func (f field) is(e ast.Expr) bool {
 	return ok && f.info.Uses[selector.Sel] == f.of && same(f.info, selector.X, f.model)
 }
 
-// isTimePointer reports whether t is *time.Time.
-func isTimePointer(t types.Type) bool {
-	return typename.Is(t, "*time.Time")
-}
+// mayShare reports whether two equal values of type t may share memory, as sharesMemory
+// looks for it: in a pointer, a map, or a slice, at any depth. A type parameter's
+// underlying type is an interface, which may hold any of them.
+func mayShare(t types.Type) bool {
+	switch u := t.Underlying().(type) {
+	case *types.Basic:
+		return false
+	case *types.Array:
+		return mayShare(u.Elem())
+	case *types.Struct:
+		// Nothing can write through what a time or a unique.Handle points to.
+		if named, ok := types.Unalias(t).(*types.Named); ok && named.Obj().Pkg() != nil && slices.Contains([]string{"time", "unique"}, named.Obj().Pkg().Path()) {
+			return false
+		}
+		for field := range u.Fields() {
+			if mayShare(field.Type()) {
+				return true
+			}
+		}
 
-// pointsTo reports whether e is certain to be no nil: the address of something, or what new
-// gives.
-func pointsTo(info *types.Info, e ast.Expr) bool {
-	switch e := ast.Unparen(e).(type) {
-	case *ast.UnaryExpr:
-		return e.Op == token.AND
-	case *ast.CallExpr:
-		return info.Types[e.Fun].IsBuiltin()
+		return false
 	}
 
-	return false
+	return true
 }
 
 // assigned gives what the statements right before the one that makes the call assign to the

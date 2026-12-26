@@ -565,8 +565,7 @@ These writes compile, and return no error. The framework says nothing about them
 
 Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
 
-> [!NOTE]
-> Fixed in the framework by [#820](https://github.com/laravel/go-framework/pull/820) for a map, a slice, or a pointer, and not released yet. v0.5.0 still has the bug. A text or a number, as below, is still left out.
+A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report.
 
 <table>
 <thead>
@@ -609,7 +608,7 @@ Give `model.Update` the new value, and leave the field alone. It fills the field
 
 The report has no fix when something between the assignment and the call reads the field, or when the function doesn't assign it.
 
-A `*time.Time` is reported only where it is certain not to be nil. The framework finds two nil ones different, so `p.PublishedAt = nil` and then `"published_at": p.PublishedAt` does write `NULL`. An untyped `nil` as the value writes nothing.
+An `updated_at` that the model holds is reported only when it is the call's one value, since `model.Update` writes it once it writes another. A nil is reported for a field that holds one. But the framework finds two nil values of `*time.Time` different, so `p.PublishedAt = nil` and then `"published_at": p.PublishedAt` does write `NULL`. An untyped `nil` as the value writes nothing.
 
 #### A model that a request is read into
 
@@ -778,7 +777,7 @@ The delete is mostly in another package than `main`. Then the report is at the `
 
 #### A value that a request omitted
 
-`model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself. A form that both `PATCH` and `PUT` use has the report too, since an omitted field is zero for both. When `PUT` is to replace the whole row, give it a form of its own, without `Sometimes`, and keep this one for `PATCH`.
+`model.Update`, and the `Update` and `UpdateFrom` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself. A form that both `PATCH` and `PUT` use has the report too, since an omitted field is zero for both. When `PUT` is to replace the whole row, give it a form of its own, without `Sometimes`, and keep this one for `PATCH`.
 
 <table>
 <thead>

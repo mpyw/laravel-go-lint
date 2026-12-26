@@ -1,0 +1,17 @@
+equal times share memory
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 8392eb8..100c93e 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -193,7 +193,7 @@ func mayShare(t types.Type) bool {
+ 		return mayShare(u.Elem())
+ 	case *types.Struct:
+ 		// Nothing can write through what a time or a unique.Handle points to.
+-		if named, ok := types.Unalias(t).(*types.Named); ok && named.Obj().Pkg() != nil && slices.Contains([]string{"time", "unique"}, named.Obj().Pkg().Path()) {
++		if named, ok := types.Unalias(t).(*types.Named); ok && named.Obj().Pkg() != nil && slices.Contains([]string{"unique"}, named.Obj().Pkg().Path()) {
+ 			return false
+ 		}
+ 		for field := range u.Fields() {
