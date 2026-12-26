@@ -120,7 +120,7 @@ type Spec struct {
 	// is its model, or one that holds a join row of a join table.
 	Related RelatedCheck
 	// Aggregate is the aggregate function whose field the relationship
-	// needs, as in count, or "".
+	// needs, as in count, or "" for a function that needs none, as OrderBySum.
 	Aggregate string
 	// Parent reports that the argument just before the relationship name
 	// is a parent model, which WhereBelongsTo and Associate check against
@@ -237,8 +237,17 @@ var builder = map[string]Spec{
 	"WithExists":                  {Args: []Arg{names(0)}, Want: NotMorphTo, Aggregate: "exists"},
 	"OrderByCount":                {Args: []Arg{name(0)}, Want: NotMorphTo},
 	"OrderByCountDesc":            {Args: []Arg{name(0)}, Want: NotMorphTo},
-	"WhereBelongsTo":              {Args: []Arg{last(1)}, Want: Parent, Parent: true, Caller: "WhereBelongsTo"},
-	"OrWhereBelongsTo":            {Args: []Arg{last(1)}, Want: Parent, Parent: true, Caller: "OrWhereBelongsTo"},
+	// The rest of the family needs no field for its aggregate.
+	"OrderBySum":       {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderBySumDesc":   {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderByAvg":       {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderByAvgDesc":   {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderByMin":       {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderByMinDesc":   {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderByMax":       {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"OrderByMaxDesc":   {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo},
+	"WhereBelongsTo":   {Args: []Arg{last(1)}, Want: Parent, Parent: true, Caller: "WhereBelongsTo"},
+	"OrWhereBelongsTo": {Args: []Arg{last(1)}, Want: Parent, Parent: true, Caller: "OrWhereBelongsTo"},
 	// WithRequired calls Has, then With.
 	"WithRequired": {Args: []Arg{path(0)}},
 	// WithRequiredWhere calls HasWhere, then WithWhere.
@@ -276,6 +285,7 @@ var builder = map[string]Spec{
 	"Increment":                 {Args: []Arg{write(1)}, Adds: true},
 	"Decrement":                 {Args: []Arg{write(1)}, Adds: true},
 	"Update":                    {Args: []Arg{writes(1)}},
+	"UpdateFrom":                {Args: []Arg{writes(3)}},
 	"WhereBetween":              {Args: []Arg{column(0)}},
 	"WhereDate":                 {Args: []Arg{column(0)}},
 	"WhereDay":                  {Args: []Arg{column(0)}},
@@ -393,7 +403,7 @@ type factoryMethod struct {
 
 // factory are the methods of *factory.Factory[M] that pass a relationship
 // name to model functions, by name (factory/factory.go of go.laravel.com
-// v0.5.0).
+// v0.6.0).
 var factory = map[string]factoryMethod{
 	"For": {name: last(1), calls: []string{"factory.For", "Associated"}},
 	// Has, HasOne, and HasWith call has.
@@ -407,7 +417,7 @@ var factory = map[string]factoryMethod{
 }
 
 // relationOf is what the framework's hooks.FactoryRelation
-// (model/reflected.go of go.laravel.com v0.5.0) checks for each factory
+// (model/reflected.go of go.laravel.com v0.6.0) checks for each factory
 // method, by the name its messages give the method. Given a name, it
 // finds the relationship by it, and for For checks its kind and that it
 // accepts the parent. Given none, it picks the one relationship that fits
@@ -437,8 +447,8 @@ func viaFactory(fn string, name Arg) *Spec {
 }
 
 // login is what ModelUsers.FindForLogin (auth/users.go:129-133 of
-// go.laravel.com v0.5.0) checks: it calls Where on a Query[U] with
-// Username, =, and the login, a string.
+// go.laravel.com v0.6.0) checks: it calls WhereEq on a Query[U] with
+// Username and the login, a string.
 var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}
 
 // Login is the call of ModelUsers.FindForLogin that looks a login up by column, the

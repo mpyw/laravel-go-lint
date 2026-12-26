@@ -1,0 +1,17 @@
+the column of an OrderBySum isn't read
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index c446f41..8aa9907 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -246,7 +246,7 @@ func (ch *checker) run() bool {
+ 				// Without the aggregate's field, a function that needs one
+ 				// panics before it reads the column. The others don't check
+ 				// an empty column.
+-				if arg.Role == calls.AggregateColumn && (c.Spec.Aggregate != "" && !first.Has(c.Spec.Aggregate, s.value) || c.Spec.Aggregate == "" && s.value == "") {
++				if arg.Role == calls.AggregateColumn && (!first.Has(c.Spec.Aggregate, s.value) || c.Spec.Aggregate == "" && s.value == "") {
+ 					continue
+ 				}
+ 				ch.column(related, role, s)

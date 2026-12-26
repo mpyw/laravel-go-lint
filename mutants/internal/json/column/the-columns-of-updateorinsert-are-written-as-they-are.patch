@@ -3,17 +3,18 @@ the columns of UpdateOrInsert are written as they are
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/column/column.go b/internal/json/column/column.go
+index b9625df..fa496b6 100644
 --- a/internal/json/column/column.go
 +++ b/internal/json/column/column.go
-@@ -44,6 +44,7 @@ var contains = map[string]bool{
- var updates = map[string]bool{
+@@ -45,6 +45,7 @@ var updates = map[string]bool{
  	"(*" + db + ".Query).Update":              true,
+ 	"(*" + db + ".Query).UpdateFrom":          true,
  	"(*" + db + ".Query).UpdateReturning":     true,
 +	"(*" + db + ".Query).UpdateOrInsert":      true,
  	"(*" + db + ".Query).UpdateReturningInto": true,
  	"(*" + model + ".Builder[T]).Update":      true,
- 	model + ".Update":                         true,
-@@ -67,8 +68,10 @@ func Run(pass *analysis.Pass) {
+ 	"(*" + model + ".Builder[T]).UpdateFrom":  true,
+@@ -69,8 +70,10 @@ func Run(pass *analysis.Pass) {
  		if name == model+".Update" && jobtype.Method(pass.TypesInfo.TypeOf(args[1]), "Updating") != nil {
  			return
  		}

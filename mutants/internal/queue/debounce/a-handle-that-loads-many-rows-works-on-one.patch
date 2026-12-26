@@ -3,11 +3,11 @@ a Handle that loads many rows works on one
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
-index ba92dede7a22..497f94186e02 100644
+index f0e88c1..f7144cd 100644
 --- a/internal/queue/debounce/debounce.go
 +++ b/internal/queue/debounce/debounce.go
-@@ -64,7 +64,7 @@
- 	queryWrites = []string{builder + "Update", builder + "Increment", builder + "Decrement", builder + "Delete"}
+@@ -65,7 +65,7 @@ var (
+ 	queryWrites = []string{builder + "Update", builder + "UpdateFrom", builder + "Increment", builder + "Decrement", builder + "Delete"}
  	queryReads  = []string{builder + "First", builder + "Sole"}
  	// harmless are the methods of a query that load no row and write none.
 -	harmless = []string{builder + "Count", builder + "CountDistinct", builder + "Exists"}

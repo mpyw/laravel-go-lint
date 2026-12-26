@@ -50,6 +50,14 @@ var Columns = []func(){
 	func() { model.Query[User]().WhereRelationEq("posts", "titel", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
 	func() { model.Query[User]().WhereRelationEq("posts.comments", "body", "x") },
 	func() { model.Query[User]().WithSum("posts", "votes") },
+	// OrderBySum and the like need no field for the sum. They don't check an empty column.
+	func() {
+		model.Query[User]().OrderBySum("posts", "votes").OrderByAvg("posts", "posts.votes").OrderByMin("posts", "")
+	},
+	func() { model.Query[User]().OrderBySum("posts", "vots") },           // want `Post has no column "vots": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "votes"\?\))$`
+	func() { model.Query[User]().OrderByAvgDesc("posts", "posts.vots") }, // want `Post has no column "vots": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "votes"\?\))$`
+	func() { model.Query[User]().OrderByMinDesc("posts", "address") },    // want `Post has no column "address": its columns are id, user_id, title, votes, options$`
+	func() { model.Query[User]().OrderByMax("posts", "titel") },          // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
 	// Latest and Oldest order by created_at when they are given no column.
 	func() { model.Query[User]().Latest() },                   // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(Latest\(\) orders by created_at: name another column, such as "id"\))$`
 	func() { model.Query[User]().Oldest("id", "name") },       // want `model\.Oldest accepts at most one column, got 2; chain calls to break ties`
@@ -60,9 +68,17 @@ var Columns = []func(){
 	func() { _, _ = model.Query[User]().FromRoute(nil, "user", "id") }, // want `model\.FromRoute accepts at most one route parameter; pass the name that identifies the model`
 }
 
+func paired(q *db.Query) *db.Query { return q.WhereColumn("posts.user_id", "=", "users.id") }
+
 // Writes are the cases that each run one call.
 var Writes = []func(){
 	func() { _, _ = model.Query[User]().Update(ctx, db.Values{"name": "x", "address": a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
+	func() {
+		_, _ = model.Query[User]().UpdateFrom(ctx, "posts", paired, db.Values{"name": db.Raw("posts.title"), "address": a})
+	},
+	func() {
+		_, _ = model.Query[User]().UpdateFrom(ctx, "posts", paired, db.Values{"nmae": db.Raw("posts.title")}) // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
+	},
 	func() { _, _ = model.Query[User]().Increment(ctx, "id", 1) },
 	func() { _, _ = model.Query[User]().Decrement(ctx, "idd", 1) },            // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "id"\?\))$`
 	func() { _ = model.Update(ctx, &u, db.Values{"email->x": 1, "emal": 2}) }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`

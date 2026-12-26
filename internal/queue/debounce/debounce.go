@@ -2,7 +2,7 @@
 // such as type Reindex struct{ PostID int64 } whose options set DebounceFor. The
 // job's name is then its ID (queue/queue.go:662), so a dispatch for post 2 makes the
 // worker remove the one that waits for post 1 (queue/debounce.go:84). Nothing fails.
-// Line numbers are those of go.laravel.com v0.5.0.
+// Line numbers are those of go.laravel.com v0.6.0.
 //
 // A job with more than the record may rightly run once for all, as one that rebuilds
 // a report that someone asked for, so only a job whose one stored field is the record
@@ -62,7 +62,7 @@ var (
 	writes = []string{models + "Save", models + "Update", models + "Increment", models + "Decrement", models + "Delete"}
 	// queryWrites are the methods that write each row of a query, and queryReads those
 	// that load one.
-	queryWrites = []string{builder + "Update", builder + "Increment", builder + "Decrement", builder + "Delete"}
+	queryWrites = []string{builder + "Update", builder + "UpdateFrom", builder + "Increment", builder + "Decrement", builder + "Delete"}
 	queryReads  = []string{builder + "First", builder + "Sole"}
 	// harmless are the methods of a query that load no row and write none.
 	harmless = []string{builder + "Count", builder + "CountDistinct", builder + "Exists"}

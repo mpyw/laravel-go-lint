@@ -127,6 +127,16 @@ var Cases = []cases.Case{
 		return nil, err
 	}},
 	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		_, err := db.Table("named").UpdateFrom(r, "named as other", paired, db.Values{"meta->wait": time.Second}) // want `every write of time\.Duration into a JSON column fails, since`
+
+		return nil, err
+	}},
+	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		_, err := model.Query[Named]().UpdateFrom(r, "named as other", paired, db.Values{"meta->wait": time.Second}) // want `every write of time\.Duration into a JSON column fails, since`
+
+		return nil, err
+	}},
+	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
 		return nil, model.Update(r, &Named{ID: 1}, db.Values{"meta->wait": Prefs{}}) // want `every write of jsoncolumn\.Prefs into a JSON column fails, since`
 	}},
 	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
@@ -217,3 +227,5 @@ var Cases = []cases.Case{
 		return nil, err
 	}},
 }
+
+func paired(q *db.Query) *db.Query { return q.WhereColumn("other.id", "=", "named.id") }

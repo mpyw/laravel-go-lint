@@ -236,15 +236,24 @@ func TestCheckIsTheFrameworks(t *testing.T) {
 	if len(values) == 0 {
 		return 0, nil
 	}
-	statement, args, err := q.updateSQL(conn, values)
+	statement, args, err := q.updateSQL(conn, values, nil)
 	if err != nil {
 		return 0, err
 	}
 `,
 		"UpdateReturningInto": `{
+	checkRowPointer(dst, "scanning a row")
 	conn := q.conn(ctx)
 	values, _ = resolveValues(values)
 	if len(values) == 0 {
+`,
+		"UpdateFrom": `{
+	conn := q.conn(ctx)
+	values, _ = resolveValues(values)
+	if len(values) == 0 {
+		return 0, nil
+	}
+	source, err := updateSource(conn, from)
 `,
 		"go.laravel.com/db.resolveValues": `
 		opt, ok := value.(optionalValue)
