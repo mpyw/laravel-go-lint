@@ -229,35 +229,43 @@ func returns(t types.Type) bool {
 
 // Keeps reports whether an exported field of type t could be stored and read back with
 // something in it, whatever holds that: a pointer, a list, a map, or a field of a struct.
-func Keeps(t types.Type) bool { return keeps(t, true, new(typeutil.Map)) }
+func Keeps(t types.Type) bool { return keeps(t, &walk{back: true}) }
 
 // Writes is Keeps for a value that is written and never read back, such as that of a
 // response.
-func Writes(t types.Type) bool { return keeps(t, false, new(typeutil.Map)) }
+func Writes(t types.Type) bool { return keeps(t, &walk{}) }
 
-// keeps is Keeps, or Writes when back is false, for a t inside the types that seen
-// has, any of which may hold itself.
-func keeps(t types.Type, back bool, seen *typeutil.Map) bool {
+// A walk is what keeps knows as it goes into a type.
+type walk struct {
+	// back is whether the value has to be read back.
+	back bool
+	// Map has the types that the walk is inside of, any of which may hold itself.
+	typeutil.Map
+}
+
+// keeps is Keeps, or Writes when the walk doesn't read back, for a t inside the types
+// that seen has.
+func keeps(t types.Type, seen *walk) bool {
 	if seen.Set(t, true) != nil {
 		return true
 	}
 	if i, ok := t.Underlying().(*types.Interface); ok {
-		return i.Empty() || !back
+		return i.Empty() || !seen.back
 	}
-	if back && !returns(t) || encode.Find(t) != nil {
+	if seen.back && !returns(t) || encode.Find(t) != nil {
 		return false
 	}
 	if encode.Itself(t) {
 		return true
 	}
 	if holder, ok := t.Underlying().(interface{ Elem() types.Type }); ok {
-		return keeps(holder.Elem(), back, seen)
+		return keeps(holder.Elem(), seen)
 	}
 	if _, ok := t.Underlying().(*types.Struct); !ok {
 		return true
 	}
 
-	return !slices.ContainsFunc(encode.Fields(t), func(f encode.Field) bool { return !keeps(f.Type, back, seen) })
+	return !slices.ContainsFunc(encode.Fields(t), func(f encode.Field) bool { return !keeps(f.Type, seen) })
 }
 
 // zero reports whether e, which a t holds, is certain to be a zero value, or an empty
