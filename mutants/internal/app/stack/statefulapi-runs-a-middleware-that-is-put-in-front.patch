@@ -1,0 +1,17 @@
+StatefulAPI runs a middleware that is put in front
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index 02852346..b3a0b960 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -318,7 +318,7 @@ func additions(pass *analysis.Pass, fn removed.Function) (added []addition, know
+ 					if !repeats(stack) {
+ 						loose = settings(pass, on, arg)
+ 					}
+-					added = append(added, addition{arg, kind, on, loose, block(stack), name == "Append" && loosens[kind].last})
++					added = append(added, addition{arg, kind, on, loose, block(stack), loosens[kind].last})
+ 				}
+ 			case "Remove", "Replace":
+ 				use(of)
