@@ -11,7 +11,8 @@ import (
 	"example.com/app/auth/lookup"
 )
 
-// Users gives the error of each query as it is.
+// Users gives the error of each query as it is. In FindForLogin, auth.Found would log a
+// banned member in, so only Find has a report.
 type Users struct{ auth.ModelUsers[lookup.Member] }
 
 func (Users) Find(ctx context.Context, id string) (*lookup.Member, error) {

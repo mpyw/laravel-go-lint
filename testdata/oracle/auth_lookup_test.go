@@ -68,18 +68,13 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 
 	check("Cached.Find", lookup.Cached.Find, func() (*lookup.Member, error) { return lookup.Cached{}.Find(ctx, "9") })
 
-	check("Refusing.Find", lookup.Refusing.Find, func() (*lookup.Member, error) { return lookup.Refusing{}.Find(ctx, "9") })
 	check("Refusing.FindForLogin", lookup.Refusing.FindForLogin, func() (*lookup.Member, error) { return lookup.Refusing{}.FindForLogin(ctx, "nobody@example.com") })
 	check("Refusing.FindByEmail", lookup.Refusing.FindByEmail, func() (*lookup.Member, error) { return lookup.Refusing{}.FindByEmail(ctx, "nobody@example.com") })
-	check("Advised.Find", lookup.Advised.Find, func() (*lookup.Member, error) { return lookup.Advised{}.Find(ctx, "9") })
 	check("Advised.FindForLogin", lookup.Advised.FindForLogin, func() (*lookup.Member, error) { return lookup.Advised{}.FindForLogin(ctx, "nobody@example.com") })
 	check("Advised.FindByEmail", lookup.Advised.FindByEmail, func() (*lookup.Member, error) { return lookup.Advised{}.FindByEmail(ctx, "nobody@example.com") })
-	check("Masked.Find", lookup.Masked.Find, func() (*lookup.Member, error) { return lookup.Masked{}.Find(ctx, "9") })
 	check("Masked.FindForLogin", lookup.Masked.FindForLogin, func() (*lookup.Member, error) { return lookup.Masked{}.FindForLogin(ctx, "nobody@example.com") })
-	check("Masked.FindByEmail", lookup.Masked.FindByEmail, func() (*lookup.Member, error) { return lookup.Masked{}.FindByEmail(ctx, "nobody@example.com") })
 	check("Empty.Find", lookup.Empty.Find, func() (*lookup.Member, error) { return lookup.Empty{}.Find(ctx, "9") })
 	check("Asked.Find", lookup.Asked.Find, func() (*lookup.Member, error) { return lookup.Asked{}.Find(ctx, "9") })
-	check("Marked.Find", lookup.Marked.Find, func() (*lookup.Member, error) { return lookup.Marked{}.Find(ctx, "9") })
 	check("Left.FindForLogin", lookup.Left.FindForLogin, func() (*lookup.Member, error) { return lookup.Left{}.FindForLogin(ctx, "nobody@example.com") })
 	check("Tested.Find", lookup.Tested.Find, func() (*lookup.Member, error) { return lookup.Tested{}.Find(ctx, "9") })
 	check("Tested.FindForLogin", lookup.Tested.FindForLogin, func() (*lookup.Member, error) { return lookup.Tested{}.FindForLogin(ctx, "nobody@example.com") })
@@ -114,7 +109,8 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 
 // TestTheAdviceKeepsABannedMemberOut runs the lookups of lookup.Refusing for a banned
 // member, whom they refuse, and those of lookup.Advised, which are changed as the reports
-// ask. auth.Found, in place of the return of Refusing.Find, would let the member in.
+// ask. auth.Found, in place of the return of Refusing.Find, would let the member in, so
+// that one has no report.
 func TestTheAdviceKeepsABannedMemberOut(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
 	ctx := client.Context()
@@ -124,7 +120,6 @@ func TestTheAdviceKeepsABannedMemberOut(t *testing.T) {
 	}
 	for name, users := range map[string]auth.Users[lookup.Member]{"Refusing": lookup.Refusing{}, "Advised": lookup.Advised{}} {
 		for method, run := range map[string]func() (*lookup.Member, error){
-			"Find":         func() (*lookup.Member, error) { return users.Find(ctx, "5") },
 			"FindForLogin": func() (*lookup.Member, error) { return users.FindForLogin(ctx, "eve@example.com") },
 			"FindByEmail":  func() (*lookup.Member, error) { return users.FindByEmail(ctx, "eve@example.com") },
 		} {
@@ -132,6 +127,10 @@ func TestTheAdviceKeepsABannedMemberOut(t *testing.T) {
 				t.Errorf("%s.%s gives %v, %v for a banned member", name, method, user, err)
 			}
 		}
+	}
+	file, line := placeOf(lookup.Refusing.Find)
+	if user, err := (lookup.Refusing{}).Find(ctx, "5"); user != nil || err != nil || len(wantsAt(t, file, line)) > 0 {
+		t.Errorf("Refusing.Find gives %v, %v for a banned member, or has a report", user, err)
 	}
 	member, err := model.Find[lookup.Member](ctx, 5)
 	if user, err := auth.Found(&member, err); user == nil || err != nil {

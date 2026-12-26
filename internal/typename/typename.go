@@ -10,6 +10,7 @@
 package typename
 
 import (
+	"fmt"
 	"go/types"
 	"strings"
 )
@@ -67,4 +68,58 @@ func Of(t types.Type) string {
 	}
 
 	return "?"
+}
+
+// Whole spells t with its type arguments and all that it is made of, so that two types have
+// one text when they are identical, also in two packages. A type that is declared in a
+// function has only its name.
+func Whole(t types.Type) string {
+	switch t := types.Unalias(t).(type) {
+	case *types.Named:
+		text := Of(t)
+		for arg := range t.TypeArgs().Types() {
+			text += "," + Whole(arg)
+		}
+
+		return "(" + text + ")"
+	case *types.Pointer:
+		return "*" + Whole(t.Elem())
+	case *types.Slice:
+		return "[]" + Whole(t.Elem())
+	case *types.Array:
+		return fmt.Sprintf("[%d]%s", t.Len(), Whole(t.Elem()))
+	case *types.Map:
+		return "map[" + Whole(t.Key()) + "]" + Whole(t.Elem())
+	case *types.Chan:
+		return fmt.Sprintf("chan%d(%s)", t.Dir(), Whole(t.Elem()))
+	case *types.Signature:
+		return fmt.Sprintf("func%s%s%t", Whole(t.Params()), Whole(t.Results()), t.Variadic())
+	case *types.Tuple:
+		text := ""
+		for v := range t.Variables() {
+			text += Whole(v.Type()) + ","
+		}
+
+		return "(" + text + ")"
+	case *types.Struct:
+		text := ""
+		for i := range t.NumFields() {
+			field := t.Field(i)
+			text += fmt.Sprintf("%s %t %s %q,", field.Id(), field.Embedded(), Whole(field.Type()), t.Tag(i))
+		}
+
+		return "struct{" + text + "}"
+	case *types.Interface:
+		text := ""
+		for method := range t.Methods() {
+			text += method.Id() + Whole(method.Type()) + ","
+		}
+
+		return "interface{" + text + "}"
+	case *types.Basic:
+		// byte is another name of uint8, and rune of int32.
+		return types.Typ[t.Kind()].Name()
+	default:
+		return types.TypeString(t, nil)
+	}
 }

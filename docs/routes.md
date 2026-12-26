@@ -424,6 +424,35 @@ The application boots with these. `routing.In` without values accepts no paramet
 </tbody>
 </table>
 
+#### Pages that emails link to
+
+The emails of `go.laravel.com/auth` link to the routes named `password.reset` and `verification.verify`, and fill in `{token}`, or `{id}` and `{hash}`. When such a route lacks a parameter, `laravel.New` returns an error. The report is in the framework's words.
+
+It is read where a `laravel.Routes` or a `laravel.Registrar` is given the function that registers the route. A route of the same package is reported at its name. For one of another package, the report is at that place, and says where the route is.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{Routes: laravel.Routes{
+ 	Web: func(route *routing.Router, _ *config.Config) {
+-		route.Get("/reset-password", show).Name("password.reset")
++		route.Get("/reset-password/{token}", show).Name("password.reset")
+ 	},
+ }}
+```
+
+</td>
+<td><code>the route named password.reset is /reset-password, so password reset links can't fill its {token} parameter: give it a path such as /reset-password/{token}</code></td>
+</tr>
+</tbody>
+</table>
+
 #### Routes outside their group
 
 `Prefix`, `Middleware`, and `Domain` give a derived router, and leave the first as it was. `Group` only calls its function with that router. So a route that the function registers on the outer router has none of them: a page behind `auth.Authenticate{}` answers a guest, at a path without the prefix. No request fails for it. The report is in our words, and code in a test has none.
@@ -1472,7 +1501,28 @@ _ = laravel.Routes{Web: Web}
 </tbody>
 </table>
 
-The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
+The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. Nor are those of an application whose package sets `APIPrefix` after the `laravel.Routes`. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+web := func(route *routing.Router, _ *config.Config) {
+	route.Get("/reset-password", show).Name("password.reset")
+}
+_ = laravel.Options{Routes: laravel.Routes{Web: web}}
+```
+
+</td>
+<td>A page that emails link to is read in a function that is given by its name or as a literal, not through a variable, and not in a helper that such a function calls. Nor are the API routes of a package, since the application's <code>APIPrefix</code> may have the parameter, or those of an application whose package sets <code>APIPrefix</code> after the literal</td>
+</tr>
+</tbody>
+</table>
 
 ### Silent cases of `builderresult`
 

@@ -105,15 +105,100 @@ func TestATypeHasOneNameBehindEachAlias(t *testing.T) {
 	}
 }
 
+// wholes are types in lines of identical ones. No two lines have a type in common.
+const wholes = `package app
+
+type (
+	Text          = string
+	Page[T any]   struct{ Items []T }
+	Two[A, B any] struct{ A A; B B }
+	Texts         = []Text
+	TextPage      = *Page[Text]
+	PageOf[T any] = Page[T]
+)
+
+func _[T any]() {
+	var (
+		_ string; _ Text
+		_ byte; _ uint8
+		_ rune; _ int32
+		_ T
+		_ []string; _ Texts; _ []Text
+		_ *Page[string]; _ TextPage; _ *PageOf[Text]
+		_ Page[string]; _ Page[Text]
+		_ Page[[]string]; _ Page[Texts]
+		_ Page[*Page[string]]; _ Page[TextPage]
+		_ Two[string, int]; _ Two[Text, int]
+		_ Two[int, string]; _ Two[int, Text]
+		_ [2]string; _ [2]Text
+		_ [3]string
+		_ map[string]int; _ map[Text]int
+		_ map[int]string; _ map[int]Text
+		_ chan string; _ chan Text
+		_ <-chan string; _ <-chan Text
+		_ func(string) int; _ func(name Text) int
+		_ func(int) string; _ func(int) Text
+		_ func([]string); _ func(Texts)
+		_ func(...string); _ func(...Text)
+		_ struct{ A string }; _ struct{ A Text }
+		_ struct{ A []string }; _ struct{ A Texts }
+		_ struct{ B string }
+		_ struct{ Page[string] }; _ struct{ Page[Text] }
+		_ struct{ Page Page[string] }; _ struct{ Page Page[Text] }
+		_ struct{ A string "a" }; _ struct{ A Text "a" }
+		_ interface{ A(string) }; _ interface{ A(Text) }
+		_ interface{ A(int) }
+		_ any; _ interface{}
+	)
+}
+`
+
+func TestATypeHasOneWholeText(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "app.go", wholes, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
+	if _, err := new(types.Config).Check("example.com/app", fset, []*ast.File{file}, info); err != nil {
+		t.Fatal(err)
+	}
+	type at struct {
+		line int
+		typ  types.Type
+	}
+	var all []at
+	ast.Inspect(file, func(n ast.Node) bool {
+		if spec, ok := n.(*ast.ValueSpec); ok {
+			all = append(all, at{fset.Position(spec.Pos()).Line, info.TypeOf(spec.Type)})
+		}
+
+		return true
+	})
+	if len(all) < 50 {
+		t.Fatalf("found %d types", len(all))
+	}
+	for _, a := range all {
+		for _, b := range all {
+			if types.Identical(a.typ, b.typ) != (a.line == b.line) {
+				t.Fatalf("%s and %s are on the wrong lines", a.typ, b.typ)
+			}
+			if one, other := typename.Whole(a.typ), typename.Whole(b.typ); (one == other) != (a.line == b.line) {
+				t.Errorf("%s is %s, and %s is %s", a.typ, one, b.typ, other)
+			}
+		}
+	}
+}
+
 // texts are the functions that may print a type with the paths of its packages, and why its
 // aliases do no harm there. None of them compares the text with a name.
 var texts = map[string]string{
-	"internal/ai/enum.node":       "marks a type that the walk is in, and a second name of it only makes one more round",
-	"internal/ai/enum.fields":     "marks a type that the walk is in, and a second name of it only makes one more round",
-	"internal/ai/enum.special":    "marks a type that the walk is in, and a second name of it only makes one more round",
-	"internal/auth/origin.Name":   "is of a struct without a name, which has one declaration",
-	"internal/event/listener.key": "is of what is left once each alias of an event is followed",
-	"internal/model/schema.typ":   "is of a type parameter, which no alias is",
+	"internal/ai/enum.node":     "marks a type that the walk is in, and a second name of it only makes one more round",
+	"internal/ai/enum.fields":   "marks a type that the walk is in, and a second name of it only makes one more round",
+	"internal/ai/enum.special":  "marks a type that the walk is in, and a second name of it only makes one more round",
+	"internal/auth/origin.Name": "is of a struct without a name, which has one declaration",
+	"internal/typename.Whole":   "is of a type parameter, which no alias is",
+	"internal/model/schema.typ": "is of a type parameter, which no alias is",
 }
 
 // TestNoTypeIsComparedAsText fails for each comparison of the text that go/types prints for a

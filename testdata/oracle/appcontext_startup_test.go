@@ -12,10 +12,10 @@ import (
 	"example.com/app/appcontext/startup"
 )
 
-// packaged registers what the function registers.
-type packaged func(app *laravel.Registrar)
+// startsWith registers what the function registers.
+type startsWith func(app *laravel.Registrar)
 
-func (p packaged) Register(app *laravel.Registrar) error {
+func (p startsWith) Register(app *laravel.Registrar) error {
 	p(app)
 
 	return nil
@@ -53,7 +53,7 @@ func TestAViewFuncsThatReadsTheApplicationFailsTheStart(t *testing.T) {
 	assigned := startup.Assigned()
 	check("Assigned", assigned.ViewFuncs, 0, assigned)
 	// The literal begins on the line after that of the function.
-	check("Register", startup.Register, 1, laravel.Options{Packages: []laravel.Package{packaged(startup.Register)}})
+	check("Register", startup.Register, 1, laravel.Options{Packages: []laravel.Package{startsWith(startup.Register)}})
 	for _, run := range startup.Seeds {
 		file, line := placeOf(run)
 		if got, want := panicOf(run), wantsAt(t, file, line); matching(want, got) == nil {

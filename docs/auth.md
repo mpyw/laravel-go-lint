@@ -1,14 +1,19 @@
 # Authentication and authorization
 
-Six mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, and a lookup of a user that gives a query's 404. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
+Eight mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, a lookup of a user that gives a query's 404, a social provider that can't be added or that nothing adds, and a constant setting of `hash` or `crypt` that fails. A [page that auth's emails link to](routes.md#pages-that-emails-link-to) without a parameter is one of the [route analyzers](routes.md#routetable). A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
+
+The guards and the user providers that a program sets up are checked too: a column that a whole program's lookups need and a user model lacks, two `auth.Session` middleware in one stack, two providers for one user type, and a provider that can't store the verification of an email address.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`modelcolumn`](#modelcolumn) | A `Username` of `auth.ModelUsers` that names a column the user model lacks |
+| [`modelcolumn`](#modelcolumn) | A column that `auth.ModelUsers` reads and the user model lacks, such as the one that a `Username` names |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
+| [`authsetup`](#authsetup) | Two guards or two providers where one is left, and a provider that can't store a [verification](#a-provider-that-cant-store-a-verification) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
+| [`socialprovider`](#socialprovider) | A social provider that `laravel.New` refuses, and a login with one that nothing registers |
+| [`cryptsetting`](#cryptsetting) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -98,6 +103,173 @@ The analyzer reads a value that is written where the framework gets it: given to
 </tr>
 </tbody>
 </table>
+
+#### An application of laravel new
+
+Some checks need to know what a whole program sets up. An application that `laravel new` makes shows it in two files, and gets all of them:
+
+```text
+// main.go
+func main() {
+	laravel.Run(bootstrap.Options())
+}
+
+// bootstrap/app.go
+func Options() laravel.Options {
+	return laravel.Options{ /* ... */ }
+}
+```
+
+| Mistake | Reported by | Where the report is |
+| --- | --- | --- |
+| A login by a [column that the user model lacks](#the-guards-of-a-program) | `modelcolumn` | `main.go` |
+| A password reset for a model without `email`, or a logout for one without `id` | `modelcolumn` | `main.go` |
+| A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authsetup` | `main.go` |
+| A login with a [social provider that nothing registers](#socialprovider) | `socialprovider` | `main.go` |
+| [Two guards in one stack, or two providers](#authsetup) of one type | `authsetup` | `bootstrap/app.go` |
+
+A report in `main.go` names the file and the line of the mistake. Three things keep the first four rows working:
+
+- `Options` only returns the literal. When it builds the options in several statements, the analyzers are silent, since another statement may change what the literal says.
+- `main` has one call of `laravel.Run` or `laravel.New`, and gives it `bootstrap.Options()` directly. The function may have another name, be in another package that `main` imports, or be a method.
+- The options have a `Middleware`, `Users`, or `SocialProviders`, which only a request needs. A new application has a `Middleware`. Without any of them, the program may be a worker that has the routes only for the URLs in its mails, and that answers no request.
+
+The analyzers' tests run [such an application](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/skeleton/mistaken) with each of the first four mistakes, and [a right one](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/skeleton/right), which has no report.
+
+#### The guards of a program
+
+Which user type has a provider is known only from the options of a program. So these reports are in package `main`, where it calls `laravel.Run` or `laravel.New` with [options that are written out](#an-application-of-laravel-new), there or in the function of another package that returns them. A report about code in another package names its place. A type that `Options.Users` has no provider for is looked up by `auth.ModelUsers`. Here `Staff` has the columns `id` and `handle`, `Keyed` has its key in `staff_id`, and `staffUsers` and `keyedUsers` embed `auth.ModelUsers` and find or change users themselves.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(auth.Session[Staff]{})
++			m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ 		},
+ 	})
+ }
+ 
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/login", signIn) }
+ 
+ func signIn(r *web.Request) *web.Response {
+ 	if err := auth.Attempt(r, "ada", "secret", false); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Welcome")
+ }
+```
+
+</td>
+<td><code>Staff has no column "email": its columns are id, handle (set auth.Session's Username to the column of the login)</code>. Without a <code>Username</code>, a login is looked up by <code>email</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(auth.Session[Staff]{Username: "handel"})
++			m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ 		},
+ 	})
+ }
+ 
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/login", signIn) }
+ 
+ func signIn(r *web.Request) *web.Response {
+ 	if err := auth.Attempt(r, "ada", "secret", false); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Welcome")
+ }
+```
+
+</td>
+<td><code>Staff has no column "handel": its columns are id, handle (did you mean "handle"?)</code>. The <code>Username</code> of <code>auth.Session</code> is the column only for a type that <code>Options.Users</code> has no provider for</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes:     laravel.Routes{Web: routes},
+ 		Middleware: staff,
++		Users: []laravel.UserProvider{
++			laravel.Users[Staff](staffUsers{auth.ModelUsers[Staff]{Username: "handle"}}),
++		},
+ 	})
+ }
+ 
+ func staff(m *laravel.Middleware, _ *config.Config) {
+ 	m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ }
+ 
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/reset", reset) }
+ 
+ func reset(r *web.Request) *web.Response {
+ 	if _, err := auth.ResetPassword[Staff](r, "ada", "token", "secret"); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Done")
+ }
+```
+
+</td>
+<td><code>Staff has no column "email": its columns are id, handle (give laravel.Users a provider with its own FindByEmail, and its ModelUsers the Username "handle")</code>. <code>auth.SendResetLink</code>, <code>SendResetLinkWith</code>, and <code>ValidateResetToken</code> look the user up by <code>email</code> too, and so does <code>auth.Validate</code>, which needs a <code>FindForLogin</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes:     laravel.Routes{Web: routes},
+ 		Middleware: keyed,
++		Users:      []laravel.UserProvider{laravel.Users[Keyed](keyedUsers{})},
+ 	})
+ }
+ 
+ func keyed(m *laravel.Middleware, _ *config.Config) {
+ 	m.Web.Append(auth.Session[Keyed]{})
+ }
+ 
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/logout", leave) }
+ 
+ func leave(r *web.Request) *web.Response {
+ 	if err := auth.Logout(r); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Bye")
+ }
+```
+
+</td>
+<td><code>Keyed has no column "id": its columns are staff_id, email (give laravel.Users a provider with its own UpdateRememberToken)</code>. A logout changes the remember token of the user with <code>Where("id", …)</code>, whatever the key's column is</td>
+</tr>
+</tbody>
+</table>
+
+> [!WARNING]
+> With a provider, the `Username` of `auth.Session` is no longer the column of a login. A provider that embeds `auth.ModelUsers` looks a login up by the `Username` of that `ModelUsers`, or by `email` without one. So give it the same column, as the report asks. The report has no such hint when the guards of the program don't show the column.
+
+A call is read only in a function that a route of the program is certain to run: a handler that `Options.Routes` registers, in the function that it names or in one that this one gives its router. `auth.Attempt` and `auth.Logout` name no user type, so they are read only in the handler of a web route, and only where the one guard of the web stack is an `auth.Session`, and every other `auth.Session` of the program is of the same type.
 
 ### authuser
 
@@ -353,7 +525,17 @@ The report names no fix when a `return` at that place wouldn't stop the code tha
 
 ### authlookup
 
-`auth.Users` and the guards of `auth.Via` must give `nil, nil` when no user matches. A query that finds one model, such as `First` or `model.Find`, gives a `*db.NotFoundError` instead, whose status is 404. auth answers a request with any error that it gets. So the session of a user who is gone isn't logged out, and gets a 404 on every page, a login for an unknown address gets a 404 and no error on the form, and a request with a bad token gets a 404 and not a 401. It shows only to the users that no row holds, so a test with a user who exists passes. `auth.Found` turns the error into `nil, nil`, and keeps the others.
+`auth.Users` is how auth finds a user. The guard of the session, `auth.Session`, calls its `Find` with the ID in the session, on each request of a visitor who is logged in. `retrieveById` of a user provider does this in Laravel for PHP. For an ID that no user has, `Find` must return `nil, nil`. That is unusual in Go, but `auth.Users` asks for it:
+
+| `Find` returns | The guard |
+| --- | --- |
+| A user and `nil` | Keeps the user logged in, unless the password has changed since the login |
+| `nil, nil` | Ends the session, and the request goes on as a guest's |
+| An error | Answers the request with the error |
+
+A query that finds one model, such as `First` or `model.Find`, gives a `*db.NotFoundError` for no row, whose status is 404. When `Find` returns that error, a user who is gone gets a 404 on every page, and is never logged out. A test with a user who exists passes. `auth.Found` turns the error into `nil, nil`, and keeps the others.
+
+`FindForLogin` and `FindByEmail` of `auth.Users`, and the function that `auth.Via` is given, must return `nil, nil` for no user too. No other `Find` is read.
 
 The report is in our words, since the framework's 404 says nothing about the lookup.
 
@@ -425,7 +607,9 @@ A method is reported once `laravel.Users` is given its type. In the package that
 </tbody>
 </table>
 
-The report asks for `auth.Found` only where it can't let in a user whom the code refuses. Here `err` is nil for a member who isn't an owner, and `auth.Found(&user, err)` would log that member in:
+### authsetup
+
+An application is set up with guards and with user providers, and `auth` takes one of each. In the examples, `Clerk` and `Staff` are user types, `clerks` embeds `auth.ModelUsers[Clerk]`, and `lookups` is an `auth.Users[Verified]` without `MarkEmailAsVerified`.
 
 <table>
 <thead>
@@ -436,26 +620,73 @@ The report asks for `auth.Found` only where it can't let in a user whom the code
 <td>
 
 ```diff
- type Owners struct{ auth.ModelUsers[Member] }
-
- func (Owners) Find(ctx context.Context, id string) (*Member, error) {
- 	user, err := model.Find[Member](ctx, id)
- 	if err == nil {
- 		if user.ID == team.OwnerID {
- 			return &user, nil
- 		}
- 	}
-+	if errors.Is(err, sql.ErrNoRows) {
-+		return nil, nil
-+	}
- 	return nil, err
+ func main() {
+ 	laravel.Run(laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(auth.Session[Clerk]{}, auth.Session[Staff]{})
++		m.Web.Append(auth.Session[Clerk]{})
+ 	}})
  }
-
- var _ = laravel.Users[Member](Owners{})
 ```
 
 </td>
-<td><code>a session of a user who is gone gets a 404 on every page instead of being logged out, since Find returns the query's not-found error: return nil, nil where errors.Is(err, sql.ErrNoRows)</code></td>
+<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since auth.Session[main.Staff] runs after it and takes its place: keep one of them</code>. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{Users: []laravel.UserProvider{
+ 		laravel.Users[Clerk](clerks{}),
+-		laravel.Users[Clerk](auth.ModelUsers[Clerk]{}),
+ 	}})
+ }
+```
+
+</td>
+<td><code>Options.Users has two for main.Clerk, main.clerks and auth.ModelUsers[main.Clerk]: keep one</code>. <code>laravel.New</code> returns this error, so the application doesn't start</td>
+</tr>
+</tbody>
+</table>
+
+#### A provider that can't store a verification
+
+`auth.VerifyEmail` stores the verification with the provider of the user type. A provider of `laravel.Options.Users` that has no `MarkEmailAsVerified` can't, and `VerifyEmail` returns an error for each user. The report is in package `main`, when a route of the program is certain to run the function that calls `VerifyEmail`. It is at the provider, or, when another package has the options, at the `main` function, with the place of the provider.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-type verifiedUsers struct{ lookups }
++type verifiedUsers struct{ auth.ModelUsers[Verified] }
+ 
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Users:  []laravel.UserProvider{laravel.Users[Verified](verifiedUsers{})},
+ 	})
+ }
+ 
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Get("/email/verify/{id}/{hash}", verify).Name("verification.verify")
+ }
+ 
+ func verify(r *web.Request) *web.Response {
+ 	if _, err := auth.VerifyEmail[Verified](r); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Thanks")
+ }
+```
+
+</td>
+<td><code>VerifyEmail stores the verification with the application's Users, but main.verifiedUsers has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers</code>. The error is what <code>auth.VerifyEmail</code> returns for every user who follows the link</td>
 </tr>
 </tbody>
 </table>
@@ -553,6 +784,131 @@ A handler that answers with a user sends the password hash and the remember toke
 
 A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
 
+### socialprovider
+
+A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so such a name is reported only when a value of the type is listed in `laravel.Options.Packages`, or given to the `Packages` method of a `laravel.Registrar`. When another package has the list, the report is there, and says where the name is. The reports are in the framework's words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Enterprise struct{}
+
+ func (Enterprise) Register(app *laravel.Registrar) error {
+-	app.SocialProvider("github", social.OAuth2{
++	app.SocialProvider("github-enterprise", social.OAuth2{
+ 		User: social.UserInfo("https://git.example.com/userinfo"),
+ 	})
+
+ 	return nil
+ }
+
+ _ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td><code>the social provider name "github" is Laravel's: give the package's provider a name of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Gitlab struct{}
+
+ func (Gitlab) Register(app *laravel.Registrar) error {
+ 	app.SocialProvider("gitlab", social.OAuth2{
+ 		ClientID: "laravel",
++		User:     social.UserInfo("https://gitlab.com/oauth/userinfo"),
+ 	})
+
+ 	return nil
+ }
+```
+
+</td>
+<td><code>the social provider gitlab has no User function: set User, such as to social.UserInfo with the provider's user info URL</code></td>
+</tr>
+</tbody>
+</table>
+
+`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`. The options must be [those of a program that answers requests](#an-application-of-laravel-new).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{SocialProviders: map[social.Provider]social.OAuth2{
+ 	"gitlab": {User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
+ }}
+
+-_ = social.Redirect(r, "GitLab")
++_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td><code>social.Redirect answers 404 for the provider "GitLab", since nothing registers it: give social.Redirect "gitlab"</code></td>
+</tr>
+</tbody>
+</table>
+
+### cryptsetting
+
+A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher or a key. Each of these returns an error on every run. A key is never shown in a report.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ hasher := hash.Hasher{
+-	Rounds: 2,
++	Rounds: 12,
+ }
+ _, _ = hasher.Make(login)
+```
+
+</td>
+<td><code>crypto/bcrypt: cost 2 is outside allowed inclusive range 4..31</code>. Zero stands for the default of 12</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = crypt.ParseCipher("aes-256-ctr")
++_, _ = crypt.ParseCipher("aes-256-gcm")
+```
+
+</td>
+<td><code>the cipher "aes-256-ctr" isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = crypt.New("0123456789abcdef", crypt.AES256CBC)
++_, _ = crypt.New(os.Getenv("SIGNING_KEY"), crypt.AES256CBC)
+```
+
+</td>
+<td><code>the application encryption key is 16 bytes, but AES-256-CBC needs 32; run `go run . key:generate --force` to replace it (this is the key of the call, not APP_KEY)</code>. The framework's words are those of <code>APP_KEY</code>: don't replace it for this</td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `modelcolumn`
@@ -566,11 +922,23 @@ A value is checked only when the same function shows where it comes from: a read
 <td>
 
 ```go
+func start(options laravel.Options) {
+	laravel.Run(options)
+}
+```
+
+</td>
+<td>The options aren't written in the call, or in a function that only returns them, so it isn't known what the program sets up. Neither is it with two calls of <code>laravel.Run</code> or <code>laravel.New</code>, or with a list of <code>Users</code> that another function makes. Nor where <code>main</code> changes the options that <code>bootstrap.Options</code> returns, or where that function does more than return them</td>
+</tr>
+<tr>
+<td>
+
+```go
 _ = auth.Session[Member]{Username: "login"}
 ```
 
 </td>
-<td>The framework uses it as a column only when <code>Options.Users</code> has no provider for <code>Member</code>. With one, it is only the form field that a failed login is reported on. The options are most often in another function or package, so the analyzer can't tell</td>
+<td>It isn't in the function that <code>Options.Middleware</code> names. One that is there has no report where <code>Options.Users</code> has a provider for <code>Member</code>, since the <code>Username</code> is then only the form field of a failed login. Nor where no call is certain to look a login up by it: no web route calls <code>auth.Attempt</code>, one may have a guard of <code>auth.Via</code>, a route leaves an <code>auth.Session</code> out with <code>Without</code>, or the program has guards of two user types, or two of <code>Member</code> with two values</td>
 </tr>
 <tr>
 <td>
@@ -829,6 +1197,27 @@ var _ = laravel.Users[Member](Own{})
 <td>
 
 ```go
+type Owners struct{ auth.ModelUsers[Member] }
+
+func (Owners) Find(ctx context.Context, id string) (*Member, error) {
+	user, err := model.Find[Member](ctx, id)
+	if err == nil && user.ID == team.OwnerID {
+		return &user, nil
+	}
+
+	return nil, err
+}
+
+var _ = laravel.Users[Member](Owners{})
+```
+
+</td>
+<td>A user who is gone gets the 404 here too, but <code>auth.Found(&amp;user, err)</code> isn't the fix: <code>err</code> is nil for a member who isn't the owner, and it would log that member in. The report asks for <code>auth.Found</code> only where it lets in nobody whom the code refuses</td>
+</tr>
+<tr>
+<td>
+
+```go
 func current(ctx context.Context, id string) (*Member, error) {
 	user, err := model.Find[Member](ctx, id)
 
@@ -875,6 +1264,52 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 </table>
 
 A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. A call in a test doesn't count. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
+
+### Silent cases of `authsetup`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func main() {
+	laravel.Run(laravel.Options{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		if cfg.App.Debug {
+			m.Web.Append(auth.Session[Clerk]{})
+		} else {
+			m.Web.Append(auth.Session[Staff]{})
+		}
+	}})
+}
+```
+
+</td>
+<td>Only one of the two runs. Guards in two stacks aren't compared either, nor two with another middleware between them, which may read the user of the first. A function that may take a guard out again is left alone: one that removes, replaces, or prepends one, that assigns a stack, that gives a stack to other code, or that may return early. So is a program that changes <code>Options.Middleware</code> later</td>
+</tr>
+<tr>
+<td>
+
+```go
+func main() {
+	users := []laravel.UserProvider{
+		laravel.Users[Clerk](clerks{}),
+		laravel.Users[Clerk](clerks{}),
+	}
+	laravel.Run(laravel.Options{Users: users[:1]})
+}
+```
+
+</td>
+<td>Only a list that is written as <code>Users</code> is read</td>
+</tr>
+</tbody>
+</table>
+
+`VerifyEmail` isn't reported where the provider is given as an interface, nor where the program is one that these checks can't read, as for [`modelcolumn`](#silent-cases-of-modelcolumn).
 
 ### Silent cases of `userpassword`
 
@@ -1026,9 +1461,156 @@ A model with a `Creating` or an `Updating` method has no report on its writes, s
 
 A response isn't checked where its value comes from a parameter, another function, a query with selected columns, or a query that a function of yours gets or gives, such as a scope, which may filter the rows, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
-## What is still planned
+### Silent cases of `socialprovider`
 
-- A login page whose route lacks a parameter that an emailed link fills
-- `VerifyEmail` for a user type whose provider has no `MarkEmailAsVerified`
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
 
-The plan is in [mpyw/laravel-go-lint#6](https://github.com/mpyw/laravel-go-lint/issues/6), which lists every planned check, in order of value.
+```go
+_ = laravel.Options{Register: func(app *laravel.Registrar) error {
+	app.SocialProvider("github", social.OAuth2{
+		User: social.UserInfo("https://git.example.com/userinfo"),
+	})
+
+	return nil
+}}
+```
+
+</td>
+<td>The application may replace Laravel's providers</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Enterprise struct{ Replace bool }
+
+func (e Enterprise) Register(app *laravel.Registrar) error {
+	if e.Replace {
+		app.SocialProvider("github", social.OAuth2{
+			User: social.UserInfo("https://git.example.com/userinfo"),
+		})
+	}
+
+	return nil
+}
+
+_ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td>A type may be a package and the application's <code>Options.Register</code>, and ask which it is. So a name of Laravel's is read only in a statement of the method itself, after none that may return. Nor is a type read that isn't seen in a list of packages, such as one that is only given as <code>Options.Register</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+name := social.Provider(r.PathValue("provider"))
+_ = social.Redirect(r, name)
+```
+
+</td>
+<td>The name isn't a constant, and a name that nothing registers gets the 404 that it should</td>
+</tr>
+<tr>
+<td>
+
+```go
+const provider = ""
+
+if provider != "" {
+	_ = social.Redirect(r, provider)
+}
+```
+
+</td>
+<td>An empty constant with a name may have a value in another build, and code asks first. The same holds for the name that <code>SocialProvider</code> is given</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{SocialProviders: nil}
+
+_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
+</tr>
+</tbody>
+</table>
+
+### Silent cases of `cryptsetting`
+
+A test has no report, since it may give a setting to see it refused.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+rounds := len(login)
+_, _ = hash.Hasher{Rounds: rounds}.Make(login)
+```
+
+</td>
+<td>The rounds aren't a constant</td>
+</tr>
+<tr>
+<td>
+
+```go
+const rounds = 2
+
+if rounds >= hash.MinRounds {
+	_, _ = hash.Hasher{Rounds: rounds}.Make(login)
+}
+```
+
+</td>
+<td>A constant with a name may have another value in another build, and code may compare it first. So the rounds are read only when they are a number, and an empty key, or an empty name of a cipher, only when it is written out</td>
+</tr>
+<tr>
+<td>
+
+```go
+hasher := hash.Hasher{Rounds: 2}
+hasher.Rounds = 12
+_, _ = hasher.Make(login)
+```
+
+</td>
+<td>The Hasher is changed after it is made. Only a literal, or a variable of the function that only calls methods, is read</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = crypt.New(os.Getenv("SIGNING_KEY"), crypt.AES256CBC)
+```
+
+</td>
+<td>The key isn't a constant</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = crypt.ParseCipher("base64:c2hvcnQ=")
+```
+
+</td>
+<td>A text that may be a key in the place of a name isn't shown</td>
+</tr>
+</tbody>
+</table>
