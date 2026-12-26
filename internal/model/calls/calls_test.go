@@ -324,7 +324,13 @@ func TestRelatedColumnsHaveOneRelationship(t *testing.T) {
 		if (related || aggregate) && (len(relations) != 1 || relations[0].Shape != One) {
 			t.Errorf("%s reads a related model's column, but has relation Args %v, not one string", name, relations)
 		}
-		if aggregate != slices.Contains(withColumn, spec.Aggregate) {
+		// OrderBySum and the like need no field, so their Aggregate is "".
+		orders := slices.ContainsFunc(withColumn, func(fn string) bool {
+			method := "builder[OrderBy" + strings.ToUpper(fn[:1]) + fn[1:]
+
+			return name == method+"]" || name == method+"Desc]"
+		})
+		if aggregate != (orders || slices.Contains(withColumn, spec.Aggregate)) {
 			t.Errorf("%s has an AggregateColumn %v, but its Aggregate is %q", name, aggregate, spec.Aggregate)
 		}
 	}
@@ -615,7 +621,7 @@ func TestFactoryCallsCheckOnlyTheName(t *testing.T) {
 }
 
 // TestLoginIsTheFrameworksWhere holds login to the source of
-// ModelUsers.FindForLogin, whose first call is the Where that login
+// ModelUsers.FindForLogin, whose first call is the WhereEq that login
 // describes, and holds Username to be read there only, so that a value
 // whose FindForLogin never runs never panics for it.
 func TestLoginIsTheFrameworksWhere(t *testing.T) {
@@ -639,7 +645,10 @@ func TestLoginIsTheFrameworksWhere(t *testing.T) {
 			})
 		}
 	}
-	want := map[string]string{"FindForLogin": fmt.Sprintf(`model.Query[U]().Where(cmp.Or(m.Username, "email"), %q, login).First(ctx)`, login.Compares)}
+	want := map[string]string{"FindForLogin": `model.Query[U]().WhereEq(cmp.Or(m.Username, "email"), login).First(db.Writer(ctx))`}
+	if where := builder["WhereEq"]; login.Compares != where.Compares || !slices.Equal(login.Args, where.Args) {
+		t.Errorf("login is %+v, but WhereEq %+v", login, where)
+	}
 	if !maps.Equal(reads, want) {
 		t.Errorf("the methods of ModelUsers that read Username open with %v, want %v", reads, want)
 	}

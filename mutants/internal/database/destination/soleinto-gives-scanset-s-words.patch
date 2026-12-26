@@ -3,15 +3,15 @@ SoleInto gives scanSet's words
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index da504b736d60..8c6e864def44 100644
+index 274583c..84e948d 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -145,7 +145,7 @@
- }
- 
- // formats holds the words of the panic of each need but sets.
--var formats = map[need]string{rows: rowsFormat, sole: soleFormat, row: elemFormat, returned: elemFormat}
-+var formats = map[need]string{rows: rowsFormat, sole: rowsFormat, row: elemFormat, returned: elemFormat}
- 
- // refused gives the words of the panic that value raises where needed says,
- // or "" when the framework takes it, or when that isn't known: its type is an
+@@ -60,7 +60,7 @@ var panics = map[need]says{
+ 		"scanning rows needs a pointer to a slice, but it was given %s",
+ 		"scanning rows needs a non-nil pointer to a slice, but it was given a nil %s",
+ 	},
+-	sole: {"Sole needs a pointer, but it was given %s", "Sole needs a non-nil pointer, but it was given a nil %s"},
++	sole: {"scanning rows needs a pointer, but it was given %s", "Sole needs a non-nil pointer, but it was given a nil %s"},
+ 	row: {
+ 		"scanning a row needs a pointer, but it was given %s",
+ 		"scanning a row needs a non-nil pointer, but it was given a nil %s",

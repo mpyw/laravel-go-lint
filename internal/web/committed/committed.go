@@ -6,7 +6,7 @@
 // and MySQL keep what an earlier write wrote. PostgreSQL refuses the commit after a failed
 // statement, so the call gives that error in place of the response, unless
 // db.Config.StatementSavepoints keeps the transaction usable: then it keeps the
-// write too. Line numbers are those of go.laravel.com v0.5.0.
+// write too. Line numbers are those of go.laravel.com v0.6.0.
 package committed
 
 import (
@@ -47,11 +47,13 @@ var writes = map[string]bool{
 	"go.laravel.com/model.UpdateJoinRow": true,
 
 	"(*go.laravel.com/model.Builder[T]).Update": true, "(*go.laravel.com/model.Builder[T]).Delete": true,
-	"(*go.laravel.com/model.Builder[T]).Increment": true, "(*go.laravel.com/model.Builder[T]).Decrement": true,
+	"(*go.laravel.com/model.Builder[T]).UpdateFrom": true,
+	"(*go.laravel.com/model.Builder[T]).Increment":  true, "(*go.laravel.com/model.Builder[T]).Decrement": true,
 
 	"(*go.laravel.com/db.Query).Insert": true, "(*go.laravel.com/db.Query).InsertOrIgnore": true,
 	"(*go.laravel.com/db.Query).InsertGetID": true, "(*go.laravel.com/db.Query).Upsert": true,
 	"(*go.laravel.com/db.Query).Update": true, "(*go.laravel.com/db.Query).Delete": true,
+	"(*go.laravel.com/db.Query).UpdateFrom": true,
 }
 
 // starts are the functions that a chain of a query starts with, on the connection of the

@@ -3,15 +3,15 @@ a destination's want isn't what the framework says
 Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
 
 diff --git a/testdata/database/destination/destination.go b/testdata/database/destination/destination.go
-index b82f22ee6a46..6488db69f3fd 100644
+index bcae842..7ef7cf0 100644
 --- a/testdata/database/destination/destination.go
 +++ b/testdata/database/destination/destination.go
-@@ -139,7 +139,7 @@
- 	func() Built { return ran{members().FirstInto(ctx, load)} },                 // want `reflect: call of reflect\.Value\.Elem on func Value$`
- 	func() Built { return ran{members().FirstInto(ctx, one.ID)} },               // want `reflect: call of reflect\.Value\.Elem on int64 Value(?<hint> \(give FirstInto a pointer, such as &one\.ID\))$`
- 	func() Built { return ran{members().FirstInto(ctx, one.Name)} },             // want `reflect: call of reflect\.Value\.Elem on string Value(?<hint> \(give FirstInto a pointer, such as &one\.Name\))$`
--	func() Built { return ran{members().FirstInto(ctx, letter)} },               // want `reflect: call of reflect\.Value\.Elem on uint8 Value(?<hint> \(give FirstInto a pointer, such as &letter\))$`
-+	func() Built { return ran{members().FirstInto(ctx, letter)} },               // want `reflect: call of reflect\.Value\.Elem on byte Value(?<hint> \(give FirstInto a pointer, such as &letter\))$`
- 	func() Built { return ran{members().FirstInto(ctx, 1)} },                    // want `reflect: call of reflect\.Value\.Elem on int Value(?<hint> \(give FirstInto a pointer\))$`
- 	func() Built { return ran{members().FirstInto(ctx, unsafe.Pointer(&one))} }, // want `reflect: call of reflect\.Value\.Elem on unsafe\.Pointer Value(?<hint> \(give FirstInto a pointer\))$`
- 	// The kind doesn't name the type, so it is known for any type.
+@@ -98,7 +98,7 @@ var Queries = []func() Built{
+ 	func() Built { return ran{members().GetInto(ctx, &pair)} },                // want `scanning rows needs a pointer to a slice, but it was given \*\[2\]destination\.member`
+ 	func() Built { return ran{members().GetInto(ctx, &pointer)} },             // want `scanning rows needs a pointer to a slice, but it was given \*\*\[\]destination\.member`
+ 	func() Built { return ran{members().GetInto(ctx, &anything)} },            // want `scanning rows needs a pointer to a slice, but it was given \*interface \{\}`
+-	func() Built { return ran{members().GetInto(ctx, set)} },                  // want `scanning rows needs a pointer to a slice, but it was given map\[int64\]destination\.member`
++	func() Built { return ran{members().GetInto(ctx, set)} },                  // want `scanning rows needs a pointer to a slice, but it was given map\[int32\]destination\.member`
+ 	func() Built { return ran{members().GetInto(ctx, load)} },                 // want `scanning rows needs a pointer to a slice, but it was given func\(\) \[\]destination\.member`
+ 	func() Built { return ran{members().GetInto(ctx, box[member]{})} },        // want `scanning rows needs a pointer to a slice, but it was given destination\.box\[example\.com/app/database/destination\.member\]`
+ 	func() Built { return ran{members().GetInto(ctx, unsafe.Pointer(&one))} }, // want `scanning rows needs a pointer to a slice, but it was given unsafe\.Pointer`

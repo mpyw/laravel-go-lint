@@ -3,15 +3,15 @@ a pointer to anything is one row's
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index da504b736d60..0b930206cc3a 100644
+index 274583c..cabb954 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -119,7 +119,7 @@
- 	if !ok || single[name] == "" {
- 		return ""
+@@ -108,7 +108,7 @@ func fix(t types.Type, name string) string {
+ 			return "to read every row, use " + every[name] + " with a pointer to the slice"
+ 		}
+ 	case *types.Pointer:
+-		if _, ok := u.Elem().Underlying().(*types.Struct); ok && single[name] != "" {
++		if _, ok := u.Elem().Underlying().(*types.Struct); (ok || true) && single[name] != "" {
+ 			return "for one row, use " + single[name]
+ 		}
  	}
--	if _, ok := p.Elem().Underlying().(*types.Struct); !ok {
-+	if p == nil {
- 		return ""
- 	}
- 

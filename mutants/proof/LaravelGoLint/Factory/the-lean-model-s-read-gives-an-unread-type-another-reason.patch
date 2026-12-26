@@ -7,10 +7,10 @@ framework's panic on Loop's tag.
 Check: go test -tags factoryoracle -count=1 -timeout=20m -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 
 diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
-index 97d604b40992..331785bf0a7b 100644
+index 2b35519..f4d879f 100644
 --- a/proof/LaravelGoLint/Factory/Relation.lean
 +++ b/proof/LaravelGoLint/Factory/Relation.lean
-@@ -337,7 +337,7 @@
+@@ -337,7 +337,7 @@ def Keys.run (k : Keys) : Result :=
  def read (w : World) (t : Nat) (rest : Result) : Result :=
    match (w.model t).schema with
    | .problem _ => .panic (.problem t)
@@ -18,4 +18,4 @@ index 97d604b40992..331785bf0a7b 100644
 +  | .unread => .other .localKey
    | .model | .joinRow _ => rest
  
- /-- `acceptsParent` (`model/relation.go:1133-1135`): a belongs_to
+ /-- `acceptsParent` (`model/relation.go:1236-1238`): a belongs_to

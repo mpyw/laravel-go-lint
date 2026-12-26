@@ -175,7 +175,7 @@ var Clauses = []func() Built{
 	func() Built { return ran(db.Table("write_jobs").OrderBy("id").WhereGroup(first).Delete(ctx)) },       // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
 	func() Built { return ran(db.Table("write_jobs").OrderBy("id").Select("id").Distinct().Delete(ctx)) }, // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
 	func() Built {
-		return ran(db.Table("write_jobs").OrderBy("id").LockForUpdate().SkipLocked().Delete(ctx)) // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
+		return ran(db.Table("write_jobs").OrderBy("id").LockForUpdate().LockForNoKeyUpdate().LockOnly("write_jobs").SkipLocked().Delete(ctx)) // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
 	},
 	func() Built { return ran(db.Table("write_jobs").OrderBy("id").Union(posts).Delete(ctx)) },      // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
 	func() Built { return ran(db.Table("write_jobs").OrderBy("id").LimitPer("queue").Delete(ctx)) }, // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
@@ -201,6 +201,9 @@ var Kept = []func() Built{
 	func() Built { return ran(db.Table("write_jobs").WhereEqIf(yes, "id", 1).Delete(ctx)) },
 	func() Built { return ran(db.Table("write_jobs").Select("id").Distinct().Delete(ctx)) },
 	func() Built { return ran(db.Table("write_jobs").LockForUpdate().Delete(ctx)) },
+	func() Built {
+		return ran(db.Table("write_jobs").LockForNoKeyUpdate().LockOnly("write_jobs").Delete(ctx))
+	},
 	func() Built { return ran(db.Table("write_jobs").Union(posts).Delete(ctx)) },
 	func() Built { return ran(db.Table("write_jobs").LimitPer("queue").Delete(ctx)) },
 
@@ -234,6 +237,8 @@ var Kept = []func() Built{
 	func() Built { return ran(db.Table("write_jobs").OrderBy("id").Scope(plain).Delete(ctx)) },
 }
 
+func paired(q *db.Query) *db.Query { return q.WhereColumn("p.id", "=", "write_jobs.id") }
+
 // Values are the cases of the methods that write, and of their values.
 var Values = []func() Built{
 	// Each method that writes.
@@ -254,6 +259,19 @@ var Values = []func() Built{
 		return done{db.Table("write_jobs").OrderBy("id").UpdateReturningInto(ctx, &into, db.Values{"tries": 1})} // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
 	},
 	func() Built { return done{db.Table("write_jobs").OrderBy("id").DeleteReturningInto(ctx, &into)} }, // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
+
+	func() Built {
+		return ran(db.Table("write_jobs").OrderBy("id").UpdateFrom(ctx, posts.On(conn), paired, db.Values{"tries": 1})) // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
+	},
+	func() Built {
+		return ran(db.Table("write_jobs").Join("write_jobs as r", "r.id", "=", "write_jobs.id").UpdateFrom(ctx, "write_jobs as p", paired, db.Values{"tries": db.Raw("p.tries")})) // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
+	},
+	func() Built {
+		return ran(db.Table("write_jobs").UpdateFrom(ctx, "write_jobs as p", paired, db.Values{"tries": 1}))
+	},
+	func() Built {
+		return ran(db.Table("write_jobs").OrderBy("id").UpdateFrom(ctx, "write_jobs as p", paired, db.Values{}))
+	},
 
 	// Values that the update keeps.
 	func() Built { return ran(db.Table("write_jobs").OrderBy("id").Update(ctx, db.Values{column: 1})) },    // want `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn\("id", subquery\)`
@@ -313,10 +331,13 @@ var Subqueries = []func() Built{
 	func() Built { return ran(db.TableSub(posts, "j").Delete(ctx)) },                        // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
 	func() Built { return ran(db.TableSub(posts, "j").WhereEq("id", 1).Delete(ctx)) },       // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
 	func() Built { return ran(db.TableSub(posts, "j").Update(ctx, db.Values{"tries": 1})) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
-	func() Built { return ran(db.TableSub(posts, "j").Increment(ctx, "tries", 1)) },         // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
-	func() Built { return ran(db.TableSub(posts, "j").DeleteReturning[job](ctx)) },          // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
-	func() Built { return ran(db.TableSub(posts, name+"s").Delete(ctx)) },                   // want `the query reads the subquery js, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
-	func() Built { return ran(db.TableSub(posts, "").Delete(ctx)) },                         // want `the query reads the subquery , so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built {
+		return ran(db.TableSub(posts, "j").UpdateFrom(ctx, "write_jobs as p", paired, db.Values{"tries": 1})) // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	},
+	func() Built { return ran(db.TableSub(posts, "j").Increment(ctx, "tries", 1)) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "j").DeleteReturning[job](ctx)) },  // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, name+"s").Delete(ctx)) },           // want `the query reads the subquery js, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "").Delete(ctx)) },                 // want `the query reads the subquery , so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
 	// The framework looks for a subquery first.
 	func() Built { return ran(db.TableSub(posts, "j").OrderBy("id").Delete(ctx)) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
 

@@ -18,14 +18,13 @@ import (
 // builder keeps its first error, which the method that runs the query
 // returns. Each case gives a query, and the oracle asks for its SQL, which
 // returns the error in the same way and runs no statement. A case of a
-// destination runs its query on a table of its own, since the framework
-// panics on a destination once the query has succeeded. A case of a write runs
-// it on a table of its own too, since only a write checks its query's clauses.
+// destination runs its query on a table of its own. A case of a write does too,
+// since only a write checks its query's clauses.
 // A case of a default creates a table with its column, and one of a blueprint
 // creates or alters a table.
 // The cases of packages bound and cursor aren't here: cursor_test.go runs them.
 // The Unsure of each package, its later, embedding's generic, list's generic
-// and unbound, destination's generic and failing, and defaults's Later and
+// and unbound, destination's generic, and defaults's Later and
 // generic, aren't here (see their comments).
 var databaseArea = func() area {
 	ctx := context.Background()
@@ -54,7 +53,7 @@ var databaseArea = func() area {
 
 			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice") ||
 				strings.Contains(got, " expects a string, db.Vector, ") ||
-				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ") ||
+				strings.Contains(got, " needs a pointer") || strings.Contains(got, " needs a non-nil pointer") ||
 				strings.HasPrefix(got, "an update or delete can't have ") || strings.HasPrefix(got, "the query reads the subquery ") ||
 				strings.HasPrefix(got, "the default of `") ||
 				strings.HasPrefix(got, "Rows needs ") || strings.Contains(got, ", which has no field for the column ") ||

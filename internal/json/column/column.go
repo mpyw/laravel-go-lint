@@ -1,7 +1,7 @@
 // Package column reports the values of a column that go.laravel.com/db can't write as
 // JSON: those of a db.JSON or a crypt.Encrypted field, the values that a
 // query looks for in a JSON document, and those that it writes into one. Line numbers
-// are those of go.laravel.com v0.5.0.
+// are those of go.laravel.com v0.6.0.
 package column
 
 import (
@@ -43,9 +43,11 @@ var contains = map[string]bool{
 // laraveltest's AssertDatabaseHas, and the attributes of UpdateOrInsert.
 var updates = map[string]bool{
 	"(*" + db + ".Query).Update":              true,
+	"(*" + db + ".Query).UpdateFrom":          true,
 	"(*" + db + ".Query).UpdateReturning":     true,
 	"(*" + db + ".Query).UpdateReturningInto": true,
 	"(*" + model + ".Builder[T]).Update":      true,
+	"(*" + model + ".Builder[T]).UpdateFrom":  true,
 	model + ".Update":                         true,
 }
 

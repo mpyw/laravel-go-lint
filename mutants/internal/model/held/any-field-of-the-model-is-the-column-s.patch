@@ -3,10 +3,10 @@ any field of the model is the column's
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index 4dd342e7d967..3e35e10fb87a 100644
+index 8392eb8..23e0470 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -145,7 +145,7 @@
+@@ -179,7 +179,7 @@ func has(t types.Type, method string) bool {
  func (f field) is(e ast.Expr) bool {
  	selector, ok := e.(*ast.SelectorExpr)
  
@@ -14,4 +14,4 @@ index 4dd342e7d967..3e35e10fb87a 100644
 +	return ok && same(f.info, selector.X, f.model)
  }
  
- // isTimePointer reports whether t is *time.Time.
+ // mayShare reports whether two equal values of type t may share memory, as sharesMemory

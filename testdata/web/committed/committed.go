@@ -128,6 +128,22 @@ var Cases = []func(r *web.Request) *web.Response{
 			if err := model.Create(ctx, &Item{Number: "new"}); err != nil {
 				return nil, err
 			}
+			if _, err := db.Table("items").UpdateFrom(ctx, "orders as o", func(q *db.Query) *db.Query {
+				return q.WhereColumn("o.id", "<>", "items.id").WhereEq("items.number", "new")
+			}, db.Values{"number": "taken"}); err != nil {
+				return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction`
+			}
+			return web.NoContent(), nil
+		}))
+	},
+	func(r *web.Request) *web.Response {
+		return respond(db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+			if err := model.Create(ctx, order(ctx)); err != nil {
+				return nil, err
+			}
+			if err := model.Create(ctx, &Item{Number: "new"}); err != nil {
+				return nil, err
+			}
 			if _, err := model.Query[Item]().Where("number", "=", "new").Update(ctx, db.Values{"number": "taken"}); err != nil {
 				return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction`
 			}

@@ -3,15 +3,15 @@ two nil times are equal
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index c896c7e41afe..f92838c85d95 100644
+index 8392eb8..1af1fcc 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -101,7 +101,7 @@
- 				continue
- 			}
+@@ -109,7 +109,7 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
  		}
--		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
-+		if false && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
+ 		// Two nil values share nothing, but those of a *time.Time aren't equal
+ 		// (model/events.go:111). An untyped nil is compared before that (:86).
+-		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil() && !typename.Is(columns[i].Field.Type(), "*time.Time")
++		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil() && !typename.Is(columns[i].Field.Type(), "time.Time")
+ 		if mayShare(columns[i].Field.Type()) && !none {
  			continue
  		}
- 		name := types.ExprString(model) + "." + columns[i].Field.Name()

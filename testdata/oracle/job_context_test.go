@@ -34,7 +34,7 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 	app, err := laravel.New(laravel.Options{
 		Config:  config,
 		Drivers: []db.Driver{sqlite.Driver},
-		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Greet{}, debounced.Render{}, debounced.Tally{}, debounced.Stamp{}, debounced.Summarize{}, debounced.RebuildSitemap{}},
+		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Greet{}, debounced.Render{}, debounced.Tally{}, debounced.Stamp{}, debounced.Retitle{}, debounced.Summarize{}, debounced.RebuildSitemap{}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +69,7 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 		{"Render", debounced.Render.JobOptions, func(id int64) any { return debounced.Render{RunwayID: id} }},
 		{"Tally", debounced.Tally.JobOptions, func(id int64) any { return debounced.Tally{PostID: id} }},
 		{"Stamp", debounced.Stamp.JobOptions, func(id int64) any { return debounced.Stamp{PostID: id} }},
+		{"Retitle", debounced.Retitle.JobOptions, func(id int64) any { return debounced.Retitle{PostID: id} }},
 		{"Summarize", debounced.Summarize.JobOptions, func(id int64) any { return debounced.Summarize{PostID: id} }},
 		{"RebuildSitemap", debounced.RebuildSitemap.JobOptions, func(id int64) any { return debounced.RebuildSitemap{PostID: id} }},
 	} {

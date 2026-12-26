@@ -8,7 +8,7 @@
 // that it holds, so no row is ever equal to a value, and every row differs from it.
 // Nothing fails. WhereNull and WhereNotNull work, and so does a condition on nil, or
 // on "", which may be a default that no model wrote. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package encrypted
 
 import (

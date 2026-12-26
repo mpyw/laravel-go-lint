@@ -70,7 +70,7 @@ var effects = map[string]effect{
 	"ForPage": {adds: limit, clears: offset}, "Offset": {clears: offset},
 
 	"On": {}, "Select": {}, "Reselect": {}, "SelectRaw": {}, "SelectSub": {}, "SelectExists": {}, "Distinct": {},
-	"LimitPer": {}, "LockForUpdate": {}, "SharedLock": {}, "SkipLocked": {}, "NoWait": {}, "Union": {}, "UnionAll": {},
+	"LimitPer": {}, "LockForUpdate": {}, "LockForNoKeyUpdate": {}, "LockOnly": {}, "SharedLock": {}, "SkipLocked": {}, "NoWait": {}, "Union": {}, "UnionAll": {},
 
 	"Where": {}, "WhereEq": {}, "WhereEqIf": {}, "WhereNe": {}, "WhereGt": {}, "WhereGe": {}, "WhereLt": {}, "WhereLe": {},
 	"OrWhere": {}, "OrWhereEq": {}, "OrWhereNe": {}, "OrWhereGt": {}, "OrWhereGe": {}, "OrWhereLt": {}, "OrWhereLe": {},
@@ -107,7 +107,7 @@ const none = -1
 // isn't here, since it ends there only when it finds a row.
 // TestWritesAreTheFrameworks reads them from the framework's source.
 var writes = map[string]int{
-	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 2,
+	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 2, "UpdateFrom": 3,
 	"Increment": none, "Decrement": none,
 	"Delete": none, "DeleteReturning": none, "DeleteReturningInto": none,
 }

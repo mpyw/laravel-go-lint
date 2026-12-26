@@ -115,7 +115,8 @@ func TestAPathWithAnUnknownPartIsRefusedForAnyText(t *testing.T) {
 
 // TestArgumentsAreTheFrameworks holds the table to the framework's source: a
 // function of package storage, or a method of *storage.Disk, takes a path in each
-// string parameter that the framework calls path, destination, directory, or as.
+// string parameter that the framework calls path, destination, directory, or as,
+// and a list of them in one that it calls paths.
 func TestArgumentsAreTheFrameworks(t *testing.T) {
 	pkg := storage(t).Types
 	takes := func(function, param string) kind {
@@ -124,6 +125,8 @@ func TestArgumentsAreTheFrameworks(t *testing.T) {
 			return orRoot
 		case param == "as":
 			return orSame
+		case param == "paths":
+			return each
 		}
 
 		return file
@@ -133,7 +136,7 @@ func TestArgumentsAreTheFrameworks(t *testing.T) {
 		for _, fn := range funcs {
 			at := 0
 			for p := range fn.Signature().Params().Variables() {
-				if slices.Contains([]string{"path", "destination", "directory", "as"}, p.Name()) {
+				if slices.Contains([]string{"path", "destination", "directory", "as", "paths"}, p.Name()) {
 					out[fn.Name()] = append(out[fn.Name()], argument{at, takes(fn.Name(), p.Name())})
 				}
 				at++

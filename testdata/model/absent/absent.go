@@ -80,6 +80,22 @@ var Cases = []func(r *web.Request) error{
 			return err
 		})
 	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Changes]()
+		if err != nil {
+			return err
+		}
+		_, err = db.Table("posts").UpdateFrom(r, "posts as p", paired, db.Values{"title": form.Title.Value}) // want `^Query\.UpdateFrom sets title to a zero value for a request without one, since form\.Title\.Value is a zero value then: pass form\.Title$`
+		return err
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Changes]()
+		if err != nil {
+			return err
+		}
+		_, err = model.Query[Post]().UpdateFrom(r, "posts as p", paired, db.Values{"title": form.Title.Value}) // want `^Builder\.UpdateFrom sets title to a zero value for a request without one, since form\.Title\.Value is a zero value then: pass form\.Title$`
+		return err
+	},
 	// A method of the form names another field.
 	func(r *web.Request) error {
 		form, err := r.Validate[Limited]()
@@ -562,3 +578,5 @@ var Silent = []func(r *web.Request) error{
 func write(r *web.Request, form Changes) error {
 	return model.Update(r, stored(r), db.Values{"title": form.Title.Value})
 }
+
+func paired(q *db.Query) *db.Query { return q.WhereColumn("p.id", "=", "posts.id") }

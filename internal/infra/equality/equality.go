@@ -1,7 +1,7 @@
 // Package equality reports the code that compares numeric.Decimal values as Go does,
 // with ==. A Decimal holds a pointer to its number, so two equal amounts are the same
 // for Go only when one is a copy of the other. Nothing fails: a branch isn't taken, or
-// a key isn't found. Line numbers are those of go.laravel.com v0.5.0.
+// a key isn't found. Line numbers are those of go.laravel.com v0.6.0.
 //
 // Decimal is a struct of a *big.Int and a scale (numeric/numeric.go:41). Parse, the
 // arithmetic, and a scan make a new *big.Int each time. Equal and Cmp compare the
