@@ -27,7 +27,7 @@ import (
 	"example.com/app/queue/jobsignature"
 	"example.com/app/queue/listed"
 	"example.com/app/queue/optional"
-	"example.com/app/queue/refused"
+	"example.com/app/queue/pointed"
 	"example.com/app/queue/repeated"
 	"example.com/app/queue/shared"
 	"example.com/app/queue/started"
@@ -429,16 +429,16 @@ func TestAnOptionalMethodOfAnotherFormFailsEachDispatch(t *testing.T) {
 	}
 }
 
-// TestADispatchWithACallbackOfThePointerFails runs each case of package refused. An application that doesn't list
+// TestADispatchWithACallbackOfThePointerFails runs each case of package pointed. An application that doesn't list
 // it doesn't know it, and one that lists it doesn't boot.
 func TestADispatchWithACallbackOfThePointerFails(t *testing.T) {
-	for _, c := range refused.Cases {
+	for _, c := range pointed.Cases {
 		file, line := placeOf(c.Run)
 		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
 			if len(wantsAt(t, file, line)) != 1 {
 				t.Fatal("the case has no want of its own")
 			}
-			known := []any{refused.Import{}}
+			known := []any{pointed.Import{}}
 			if err := runQueued(known, c.Run); err == nil || !strings.HasPrefix(err.Error(), fmt.Sprintf("queue: %T isn't a job the application knows: ", c.Callback)) {
 				t.Errorf("an application that doesn't list the callback fails with %v", err)
 			}

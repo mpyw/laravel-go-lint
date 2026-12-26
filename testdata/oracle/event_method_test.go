@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 
+	"example.com/app/event/disallowed"
 	"example.com/app/event/listener"
 	"example.com/app/event/method"
 	"example.com/app/event/pattern"
@@ -95,11 +96,15 @@ func compareCalled(t *testing.T, value any, methods, called []string, never map[
 	}
 }
 
-// TestAnEventWithAnIgnoredMethodIsRefused dispatches or broadcasts each event of package
-// method outside a transaction. The error must be those that the wants of the case match in
+// TestAnEventWithAnIgnoredMethodIsRefused dispatches or broadcasts each event of the
+// packages method and disallowed outside a transaction. The error must be those that the wants of the case match in
 // full, in any order, and no other, but for the wants on a method that is never called.
 func TestAnEventWithAnIgnoredMethodIsRefused(t *testing.T) {
-	for _, c := range method.Dispatches {
+	dispatches := method.Dispatches
+	for _, c := range disallowed.Dispatches {
+		dispatches = append(dispatches, method.Dispatch(c))
+	}
+	for _, c := range dispatches {
 		file, line := placeOf(c.Run)
 		t.Run(fmt.Sprintf("%T:%d", c.Event, line), func(t *testing.T) {
 			app, err := queueApp(laravel.Options{})

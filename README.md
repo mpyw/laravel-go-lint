@@ -278,10 +278,10 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
+| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Methods, such as `BroadcastWith`, that Laravel refuses or ignores, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | [Mail and notifications](docs/mail.md) | [`notification`](docs/mail.md#notification) | Notifications that can't be delivered |
-| | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
+| | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay, a queue, or tries that `Send` ignores |
 | | [`slackaction`](docs/mail.md#slackaction) | Slack buttons and menus that run nothing when clicked |
 | | [`mailbody`](docs/mail.md#mailbody) | Email bodies that another body replaces, and are never sent |
 
@@ -291,7 +291,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | --- | --- | --- |
 | [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 | [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
-| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
+| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and mail that is sent twice |
 | [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 
 ## How it is checked

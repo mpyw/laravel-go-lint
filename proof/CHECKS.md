@@ -29,11 +29,11 @@ Some analyzers use other words:
 | `dateformat` | Go writes the layout, without a message |
 | `queuejob`, on options that do nothing | The queue doesn't read them, without a message |
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
-| `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
+| `queuejob` on dispatches, releases, and callbacks, and `workflow` on starts | The framework ignores the release or the callback without a message there, or its message depends on what the application lists |
 | `workflow`, on tags | The framework ignores the tag, without a message |
 | `workflow`, on mail and texts outside a step | They are sent twice, without a message |
-| `event` | The framework ignores the method or the listener, without a message |
-| `queuemessage` | The framework ignores the delay and the queue, without a message |
+| `event`, on `BroadcastOn`, `AtDispatch`, `ShouldQueue`, and listeners | The framework ignores the method or the listener, without a message |
+| `queuemessage` | The framework ignores the delay, the queue, and the tries, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
@@ -106,7 +106,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | An update of a `Value` that `modelwrite` reports | Empty the column for a request that sends nothing, and keep it when the update is given the `Sometimes` |
 | A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
 | A delete that `modelwrite` reports | Remove the row, though it has a `deleted_at` |
-| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
+| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, for the methods of the reports, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
 | An option that `queuejob` says does nothing | Run the job once, though it fails |
 | A comparison of decimals that `numeric` reports | Take two equal amounts for different ones, and a copy for the same |
@@ -115,7 +115,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A read of the user that `queuejob` reports | Give no user in a job that a logged-in user dispatched |
 | A layout that `dateformat` reports | Write the layout itself |
 | A read of a session value that `sessionvalue` reports | Never hold, in the request that puts the value and in the next |
-| A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
+| A method that `event` says is ignored | Never call it |
 | A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
 | A tag that `workflow` reports | Give the run the model as it was stored, after its row has changed |
 | A listener that `event` reports | Never run it |
@@ -249,7 +249,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [The oracle](../testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](../internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
 
-[Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
+[Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures, compares the errors with the reports, and notes the methods that Laravel calls. It writes a model with each listener, and registers each pattern. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
 [The oracle of `queuemessage`](../testdata/oracle/queue_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
 
@@ -316,10 +316,11 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [Jobs that can't run](../testdata/queue/handle) | The oracle dispatches each on an application that doesn't list it, and on one that does. Both must fail with an error of its type. Each case without a report must be dispatched and run. |
 | [Listed jobs that stop the boot](../testdata/queue/boot) | The oracle boots an application with each. It must fail with the words of the reports, whole, and with no other error, and boot in each case without one. |
 | [Names that a workflow reaches twice](../testdata/queue/repeated) | The oracle runs a workflow with each. The run must fail with the words of the report after the workflow's name, and not for a repeated name in a case without one. |
-| [Listed workflows that can't run](../testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
+| [Listed workflows that can't run](../testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the reports, whole, and with no other error, and boot in each case without one. |
 | [Starts of workflows that can't run](../testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
-| Optional methods, of [jobs](../testdata/queue/optional) and [workflows](../testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. It does the same for methods with another signature, of [jobs](../testdata/queue/jobsignature) and [workflows](../testdata/queue/flowsignature). |
+| Optional methods, of jobs, with [a pointer receiver](../testdata/queue/optional) or [another signature](../testdata/queue/jobsignature), and of workflows, with [the first](../testdata/queue/uncalled) or [the second](../testdata/queue/flowsignature) | The oracle dispatches or starts each on an application that doesn't list it, and boots one that does. Both must fail, the second for exactly the methods of the reports. Each case without a report must run, and the framework must call every optional method that the type or its pointer has. |
 | [Callbacks of a chain](../testdata/queue/uncaught) | The oracle dispatches each chain, whose job fails. The callback must run, but for one with a report. |
+| [Callbacks with the method on their pointer](../testdata/queue/pointed) | The oracle dispatches each batch and chain on an application that doesn't list the callback, and boots one that does. Both must fail. |
 | [Callbacks of a batch](../testdata/queue/callback) | The oracle dispatches each batch. It must fail with the words of the report, whole, and be dispatched in each case without one. |
 | [Chains and batches where the queue takes none](../testdata/queue/enclosed) | The oracle runs each in a job of a batch, or when its task is due. It must fail with the words of the report, whole, and run in each case without one. |
 | [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |

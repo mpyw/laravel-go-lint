@@ -30,7 +30,7 @@ func Run(pass *analysis.Pass) {
 	}
 	for _, flow := range dispatch.Workflows(pass) {
 		// Package workflow reports one that can't run.
-		if flow.How == dispatch.Listed || !jobtype.IsWorkflow(flow.Type) {
+		if flow.How == dispatch.Listed || !runs(flow.Type) {
 			continue
 		}
 		e := flow.At.(ast.Expr)
@@ -92,9 +92,17 @@ func output(pass *analysis.Pass, decl *ast.FuncDecl) {
 		return
 	}
 	sig := pass.TypesInfo.Defs[decl.Name].Type().(*types.Signature)
-	if !jobtype.IsWorkflow(sig.Recv().Type()) {
+	if !runs(sig.Recv().Type()) {
 		return
 	}
 	result := sig.Results().At(0).Type()
 	stored.Report(pass, stored.Value{At: decl.Type.Results.List[0].Type, Type: result, As: result, Act: "run that returns %s"})
+}
+
+// runs reports whether the framework can run a workflow of type t, but for its name and
+// its options, which package workflow reports.
+func runs(t types.Type) bool {
+	failed := jobtype.Signature(t, jobtype.Failed)
+
+	return jobtype.IsWorkflow(t) && (failed == "" || failed == jobtype.FailedSignature)
 }

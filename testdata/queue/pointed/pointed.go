@@ -1,6 +1,6 @@
-// Package refused holds the cases of the callbacks that have the method of their place on
+// Package pointed holds the cases of the callbacks that have the method of their place on
 // their pointer only. No application lets one be dispatched, whatever it lists.
-package refused
+package pointed
 
 import (
 	"context"
@@ -54,19 +54,19 @@ type Case struct {
 // fails on an application that doesn't know the type, and none that lists it boots.
 var Cases = []Case{
 	{Ended{}, func(ctx context.Context) error {
-		_, err := queue.OnQueue("slow").Batch(Import{}).Then(Ended{}).Dispatch(ctx) // want `every dispatch with the callback refused\.Ended fails, since its Then method has a pointer receiver and the callback is a value: give the method a value receiver$`
+		_, err := queue.OnQueue("slow").Batch(Import{}).Then(Ended{}).Dispatch(ctx) // want `every dispatch with the callback pointed\.Ended fails, since its Then method has a pointer receiver and the callback is a value: give the method a value receiver$`
 		return err
 	}},
 	{Ended{}, func(ctx context.Context) error {
-		_, err := queue.NewBatch(Import{}).Catch(Ended{}).Dispatch(ctx) // want `every dispatch with the callback refused\.Ended fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver$`
+		_, err := queue.NewBatch(Import{}).Catch(Ended{}).Dispatch(ctx) // want `every dispatch with the callback pointed\.Ended fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver$`
 		return err
 	}},
 	{Refund{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Import{}).Catch(Refund{}).Dispatch(ctx) // want `every dispatch with the callback refused\.Refund fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver$`
+		_, err := queue.NewChain(Import{}).Catch(Refund{}).Dispatch(ctx) // want `every dispatch with the callback pointed\.Refund fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver$`
 		return err
 	}},
 	{Alert{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Import{}).Catch(Alert{}).Dispatch(ctx) // want `every dispatch with the callback refused\.Alert fails, since its Catch method has a pointer receiver and the callback is a value: give Catch a type of its own, with the method Catch\(ctx context\.Context, err error\) error$`
+		_, err := queue.NewChain(Import{}).Catch(Alert{}).Dispatch(ctx) // want `every dispatch with the callback pointed\.Alert fails, since its Catch method has a pointer receiver and the callback is a value: give Catch a type of its own, with the method Catch\(ctx context\.Context, err error\) error$`
 		return err
 	}},
 }
