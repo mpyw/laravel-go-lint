@@ -339,10 +339,12 @@ type write struct {
 func (b *body) read(block *ast.BlockStmt) {
 	// harmless are the uses of the page and the addresses of a row that change nothing.
 	harmless := map[ast.Node]bool{}
+	// kept are the arguments of functions that change fields of a row, and not its ID.
+	kept := map[ast.Node]bool{}
 	set := func(to ast.Expr) {
 		if b.within(to) {
 			b.touched = append(b.touched, to)
-			if field, ok := ast.Unparen(to).(*ast.SelectorExpr); b.row(to) || ok && field.Sel.Name == "ID" {
+			if b.identifies(to) {
 				b.moved = append(b.moved, to)
 			}
 		}
@@ -370,12 +372,16 @@ func (b *body) read(block *ast.BlockStmt) {
 		case *ast.IndexExpr:
 			harmless[ast.Unparen(n.X)] = true
 		case *ast.CallExpr:
-			b.called(n, harmless)
+			b.called(n, harmless, kept)
 		case *ast.StarExpr:
 			harmless[ast.Unparen(n.X)] = true
 		case *ast.UnaryExpr:
 			if n.Op == token.AND && b.within(n.X) && !harmless[n] {
 				b.touched = append(b.touched, n)
+				// Who has the address may make the row another one.
+				if b.identifies(n.X) && !kept[n] {
+					b.moved = append(b.moved, n)
+				}
 			}
 			if n.Op == token.AND && b.pointer(n.X) {
 				b.moved = append(b.moved, n)
@@ -385,15 +391,31 @@ func (b *body) read(block *ast.BlockStmt) {
 			// A method with a pointer receiver takes the row's address.
 			if method, ok := b.info.Uses[n.Sel].(*types.Func); ok && b.within(n.X) && isPointer(method.Signature().Recv().Type()) {
 				b.touched = append(b.touched, n)
+				if b.identifies(n.X) {
+					b.moved = append(b.moved, n)
+				}
 			}
 		case *ast.Ident:
 			if (b.is(n) || b.pointer(n)) && !harmless[n] {
 				b.touched = append(b.touched, n)
+				if !kept[n] {
+					b.moved = append(b.moved, n)
+				}
 			}
 		}
 
 		return true
 	})
+}
+
+// identifies reports whether e, a row or a part of one, holds the row's ID.
+func (b *body) identifies(e ast.Expr) bool {
+	if field, ok := ast.Unparen(e).(*ast.SelectorExpr); ok && field.Sel.Name == "ID" {
+		return true
+	}
+	id, _, _ := types.LookupFieldOrMethod(b.info.TypeOf(e), true, nil, "ID")
+
+	return b.row(e) || id != nil
 }
 
 // name reads name := value. A variable that is given a row, or its address, and nothing
@@ -411,11 +433,16 @@ func (b *body) name(name *ast.Ident, value ast.Expr, harmless map[ast.Node]bool)
 }
 
 // called finds the arguments that a call in the loop leaves as they are.
-func (b *body) called(expr *ast.CallExpr, harmless map[ast.Node]bool) {
+func (b *body) called(expr *ast.CallExpr, harmless, kept map[ast.Node]bool) {
 	if name, ok := ast.Unparen(expr.Fun).(*ast.Ident); ok && b.info.Uses[name] == types.Universe.Lookup("len") {
 		harmless[ast.Unparen(expr.Args[0])] = true
 	}
 	c := call.Of(b.info, expr)
+	if c.Owner == call.Model {
+		for _, arg := range c.Args {
+			kept[ast.Unparen(arg)] = true
+		}
+	}
 	if c.Owner == call.Model && (c.Name == "Update" || c.Name == "Delete") && len(c.Args) > 1 {
 		harmless[ast.Unparen(c.Args[1])] = true
 	}
@@ -430,11 +457,11 @@ func (r reader) writesIn(code *ast.BlockStmt, seen map[*types.Func]bool) (writes
 			writes = append(writes, r.writesOf(n, seen)...)
 		case *ast.SendStmt:
 			// Who receives it may write.
-			writes = append(writes, write{at: n.End(), living: true})
+			writes = append(writes, write{at: n.End(), living: true, adds: true})
 		case *ast.RangeStmt:
 			// So may an iterator. One that a call gives is read with the call.
 			if _, called := ast.Unparen(n.X).(*ast.CallExpr); !called && isFunc(r.info.TypeOf(n.X)) {
-				writes = append(writes, write{at: n.End(), living: true})
+				writes = append(writes, write{at: n.End(), living: true, adds: true})
 			}
 		}
 
@@ -487,8 +514,11 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 	}
 
 	w := r.added(c, expr)
-	// What it is isn't known, so it may put back nothing that was deleted, but for
-	// a function that says that it creates.
+	// A function of the framework that isn't said to create puts back nothing that was
+	// deleted. What another does isn't known, so it may make any row.
+	if !strings.HasPrefix(fn.Pkg().Path()+"/", "go.laravel.com/") {
+		w.adds = true
+	}
 	w.Call, w.living = call.Call{}, true
 
 	return []write{w}

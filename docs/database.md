@@ -936,8 +936,8 @@ There is no report when:
 - a loop around it may read the rows again
 - the query or the page isn't written in the function, or the query has a `Select`
 - the values aren't constants
-- the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already
-- a later write in the loop may put the row back. After an update, so may a later call that isn't certain to leave the row alone:
+- the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already, and a function other than those of `model` may make the row another one
+- a later write in the loop may put the row back. After a delete, that is one that may create a row of the same table, or a call of a function of another package or of an interface, which may do so. After an update, so may a later call that isn't certain to leave the row alone:
 
 | Later call | Is there still a report on the update? |
 | --- | --- |

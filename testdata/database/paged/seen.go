@@ -41,6 +41,18 @@ func shifted(posts []post) []post {
 
 func marked(p *post) { p.mark() }
 
+func (p *post) renumber() { p.ID += 100 }
+
+func renumber(p *post) { p.renumber() }
+
+func renumbered(posts []post) {
+	for i := range posts {
+		posts[i].ID += 100
+	}
+}
+
+func addID(id *int64) { *id += 100 }
+
 func yes(b *bool) { *b = true }
 
 func all(posts []post) {
@@ -50,13 +62,6 @@ func all(posts []post) {
 }
 
 func back() db.Values { return db.Values{"status": pending} }
-
-func again(ctx context.Context, p *post) error {
-	read, err := model.Find[post](ctx, p.ID)
-	*p = read
-
-	return err
-}
 
 // gone drops the error of a row that isn't there.
 func gone(err error) error {
@@ -261,7 +266,7 @@ var Skips = []Loop{
 			}
 			for i := range posts {
 				see(posts[i].ID)
-				if err := again(ctx, &posts[i]); err != nil {
+				if err := model.Refresh(ctx, &posts[i]); err != nil {
 					return err
 				}
 				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
@@ -506,6 +511,72 @@ var Reads = []Loop{
 					return err
 				}
 				if err := reinsert(ctx, posts[i].ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does one of another package.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := elsewhere.Reinsert(ctx, posts[i].ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does one of an interface.
+	func(ctx, other context.Context, see func(int64)) error {
+		var store elsewhere.Store = elsewhere.Posts{}
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := store.Put(ctx, posts[i].ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does the function that a channel gives the row to.
+	func(ctx, other context.Context, see func(int64)) error {
+		ids, done := make(chan int64), make(chan error)
+		go func() {
+			for id := range ids {
+				done <- reinsert(ctx, id)
+			}
+		}()
+		defer close(ids)
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				ids <- posts[i].ID
+				if err := <-done; err != nil {
 					return err
 				}
 			}
@@ -867,6 +938,91 @@ var Reads = []Loop{
 
 		return nil
 	},
+	// So it is when another name of its address may have changed it.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				kept := new(*post)
+				*kept = &posts[i]
+				p := *kept
+				*p = post{ID: p.ID + 100}
+				if err := gone(model.Delete(ctx, &posts[i])); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				renumber(&posts[i])
+				if err := gone(model.Delete(ctx, &posts[i])); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				renumbered(posts)
+				if err := gone(model.Delete(ctx, &posts[i])); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				posts[i].renumber()
+				if err := gone(model.Delete(ctx, &posts[i])); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				addID(&posts[i].ID)
+				if err := gone(model.Delete(ctx, &posts[i])); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
 			if err != nil {
