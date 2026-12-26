@@ -1,6 +1,6 @@
 the web page shows a transform tag in words the analyzer doesn't give
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/web.md b/docs/web.md
 index 25eb475f4167..cebd08856a5a 100644

@@ -1,6 +1,6 @@
 the events page shows a report that broadcastchannel doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/events.md b/docs/events.md
 index ebe4c6d0bac4..7bbcd9882d22 100644

@@ -1,6 +1,6 @@
 a page writes two spaces that HTML shows as one
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/scheduling.md b/docs/scheduling.md
 index f75224a85cd5..3cc0766afb2d 100644

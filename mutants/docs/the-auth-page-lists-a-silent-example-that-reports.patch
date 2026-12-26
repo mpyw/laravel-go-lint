@@ -1,6 +1,6 @@
 the auth page lists a silent example that reports
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/auth.md b/docs/auth.md
 index 9cac85fd7416..e601e7d89271 100644

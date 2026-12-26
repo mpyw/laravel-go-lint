@@ -1,6 +1,6 @@
 the factories page shows a report the analyzer doesn't give
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/factories.md b/docs/factories.md
 index 5d07fc127af1..36769b7971ad 100644

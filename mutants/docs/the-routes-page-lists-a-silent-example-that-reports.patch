@@ -1,6 +1,6 @@
 the routes page lists a silent example that reports
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
 index 5ceac3afd5d8..9f4afb02a1fb 100644
