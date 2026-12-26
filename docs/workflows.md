@@ -1067,9 +1067,3 @@ func (w Remind) Handle(run *workflow.Run) error {
 </table>
 
 The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags, in [`abandoned`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/abandoned) for goroutines, and in [`replayed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/replayed) for mail and texts that are sent again.
-
-## What is still planned
-
-- A workflow whose `WorkflowName` returns an empty string, and two listed workflows with one name
-
-The plan is in [mpyw/laravel-go-lint#12](https://github.com/mpyw/laravel-go-lint/issues/12), which lists every planned check, in order of value.

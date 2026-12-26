@@ -1,6 +1,6 @@
 # File storage
 
-The paths that a storage disk is given, and the names of uploads, are checked today. The other checks are [planned](#what-is-still-planned).
+The paths that a storage disk is given, and the names of uploads, are checked.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -368,9 +368,3 @@ func SaveAvatar(ctx context.Context, avatar *web.Upload) {
 </table>
 
 The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/disk.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/unsure.go), [`uploadname`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/uploadname), and [`uploadform`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/uploadform).
-
-## What is still planned
-
-- A disk from `storage.Use` where the disk must be known, and a local disk with a bad mount or no root
-
-The plan is in [mpyw/laravel-go-lint#3](https://github.com/mpyw/laravel-go-lint/issues/3), which lists every planned check, in order of value.

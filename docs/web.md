@@ -2240,9 +2240,3 @@ For Slack markup, there is no report in these cases either:
 - The text is a field of a model, as in `slack.Markdown("New order from " + order.CustomerName)`, or the code is in the `Messages` method of a notification, which has no request. The code doesn't show who wrote the text, or whether it was escaped before it was stored. `slack.Markdownf` is right there too, unless it was.
 
 A text of a header that a proxy may set, such as `X-Tenant`, isn't reported, nor is a cookie, which Laravel encrypts. `web.Redirect` and `inertia.Location` go to any address that they are given, also to one of another site. There is no report of it, since a signed link or a checked field looks the same in the handler. A call in a test isn't reported. The cases are in [`raw`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/raw).
-
-## What is still planned
-
-- Live props and view names that fail when a page is rendered
-
-The plan is in [mpyw/laravel-go-lint#8](https://github.com/mpyw/laravel-go-lint/issues/8), which lists every planned check, in order of value.

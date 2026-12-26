@@ -651,9 +651,3 @@ _ = mail.To(customer).Send(r, message)
 An email that is only given to a function of yours has no report, such as a mailable that another one wraps to send its HTML. Nor has one that is sent as an interface from a variable, or only in a test.
 
 The cases are in [`mailbody`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/mailbody) and the packages in its folder.
-
-## What is still planned
-
-- Mail addresses, phone numbers, and Slack messages that fail each time they are sent
-
-The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.

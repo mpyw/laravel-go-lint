@@ -1,6 +1,6 @@
 # Console
 
-The methods, the prompts, and the markup of a console command are checked today. The other checks are [planned](#what-is-still-planned).
+The methods, the prompts, and the markup of a console command are checked.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -496,7 +496,7 @@ c.Choice(ctx, "Where?", []string{"production", "staging"},
 ```
 
 </td>
-<td>This fails too, since the default isn't one of the choices. The check is planned.</td>
+<td>This fails too, since the default isn't one of the choices. No analyzer reports it.</td>
 </tr>
 </tbody>
 </table>
@@ -554,10 +554,3 @@ c.Markup("<info>" + url + "</info>")
 </table>
 
 The cases are in [`marked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/marked).
-
-## What is still planned
-
-- A menu whose default isn't one of its choices
-- A command's name, alias, or option that stops the boot, such as one that Laravel has
-
-The plan is in [mpyw/laravel-go-lint#11](https://github.com/mpyw/laravel-go-lint/issues/11), which lists every planned check, in order of value.

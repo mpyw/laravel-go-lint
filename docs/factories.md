@@ -478,11 +478,3 @@ words(-1)
 </table>
 
 The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go), where `valuerKey` is the `driver.Valuer` case, `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go), and `Stored` and `StoredUnsure` in [`stored.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/stored.go). The faker's are in [`faker.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/faker/faker.go).
-
-## What is still planned
-
-- `Recycle` given a parent of the wrong model
-- The relationship that a call without a name infers: none or several that fit
-- `InsertMany` on a factory with `Has`, `Attach`, or a `For` that would create a parent
-
-The plan is in [mpyw/laravel-go-lint#9](https://github.com/mpyw/laravel-go-lint/issues/9), which lists every planned check, in order of value.

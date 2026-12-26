@@ -1,6 +1,6 @@
 # Numbers
 
-Texts that are read as a decimal number, and comparisons of decimals, are checked today. The other checks are [planned](#what-is-still-planned).
+Texts that are read as a decimal number, and comparisons of decimals, are checked.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -280,9 +280,3 @@ _ = has(prices, order.Total)
 </table>
 
 The cases are in [`decimal.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/decimal/decimal.go) and [`equality.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/equality/equality.go).
-
-## What is still planned
-
-- A decimal divided by a constant zero
-
-The plan is in [mpyw/laravel-go-lint#3](https://github.com/mpyw/laravel-go-lint/issues/3), which lists every planned check, in order of value.

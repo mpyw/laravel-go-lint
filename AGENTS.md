@@ -371,7 +371,7 @@ CI runs all controls in 8 shards. It takes the kept results from the last run of
 
 ## Adding an area
 
-An area is one part of the framework, such as `go.laravel.com/route`. The tracking issue is #1. The [area-delivery](.agents/skills/area-delivery/SKILL.md) skill covers the survey and the issue that come first. For an area named `route`, add these:
+An area is one part of the framework, such as `go.laravel.com/route`. The [area-delivery](.agents/skills/area-delivery/SKILL.md) skill covers the survey and the issue that come first. For an area named `route`, add these:
 
 | What | Where |
 | --- | --- |

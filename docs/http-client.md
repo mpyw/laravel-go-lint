@@ -1,6 +1,6 @@
 # HTTP client
 
-The responses of writes over HTTP are checked today. The other checks are [planned](#what-is-still-planned).
+The responses of writes over HTTP are checked.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -140,9 +140,3 @@ fmt.Println(err)
 </table>
 
 A chain with `AfterResponse`, `Transport`, or `CheckRedirect` has no report, since each may fail a request. Nor has a file of a test. The cases are in [`response`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/response).
-
-## What is still planned
-
-- An `httpclient` chain that breaks a client rule
-
-The plan is in [mpyw/laravel-go-lint#3](https://github.com/mpyw/laravel-go-lint/issues/3), which lists every planned check, in order of value.
