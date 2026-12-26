@@ -287,12 +287,13 @@ jobs:
       - *install-lean
 
       # Some checks take 5 to 7 GB of memory. serial in .mutpatch.yaml runs one of
-      # those at a time.
+      # those at a time. A slow runner has taken over 10 minutes for one, which is the
+      # default of --timeout.
       - name: Run the controls
         uses: mpyw/mutpatch@v0.2.0
         with:
           shard: ${{ matrix.shard }}
-          args: --fail-fast
+          args: --fail-fast --timeout 20m
 
   lint:
     name: Lint

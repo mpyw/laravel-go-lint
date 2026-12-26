@@ -8,6 +8,9 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
+
+	// A text of another module has the word signature, and checks no link.
+	_ "github.com/gabriel-vasile/mimetype"
 )
 
 func ok(*web.Request) *web.Response { return web.NoContent() }
