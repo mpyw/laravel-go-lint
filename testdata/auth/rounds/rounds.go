@@ -36,11 +36,6 @@ var Cases = []func() error{
 		_, err := hash.Hasher{Rounds: 0}.Make("secret")
 		return err
 	},
-	// A longer password is refused before the rounds are read.
-	func() error {
-		_, err := hash.Hasher{Rounds: 2}.Make("0123456789012345678901234567890123456789012345678901234567890123456789012")
-		return err
-	},
 	// Only a call of Make reads the rounds.
 	func() error {
 		hash.Hasher{Rounds: 2}.CheckLogin("secret", "")

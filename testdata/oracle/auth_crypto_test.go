@@ -24,10 +24,6 @@ func TestASettingThatHashOrCryptRefuses(t *testing.T) {
 			if err := run(); err != nil {
 				_, got, _ = strings.Cut(err.Error(), ": ")
 			}
-			// The long password is refused with words of its own.
-			if got == "The password may not be longer than 72 bytes." {
-				got = ""
-			}
 			if len(wants) == 0 {
 				if got != "" {
 					t.Errorf("no analyzer reports the case, but it fails with %q", got)

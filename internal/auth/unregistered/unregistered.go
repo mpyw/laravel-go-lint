@@ -26,6 +26,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 )
 
 const (
@@ -96,7 +97,8 @@ func Run(pass *analysis.Pass) {
 
 func check(pass *analysis.Pass) (reports Reports) {
 	// The framework reads the options and adds the providers itself.
-	if program.ReadsOptions(pass.Pkg) {
+	// A package that doesn't reach the framework neither adds a provider nor logs in.
+	if program.ReadsOptions(pass.Pkg) || !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	fact := read(pass)

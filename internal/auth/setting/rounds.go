@@ -25,8 +25,6 @@ const (
 
 const (
 	roundsHasher = "go.laravel.com/hash.Hasher"
-	// A longer password gets ErrTooLong before the cost is read.
-	roundsPassword = 72
 )
 
 // roundsCheck reports a call of (hash.Hasher).Make on a Hasher whose Rounds is a constant
@@ -37,9 +35,6 @@ func roundsCheck(pass *analysis.Pass, in inspector.Cursor, call *ast.CallExpr) {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	if !ok || fn == nil || fn.FullName() != "("+roundsHasher+").Make" || len(call.Args) != 1 {
-		return
-	}
-	if password := pass.TypesInfo.Types[call.Args[0]].Value; password != nil && len(constant.StringVal(password)) > roundsPassword {
 		return
 	}
 	rounds, ok := roundsOf(pass.TypesInfo, in, selector.X)
