@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"go.laravel.com/head"
+	"go.laravel.com/head/jsonld"
 	"go.laravel.com/inertia"
 	"go.laravel.com/pagination"
 	"go.laravel.com/web"
@@ -45,6 +46,36 @@ type Job struct {
 // SchemaType names the type.
 func (Job) SchemaType() string { return "JobPosting" }
 
+// Number is a schema with a field that can't be empty.
+type Number struct {
+	Count int    `json:"count"`
+	Size  [1]int `json:"size"`
+}
+
+// SchemaType names the type.
+func (Number) SchemaType() string { return "Thing" }
+
+// Someone embeds its type's method from another package.
+type Someone struct{ jsonld.Person }
+
+// Typed computes its type.
+type Typed struct {
+	Name string `json:"name"`
+}
+
+// SchemaType names the type.
+func (t Typed) SchemaType() string {
+	name := "Person"
+
+	return name
+}
+
+// Broken can't name its type.
+type Broken struct{}
+
+// SchemaType panics.
+func (Broken) SchemaType() string { panic("no type") }
+
 // Text writes itself.
 type Text string
 
@@ -75,6 +106,21 @@ func scrolled(r *web.Request, items any) *web.Response {
 
 func merged(r *web.Request, s head.Schema) *web.Response {
 	head.Merge(r, head.Head{Schemas: []head.Schema{s}})
+
+	return inertia.Render("Feed")
+}
+
+func lazy[T any](items T) *web.Response {
+	return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(items)})
+}
+
+// The name of a type declared in a generic function isn't known.
+func drafted[T any](r *web.Request) *web.Response {
+	type draft struct {
+		Typed
+		Title string `json:"title"`
+	}
+	head.Merge(r, head.Head{Schemas: []head.Schema{draft{}, Broken{}}})
 
 	return inertia.Render("Feed")
 }
@@ -120,6 +166,15 @@ var Cases = []func(*web.Request) *web.Response{
 	},
 
 	// These render.
+	func(*web.Request) *web.Response { return lazy(&Pages{}) },
+	func(*web.Request) *web.Response {
+		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(inertia.Always(&Pages{}))})
+	},
+	func(r *web.Request) *web.Response {
+		head.Merge(r, head.Head{Title: "x", Schemas: []head.Schema{Number{}, Typed{Name: "x"}, Someone{jsonld.Person{Name: "x"}}}})
+
+		return inertia.Render("Feed")
+	},
 	func(*web.Request) *web.Response {
 		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(&Pages{})})
 	},
@@ -150,6 +205,13 @@ var Cases = []func(*web.Request) *web.Response{
 // given to another function, or merged before another call that may replace the
 // response.
 var Unsure = []func(*web.Request) *web.Response{
+	func(r *web.Request) *web.Response {
+		list := []head.Schema{Job{}}
+		head.Merge(r, head.Head{Schemas: list})
+
+		return inertia.Render("Feed")
+	},
+	func(r *web.Request) *web.Response { return drafted[int](r) },
 	func(r *web.Request) *web.Response { return scrolled(r, []Post{{}}) },
 	func(r *web.Request) *web.Response { return merged(r, Job{}) },
 }

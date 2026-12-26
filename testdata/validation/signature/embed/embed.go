@@ -68,6 +68,21 @@ type Plain struct{ Value string }
 // UnmarshalText reads it.
 func (*Plain) UnmarshalText([]byte) error { return nil }
 
+// Looped reads text, and embeds itself.
+type Looped struct{ *Looped }
+
+// UnmarshalText reads it.
+func (*Looped) UnmarshalText([]byte) error { return nil }
+
+// Held reads text, and embeds two types with a method, so that it has none itself.
+type Held struct {
+	Ruled
+	Stamps
+}
+
+// UnmarshalText reads it.
+func (*Held) UnmarshalText([]byte) error { return nil }
+
 // A type with a field of the method's name has no method.
 type named struct{ Rules int }
 
@@ -141,6 +156,13 @@ var Embeds = []func(r *web.Request){
 		_, _ = r.Validate[form]()
 	},
 
+	func(*web.Request) {
+		type form struct {
+			Held Held // want `nested struct embed\.Held implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+
 	// The framework calls the method, or finds none.
 	func(r *web.Request) {
 		type form struct{ Asks }
@@ -152,6 +174,10 @@ var Embeds = []func(r *web.Request){
 			Plain Plain
 			named
 		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+	func(*web.Request) {
+		type form struct{ Looped Looped }
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	// The form itself reads text, and is walked as a struct.
