@@ -15,6 +15,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 )
 
 const (
@@ -103,7 +104,7 @@ func additions(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) (ad
 					added[stack] = append(added[stack], arg)
 				}
 			case !n.Ellipsis.IsValid() && !slices.ContainsFunc(n.Args, func(arg ast.Expr) bool {
-				return User(pass, arg) != nil || types.IsInterface(pass.TypesInfo.TypeOf(arg))
+				return sessionUser(pass, arg) != nil || types.IsInterface(pass.TypesInfo.TypeOf(arg))
 			}):
 				// It changes middleware of other types alone.
 				know(of)
@@ -144,7 +145,7 @@ func leaves(body *ast.BlockStmt) bool {
 // guardUser gives the user type of e when it is an auth.Session, or nil for anything else, and
 // for one of a type parameter.
 func guardUser(pass *analysis.Pass, e ast.Expr) types.Type {
-	user := User(pass, e)
+	user := sessionUser(pass, e)
 	if user == nil || Generic(user) {
 		return nil
 	}
@@ -152,8 +153,8 @@ func guardUser(pass *analysis.Pass, e ast.Expr) types.Type {
 	return user
 }
 
-// User gives the type argument of e when it is an auth.Session, or nil.
-func User(pass *analysis.Pass, e ast.Expr) types.Type {
+// sessionUser gives the type argument of e when it is an auth.Session, or nil.
+func sessionUser(pass *analysis.Pass, e ast.Expr) types.Type {
 	t := pass.TypesInfo.TypeOf(e)
 	if removed.Named(t, authPath) != "Session" {
 		return nil
@@ -163,6 +164,24 @@ func User(pass *analysis.Pass, e ast.Expr) types.Type {
 	}
 
 	return types.Unalias(t).(*types.Named).TypeArgs().At(0)
+}
+
+// LeftOut reports whether call is the Without of a router or a route that may leave out an
+// auth.Session.
+func LeftOut(pass *analysis.Pass, call *ast.CallExpr) bool {
+	return RouterMethod(pass, call) == "Without" && slices.ContainsFunc(call.Args, func(e ast.Expr) bool {
+		return sessionUser(pass, e) != nil || call.Ellipsis.IsValid() || types.IsInterface(pass.TypesInfo.TypeOf(e))
+	})
+}
+
+// RouterMethod gives the name of the method of a router, or of a route, that call calls, or "".
+func RouterMethod(pass *analysis.Pass, call *ast.CallExpr) string {
+	name, _ := registration.RouterMethod(pass.TypesInfo, call)
+	if name == "" {
+		name, _ = registration.RouteMethod(pass.TypesInfo, call)
+	}
+
+	return name
 }
 
 // only gives the literal of the single guard of a stack, or nil.

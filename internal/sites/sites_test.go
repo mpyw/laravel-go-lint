@@ -745,6 +745,13 @@ func invariants(text string) (rows, missed map[string]bool) {
 // analysistest runs it, by the package's last path element, as the
 // analyzers' tests name them.
 var fixtures = map[string]string{
+	"linked":        "routetable",
+	"linkedpackage": "routetable",
+	"packaged":      "socialprovider",
+	"added":         "socialprovider",
+	"enlisted":      "socialprovider",
+	"ciphers":       "cryptsetting",
+	"rounds":        "cryptsetting",
 	"cors":          "middlewarestack",
 	"outside":       "routetable",
 	"signedlinks":   "routeurl",
@@ -918,6 +925,7 @@ var fixtures = map[string]string{
 	"namedapp":      "modelcolumn",
 	"ownapp":        "modelcolumn",
 	"aliased":       "authsetup",
+	"mistaken":      "authsetup",
 	"mailbody":      "mailbody",
 	"outbox":        "mailbody",
 	"clicked":       "slackaction",
@@ -967,6 +975,9 @@ var fixtures = map[string]string{
 	"pages":         "translation",
 	"replayed":      "workflow",
 	"replaced":      "searchquery",
+
+	// By the last two elements, since other areas have a package of this name.
+	"doubled/bootstrap": "authsetup",
 }
 
 // silent are the fixture packages whose wants are in our words, since the
@@ -978,8 +989,9 @@ var fixtures = map[string]string{
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for. Those of literal and serving are
-// middlewareexclusion's own.
-var silent = []string{"iterated", "paged", "encrypted", "unwritten", "cors", "outside", "linker", "signer", "uploadname", "uploadform", "photoform", "builder", "propfunc", "widened", "debounced", "userless", "dates", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving", "missing", "status", "holes", "hashed", "unanswered", "arguments", "limits", "pages", "absent", "unrun", "publisher", "untagged", "committed", "due", "replaced", "keyed", "fetched", "replayed", "stacks", "stacksapp"}
+// middlewareexclusion's own. Those of mistaken and doubled/bootstrap are the words of several
+// analyzers, each of which has its rows from its own fixtures.
+var silent = []string{"iterated", "paged", "encrypted", "unwritten", "cors", "outside", "linker", "signer", "uploadname", "uploadform", "photoform", "builder", "propfunc", "widened", "debounced", "userless", "dates", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving", "missing", "status", "holes", "hashed", "unanswered", "arguments", "limits", "pages", "absent", "unrun", "publisher", "untagged", "committed", "due", "replaced", "keyed", "fetched", "replayed", "stacks", "stacksapp", "added", "rounds", "mistaken", "doubled/bootstrap"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -1010,7 +1022,12 @@ func readWants(root string) (map[string][]string, error) {
 			return err
 		}
 		for _, m := range wantRE.FindAllStringSubmatch(string(src), -1) {
-			pkg := filepath.Base(filepath.Dir(path))
+			// Several areas have a package bootstrap, so the folder around one may tell which.
+			dir := filepath.Dir(path)
+			pkg := filepath.Base(filepath.Dir(dir)) + "/" + filepath.Base(dir)
+			if fixtures[pkg] == "" {
+				pkg = filepath.Base(dir)
+			}
 			analyzer, ok := fixtures[pkg]
 			if !ok {
 				return fmt.Errorf("%s holds a want, but its package isn't in fixtures", path)

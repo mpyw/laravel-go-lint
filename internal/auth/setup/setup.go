@@ -2,8 +2,9 @@
 // up, and the calls of auth that reach them, and reports what they can't do.
 //
 // A program is read only when it is certain what it sets up: its main package calls
-// laravel.Run or laravel.New once, with the options written out. Another program may import
-// the same packages for something else, and give other options.
+// laravel.Run or laravel.New once, with options that are written out there or in a function that
+// only returns them, as bootstrap.Options of a new application. Another program may import the
+// same packages for something else, and give other options.
 package setup
 
 import (
@@ -54,7 +55,8 @@ type Package struct {
 	Calls    []Call
 	// AnySession is set by an auth.Session of a type that isn't known, and Changed by code
 	// that reads or assigns the Middleware of options, and may then run another function.
-	AnySession, Changed bool
+	// Unguarded is set by a route that may leave out an auth.Session.
+	AnySession, Changed, Unguarded bool
 }
 
 // A Session is one use of the type auth.Session[User].
@@ -107,7 +109,7 @@ type Reports struct {
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelauthsetups",
 	Doc:        "find the auth.Session and laravel.Users values of a program, and the calls of auth that reach them",
-	Requires:   []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer, handler.Analyzer},
+	Requires:   []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer, handler.Analyzer, application.Analyzer},
 	FactTypes:  []analysis.Fact{(*Fact)(nil)},
 	ResultType: reflect.TypeFor[Reports](),
 	Run:        func(pass *analysis.Pass) (any, error) { return find(pass), nil },
@@ -132,7 +134,7 @@ func find(pass *analysis.Pass) Reports {
 	fact := &Fact{slices.SortedFunc(maps.Values(packages), func(a, b Package) int { return strings.Compare(a.Path, b.Path) })}
 	pass.ExportPackageFact(fact)
 	reports := Reports{Guards: replacedGuards(pass, fact.Packages)}
-	if app := application.Of(pass); app != nil {
+	if app := pass.ResultOf[application.Analyzer].(*application.Application); app != nil && app.Listed {
 		reports.Columns, reports.Verifications = serving(pass, app, fact.Packages)
 	}
 
@@ -155,16 +157,22 @@ func read(pass *analysis.Pass) Package {
 		}
 	}
 	keys := map[*ast.Ident]bool{}
-	for cur := range in.Root().Preorder((*ast.KeyValueExpr)(nil), (*ast.Ident)(nil)) {
+	for cur := range in.Root().Preorder((*ast.KeyValueExpr)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)) {
 		if pathvalue.InTest(pass, cur.Node()) {
 			continue
 		}
-		id, ok := cur.Node().(*ast.Ident)
-		if !ok {
-			if key, ok := cur.Node().(*ast.KeyValueExpr).Key.(*ast.Ident); ok {
+		var id *ast.Ident
+		switch n := cur.Node().(type) {
+		case *ast.KeyValueExpr:
+			if key, ok := n.Key.(*ast.Ident); ok {
 				keys[key] = true
 			}
 			continue
+		case *ast.CallExpr:
+			p.Unguarded = p.Unguarded || stacks.LeftOut(pass, n)
+			continue
+		case *ast.Ident:
+			id = n
 		}
 		object := pass.TypesInfo.Uses[id]
 		if object == nil || object.Pkg() == nil {
@@ -341,17 +349,18 @@ func replacedGuards(pass *analysis.Pass, packages []Package) (reports program.Re
 // serving reports what the application's guards and providers can't do for the calls of auth
 // in the handlers of its routes.
 func serving(pass *analysis.Pass, app *application.Application, packages []Package) (columns, verifications program.Reports) {
-	column := func(site Site, what, words, advice string) {
+	report := func(to *program.Reports, site Site, what, words, advice string) {
 		// The place is the path of the package and a file of it.
 		own := path.Dir(site.Place)
 		switch {
 		case words == "":
 		case own == pass.Pkg.Path():
-			columns = append(columns, analysis.Diagnostic{Pos: site.pos, Message: hint.Add(words, advice)})
+			*to = append(*to, analysis.Diagnostic{Pos: site.pos, Message: hint.Add(words, advice)})
 		case hint.Ours(pass, types.NewPackage(own, "")):
-			columns = append(columns, analysis.Diagnostic{Pos: program.Main(pass.Pkg).Pos(), Message: hint.Add(words, advice, what+" at "+site.Place)})
+			*to = append(*to, analysis.Diagnostic{Pos: program.Main(pass.Pkg).Pos(), Message: hint.Add(words, advice, what+" at "+site.Place)})
 		}
 	}
+	column := func(site Site, what, words, advice string) { report(&columns, site, what, words, advice) }
 	all := guards{of: map[string][]Session{}}
 	var calls []Call
 	for _, p := range packages {
@@ -362,16 +371,24 @@ func serving(pass *analysis.Pass, app *application.Application, packages []Packa
 		calls = append(calls, p.Calls...)
 	}
 	guard := all.sole(app.Middleware)
+	if slices.ContainsFunc(packages, func(p Package) bool { return p.Unguarded }) {
+		// The route of a call may have no guard.
+		guard = nil
+	}
+	providers := map[string]application.Provider{}
+	for _, p := range app.Providers {
+		providers[p.User] = p
+	}
 	attempted := false
 	for _, call := range calls {
-		if call.Name == "Via" && (app.Web[call.In] || !app.Others[call.In]) {
+		if call.Name == "Via" && (app.WebRuns[call.In] || !app.OthersRun[call.In]) {
 			// A web route may have this guard in place of the stack's.
 			guard = nil
 		}
-		attempted = attempted || (call.Name == "Attempt" || call.Name == "AttemptThrottled") && app.Web[call.In]
+		attempted = attempted || (call.Name == "Attempt" || call.Name == "AttemptThrottled") && app.WebRuns[call.In]
 	}
 	if guard != nil && attempted && all.agree(guard.User) {
-		if _, ok := app.Providers[guard.User]; !ok {
+		if _, ok := providers[guard.User]; !ok {
 			advice := ""
 			if guard.Username == "" {
 				advice = "set auth.Session's Username to the column of the login"
@@ -381,16 +398,16 @@ func serving(pass *analysis.Pass, app *application.Application, packages []Packa
 	}
 	verified := map[string]bool{}
 	for _, call := range calls {
-		if !app.All[call.In] {
+		if !app.Runs[call.In] {
 			continue
 		}
-		p, provided := app.Providers[call.User]
+		p, provided := providers[call.User]
 		switch call.Name {
 		case "Logout":
-			if guard == nil || !app.Web[call.In] {
+			if guard == nil || !app.WebRuns[call.In] {
 				continue
 			}
-			if p, ok := app.Providers[guard.User]; !ok || p.Remember {
+			if p, ok := providers[guard.User]; !ok || p.Remember {
 				column(call.At, "auth.Logout", guard.Key, all.advice(guard.User, ok, "UpdateRememberToken"))
 			}
 		case "Validate":
@@ -405,9 +422,9 @@ func serving(pass *analysis.Pass, app *application.Application, packages []Packa
 				column(call.At, "auth."+call.Name, call.Words, all.advice(call.User, provided, "FindByEmail"))
 			}
 		case "VerifyEmail":
-			if p.Unverified != "" && !verified[call.User] {
+			if !verified[call.User] {
 				verified[call.User] = true
-				verifications = append(verifications, analysis.Diagnostic{Pos: p.At.Pos(), Message: p.Unverified})
+				report(&verifications, Site{p.Place, p.Pos()}, "laravel.Users", p.Unverified, "")
 			}
 		}
 	}

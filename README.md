@@ -94,6 +94,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
 | | [`authsetup`](docs/auth.md#authsetup) | Guards or providers set up twice, and providers that can't verify an email |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
+| | [`socialprovider`](docs/auth.md#socialprovider) | Social providers that stop the boot, or that nothing registers |
+| | [`cryptsetting`](docs/auth.md#cryptsetting) | Constant hash rounds, cipher names, and keys that fail on each run |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |

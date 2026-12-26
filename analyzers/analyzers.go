@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
+	"github.com/mpyw/laravel-go-lint/cryptsetting"
 	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbnotfound"
@@ -53,6 +54,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
+	"github.com/mpyw/laravel-go-lint/socialprovider"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/translation"
 	"github.com/mpyw/laravel-go-lint/userpassword"
@@ -111,6 +113,8 @@ var All = []*analysis.Analyzer{
 	authlookup.Analyzer,
 	authsetup.Analyzer,
 	userpassword.Analyzer,
+	socialprovider.Analyzer,
+	cryptsetting.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
 	queuedmessage.Analyzer,

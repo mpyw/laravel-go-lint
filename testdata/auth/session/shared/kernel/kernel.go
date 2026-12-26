@@ -73,6 +73,19 @@ func Provided() laravel.Options {
 	}
 }
 
+// Unprovided are options without one, which no command runs as they are.
+func Unprovided() laravel.Options {
+	return laravel.Options{Middleware: Middleware, Routes: laravel.Routes{Web: Routes}}
+}
+
+// Prepared are those, to which it adds the provider.
+func Prepared() laravel.Options {
+	options := Unprovided()
+	options.Users = []laravel.UserProvider{laravel.Users[Member](Verifier{})}
+
+	return options
+}
+
 // All makes each call that a provider serves.
 func All(r *web.Request) *web.Response {
 	_ = auth.Attempt(r, "a", "b", false)

@@ -15,7 +15,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/auth/stacks"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
-	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 )
 
 // Run reports, outside tests, each auth.Session of a route whose place a later one of another
@@ -26,15 +25,13 @@ func Run(pass *analysis.Pass) {
 	without := false
 	for n := range in.PreorderSeq((*ast.CallExpr)(nil)) {
 		call := n.(*ast.CallExpr)
-		switch name := routerMethod(pass, call); {
+		switch {
 		case pathvalue.InTest(pass, n):
-		case name == "Middleware" && !call.Ellipsis.IsValid():
+		case stacks.RouterMethod(pass, call) == "Middleware" && !call.Ellipsis.IsValid():
 			routes = append(routes, stacks.Overtaken(pass, call.Args, "this route")...)
-		case name == "Without":
+		default:
 			// It may take the later guard out again.
-			without = without || slices.ContainsFunc(call.Args, func(e ast.Expr) bool {
-				return stacks.User(pass, e) != nil || call.Ellipsis.IsValid() || types.IsInterface(pass.TypesInfo.TypeOf(e))
-			})
+			without = without || stacks.LeftOut(pass, call)
 		}
 	}
 	if !without {
@@ -47,16 +44,6 @@ func Run(pass *analysis.Pass) {
 			providers(pass, list)
 		}
 	}
-}
-
-// routerMethod gives the name of the method of a router, or of a route, that call calls, or "".
-func routerMethod(pass *analysis.Pass, call *ast.CallExpr) string {
-	name, _ := registration.RouterMethod(pass.TypesInfo, call)
-	if name == "" {
-		name, _ = registration.RouteMethod(pass.TypesInfo, call)
-	}
-
-	return name
 }
 
 // providers reports the first provider of a list whose user type an earlier one has, as

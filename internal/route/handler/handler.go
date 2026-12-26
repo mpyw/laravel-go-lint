@@ -83,11 +83,13 @@ type Route struct {
 // Reports are the reports on a package.
 type Reports []analysis.Diagnostic
 
-// A Result is what the analyzer gives of a package: its Reports, and its Fact, which is empty
-// where a program sets a parameter.
+// A Result is what the analyzer gives of a package: its Reports, its Fact, which is empty
+// where a program sets a parameter, and Given, the functions that the package itself gives an
+// application's router, by their Name.
 type Result struct {
 	Reports Reports
 	Fact    Fact
+	Given   []string
 }
 
 // Analyzer records the Fact of each package, and gives its Result.
@@ -143,7 +145,12 @@ func check(pass *analysis.Pass) Result {
 		pass.ExportPackageFact(fact)
 	}
 
-	return Result{fact.reports(own, places), *fact}
+	result := Result{Reports: fact.reports(own, places), Fact: *fact}
+	for _, m := range own.Given {
+		result.Given = append(result.Given, function(m.To))
+	}
+
+	return result
 }
 
 // A reading reads one package.
@@ -230,6 +237,7 @@ func (r *reading) routes(literal *ast.CompositeLit, give func(e ast.Expr, path s
 		if e := fields["APIPrefix"]; e != nil {
 			prefix, ok = registration.Text(r.pass.TypesInfo, e)
 		}
+		ok = ok && !registration.SetsPrefix(r.pass)
 		give(e, cmp.Or(prefix, "/api"), !ok)
 	}
 }
@@ -426,7 +434,7 @@ func (f Fact) Routed(roots ...string) map[string]bool {
 			for _, m := range p.Passed {
 				if slots[m.From] && !slots[m.To] {
 					slots[m.To], grows = true, true
-					routed[m.To[:strings.LastIndexByte(m.To, '#')]] = true
+					routed[function(m.To)] = true
 				}
 			}
 		}
@@ -511,6 +519,9 @@ func (f *Fact) reports(own Package, places []ast.Expr) (reports Reports) {
 
 // slot names the parameter at i of a function.
 func slot(function string, i int) string { return fmt.Sprintf("%s#%d", function, i) }
+
+// function names the function of a slot.
+func function(slot string) string { return slot[:strings.LastIndexByte(slot, '#')] }
 
 // words is the report of the package at path on a read of a parameter that none of the routes
 // has.

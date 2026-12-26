@@ -173,11 +173,15 @@ func TestTheProviderOfAHintKeepsTheLogins(t *testing.T) {
 	}
 }
 
-// wantsOfMain gives the wants at the main function of the command in a folder of testdata,
-// whose hints name the places of the reports.
+// wantsOfMain gives the wants at the main function of the command in a folder of testdata, or
+// in a file of it, whose hints name the places of the reports.
 func wantsOfMain(t *testing.T, folder string) []*regexp.Regexp {
 	t.Helper()
-	file, err := filepath.Abs(filepath.Join("..", folder, filepath.Base(folder)+".go"))
+	path := folder
+	if filepath.Ext(path) == "" {
+		path = filepath.Join(folder, filepath.Base(folder)+".go")
+	}
+	file, err := filepath.Abs(filepath.Join("..", path))
 	if err != nil {
 		t.Fatal(err)
 	}

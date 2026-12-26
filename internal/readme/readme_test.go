@@ -398,11 +398,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
+	"go.laravel.com/crypt"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
@@ -478,6 +481,9 @@ var (
 	_      = fmt.Sprint
 	_      = hash.Check
 	_      = strings.HasPrefix
+	_      = social.GitHub
+	_      = crypt.AES256CBC
+	_      = os.Getenv
 )
 `
 
@@ -1438,6 +1444,8 @@ var (
 	"auth.md": {authPreamble, map[string]string{
 		// The reports on a program's guards and providers are in package main.
 		"laravel.Run(": authProgramPreamble,
+		// The report on a login with a provider that nothing registers is only in a program.
+		`"GitLab"`: inProgram(authPreamble, ""),
 	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{

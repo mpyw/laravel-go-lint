@@ -1,4 +1,4 @@
-// Command built has the options of another package.
+// Command built has the options of another package, which give a provider.
 package main
 
 import (
