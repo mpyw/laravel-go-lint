@@ -36,8 +36,8 @@ const (
 	owner = "go.laravel.com/ai.OwnerFromContext"
 
 	unchecked = "doesn't check whose conversation it is"
-	// anyUse is of an Owner that goes to a variable, or to Conversation, which may read or
-	// start one.
+	// anyUse is of an Owner that goes to a variable, or to Conversation or ForUser, which
+	// may read or start one. ForUser reads one when the chain has a Continue too.
 	anyUse = "can read anyone's conversation with it, or store one without its user"
 )
 
@@ -45,7 +45,6 @@ const (
 // :769, :794, and ai/conversation.go:227 to :325). No other function of ai with
 // one of these names takes an Owner.
 var owned = map[string]string{
-	"ForUser":        "stores the conversation without one",
 	"ListFor":        "lists no conversation",
 	"Continue":       unchecked,
 	"Delete":         unchecked,

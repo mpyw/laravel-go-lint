@@ -163,11 +163,11 @@ func TestAJobHasNoUser(t *testing.T) {
 }
 
 // TestAnOwnerWithoutAUserIsNotChecked dispatches each case of userless.Chat, as a user who
-// is logged in, for a conversation of another user. The first eight must get it, though
+// is logged in, for a conversation of another user. The first ten must get it, though
 // ai refuses the user who dispatched them. The next one must store a conversation without
 // an owner, and the last one must list none.
 func TestAnOwnerWithoutAUserIsNotChecked(t *testing.T) {
-	const starting, all = 8, 10
+	const starting, all = 10, 12
 	file, line := placeOf(userless.Chat.Handle)
 	if wants := len(wantsWithin(t, file, line)); wants != all {
 		t.Fatalf("the job has %d wants, not one for each of the %d cases", wants, all)
