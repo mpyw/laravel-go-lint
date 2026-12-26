@@ -15,8 +15,9 @@ import (
 
 // A Stat counts what the workflows did.
 type Stat struct {
-	ID    int64
-	Count int64
+	ID     int64
+	Count  int64
+	Marked bool
 }
 
 // Deferred are the calls of the deferred functions.
@@ -43,6 +44,7 @@ var Cases = []any{
 	Timed{},
 	Queried{},
 	Built{},
+	NamedRow{},
 	Between{},
 	Deferring{},
 	Closing{},
@@ -68,6 +70,9 @@ var Right = []any{
 	Capped{},
 	Grouping{},
 	Stored{},
+	Marked{},
+	Unmarked{},
+	Versioned{},
 }
 
 // Unsure may do their work twice, which the analyzer doesn't know.
@@ -690,4 +695,68 @@ func (Spread) Handle(run *workflow.Run) error {
 	}
 	_, _, err := run.WaitWithin(limits())
 	return err
+}
+
+func mark(ctx context.Context) error {
+	_, err := db.Table("stats").Where("id", "=", 1).Update(ctx, db.Values{"marked": true})
+
+	return err
+}
+
+// Marked counts only a row that no step has marked yet, so that the advance after
+// the sleep finds none.
+type Marked struct{}
+
+// Handle runs the workflow.
+func (Marked) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Where("id", "=", 1).WhereEq("marked", false).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Unmarked does the same with the builder of a model.
+type Unmarked struct{}
+
+// Handle runs the workflow.
+func (Unmarked) Handle(run *workflow.Run) error {
+	if _, err := model.Query[Stat]().WhereEq("id", 1).WhereEq("marked", false).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Versioned counts the row of a version that a step then changes.
+type Versioned struct{ Version bool }
+
+// Handle runs the workflow.
+func (w Versioned) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Where("id", "=", 1).WhereEq("marked", w.Version).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// NamedRow counts the row that a value of the run names, which nothing marks.
+type NamedRow struct{ Key bool }
+
+// Handle runs the workflow.
+func (w NamedRow) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Key).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
 }
