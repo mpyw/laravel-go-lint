@@ -15,6 +15,7 @@ func obeyed(t *testing.T, pattern, advice string) []string {
 	group := "(" + pattern + ")"
 	ends := func(p string) []string { return []string{p + "$", p + `(:\d+)?$`} }
 	shown := func(p string) []string { return ends(strings.TrimSuffix(p, "$")) }
+	alone := func(p string) []string { return []string{p + "$"} }
 	forms := []struct {
 		words string
 		write func(shown string) []string
@@ -22,6 +23,11 @@ func obeyed(t *testing.T, pattern, advice string) []string {
 		{`^: end it with \$` + regexp.QuoteMeta(port) + `$`, func(string) []string { return ends(pattern) }},
 		{`^: put it in a group, and end that with \$` + regexp.QuoteMeta(port) + `$`, func(string) []string { return ends(group) }},
 		{`^: escape its dots(?:, put it in a group, and end that| and end it) with \$, as in (.+)` + regexp.QuoteMeta(port) + `$`, shown},
+		// A pattern that names its ports is offered no second part for one.
+		{`^: end it with \$$`, func(string) []string { return alone(pattern) }},
+		{`^: put it in a group, and end that with \$$`, func(string) []string { return alone(group) }},
+		{`^: escape its dots(?:, put it in a group, and end that| and end it) with \$, as in ([^,]+\$)$`, func(s string) []string { return []string{s} }},
+		{`^: put it in a group, write (\S+) before that, and end it with \$$`, func(s string) []string { return alone(s + group) }},
 		{`^: write (.+\$), or end it with \(:\\d\+\)\?\$ to allow any port$`, shown},
 		{`^: write (\S+)$`, func(s string) []string { return []string{s} }},
 		{`^: escape it with a \\, as in (\S+)$`, func(s string) []string { return []string{s} }},
@@ -178,6 +184,8 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://(www.)?example.com$`:         ". in",
 		`^https://pr-\d+.preview.example.com$`: ". in",
 		`^https://www.example.co.jp$`:          ". in",
+		// A name that ends with the domain gets in.
+		`^https://.*example\.com$`: "require a",
 		// These let in what they say, or what no advice here would mend.
 		`^https://app\.example\.com$`:              silent,
 		`^https://example.com$`:                    silent,
@@ -188,7 +196,6 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`//example\.com$`:                          silent,
 		`^https://example\.com:8443`:               silent,
 		`localhost:\d+`:                            silent,
-		`^https://.*example\.com$`:                 silent,
 		`\d+\.example\.com$`:                       silent,
 		`^https://[a-z-]+\.example\.com$`:          silent,
 	} {

@@ -519,7 +519,8 @@ func (r *reading) prefixed() (other, domain string) {
 	for _, s := range r.sites {
 		for _, hole := range r.holes {
 			host := origin.FindStringSubmatch(hole)[2]
-			if (host == "evil-"+s || host == "evil"+s) && named.MatchString(s) {
+			// No one can register a name under localhost.
+			if (host == "evil-"+s || host == "evil"+s) && named.MatchString(s) && !strings.HasSuffix(s, "localhost") {
 				return hole, s
 			}
 		}
