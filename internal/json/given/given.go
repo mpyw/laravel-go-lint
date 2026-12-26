@@ -221,10 +221,10 @@ func (r *reader) held(t types.Type, e ast.Expr, path string) {
 	r.found.Decode = &decode.Failure{Path: path, Type: t, Why: ", an interface with methods", Fix: fix}
 }
 
-// returns reports whether a value of t may be decoded from what it is encoded as. A type
-// with a method for one of the two only may write what it can't read.
+// returns reports whether a value of t, when it can be encoded, may be decoded from that. A
+// type with a method for one of the two only may write what it can't read.
 func returns(t types.Type) bool {
-	return encode.Find(t) == nil && decode.Find(t) == nil && encode.Itself(t) == decode.Itself(t)
+	return decode.Find(t) == nil && encode.Itself(t) == decode.Itself(t)
 }
 
 // Keeps reports whether an exported field of type t could be stored and read back with
