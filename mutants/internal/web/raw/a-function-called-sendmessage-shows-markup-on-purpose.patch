@@ -1,0 +1,16 @@
+a function called SendMessage shows markup on purpose
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -124,7 +124,7 @@ var meant = map[language]*regexp.Regexp{
+ 
+ // composing matches the names of the functions that show markup on purpose. One whose name
+ // has message in it, such as SendMessage, is where most messages are made.
+-var composing = regexp.MustCompile(`(?i)markdown|markup|mrkdwn|template|preview`)
++var composing = regexp.MustCompile(`(?i)message|markdown|markup|mrkdwn|template|preview`)
+ 
+ // explained matches what comes before a whole query of its own.
+ var explained = regexp.MustCompile(`(?i)^\s*(explain|describe|desc|analyze)\b`)

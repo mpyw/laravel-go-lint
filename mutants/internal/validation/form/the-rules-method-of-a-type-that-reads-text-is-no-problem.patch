@@ -3,13 +3,12 @@ the Rules method of a type that reads text is no problem
 Check: go test -count=1 ./validationform
 
 diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
-index f2ea640a0055..b280e02c7dde 100644
 --- a/internal/validation/form/form.go
 +++ b/internal/validation/form/form.go
-@@ -374,7 +374,7 @@
- 	// checkSchema takes a type that reads text as a scalar, unless it is the
- 	// form itself, which is the first struct.
- 	if w.schema && len(w.seen) > 0 && readsText(t) {
+@@ -384,7 +384,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
+ 			return true
+ 		}
+ 
 -		return mayHaveMethod(t, "Rules")
 +		return false
  	}

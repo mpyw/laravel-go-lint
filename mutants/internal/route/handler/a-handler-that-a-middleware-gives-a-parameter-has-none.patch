@@ -3,15 +3,14 @@ a handler that a middleware gives a parameter has none
 Check: go test -count=1 ./routetable
 
 diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
-index 6becaa6bc8c5..c8aa5e284270 100644
 --- a/internal/route/handler/handler.go
 +++ b/internal/route/handler/handler.go
-@@ -103,7 +103,7 @@
+@@ -114,7 +114,7 @@ func Run(pass *analysis.Pass) {
  
- func check(pass *analysis.Pass) Reports {
+ func check(pass *analysis.Pass) Result {
  	// Where a program sets a parameter, a handler may read one that no route has.
 -	if pass.ResultOf[pathvalue.Analyzer].(bool) || pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
 +	if pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
- 		return nil
+ 		return Result{}
  	}
  	packages := map[string]Package{}

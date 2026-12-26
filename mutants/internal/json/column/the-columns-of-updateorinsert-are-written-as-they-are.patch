@@ -1,0 +1,15 @@
+the columns of UpdateOrInsert are written as they are
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/column/column.go b/internal/json/column/column.go
+--- a/internal/json/column/column.go
++++ b/internal/json/column/column.go
+@@ -44,6 +44,7 @@ var contains = map[string]bool{
+ var updates = map[string]bool{
+ 	"(*" + db + ".Query).Update":              true,
+ 	"(*" + db + ".Query).UpdateReturning":     true,
++	"(*" + db + ".Query).UpdateOrInsert":      true,
+ 	"(*" + db + ".Query).UpdateReturningInto": true,
+ 	"(*" + model + ".Builder[T]).Update":      true,
+ 	model + ".Update":                         true,

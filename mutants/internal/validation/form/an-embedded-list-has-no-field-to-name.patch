@@ -3,10 +3,9 @@ an embedded list has no field to name
 Check: go test -count=1 ./webform
 
 diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
-index d04f39d429dc..7e30a3374694 100644
 --- a/internal/validation/form/hint.go
 +++ b/internal/validation/form/hint.go
-@@ -23,7 +23,7 @@
+@@ -24,7 +24,7 @@ func (p *Problem) Hint(pass *analysis.Pass) string {
  		return p.uploadHint(pass)
  	case nestedMethod, nestedInterface:
  		return p.nestedHint(pass)
@@ -14,4 +13,4 @@ index d04f39d429dc..7e30a3374694 100644
 +	case hiddenType:
  		return p.fieldHint(pass)
  	}
- 
+ 	switch p.format {

@@ -3,12 +3,11 @@ a title template may have two places for the title
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/title/title.go b/internal/web/title/title.go
-index 9d55454010d5..bf6a40e5bdd5 100644
 --- a/internal/web/title/title.go
 +++ b/internal/web/title/title.go
-@@ -39,7 +39,7 @@
- 		}
- 		for i, stmt := range list {
+@@ -45,7 +45,7 @@ func Run(pass *analysis.Pass) {
+ 				schemas(pass, lit)
+ 			}
  			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
 -				if text := constant.StringVal(pass.TypesInfo.Types[template].Value); text != "" && strings.Count(text, "%s") != 1 {
 +				if text := constant.StringVal(pass.TypesInfo.Types[template].Value); text != "" && strings.Count(text, "%s") < 1 {

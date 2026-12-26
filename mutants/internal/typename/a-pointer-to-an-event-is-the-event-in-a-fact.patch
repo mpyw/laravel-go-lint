@@ -1,0 +1,16 @@
+a pointer to an event is the event in a fact
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -83,7 +83,7 @@ func Whole(t types.Type) string {
+ 
+ 		return "(" + text + ")"
+ 	case *types.Pointer:
+-		return "*" + Whole(t.Elem())
++		return Whole(t.Elem())
+ 	case *types.Slice:
+ 		return "[]" + Whole(t.Elem())
+ 	case *types.Array:

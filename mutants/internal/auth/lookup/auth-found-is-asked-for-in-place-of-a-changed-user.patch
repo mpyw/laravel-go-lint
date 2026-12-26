@@ -3,15 +3,14 @@ auth.Found is asked for in place of a changed user
 Check: go test -count=1 ./authlookup
 
 diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
-index 58e170bed339..f5f8c83f5c30 100644
 --- a/internal/auth/lookup/lookup.go
 +++ b/internal/auth/lookup/lookup.go
-@@ -304,7 +304,7 @@
- 	// auth.Found gives the user when the error is nil. So it is right only where the error
- 	// is never nil, or where the code gives that user already.
- 	fix := "return nil, nil where errors.Is(" + failure.Name + ", sql.ErrNoRows)"
--	if gone.gives(at.Results[0]) || failed && info.Types[at.Results[0]].IsNil() {
-+	if gone.gives(at.Results[0]) || failed {
- 		fix = "return auth.Found(&" + user.Name + ", " + failure.Name + ")"
+@@ -304,7 +304,7 @@ func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.
+ 	}
+ 	// auth.Found gives the user when the error is nil. So it could log in one whom the code
+ 	// refuses, unless the error is never nil, or the code gives that user already.
+-	if !gone.gives(at.Results[0]) && (!failed || !info.Types[at.Results[0]].IsNil()) {
++	if !gone.gives(at.Results[0]) && !failed {
+ 		return nil
  	}
  

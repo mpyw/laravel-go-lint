@@ -1,0 +1,16 @@
+an optional field of an answer is required
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -549,7 +549,7 @@ func override(tag string) (required, said bool) {
+ 		case "required":
+ 			required, said = true, true
+ 		case "optional":
+-			required, said = false, true
++			required, said = true, true
+ 		}
+ 	}
+ 

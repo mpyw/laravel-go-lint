@@ -3,11 +3,10 @@ the rules of a call take the place of every Rules method
 Check: go test -count=1 ./validationform
 
 diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
-index f2ea640a0055..4853e042544e 100644
 --- a/internal/validation/form/form.go
 +++ b/internal/validation/form/form.go
-@@ -376,7 +376,7 @@
- 	if w.schema && len(w.seen) > 0 && readsText(t) {
+@@ -386,7 +386,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
+ 
  		return mayHaveMethod(t, "Rules")
  	}
 -	if w.schema && (len(w.seen) > 0 || !w.given) {

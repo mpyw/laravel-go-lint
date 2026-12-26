@@ -1,0 +1,16 @@
+a scroll prop of an interface is never a page of items
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -234,7 +234,7 @@ func (c checker) scroll(e ast.Expr) {
+ // takes part as itself.
+ func neverPaged(t types.Type) bool {
+ 	switch t.Underlying().(type) {
+-	case *types.Interface, *types.Signature:
++	case *types.Signature:
+ 		return false
+ 	}
+ 	if typename.Is(t, "*"+inertia+"Prop") {

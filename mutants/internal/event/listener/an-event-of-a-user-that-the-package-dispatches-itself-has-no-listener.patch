@@ -5,8 +5,8 @@ Check: go test -count=1 ./event
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
-@@ -134,7 +134,7 @@
- 		if imported[key(l.Event)] {
+@@ -120,7 +120,7 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event)
+ 		if imported[typename.Whole(l.Event)] {
  			continue
  		}
 -		if ok && authEvents[typename.Of(event)] && own.At(l.Event) == nil {

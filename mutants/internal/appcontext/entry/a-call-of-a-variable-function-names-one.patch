@@ -3,13 +3,12 @@ a call of a variable function names one
 Check: go test -count=1 ./appcontext
 
 diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
-index dcbb4b2f9fa9..0710a460bd28 100644
 --- a/internal/appcontext/entry/entry.go
 +++ b/internal/appcontext/entry/entry.go
-@@ -30,7 +30,7 @@
- 		call := cur.Node().(*ast.CallExpr)
+@@ -36,7 +36,7 @@ func Run(pass *analysis.Pass) {
  		var name, why string
  		ok := false
+ 		words := table.Words
 -		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
 +		if fn := typeutil.StaticCallee(pass.TypesInfo, call); true {
  			if name, ok = table.Needs[fn.FullName()]; ok && name[strings.LastIndex(name, ".")+1:] != fn.Name() {

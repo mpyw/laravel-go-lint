@@ -3,10 +3,9 @@ an embedded pointer isn't nil when the form calls it
 Check: go test -count=1 ./webform
 
 diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
-index d04f39d429dc..6107fe852f43 100644
 --- a/internal/validation/form/hint.go
 +++ b/internal/validation/form/hint.go
-@@ -72,7 +72,7 @@
+@@ -82,7 +82,7 @@ func isUploadHint(t types.Type) bool {
  func (p *Problem) fieldHint(pass *analysis.Pass) string {
  	declared := p.embed.Origin()
  	_, isPointer := declared.Type().Underlying().(*types.Pointer)
@@ -14,4 +13,4 @@ index d04f39d429dc..6107fe852f43 100644
 +	if isPointer && false || mayHaveMethod(declared.Type(), "Rules") || p.nested || !hint.Ours(pass, declared.Pkg()) {
  		return ""
  	}
- 	spelled := types.TypeString(declared.Type(), func(pkg *types.Package) string {
+ 

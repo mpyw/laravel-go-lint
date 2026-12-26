@@ -1,0 +1,16 @@
+a schema with a text method on its pointer has an empty value
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/schema.go b/internal/web/title/schema.go
+--- a/internal/web/title/schema.go
++++ b/internal/web/title/schema.go
+@@ -117,7 +117,7 @@ func emptyable(t types.Type) bool {
+ // encodesItself reports whether t, or a pointer to it, has a method that writes
+ // its JSON.
+ func encodesItself(t types.Type) bool {
+-	methods := types.NewMethodSet(types.NewPointer(t))
++	methods := types.NewMethodSet(t)
+ 
+ 	return slices.ContainsFunc([]string{"MarshalJSON", "MarshalJSONTo", "MarshalText", "AppendText"}, func(name string) bool {
+ 		return methods.Lookup(nil, name) != nil

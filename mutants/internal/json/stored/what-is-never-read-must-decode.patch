@@ -3,11 +3,10 @@ what is never read must decode
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
-index 77a53b8369b8..320987942688 100644
 --- a/internal/json/stored/stored.go
 +++ b/internal/json/stored/stored.go
-@@ -58,7 +58,7 @@
- 		say("this "+v.Act+" fails", found.Encode.Words(pass, v.As, encode.Storage{Keeps: given.Keeps, In: v.In}))
+@@ -73,7 +73,7 @@ func Report(pass *analysis.Pass, v Value) {
+ 		say("this "+v.Act+" "+fails, found.Encode.Words(pass, v.As, storage))
  		return
  	}
 -	if v.Back == "" {

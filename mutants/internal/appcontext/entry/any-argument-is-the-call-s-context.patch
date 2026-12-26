@@ -5,15 +5,15 @@ Check: go test -count=1 ./appcontext
 diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
 --- a/internal/appcontext/entry/entry.go
 +++ b/internal/appcontext/entry/entry.go
-@@ -17,7 +17,6 @@
- 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
+@@ -18,7 +18,6 @@ import (
+ 	"github.com/mpyw/laravel-go-lint/internal/appcontext/startup"
  	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
  	"github.com/mpyw/laravel-go-lint/internal/hint"
 -	"github.com/mpyw/laravel-go-lint/internal/typename"
  	"github.com/mpyw/laravel-go-lint/internal/variable"
  )
  
-@@ -45,7 +44,7 @@
+@@ -55,7 +54,7 @@ func Run(pass *analysis.Pass) {
  		// the call has it as an argument. One call may give all the arguments.
  		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
  		for i, arg := range call.Args {

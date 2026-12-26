@@ -273,25 +273,25 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
 | `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Reported | modelrelation: P21 |
 | `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Reported | modelrelation: P21 |
-| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Reported | faker: S0 |
-| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Reported | faker: S0 |
-| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Reported | faker: S0 |
-| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Reported | faker: S0 |
-| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Reported | faker: S0 |
-| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Reported | faker: S0 |
+| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Reported | faker: P24 |
+| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Reported | faker: P24 |
+| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Reported | faker: P24 |
+| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Reported | faker: P24 |
+| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Reported | faker: P24 |
+| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Reported | faker: P24 |
 | `factory/faker.go:310` | panic | `"factory: Float bounds must be finite numbers"` | Out of scope | No constant is NaN or infinite, and `faker` reads constants alone. |
-| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Reported | faker: S0 |
-| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Reported | faker: S0 |
-| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Reported | faker: S0 |
+| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Reported | faker: P24 |
+| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Reported | faker: P24 |
+| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Reported | faker: P24 |
 | `factory/faker.go:367` | panic | `"factory: Between requires start to be on or before end"` | Out of scope | `Between` takes two `time.Time` values, which only calls such as `time.Date` give. #9 leaves it out. |
-| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Reported | faker: S0 |
-| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Reported | faker: S0 |
+| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Reported | faker: P24 |
+| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Reported | faker: P24 |
 | `factory/faker.go:402` | panic | `"factory: DateBetween requires start to be on or before end"` | Missed | MR40 |
-| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Reported | faker: S0 |
+| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Reported | faker: P24 |
 | `factory/faker.go:568` | panic | `"factory: the faker's hasher can't hash a password: %v"` | Missed | MR23 |
-| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Reported | faker: S0 |
+| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Reported | faker: P24 |
 | `factory/faker.go:672` | panic | `"factory: Unique().Alphanumeric(%d) gave out nearly every string of %[1]d characters"` | Missed | MR33 |
-| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Reported | faker: P24 |
 | `factory/faker.go:697` | panic | `"factory: Unique().Number gave out every number from %d to %d"` | Missed | MR33 |
 | `schedule/cron.go:57` | error | `"the cron expression %q: %w"` | Reported | schedule: T1, T4 |
 | `schedule/cron.go:73` | error | `"the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"` | Reported | schedule: T4, T7 |
@@ -943,8 +943,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/package.go:383` | error | `"the AI driver has no name: give it a name, such as bedrock"` | Missed | MR31 |
 | `laravel/package.go:385` | error | `"the AI driver %s is nil: give it an ai.DriverFactory function"` | Missed | MR31 |
 | `laravel/package.go:387` | error | `"the AI driver %s is already taken by another package"` | Missed | MR31 |
-| `laravel/package.go:405` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Reported | socialprovider: S0 |
-| `laravel/package.go:407` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Reported | socialprovider: S0 |
+| `laravel/package.go:405` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Reported | socialprovider: U44 |
+| `laravel/package.go:407` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Reported | socialprovider: U44 |
 | `laravel/package.go:409` | error | `"the social provider %s is already taken by another package"` | Missed | MR31 |
 | `laravel/package.go:446` | error | `"Services is given nil: give it the package's own value, such as the one its constructor returns"` | Missed | #11 |
 | `laravel/package.go:454` | error | `"its services are a %T, as another package's are: give them a type of the package's own"` | Missed | MR31 |
@@ -985,7 +985,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/seed.go:112` | error | `` "seeding `%s`: %w" `` | Out of scope | It wraps the error that a seeder's own `Run` returns, most often a database error at run time. |
 | `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | #10, MR30 |
 | `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | #10, MR30 |
-| `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Reported | appcontext: X1 |
+| `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Reported | appcontext: X10 |
 | `laravel/ticks.go:136` | error | `"has no name: give it one, such as flush-view-counts"` | Reported | schedule: T24, T25 |
 | `laravel/ticks.go:138` | error | `"has the name of another tick: give each a name of its own"` | Reported | schedule: T24, T26 |
 | `laravel/ticks.go:140` | error | `"has no Run function"` | Reported | schedule: T24, T25 |
@@ -1061,14 +1061,14 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `config/tracing.go:102` | error | `"isn't a list of key=value pairs, such as x-api-key=secret"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/tracing.go:116` | error | `"isn't a sampler: always_on, always_off, traceidratio, parentbased_always_on, parentbased_always_off, or parentbased_traceidratio"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/tracing.go:122` | error | `"isn't a number from 0 to 1"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
-| `crypt/crypt.go:82` | error | `"crypt: the cipher %q isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm"` | Reported | cryptsetting: S0 |
+| `crypt/crypt.go:82` | error | `"crypt: the cipher %q isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm"` | Reported | cryptsetting: U46 |
 | `crypt/crypt.go:131` | error | `"crypt: the payload is invalid"` | Missed | MR22 |
 | `crypt/crypt.go:134` | error | `"crypt: the MAC is invalid"` | Missed | MR22 |
 | `crypt/crypt.go:137` | error | `"crypt: could not decrypt the data"` | Missed | MR22 |
-| `crypt/crypt.go:140` | error | `` "crypt: no application encryption key has been specified; run `go run . key:generate` to create one" `` | Reported | cryptsetting: S0 |
-| `crypt/crypt.go:177` | error | `"crypt: key %d of APP_PREVIOUS_KEYS isn't a valid %s key; list previous keys as they were set in APP_KEY, with their base64: prefix"` | Reported | cryptsetting: S0 |
-| `crypt/crypt.go:212` | error | `"crypt: the application encryption key isn't valid base64"` | Reported | cryptsetting: S0 |
-| `crypt/crypt.go:218` | error | `` "crypt: the application encryption key is %d bytes, but %s needs %d; run `go run . key:generate --force` to replace it" `` | Reported | cryptsetting: S0 |
+| `crypt/crypt.go:140` | error | `` "crypt: no application encryption key has been specified; run `go run . key:generate` to create one" `` | Reported | cryptsetting: U46 |
+| `crypt/crypt.go:177` | error | `"crypt: key %d of APP_PREVIOUS_KEYS isn't a valid %s key; list previous keys as they were set in APP_KEY, with their base64: prefix"` | Reported | cryptsetting: U46 |
+| `crypt/crypt.go:212` | error | `"crypt: the application encryption key isn't valid base64"` | Reported | cryptsetting: U46 |
+| `crypt/crypt.go:218` | error | `` "crypt: the application encryption key is %d bytes, but %s needs %d; run `go run . key:generate --force` to replace it" `` | Reported | cryptsetting: U46 |
 | `crypt/crypt.go:266` | error | `"crypt: couldn't serialize the data for encryption: %w"` | Missed | #15 |
 | `crypt/encrypted.go:71` | error | `"crypt: the value decrypted, but it isn't the JSON of a %s: %w"` | Missed | MR22 |
 | `crypt/encrypted.go:88` | error | `"crypt: an Encrypted value doesn't encode as JSON, so that it stays on the server; tag the field json:\"-\""` | Missed | MR20 |
@@ -1244,7 +1244,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
 | `head/head.go:337` | panic | `"head.%v needs the context of a request that Laravel handles: pass r, or the ctx that a handler or middleware passes on"` | Missed | MR44 |
 | `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Reported | inertiapage: W17 |
-| `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Reported | inertiapage: W17 |
+| `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Reported | inertiapage: W34 |
 | `head/render.go:419` | error | `"head: the %s schema can't encode as JSON: %w"` | Missed | #15 |
 | `head/render.go:423` | error | `"head: the %s schema doesn't encode as a JSON object"` | Missed | MR44 |
 | `head/render.go:431` | error | `"head: the %s schema has %s at %s: leave the field out instead"` | Missed | #8 |
@@ -1273,7 +1273,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `inertia/inertia.go:104` | error | `"inertia.%s: %s %s has no Inertia: add inertia.Middleware to its route's middleware"` | Missed | MR93 |
 | `inertia/inertia.go:115` | panic | `"%v"` | Missed | MR93 |
 | `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
-| `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Reported | inertiapage: W15 |
+| `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Reported | inertiapage: W34 |
 | `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:160` | error | `"inertia: encoding the flash data of %s: %w"` | Out of scope | It encodes the flash data that the session kept, which `inertia.Flash` encoded before (`page.go:343`), so it fails only for data that the session's store changed. |
 | `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
@@ -1288,7 +1288,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `inertia/resolve.go:373` | error | `"inertia: the live prop %s: %w"` | Missed | #4, #8, MR93 |
 | `inertia/resolve.go:375` | error | `"inertia: the prop %s has a Throttle but isn't live: give it Live or LiveOn"` | Missed | #8 |
 | `inertia/resolve.go:378` | error | `"inertia: the prop %s is live, and live props can't merge"` | Missed | #8 |
-| `internal/authguard/pages.go:33` | error | `"auth: the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"` | Reported | routetable: S0 |
+| `internal/authguard/pages.go:33` | error | `"auth: the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"` | Reported | routetable: R44 |
 | `internal/aws/chain.go:20` | error | `"aws: no credentials found"` | Out of scope | `ErrNoCredentials`, which `chain.go:145` wraps when neither the process environment, the machine's files, nor its metadata services hold AWS credentials. |
 | `internal/aws/chain.go:101` | error | `"aws: %v"` | Out of scope | `notLoaded` says why one place holds no credentials, which the process environment and the machine decide. `required` (`chain.go:112`) gives its words to the caller. |
 | `internal/aws/chain.go:112` | error | `"%v"` | Out of scope | It gives the words of `notLoaded` (`chain.go:101`) for a provider that the machine's AWS config asks for by name. |
@@ -1481,16 +1481,16 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
 | `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validationform: K4 |
-| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Reported | validationform: K17 |
+| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Reported | validationform: K54 |
 | `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Reported | validationform: K45 |
 | `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationform: K46 |
-| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Reported | validationform: K17 |
-| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Reported | validationform: K17 |
-| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Reported | validationform: K17 |
-| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Reported | validationform: K17 |
-| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Reported | validationform: K17 |
-| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Reported | validationform: K17 |
-| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
+| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Reported | validationform: K54 |
+| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Reported | validationform: K54 |
+| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Reported | validationform: K54 |
+| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Reported | validationform: K54 |
+| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Reported | validationform: K54 |
+| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Reported | validationform: K54 |
+| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K54 |
 | `validation/structs.go:588` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules"` | Reported | validationform: K17 |
 | `validation/structs.go:591` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
 | `validation/validation.go:120` | error | `"the %v rule failed"` | Out of scope | `Failure`'s words for a failed rule without a message report input that a rule rejects, the result validation exists to give, not a mistake in the program. |

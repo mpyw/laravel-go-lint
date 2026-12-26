@@ -3,15 +3,14 @@ an embedded type's Rules method is no problem
 Check: go test -count=1 ./validationform
 
 diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
-index f2ea640a0055..c182dc92449b 100644
 --- a/internal/validation/form/form.go
 +++ b/internal/validation/form/form.go
-@@ -397,7 +397,7 @@
+@@ -407,7 +407,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
  		w.found = &Problem{Type: t, name: twice.name, twice: true, Places: places(field, twice.places(t)...)}
  		return true
  	}
 -	if w.schema && mayRefuseEmbeds(st) {
 +	if false {
+ 		w.found = w.refusedEmbed(t, st, field)
  		return true
  	}
- 	for i := range st.NumFields() {

@@ -1,0 +1,16 @@
+a user type with another name is another type in a fact
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -74,7 +74,7 @@ func Of(t types.Type) string {
+ // one text when they are identical, also in two packages. A type that is declared in a
+ // function has only its name.
+ func Whole(t types.Type) string {
+-	switch t := types.Unalias(t).(type) {
++	switch t := t.(type) {
+ 	case *types.Named:
+ 		text := Of(t)
+ 		for arg := range t.TypeArgs().Types() {

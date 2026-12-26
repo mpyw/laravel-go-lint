@@ -1,0 +1,16 @@
+a social provider has a name of Laravel's that Laravel lacks
+
+Check: go test -count=1 ./internal/auth/register
+
+diff --git a/internal/auth/register/register.go b/internal/auth/register/register.go
+--- a/internal/auth/register/register.go
++++ b/internal/auth/register/register.go
+@@ -48,7 +48,7 @@ const (
+ 
+ // builtin are the names of Laravel's providers (package.go:404), which the test holds to
+ // its source too.
+-var builtin = map[string]bool{"google": true, "github": true, "microsoft": true}
++var builtin = map[string]bool{"google": true, "github": true, "microsoft": true, "gitlab": true}
+ 
+ // A Fact is that of a Register method that is certain to add providers with the names of
+ // Laravel's, and whose type its own package doesn't list.

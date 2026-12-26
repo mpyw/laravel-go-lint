@@ -1,0 +1,16 @@
+the cache stores the old value of a CompareAndSwap
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/cached/cached.go b/internal/json/cached/cached.go
+--- a/internal/json/cached/cached.go
++++ b/internal/json/cached/cached.go
+@@ -45,7 +45,7 @@ var takers = func() map[string]taker {
+ 	methods := map[string]taker{
+ 		"Put":            {put, 2, 3},
+ 		"Add":            {put, 2, 3},
+-		"CompareAndSwap": {put, 3, 4},
++		"CompareAndSwap": {put, 2, 4},
+ 		"PutMany":        {putMany, 1, 2},
+ 		"Remember":       {remember, 0, 2},
+ 		"Flexible":       {remember, 0, 3},

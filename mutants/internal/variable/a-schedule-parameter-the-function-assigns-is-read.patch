@@ -3,10 +3,9 @@ a schedule parameter the function assigns is read
 Check: go test -count=1 ./schedule
 
 diff --git a/internal/variable/variable.go b/internal/variable/variable.go
-index d9d86fabfb6f..3aa28b510a0e 100644
 --- a/internal/variable/variable.go
 +++ b/internal/variable/variable.go
-@@ -43,7 +43,7 @@
+@@ -44,7 +44,7 @@ func Changed(info *types.Info, code ast.Node, v *types.Var, but ...ast.Node) boo
  		return !found
  	})
  
@@ -14,4 +13,4 @@ index d9d86fabfb6f..3aa28b510a0e 100644
 +	return false
  }
  
- // Seen reports whether the name of v, written at pos, stands for v.
+ // Literal reports whether e is a value written out, without a name in it. A constant with a

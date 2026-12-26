@@ -1,0 +1,18 @@
+a float of a faker has bounds more exact than a float64
+
+Check: go test -count=1 ./faker
+
+diff --git a/faker/faker.go b/faker/faker.go
+--- a/faker/faker.go
++++ b/faker/faker.go
+@@ -170,9 +170,7 @@ func number(info *types.Info, t types.Type, arg ast.Expr) constant.Value {
+ 		return nil
+ 	}
+ 	if b, ok := t.Underlying().(*types.Basic); ok && b.Info()&types.IsFloat != 0 {
+-		f, _ := constant.Float64Val(value)
+-
+-		return constant.MakeFloat64(f)
++		return value
+ 	}
+ 
+ 	return constant.ToInt(value)

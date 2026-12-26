@@ -1,0 +1,16 @@
+the words of a refused key show it
+
+Check: go test -count=1 ./cryptsetting
+
+diff --git a/internal/auth/setting/key.go b/internal/auth/setting/key.go
+--- a/internal/auth/setting/key.go
++++ b/internal/auth/setting/key.go
+@@ -91,7 +91,7 @@ func keyOfNew(pass *analysis.Pass, call *ast.CallExpr) {
+ 	}
+ 	switch length, ok := keyLength(key); {
+ 	case !ok:
+-		pass.ReportRangef(call.Args[0], "%s", hint.Add(keyBase64, keyHint))
++		pass.ReportRangef(call.Args[0], "%s", hint.Add(keyBase64, keyHint+": "+key))
+ 
+ 		return
+ 	case size == 0:

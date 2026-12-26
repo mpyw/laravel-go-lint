@@ -1,0 +1,16 @@
+the provider of a hint forgets the column of the login
+
+Check: cd testdata && go test -count=1 -run TestTheProviderOfAHintKeepsTheLogins ./oracle
+
+diff --git a/testdata/auth/session/fixedapp/fixedapp.go b/testdata/auth/session/fixedapp/fixedapp.go
+--- a/testdata/auth/session/fixedapp/fixedapp.go
++++ b/testdata/auth/session/fixedapp/fixedapp.go
+@@ -12,7 +12,7 @@ import (
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Users: []laravel.UserProvider{
+-			laravel.Users[named.Member](named.Members{ModelUsers: auth.ModelUsers[named.Member]{Username: "handle"}}),
++			laravel.Users[named.Member](named.Members{ModelUsers: auth.ModelUsers[named.Member]{}}),
+ 		},
+ 		Middleware: named.Middleware,
+ 		Routes:     laravel.Routes{Web: named.Routes},

@@ -1,0 +1,16 @@
+the hint on an unexported embed opens its fields to input
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -30,7 +30,7 @@ func (p *Problem) Hint(pass *analysis.Pass) string {
+ 	switch p.format {
+ 	case hiddenStructRules:
+ 		// It gives no fix: input can fill the fields of an exported type.
+-		return "calling it isn't enough: Laravel refuses the unexported embed"
++		return "calling it isn't enough: export the type"
+ 	case hiddenInterfaceRules, hiddenTypeRules, ignoredStructRules, embeddedTypeRules:
+ 		return p.nameHint(pass)
+ 	case textRules:

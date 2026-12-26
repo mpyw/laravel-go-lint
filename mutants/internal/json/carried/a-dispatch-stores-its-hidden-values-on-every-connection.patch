@@ -1,0 +1,15 @@
+a dispatch stores its hidden values on every connection
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/carried/carried.go b/internal/json/carried/carried.go
+--- a/internal/json/carried/carried.go
++++ b/internal/json/carried/carried.go
+@@ -33,6 +33,7 @@ const (
+ 
+ // starts are the functions that store the context of their first argument.
+ var starts = map[string]bool{
++	"go.laravel.com/queue.Dispatch": true,
+ 	start + "Start":       true,
+ 	start + "StartOnce":   true,
+ 	pending + "Start":     true,

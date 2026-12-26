@@ -1,0 +1,16 @@
+a social provider with a User function has none
+
+Check: go test -count=1 ./socialprovider
+
+diff --git a/internal/auth/register/register.go b/internal/auth/register/register.go
+--- a/internal/auth/register/register.go
++++ b/internal/auth/register/register.go
+@@ -177,7 +177,7 @@ func lacksUser(info *types.Info, e ast.Expr) bool {
+ 	for i, element := range literal.Elts {
+ 		if pair, ok := element.(*ast.KeyValueExpr); ok {
+ 			if pair.Key.(*ast.Ident).Name == "User" {
+-				return info.Types[pair.Value].IsNil()
++				return true
+ 			}
+ 		} else if fields.Field(i).Name() == "User" {
+ 			return info.Types[element].IsNil()

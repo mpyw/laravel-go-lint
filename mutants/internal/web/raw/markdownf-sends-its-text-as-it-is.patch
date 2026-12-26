@@ -1,0 +1,16 @@
+Markdownf sends its text as it is
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -271,7 +271,7 @@ func (c *check) placed(f *input.Function, markup ast.Expr) bool {
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(c.pass.TypesInfo, up)
+ 
+-		return fn != nil && fn.FullName() == slackPath+".Markdownf" && c.placed(f, up)
++		return fn != nil && fn.FullName() == slackPath+".Markdown" && c.placed(f, up)
+ 	case *ast.AssignStmt:
+ 		// A conversion has one result, so each place has a value of its own.
+ 		target := ast.Unparen(up.Lhs[among(up.Rhs)])

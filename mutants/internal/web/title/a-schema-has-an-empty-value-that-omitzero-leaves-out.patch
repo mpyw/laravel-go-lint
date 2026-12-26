@@ -1,0 +1,16 @@
+a schema has an empty value that omitzero leaves out
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/schema.go b/internal/web/title/schema.go
+--- a/internal/web/title/schema.go
++++ b/internal/web/title/schema.go
+@@ -95,7 +95,7 @@ func checkSchema(pass *analysis.Pass, e ast.Expr) {
+ // value in the JSON.
+ func plainOptions(options string) bool {
+ 	return !slices.ContainsFunc(strings.Split(options, ","), func(o string) bool {
+-		return o != "" && o != "string" && !strings.HasPrefix(o, "case:")
++		return o != "" && o != "string" && o != "omitzero" && !strings.HasPrefix(o, "case:")
+ 	})
+ }
+ 

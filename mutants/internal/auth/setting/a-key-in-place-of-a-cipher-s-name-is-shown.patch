@@ -1,0 +1,14 @@
+a key in place of a cipher's name is shown
+
+Check: go test -count=1 ./cryptsetting
+
+diff --git a/internal/auth/setting/key.go b/internal/auth/setting/key.go
+--- a/internal/auth/setting/key.go
++++ b/internal/auth/setting/key.go
+@@ -146,5 +146,5 @@ func keyLength(key string) (int, bool) {
+ // keyMayBeSecret reports whether a text given as a cipher's name may be a key that was put
+ // there by mistake, which a report must not show.
+ func keyMayBeSecret(name string) bool {
+-	return strings.HasPrefix(name, "base64:") || len(name) == 16 || len(name) >= 24
++	return false
+ }

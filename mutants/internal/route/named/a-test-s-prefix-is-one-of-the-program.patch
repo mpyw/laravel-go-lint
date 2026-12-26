@@ -3,11 +3,10 @@ a test's prefix is one of the program
 Check: go test -count=1 ./routeurl
 
 diff --git a/internal/route/named/named.go b/internal/route/named/named.go
-index d1a57b5effbe..3c819138d8ec 100644
 --- a/internal/route/named/named.go
 +++ b/internal/route/named/named.go
-@@ -425,7 +425,7 @@
- 					hand(e)
+@@ -471,7 +471,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
+ 					}
  				}
  			}
 -			if method, _ := registration.RouterMethod(pass.TypesInfo, n); method == "Name" && !inTest(pass, n.Pos()) {

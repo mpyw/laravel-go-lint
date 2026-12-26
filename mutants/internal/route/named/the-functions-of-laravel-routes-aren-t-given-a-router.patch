@@ -5,7 +5,7 @@ Check: go test -count=1 ./routeurl
 diff --git a/internal/route/named/named.go b/internal/route/named/named.go
 --- a/internal/route/named/named.go
 +++ b/internal/route/named/named.go
-@@ -423,7 +423,7 @@
+@@ -445,7 +445,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
  				p.Used = append(p.Used, fn.FullName())
  			}
  		case *ast.CompositeLit:
@@ -13,4 +13,4 @@ diff --git a/internal/route/named/named.go b/internal/route/named/named.go
 +			if !typename.Is(pass.TypesInfo.TypeOf(n), laravel+".Router") {
  				return
  			}
- 			for _, e := range n.Elts {
+ 			prefixes := pagesPrefixes(pass, n)

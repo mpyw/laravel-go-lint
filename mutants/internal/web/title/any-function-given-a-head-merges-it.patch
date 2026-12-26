@@ -3,10 +3,9 @@ any function given a head merges it
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/title/title.go b/internal/web/title/title.go
-index 9d55454010d5..fc772837e069 100644
 --- a/internal/web/title/title.go
 +++ b/internal/web/title/title.go
-@@ -55,7 +55,7 @@
+@@ -76,7 +76,7 @@ func literal(info *types.Info, stmt ast.Stmt) *ast.CompositeLit {
  		return nil
  	}
  	call, ok := ast.Unparen(expr.X).(*ast.CallExpr)
@@ -14,4 +13,4 @@ index 9d55454010d5..fc772837e069 100644
 +	if !ok || len(call.Args) != 2 {
  		return nil
  	}
- 	lit, ok := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
+ 	lit, _ := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
