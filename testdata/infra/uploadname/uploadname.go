@@ -129,6 +129,19 @@ var Cases = []Case{
 	after,
 }
 
+// photos holds no upload, so a caller of its method gives none. The oracle can't find the
+// lines of a method, so it isn't a case.
+type photos struct{ directory string }
+
+func (photos) store(r *web.Request) (string, error) {
+	form, err := r.Bind[avatar]()
+	if err != nil {
+		return "", err
+	}
+
+	return form.Photo.StoreAs(r, public, "avatars", form.Photo.Name) // want `another upload with the same name overwrites this file`
+}
+
 // after asks about the name when the file is there already.
 func after(r *web.Request) (string, error) {
 	form, err := r.Bind[avatar]()

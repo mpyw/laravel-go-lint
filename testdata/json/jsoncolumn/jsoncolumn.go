@@ -74,17 +74,19 @@ var Cases = []cases.Case{
 		return nil, err
 	}},
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
-		var row struct {
+		type Row struct {
 			Mixed db.JSON[Mixed] // want `every write of a db\.JSON column of jsoncolumn\.Mixed fails, since`
 		}
+		var row Row
 		_, err := row.Mixed.Value()
 
 		return nil, err
 	}},
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
-		var row struct {
+		type Row struct {
 			Wait *db.JSON[time.Duration] // want `every write of a db\.JSON column of time\.Duration fails, since`
 		}
+		var row Row
 		row.Wait = &db.JSON[time.Duration]{}
 		_, err := row.Wait.Value()
 
@@ -96,9 +98,10 @@ var Cases = []cases.Case{
 		return nil, err
 	}},
 	{Fails: "couldn't serialize the data", Run: func(r *web.Request) (*web.Response, error) {
-		var row struct {
+		type Row struct {
 			Token crypt.Encrypted[Prefs] // want `every write of a crypt\.Encrypted column of jsoncolumn\.Prefs fails, since`
 		}
+		var row Row
 		_, err := row.Token.Encrypt(&crypt.Encrypter{})
 
 		return nil, err
@@ -176,6 +179,20 @@ var Cases = []cases.Case{
 			return nil, err
 		}
 		if row.ID != 3 || row.prefs.V.Every != time.Second {
+			return nil, ErrNotFound
+		}
+
+		return nil, nil
+	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
+		// Structs without a name hold the value for the code here, and no row.
+		type alias = struct{ F db.JSON[Prefs] }
+		var later struct{ F db.JSON[Prefs] }
+		later.F = (struct{ F db.JSON[Prefs] }{db.JSON[Prefs]{V: Prefs{time.Second}}}).F
+		later.F = []struct{ F db.JSON[Prefs] }{later}[0].F
+		later.F = func() struct{ F db.JSON[Prefs] } { return later }().F
+		later.F = (struct{ F db.JSON[Prefs] })(alias(later)).F
+		if later.F.V.Every != time.Second {
 			return nil, ErrNotFound
 		}
 

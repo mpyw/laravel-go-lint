@@ -72,14 +72,22 @@ func Run(pass *analysis.Pass) {
 		}
 	})
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.StructType)(nil)}, func(n ast.Node) { fields(pass, n.(*ast.StructType)) })
+	in.Preorder([]ast.Node{(*ast.TypeSpec)(nil)}, func(n ast.Node) {
+		// A struct without a name of its own, as that of an alias, may only hold a
+		// value for the code around it, and never be a row.
+		spec := n.(*ast.TypeSpec)
+		if s, ok := ast.Unparen(spec.Type).(*ast.StructType); ok && !spec.Assign.IsValid() {
+			fields(pass, s)
+		}
+	})
 }
 
-// fields reports the fields of the type db.JSON[T] or crypt.Encrypted[T], or a pointer
-// to one, whose T no value of can be written (db/json_column.go:39). An Encrypted string is
-// encrypted as it is (crypt/encrypted.go:49). A type that is written as text, and that
-// nothing decodes, has no report: the program may only read the column, which another one
-// fills with numbers. So has one that decodes itself, and can't be encoded.
+// fields reports the fields of a declared struct that have the type db.JSON[T] or
+// crypt.Encrypted[T], or a pointer to one, whose T no value of can be written
+// (db/json_column.go:39). An Encrypted string is encrypted as it is
+// (crypt/encrypted.go:49). A type that is written as text, and that nothing decodes, has no
+// report: the program may only read the column, which another one fills with numbers. So has
+// one that decodes itself, and can't be encoded.
 func fields(pass *analysis.Pass, s *ast.StructType) {
 	for _, field := range s.Fields.List {
 		// A field that isn't a column is neither written nor read (db/scan.go:86, :105).

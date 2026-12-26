@@ -52,7 +52,7 @@ var unrun = map[string][]string{
 		"web/raw/holes.RFile", "web/raw/holes.Submodules", "web/raw/holes.Taskset", "web/raw/holes.Tsx", "web/raw/holes.UvRun",
 	},
 	"a case of its package does the same in a plainer way": {
-		"json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "ai/settings.Dropped",
+		"json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "ai/settings.Dropped", "infra/uploadname.store",
 	},
 	"another case loses the same column":                              {"json/hidden.Handle"},
 	"a package registers its routes":                                  {"route/handled/mounts.Register", "route/handled/mounts.routes"},

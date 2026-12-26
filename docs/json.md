@@ -1306,6 +1306,22 @@ func level(r *web.Request) (Level, error) {
 <td>
 
 ```go
+type Prefs struct{ Every time.Duration }
+
+func every(prefs db.JSON[Prefs]) time.Duration {
+	kept := struct{ Prefs db.JSON[Prefs] }{prefs}
+
+	return kept.Prefs.V.Every
+}
+```
+
+</td>
+<td>A struct type without a name may only hold the value for the code around it. Only the fields of a declared type, such as <code>type Profile struct</code>, are read as columns.</td>
+</tr>
+<tr>
+<td>
+
+```go
 db.Table("jobs").UpdateOrInsert(r,
 	db.Values{"meta->wait": time.Minute},
 	db.Values{"name": "import"},
