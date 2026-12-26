@@ -1,6 +1,6 @@
 # AI
 
-These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that drops a pause, a limit that a run or a probability never reaches, and an `enum` that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
+These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that drops a pause, a limit that a run or a probability never reaches, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
 
 | Analyzer | Reports |
 | --- | --- |
