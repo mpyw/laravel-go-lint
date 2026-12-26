@@ -28,5 +28,7 @@ func TestAnalyzer(t *testing.T) {
 		"example.com/app/app/registered/loose/local",
 		"example.com/app/app/registered/loose/called",
 		"example.com/app/app/registered/loose/typed",
+		"example.com/app/app/registered/loose/empty",
+		"example.com/app/app/registered/loose/failing",
 	)
 }

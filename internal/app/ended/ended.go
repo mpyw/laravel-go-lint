@@ -1,6 +1,6 @@
 // Package ended finds the functions that fail when the context that they are
 // given has ended, or its transaction has, since they run a query or an HTTP
-// request with it. Line numbers are those of go.laravel.com v0.5.0.
+// request with it. Line numbers are those of go.laravel.com v0.6.0.
 package ended
 
 import (

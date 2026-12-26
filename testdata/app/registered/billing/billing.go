@@ -9,14 +9,14 @@ import (
 	"go.laravel.com/config"
 )
 
-// Client is what From asks for a pointer to.
+// Client is what From asks for.
 type Client struct{ Key string }
 
-// New returns a pointer, so laravel.BuildServices(New) keeps a **Client.
+// New returns a pointer, which laravel.BuildServices(New) keeps.
 func New(*config.Env, *laravel.App) *Client { return &Client{} }
 
 // From returns the application's client.
-func From(ctx context.Context) *Client { return laravel.ServicesOf[*Client](ctx) }
+func From(ctx context.Context) Client { return laravel.ServicesOf[Client](ctx) }
 
 // Meter is what this package registers itself.
 type Meter struct{ Count int }

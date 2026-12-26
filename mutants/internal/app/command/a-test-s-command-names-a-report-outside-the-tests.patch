@@ -3,15 +3,15 @@ a test's command names a report outside the tests
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..02299321afbe 100644
+index 157f74717560..8550b54f0075 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -154,7 +154,7 @@
- 	name := jobtype.Text(declared.Type())
+@@ -129,7 +129,7 @@ func (c checker) command(declared *types.TypeName, l listing) {
+ 	t := types.NewPointer(declared.Type())
  	for _, m := range methods {
  		fn := jobtype.Method(t, m.name)
--		if fn == nil || fn.Pkg() != c.Pkg || c.inTest(declared) && !c.inTest(fn) {
-+		if fn == nil || fn.Pkg() != c.Pkg {
+-		if fn == nil || c.inTest(declared) && !c.inTest(fn) {
++		if fn == nil {
  			continue
  		}
- 		switch {
+ 		// A method of another package, or of an interface, has its report at the command.

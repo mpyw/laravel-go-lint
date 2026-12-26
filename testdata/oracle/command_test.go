@@ -3,8 +3,7 @@ package oracle_test
 import (
 	"fmt"
 	"io"
-	"log/slog"
-	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -13,41 +12,128 @@ import (
 
 	"example.com/app/app/copied"
 	"example.com/app/app/ignored"
-	"example.com/app/app/ignored/called"
+	"example.com/app/app/misdeclared"
 )
-
-// The commands aren't an area of the oracle: consolecommand reports in words of ours,
-// since the framework says nothing.
 
 // commandMethods are the optional methods of a command.
 var commandMethods = []string{"Flags", "Arguments", "Isolation", "Signals", "Aliases", "LongRunning", "WithTicks"}
 
-// TestAnOptionalMethodOfACommandIsNeverCalled runs each command of package ignored from
-// the arguments of the process, since App.Call asks for no Signals. The framework must
-// call each optional method that the type, or its pointer, has, but for those that a
-// want names.
-func TestAnOptionalMethodOfACommandIsNeverCalled(t *testing.T) {
-	never := neverCalledMethods(t, ignored.Commands)
-	args, logger := os.Args, slog.Default()
-	defer func() {
-		os.Args = args
-		slog.SetDefault(logger)
-	}()
-	for _, command := range ignored.Commands() {
-		t.Run(fmt.Sprintf("%T", command), func(t *testing.T) {
-			// The framework asks for some of the methods as the application boots.
-			called.Names = nil
-			app, err := queueApp(laravel.Options{Commands: []laravel.Command{command}})
-			if err != nil {
-				t.Fatal(err)
+// misdeclared.Applications and Packages aren't an area of the oracle, since one boot has
+// an error for each method of a command, and the wants are at the methods.
+
+// refusal matches a line of the error of a boot that an optional method of a command stops.
+var refusal = regexp.MustCompile(`^laravel: (?:the (\w+) method of )?command \S+ \(\*?([^ ]+)\) from (?:Options\.Commands|a package) (?:has|defines (WithTicks)) `)
+
+// refusals returns the lines of the error with which the options stop the boot, by the type
+// and the method that each names. Any other error fails the test.
+func refusals(t *testing.T, options laravel.Options) map[string]string {
+	t.Helper()
+	app, err := queueApp(options)
+	if err == nil {
+		_ = app.Close()
+
+		return nil
+	}
+	lines := map[string]string{}
+	for line := range strings.SplitSeq(err.Error(), "\n") {
+		m := refusal.FindStringSubmatch(line)
+		if m == nil {
+			t.Fatalf("the boot stops with %q", line)
+		}
+		lines[m[2]+"."+m[1]+m[3]] = strings.TrimPrefix(line, "laravel: ")
+	}
+
+	return lines
+}
+
+// TestAnOptionalMethodOfACommandStopsTheBoot builds each application of package
+// misdeclared. Each line of its error must be a want of the file, and each want a line.
+func TestAnOptionalMethodOfACommandStopsTheBoot(t *testing.T) {
+	var all []laravel.Options
+	all = append(all, misdeclared.Applications...)
+	for _, register := range misdeclared.Packages {
+		all = append(all, laravel.Options{Register: func(app *laravel.Registrar) error {
+			register(app)
+
+			return nil
+		}})
+	}
+	file, _ := placeOf(misdeclared.Packages[0])
+	wantsAt(t, file, 0)
+	var wants []*regexp.Regexp
+	for line := range fileWants[file] {
+		wants = append(wants, wantsAt(t, file, line)...)
+	}
+	seen := map[*regexp.Regexp]bool{}
+	for _, options := range all {
+		for method, line := range refusals(t, options) {
+			want := matching(wants, line)
+			if want == nil {
+				t.Errorf("%s stops the boot with %q, but no analyzer reports it", method, line)
 			}
-			defer func() { _ = app.Close() }()
-			os.Args = []string{"app", command.Name()}
-			if err := app.Run(t.Context()); err != nil {
-				t.Fatal(err)
+			seen[want] = true
+		}
+	}
+	for _, want := range wants {
+		if !seen[want] {
+			t.Errorf("an analyzer reports %q, but no boot stops with it", want)
+		}
+	}
+}
+
+// ourRefusal finds the type and the method in a want of ours on a command.
+var ourRefusal = regexp.MustCompile(`^an application with the command (.+) doesn't start, since (?:its )?(\w+) (?:method|needs) `)
+
+// TestACommandThatIsListedElsewhereStopsTheBoot boots an application with each command of
+// package ignored. The boot must stop for the methods that the wants name, and for no
+// other. A pointer has the methods that a value lacks.
+func TestACommandThatIsListedElsewhereStopsTheBoot(t *testing.T) {
+	file, _ := placeOf(ignored.Named)
+	wantsAt(t, file, 0)
+	values, methods, unseen := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for line := range fileWants[file] {
+		for _, want := range wantsAt(t, file, line) {
+			text := strings.ReplaceAll(want.String(), `\`, "")
+			m := ourRefusal.FindStringSubmatch(text)
+			if m == nil {
+				t.Fatalf("the want %q names no method", text)
 			}
-			compareCalled(t, command, commandMethods, called.Names, never)
-		})
+			if name := strings.NewReplacer("[T]", "[int]").Replace(m[1]) + "." + m[2]; strings.Contains(text, "pointer receiver") {
+				values[name], unseen[name+" of a value"] = true, true
+			} else {
+				methods[name], unseen[name] = true, true
+			}
+		}
+	}
+	all := ignored.Named()
+	for _, command := range ignored.All {
+		all = append(all, laravel.Options{Commands: []laravel.Command{command}})
+	}
+	for _, options := range all {
+		typ := fmt.Sprintf("%T", options.Commands[0])
+		// Only the reflect name of a local type has a number.
+		name := strings.ReplaceAll(strings.TrimPrefix(typ, "*"), "example.com/app/app/", "")
+		if i := strings.Index(name, "·"); i >= 0 {
+			name = name[:i] + "]"
+		}
+		stops := refusals(t, options)
+		for _, method := range commandMethods {
+			stopped := stops[strings.TrimPrefix(typ, "*")+"."+method] != ""
+			at, reported := name+"."+method, false
+			if values[at] && !strings.HasPrefix(typ, "*") {
+				reported = true
+				delete(unseen, at+" of a value")
+			} else if methods[at] {
+				reported = true
+				delete(unseen, at)
+			}
+			if stopped != reported {
+				t.Errorf("%s of %s stops the boot: %t, and an analyzer says so: %t", method, typ, stopped, reported)
+			}
+		}
+	}
+	for name := range unseen {
+		t.Errorf("an analyzer reports %s, but no command here has it", name)
 	}
 }
 

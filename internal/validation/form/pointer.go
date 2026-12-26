@@ -34,7 +34,7 @@ type Field struct {
 }
 
 // Lookup mirrors how validation.For looks up the field pointer &v.A.B
-// (validation/for.go:242, :365), where index leads from v to the field, as
+// (validation/for.go:242, :367), where index leads from v to the field, as
 // types.Selection's Index does. It returns the field when For takes the
 // pointer, and what For panics with, without its prefix, when For is known to
 // refuse it. It returns neither when it can't tell. pointed is the struct that the

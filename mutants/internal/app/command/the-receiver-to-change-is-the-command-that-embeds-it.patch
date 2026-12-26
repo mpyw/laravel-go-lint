@@ -3,15 +3,15 @@ the receiver to change is the command that embeds it
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 9e12055a2de1..06fb0399eb7d 100644
+index 157f74717560..90e467c14430 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -175,7 +175,7 @@
- 				continue
+@@ -151,7 +151,7 @@ func (c checker) command(declared *types.TypeName, l listing) {
  			}
  			if field := binding.Lost(c.TypesInfo, decl); field != nil {
--				c.once(field, "%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), jobtype.Text(fn.Origin().Signature().Recv().Type()), name)
-+				c.once(field, "%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), name, name)
+ 				name := jobtype.Text(declared.Type())
+-				c.once(field, "", fmt.Sprintf("%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), jobtype.Text(fn.Origin().Signature().Recv().Type()), name))
++				c.once(field, "", fmt.Sprintf("%s is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *%s, and list a *%s", types.ExprString(field), name, name))
  			}
  		}
  	}

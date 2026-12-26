@@ -1,0 +1,17 @@
+any list of commands is Options.Commands
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 157f74717560..0e2e211de997 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -309,7 +309,7 @@ func commandsIn(info *types.Info, cur inspector.Cursor) (commands []ast.Expr, fr
+ 		if !typename.Is(info.TypeOf(lit), "[]go.laravel.com.Command") {
+ 			return nil, ""
+ 		}
+-		if inOptions(info, cur) {
++		if true {
+ 			from = "Options.Commands"
+ 		}
+ 

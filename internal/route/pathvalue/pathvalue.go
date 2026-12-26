@@ -1,6 +1,6 @@
 // Package pathvalue reads the calls of go.laravel.com that take a parameter of a route
 // from a request, and finds the programs that set one themselves. Line numbers are those
-// of go.laravel.com v0.5.0.
+// of go.laravel.com v0.6.0.
 package pathvalue
 
 import (

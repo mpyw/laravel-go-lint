@@ -4,7 +4,7 @@
 // rule.DateFormat without a date or a time, a pattern of rule.Regex or
 // rule.NotRegex that no text matches, constants that no value passes, and a
 // rule of the application's own whose method validation never calls. Line numbers are those of go.laravel.com
-// v0.5.0.
+// v0.6.0.
 package argument
 
 import (

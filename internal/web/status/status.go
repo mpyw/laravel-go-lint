@@ -2,7 +2,7 @@
 // framework answers as a 500. It keeps the status of an error only from 400 to
 // 599 (web/error.go:310-323), so web.Abort(http.StatusFound), web.Errorf(200,
 // ...), and a StatusCode method that returns 302 all answer with a 500. Line
-// numbers are those of go.laravel.com v0.5.0.
+// numbers are those of go.laravel.com v0.6.0.
 package status
 
 import (

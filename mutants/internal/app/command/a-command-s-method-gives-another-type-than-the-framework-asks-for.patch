@@ -6,15 +6,15 @@ consolecommand analyzer.
 Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 9e12055a2de1..29304c6c0637 100644
+index 157f74717560..f3ad34803e4e 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -77,7 +77,7 @@
- 		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
- 	},
- 	{
--		"Signals", "() []os.Signal", "Signals() []os.Signal",
-+		"Signals", "() os.Signal", "Signals() []os.Signal",
- 		"%s traps no signal",
- 		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal", "syscall.Signal") },
- 	},
+@@ -63,7 +63,7 @@ var methods = []method{
+ 	{flags, "(*flag.FlagSet) ", "Flags(flags *flag.FlagSet)"},
+ 	{"Arguments", "() []go.laravel.com.Argument", "Arguments() []laravel.Argument"},
+ 	{"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation(args []string) console.Isolation"},
+-	{"Signals", "() []os.Signal", "Signals() []os.Signal"},
++	{"Signals", "() os.Signal", "Signals() []os.Signal"},
+ 	{"Aliases", "() []string", "Aliases() []string"},
+ 	{longRunning, "() bool", "LongRunning() bool"},
+ 	{withTicks, "() bool", "WithTicks() bool"},

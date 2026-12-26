@@ -2,12 +2,10 @@ package oracle_test
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"log/slog"
 	"regexp"
 	"strings"
-	"testing"
 
 	"go.laravel.com"
 	"go.laravel.com/console"
@@ -49,66 +47,46 @@ var promptArea = func() area {
 	return a
 }()
 
-// The services aren't an area of the oracle: servicetype reports in words of ours,
-// since the framework doesn't say that the application holds services of nearly
-// that type.
+// servicesArea is the cases of package registered. Each builds an application, and asks
+// it for the services.
 //
 // Package unsure isn't here, nor are those in loose: the analyzer is silent on them.
+var servicesArea = func() area {
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: func(run func()) (string, bool) {
+			got := strings.TrimPrefix(panicOf(run), "laravel: ")
 
-// heldType matches the types in a want of package registered: the one that is
-// asked for, which the function returns, and the one that it should return.
-var heldType = regexp.MustCompile(`^laravel\.ServicesOf\[(.+)\] panics, since laravel\.BuildServices makes a pointer of what .+ returns, which is one already: declare .+ to return (.+)\$$`)
-
-// TestServicesOfAnotherTypeAreNotFound builds an application with each case of
-// package registered. When the case has a want, asking for the services must panic
-// with the type that the want says is asked for, and the application must hold
-// a pointer to one of that type. A pointer to what the function should return
-// must be of the type asked for. Without a want, it must not panic.
-func TestServicesOfAnotherTypeAreNotFound(t *testing.T) {
-	check := func(name string, place any, options func() laravel.Options, held func() any) {
-		file, line := placeOf(place)
-		t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
+			return got, strings.HasPrefix(got, "the application has ")
+		},
+	}
+	add := func(name string, place any, options func() laravel.Options) {
+		a.groups[name] = append(a.groups[name], func() {
 			o := options()
 			o.Config, o.Drivers, o.Logger = appConfig(), []db.Driver{sqlite.Driver}, slog.New(slog.DiscardHandler)
 			app, err := laravel.New(o)
 			if err != nil {
-				t.Fatal(err)
+				panic(err)
 			}
 			defer func() { _ = app.Close() }()
-			ctx := app.Context(context.Background())
-			got := panicOf(func() { registered.Ask(ctx) })
-			wants := wantsAt(t, file, line)
-			if len(wants) == 0 {
-				if got != "" {
-					t.Errorf("no analyzer reports the services, but asking for them panics with %q", got)
-				}
-				return
-			}
-			types := heldType.FindStringSubmatch(regexp.MustCompile(`\\(.)`).ReplaceAllString(wants[0].String(), "$1"))
-			if types == nil {
-				t.Fatalf("the want %q names no types", wants[0])
-			}
-			if words := "laravel: the application has no services of type " + types[1] + ": "; !strings.HasPrefix(got, words) {
-				t.Errorf("asking for the services panics with %q, not with %q", got, words)
-			}
-			if got := fmt.Sprintf("%T", held()); got != "*"+types[1] {
-				t.Errorf("the application holds a %s, not a pointer to a %s", got, types[1])
-			}
-			if "*"+types[2] != types[1] {
-				t.Errorf("a function that returns a %s doesn't give the application a %s", types[2], types[1])
-			}
+			registered.Ask(app.Context(context.Background()))
 		})
+		a.origins[name] = append(a.origins[name], place)
 	}
 	for _, built := range registered.Built {
-		check("Built", built, func() laravel.Options { return laravel.Options{Services: built()} }, func() any { return built()(nil, nil) })
+		add("app/registered.Built", built, func() laravel.Options { return laravel.Options{Services: built()} })
 	}
 	for _, register := range registered.Registered {
-		check("Registered", register, func() laravel.Options {
+		add("app/registered.Registered", register, func() laravel.Options {
 			return laravel.Options{Register: func(app *laravel.Registrar) error {
 				register(app)
 
 				return nil
 			}}
-		}, nil)
+		})
 	}
-}
+
+	return a
+}()

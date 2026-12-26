@@ -1,17 +1,17 @@
 a want names another type than the one asked for
 
-Check: cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
 
 diff --git a/testdata/app/registered/registered.go b/testdata/app/registered/registered.go
-index caf5cab7aa5d..c21ecd09bd94 100644
+index 6dd31ddf6305..1d46ff692f2d 100644
 --- a/testdata/app/registered/registered.go
 +++ b/testdata/app/registered/registered.go
-@@ -65,7 +65,7 @@
+@@ -69,7 +69,7 @@ var Built = []func() func(env *config.Env, app *laravel.App) any{
  	func() func(env *config.Env, app *laravel.App) any {
- 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Books](ctx) }
+ 		Ask = func(ctx context.Context) { laravel.ServicesOf[Books](ctx) }
  
--		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since laravel\.BuildServices makes a pointer of what newBooks returns, which is one already: declare newBooks to return registered\.Books$`
-+		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[registered\.Books\] panics, since laravel\.BuildServices makes a pointer of what newBooks returns, which is one already: declare newBooks to return registered\.Books$`
+-		return laravel.BuildServices(newBooks) // want `the application has services of type \*registered\.Books, not registered\.Books: pass \*registered\.Books to laravel\.ServicesOf, or register registered\.Books instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
++		return laravel.BuildServices(newBooks) // want `the application has services of type \*registered\.Books, not other\.Books: pass \*registered\.Books to laravel\.ServicesOf, or register registered\.Books instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
  	},
- 	// The code that asks is in the package of the type.
+ 	// The function returns a value, and the application keeps a pointer to it.
  	func() func(env *config.Env, app *laravel.App) any {

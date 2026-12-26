@@ -11,7 +11,7 @@
 // an interface that is nil. Last it walks with checkSchema, as validation.Validate
 // does. That one refuses a misplaced Sometimes and two fields of one name, and also
 // a Rules method that it can't call and a name with path syntax. Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 //
 //declscope:core
 package form

@@ -45,7 +45,7 @@ Some analyzers use other words:
 | `routetable`, on a route outside its group | The route answers without the group's middleware, and nothing says so |
 | `routeurl`, on a signed link that nothing checks | The route answers the changed link, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
-| `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
+| `consolecommand` | The framework ignores the `Many`, or fills a copy of the command, without a message. A method that stops the boot is in our words when the package doesn't show the command's name and the list that it is in, which the framework's message has |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
 | `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
@@ -68,7 +68,6 @@ Some analyzers use other words:
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
 | `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
-| `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
 | `searchquery`, on a filter option | The engine gets the option in the place of the conditions, without a message |
@@ -142,7 +141,6 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
 | A limit that `searchquery` reports | Find more than the limit |
 | A filter option that `searchquery` reports | Send the option to the engine, and no condition of the search |
-| Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | Raw SQL with more values than placeholders that `dbquery` reports | Run on SQLite without an error |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
@@ -196,9 +194,9 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | --- | --- |
 | [Background work](../testdata/app/background) | The oracle sends a request to each case, and holds its work until the response is sent. Each work with a report must then fail with `context canceled`, and each without one must pass. |
 | [Work after a commit](../testdata/app/outlived) | The oracle commits the transaction of each case. Each work with a report must then fail with the framework's words, and each without one must pass. |
-| [Services](../testdata/app/registered) | The oracle builds an application with each case, and asks it for the services. Each with a report must panic, and hold services of the type that the report names. Each without one must not panic. |
+| [Services](../testdata/app/registered) | The oracle builds an application with each case, and asks it for the services. Each with a report must panic with its words. Each without one must not panic. |
 | [Prompts](../testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
-| [Methods of a command](../testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
+| [Methods of a command](../testdata/app/misdeclared), and [those](../testdata/app/ignored) whose list the package doesn't show | The oracle builds an application with each command. It must stop with the words of each report, or for the method that a report in our words names, and for no other. |
 | [Options](../testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
 | [Keys and values](../testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
 | [Memoized functions](../testdata/app/memo) | The oracle asks twice for each value in one unit of work. One with a report must be computed twice, and each other one once. |

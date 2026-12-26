@@ -27,12 +27,17 @@ type Case struct {
 // Cases are the cases that the oracle runs.
 var Cases = []Case{
 	{func(route *routing.Router) {
-		route.Get("/posts/{post}", ok).Where("post", routing.In()) // want `each request that has this parameter gets a 404, since routing\.In is given no values: give it the values that it accepts`
+		route.Get("/posts/{post}", ok).Where("post", routing.In()) // want `a route with this constraint answers no request that has the parameter, since routing\.In is given no values: give it the values that it accepts`
 	}, "/posts/news", 404},
 	{func(route *routing.Router) {
-		scoped := route.Where("post", routing.In()) // want `each request that has this parameter gets a 404, since routing\.In is given no values: give it the values that it accepts`
+		scoped := route.Where("post", routing.In()) // want `a route with this constraint answers no request that has the parameter, since routing\.In is given no values: give it the values that it accepts`
 		scoped.Get("/posts/{post}", ok)
 	}, "/posts/news", 404},
+	// The router goes on to the fallback.
+	{func(route *routing.Router) {
+		route.Get("/posts/{post}", ok).Where("post", routing.In()) // want `a route with this constraint answers no request that has the parameter, since routing\.In is given no values: give it the values that it accepts`
+		route.Fallback(accepted)
+	}, "/posts/news", 202},
 	{func(route *routing.Router) {
 		route.Get("/posts/{post}", ok).Where("post", routing.In("news"))
 	}, "/posts/news", 204},
@@ -40,6 +45,11 @@ var Cases = []Case{
 		route.Fallback(created)
 		route.Fallback(accepted) // want `this fallback never answers, since the router has one for the same paths before it: keep one of the two`
 	}, "/nowhere", 201},
+	// The first fallback of a prefix is the only one, also for what it refuses.
+	{func(route *routing.Router) {
+		route.Fallback(created).Where("fallback", routing.In("about"))
+		route.Fallback(accepted) // want `this fallback never answers, since the router has one for the same paths before it: keep one of the two`
+	}, "/nowhere", 404},
 	{func(route *routing.Router) {
 		route.Prefix("/admin").Fallback(created)
 		route.Group(func(route *routing.Router) {

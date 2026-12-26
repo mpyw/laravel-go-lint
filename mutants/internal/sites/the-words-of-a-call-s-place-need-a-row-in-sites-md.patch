@@ -3,13 +3,14 @@ the words of a call's place need a row in SITES.md
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 
 diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index 641db3b7998e..571f1af8be50 100644
 --- a/internal/sites/sites_test.go
 +++ b/internal/sites/sites_test.go
-@@ -1052,7 +1052,6 @@ var silent = []string{
+@@ -1049,7 +1049,6 @@ var silent = []string{
  	"size",
  	"layout",
  	"delimiter",
 -	"routes",
  	"background",
- 	"registered",
  	"encode",
+ 	"restored",

@@ -395,7 +395,7 @@ The analyzer follows a router into the functions that it is given to, also those
 
 #### Routes that answer nothing
 
-The application boots with these. `routing.In` without values accepts no parameter, so each request that it checks gets a 404. A router keeps the first `Fallback` of its prefix and domain, so a second one for the same paths never answers. The reports are in our words, and code in a test has none.
+The application boots with these. `routing.In` without values accepts no parameter, so its route answers no request that has one. A fallback may answer it, or the visitor gets a 404. A router keeps the first `Fallback` of its prefix and domain, so a second one for the same paths never answers, even when the first has a `Where` that refuses the path. The reports are in our words, and code in a test has none.
 
 <table>
 <thead>
@@ -411,7 +411,7 @@ The application boots with these. `routing.In` without values accepts no paramet
 ```
 
 </td>
-<td>❌ <code>each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
+<td>❌ <code>a route with this constraint answers no request that has the parameter, since routing.In is given no values: give it the values that it accepts</code></td>
 </tr>
 <tr>
 <td>

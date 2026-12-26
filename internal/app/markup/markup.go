@@ -1,6 +1,6 @@
 // Package markup reports the tags that Console.Markup prints as text, since it doesn't
 // know them. It copies the framework's grammar (console/markup.go:164-247), which a test
-// compares with its source. Line numbers are those of go.laravel.com v0.5.0.
+// compares with its source. Line numbers are those of go.laravel.com v0.6.0.
 package markup
 
 import (

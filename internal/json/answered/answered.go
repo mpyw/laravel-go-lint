@@ -29,7 +29,7 @@ var takers = map[string]bool{
 	web + ".JSON": true, web + ".Created": true,
 	// web/stream.go:97.
 	web + ".StreamJSON": true,
-	// inertia/page.go:343, which panics.
+	// inertia/page.go:336, which panics.
 	inertia + ".Flash": true,
 }
 
