@@ -373,14 +373,19 @@ var (
 	// argument of its own makes no input safe there: a program that runs others or takes
 	// code, and an option that does.
 	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack)\b`)
+	// fetched matches a line of a program that runs what an argument names, or
+	// installs a package that runs code: a runner of packages, a tool of
+	// containers, and one that starts another program as it is told.
+	fetched = regexp.MustCompile(`(?i)^\s*([^\s/]*/)*(npx|npm|pnpm|yarn|bunx|uvx|pipx|pip[\d.]*|gem|bundle|cargo|go|docker|podman|nerdctl|kubectl|helm|composer|brew|apt|apt-get|dnf|yum|apk|mvn|gradle|dotnet|doas|runuser|flock|chroot|setsid|stdbuf|ionice|unshare|nsenter|strace|busybox|script|systemd-run)(\s|$)`)
 	// joined matches a line that only a shell can run, such as one that sets a variable first.
 	joined = regexp.MustCompile("^\\s*\\w+=|[|&;<>*?$`(){}~\\n\\[]")
 )
 
 // run says how to give the input to a program as an argument, or "" when the line isn't one
-// program, when the input is a part of the program's name, or when the arguments may be code.
+// program, when the input is a part of the program's name, or when the arguments may be code
+// or name what runs.
 func run(text, name, before, line string) string {
-	if nested.MatchString(line) || joined.MatchString(line) || !strings.Contains(strings.TrimLeft(before, " "), " ") {
+	if nested.MatchString(line) || fetched.MatchString(line) || joined.MatchString(line) || !strings.Contains(strings.TrimLeft(before, " "), " ") {
 		return ""
 	}
 	method := "process.Run"

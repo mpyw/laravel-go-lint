@@ -1159,7 +1159,7 @@ A few functions of Laravel take a text as it is, since it is meant to hold code:
 
 A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
 
-Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`.
+Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`. `db.In` refuses an empty slice, and the query returns that error, so check `len(ids)` before you run it.
 
 A `?` can't stand for a column or an order. Choose one with a `switch`, or with `OrderBy`, which quotes the name.
 
@@ -1242,7 +1242,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 
 `process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
 
-For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own.
+For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own. Nor is there one for a program that runs or installs what an argument names, such as `npx`, `docker run`, `go run`, or `gem install`, since an argument of its own still chooses what runs.
 
 <table>
 <thead>

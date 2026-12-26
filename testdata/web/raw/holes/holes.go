@@ -558,6 +558,29 @@ func Remote(r *web.Request) *web.Response {
 	return output(process.Shell(r, "sh -c 'echo "+r.FormValue("name")+"'")) // want `since process\.Shell takes its text as it is$`
 }
 
+// Each of these runs the program that an argument names, or installs one, so
+// that an argument of its own makes no input safe.
+func Packaged(r *web.Request) *web.Response {
+	return output(process.Shell(r, "npx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Dockered(r *web.Request) *web.Response {
+	return output(process.Shell(r, "docker run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func GoRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "/usr/local/go/bin/go run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Installed(r *web.Request) *web.Response {
+	return output(process.Shell(r, "gem install "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Logged has the name of a runner in an argument of another program.
+func Logged(r *web.Request) *web.Response {
+	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `start the program itself with process\.Run, with r\.FormValue\("name"\) in an argument of its own`
+}
+
 // Pages are those that a browser renders.
 var Pages = []func(*web.Request) *web.Response{Page, PageWithStatus, PageOfForm}
 
