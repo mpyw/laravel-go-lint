@@ -4,7 +4,7 @@ The workflows that `go.laravel.com/workflow` is given, and the names of their st
 
 | Analyzer | Reports |
 | --- | --- |
-| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, a [`workflow.CurrentStep` of the run](#a-step-that-asks-the-run), which panics, a [`queue:"model"` tag](#a-model-that-a-workflow-stores-whole), which does nothing on a workflow, [mail or a text that is sent again](#mail-or-a-text-that-is-sent-again), an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, a [`workflow.CurrentStep` of the run](#a-step-that-asks-the-run), which panics, a [`queue:"model"` tag](#a-model-that-a-workflow-stores-whole), which does nothing on a workflow, [mail or a text that is sent again](#mail-or-a-text-that-is-sent-again), an [optional method](#a-method-that-the-framework-cant-use), such as `WorkflowOptions`, that has a pointer receiver or another signature, so that the boot stops or each start fails, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
 
 ## What it reports
 
@@ -47,7 +47,7 @@ A start of such a type fails whether or not the application lists it. When it do
 ```
 
 </td>
-<td>❌ <code>requests.OnboardUser isn't a workflow: give it a method Handle(run *workflow.Run) error (its Handle method has a pointer receiver: give the method a value receiver)</code></td>
+<td>❌ <code>the method requests.OnboardUser.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a *requests.OnboardUser instead</code></td>
 </tr>
 <tr>
 <td>
@@ -553,12 +553,9 @@ A job's field that is tagged `queue:"model"` is stored as the model's ID, and th
 </tbody>
 </table>
 
-#### A method that the framework never calls
+#### A method that the framework can't use
 
-The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there. Without `WorkflowOptions`, for example, it has no queue of its own.
-
-> [!NOTE]
-> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, each of these mistakes stops the boot.
+`WorkflowOptions`, `WorkflowName`, and `Failed` are optional. The framework refuses one with a pointer receiver on a value, or with another signature than its own. The boot stops when the workflow is listed, and each start fails when it isn't. The report on the list is the framework's error, and the one on a start gives the cause in the analyzer's own words, as for [jobs](queues.md#a-method-that-the-queue-cant-use).
 
 <table>
 <thead>
@@ -582,7 +579,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td>⚠️ <code>requests.Checkout runs with the default options, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
+<td>❌ <code>every start of requests.Checkout fails, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -601,7 +598,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td>⚠️ <code>requests.Checkout is stored under the name of its type, since its WorkflowName method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
+<td>❌ <code>the method requests.Checkout.WorkflowName has a pointer receiver, so workflows would ignore it: use a value receiver, or register a *requests.Checkout instead</code></td>
 </tr>
 <tr>
 <td>
@@ -620,7 +617,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td>⚠️ <code>nothing of its own runs when requests.Checkout fails for good, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
+<td>❌ <code>every start of requests.Checkout fails, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -635,18 +632,22 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 +func (Checkout) WorkflowOptions() workflow.Options {
 +	return workflow.Options{Queue: "workflows"}
  }
+
+ func options() laravel.Options {
+ 	return laravel.Options{Workflows: []any{Checkout{}}}
+ }
 ```
 
 </td>
-<td>⚠️ <code>requests.Checkout runs with the default options, since its WorkflowOptions method has the wrong signature: declare it as WorkflowOptions() workflow.Options</code></td>
+<td>❌ <code>the method requests.Checkout.WorkflowOptions has the wrong signature: it takes no arguments and returns workflow.Options (declare it as WorkflowOptions() workflow.Options)</code></td>
 </tr>
 </tbody>
 </table>
 
-Each method with a pointer receiver has one report in a package, at the first value of its type, and one with another signature has it where it is declared. A pointer is the other fix for the first, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
+Each method with a mistake has a report of its own, at each value of the list, or at the first start of the type in a package that doesn't list it. A pointer is the other fix for a pointer receiver, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
 
 > [!WARNING]
-> Once the framework calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
+> Up to v0.5.0, the framework ignored such a method without a word. Once it calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
 
 > [!WARNING]
 > Once the framework calls a `WorkflowOptions`, new runs go to its `Queue`, and the unfinished ones stay on theirs. Have a worker work both when you deploy, or no new run goes on.
@@ -781,22 +782,6 @@ func options() (o laravel.Options) {
 
 </td>
 <td>Only a list in a <code>laravel.Options{...}</code> literal is read, not one that is assigned to the field, or one in a literal without its type, as in <code>[]*laravel.Options{{...}}</code>. A start of the workflow is reported.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Checkout struct{}
-
-func (Checkout) Handle(run *workflow.Run) error { return nil }
-
-func (*Checkout) Failed(err error) error { return nil }
-
-workflow.Start(r, Checkout{})
-```
-
-</td>
-<td>The framework doesn't find the method, so the workflow runs. With the framework's signature it would be reported, and with a value receiver it would stop the boot.</td>
 </tr>
 <tr>
 <td>

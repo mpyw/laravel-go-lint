@@ -401,17 +401,20 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/chain.go:145` | error | `"queue: a chain can't hold another chain: add its jobs with Then"` | Reported | queuejob: J26 |
 | `queue/driver.go:124` | error | `"%v"` | Internal | It is a call of a driver's `Fail`, which writes no words. The test takes it for `validation`'s `Field.Fail`, by its name. |
 | `queue/failed.go:142` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reads the connection from the row of a failed job, which is database contents. |
-| `queue/failed.go:158` | error | `"queue: another dispatch of %s holds its unique lock"` | Out of scope | It reports a lock that another job holds in the cache. |
-| `queue/failed.go:166` | error | `"queue: another dispatch of %s holds its unique lock"` | Out of scope | It reports a lock that another job holds in the cache. |
+| `queue/failed.go:164` | error | `"queue: another dispatch of %s holds its unique lock"` | Out of scope | It reports a lock that another job holds in the cache. |
 | `queue/fake.go:115` | panic | `"%v"` | Missed | #15 |
 | `queue/fake.go:142` | panic | `"%v"` | Missed | #15 |
 | `queue/job.go:196` | error | `"the job %s needs a positive UniqueFor duration, not %s"` | Missed | MR232 |
 | `queue/job.go:199` | error | `"the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest"` | Reported | queuejob: J12 |
 | `queue/job.go:202` | error | `"the job %s waits at most %s, less than it debounces for"` | Missed | #12 |
 | `queue/job.go:272` | error | `"a job is nil: list a value of each job type, such as jobs.ProcessPodcast{}"` | Reported | queuejob: J12 |
+| `queue/job.go:289` | error | `"the method %s.%s has a pointer receiver, so the queue would ignore it: use a value receiver, or register a *%s instead"` | Reported | queuejob: J12 |
 | `queue/job.go:312` | error | `"the method %s.%s has the wrong signature: it takes %s and returns an error"` | Reported | queuejob: J12 |
 | `queue/job.go:324` | error | `"the method %s.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware"` | Reported | queuejob: J12 |
 | `queue/job.go:332` | error | `"the method %s.UniqueID has the wrong signature: it takes no arguments and returns a string"` | Reported | queuejob: J12 |
+| `queue/job.go:338` | error | `"the method %s.DebounceID has the wrong signature: it takes no arguments and returns a string"` | Reported | queuejob: J12 |
+| `queue/job.go:344` | error | `"the method %s.JobName has the wrong signature: it takes no arguments and returns a string"` | Reported | queuejob: J12 |
+| `queue/job.go:350` | error | `"the method %s.JobOptions has the wrong signature: it takes no arguments and returns queue.Options"` | Reported | queuejob: J12 |
 | `queue/job.go:367` | error | `"the job %s has an empty JobName"` | Missed | #12 |
 | `queue/job.go:369` | error | `"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error"` | Reported | queuejob: J12, J13 |
 | `queue/job.go:371` | error | `"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own"` | Reported | queuejob: J12 |
@@ -443,7 +446,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/queue.go:651` | error | `"queue: %w"` | Missed | #12, MR232, MR335 |
 | `queue/queue.go:679` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:688` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Reported | queuejob: J18, J26 |
-| `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
+| `queue/queue.go:735` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
 | `queue/worker.go:74` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/worker.go:156` | error | `"queue: %s has run past its RetryFor"` | Out of scope | It reports a job that ran past its `RetryFor`, which depends on when it runs. |
 | `queue/worker.go:159` | error | `"queue: %s has been attempted more than its %d Tries allow"` | Missed | MR369, MR370, MR371 |
@@ -454,8 +457,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/advance.go:151` | error | `"the Handle of the workflow %s exited without returning, such as with runtime.Goexit"` | Out of scope | It reports a `Handle` that ended its goroutine, which the application's own code does when it runs. |
 | `workflow/advance.go:184` | error | `"the workflow panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
 | `workflow/advance.go:196` | error | `"the workflow %s returned a value that doesn't encode as JSON: %w"` | Missed | MR301, MR302 |
-| `workflow/advance.go:234` | error | `"workflow: the status of the run %s couldn't be read after losing its lease: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
 | `workflow/advance.go:234` | error | `"workflow: the lease of the run %s couldn't be renewed: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
+| `workflow/advance.go:243` | error | `"workflow: the status of the run %s couldn't be read after losing its lease: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
 | `workflow/advance.go:277` | error | `"the input of the workflow %s doesn't decode as %s: %w"` | Missed | MR377, MR378, MR379 |
 | `workflow/advance.go:292` | error | `"the Failed method of the workflow %s panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
 | `workflow/advance.go:394` | error | `"workflow: the run couldn't carry its context: %w"` | Missed | #15 |
@@ -466,11 +469,11 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/database.go:381` | error | `` "workflow: the run with the unique key `%s` couldn't be saved" `` | Out of scope | It reports a key that other runs claim at the same time, which is database contents. |
 | `workflow/database.go:536` | error | `` "workflow: the token `%s` got too many resumes at once to number its value" `` | Out of scope | It reports a token that is resumed many times at once, which is database contents. |
 | `workflow/run.go:237` | error | `` "the step `%s` of the workflow %s recorded a value that doesn't decode as %s: %w" `` | Missed | MR379, MR381 |
-| `workflow/run.go:330` | error | `"workflow: step timeout"` | Internal | `attempt` takes it for a timeout, and gives words of its own (`workflow/run.go:391`, `:395`). |
+| `workflow/run.go:330` | error | `"workflow: step timeout"` | Internal | `attempt` takes it for a timeout, and gives words of its own (`workflow/run.go:391`). |
 | `workflow/run.go:367` | error | `"the step panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
 | `workflow/run.go:370` | error | `"the step's work exited without returning"` | Out of scope | It reports a step that ended its goroutine, which the application's own code does when it runs. |
+| `workflow/run.go:387` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
 | `workflow/run.go:391` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
-| `workflow/run.go:395` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
 | `workflow/run.go:398` | error | `"the step returned a value that doesn't encode as JSON: %w"` | Missed | MR301, MR302, MR381 |
 | `workflow/run.go:431` | panic | `"workflow.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run.Step"` | Reported | workflow: J28 |
 | `workflow/run.go:503` | error | `` "the step `%s` failed: %s" `` | Out of scope | `Error` gives the error that a step of the application returned when it ran. |
@@ -485,7 +488,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/run.go:848` | error | `` "the sleep `%s` is reached twice: give each sleep its own name" `` | Reported | workflow: J14 |
 | `workflow/run.go:850` | error | `` "the token `%s` is waited for twice: give each wait its own token" `` | Reported | workflow: J14 |
 | `workflow/run.go:852` | error | `` "the inbox read `%s` is reached twice: read each token's inbox once" `` | Reported | workflow: J14 |
-| `workflow/run.go:854` | error | `"the workflow %s %s"` | Internal | It adds only the workflow's name to the words of `workflow/run.go:850` to `:856`, each of which has a row of its own. |
+| `workflow/run.go:854` | error | `"the workflow %s %s"` | Internal | It adds only the workflow's name to the words of `workflow/run.go:846` to `:852`, each of which has a row of its own. |
 | `workflow/start.go:154` | error | `"workflow: StartOnce needs a key, such as expenses.42"` | Missed | #12 |
 | `workflow/start.go:234` | error | `` "workflow: the workflow %s can't claim the token `%s`, which the unfinished run %s owns: %w" `` | Out of scope | It reports a token that another unfinished run owns, which the store tells. |
 | `workflow/start.go:260` | error | `"workflow: the workflow %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR377, MR382 |
@@ -506,10 +509,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/workflow.go:157` | error | `"workflow: %s and %s are both named %s: give one a WorkflowName method"` | Missed | #12 |
 | `workflow/workflow.go:182` | panic | `"%v needs an application with workflows, but the application has none: build it with laravel.New"` | Out of scope | `laravel.New` gives each application its workflows, so only another implementation of an application has none. |
 | `workflow/workflow.go:227` | error | `"a workflow is nil: list a value of each workflow type, such as workflows.OnboardUser{}"` | Reported | workflow: J7 |
-| `workflow/workflow.go:232` | error | `"the workflow %s has an empty WorkflowName"` | Missed | #12 |
-| `workflow/workflow.go:237` | error | `"%s isn't a workflow: give it a method Handle(run *workflow.Run) error"` | Reported | workflow: J7 |
-| `workflow/workflow.go:246` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
-| `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
+| `workflow/workflow.go:248` | error | `"the method %s.%s has a pointer receiver, so workflows would ignore it: use a value receiver, or register a *%s instead"` | Reported | workflow: J7 |
+| `workflow/workflow.go:256` | error | `"the method %s.WorkflowName has the wrong signature: it takes no arguments and returns a string"` | Reported | workflow: J7 |
+| `workflow/workflow.go:262` | error | `"the method %s.WorkflowOptions has the wrong signature: it takes no arguments and returns workflow.Options"` | Reported | workflow: J7 |
+| `workflow/workflow.go:266` | error | `"the workflow %s has an empty WorkflowName"` | Missed | #12 |
+| `workflow/workflow.go:279` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
+| `workflow/workflow.go:282` | error | `"%s isn't a workflow: give it a method Handle(run *workflow.Run) error"` | Reported | workflow: J7 |
+| `workflow/workflow.go:288` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:316` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Reported | workflow: J18 |
 | `notification/channel.go:73` | panic | `"notification: the %s route in notification.Routes is a %T, but the channel takes a %s"` | Reported | notification: Z4 |
 | `notification/channel.go:95` | error | `"notification: the queued %s message doesn't decode: %w"` | Missed | MR300 |
@@ -519,10 +525,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `notification/notification.go:134` | error | `"notification: two channels are named %q"` | Missed | #4, MR297 |
 | `notification/notification.go:136` | error | `"notification: the channels %q and %q both send %s"` | Missed | #4, MR297 |
 | `notification/notification.go:190` | error | `"notification: %T on %s: %w"` | Missed | #4, MR299 |
-| `notification/notification.go:223` | error | `"notification: %T on %s: %w"` | Missed | #15 |
-| `notification/notification.go:242` | error | `"notification: %T on %s: %w"` | Missed | MR297 |
-| `notification/notification.go:280` | error | `"notification: %T for %T: %w"` | Out of scope | It wraps the error that the application's own `Messages` method returns. |
-| `notification/notification.go:285` | error | `"notification: %T for %T: %w"` | Missed | #4, MR298 |
+| `notification/notification.go:227` | error | `"notification: %T on %s: %w"` | Missed | #15 |
+| `notification/notification.go:247` | error | `"notification: %T on %s: %w"` | Missed | MR297 |
+| `notification/notification.go:285` | error | `"notification: %T for %T: %w"` | Out of scope | It wraps the error that the application's own `Messages` method returns. |
+| `notification/notification.go:290` | error | `"notification: %T for %T: %w"` | Missed | #4, MR298 |
 | `notification/notification.go:322` | panic | `"notification: no channel sends %T: register the channel's package, or add the channel to Options.NotificationChannels"` | Reported | notification: Z3 |
 | `notification/notification.go:330` | error | `"the %s message: %w"` | Missed | #4, MR298 |
 | `notification/notification.go:354` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
@@ -1004,12 +1010,15 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/workflows.go:332` | error | `` "give the IDs of the runs to cancel, or select them with `--status`, `--name`, or `--attribute`" `` | Missed | MR30 |
 | `laravel/workflows.go:334` | error | `"a run that has completed, failed, or been cancelled can't be cancelled"` | Missed | MR30 |
 | `broadcast/broadcast.go:146` | error | `"broadcast: the channel %q must contain ASCII letters, digits, or _ - = @ , . ;, up to 200 bytes with its prefix"` | Missed | #4, MR91 |
+| `broadcast/broadcast.go:383` | error | `"broadcast: Event requires a non-nil event"` | Missed | MR91 |
+| `broadcast/broadcast.go:411` | error | `"broadcast: the %s method of %s has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a *%s instead"` | Reported | event: Z7 |
+| `broadcast/broadcast.go:413` | error | `"broadcast: the %s method of %s has signature %s, so Laravel would ignore it: declare it as %s"` | Reported | event: Z7 |
 | `broadcast/broadcast.go:554` | error | `"broadcast: the payload of %s doesn't encode as JSON: %w"` | Missed | #15 |
 | `broadcast/broadcast.go:557` | error | `"broadcast: the payload of %s must be a JSON object, not %s"` | Missed | #4 |
 | `broadcast/broadcast.go:578` | error | `"broadcast: there's no connection named %q: add it to config.Broadcasting.Connections"` | Missed | MR91 |
 | `broadcast/broadcast.go:611` | error | `"broadcast: the Inertia props of %s don't encode as JSON: %w"` | Missed | #15 |
 | `broadcast/broadcast.go:615` | error | `"broadcast: the Inertia props of %s must be a JSON object, not %s"` | Missed | MR91 |
-| `broadcast/broadcast.go:622` | error | `"broadcast: the payload of %s: %w"` | Internal | Unreachable: `prepare` gives `withProps` only the JSON object that `json.Marshal` made of the payload (`broadcast.go:482-490`), which decodes as a map, so no user sees it. |
+| `broadcast/broadcast.go:622` | error | `"broadcast: the payload of %s: %w"` | Internal | Unreachable: `prepare` gives `withProps` only the JSON object that `json.Marshal` made of the payload (`broadcast/broadcast.go:552-560`), which decodes as a map, so no user sees it. |
 | `broadcast/broadcast.go:625` | error | `"broadcast: the payload of %s has a %s field, which Inertia's live props use: rename it"` | Missed | MR91 |
 | `broadcast/broadcast.go:641` | error | `"broadcast: the event name %q needs 1 to 200 bytes, no control characters, and no pusher: prefix"` | Missed | #4 |
 | `broadcast/broadcast.go:684` | error | `"broadcast: the connection %q can't authorize subscriptions: only a Reverb connection can"` | Missed | MR91 |
@@ -1233,7 +1242,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `feature/features.go:52` | error | `"feature: two features are named %s: give one of them another name"` | Missed | #11 |
 | `feature/features.go:97` | error | `"feature: %s is checked for %s, not <nil>"` | Missed | MR92 |
 | `feature/features.go:113` | error | `"feature: %s is checked for %s, not %s"` | Missed | MR92 |
-| `feature/features.go:148` | panic | `"feature: %s isn't one of the application's features: add it to laravel.Options.Features, or to Registrar.Features in the package that defines it"` | Missed | #11 |
+| `feature/features.go:144` | panic | `"feature: %s isn't one of the application's features: add it to laravel.Options.Features, or to Registrar.Features in the package that defines it"` | Missed | #11 |
 | `feature/features.go:347` | error | `"feature: %s can't activate with the zero value, which is inactive: call Deactivate"` | Missed | #11 |
 | `feature/features.go:461` | error | `"feature: %s is checked for %s, not %s"` | Missed | MR92 |
 | `feature/features.go:515` | error | `"%v"` | Internal | It gives `encode` the feature's name, for the words of `feature/check.go:227` and `:230`, which have rows of their own. |

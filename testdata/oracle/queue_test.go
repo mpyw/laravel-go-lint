@@ -27,6 +27,7 @@ import (
 	"example.com/app/queue/jobsignature"
 	"example.com/app/queue/listed"
 	"example.com/app/queue/optional"
+	"example.com/app/queue/refused"
 	"example.com/app/queue/repeated"
 	"example.com/app/queue/shared"
 	"example.com/app/queue/started"
@@ -356,7 +357,7 @@ var optionalMethods = []string{"JobOptions", "Middleware", "Failed", "JobName", 
 var neverCalled = regexp.MustCompile(`, since its (\w+) method`)
 
 // refusedMethod finds the method in an error that stops the boot.
-var refusedMethod = regexp.MustCompile(`: the method \S+\.(\w+) has `)
+var refusedMethod = regexp.MustCompile(`^(?:\w+: )?the method \S+\.(\w+) has `)
 
 // TestAnOptionalMethodOfAnotherFormFailsEachDispatch runs each case of the packages
 // optional, jobsignature, uncalled, and flowsignature. One with wants must fail on an
@@ -371,6 +372,8 @@ func TestAnOptionalMethodOfAnotherFormFailsEachDispatch(t *testing.T) {
 			for _, want := range wantsAt(t, file, line) {
 				refused = append(refused, neverCalled.FindStringSubmatch(want.String())[1])
 			}
+			// The boot calls the methods that give the name and the options.
+			shared.Called = nil
 			app, err := queueApp(list(value))
 			if len(refused) > 0 {
 				if err == nil {
@@ -404,7 +407,6 @@ func TestAnOptionalMethodOfAnotherFormFailsEachDispatch(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = app.Close() }()
-			shared.Called = nil
 			if err := run(app.Context(context.Background())); err != nil && !errors.Is(err, optional.ErrTried) && !errors.Is(err, uncalled.ErrTried) {
 				t.Fatal(err)
 			}
@@ -427,21 +429,20 @@ func TestAnOptionalMethodOfAnotherFormFailsEachDispatch(t *testing.T) {
 	}
 }
 
-// TestADispatchWithACallbackOfThePointerFails runs each case of callback.Refused, which has
-// the callback that the framework refuses alone in Known. An application that doesn't list
+// TestADispatchWithACallbackOfThePointerFails runs each case of package refused. An application that doesn't list
 // it doesn't know it, and one that lists it doesn't boot.
 func TestADispatchWithACallbackOfThePointerFails(t *testing.T) {
-	for _, c := range callback.Refused {
+	for _, c := range refused.Cases {
 		file, line := placeOf(c.Run)
-		t.Run(fmt.Sprintf("Refused:%d", line), func(t *testing.T) {
+		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
 			if len(wantsAt(t, file, line)) != 1 {
 				t.Fatal("the case has no want of its own")
 			}
-			known := []any{callback.Import{}}
-			if err := runQueued(known, c.Run); err == nil || !strings.HasPrefix(err.Error(), fmt.Sprintf("queue: %T isn't a job the application knows: ", c.Known[0])) {
+			known := []any{refused.Import{}}
+			if err := runQueued(known, c.Run); err == nil || !strings.HasPrefix(err.Error(), fmt.Sprintf("queue: %T isn't a job the application knows: ", c.Callback)) {
 				t.Errorf("an application that doesn't list the callback fails with %v", err)
 			}
-			if err := runQueued(append(known, c.Known...), c.Run); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the method %T.", c.Known[0])) || !strings.Contains(err.Error(), " has a pointer receiver, ") {
+			if err := runQueued(append(known, c.Callback), c.Run); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the method %T.", c.Callback)) || !strings.Contains(err.Error(), " has a pointer receiver, ") {
 				t.Errorf("an application that lists the callback fails with %v", err)
 			}
 		})
