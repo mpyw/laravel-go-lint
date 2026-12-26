@@ -7,8 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"iter"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -28,6 +31,29 @@ func same(user *User) *User { return user }
 
 // fill sets a title to the name of the user.
 func fill(title *string, user *User) { *title = user.Name }
+
+// fillAny does so for a pointer that it isn't told of.
+func fillAny(title any, user *User) { *(title.(*string)) = user.Name }
+
+func each(user *User, f func(string)) { f(user.Name) }
+
+func names(user *User) iter.Seq[string] { return func(yield func(string) bool) { yield(user.Name) } }
+
+// A box holds a title by a pointer.
+type box struct{ title *string }
+
+func (b box) set(user *User) { *b.title = user.Name }
+
+// kept holds a value.
+type kept[T any] struct{ value T }
+
+func (k *kept[T]) set(value T) { k.value = value }
+
+func (k kept[T]) get() T { return k.value }
+
+func titledBy(ctx context.Context, user *User, title *string) ([]Post, error) {
+	return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx)
+}
 
 func named(titles map[string]string, user *User) { titles["mine"] = user.Name }
 
@@ -60,6 +86,8 @@ type search struct{ title string }
 func (s search) run(ctx context.Context, user *User) ([]Post, error) {
 	return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", s.title).Get(ctx)
 }
+
+func (s *search) load(user *User) { s.title = user.Name }
 
 // Cases are the queries whose or is beside the relationship's key.
 var Cases = []Case{
@@ -127,12 +155,6 @@ var Cases = []Case{
 			return q.WhereEq("title", "Hello")
 		}).Get(ctx)
 	},
-	// A function that gives no query adds no condition.
-	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
-			return q.WhereEq("title", strings.TrimSpace("Hello "))
-		}).Get(ctx)
-	},
 	// The parent is a field, or what a function gives.
 	func(ctx context.Context, user *User) ([]Post, error) {
 		owned := holder{*user}
@@ -141,56 +163,6 @@ var Cases = []Case{
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
 		return model.Related[Post](same(user)).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
-	},
-	// A value in a variable that the parent has nothing to do with.
-	func(ctx context.Context, user *User) ([]Post, error) {
-		var none string
-		term := "Hello"
-		term = term + none
-
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", term).Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
-	},
-	// Each function that may change the value is given nothing of the parent.
-	func(ctx context.Context, user *User) ([]Post, error) {
-		var title string
-		if err := json.Unmarshal([]byte("\"Hello\""), &title); err != nil {
-			return nil, err
-		}
-
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
-	},
-	func(ctx context.Context, user *User) ([]Post, error) {
-		var titles []string
-		if err := json.Unmarshal([]byte("[\"Hello\"]"), (&titles)); err != nil {
-			return nil, err
-		}
-		sort.Strings(titles)
-
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
-	},
-	func(ctx context.Context, user *User) ([]Post, error) {
-		var title strings.Builder
-		title.WriteString("Hel")
-		fmt.Fprint(&title, "lo")
-
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title.String()).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
-	},
-	func(ctx context.Context, user *User) ([]Post, error) {
-		title := new(string)
-		*title = greeting()
-		if title == nil {
-			return nil, nil
-		}
-
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
-	},
-	func(ctx context.Context, user *User) ([]Post, error) {
-		titles := make([]string, 1)
-		copy(titles, []string{"Hello"})
-		closed := make(chan string, 1)
-		closed <- titles[0]
-
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", <-closed).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
 	},
 	// What comes between, and after, changes nothing. The first Or has the report.
 	func(ctx context.Context, user *User) ([]Post, error) {
@@ -350,6 +322,224 @@ var Unsure = []Case{
 		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
 			return q.WhereBelongsTo(author)
 		}).Get(ctx)
+	},
+	// These do reach other parents, in ways that the analyzer can't be certain of: it takes
+	// no value but a constant, as a variable or a function may give the parent's.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
+			return q.WhereEq("title", strings.TrimSpace("Hello "))
+		}).Get(ctx)
+	},
+	// A value in a variable that the parent has nothing to do with.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var none string
+		term := "Hello"
+		term = term + none
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", term).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title string
+		if err := json.Unmarshal([]byte("\"Hello\""), &title); err != nil {
+			return nil, err
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var titles []string
+		if err := json.Unmarshal([]byte("[\"Hello\"]"), (&titles)); err != nil {
+			return nil, err
+		}
+		sort.Strings(titles)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title strings.Builder
+		title.WriteString("Hel")
+		fmt.Fprint(&title, "lo")
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title.String()).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := new(string)
+		*title = greeting()
+		if title == nil {
+			return nil, nil
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := make([]string, 1)
+		copy(titles, []string{"Hello"})
+		closed := make(chan string, 1)
+		closed <- titles[0]
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", <-closed).Get(ctx)
+	},
+	// The value comes from the parent by way of a struct, or an interface, that holds a pointer.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		b := box{new(string)}
+		b.set(user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *b.title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		b := box{new(string)}
+		title := b.title
+		*title = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *b.title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title any = new(string)
+		fillAny(title, user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title.(*string)).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		held := struct{ titles map[string]string }{map[string]string{}}
+		same := held
+		same.titles["mine"] = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", held.titles["mine"]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var titles sync.Map
+		titles.Store("mine", user.Name)
+		title, _ := titles.Load("mine")
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	// Or of the elements of a slice or a map, which another variable shares.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := [][]string{{""}}
+		for _, some := range titles {
+			some[0] = user.Name
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0][0]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		posts := []*Post{{}}
+		for _, post := range posts {
+			post.Title = user.Name
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", posts[0].Title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := map[string][]string{"mine": {""}}
+		some := titles["mine"]
+		some[0] = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles["mine"][0]).Get(ctx)
+	},
+	// Or of the parameter of a function literal, with the query in it or not.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := ""
+		set := func(s string) { title = s }
+		set(user.Name)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := ""
+		each(user, func(s string) { title = s })
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := ""
+		_ = slices.ContainsFunc(strings.Fields(user.Name), func(s string) bool {
+			title = s
+
+			return true
+		})
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := ""
+		func(s string) { title = s }(user.Name)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return func(s string) ([]Post, error) {
+			return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", s).Get(ctx)
+		}(user.Name)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		find := func(s string) ([]Post, error) {
+			return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", s).Get(ctx)
+		}
+
+		return find(user.Name)
+	},
+	// Or of a type switch, an iterator, or a method expression.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var name any = user.Name
+		switch title := name.(type) {
+		case string:
+			return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+		}
+
+		return nil, nil
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := ""
+		for title = range names(user) {
+			break
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title kept[string]
+		(*kept[string]).set(&title, user.Name)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", kept[string].get(title)).Get(ctx)
+	},
+	// Or of a parameter that a caller gives it, by a pointer or a field that another method sets.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return titledBy(ctx, user, &user.Name)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var s search
+		s.load(user)
+
+		return s.run(ctx, user)
+	},
+	// A group that adds nothing, or that isn't one chain on its query.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { return q }).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
+			q = titled(q)
+
+			return q.WhereEq("title", "Hello")
+		}).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { panic("no posts") }).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) (same *model.Builder[Post]) { return }).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		other := model.Query[Post]()
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(*model.Builder[Post]) *model.Builder[Post] { return other.WhereEq("title", "Hello") }).Get(ctx)
+	},
+	// A constant whose name says that it is an ID.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		const leadID = 2
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("lead", leadID).Get(ctx)
 	},
 	// The value comes from the parent by way of variables, or the parent is another's copy.
 	func(ctx context.Context, user *User) ([]Post, error) {

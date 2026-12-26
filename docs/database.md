@@ -1846,16 +1846,17 @@ query.OrWhereEq("title", "Hello").Get(ctx)
 </tbody>
 </table>
 
-An `Or` method has no report when it, or a later condition of the chain, may be about the key:
+An `Or` method has a report only when each thing that it, and every later condition of the chain, is given is a constant, or a function literal that only returns its query with such conditions. So these have none:
 
 | What the condition has | Such as |
 | --- | --- |
 | A column that may be a key | `id`, or one that ends in `_id` or `_uuid` |
 | A column that may hold a user or a group | `owner`, `author`, `team`, or one that ends in `_by` or `_to`, such as `created_by` and `assigned_to` |
-| A value whose name says that it is an ID | `userID`, `auth.ID(ctx)` |
-| A value of a model of the parent's type | `user.Name`, also one that a variable holds, or that a function of the package takes or gives |
-| A variable that other code may have changed | `title` after `p := &title` or `fill(&title, user)`. A function of the framework, such as `r.BindInto`, or one such as `json.Unmarshal`, changes it only to what it is given |
+| A constant whose name says that it is an ID | `leadID` |
+| Any value that isn't a constant, such as a variable, a parameter, a field, or what a function gives | `user.Name`, `title`, `"%"+term+"%"`, `auth.ID(ctx)` |
 | A column, a relationship, or a callback that isn't written in the call | `Scope(published)`, `WhereBelongsTo(&user)` |
+
+"Or any post called as the user is" is right, and a value may come from the parent in more ways than the analyzer can follow. A function can't see either what its callers give a parameter. So check an `Or` with a search term yourself: `OrWhereLike("title", "%"+term+"%", false)` beside the key finds the posts of every user.
 
 Neither has one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing, or in a chain with a `JoinOn`, whose join may leave only the parent's rows. A chain that gives a query, such as one kept in a variable or given to a function, has none, since other code may add the key.
 
