@@ -52,6 +52,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
+	"github.com/mpyw/laravel-go-lint/socialprovider"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/translation"
 	"github.com/mpyw/laravel-go-lint/userpassword"
@@ -109,6 +110,7 @@ var All = []*analysis.Analyzer{
 	authresult.Analyzer,
 	authlookup.Analyzer,
 	userpassword.Analyzer,
+	socialprovider.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
 	queuedmessage.Analyzer,

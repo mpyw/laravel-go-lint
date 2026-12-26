@@ -1,0 +1,18 @@
+// Command built makes its providers in a function, whose names aren't seen. The analyzer
+// is silent on every login.
+package main
+
+import (
+	"go.laravel.com"
+	"go.laravel.com/auth/social"
+
+	"example.com/app/auth/social/logins"
+)
+
+func providers() map[social.Provider]social.OAuth2 { return nil }
+
+func main() {
+	app, err := laravel.New(laravel.Options{SocialProviders: providers()})
+	_, _ = app, err
+	_ = logins.Cases
+}
