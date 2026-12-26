@@ -447,8 +447,9 @@ var written = func() *regexp.Regexp {
 }()
 
 // mend says how to change a pattern that a hole is found in, or "" when it isn't of the
-// shape that written has. Each change only takes origins away: it ends the match, escapes a
-// dot, or takes a ([^/]+\.)? for what stands before the host and lets in any name.
+// shape that written has, or its host names no site. Each change only takes origins away: it
+// ends the match, escapes a dot, or takes a ([^/]+\.)? for what stands before the host and
+// lets in any name.
 func mend(pattern string) string {
 	escaped := escape(pattern)
 	m := written.FindStringSubmatch(escaped)
@@ -456,9 +457,16 @@ func mend(pattern string) string {
 		return ""
 	}
 	start, scheme, before, host, port, goes, end := m[1], m[2], m[3], m[4], m[5], m[6], m[7]
-	own := registrable(strings.ReplaceAll(host, `\`, ""))
+	name := strings.ReplaceAll(host, `\`, "")
+	if site(name) == "" {
+		// What stands before co.uk holds the site's name, as .*example\. does.
+		return ""
+	}
+	own := registrable(name)
+	// optional is a group that the host may do without, as (www\.)? is and (www)\. isn't.
+	optional := strings.HasPrefix(before, "(") && !strings.HasSuffix(before, `\.`)
 	// joined is a .* or its like that takes a part of the host's name too.
-	joined := before != "" && strings.Contains("*+", before[len(before)-1:]) && before[0] != '('
+	joined := before != "" && strings.Contains("*+", before[len(before)-1:]) && !optional
 	// Without a scheme, a . before the host may be the / of one.
 	loose := scheme == "" && strings.HasSuffix(before, `\.`) && !strings.HasPrefix(pattern, start+before)
 	rewrite := func(sub string) {
@@ -474,7 +482,7 @@ func mend(pattern string) string {
 	case own && joined && before[len(before)-1] == '+' && (scheme != "" || before[0] == '['):
 		// The host alone doesn't match.
 		rewrite(`[^/]+\.`)
-	case loose, own && joined, own && start+scheme == "" && (before == "" || before == "." || before[0] == '('):
+	case loose, own && joined, own && start+scheme == "" && (before == "" || before == "." || optional):
 		rewrite(`([^/]+\.)?`)
 	}
 	fixed := start + scheme + before + host + port + "$"

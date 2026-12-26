@@ -113,6 +113,21 @@ var Cases = []Case{
 		s.Replace(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies and read the answers, since AllowCredentials is set and no origin is listed: list the origins in AllowedOrigins, or remove AllowCredentials`
 	},
 	func(s *web.Stack) {
+		// The names of the group must stand there, so the advice keeps it.
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`(app|api)\.example\.com`),    // want `such as https://api\.example\.com\.evil\.test, since no \$ ends its match: end it with \$, or with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`(www)\.example\.com(:\d+)?`), // want `such as https://www\.example\.com\.evil\.test, since no \$ ends its match: end it with \$$`
+		}})
+	},
+	func(s *web.Stack) {
+		// A part that isn't written out holds the name of the site, so there is no advice.
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`^https://[a-z0-9-]*example\.co\.uk$`), // want `such as https://evil-example\.co\.uk, since it doesn't require a \\\. before example\.co\.uk$`
+			regexp.MustCompile(`^https://.*-example\.co\.uk$`),        // want `such as https://evil-example\.co\.uk, since any name may stand before -example\.co\.uk$`
+			regexp.MustCompile(`^https://[\w.-]*example\.co\.uk`),     // want `such as https://example\.co\.uk\.evil\.test, since no \$ ends its match$`
+		}})
+	},
+	func(s *web.Stack) {
 		// More patterns that let other sites in.
 		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
 			regexp.MustCompile(`^.*example\.com$`),                     // want `such as https://evil-example\.com, since it doesn't require a \\\. before example\.com: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`

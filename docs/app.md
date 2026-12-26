@@ -958,7 +958,7 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 
 A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to write `^https?://([^/]+\.)?example\.com$`, which lets in the domain and its subdomains. A pattern that already says which ports it takes, such as with `(:3000)?`, keeps them.
 
-The report says what to write only when the pattern is one host that is written out, such as `example\.com`, with a scheme, a `.*` or subdomains, and a port around it. What it says to write only takes origins away. For any other pattern, such as `(example\.com|example\.org)$` or `^https://.*-example\.com$`, it says what is wrong and no more. A pattern that writes out no site, such as `^https?://.*$`, `\.local$`, or `^https://shop\d\.com`, has no report.
+The report says what to write only when the pattern is one host that is written out, such as `example\.com`, with a scheme, a `.*` or subdomains, and a port around it. What it says to write only takes origins away. For any other pattern, such as `(example\.com|example\.org)$`, `^https://.*-example\.com$`, or `^https://.*example\.co\.uk$`, it says what is wrong and no more. A pattern that writes out no site, such as `^https?://.*$`, `\.local$`, or `^https://shop\d\.com`, has no report.
 
 ## When it stays silent
 

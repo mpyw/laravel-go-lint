@@ -52,7 +52,7 @@ var owned, foreign = func() (owned, foreign []string) {
 
 		return origins
 	}
-	for _, name := range []string{"example.com", "example.org", "example.co.jp", "my-shop.com", "vercel.app", "myapp.test"} {
+	for _, name := range []string{"example.com", "example.org", "example.co.jp", "example.co.uk", "my-shop.com", "vercel.app", "myapp.test"} {
 		// No one can register a name under .test.
 		if name != "myapp.test" {
 			foreign = append(foreign, slices.Concat(all("evil"+name), all("x-evil-"+name))...)
@@ -77,13 +77,17 @@ var owned, foreign = func() (owned, foreign []string) {
 	return owned, foreign
 }()
 
-// follow does what a report on a pattern says. Each pattern that comes of it must match
-// no origin that the first one refused, and none of another site, and have no report of
-// its own. One of them must match each origin of the named sites that the first one did.
+// follow does what a report on a pattern says. Each pattern that comes of it must be another
+// than the first, match no origin that the first one refused, and none of another site, and
+// have no report of its own. One of them must match each origin of the named sites that the
+// first one did.
 func follow(t rapid.TB, pattern, advice string) {
 	old := regexp.MustCompile(pattern)
 	all, whole := obeyed(t, pattern, advice)
 	for _, write := range all {
+		if write == pattern {
+			t.Errorf("the advice for %s is to leave it as it is", pattern)
+		}
 		fixed, err := regexp.Compile(write)
 		if err != nil {
 			t.Fatal(err)
@@ -141,7 +145,23 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^http://127.0.0.1`:                              "$ ends",
 		`^https?://(localhost|app\.example\.com)(:\d+)?`: none,
 		`^https://example\.co\.jp`:                       "$ ends",
-		`^https://www.example.co.jp`:                     "$ ends",
+		// The group is of names that must be there.
+		`(app|api)\.example\.com`:     "$ ends",
+		`(staging|www)\.example\.com`: "$ ends",
+		`(www)\.example\.com(:\d+)?`:  "$ ends",
+		`(app|api)-eu\.example\.com`:  "$ ends",
+		`(app|api)\.example\.com$`:    silent,
+		`(app|api).example.com`:       none,
+		// The name of the site is in a part that isn't written out.
+		`^https://[a-z0-9-]*example\.co\.uk$`: none,
+		`^https://[a-z0-9-]*example\.co\.uk`:  none,
+		`^https://.*-example\.co\.uk$`:        none,
+		`^https://[\w.-]*example\.co\.uk`:     none,
+		`https://.+?example\.co\.uk:\d.*`:     none,
+		`^https://.*?example\.co\.jp$`:        none,
+		`^https://.*?example\.com\.au$`:       none,
+		`^https://[a-z]*example.co.uk$`:       none,
+		`^https://www.example.co.jp`:          "$ ends",
 		// No ^ starts these.
 		`example.com`:                             "^ starts",
 		`example\.com`:                            "^ starts",
@@ -246,13 +266,14 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 // TestAdviceOnRandomPatterns follows the report on patterns that are put together from
 // usual starts, hosts, and ends. Some name no site, and have no report.
 func TestAdviceOnRandomPatterns(t *testing.T) {
-	sites := []string{`example\.com`, `example.com`, `app\.example\.com`, `app.example.com`, `example\.co\.jp`, `example.co.jp`, `(example\.com|example\.org)`, `(app|admin).example.com`, `(?:www\.)?my-shop.com`, `my-app-.*\.vercel\.app`, `[a-z]*example\.com`, `-example\.com`, `myapp\.test`, `example[.]com`, "localhost", `127.0.0.1`, `example\.com$|example\.org`}
+	sites := []string{`example\.com`, `example.com`, `app\.example\.com`, `app.example.com`, `example\.co\.jp`, `example.co.jp`, `example\.co\.uk`, `example.co.uk`, `(example\.com|example\.org)`, `(app|admin).example.com`, `(?:www\.)?my-shop.com`, `my-app-.*\.vercel\.app`, `[a-z]*example\.com`, `-example\.com`, `myapp\.test`, `example[.]com`, "localhost", `127.0.0.1`, `example\.com$|example\.org`}
 	nameless := []string{"", ".*", ".+", "[^/]+", `[\w.-]+`, `[a-z]+\.com`, `shop\d\.com`, `.*\.test`, `\.local`, `.*\.internal`, `\.co\.jp`, `10\..*`, `192\.168\..*`}
 	pick := func(of ...string) *rapid.Generator[string] {
 		return rapid.Custom(func(t *rapid.T) string { return random.Pick(random.From(t), of...) })
 	}
 	starts := pick("", "^", "https://", "^https://", "^https?://", "http://", `^https:\/\/`, "^(https?://)?", "//", "(?i)^https://")
-	befores := pick("", ".", `\.`, ".*", ".+", `.*\.`, `.+\.`, `.*.`, `.+.`, "[^/]+", "[^/]*", `[^.]+\.`, `[^.]+.`, `(.*\.)?`, `(.+.)?`, `(^|\.)`, `(www.)?`, `(www\.|api\.)?`, `[a-z0-9-]+\.`, `([a-z0-9-]+\.)*`, `pr-\d+.preview.`)
+	befores := pick("", ".", `\.`, ".*", ".+", `.*\.`, `.+\.`, `.*.`, `.+.`, "[^/]+", "[^/]*", `[^.]+\.`, `[^.]+.`, `(.*\.)?`, `(.+.)?`, `(^|\.)`, `(www.)?`, `(www\.|api\.)?`, `[a-z0-9-]+\.`, `([a-z0-9-]+\.)*`, `pr-\d+.preview.`,
+		`(app|api)\.`, `(app|admin).`, `(staging|www)\.`, `(?:www)\.`, `(app|admin)-x\.`, `[a-z0-9-]*`, `[\w.-]*`, `[a-z]+`, `.*?`, `.+?`, `.*?\.`, `.*-`, `[a-z]*-`)
 	ends := pick("", "$", ".*", ".*$", ".+$", `(:\d+)?`, `(:\d+)?$`, `:\d+$`, `(:3000)?`, `(:3000)?$`, `(:(3000|8080))?$`, ":3000$", `:3000`, `\b`, "/?$", "|localhost", `$|^https?://.*\.test$`)
 	advised, bare, none := 0, 0, 0
 	random.Check(t, 3000, func(t *rapid.T) {
