@@ -1119,7 +1119,10 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 }
 
 // TestAliasesChangeNoReport writes the types of the fixtures under other names, as
-// type Request = web.Request does, and demands the same reports on the same lines.
+// type Request = web.Request does, and demands the same reports on the same lines. All
+// fixtures are written at once, so that what an analyzer learns of a package that another
+// one imports has the aliases too. No type is left out: one that a declaration can't name is
+// for declarable in internal/oddcode/change.
 func TestAliasesChangeNoReport(t *testing.T) {
 	if !once.Runs {
 		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
@@ -1130,21 +1133,30 @@ func TestAliasesChangeNoReport(t *testing.T) {
 			continue
 		}
 		t.Run(c.Name, func(t *testing.T) {
+			rewrites := make([]*rewrite.Rewrite, len(fixtures))
+			for i, f := range fixtures {
+				f.rewrite.Restart()
+				c.Make(f.rewrite)
+				rewrites[i] = f.rewrite
+			}
 			var pkgs []*packages.Package
 			var of []*fixture
 			var variants []*rewrite.Variant
 			written := map[*types.Package]map[string]string{}
-			for _, f := range fixtures {
-				f.rewrite.Restart()
-				c.Make(f.rewrite)
-				if v := f.rewrite.Check(c.Name); v != nil {
-					pkgs, of, variants = append(pkgs, v.Package), append(of, f), append(variants, v)
-					written[v.Types] = v.Files
+			places := 0
+			for i, v := range rewrite.Together(rewrites, c.Name) {
+				if v == nil {
+					t.Errorf("%s doesn't build", rewrites[i].PkgPath)
+					continue
 				}
+				places += rewrites[i].Site
+				for _, at := range rewrites[i].Dropped() {
+					t.Errorf("%s doesn't build with an alias of the type at %s", rewrites[i].PkgPath, at)
+				}
+				pkgs, of, variants = append(pkgs, v.Package), append(of, fixtures[i]), append(variants, v)
+				written[v.Types] = v.Files
 			}
-			if len(pkgs) < len(fixtures)*9/10 {
-				t.Errorf("only %d of %d fixtures build with aliases", len(pkgs), len(fixtures))
-			}
+			t.Logf("%d types of %d fixtures have an alias", places, len(pkgs))
 			defer read(written)()
 			reports, words := reportsOf(t, pkgs, func(at int, file string, line int) int {
 				return aliased(t, of[at].rewrite, variants[at].Files[file], line)

@@ -889,7 +889,7 @@ func (c code) typeName(n ast.Node, up []ast.Node, declaration string) bool {
 	case *ast.TypeSpec, *ast.FuncLit, *ast.FuncDecl:
 		return true
 	}
-	if embedded(up) || c.local(n) {
+	if embedded(up) || c.local(n) || !declarable(n, up) {
 		return true
 	}
 	// One line for several would move the lines after them, and with them the reports.
@@ -920,6 +920,52 @@ func (c code) local(n ast.Node) bool {
 	return found
 }
 
+// declarable says whether a declaration can give what stands for a type a name, and the name
+// can stand there. It can't for a generic type without its arguments, the rest of a method
+// in an interface, a part of a constraint, the ... of a parameter, or a [...] array. A
+// literal of a type with a name needs parentheses in the head of a statement.
+func declarable(n ast.Node, up []ast.Node) bool {
+	switch n := n.(type) {
+	case *ast.Ellipsis, *ast.UnaryExpr, *ast.BinaryExpr:
+		return false
+	case *ast.ArrayType:
+		if _, counted := n.Len.(*ast.Ellipsis); counted {
+			return false
+		}
+	case *ast.FuncType:
+		if !n.Func.IsValid() {
+			return false
+		}
+	}
+	switch parent := up[len(up)-1].(type) {
+	case *ast.SelectorExpr:
+		return parent.Sel != n
+	case *ast.IndexExpr:
+		return parent.X != n
+	case *ast.IndexListExpr:
+		return parent.X != n
+	case *ast.CompositeLit:
+		return parent.Type != n || !inHead(up)
+	}
+
+	return true
+}
+
+// inHead says whether the last of up is in the head of a statement, such as what a range
+// goes over, where the { of a literal would begin the body.
+func inHead(up []ast.Node) bool {
+	for _, n := range slices.Backward(up) {
+		switch n.(type) {
+		case *ast.RangeStmt, *ast.ForStmt, *ast.IfStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
+			return true
+		case *ast.BlockStmt, *ast.CaseClause, *ast.CallExpr, *ast.ParenExpr:
+			return false
+		}
+	}
+
+	return false
+}
+
 // embedded says whether a type is that of an embedded field, or in it, which has the name of
 // its type.
 func embedded(up []ast.Node) bool {
@@ -936,31 +982,63 @@ func embedded(up []ast.Node) bool {
 	return false
 }
 
-// innerName writes each name of a type of another package through an alias, wherever it
-// stands: behind a pointer, in a slice, or alone. A generic type has one with its type
-// arguments.
+// innerName writes each name of a type of a package through an alias, wherever it stands:
+// behind a pointer, in a slice, or alone. A generic type has one with its type arguments, in
+// which each name goes through an alias of its own.
 func (c code) innerName(n ast.Node, up []ast.Node) bool {
-	generic := n
-	if index, ok := n.(*ast.IndexExpr); ok {
-		generic = index.X
-	}
-	selector, ok := generic.(*ast.SelectorExpr)
-	if !ok {
+	if c.typeNamed(n) == nil || embedded(up) || c.local(n) || !declarable(n, up) {
 		return true
 	}
-	name, ok := c.TypesInfo.Uses[selector.Sel].(*types.TypeName)
-	if !ok {
-		return true
-	}
-	if embedded(up) || c.local(n) {
-		return true
-	}
-	alias := fmt.Sprintf("odd%s_%d", name.Name(), n.Pos())
 	c.Begin(n)
-	c.Replace(n, alias)
-	c.Declare(n, fmt.Sprintf("type %s = %s", alias, c.Text(n)))
+	c.Replace(n, c.nested(n, up))
 
 	return false
+}
+
+// typeNamed gives the name of the type that n is, with its type arguments or without. It
+// gives nil for any other node, and for a type that Go declares, such as string.
+func (c code) typeNamed(n ast.Node) *types.TypeName {
+	switch index := n.(type) {
+	case *ast.IndexExpr:
+		n = index.X
+	case *ast.IndexListExpr:
+		n = index.X
+	}
+	if selector, ok := n.(*ast.SelectorExpr); ok {
+		n = selector.Sel
+	}
+	id, ok := n.(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	name, _ := c.TypesInfo.Uses[id].(*types.TypeName)
+	if name == nil || name.Pkg() == nil {
+		return nil
+	}
+
+	return name
+}
+
+// nested declares an alias for a type that typeNamed knows, and for each such type in its
+// type arguments, and gives the name of the first.
+func (c code) nested(n ast.Node, up []ast.Node) string {
+	alias := fmt.Sprintf("odd%s_%d", c.typeNamed(n).Name(), n.Pos())
+	var text strings.Builder
+	source, from := c.Text(n), n.Pos()
+	walk(n, up, func(inner ast.Node, up []ast.Node) bool {
+		if inner == n || c.typeNamed(inner) == nil || embedded(up) || !declarable(inner, up) {
+			return true
+		}
+		text.WriteString(source[from-n.Pos() : inner.Pos()-n.Pos()])
+		text.WriteString(c.nested(inner, up))
+		from = inner.End()
+
+		return false
+	})
+	text.WriteString(source[from-n.Pos():])
+	c.Declare(n, "type "+alias+" = "+text.String())
+
+	return alias
 }
 
 // uses rewrites each use of what an identifier declares.

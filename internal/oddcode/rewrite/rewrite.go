@@ -106,6 +106,19 @@ func (r *Rewrite) add(at ast.Node, from, to token.Pos, text string, closes bool)
 	f.edits = append(f.edits, edit{f.tokens.Offset(from), f.tokens.Offset(to), text, closes, len(r.groups) - 1})
 }
 
+// Dropped are the places of the groups that the last Check left out, since the package
+// doesn't compile with them.
+func (r *Rewrite) Dropped() []token.Position {
+	var places []token.Position
+	for _, g := range r.groups {
+		if g.dropped {
+			places = append(places, g.file.tokens.Position(g.file.tokens.Pos(g.from)))
+		}
+	}
+
+	return places
+}
+
 // Before puts text in front of a node.
 func (r *Rewrite) Before(n ast.Node, text string) { r.add(n, n.Pos(), n.Pos(), text, false) }
 
@@ -238,6 +251,64 @@ func (r *Rewrite) Check(name string) *Variant {
 	}
 
 	return nil
+}
+
+// Together type-checks the packages with their edits, each with the variants of those that
+// it imports, so that an analyzer learns of a package from its variant. A package that
+// compiles with none of its edits has a variant without them. A variant is nil when its
+// package doesn't compile even so.
+func Together(rewrites []*Rewrite, name string) []*Variant {
+	at := map[*packages.Package]int{}
+	roots := make([]*packages.Package, len(rewrites))
+	for i, r := range rewrites {
+		at[r.Package], roots[i] = i, r.Package
+	}
+	variants := make([]*Variant, len(rewrites))
+	made := Importer{}
+	packages.Visit(roots, nil, func(p *packages.Package) {
+		i, ok := at[p]
+		if !ok {
+			return
+		}
+		r := rewrites[i]
+		loaded := r.importer
+		defer func() { r.importer = loaded }()
+		r.importer = over{loaded, made}
+		v := r.Check(name)
+		if v == nil {
+			for i := range r.groups {
+				r.groups[i].dropped = true
+			}
+			v, _ = r.compile(name)
+		}
+		if v == nil {
+			return
+		}
+		v.Imports = maps.Clone(p.Imports)
+		for path, imported := range p.Imports {
+			if j, ok := at[imported]; ok && variants[j] != nil {
+				v.Imports[path] = variants[j].Package
+			}
+		}
+		variants[i], made[p.PkgPath] = v, v.Types
+	})
+
+	return variants
+}
+
+// over gives the packages of made, and the others as they were loaded.
+type over struct {
+	types.ImporterFrom
+	made Importer
+}
+
+// ImportFrom gives a package, whichever directory asks for it.
+func (o over) ImportFrom(path, dir string, mode types.ImportMode) (*types.Package, error) {
+	if p := o.made[path]; p != nil {
+		return p, nil
+	}
+
+	return o.ImporterFrom.ImportFrom(path, dir, mode)
 }
 
 // A failure is an error at an offset of a written file.

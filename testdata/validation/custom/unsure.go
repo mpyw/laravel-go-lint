@@ -18,14 +18,14 @@ func generics[T any](r *web.Request) {
 	r.ValidateInto(&f, rule.Field(&f.Terms, generic[T]{}, mistyped[T]{}))
 }
 
-// odd has a method that no rule of the framework has. The value in it may have
+// strange has a method that no rule of the framework has. The value in it may have
 // another method set than the interface.
-type odd interface {
+type strange interface {
 	validation.Rule
 	Implicit() error
 }
 
-func interfaces[T odd](r *web.Request, o odd, t T) {
+func interfaces[T strange](r *web.Request, o strange, t T) {
 	var f post
 	r.ValidateInto(&f, rule.Field(&f.Terms, o, t))
 }
