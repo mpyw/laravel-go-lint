@@ -272,12 +272,12 @@ func (w *walker) fields(owner types.Type, s *types.Struct, props *[]property) bo
 		if !ok {
 			return false
 		}
-		values, required, ok := parse(tag.Get("ai"))
+		values, ok := parse(tag.Get("ai"))
 		if !ok {
 			return false
 		}
-		if required != nil {
-			optional = !*required
+		if required, said := override(tag.Get("ai")); said {
+			optional = !required
 		}
 		if read, ok := w.text(owner, f, t, 0); ok && !optional {
 			// What else is wrong in such a field says nothing: no answer gets there.
@@ -503,10 +503,10 @@ func isNamed(t types.Type, path, name string) bool {
 }
 
 // parse reads an ai tag as applyAITag does (ai/schema.go:247), and returns the values of
-// its enum, the last one when there are several, and whether it says that the field is
-// required, or nil when it says neither. It reports false for a tag that the framework
-// panics on.
-func parse(tag string) (values []string, required *bool, ok bool) {
+// its enum, the last one when there are several. It reports false for a tag that the
+// framework panics on.
+func parse(tag string) ([]string, bool) {
+	var values []string
 	for part := range strings.SplitSeq(strings.TrimSpace(tag), ",") {
 		part = strings.TrimSpace(part)
 		if part == "" {
@@ -514,31 +514,44 @@ func parse(tag string) (values []string, required *bool, ok bool) {
 		}
 		key, val, has := strings.Cut(part, "=")
 		val = strings.TrimSpace(val)
-		switch key = strings.TrimSpace(key); key {
+		switch strings.TrimSpace(key) {
 		case "required", "optional":
-			is := key == "required"
-			required = &is
 		case "enum":
 			if !has || val == "" {
-				return nil, nil, false
+				return nil, false
 			}
 			values = strings.Split(val, "|")
 		case "pattern":
 			if _, err := regexp.Compile(val); !has || val == "" || err != nil {
-				return nil, nil, false
+				return nil, false
 			}
 		case "min", "max":
 			if _, err := strconv.ParseFloat(val, 64); !has || err != nil {
-				return nil, nil, false
+				return nil, false
 			}
 		case "min_len", "max_len":
 			if n, err := strconv.Atoi(val); err != nil || n < 0 {
-				return nil, nil, false
+				return nil, false
 			}
 		default:
-			return nil, nil, false
+			return nil, false
 		}
 	}
 
-	return slices.Clip(values), required, true
+	return slices.Clip(values), true
+}
+
+// override returns whether an ai tag says that its field is required, and whether it
+// says either that or that the field is optional. The last word counts.
+func override(tag string) (required, said bool) {
+	for part := range strings.SplitSeq(tag, ",") {
+		switch key, _, _ := strings.Cut(part, "="); strings.TrimSpace(key) {
+		case "required":
+			required, said = true, true
+		case "optional":
+			required, said = false, true
+		}
+	}
+
+	return required, said
 }
