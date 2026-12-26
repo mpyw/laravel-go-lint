@@ -79,8 +79,8 @@ type Piece struct {
 
 // A Function is a declaration whose texts are followed.
 type Function struct {
-	// takes reports whether a call uses the argument at a place as a part of a query, a
-	// command, or the like, which tells nothing about it.
+	// takes reports whether a call, or a conversion, uses the argument at a place as a part
+	// of a query, a command, or the like, which tells nothing about it.
 	takes func(call *ast.CallExpr, at int) bool
 
 	pass    *analysis.Pass
@@ -810,6 +810,10 @@ func (f *Function) harmless(e ast.Expr, use ast.Node) bool {
 			}
 		case *ast.CallExpr:
 			if f.pass.TypesInfo.Types[up.Fun].IsType() {
+				if f.takes(up, 0) {
+					return true
+				}
+
 				break
 			}
 			fn := f.callee(up)
