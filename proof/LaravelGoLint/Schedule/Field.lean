@@ -607,7 +607,7 @@ theorem parseExpr_weekday (text : Str) (e : Expr) (h : parseExpr text = .ok e) :
   · cases h
 
 /-- Sunday: a weekday field that matches 7 also matches 0 in what
-`parseExpression` gives (`schedule/cron.go:62-62`), so `SUN`, `0`, and
+`parseExpression` gives (`schedule/cron.go:60-62`), so `SUN`, `0`, and
 `7` run on the same day. -/
 theorem parseExpr_sunday (text : Str) (e : Expr) (h : parseExpr text = .ok e)
     (h7 : e.weekday.testBit 7 = true) : e.weekday.testBit 0 = true := by
