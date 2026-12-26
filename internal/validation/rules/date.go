@@ -20,7 +20,7 @@ type dateRule struct {
 }
 
 var (
-	dateOfEither = dateRule{reads: form.DateCalendar | form.DateInstant, words: "a date.Date, a time.Time, or text"}
+	dateOfEither = dateRule{reads: form.DateCalendar | form.DateInstant | form.DateText, words: "a date.Date, a time.Time, or text"}
 
 	// dateRules are the functions and variables of package rule that read a
 	// date in the field (validation/rule/date.go). TestDateRulesAreTheFrameworks

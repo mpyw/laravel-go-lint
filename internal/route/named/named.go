@@ -1,6 +1,6 @@
 // Package named reports the URL of a named route that is built without a
 // parameter that the route needs. go.laravel.com/urls returns an error for it.
-// Line numbers are those of go.laravel.com v0.5.0.
+// Line numbers are those of go.laravel.com v0.6.0.
 //
 // The call and the route may be in two packages, so a package's routes and
 // calls are a fact, which the packages that import it read. A call that sees

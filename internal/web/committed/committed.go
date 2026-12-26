@@ -6,7 +6,7 @@
 // and MySQL keep what an earlier write wrote. PostgreSQL refuses the commit after a failed
 // statement, so the call gives that error in place of the response, unless
 // db.Config.StatementSavepoints keeps the transaction usable: then it keeps the
-// write too. Line numbers are those of go.laravel.com v0.5.0.
+// write too. Line numbers are those of go.laravel.com v0.6.0.
 package committed
 
 import (

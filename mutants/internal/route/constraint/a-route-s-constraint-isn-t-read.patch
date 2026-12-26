@@ -10,7 +10,7 @@ index 07d1c42642c4..00d0ac136b98 100644
 +++ b/internal/route/constraint/constraint.go
 @@ -38,7 +38,7 @@
  		if at := valueless(pass, call); at != nil {
- 			pass.ReportRangef(at, "each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts")
+ 			pass.ReportRangef(at, "a route with this constraint answers no request that has the parameter, since routing.In is given no values: give it the values that it accepts")
  		}
 -		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
 +		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Wheres" {

@@ -3,7 +3,7 @@
 // URL (urls/signed.go:109-119). middleware.ValidateSignature
 // (middleware/signature.go:23-26) or (*web.Request).HasValidSignature
 // (web/request.go:736-738) has to check it, and without one, anyone changes the
-// link. Line numbers are those of go.laravel.com v0.5.0.
+// link. Line numbers are those of go.laravel.com v0.6.0.
 //
 // The call, the route, and the check may be in three packages, so what each
 // package says is a fact, and the report is in package main, which has them all.

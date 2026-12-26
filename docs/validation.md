@@ -643,7 +643,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### Date layouts
 
-`rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. The user sees `The birthday field must match the format Y-m-d.` for every date.
+`rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. `rule.After` and the like read the field by the same layouts. The user sees `The birthday field must match the format Y-m-d.` for every date.
 
 <table>
 <thead>
@@ -1194,11 +1194,11 @@ A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are fille
 </tbody>
 </table>
 
-The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type. `date.Of` gives the day of a `time.Time` in the time's own zone, so `date.Of(time.Now())` is the server's day. `date.Today(r)` is the day of the application's clock, and `date.TodayIn` that of a user's zone. A request must then write the field in another form: a `date.Date` as `2006-01-02`, and a `time.Time` in RFC 3339. To take a date in a form such as `02/01/2006`, declare the field as a `string`, with `rule.DateFormat`, and parse it yourself.
+The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type. `date.Of` gives the day of a `time.Time` in the time's own zone, so `date.Of(time.Now())` is the server's day. `date.Today(r)` is the day of the application's clock, and `date.TodayIn` that of a user's zone. A request must then write the field in another form: a `date.Date` as `2006-01-02`, and a `time.Time` in RFC 3339. To take a date in a form such as `02/01/2006`, declare the field as a `string`, with `rule.DateFormat`. `rule.After` and the like then read the text by that layout. Your code still has to parse it.
 
 | Question | Answer |
 | --- | --- |
-| Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. A pointer or a `validation.Sometimes` counts as the type inside |
+| Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. The nine read it by the layouts of the field's own `rule.DateFormat` too, which may give a date and time without an offset, or a time of day. A comparison fails when the two sides aren't of one kind, and the analyzer reads no kind from a layout. A pointer or a `validation.Sometimes` counts as the type inside |
 | What of a type of your own | `type Stamp time.Time`, or a struct that embeds a `time.Time`, is another type. No date rule reads it |
 | Which comparisons are reported | One of a `date.Date` with a `time.Time`, whether the rule is given a field or a value, and one with a field that never holds a date, such as an `int`. The rules on today's date compare the day of both kinds |
 | How to compare a `time.Time` field with a day `d` | By a midnight. For the day itself to pass or fail as a whole, the rule must fit: `rule.AfterOrEqual(d.In(zone))` for from `d` on, `rule.AfterOrEqual(d.AddDays(1).In(zone))` for after `d`, `rule.Before(d.In(zone))` for before `d`, and `rule.Before(d.AddDays(1).In(zone))` for until the end of `d`. For the day `d` alone, give the first and the last of these |

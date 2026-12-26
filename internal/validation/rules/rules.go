@@ -10,7 +10,7 @@
 // two fields that are measured by different things, both of which fail for every
 // value too. It reports a rule that reads text, such as rule.Email, or a list,
 // such as rule.Contains, on a field that holds neither, a comparison of a field
-// with itself, and a rule.Password that no password passes. Line numbers are those of go.laravel.com v0.5.0.
+// with itself, and a rule.Password that no password passes. Line numbers are those of go.laravel.com v0.6.0.
 //
 //declscope:core
 package rules

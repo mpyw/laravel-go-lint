@@ -1,6 +1,6 @@
 // Package nilfail reports the calls of web.Fail that are certain to be given
 // a nil error. The response is then a 500, and its error says that Fail was
-// given nil (web/error.go:88-93, go.laravel.com v0.5.0), whatever the handler
+// given nil (web/error.go:88-93, go.laravel.com v0.6.0), whatever the handler
 // meant to answer.
 package nilfail
 

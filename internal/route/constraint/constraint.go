@@ -3,8 +3,10 @@
 // parameter that the route is certain to lack, for which
 // (*routing.Router).Handler returns an error, and a pattern of routing.Matches
 // that doesn't compile, for which Matches panics. It also reports a
-// routing.In without values, with which the application boots and answers 404.
-// Line numbers are those of go.laravel.com v0.5.0.
+// routing.In without values, with which the application boots, and no route answers.
+// The framework goes on as if the route weren't there, so a fallback, a public file, or a
+// route of another domain may answer (routing/table.go:370-405).
+// Line numbers are those of go.laravel.com v0.6.0.
 //
 // The Where of a router isn't read. It applies to the routes that have the
 // parameter, and leaves the others alone (routing/constraint.go:95-98).
@@ -36,7 +38,7 @@ func Run(pass *analysis.Pass, whole table.Whole) {
 		call := n.(*ast.CallExpr)
 		problem := ""
 		if at := valueless(pass, call); at != nil {
-			pass.ReportRangef(at, "each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts")
+			pass.ReportRangef(at, "a route with this constraint answers no request that has the parameter, since routing.In is given no values: give it the values that it accepts")
 		}
 		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
 			problem = restricted(pass, whole, route, call.Args[0])
