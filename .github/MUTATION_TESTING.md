@@ -6,8 +6,8 @@ Two tools put bugs into the code and see whether a test notices.
 | --- | --- | --- |
 | Bugs | Written by hand, one patch each in `mutants/` | Made by the tool, such as `<` for `<=` |
 | Says | The checks still catch the bugs that matter | Where a test may be missing |
-| In a pull request | Every bug. **One that is not caught fails** | The changed lines. Survivors are notes on the diff |
-| All code | On each push | Each week, or when somebody starts the workflow. **A new survivor fails** |
+| Runs | In each pull request, those that the change can affect, and on `main` all | On `main` on Sundays at 03:00 in Japan, or when somebody starts the workflow |
+| Fails | For a bug that is not caught | For a new survivor |
 
 ## Which bugs get a patch
 
@@ -21,7 +21,7 @@ Two tools put bugs into the code and see whether a test notices.
 | It is in a fixture, a test, a docs page, or the Lean proofs | A patch |
 
 > [!WARNING]
-> This has a price. In a pull request, gomutants looks at the changed lines only, and a survivor doesn't fail it. So a pull request that only weakens a test isn't seen until the weekly run compares.
+> This has a price. gomutants doesn't run in a pull request, where it took longer than all of CI. So code without a test, or a test that got weaker, may not be seen until the weekly run. To see it before, run gomutants on your changed lines, as below.
 
 ## A bug that gomutants shows
 

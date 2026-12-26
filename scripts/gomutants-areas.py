@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Prints the runs of gomutants as JSON, one for each area of the framework:
 
-    python3 -I scripts/gomutants-areas.py                    # every area
-    python3 -I scripts/gomutants-areas.py --base origin/main # those that the branch changes
+    python3 -I scripts/gomutants-areas.py
 
 An area is internal/<area>, with the analyzers that import it. A run changes the code of
 these packages, and their tests alone must notice. --integration of gomutants would run
 the tests of every importer too. analyzers, internal/readme, internal/correct, and
 internal/oddcode import nearly everything, and take minutes and gigabytes.
 
-A run of all code splits a large area, since a job of CI ends after 6 hours. Each part
+A large area is split, since a job of CI ends after 6 hours. Each part
 runs the tests of the whole area, and exclude names the files that the others change.
 
 It fails when no test of an area reaches one of its packages: every change there would
@@ -119,23 +118,13 @@ def job(name, packages, part):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Prints the runs of gomutants as JSON.", allow_abbrev=False)
-    parser.add_argument("--base", help="print only the areas that the branch changes since it left this one")
-    base = parser.parse_args().base
-    found = sorted(areas().items())
-    if base is not None:
-        # The three dots compare with where the branch began, as gomutants does.
-        changed = run("git", "diff", "--name-only", f"{base}...HEAD", "--", "*.go", ":!*_test.go").splitlines()
-        folders = {path.rpartition("/")[0] for path in changed}
-        jobs = [job(area, packages, packages) for area, packages in found if packages & folders]
-    else:
-        jobs = [
-            job(area if len(split) == 1 else f"{area}-{i}", packages, part)
-            for area, packages in found
-            for split in [parts(packages)]
-            for i, part in enumerate(split, start=1)
-        ]
-    print(json.dumps(jobs))
+    argparse.ArgumentParser(description="Prints the runs of gomutants as JSON.").parse_args()
+    print(json.dumps([
+        job(area if len(split) == 1 else f"{area}-{i}", packages, part)
+        for area, packages in sorted(areas().items())
+        for split in [parts(packages)]
+        for i, part in enumerate(split, start=1)
+    ]))  # fmt: skip
 
 
 if __name__ == "__main__":

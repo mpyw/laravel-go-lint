@@ -3,12 +3,10 @@ name: gomutants
 # gomutants makes small changes to the Go code by itself, and shows the ones that
 # no test notices. .github/MUTATION_TESTING.md says how it goes with mutpatch.
 #
-# In a pull request, it fails for no survivor. Some change nothing that a test could see.
-# A run of all code fails for those that the last one on main didn't have.
+# It fails for the survivors that the last run on main didn't have. It doesn't run in a
+# pull request: there it took longer than all of CI, and could fail for no survivor, since
+# some change nothing that a test could see.
 on:
-  pull_request:
-    branches: [main]
-    paths: ['**.go', '!testdata/**', scripts/gomutants-areas.py, scripts/gomutants-survivors.py, .github/workflows/gomutants.yml]
   schedule:
     - cron: '0 18 * * 6' # each Sunday at 03:00 in Japan
   workflow_dispatch:
@@ -18,12 +16,11 @@ permissions:
 
 concurrency:
   group: gomutants-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   # A run of all code in one job would take days, so each area of the framework has
-  # a job, and a large one has several. In a pull request, only the areas whose code
-  # it changes have one.
+  # a job, and a large one has several.
   areas:
     name: Find the areas
     runs-on: ubuntu-latest
@@ -32,8 +29,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # the changed files are found from where the branch began
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -42,16 +37,13 @@ jobs:
 
       - name: Find the areas
         id: areas
-        env:
-          BASE: ${{ github.base_ref }}
         run: |
-          areas=$(python3 -I scripts/gomutants-areas.py ${BASE:+--base "origin/$BASE"})
+          areas=$(python3 -I scripts/gomutants-areas.py)
           echo "areas=$areas" >> "$GITHUB_OUTPUT"
 
   gomutants:
-    name: ${{ github.event_name == 'pull_request' && 'Changed lines' || 'All code' }} of ${{ matrix.area }}
+    name: All code of ${{ matrix.area }}
     needs: areas
-    if: needs.areas.outputs.areas != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -63,8 +55,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # the changed lines are found from where the branch began
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -97,12 +87,10 @@ jobs:
           EXCLUDE: ${{ matrix.exclude }}
           PACKAGES: ${{ matrix.packages }}
           REPORT: ${{ runner.temp }}/report.json
-          BASE: ${{ github.base_ref }}
         run: |
           # shellcheck disable=SC2086 # each package is an argument
           gomutants --annotations=github --cache=off -w 3 --timeout-min 20s \
-            --coverpkg "$COVERPKG" --exclude-files "$EXCLUDE" -o "$REPORT" \
-            ${BASE:+--changed-since "origin/$BASE"} $PACKAGES
+            --coverpkg "$COVERPKG" --exclude-files "$EXCLUDE" -o "$REPORT" $PACKAGES
 
       - name: Count the results
         shell: bash # with pipefail
@@ -120,13 +108,11 @@ jobs:
           retention-days: 30
           overwrite: true # when the job is run again
 
-  # A test that got weaker changes no code, so no pull request shows its survivors.
   # This job is skipped when a job above failed. Such a run keeps no survivors, so the
   # next one isn't compared with it.
   compare:
     name: Compare with the last run on main
     needs: [areas, gomutants]
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
