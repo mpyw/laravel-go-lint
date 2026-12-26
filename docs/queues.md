@@ -942,7 +942,7 @@ The `Catch` of a chain takes a callback: a type with a method `Catch`, which run
 A batch looks up the method when it is dispatched. So the dispatch returns an error, and the report is that error. It ends with a hint of the linter's in parentheses, when the reason isn't in the framework's words.
 
 > [!NOTE]
-> Reported upstream as [#937](https://github.com/laravel/go-framework/issues/937), for the chain.
+> Reported upstream as [#937](https://github.com/laravel/go-framework/issues/937), for the chain, and fixed by [#961](https://github.com/laravel/go-framework/pull/961). It isn't released yet, and v0.6.0 still has the bug.
 
 <table>
 <thead>

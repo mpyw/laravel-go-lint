@@ -474,6 +474,25 @@ When the function that registers the channels is in another package than `larave
 <td>
 
 ```go
+type OrderShipped struct{ OrderID int64 }
+
+func (e OrderShipped) BroadcastOn() string {
+	return "orders"
+}
+
+func (e OrderShipped) Send(ctx context.Context) error {
+	return broadcast.Send(ctx,
+		broadcast.Public(e.BroadcastOn()), "shipped", e)
+}
+```
+
+</td>
+<td>The package calls the method itself. The same goes for <code>AtDispatch</code> and <code>ShouldQueue</code>. A call in a test doesn't count. One in another package isn't seen, and the report stays</td>
+</tr>
+<tr>
+<td>
+
+```go
 type Report struct{ ID int64 }
 
 func (r Report) BroadcastWith() map[string]any {

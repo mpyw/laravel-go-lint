@@ -19,9 +19,9 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### Services of another type
 
-`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices(New)` always keeps a pointer: a `*Services`, whether `New` returns a `Services` or a `*Services`. So `laravel.ServicesOf[Services]` panics.
+`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices(New)` keeps a struct as a pointer: a `*Services`, whether `New` returns a `Services` or a `*Services`. So `laravel.ServicesOf[Services]` panics. When `New` returns an interface, `BuildServices` keeps that interface, and `laravel.ServicesOf` takes it without a `*`.
 
-The framework's message has two fixes. Its second, to register a `Services`, doesn't help with `laravel.BuildServices`, so a hint in parentheses names the one that does.
+The framework's message for a struct has two fixes. Its second, to register a `Services`, doesn't help with `laravel.BuildServices`, so a hint in parentheses names the one that does.
 
 <table>
 <thead>

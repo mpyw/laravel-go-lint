@@ -945,7 +945,7 @@ route.Fallback(show).Where("{user}", routing.Number)
 ```
 
 </td>
-<td>The framework doesn't check the constraints of a fallback.</td>
+<td>A fallback's only parameter is <code>fallback</code>. The framework ignores a constraint on another one there, without an error.</td>
 </tr>
 <tr>
 <td>

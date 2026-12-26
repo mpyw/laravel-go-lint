@@ -643,7 +643,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### Date layouts
 
-`rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. `rule.After` and the like read the field by the same layouts. The user sees `The birthday field must match the format Y-m-d.` for every date.
+`rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. The user sees `The birthday field must match the format Y-m-d.` for every date. `rule.After` and the like read the field by the same layouts.
 
 <table>
 <thead>
