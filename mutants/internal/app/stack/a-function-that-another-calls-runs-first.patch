@@ -3,15 +3,15 @@ a function that another calls runs first
 Check: go test -count=1 ./internal/app/stack
 
 diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
-index 7f6011198521..d7efa8cd47a6 100644
+index 02852346..1156c133 100644
 --- a/internal/app/stack/stack.go
 +++ b/internal/app/stack/stack.go
-@@ -129,7 +129,7 @@
+@@ -144,7 +144,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
  	for _, p := range fact.Packages {
  		for _, l := range p.Loose {
  			switch {
--			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
-+			case slices.Contains(others, l.Kind):
+-			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func), stateful && l.Last:
++			case slices.Contains(others, l.Kind), stateful && l.Last:
  			case p.Path == pass.Pkg.Path():
  				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("")})
  			case hint.Ours(pass, types.NewPackage(p.Path, "")):

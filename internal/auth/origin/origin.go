@@ -54,8 +54,12 @@ var logins = map[string]bool{
 	"(*" + webPath + ".Request).User": true,
 }
 
-// login is the function that logs a user in for the rest of the request.
-const login = "go.laravel.com/auth.Login"
+// changes are the functions that log in the user that they are given, for the rest of the
+// request.
+var changes = map[string]bool{
+	"go.laravel.com/auth.Login":              true,
+	"go.laravel.com/auth.LoginWithTwoFactor": true,
+}
 
 // hashes are the functions that hash a password.
 var hashes = map[string]bool{
@@ -351,7 +355,7 @@ func (f *Function) logins() int {
 	count := 0
 	if f.Body != nil {
 		ast.Inspect(f.Body, func(n ast.Node) bool {
-			if call, ok := n.(*ast.CallExpr); ok && (f.calls(call, logins) || f.calls(call, map[string]bool{login: true})) {
+			if call, ok := n.(*ast.CallExpr); ok && (f.calls(call, logins) || f.calls(call, changes)) {
 				count++
 			}
 

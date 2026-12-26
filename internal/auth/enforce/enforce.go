@@ -21,7 +21,7 @@ import (
 type outcome int
 
 const (
-	// denies gives one error, which is the denial.
+	// denies gives an error, which is the denial.
 	denies outcome = iota
 	// verifies gives one error, which has no status, so web.Fail would answer with a 500.
 	verifies
@@ -51,7 +51,9 @@ type check struct {
 
 const response = "*go.laravel.com/web.Response"
 
-// checks are the functions whose outcome is all that they are called for.
+// checks are the functions whose outcome is all that they are called for, and those of a
+// password or a code, which do nothing for a wrong one. auth.LoginWithTwoFactor differs from
+// auth.Login in its refusal alone.
 //
 // auth.Check isn't here: code calls it to panic on a route without a guard. Neither are
 // hash.Check and Hasher.CheckLogin: code calls them for an unknown user too, so that a
@@ -61,6 +63,12 @@ var checks = map[string]check{
 	"go.laravel.com/auth.AuthorizeFor":                {"auth.AuthorizeFor", denies, ""},
 	"go.laravel.com/auth.Authenticated":               {"auth.Authenticated", denies, ""},
 	"go.laravel.com/auth.Allow":                       {"auth.Allow", denies, ""},
+	"go.laravel.com/auth.ConfirmPassword":             {"auth.ConfirmPassword", denies, ""},
+	"go.laravel.com/auth.LogoutOtherDevices":          {"auth.LogoutOtherDevices", denies, ""},
+	"go.laravel.com/auth.LoginWithTwoFactor":          {"auth.LoginWithTwoFactor", denies, ""},
+	"go.laravel.com/auth.CompleteTwoFactorChallenge":  {"auth.CompleteTwoFactorChallenge", denies, ""},
+	"go.laravel.com/auth.ConfirmTwoFactor":            {"auth.ConfirmTwoFactor", denies, ""},
+	"go.laravel.com/auth.VerifyTwoFactor":             {"auth.VerifyTwoFactor", denies, ""},
 	"go.laravel.com/urls.Verify":                      {"urls.Verify", verifies, ""},
 	"(*go.laravel.com/urls.Generator).Verify":         {"Generator.Verify", verifies, ""},
 	"go.laravel.com/auth.Can":                         {"auth.Can", answers, "auth.Authorize"},
@@ -70,6 +78,9 @@ var checks = map[string]check{
 	"go.laravel.com/auth.Validate":                    {"auth.Validate", finds, "a wrong password"},
 	"go.laravel.com/auth.ValidateResetToken":          {"auth.ValidateResetToken", finds, "a wrong or expired token"},
 	"go.laravel.com/auth.CheckPassword":               {"auth.CheckPassword", holds, ""},
+	"go.laravel.com/auth.TokenCan":                    {"auth.TokenCan", holds, ""},
+	"go.laravel.com/auth.TokenCanFor":                 {"auth.TokenCanFor", holds, ""},
+	"(go.laravel.com/auth.PersonalAccessToken).Can":   {"PersonalAccessToken.Can", holds, ""},
 	"(*go.laravel.com/web.Request).HasValidSignature": {"Request.HasValidSignature", holds, ""},
 	"go.laravel.com/web.Fail":                         {"web.Fail", responds, ""},
 	"go.laravel.com/web.Abort":                        {"web.Abort", responds, ""},

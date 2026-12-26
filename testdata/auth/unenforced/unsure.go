@@ -29,6 +29,9 @@ func Silent(r *web.Request, res *web.Response) *web.Response {
 	if _, err := auth.ResetPassword[user.Member](r, "a", "b", "c"); err != nil {
 		return web.Fail(err)
 	}
+	if _, err := auth.VerifyTwoFactor(r, &Enrolled{}, "123456"); err != nil {
+		return web.Fail(err)
+	}
 	if _, err := rate.Attempt(r, "a", rate.PerMinute(1)); err != nil {
 		return web.Fail(err)
 	}

@@ -4,6 +4,7 @@ package stacks
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
@@ -29,8 +30,18 @@ type Function struct {
 	// Web is the literal of the only guard of the web stack, or nil.
 	Web ast.Node
 	// Replaced are the reports of the guards whose place a later one takes.
-	Replaced []analysis.Diagnostic
+	Replaced []Replaced
 }
+
+// A Replaced is a report on a guard at Pos: Words, and the Advice that a hint gives, or "".
+type Replaced struct {
+	Pos           token.Pos
+	Words, Advice string
+}
+
+// single is the error of the boot for a web stack with two guards, in an application whose API
+// routes read tokens or the session (api_auth.go:27).
+const single = "API authentication needs a single auth.Session in the web middleware group"
 
 // Of reads each function of the package that may be an application's middleware, but
 // for those that may take a guard out again.
@@ -67,8 +78,15 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
 			name = handler.Name(pass, n)
 		}
 		f := Function{Name: name, Web: only(added["Web"])}
+		stops := guardsAPI(pass, body, pass.TypesInfo.Defs[param])
 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
-			f.Replaced = append(f.Replaced, Overtaken(pass, added[stack], param.Name+"."+stack)...)
+			for _, d := range Overtaken(pass, added[stack], param.Name+"."+stack) {
+				r := Replaced{d.Pos, d.Message, ""}
+				if stack == "Web" && stops {
+					r.Words, r.Advice = single, "keep one of them"
+				}
+				f.Replaced = append(f.Replaced, r)
+			}
 		}
 		all = append(all, f)
 	}
@@ -117,7 +135,7 @@ func additions(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) (ad
 				know(of)
 			}
 		case *ast.SelectorExpr:
-			if n.Sel.Name == "Proxies" {
+			if removed.Setting(n.Sel.Name) {
 				know(n.X)
 			}
 		case *ast.Ident:
@@ -128,6 +146,39 @@ func additions(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) (ad
 	})
 
 	return added, ok
+}
+
+// guardsAPI reports whether body, of a middleware function that doesn't leave early, is
+// certain to set Tokens or StatefulAPI, so that the boot makes a guard for API routes of the
+// one of the web stack.
+func guardsAPI(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) bool {
+	// uses counts the names of each of the two, and sets the statements that set it to true.
+	uses, sets := map[string]int{}, map[string]int{}
+	setting := func(e ast.Expr) string {
+		if sel, ok := e.(*ast.SelectorExpr); ok {
+			if id, ok := ast.Unparen(sel.X).(*ast.Ident); ok && pass.TypesInfo.Uses[id] == param {
+				return sel.Sel.Name
+			}
+		}
+
+		return ""
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		if e, ok := n.(ast.Expr); ok {
+			uses[setting(e)]++
+		}
+
+		return true
+	})
+	for _, stmt := range body.List {
+		if set, ok := stmt.(*ast.AssignStmt); ok && len(set.Rhs) == 1 {
+			if v := pass.TypesInfo.Types[set.Rhs[0]].Value; v != nil && v.Kind() == constant.Bool && constant.BoolVal(v) {
+				sets[setting(ast.Unparen(set.Lhs[0]))]++
+			}
+		}
+	}
+
+	return slices.ContainsFunc([]string{"Tokens", "StatefulAPI"}, func(name string) bool { return sets[name] > 0 && sets[name] == uses[name] })
 }
 
 // leaves reports whether body may leave its function, or jump, before its end.

@@ -1,0 +1,17 @@
+an application whose API reads tokens starts with two guards
+
+Check: go test -count=1 ./authconfig
+
+diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
+index aab4f6d7..9b1821be 100644
+--- a/internal/auth/stacks/stacks.go
++++ b/internal/auth/stacks/stacks.go
+@@ -82,7 +82,7 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
+ 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
+ 			for _, d := range Overtaken(pass, added[stack], param.Name+"."+stack) {
+ 				r := Replaced{d.Pos, d.Message, ""}
+-				if stack == "Web" && stops {
++				if stack == "Web" && stops && false {
+ 					r.Words, r.Advice = single, "keep one of them"
+ 				}
+ 				f.Replaced = append(f.Replaced, r)

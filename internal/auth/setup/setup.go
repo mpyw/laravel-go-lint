@@ -77,10 +77,10 @@ type Session struct {
 }
 
 // A Replaced is a guard of the middleware function In whose place a later one takes, with the
-// words of its report.
+// words of its report, and the advice of a hint after them, or "".
 type Replaced struct {
-	In, Words string
-	At        Site
+	In, Words, Advice string
+	At                Site
 }
 
 // A Call is a call of a function of auth, such as ResetPassword, in the function called In.
@@ -154,8 +154,8 @@ func read(pass *analysis.Pass) Package {
 	// installed are the guards that are the only ones of a web stack, by the function.
 	installed := map[ast.Node]string{}
 	for _, f := range stacks.Of(pass, in) {
-		for _, d := range f.Replaced {
-			p.Replaced = append(p.Replaced, Replaced{f.Name, d.Message, Site{program.Place(pass, d.Pos), d.Pos}})
+		for _, r := range f.Replaced {
+			p.Replaced = append(p.Replaced, Replaced{f.Name, r.Words, r.Advice, Site{program.Place(pass, r.Pos), r.Pos}})
 		}
 		if f.Web != nil {
 			installed[f.Web] = f.Name
@@ -374,9 +374,9 @@ func replacedGuards(pass *analysis.Pass, packages []Package) (reports program.Re
 				switch {
 				case r.In != name:
 				case p.Path == pass.Pkg.Path():
-					reports = append(reports, analysis.Diagnostic{Pos: r.At.pos, Message: r.Words})
+					reports = append(reports, analysis.Diagnostic{Pos: r.At.pos, Message: hint.Add(r.Words, r.Advice)})
 				case hint.Ours(pass, types.NewPackage(p.Path, "")):
-					reports = append(reports, analysis.Diagnostic{Pos: pair.Value.Pos(), Message: hint.Add(r.Words, "auth.Session at "+r.At.Place)})
+					reports = append(reports, analysis.Diagnostic{Pos: pair.Value.Pos(), Message: hint.Add(r.Words, r.Advice, "auth.Session at "+r.At.Place)})
 				}
 			}
 		}

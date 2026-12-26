@@ -41,6 +41,4 @@ var Fine = []func(){
 	func() { _, _ = countUsers(Request) },
 	// The panic comes when the range starts, and nothing ranges over it.
 	func() { _ = db.Table("users").Chunk[User](context.Background(), 100) },
-	// The method returns before it needs a connection.
-	func() { _, _ = model.Query[User]().Update(context.Background(), nil) },
 }

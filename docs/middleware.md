@@ -391,6 +391,25 @@ func bootstrap() laravel.Options {
 </td>
 <td>Neither has an effect, but no single one can take the place of both.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.StatefulAPI = true
+			m.Web.Append(middleware.ValidateCSRFToken{
+				Except: []string{"api/webhooks/*"},
+			})
+		},
+	}
+}
+```
+
+</td>
+<td>With <code>StatefulAPI</code>, API routes run the last <code>EncryptCookies</code> and <code>ValidateCSRFToken</code> of the web group, so the setting works there. On web routes it still has no effect. Pass yours to <code>m.Replace</code>, which works on both.</td>
+</tr>
 </tbody>
 </table>
 

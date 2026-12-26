@@ -24,12 +24,16 @@ import (
 )
 
 // loosens are the settings of each default middleware that only loosen it, and the stacks
-// that another one added to them runs beside the default one.
-var loosens = map[string]struct{ settings, stacks []string }{
-	"TrimStrings":         {[]string{"Except"}, []string{"Global", "Web", "API"}},
-	"ConvertEmptyStrings": {[]string{"Except"}, []string{"Global", "Web", "API"}},
-	"EncryptCookies":      {[]string{"Except"}, []string{"Web"}},
-	"ValidateCSRFToken":   {[]string{"Except", "AllowSameSite"}, []string{"Web"}},
+// that another one added to them runs beside the default one. With StatefulAPI, the last one
+// of the web stack runs on API routes in place of the default one where last is set.
+var loosens = map[string]struct {
+	settings, stacks []string
+	last             bool
+}{
+	"TrimStrings":         {[]string{"Except"}, []string{"Global", "Web", "API"}, false},
+	"ConvertEmptyStrings": {[]string{"Except"}, []string{"Global", "Web", "API"}, false},
+	"EncryptCookies":      {[]string{"Except"}, []string{"Web"}, true},
+	"ValidateCSRFToken":   {[]string{"Except", "AllowSameSite"}, []string{"Web"}, true},
 }
 
 // A Fact holds what a package and all those that it imports do with the middleware of an
@@ -56,7 +60,9 @@ type Package struct {
 	// Calls are the functions of a *laravel.Middleware that it names for anything but that
 	// option, so that another function may call them after it takes a default one out.
 	Calls []string
-	Loose []Loose
+	// Stateful is whether it names the StatefulAPI of a laravel.Middleware.
+	Stateful bool
+	Loose    []Loose
 }
 
 // A Loose is a middleware that loosens nothing, or several of a type that are added at once.
@@ -67,6 +73,8 @@ type Loose struct {
 	Settings           []string
 	// Others counts those after the first.
 	Others int
+	// Last is whether one of them runs on API routes, alone, in a program with StatefulAPI.
+	Last bool
 	// Func is the function that adds them, or "" for a literal.
 	Func string
 	at   token.Pos
@@ -92,8 +100,9 @@ func Run(pass *analysis.Pass) {
 }
 
 func check(pass *analysis.Pass) (reports program.Reports) {
-	// The router takes middleware out of the stack of one route, and web declares the stacks.
-	if path := pass.Pkg.Path(); program.ReadsOptions(pass.Pkg) || path == "go.laravel.com/routing" || path == "go.laravel.com/web" {
+	// The router takes middleware out of the stack of one route, web declares the stacks, and
+	// auth has one of its own for API routes.
+	if path := pass.Pkg.Path(); program.ReadsOptions(pass.Pkg) || path == "go.laravel.com/routing" || path == "go.laravel.com/web" || path == "go.laravel.com/auth" {
 		return nil
 	}
 	packages := map[string]Package{}
@@ -118,7 +127,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		return nil
 	}
 	var others, calls []string
-	given, assigned := 0, false
+	given, assigned, stateful := 0, false, false
 	for _, p := range fact.Packages {
 		if p.Read || p.Others.All {
 			return nil
@@ -127,6 +136,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		calls = append(calls, p.Calls...)
 		given += p.Given
 		assigned = assigned || p.Assigned
+		stateful = stateful || p.Stateful
 	}
 	if assigned && given > 1 {
 		return nil
@@ -134,7 +144,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	for _, p := range fact.Packages {
 		for _, l := range p.Loose {
 			switch {
-			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
+			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func), stateful && l.Last:
 			case p.Path == pass.Pkg.Path():
 				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("")})
 			case hint.Ours(pass, types.NewPackage(p.Path, "")):
@@ -210,6 +220,8 @@ func read(pass *analysis.Pass) Package {
 				p.Given++
 			case option(pass, n):
 				p.Read = true
+			case removed.Stateful(pass.TypesInfo, n):
+				p.Stateful = true
 			}
 		}
 	}
@@ -232,6 +244,8 @@ type addition struct {
 	kind, stack string
 	settings    []string
 	in          ast.Node
+	// last is set when StatefulAPI runs it on API routes in place of the default one.
+	last bool
 }
 
 // loose gives the middleware that the function adds and that loosen nothing, when it does
@@ -252,7 +266,7 @@ func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
 			continue
 		}
 		seen[first.kind] = true
-		l := Loose{Kind: first.kind, Func: name, Param: fn.Param.Name, Settings: first.settings, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
+		l := Loose{Kind: first.kind, Func: name, Param: fn.Param.Name, Settings: first.settings, Last: first.last, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
 		// Replace puts one middleware in the place of each of its type. So another one that
 		// is stricter, that runs under another condition, or in another stack, would go.
 		together := true
@@ -262,6 +276,7 @@ func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
 			}
 			together = together && other.settings != nil && other.stack == first.stack && other.in == first.in
 			l.Others++
+			l.Last = l.Last || other.last
 		}
 		if together {
 			all = append(all, l)
@@ -299,17 +314,17 @@ func additions(pass *analysis.Pass, fn removed.Function) (added []addition, know
 				for _, arg := range n.Args {
 					known = known && !types.IsInterface(pass.TypesInfo.TypeOf(arg))
 					kind := removed.Named(pass.TypesInfo.TypeOf(arg), removed.MiddlewarePath)
-					var loosens []string
+					var loose []string
 					if !repeats(stack) {
-						loosens = settings(pass, on, arg)
+						loose = settings(pass, on, arg)
 					}
-					added = append(added, addition{arg, kind, on, loosens, block(stack)})
+					added = append(added, addition{arg, kind, on, loose, block(stack), name == "Append" && loosens[kind].last})
 				}
 			case "Remove", "Replace":
 				use(of)
 			}
 		case *ast.SelectorExpr:
-			if n.Sel.Name == "Proxies" {
+			if removed.Setting(n.Sel.Name) {
 				use(n.X)
 			}
 		case *ast.Ident:
