@@ -1,6 +1,6 @@
 a job of another module has a method to edit
 
-Check: go test -count=1 -run TestAPointerIsTheFixForATypeOfAnotherModule ./internal/queue/dispatch
+Check: go test -count=1 ./internal/queue/jobtype
 
 diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
 index da273eff0095..36afc9d85489 100644

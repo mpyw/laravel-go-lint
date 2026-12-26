@@ -1,6 +1,6 @@
 the Lean model's model function gives an unread M another reason
 
-Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+Check: go test -tags factoryoracle -count=1 -timeout=20m -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 
 diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
 index 97d604b40992..62a858344312 100644

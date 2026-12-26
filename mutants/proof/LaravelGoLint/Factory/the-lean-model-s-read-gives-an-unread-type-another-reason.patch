@@ -4,7 +4,7 @@ Each of the three steps that read a type as unread, given another
 reason. The proofs build, and the runtime oracle holds an unread to the
 framework's panic on Loop's tag.
 
-Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+Check: go test -tags factoryoracle -count=1 -timeout=20m -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 
 diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
 index 97d604b40992..331785bf0a7b 100644
