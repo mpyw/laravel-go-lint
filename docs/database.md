@@ -937,7 +937,7 @@ There is no report when:
 - the query or the page isn't written in the function, or the query has a `Select`
 - the values aren't constants
 - the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already, and a function other than those of `model` may make the row another one
-- a later write in the loop may put the row back. After a delete, that is one that may create a row of the same table, or a call of a function of another package or of an interface, which may do so. After an update, so may a later call that isn't certain to leave the row alone:
+- a later write in the loop may put the row back. After a delete, that is one that may create a row of the same table, or a call of a function of another package or of an interface, which may do so. A function of the standard library that reaches no database, such as `os.Remove`, doesn't. After an update, so may a later call that isn't certain to leave the row alone:
 
 | Later call | Is there still a report on the update? |
 | --- | --- |
@@ -1853,7 +1853,8 @@ An `Or` method has no report when it, or a later condition of the chain, may be 
 | A column that may be a key | `id`, or one that ends in `_id` or `_uuid` |
 | A column that may hold a user or a group | `owner`, `author`, `team`, or one that ends in `_by` or `_to`, such as `created_by` and `assigned_to` |
 | A value whose name says that it is an ID | `userID`, `auth.ID(ctx)` |
-| A value of a model of the parent's type | `user.Name`, also one that a variable holds |
+| A value of a model of the parent's type | `user.Name`, also one that a variable holds, or that a function of the package takes or gives |
+| A variable that other code may have changed | `title` after `p := &title` or `fill(&title, user)`. A function of the framework, such as `r.BindInto`, or one such as `json.Unmarshal`, changes it only to what it is given |
 | A column, a relationship, or a callback that isn't written in the call | `Scope(published)`, `WhereBelongsTo(&user)` |
 
 Neither has one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing, or in a chain with a `JoinOn`, whose join may leave only the parent's rows. A chain that gives a query, such as one kept in a variable or given to a function, has none, since other code may add the key.

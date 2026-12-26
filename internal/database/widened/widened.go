@@ -14,6 +14,7 @@ package widened
 import (
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 	"slices"
 	"strings"
@@ -22,6 +23,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 )
@@ -65,7 +67,7 @@ const report = "%s can match rows of other parents, since it joins with or besid
 // Run reports the first such Or method of each chain that starts at model.Related.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	f := &flow{info: pass.TypesInfo, from: sources(pass.TypesInfo, in)}
+	f := sources(pass.TypesInfo, in)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		last := n.(*ast.CallExpr)
 		links, parent, ok := chain(pass.TypesInfo, last)
@@ -155,24 +157,39 @@ func root(info *types.Info, e ast.Expr) types.Object {
 // A flow follows where the values of the package's variables come from.
 type flow struct {
 	info *types.Info
-	// from holds, for each variable, what is assigned or sent to it, or to a part of it.
+	// from holds, for each variable, what is assigned, given, or sent to it, or to a part
+	// of it, and what a function that may change it is given beside it.
 	from map[types.Object][]ast.Expr
+	// loose are the variables that code may change by way of a pointer, a slice, or a map
+	// that isn't followed.
+	loose map[types.Object]bool
+	// bodies are those of the functions that the package declares.
+	bodies map[*types.Func]*ast.BlockStmt
 }
 
 // sources reads what the package gives its variables.
-func sources(info *types.Info, in *inspector.Inspector) map[types.Object][]ast.Expr {
-	from := map[types.Object][]ast.Expr{}
+func sources(info *types.Info, in *inspector.Inspector) *flow {
+	f := &flow{info: info, from: map[types.Object][]ast.Expr{}, loose: map[types.Object]bool{}, bodies: map[*types.Func]*ast.BlockStmt{}}
 	add := func(to ast.Expr, values ...ast.Expr) {
 		if v := root(info, to); v != nil {
-			from[v] = append(from[v], values...)
+			f.from[v] = append(f.from[v], values...)
 		}
 	}
-	in.Preorder([]ast.Node{(*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil), (*ast.RangeStmt)(nil), (*ast.SendStmt)(nil)}, func(n ast.Node) {
+	// followed are the uses of a variable, and the addresses of one, that let no other code
+	// change it, or that are read with the call that they are given to.
+	followed := map[ast.Expr]bool{}
+	follow := func(e ast.Expr) { followed[ast.Unparen(e)] = true }
+	in.Preorder(nil, func(n ast.Node) {
 		switch n := n.(type) {
+		case *ast.FuncDecl:
+			if fn, ok := info.Defs[n.Name].(*types.Func); ok && n.Body != nil {
+				f.bodies[fn] = n.Body
+			}
 		case *ast.AssignStmt:
 			for i, to := range n.Lhs {
 				// One value of several results gives each.
 				add(to, n.Rhs[min(i, len(n.Rhs)-1)])
+				follow(to)
 			}
 		case *ast.ValueSpec:
 			for i, name := range n.Names {
@@ -186,12 +203,129 @@ func sources(info *types.Info, in *inspector.Inspector) map[types.Object][]ast.E
 					add(to, n.X)
 				}
 			}
+			follow(n.X)
 		case *ast.SendStmt:
 			add(n.Chan, n.Value)
+			follow(n.Chan)
+		case *ast.IndexExpr:
+			follow(n.X)
+		case *ast.StarExpr:
+			follow(n.X)
+		case *ast.BinaryExpr:
+			follow(n.X)
+			follow(n.Y)
+		case *ast.CallExpr:
+			f.call(n, add, follow)
+		case *ast.SelectorExpr:
+			f.selected(n, follow)
+		case *ast.UnaryExpr:
+			if v := root(info, n.X); n.Op == token.AND && v != nil && !followed[n] {
+				f.loose[v] = true
+			}
+			if n.Op == token.ARROW {
+				follow(n.X)
+			}
+		case *ast.SliceExpr:
+			// The slice shares its elements with the array.
+			if v := root(info, n.X); v != nil {
+				f.loose[v] = true
+			}
+		case *ast.Ident:
+			if v, ok := info.Uses[n].(*types.Var); ok && !v.IsField() && !followed[n] && shared(v.Type()) {
+				f.loose[v] = true
+			}
 		}
 	})
 
-	return from
+	return f
+}
+
+// filling are the packages, beside the framework's, whose functions change what they are
+// given only to what else they are given.
+var filling = []string{"bytes", "encoding/json", "encoding/json/v2", "fmt", "maps", "slices", "sort", "strconv", "strings"}
+
+func fills(fn *types.Func) bool {
+	return fn.Pkg() != nil && (slices.Contains(filling, fn.Pkg().Path()) || strings.HasPrefix(fn.Pkg().Path()+"/", "go.laravel.com/"))
+}
+
+// call reads what expr gives to the parameters of a function of the package, and to the
+// variables that a function of another may change.
+func (f *flow) call(expr *ast.CallExpr, add func(ast.Expr, ...ast.Expr), follow func(ast.Expr)) {
+	if f.info.Types[expr.Fun].IsBuiltin() {
+		for _, arg := range expr.Args {
+			follow(arg)
+		}
+		if name, ok := ast.Unparen(expr.Fun).(*ast.Ident); ok && name.Name == "copy" {
+			add(expr.Args[0], expr.Args[1])
+		}
+
+		return
+	}
+	fn := typeutil.StaticCallee(f.info, expr)
+	if fn == nil {
+		return
+	}
+	c, signature := call.Of(f.info, expr), fn.Origin().Signature()
+	if c.Receiver != nil {
+		f.from[signature.Recv()] = append(f.from[signature.Recv()], c.Receiver)
+	}
+	if params := signature.Params(); len(c.Args) > 0 {
+		for i := range max(params.Len(), len(c.Args)) {
+			v := params.At(min(i, params.Len()-1))
+			// One call may give every argument.
+			f.from[v] = append(f.from[v], c.Args[min(i, len(c.Args)-1)])
+		}
+	}
+	if !fills(fn) {
+		return
+	}
+	given := c.Args
+	if c.Receiver != nil {
+		given = append(slices.Clone(c.Args), c.Receiver)
+		// As b.WriteString(name) of a strings.Builder.
+		add(c.Receiver, c.Args...)
+	}
+	for _, arg := range given {
+		follow(arg)
+		address, ok := ast.Unparen(arg).(*ast.UnaryExpr)
+		if ok = ok && address.Op == token.AND; ok {
+			arg = address.X
+			follow(arg)
+		}
+		if ok || shared(f.info.TypeOf(arg)) {
+			add(arg, given...)
+		}
+	}
+}
+
+// selected reads a field, or a method of a value, which may change the value.
+func (f *flow) selected(n *ast.SelectorExpr, follow func(ast.Expr)) {
+	fn, method := f.info.Uses[n.Sel].(*types.Func)
+	if !method || fills(fn) {
+		follow(n.X)
+
+		return
+	}
+	v := root(f.info, n.X)
+	if v == nil || fn.Signature().Recv() == nil {
+		return
+	}
+	if _, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer); pointer {
+		f.loose[v] = true
+	}
+}
+
+// shared reports whether a copy of a value of t may change what the value holds. A context,
+// such as a *web.Request, is given to everything, and no one looks for the parent in it.
+func shared(t types.Type) bool {
+	switch t.Underlying().(type) {
+	case *types.Pointer, *types.Slice, *types.Map, *types.Chan:
+		deadline, _, _ := types.LookupFieldOrMethod(t, false, nil, "Deadline")
+
+		return deadline == nil
+	}
+
+	return false
 }
 
 // keys reports whether c, which adds a condition, may be about the relationship's key:
@@ -213,8 +347,9 @@ func written(info *types.Info, e ast.Expr) bool {
 // deliberate reports whether code, an argument of a condition, may add the
 // relationship's key, or one like it: it uses a value of the parent's model, or of
 // another of its type, since the parent may have any name, or names a key, or gives
-// the query of a function written there to code that isn't read.
-func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Object]bool) bool {
+// the query of a function written there to code that isn't read. So does a variable that
+// code which isn't followed may have changed.
+func (f *flow) deliberate(code ast.Node, parent types.Type, seen map[types.Object]bool) bool {
 	found := false
 	ast.Inspect(code, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -226,7 +361,7 @@ func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Objec
 				break
 			}
 			seen[v] = true
-			found = found || slices.ContainsFunc(f.from[v], func(value ast.Expr) bool {
+			found = found || f.loose[v] || slices.ContainsFunc(f.from[v], func(value ast.Expr) bool {
 				return f.deliberate(value, parent, seen)
 			})
 		case *ast.CallExpr:
@@ -235,6 +370,11 @@ func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Objec
 				found = found || len(c.Args) > 0 && !written(f.info, c.Args[0])
 			case queries(f.info.TypeOf(n)):
 				found = true
+			}
+			// What a function of the package returns may come from the parent too.
+			if fn := typeutil.StaticCallee(f.info, n); fn != nil && f.bodies[fn.Origin()] != nil && !seen[fn.Origin()] {
+				seen[fn.Origin()] = true
+				found = found || f.deliberate(f.bodies[fn.Origin()], parent, seen)
 			}
 		}
 		if e, ok := n.(ast.Expr); ok {

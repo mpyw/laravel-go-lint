@@ -565,6 +565,16 @@ var quiet = []string{
 	"go.laravel.com/log", "go.laravel.com/number", "go.laravel.com/numeric", "go.laravel.com/str", "go.laravel.com/tracing",
 }
 
+// Packages of the standard library whose functions write no row by themselves, but for
+// what they are given, such as an io.Writer. An os/exec, a net/http, or a template isn't one.
+var local = []string{
+	"archive/tar", "archive/zip", "bufio", "compress/gzip", "compress/zlib", "crypto/hmac", "crypto/md5", "crypto/rand",
+	"crypto/sha1", "crypto/sha256", "crypto/sha512", "embed", "encoding/base64", "encoding/binary", "encoding/csv",
+	"encoding/hex", "encoding/json/jsontext", "encoding/json/v2", "encoding/xml", "hash/crc32", "html", "image", "image/jpeg",
+	"image/png", "io", "io/fs", "math/rand", "math/rand/v2", "mime", "mime/multipart", "net/url", "os", "path",
+	"path/filepath", "regexp", "unicode",
+}
+
 // The functions of go.laravel.com, db, and model that are given a context and change no
 // row that is there. Those that take SQL, such as db.Select, may, and so may a
 // Rollback. A new row doesn't put another one back.
@@ -604,11 +614,16 @@ func (r reader) quiet(fn *types.Func, c call.Call, expr *ast.CallExpr) bool {
 
 		return !takes || slices.Contains(reads, fn.Name())
 	}
-	// A function that writes needs a context or a connection, and may fail.
+	if slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) }) {
+		return false
+	}
+	// A function that writes needs a context or a connection, and may fail. One without a
+	// result, such as os.Exit, may end the loop.
 	results := fn.Signature().Results()
+	// os.StartProcess and the methods of an os.Process reach another program.
+	stays := slices.Contains(local, fn.Pkg().Path()) && !strings.Contains(fn.FullName(), "Process")
 
-	return c.Name != "" && results.Len() > 0 && !isError(results.At(results.Len()-1).Type()) &&
-		!slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) })
+	return c.Name != "" && results.Len() > 0 && (stays || !isError(results.At(results.Len()-1).Type()))
 }
 
 // holds reports whether a value of t may hold a context or a connection, as an interface
@@ -626,6 +641,8 @@ func holds(t types.Type, seen map[types.Type]bool) bool {
 	case *types.Pointer:
 		return holds(u.Elem(), seen)
 	case *types.Slice:
+		return holds(u.Elem(), seen)
+	case *types.Array:
 		return holds(u.Elem(), seen)
 	}
 

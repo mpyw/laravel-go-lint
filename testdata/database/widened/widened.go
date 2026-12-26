@@ -5,6 +5,9 @@ package widened
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"sort"
 	"strings"
 
 	"go.laravel.com/db"
@@ -22,6 +25,41 @@ func titled(q *model.Builder[Post]) *model.Builder[Post] { return q.WhereEq("tit
 type holder struct{ user User }
 
 func same(user *User) *User { return user }
+
+// fill sets a title to the name of the user.
+func fill(title *string, user *User) { *title = user.Name }
+
+func named(titles map[string]string, user *User) { titles["mine"] = user.Name }
+
+func greeting() string { return "Hello" }
+
+// words are texts.
+type words []string
+
+func (w words) first() string { return w[0] }
+
+func (w *words) add(user *User) { (*w)[0] = user.Name }
+
+func current(ctx context.Context) string {
+	user, _ := model.Find[User](ctx, 1)
+
+	return user.Name
+}
+
+func titledAs(ctx context.Context, user *User, title string) ([]Post, error) {
+	return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+}
+
+func namesOf(ctx context.Context, user *User) (context.Context, *User, string) {
+	return ctx, user, user.Name
+}
+
+// A search is for a title.
+type search struct{ title string }
+
+func (s search) run(ctx context.Context, user *User) ([]Post, error) {
+	return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", s.title).Get(ctx)
+}
 
 // Cases are the queries whose or is beside the relationship's key.
 var Cases = []Case{
@@ -111,6 +149,48 @@ var Cases = []Case{
 		term = term + none
 
 		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", term).Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
+	},
+	// Each function that may change the value is given nothing of the parent.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title string
+		if err := json.Unmarshal([]byte("\"Hello\""), &title); err != nil {
+			return nil, err
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var titles []string
+		if err := json.Unmarshal([]byte("[\"Hello\"]"), (&titles)); err != nil {
+			return nil, err
+		}
+		sort.Strings(titles)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title strings.Builder
+		title.WriteString("Hel")
+		fmt.Fprint(&title, "lo")
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title.String()).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := new(string)
+		*title = greeting()
+		if title == nil {
+			return nil, nil
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := make([]string, 1)
+		copy(titles, []string{"Hello"})
+		closed := make(chan string, 1)
+		closed <- titles[0]
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", <-closed).Get(ctx) // want `can match rows of other parents, since it joins with or beside the key`
 	},
 	// What comes between, and after, changes nothing. The first Or has the report.
 	func(ctx context.Context, user *User) ([]Post, error) {
@@ -308,6 +388,128 @@ var Unsure = []Case{
 
 		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx)
 	},
+	// The value comes from the parent by way of a pointer to it.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var pattern string
+		name, p := user.Name, &pattern
+		*p = "%" + name + "%"
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereLike("title", pattern, false).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title string
+		fill(&title, user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := new(string)
+		fill(title, user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := new(string)
+		same := title
+		*same = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var post Post
+		title := &post.Title
+		*title = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", post.Title).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title string
+		set := func(to *string) { *to = user.Name }
+		set(&title)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	// Or of a slice, a map, or an array that it is in.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := []string{""}
+		others := titles[:]
+		others[0] = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := map[string]string{}
+		named(titles, user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles["mine"]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var titles [1]string
+		others := titles[:]
+		others[0] = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := []string{""}
+		copy(titles, []string{user.Name})
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := make(chan string, 1)
+		others := titles
+		others <- user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", <-titles).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		titles := []string{""}
+		others := words(titles)
+		others.add(user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", titles[0]).Get(ctx)
+	},
+	// Or of a method, or a function of another package, that is given it.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var words words = make([]string, 1)
+		words.add(user)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", words[0]).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title strings.Builder
+		title.WriteString(user.Name)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title.String()).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		title := &strings.Builder{}
+		fmt.Fprintf(title, "%s", user.Name)
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title.String()).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var title string
+		if _, err := fmt.Sscan(user.Name, &title); err != nil {
+			return nil, err
+		}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", title).Get(ctx)
+	},
+	// A method of the slice's own type may change it.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		words := words{"Hello"}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", words.first()).Get(ctx)
+	},
+	// A function of the package gives it, or is given it.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", current(ctx)).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) { return titledAs(ctx, user, user.Name) },
+	func(ctx context.Context, user *User) ([]Post, error) { return search{user.Name}.run(ctx, user) },
+	func(ctx context.Context, user *User) ([]Post, error) { return titledAs(namesOf(ctx, user)) },
 	// The parent comes through a map, so only its type tells that the value is its own.
 	func(ctx context.Context, user *User) ([]Post, error) {
 		parents := map[int]*User{0: user}

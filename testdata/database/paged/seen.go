@@ -2,8 +2,17 @@ package paged
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
 	"time"
 
 	"go.laravel.com/db"
@@ -136,6 +145,55 @@ type Loop func(ctx, other context.Context, see func(int64)) error
 
 // Skips don't read each row.
 var Skips = []Loop{
+	// The file of a row goes with it: os reaches no database.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out`
+					return err
+				}
+				if err := os.RemoveAll(filepath.Join(os.TempDir(), "laravel-go-lint-no-such-post", posts[i].Status)); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// Nor do the other packages for files, and for texts.
+	func(ctx, other context.Context, see func(int64)) error {
+		file, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out`
+					return err
+				}
+				if _, err := url.Parse("/posts/" + posts[i].Status); err != nil {
+					return err
+				}
+				if _, err := file.WriteString(posts[i].Status); err != nil {
+					return err
+				}
+				if _, err := io.WriteString(file, hex.EncodeToString([]byte(posts[i].Status))); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 	// A helper creates a row of another table.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
@@ -461,6 +519,70 @@ var Skips = []Loop{
 
 // Reads read each row.
 var Reads = []Loop{
+	// A request may reach a program that creates the row again.
+	func(ctx, other context.Context, see func(int64)) error {
+		again.ctx = ctx
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				res, err := http.Get(fmt.Sprintf("posts://again/%d", posts[i].ID))
+				if err != nil {
+					return err
+				}
+				if err := res.Body.Close(); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So may a writer of the program's own, which a function of io is given.
+	func(ctx, other context.Context, see func(int64)) error {
+		out := &restorer{ctx}
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if _, err := io.WriteString(out, fmt.Sprint(posts[i].ID)); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// The writer may be an interface.
+	func(ctx, other context.Context, see func(int64)) error {
+		var out io.Writer = &restorer{ctx}
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if _, err := out.Write([]byte(fmt.Sprint(posts[i].ID))); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 	// A helper creates the row again.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
@@ -1749,4 +1871,56 @@ func reinsert(ctx context.Context, id int64) error {
 
 func jot(ctx context.Context, id int64) error {
 	return model.Create(ctx, &note{ID: id})
+}
+
+// A restorer creates each post again whose ID is written to it, or asked for.
+type restorer struct{ ctx context.Context }
+
+func (r *restorer) Write(id []byte) (int, error) {
+	n, err := strconv.ParseInt(string(id), 10, 64)
+	if err != nil {
+		return 0, err
+	}
+
+	return len(id), reinsert(r.ctx, n)
+}
+
+func (r *restorer) RoundTrip(req *http.Request) (*http.Response, error) {
+	_, err := r.Write([]byte(filepath.Base(req.URL.Path)))
+
+	return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, err
+}
+
+// again answers the requests for posts://.
+var again = &restorer{}
+
+func init() { http.DefaultTransport.(*http.Transport).RegisterProtocol("posts", again) }
+
+// started runs programs that may create the row again, and may end the loop. No test runs it.
+func started(ctx context.Context) error {
+	for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(ctx, &posts[0])
+		_, _ = os.StartProcess("/usr/bin/restore", []string{"restore", posts[0].Status}, &os.ProcAttr{})
+	}
+	for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(ctx, &posts[0])
+		_ = exec.Command("restore", posts[0].Status).Run()
+	}
+	for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(ctx, &posts[0])
+		if posts[0].Status == pending {
+			os.Exit(0)
+		}
+	}
+
+	return nil
 }
