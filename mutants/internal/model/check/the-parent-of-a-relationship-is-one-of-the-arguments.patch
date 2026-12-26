@@ -2,7 +2,7 @@ the parent of a relationship is one of the arguments
 
 No analyzer panics on code that compiles, however odd.
 
-Check: go test -count=1 -run TestNoAnalyzerPanicsOnTheFixtures ./internal/oddcode
+Check: LGL_ODD_FIXTURES=./model/... go test -count=1 -run TestNoAnalyzerPanicsOnTheFixtures ./internal/oddcode
 
 diff --git a/internal/model/check/check.go b/internal/model/check/check.go
 index b81c989df14c..0b11244435de 100644

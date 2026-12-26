@@ -1,0 +1,19 @@
+a statement no test runs
+
+Check: LGL_COVERAGE_ONLY=./internal/hint ./coverage.sh
+Expect: UNCOVERED +internal/hint/hint\.go
+
+diff --git a/internal/hint/hint.go b/internal/hint/hint.go
+index 01663864..c656b2a9 100644
+--- a/internal/hint/hint.go
++++ b/internal/hint/hint.go
+@@ -40,6 +40,9 @@ func Add(words string, hints ...string) string {
+ 	if words == "" {
+ 		return ""
+ 	}
++	if len(hints) > 1000 {
++		return words
++	}
+ 	for _, hint := range hints {
+ 		if hint != "" {
+ 			words += " (" + hint + ")"
