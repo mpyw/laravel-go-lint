@@ -237,6 +237,22 @@ def without_fences(text: str) -> str:
     return "\n".join("" if fences.is_code(line) else line for line in text.splitlines())
 
 
+# The longest line of code in a table, with a tab as 4 columns. Code doesn't wrap,
+# so a longer line leaves no room for the report beside it.
+CODE_MAX = 76
+
+
+def width_errors(name: str, text: str) -> list[str]:
+    """The lines of fenced code in a cell of an HTML table that are too long."""
+    errors, cell, fences = [], False, _b.Fences()
+    for n, line in enumerate(text.splitlines(), 1):
+        if not fences.is_code(line):
+            cell = "</td>" not in line and (cell or "<td" in line)
+        elif cell and (width := len(line.expandtabs(4))) > CODE_MAX:
+            errors.append(f"docs/{name}:{n}: a line of code in a table has {width} columns, over {CODE_MAX}: break it")
+    return errors
+
+
 def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
     """Every problem with the docs page called name, whose text is text."""
     errors: list[str] = []
@@ -250,6 +266,7 @@ def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
         if why:
             lineno = prose.count("\n", 0, m.start(m.lastindex)) + 1
             errors.append(f"docs/{name}:{lineno}: {target}: {why}")
+    errors += width_errors(name, text)
     if "Coming soon" in text:
         m = COMING_SOON_RE.fullmatch(text)
         if not m:

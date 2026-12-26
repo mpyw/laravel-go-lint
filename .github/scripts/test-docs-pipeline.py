@@ -488,6 +488,13 @@ class DocsLinkTests(unittest.TestCase):
     def test_links_in_code_are_ignored(self):
         self.assertEqual(self.errors("`[x](../go.mod)`\n```\n[y](../go.mod)\n```\n"), [])
 
+    def test_a_line_of_code_in_a_table_has_a_limit(self):
+        cell = "<td>\n\n```diff\n%s\n```\n\n</td>\n"
+        self.assertEqual(self.errors(cell % ("+" + "x" * (d.CODE_MAX - 1))), [])
+        self.assertIn("models.md:4: a line of code in a table has 77", self.errors(cell % ("+\t" + "x" * 73))[0])
+        # Outside a table, a line may scroll.
+        self.assertEqual(self.errors("<td>a</td>\n\n```go\n%s\n```\n" % ("x" * 200)), [])
+
     def test_the_coming_soon_shape(self):
         self.assertEqual(self.errors(COMING_SOON), [])
         self.assertEqual(len(self.errors(COMING_SOON + "\nMore prose.\n")), 1)

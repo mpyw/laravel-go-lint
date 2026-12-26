@@ -471,11 +471,13 @@ Register the route on the group's router. A route that is meant to be open belon
 <td>
 
 ```diff
- route.Prefix("/admin").Middleware(auth.Authenticate{}).Group(func(admin *routing.Router) {
- 	admin.Get("/", show)
--	route.Get("/users", show)
-+	admin.Get("/users", show)
- })
+ route.Prefix("/admin").
+ 	Middleware(auth.Authenticate{}).
+ 	Group(func(admin *routing.Router) {
+ 		admin.Get("/", show)
+-		route.Get("/users", show)
++		admin.Get("/users", show)
+ 	})
 ```
 
 </td>
@@ -636,8 +638,10 @@ To silence a wrong report on a function that another one calls, give the functio
 <td>
 
 ```diff
--route.Get("/leave/{user}", show).Name("leave")
-+route.Get("/leave/{user}", show).Name("leave").Middleware(middleware.ValidateSignature{})
+ route.Get("/leave/{user}", show).
+-	Name("leave")
++	Name("leave").
++	Middleware(middleware.ValidateSignature{})
  route.Post("/invite", func(r *web.Request) *web.Response {
  	link, _ := urls.SignedRoute(r, "leave", "user", 1)
  	return web.Text(link)
@@ -994,7 +998,9 @@ On a parameter that a handler reads:
 
 ```go
 func Web(route *routing.Router, _ *config.Config) {
-	list := func(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) }
+	list := func(r *web.Request) *web.Response {
+		return web.Text(r.PathValue("order"))
+	}
 	route.Get("/orders/{id}", list)
 }
 
@@ -1013,7 +1019,9 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/shop/{order}", showOrder)
 }
 
-func showOrder(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) }
+func showOrder(r *web.Request) *web.Response {
+	return web.Text(r.PathValue("order"))
+}
 
 _ = laravel.Routes{Web: Web}
 ```
@@ -1045,7 +1053,9 @@ _ = laravel.Routes{Web: Web}
 
 ```go
 func Web(route *routing.Router, _ *config.Config) {
-	route.Get("/orders", func(r *web.Request) *web.Response { return web.JSON(sidebar(r)) })
+	route.Get("/orders", func(r *web.Request) *web.Response {
+		return web.JSON(sidebar(r))
+	})
 }
 
 func sidebar(r *web.Request) map[string]any {
@@ -1063,7 +1073,9 @@ _ = laravel.Routes{Web: Web}
 
 ```go
 func Web(route *routing.Router, _ *config.Config) {
-	route.Get("/orders/{id}", func(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) })
+	route.Get("/orders/{id}", func(r *web.Request) *web.Response {
+		return web.Text(r.PathValue("order"))
+	})
 }
 ```
 
@@ -1076,7 +1088,9 @@ func Web(route *routing.Router, _ *config.Config) {
 ```go
 func Web(route *routing.Router, _ *config.Config) {
 	if debug {
-		route.Get("/orders/{id}", func(r *web.Request) *web.Response { return web.Text(r.PathValue("order")) })
+		route.Get("/orders/{id}", func(r *web.Request) *web.Response {
+			return web.Text(r.PathValue("order"))
+		})
 	}
 }
 

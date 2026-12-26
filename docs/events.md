@@ -423,10 +423,11 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 
 ```diff
  func Channels(channel *routing.Channels) {
- 	channel.PrivateRequest("teams.{team}", func(r *web.Request) (bool, error) {
--		return r.PathValue("id") == "7", nil
-+		return r.PathValue("team") == "7", nil
- 	})
+ 	channel.PrivateRequest("teams.{team}",
+ 		func(r *web.Request) (bool, error) {
+-			return r.PathValue("id") == "7", nil
++			return r.PathValue("team") == "7", nil
+ 		})
  }
 
  var _ = laravel.Options{

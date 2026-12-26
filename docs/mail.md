@@ -330,7 +330,9 @@ A name with a `#` in it runs on no click, whether the action is listed or not. A
 +	return "resend.v2"
  }
 
- func (Resend) Handle(context.Context, *slack.Interaction) error { return nil }
+ func (Resend) Handle(context.Context, *slack.Interaction) error {
+ 	return nil
+ }
 ```
 
 </td>

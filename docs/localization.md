@@ -45,8 +45,11 @@ The report needs both: a name that fills nothing, and a placeholder that is left
 <td>
 
 ```diff
--_ = lang.Choice(ctx, count, "One of :total files", ":count of :total files", "all", 9)
-+_ = lang.Choice(ctx, count, "One of :total files", ":count of :total files", "total", 9)
+ _ = lang.Choice(
+ 	ctx, count, "One of :total files", ":count of :total files",
+-	"all", 9,
++	"total", 9,
+ )
 ```
 
 </td>

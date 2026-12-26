@@ -47,7 +47,9 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 <td>
 
 ```diff
- func decide(context.Context, feature.Global) (bool, error) { return false, nil }
+ func decide(context.Context, feature.Global) (bool, error) {
+ 	return false, nil
+ }
 
 -var search = feature.Define("search", decide)
 +var search = feature.Define("search", decide).ForGuests()
@@ -77,10 +79,11 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 <td>
 
 ```diff
--orders, err := cache.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
-+orders, err := cache.Remember(r, "orders:"+auth.ID(r), time.Hour, func(ctx context.Context) (int, error) {
- 	return countOrdersOf(ctx, auth.ID(ctx))
- })
+-orders, err := cache.Remember(r, "orders", time.Hour,
++orders, err := cache.Remember(r, "orders:"+auth.ID(r), time.Hour,
+ 	func(ctx context.Context) (int, error) {
+ 		return countOrdersOf(ctx, auth.ID(ctx))
+ 	})
  _, _ = orders, err
 ```
 
@@ -137,12 +140,13 @@ if err == nil {
 <td>
 
 ```go
-cache.Remember(r, "stats", time.Hour, func(ctx context.Context) (int, error) {
-	if auth.ID(ctx) == "" {
-		return 0, auth.ErrUnauthenticated
-	}
-	return countOrdersOf(ctx, "")
-})
+cache.Remember(r, "stats", time.Hour,
+	func(ctx context.Context) (int, error) {
+		if auth.ID(ctx) == "" {
+			return 0, auth.ErrUnauthenticated
+		}
+		return countOrdersOf(ctx, "")
+	})
 ```
 
 </td>
@@ -152,10 +156,11 @@ cache.Remember(r, "stats", time.Hour, func(ctx context.Context) (int, error) {
 <td>
 
 ```go
-cache.Remember(r, "report", time.Hour, func(ctx context.Context) (map[string]any, error) {
-	total, err := countOrdersOf(ctx, "")
-	return map[string]any{"total": total, "by": auth.ID(ctx)}, err
-})
+cache.Remember(r, "report", time.Hour,
+	func(ctx context.Context) (map[string]any, error) {
+		total, err := countOrdersOf(ctx, "")
+		return map[string]any{"total": total, "by": auth.ID(ctx)}, err
+	})
 ```
 
 </td>
@@ -166,9 +171,10 @@ cache.Remember(r, "report", time.Hour, func(ctx context.Context) (map[string]any
 
 ```go
 mine := cache.New(cache.NewMemoryStore(), auth.ID(r))
-mine.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
-	return countOrdersOf(ctx, auth.ID(ctx))
-})
+mine.Remember(r, "orders", time.Hour,
+	func(ctx context.Context) (int, error) {
+		return countOrdersOf(ctx, auth.ID(ctx))
+	})
 ```
 
 </td>
@@ -179,9 +185,10 @@ mine.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
 
 ```go
 if auth.ID(r) == "1" {
-	cache.Remember(r, "owner", time.Hour, func(ctx context.Context) (int, error) {
-		return countOrdersOf(ctx, auth.ID(ctx))
-	})
+	cache.Remember(r, "owner", time.Hour,
+		func(ctx context.Context) (int, error) {
+			return countOrdersOf(ctx, auth.ID(ctx))
+		})
 }
 ```
 

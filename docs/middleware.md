@@ -39,10 +39,14 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 
 ```diff
  func bootstrap() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
--		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
-+		m.Replace(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
- 	}}
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(middleware.ValidateCSRFToken{
++			m.Replace(middleware.ValidateCSRFToken{
+ 				Except: []string{"webhooks/*"},
+ 			})
+ 		},
+ 	}
  }
 ```
 
@@ -54,11 +58,17 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 
 ```diff
  func bootstrap() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
--		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
--		m.Web.Append(middleware.ValidateCSRFToken{AllowSameSite: true})
-+		m.Replace(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}, AllowSameSite: true})
- 	}}
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(middleware.ValidateCSRFToken{
+-				Except: []string{"webhooks/*"},
++			m.Replace(middleware.ValidateCSRFToken{
++				Except:        []string{"webhooks/*"},
++				AllowSameSite: true,
+ 			})
+-			m.Web.Append(middleware.ValidateCSRFToken{AllowSameSite: true})
+ 		},
+ 	}
  }
 ```
 
@@ -84,10 +94,15 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 
 ```diff
  func bootstrap() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
--		m.Replace(middleware.HandleCORS{AllowCredentials: true})
-+		m.Replace(middleware.HandleCORS{AllowCredentials: true, AllowedOrigins: []string{"https://app.example.com"}})
- 	}}
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Replace(middleware.HandleCORS{AllowCredentials: true})
++			m.Replace(middleware.HandleCORS{
++				AllowCredentials: true,
++				AllowedOrigins:   []string{"https://app.example.com"},
++			})
+ 		},
+ 	}
  }
 ```
 
@@ -99,12 +114,16 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 
 ```diff
  func bootstrap() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
- 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
--			regexp.MustCompile(`^https://.*\.example\.com`),
-+			regexp.MustCompile(`^https://.*\.example\.com$`),
- 		}})
- 	}}
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Replace(middleware.HandleCORS{
+ 				AllowedOriginPatterns: []*regexp.Regexp{
+-					regexp.MustCompile(`^https://.*\.example\.com`),
++					regexp.MustCompile(`^https://.*\.example\.com$`),
+ 				},
+ 			})
+ 		},
+ 	}
  }
 ```
 
@@ -116,12 +135,16 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 
 ```diff
  func bootstrap() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
- 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
--			regexp.MustCompile(`^https://app.example.com$`),
-+			regexp.MustCompile(`^https://app\.example\.com$`),
- 		}})
- 	}}
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Replace(middleware.HandleCORS{
+ 				AllowedOriginPatterns: []*regexp.Regexp{
+-					regexp.MustCompile(`^https://app.example.com$`),
++					regexp.MustCompile(`^https://app\.example\.com$`),
+ 				},
+ 			})
+ 		},
+ 	}
  }
 ```
 
@@ -133,12 +156,16 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 
 ```diff
  func bootstrap() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
- 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
--			regexp.MustCompile(`^https://.*example\.com$`),
-+			regexp.MustCompile(`^https://([^/]+\.)?example\.com$`),
- 		}})
- 	}}
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Replace(middleware.HandleCORS{
+ 				AllowedOriginPatterns: []*regexp.Regexp{
+-					regexp.MustCompile(`^https://.*example\.com$`),
++					regexp.MustCompile(`^https://([^/]+\.)?example\.com$`),
+ 				},
+ 			})
+ 		},
+ 	}
  }
 ```
 
@@ -169,7 +196,11 @@ Middleware of a type is matched by the type. A function, made with `web.Middlewa
 <td>
 
 ```diff
--route.Get("/about", show).Without(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return noIndex(r, next) }))
+-route.Get("/about", show).Without(web.MiddlewareFunc(
+-	func(r *web.Request, next web.Next) *web.Response {
+-		return noIndex(r, next)
+-	},
+-))
 +route.Get("/about", show).Without(web.MiddlewareFunc(noIndex))
 ```
 
@@ -201,10 +232,14 @@ Laravel runs its global middleware on every request before it chooses a route. A
 <td>
 
 ```diff
- _ = laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
--	route.Post("/snippets", show).Without(middleware.TrimStrings{})
-+	route.Post("/snippets", show)
- }}}
+ _ = laravel.Options{
+ 	Routes: laravel.Routes{
+ 		Web: func(route *routing.Router, _ *config.Config) {
+-			route.Post("/snippets", show).Without(middleware.TrimStrings{})
++			route.Post("/snippets", show)
+ 		},
+ 	},
+ }
 ```
 
 </td>
@@ -242,10 +277,12 @@ This report names no fix. Another application of the module may share the route 
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Remove(middleware.TrimStrings{})
-		m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Remove(middleware.TrimStrings{})
+			m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
+		},
+	}
 }
 ```
 
@@ -257,9 +294,11 @@ func bootstrap() laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(middleware.ValidateCSRFToken{OriginOnly: true})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Web.Append(middleware.ValidateCSRFToken{OriginOnly: true})
+		},
+	}
 }
 ```
 
@@ -271,11 +310,15 @@ func bootstrap() laravel.Options {
 
 ```go
 func bootstrap(paths []string) laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		for _, path := range paths {
-			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{path}})
-		}
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			for _, path := range paths {
+				m.Web.Append(middleware.ValidateCSRFToken{
+					Except: []string{path},
+				})
+			}
+		},
+	}
 }
 ```
 
@@ -287,10 +330,12 @@ func bootstrap(paths []string) laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		configure(m)
-		m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			configure(m)
+			m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
+		},
+	}
 }
 ```
 
@@ -302,9 +347,13 @@ func bootstrap() laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	options := laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
-	}}
+	options := laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Web.Append(middleware.ValidateCSRFToken{
+				Except: []string{"webhooks/*"},
+			})
+		},
+	}
 	base := options.Middleware
 	options.Middleware = func(m *laravel.Middleware, c *config.Config) {
 		m.Remove(middleware.ValidateCSRFToken{})
@@ -323,13 +372,19 @@ func bootstrap() laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, c *config.Config) {
-		if c.App.Debug {
-			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"*"}})
-		} else {
-			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
-		}
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, c *config.Config) {
+			if c.App.Debug {
+				m.Web.Append(middleware.ValidateCSRFToken{
+					Except: []string{"*"},
+				})
+			} else {
+				m.Web.Append(middleware.ValidateCSRFToken{
+					Except: []string{"webhooks/*"},
+				})
+			}
+		},
+	}
 }
 ```
 
@@ -353,9 +408,14 @@ Only a middleware that is written out in a function that `laravel.Options.Middle
 
 ```go
 func bootstrap(origins []string) laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Replace(middleware.HandleCORS{AllowCredentials: true, AllowedOrigins: origins})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Replace(middleware.HandleCORS{
+				AllowCredentials: true,
+				AllowedOrigins:   origins,
+			})
+		},
+	}
 }
 ```
 
@@ -367,11 +427,13 @@ func bootstrap(origins []string) laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, c *config.Config) {
-		if c.App.Debug {
-			m.Replace(middleware.HandleCORS{AllowCredentials: true})
-		}
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, c *config.Config) {
+			if c.App.Debug {
+				m.Replace(middleware.HandleCORS{AllowCredentials: true})
+			}
+		},
+	}
 }
 ```
 
@@ -395,11 +457,15 @@ func open(m *laravel.Middleware) {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
-			regexp.MustCompile(`\w+\.com$`),
-		}})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Replace(middleware.HandleCORS{
+				AllowedOriginPatterns: []*regexp.Regexp{
+					regexp.MustCompile(`\w+\.com$`),
+				},
+			})
+		},
+	}
 }
 ```
 
@@ -411,11 +477,15 @@ func bootstrap() laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
-			regexp.MustCompile(`app\.example\.com$`),
-		}})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Replace(middleware.HandleCORS{
+				AllowedOriginPatterns: []*regexp.Regexp{
+					regexp.MustCompile(`app\.example\.com$`),
+				},
+			})
+		},
+	}
 }
 ```
 
@@ -427,11 +497,15 @@ func bootstrap() laravel.Options {
 
 ```go
 func bootstrap() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
-			regexp.MustCompile(`^http://localhost:\d+`),
-		}})
-	}}
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Replace(middleware.HandleCORS{
+				AllowedOriginPatterns: []*regexp.Regexp{
+					regexp.MustCompile(`^http://localhost:\d+`),
+				},
+			})
+		},
+	}
 }
 ```
 
@@ -454,7 +528,11 @@ The cases are in [`cors`](https://github.com/mpyw/laravel-go-lint/tree/main/test
 <td>
 
 ```go
-skipped := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return next(r) })
+skipped := web.MiddlewareFunc(
+	func(r *web.Request, next web.Next) *web.Response {
+		return next(r)
+	},
+)
 route.Middleware(skipped).Get("/about", show).Without(skipped)
 ```
 

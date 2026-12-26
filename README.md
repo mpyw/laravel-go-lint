@@ -62,6 +62,113 @@ app/app.go:17:15: the user relationship reads Comment's user_id column, but Comm
 
 Each message is the framework's own panic message, without its `model: ` prefix, so it reads the same as the panic would. A close name is suggested, and `-fix` puts it in.
 
+## Install
+
+| Method | Command | Needs |
+| --- | --- | --- |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.11"` | Nothing. Installs the prebuilt binary |
+| `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
+| `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
+| Release archive | See below | Nothing |
+
+```bash
+laravelgolint ./...
+```
+
+Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -droppedresult=false ./...`.
+
+<details>
+<summary>Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
+
+`mise use` pins the version in the project's `mise.toml`, so every checkout and CI run the same one. Add `-g` to install it for every project on your machine instead.
+
+```toml
+[tools]
+"github:mpyw/laravel-go-lint" = "0.5.11"
+```
+
+As a tool dependency in `go.mod`:
+
+```bash
+go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest
+go tool laravelgolint ./...
+```
+
+Through `go vet`, which runs it with the same package loading as the rest of your vet checks:
+
+```bash
+go vet -vettool=$(which laravelgolint) ./...
+```
+
+Without installing anything:
+
+```bash
+go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
+```
+
+From a release archive, verified against the published checksums:
+
+```bash
+VERSION=0.5.11
+REPO=https://github.com/mpyw/laravel-go-lint
+BASE="${REPO}/releases/download/v${VERSION}"
+curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
+curl -LO "${BASE}/checksums.txt"
+shasum -a 256 -c checksums.txt --ignore-missing
+tar xzf "laravelgolint_${VERSION}_darwin_arm64.tar.gz"
+```
+
+Inside golangci-lint, as a [module plugin](https://golangci-lint.run/plugins/module-plugins/). laravelgolint is not bundled with golangci-lint, so build a binary that holds it. Write `.custom-gcl.yml`:
+
+```yaml
+version: v2.13.1  # the golangci-lint release to build
+plugins:
+  - module: github.com/mpyw/laravel-go-lint
+    import: github.com/mpyw/laravel-go-lint/plugin
+    version: v0.5.11
+```
+
+Turn it on in `.golangci.yml`:
+
+```yaml
+version: "2"
+linters:
+  enable:
+    - laravelgolint
+  settings:
+    custom:
+      laravelgolint:
+        type: module
+        settings:
+          droppedresult: false  # turns one analyzer off
+```
+
+Without `settings`, every analyzer runs.
+
+Then build and run it:
+
+```bash
+golangci-lint custom  # writes ./custom-gcl
+./custom-gcl run ./...
+```
+
+</details>
+
+## Versions
+
+Use the release whose minor version is that of your `go.laravel.com`:
+
+| laravel-go-lint | `go.laravel.com` |
+| --- | --- |
+| `v0.5.x` | `v0.5` |
+| `v0.4.x` | `v0.4` |
+| `v0.3.x` | `v0.3` |
+
+A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is for the newest framework version that laravel-go-lint supports.
+
+> [!NOTE]
+> This is how releases are numbered today, not a promise. Both projects are before v1.0, and the scheme may change, for example when a change here needs a minor version of its own. The release notes will say so.
+
 ## What it checks
 
 Each topic of Laravel Go has a page. It shows every report of its analyzers, and the code that they leave alone. A label says how a mistake shows:
@@ -194,113 +301,6 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 - **In doubt, there is no report.** Where an analyzer can't be sure, it says nothing.
 
 [How the reports are checked](https://github.com/mpyw/laravel-go-lint/blob/main/proof/CHECKS.md) has the details, for contributors.
-
-## Install
-
-| Method | Command | Needs |
-| --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.11"` | Nothing. Installs the prebuilt binary |
-| `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
-| `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
-| Release archive | See below | Nothing |
-
-```bash
-laravelgolint ./...
-```
-
-Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -droppedresult=false ./...`.
-
-<details>
-<summary>Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
-
-`mise use` pins the version in the project's `mise.toml`, so every checkout and CI run the same one. Add `-g` to install it for every project on your machine instead.
-
-```toml
-[tools]
-"github:mpyw/laravel-go-lint" = "0.5.11"
-```
-
-As a tool dependency in `go.mod`:
-
-```bash
-go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest
-go tool laravelgolint ./...
-```
-
-Through `go vet`, which runs it with the same package loading as the rest of your vet checks:
-
-```bash
-go vet -vettool=$(which laravelgolint) ./...
-```
-
-Without installing anything:
-
-```bash
-go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
-```
-
-From a release archive, verified against the published checksums:
-
-```bash
-VERSION=0.5.11
-REPO=https://github.com/mpyw/laravel-go-lint
-BASE="${REPO}/releases/download/v${VERSION}"
-curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
-curl -LO "${BASE}/checksums.txt"
-shasum -a 256 -c checksums.txt --ignore-missing
-tar xzf "laravelgolint_${VERSION}_darwin_arm64.tar.gz"
-```
-
-Inside golangci-lint, as a [module plugin](https://golangci-lint.run/plugins/module-plugins/). laravelgolint is not bundled with golangci-lint, so build a binary that holds it. Write `.custom-gcl.yml`:
-
-```yaml
-version: v2.13.1  # the golangci-lint release to build
-plugins:
-  - module: github.com/mpyw/laravel-go-lint
-    import: github.com/mpyw/laravel-go-lint/plugin
-    version: v0.5.11
-```
-
-Turn it on in `.golangci.yml`:
-
-```yaml
-version: "2"
-linters:
-  enable:
-    - laravelgolint
-  settings:
-    custom:
-      laravelgolint:
-        type: module
-        settings:
-          droppedresult: false  # turns one analyzer off
-```
-
-Without `settings`, every analyzer runs.
-
-Then build and run it:
-
-```bash
-golangci-lint custom  # writes ./custom-gcl
-./custom-gcl run ./...
-```
-
-</details>
-
-## Versions
-
-Use the release whose minor version is that of your `go.laravel.com`:
-
-| laravel-go-lint | `go.laravel.com` |
-| --- | --- |
-| `v0.5.x` | `v0.5` |
-| `v0.4.x` | `v0.4` |
-| `v0.3.x` | `v0.3` |
-
-A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is for the newest framework version that laravel-go-lint supports.
-
-> [!NOTE]
-> This is how releases are numbered today, not a promise. Both projects are before v1.0, and the scheme may change, for example when a change here needs a minor version of its own. The release notes will say so.
 
 ## Development
 

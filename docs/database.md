@@ -820,13 +820,17 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 <td>
 
 ```diff
--for posts, err := range model.Query[Post]().WhereEq("title", "draft").Chunk(ctx, 100) {
-+for posts, err := range model.Query[Post]().WhereEq("title", "draft").ChunkByID(ctx, 100) {
+ drafts := model.Query[Post]().WhereEq("title", "draft")
+-for posts, err := range drafts.Chunk(ctx, 100) {
++for posts, err := range drafts.ChunkByID(ctx, 100) {
  	if err != nil {
  		return
  	}
  	for i := range posts {
- 		if err := model.Update(ctx, &posts[i], db.Values{"title": "published"}); err != nil {
+ 		err := model.Update(ctx, &posts[i], db.Values{
+ 			"title": "published",
+ 		})
+ 		if err != nil {
  			return
  		}
  	}
@@ -2145,7 +2149,8 @@ The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/ma
 ```go
 func count(ctx context.Context, conn *sql.DB) bool {
 	var total int
-	err := conn.QueryRowContext(ctx, "select count(*) from users").Scan(&total)
+	err := conn.QueryRowContext(ctx, "select count(*) from users").
+		Scan(&total)
 
 	return err == sql.ErrNoRows
 }

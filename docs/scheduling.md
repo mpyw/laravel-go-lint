@@ -698,9 +698,11 @@ s.Command("emails:send").Weekdays()
 <td>
 
 ```go
-s.Command("emails:send").Mondays().When(func(context.Context) (bool, error) {
-	return time.Now().Minute() == 0, nil
-})
+s.Command("emails:send").
+	Mondays().
+	When(func(context.Context) (bool, error) {
+		return time.Now().Minute() == 0, nil
+	})
 ```
 
 </td>
