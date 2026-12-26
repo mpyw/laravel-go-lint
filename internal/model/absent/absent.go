@@ -171,7 +171,7 @@ func sometimes(t types.Type) bool {
 }
 
 // mayBeLeftOut reports whether t is made of what checkboxes send: a bool, a slice, a map,
-// or an array, a struct of these alone, or a pointer to one. A browser sends nothing for a
+// an array or a struct of these alone, or a pointer to one. A browser sends nothing for a
 // checkbox that isn't checked, nor for a group of them without a checked one, so the zero
 // value may be what the request says.
 func mayBeLeftOut(t types.Type) bool {
@@ -184,8 +184,11 @@ func mayBeLeftOut(t types.Type) bool {
 		switch u := t.Underlying().(type) {
 		case *types.Basic:
 			return u.Info()&types.IsBoolean != 0
-		case *types.Slice, *types.Map, *types.Array:
+		case *types.Slice, *types.Map:
 			return true
+		case *types.Array:
+			// A UUID is an array of bytes, which no checkbox sends.
+			return leftOut(u.Elem())
 		case *types.Struct:
 			// A time or a decimal has no field that a request names.
 			if u.NumFields() == 0 || seen[t] {

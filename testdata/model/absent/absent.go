@@ -98,7 +98,7 @@ var Cases = []func(r *web.Request) error{
 	},
 }
 
-// Times write zero values of structs that no checkbox sends.
+// Times write zero values that no checkbox sends.
 var Times = []func(r *web.Request) error{
 	func(r *web.Request) error {
 		form, err := r.Validate[Timed]()
@@ -113,6 +113,27 @@ var Times = []func(r *web.Request) error{
 			return err
 		}
 		return model.Update(r, stored(r), db.Values{"title": form.Named.Value}) // want `^form\.Named\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Key.Value}) // want `^form\.Key\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Any.Value}) // want `^form\.Any\.Value writes a zero value`
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Timed]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.None.Value}) // want `^form\.None\.Value writes a zero value`
 	},
 }
 
@@ -234,14 +255,27 @@ type Flags struct {
 	SMS   *bool `json:"sms"`
 }
 
-// Timed has structs that are no groups of checkboxes: one has a text, and one no
-// field that a request names.
+// Timed has values that are no groups of checkboxes, such as a struct with a text, one
+// without a field that a request names, and an array of bytes.
 type Timed struct {
 	At    validation.Sometimes[time.Time] `json:"at"`
 	Named validation.Sometimes[struct {
 		A bool
 		B string
 	}] `json:"named"`
+	Key  validation.Sometimes[UUID]     `json:"key"`
+	Any  validation.Sometimes[any]      `json:"any"`
+	None validation.Sometimes[struct{}] `json:"none"`
+}
+
+// UUID is an array, as that of github.com/google/uuid is.
+type UUID [16]byte
+
+// UnmarshalText reads a UUID.
+func (u *UUID) UnmarshalText(text []byte) error {
+	copy(u[:], text)
+
+	return nil
 }
 
 // Published has a flag that a checkbox sends.
