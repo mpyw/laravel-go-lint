@@ -77,7 +77,7 @@ theme:
     - search.highlight
 
 # The version selector in the header. mike keeps each version in a folder of the
-# gh-pages branch, and "latest" is another name of the newest (see pages.yml).
+# gh-pages branch, and "latest" is another name of the newest that is released (see pages.yml).
 extra:
   version:
     provider: mike

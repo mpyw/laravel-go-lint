@@ -2,7 +2,8 @@ name: Pages
 
 on:
   push:
-    branches: [main]
+    # Each branch has the docs of one minor version.
+    branches: [main, "v*.x"]
     # Only rebuild when something the site is generated from changes.
     # (GitHub Actions does not support YAML anchors, so the list is repeated.)
     paths:
@@ -24,12 +25,16 @@ on:
       - .github/pages/**
       - .github/workflows/pages.yml
   workflow_dispatch:
+  # tag_and_release.yml moves "latest" to the version that it released.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  # One group for all branches, since each deploys the whole gh-pages branch. A pull
+  # request deploys nothing, and has its own.
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 
 env:
@@ -67,13 +72,13 @@ jobs:
       - name: Validate rendered links, anchors and assets
         run: .venv/bin/python .github/scripts/check-site-links.py
 
-  # Main only, and the only job with write scopes. mike builds the site into the
+  # Not for a pull request, and the only job with write scopes. mike builds the site into the
   # folder of its version on the gh-pages branch, which keeps the older versions.
   # The whole branch is then deployed, so the Pages source stays GitHub Actions.
   deploy:
     name: Deploy to GitHub Pages
     needs: validate
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/v') && endsWith(github.ref, '.x'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -94,8 +99,8 @@ jobs:
       - name: Assemble the site source
         run: .venv/bin/python .github/scripts/build-docs-site.py
 
-      # The version is the one that the README installs. A new minor version gets a
-      # folder of its own, and "latest" moves to it.
+      # The version is the one that the README installs. "latest" is the newest one
+      # that has a tag, so the docs of main don't take it before their release.
       - name: Build the version into gh-pages
         run: |
           git config user.name "github-actions[bot]"
@@ -103,8 +108,13 @@ jobs:
           git fetch origin gh-pages:gh-pages || echo "gh-pages doesn't exist yet"
           version=$(sed -n 's/^VERSION=\([0-9]*\.[0-9]*\)\..*/\1/p' README.md)
           test -n "$version"
+          tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | sort -V)
+          title="v$version.*"
+          grep -q "^$version\." <<<"$tags" || title="$title (unreleased)"
+          names=("$version")
+          [[ "$(tail -n 1 <<<"$tags")" != "$version".* ]] || names+=(latest)
           # mike runs the mkdocs that it finds in the PATH.
-          PATH="$PWD/.venv/bin:$PATH" mike deploy --push --allow-empty --update-aliases --title "v$version.*" "$version" latest
+          PATH="$PWD/.venv/bin:$PATH" mike deploy --push --allow-empty --update-aliases --title "$title" "${names[@]}"
 
       - name: Put the site together
         run: |
