@@ -1,0 +1,17 @@
+a builder called through a variable has a callee
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..cb63d24a5354 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -124,7 +124,7 @@
+ // called is the builder that a call names.
+ func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool) {
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-	if fn == nil || fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "go.laravel.com") {
++	if fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "go.laravel.com") {
+ 		return nil, Builder{}, false
+ 	}
+ 	b, ok := Builders[fn.Origin().FullName()]

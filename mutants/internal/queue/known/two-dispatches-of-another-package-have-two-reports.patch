@@ -1,0 +1,17 @@
+two dispatches of another package have two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..6fb64cf88800 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -262,7 +262,7 @@
+ 			if unknown(given) == nil {
+ 				continue
+ 			}
+-			if places[given.Type] == nil {
++			if true {
+ 				below = append(below, given)
+ 			}
+ 			places[given.Type] = append(places[given.Type], given.Place)

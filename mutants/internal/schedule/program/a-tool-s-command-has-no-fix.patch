@@ -1,0 +1,17 @@
+a tool's command has no fix
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..ca8d234b63e2 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -118,7 +118,7 @@
+ 		}
+ 
+ 		return ": call Shell with it"
+-	case strings.ContainsAny(line, "&;") || !isKnown(words) && !isOption(words[1]) && words[1][0] != '/':
++	case strings.ContainsAny(line, "&;") || !isOption(words[1]) && words[1][0] != '/':
+ 		return ""
+ 	}
+ 	for i, w := range words {

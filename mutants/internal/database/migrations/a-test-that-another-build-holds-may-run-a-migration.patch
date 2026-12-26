@@ -1,0 +1,17 @@
+a test that another build holds may run a migration
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..c353a0b8513c 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -60,7 +60,7 @@
+ 	names, known := entries(pass, list)
+ 	// A file that this build leaves out may use the function of one that looks
+ 	// unused.
+-	if !known || slices.ContainsFunc(pass.IgnoredFiles, func(name string) bool { return !test(name) }) {
++	if !known || slices.ContainsFunc(pass.IgnoredFiles, func(name string) bool { return true }) {
+ 		return
+ 	}
+ 	run := all.Type().Underlying().(*types.Slice).Elem().Underlying().(*types.Struct).Field(runField).Type()

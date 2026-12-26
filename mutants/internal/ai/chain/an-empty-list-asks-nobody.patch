@@ -1,0 +1,17 @@
+an empty list asks nobody
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..a30b50f3b2f5 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -176,7 +176,7 @@
+ 	info := pass.TypesInfo
+ 	name, ok := named(info, one.expr.Args[0])
+ 	// A spread list, as targets..., names no provider.
+-	if !ok || len(list.expr.Args) == 0 {
++	if !ok {
+ 		return
+ 	}
+ 	if slices.ContainsFunc(list.expr.Args, func(e ast.Expr) bool {

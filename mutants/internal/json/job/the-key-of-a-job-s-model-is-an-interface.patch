@@ -1,0 +1,18 @@
+the key of a job's model is an interface
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..2c5dc834af69 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -71,7 +71,8 @@
+ // that is unexported or has another tag, or with an embedded field beside it, and says
+ // so in other words.
+ func keyed(t types.Type, s *types.Struct) types.Type {
+-	unknown := types.NewTypeParam(types.NewTypeName(token.NoPos, nil, "Key", nil), types.NewInterfaceType(nil, nil))
++	_ = token.NoPos
++	unknown := types.NewInterfaceType(nil, nil)
+ 	var fields []*types.Var
+ 	var tags []string
+ 	models, embeds := false, false

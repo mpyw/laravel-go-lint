@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Refuse to release a commit that CI hasn't tested with every control.
+"""Refuse to release a commit that CI hasn't tested.
 
-A pull request runs only the controls that it can affect, so its green run isn't
-enough. A push to main and a run by hand of ci.yml run every control. This
-passes when one of those is green on the checked-out commit, and else says what
-to do.
+A run for a pull request tests the merge with main as it then was, so a green one
+isn't enough. This passes when a push to main or a run by hand of ci.yml is green
+on the checked-out commit, and else says what to do.
 
 Run: python3 -I .github/scripts/check-full-run.py, with GH_TOKEN set
 Its tests are in .github/scripts/test-check-full-run.py.
@@ -22,7 +21,7 @@ def problem(sha: str, runs: list[dict]) -> str | None:
     full = [r for r in runs if r["event"] in ("push", "workflow_dispatch")]
     if any(r["conclusion"] == "success" for r in full):
         return None
-    refusal = f"CI has no green run with every control on {sha}, so this commit can't be released."
+    refusal = f"CI has no green run on {sha}, so this commit can't be released."
     if not full:
         start = "If it is the newest commit of main, start one: gh workflow run ci.yml --ref main"
         return f"{refusal} {start}. If not, release the newest one."
@@ -42,7 +41,7 @@ def main() -> int:
     if error := problem(sha, runs["workflow_runs"]):
         print(f"::error::{error}")
         return 1
-    print(f"CI is green with every control on {sha}")
+    print(f"CI is green on {sha}")
     return 0
 
 

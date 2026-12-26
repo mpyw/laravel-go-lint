@@ -1,0 +1,17 @@
+a cursor of a join row holds the transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..6dc2203943b8 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -176,7 +176,7 @@
+ 	case call.Builder:
+ 		m := r.models.Read(c.Model())
+ 
+-		return m != nil && m.Usable() && !m.JoinRow && r.functions.Unbound(c.Receiver)
++		return m != nil && m.Usable() && r.functions.Unbound(c.Receiver)
+ 	}
+ 
+ 	return false

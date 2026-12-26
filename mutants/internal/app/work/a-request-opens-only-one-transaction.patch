@@ -1,0 +1,17 @@
+a request opens only one transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..68311386dda6 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -598,7 +598,7 @@
+ func (c *check) root(v *types.Var) *types.Var {
+ 	for {
+ 		opener, ok := c.opened[v]
+-		if !ok {
++		if !ok || true {
+ 			return v
+ 		}
+ 		v = opener

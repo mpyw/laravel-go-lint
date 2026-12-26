@@ -1,0 +1,17 @@
+a route without a constant name is read
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/route/route.go b/internal/event/route/route.go
+index e26c0c9c591c..1ce072ff42a6 100644
+--- a/internal/event/route/route.go
++++ b/internal/event/route/route.go
+@@ -31,7 +31,7 @@
+ 		for _, elt := range lit.Elts {
+ 			entry := elt.(*ast.KeyValueExpr)
+ 			key := pass.TypesInfo.Types[entry.Key].Value
+-			if key == nil {
++			if key == nil && false {
+ 				continue
+ 			}
+ 			for _, c := range append([]channel.Channel{channel.Mail}, channel.Listed...) {

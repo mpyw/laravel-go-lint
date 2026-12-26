@@ -1,0 +1,17 @@
+a close in main has a report
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..2d8d8f38e9f7 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -120,7 +120,7 @@
+ 		call := n.(*ast.CallExpr)
+ 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+ 		if ok && selector.Sel.Name == "Close" && len(call.Args) == 0 && c.isShared(selector.X) &&
+-			!inMain(pass, stack) && !dispatch.InTest(pass, call.Pos()) {
++			(true || !inMain(pass, stack)) && !dispatch.InTest(pass, call.Pos()) {
+ 			pass.ReportRangef(call, "%s", words)
+ 		}
+ 

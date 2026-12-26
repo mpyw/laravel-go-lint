@@ -1,0 +1,17 @@
+no other pointer field leads to the same place
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..9f2e36522596 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -80,7 +80,7 @@
+ 			return nil, schema.TypeWords("cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When", t.Type, f.path, p.Elem()), p.Elem()
+ 		}
+ 		// For names the first of its pointers whose struct holds the address.
+-		if at.mayBeIn(p.Elem()) {
++		if false {
+ 			return nil, "", nil
+ 		}
+ 	}

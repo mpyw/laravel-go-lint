@@ -1,0 +1,17 @@
+an Implicit of another signature that returns false is missed
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..ed54bf5d685e 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -59,7 +59,7 @@
+ 		return jobtype.Because(words, "give a pointer to the rule")
+ 	}
+ 	// One that the package calls has a purpose of its own.
+-	if !customMistaken(found.Signature()) || customRefuses(pass, found) || jobtype.Called(pass, found.Origin()) {
++	if !customMistaken(found.Signature()) || jobtype.Called(pass, found.Origin()) {
+ 		return ""
+ 	}
+ 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {

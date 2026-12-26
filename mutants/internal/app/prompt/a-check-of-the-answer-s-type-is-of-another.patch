@@ -1,0 +1,17 @@
+a check of the answer's type is of another
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..b0093807d075 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -166,7 +166,7 @@
+ func (p prompt) validate(call *ast.CallExpr) {
+ 	check := p.TypesInfo.TypeOf(call.Fun).(*types.Signature).Params().At(0).Type().(*types.Signature)
+ 	checked := check.Params().At(0).Type()
+-	if types.Identical(checked, p.answer) {
++	if false {
+ 		return
+ 	}
+ 	if words := schema.TypeWords(misvalidate, p.question, checked, p.answer); words != "" {

@@ -1,0 +1,17 @@
+a panic for a value is none
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..12fdc1dd4ba7 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -1258,7 +1258,7 @@
+ 		for _, in := range b.Instrs {
+ 			switch in := in.(type) {
+ 			case *ssa.Panic:
+-				if !forNil(b) {
++				if false {
+ 					return true
+ 				}
+ 			case ssa.CallInstruction:

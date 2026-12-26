@@ -1,0 +1,17 @@
+a report names the pointer to an event
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..76b7dd20567b 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -208,7 +208,7 @@
+ 	if fn == nil || jobtype.Signature(jobtype.Addressed(t), m.name) == m.signature() || !m.mistaken(fn.Signature()) || jobtype.Called(pass, fn.Origin()) {
+ 		return
+ 	}
+-	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
++	if pointer, ok := types.Unalias(t).(*types.Pointer); ok && false {
+ 		t = pointer.Elem()
+ 	}
+ 	pass.ReportRangef(at, "%s", m.words(pass, t, "it has another signature", "it", "declare %s as "+m.source()))

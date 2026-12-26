@@ -1,0 +1,17 @@
+an embedded struct ends the walk for what is nil
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..6be1705b031d 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -278,7 +278,7 @@
+ 		case !walksEmbed(f, st.Tag(i)):
+ 			continue
+ 		case inner == f.Type():
+-			if found, ended = authorizeOnNil(inner, filled, way...); ended {
++			if found, ended = authorizeOnNil(inner, filled, way...); true {
+ 				return found, true
+ 			}
+ 			continue

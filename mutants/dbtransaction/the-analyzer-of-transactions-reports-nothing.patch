@@ -1,0 +1,17 @@
+the analyzer of transactions reports nothing
+
+The queries outside their transaction, the dbtransaction analyzer.
+
+Check: go test -count=1 -run TestAnalyzer ./dbtransaction
+
+diff --git a/dbtransaction/dbtransaction.go b/dbtransaction/dbtransaction.go
+index 50bf3db24c5e..f54683d1f2d5 100644
+--- a/dbtransaction/dbtransaction.go
++++ b/dbtransaction/dbtransaction.go
+@@ -23,5 +23,5 @@
+ 	Requires:   bypass.Requires,
+ 	FactTypes:  bypass.FactTypes,
+ 	ResultType: bypass.ResultType,
+-	Run:        bypass.Run,
++	Run:        func(*analysis.Pass) (any, error) { return nil, nil },
+ }

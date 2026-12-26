@@ -1,0 +1,17 @@
+one call that gives the arguments of a query has several
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..076fb974bdd9 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -212,7 +212,7 @@
+ 	for _, need := range f.Needs(fn) {
+ 		need.Joins = need.Joins || runs(fn) && f.joins(fn, call)
+ 		// One call may give all the arguments, as in save(next()).
+-		if need.Param < len(args) {
++		if true {
+ 			given = append(given, Given{need, args[need.Param], fn})
+ 		}
+ 	}

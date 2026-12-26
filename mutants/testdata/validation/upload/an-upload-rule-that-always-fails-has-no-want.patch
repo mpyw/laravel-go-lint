@@ -1,0 +1,17 @@
+an upload rule that always fails has no want
+
+Check: cd testdata && go test -count=1 -run TestAnUploadRuleFailsOnAList ./oracle
+
+diff --git a/testdata/validation/upload/upload.go b/testdata/validation/upload/upload.go
+index fa38853999ec..85d6a07a6629 100644
+--- a/testdata/validation/upload/upload.go
++++ b/testdata/validation/upload/upload.go
+@@ -152,7 +152,7 @@
+ 	},
+ 	func(r *web.Request) (validation.Errors, error) {
+ 		var f post
+-		return sent(r.ValidateInto(&f, rule.Field(&f.Docs, rule.Image))) // want `rule\.Image on upload\.post\.docs fails for every value: it checks one upload, not map\[string\]\*web\.Upload; use rule\.Each to check each element$`
++		return sent(r.ValidateInto(&f, rule.Field(&f.Docs, rule.Image)))
+ 	},
+ 	// The fix isn't named: a request gives an array or a named list no list of
+ 	// uploads, and the elements of rooms are lists.

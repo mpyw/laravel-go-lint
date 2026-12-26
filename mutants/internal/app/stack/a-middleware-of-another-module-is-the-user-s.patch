@@ -1,0 +1,17 @@
+a middleware of another module is the user's
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..cf4355774d81 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -133,7 +133,7 @@
+ 			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
+ 			case p.Path == pass.Pkg.Path():
+ 				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("this middleware." + l.Kind)})
+-			case hint.Ours(pass, types.NewPackage(p.Path, "")):
++			case true || hint.Ours(pass, types.NewPackage(p.Path, "")):
+ 				reports = append(reports, analysis.Diagnostic{Pos: main.Pos(), Message: l.words("the middleware." + l.Kind + " at " + l.Place)})
+ 			}
+ 		}

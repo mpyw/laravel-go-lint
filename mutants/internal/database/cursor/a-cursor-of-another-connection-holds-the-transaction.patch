@@ -1,0 +1,17 @@
+a cursor of another connection holds the transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..01ff0580ca2f 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -172,7 +172,7 @@
+ 	case call.DB:
+ 		return true
+ 	case call.Query:
+-		return r.functions.Unbound(c.Receiver)
++		return true
+ 	case call.Builder:
+ 		m := r.models.Read(c.Model())
+ 

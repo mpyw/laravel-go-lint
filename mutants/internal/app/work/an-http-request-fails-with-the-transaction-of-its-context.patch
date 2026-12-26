@@ -1,0 +1,17 @@
+an HTTP request fails with the transaction of its context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..fa732a0f4245 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -758,7 +758,7 @@
+ // looks at the transaction of one first (db/tx.go:273). Where the cache may run the function
+ // at once, in a transaction, dbtransaction reports one of another context.
+ func (c *check) canceled(own *ast.Field, given ended.Given) string {
+-	if tx := c.source(given.Arg); given.Joins && slices.Contains(c.over, tx) {
++	if tx := c.source(given.Arg); slices.Contains(c.over, tx) {
+ 		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, tx))
+ 	}
+ 	l, ok := c.lapsed[variableOf(c.pass.TypesInfo, ast.Unparen(given.Arg))]

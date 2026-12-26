@@ -1,0 +1,16 @@
+a task of a period may pick a day of the week
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -1038,7 +1038,7 @@
+ 		return 0, "", false
+ 	}
+ 	period, days := methodName(calls[day]), methodName(calls[weekday])
+-	if !slices.Contains(duePeriods, period) || !slices.Contains(dueWeekdayMethods, days) {
++	if !slices.Contains(dueWeekdayMethods, days) {
+ 		return 0, "", false
+ 	}
+ 

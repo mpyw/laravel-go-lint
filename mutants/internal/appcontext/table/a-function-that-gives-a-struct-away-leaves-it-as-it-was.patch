@@ -1,0 +1,17 @@
+a function that gives a struct away leaves it as it was
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..b7d299797f5b 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -894,7 +894,7 @@
+ 	}
+ 	got, in := w.s.walked(fn, recv, args, w.maybe)
+ 	switch {
+-	case in == nil && (recv.reaches() || slices.ContainsFunc(args, value.reaches)), in != nil && in.all:
++	case in == nil && (recv.reaches() || slices.ContainsFunc(args, value.reaches)), in != nil && in.all && false:
+ 		w.forget()
+ 	case in != nil:
+ 		for name := range in.spoiled {

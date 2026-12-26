@@ -1,0 +1,15 @@
+a method of the cache loses no column
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -660,7 +660,6 @@
+ func init() {
+ 	for _, name := range []string{"Get", "Pull", "Remember", "Flexible"} {
+ 		cachedReads[cache+"."+name] = "cache." + name
+-		cachedReads["(*"+cache+".Cache)."+name] = "cache." + name
+ 	}
+ }
+ 

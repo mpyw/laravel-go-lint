@@ -1,0 +1,17 @@
+a range that runs backward has no hint
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..b30ac5e36e1a 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -136,7 +136,7 @@
+ 		return 0, &Problem{Kind: Value, Text: to}
+ 	}
+ 	if l > h {
+-		return 0, &Problem{Kind: Backward, Text: span, Hint: f.wrapped(from, to, l, h)}
++		return 0, &Problem{Kind: Backward, Text: span}
+ 	}
+ 
+ 	return l, nil

@@ -1,0 +1,16 @@
+a parse that panics is a day that never comes
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -525,7 +525,7 @@
+ 	}
+ 	_, p, ok := cron.Expression(texts)
+ 
+-	return texts, ok && p == nil
++	return texts, p == nil && (ok || true)
+ }
+ 
+ // never is a task that the analyzer knows Check accepts, and that runs on no day: the call

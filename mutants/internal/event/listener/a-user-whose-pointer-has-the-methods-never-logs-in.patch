@@ -1,0 +1,17 @@
+a user whose pointer has the methods never logs in
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..165c4963e6a0 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -167,7 +167,7 @@
+ 	if !usertype.Authenticatable(account) {
+ 		// Only the pointer may have the methods. A guard then needs a laravel.Users of
+ 		// the application's own.
+-		if usertype.Authenticatable(argument) {
++		if false {
+ 			return ""
+ 		}
+ 

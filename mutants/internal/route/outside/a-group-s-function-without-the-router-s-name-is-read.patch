@@ -1,0 +1,18 @@
+a group's function without the router's name is read
+
+A route of a group that is registered on the router outside it.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -134,7 +134,7 @@
+ 		return nil, nil
+ 	}
+ 	names := literal.Type.Params.List[0].Names
+-	if len(names) == 0 || names[0].Name == "_" {
++	if len(names) == 0 {
+ 		return nil, nil
+ 	}
+ 	v, _ := f.pass.TypesInfo.Defs[names[0]].(*types.Var)

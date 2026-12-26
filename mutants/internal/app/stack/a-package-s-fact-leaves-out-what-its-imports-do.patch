@@ -1,0 +1,17 @@
+a package's fact leaves out what its imports do
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..8b108dc6ff10 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -108,7 +108,7 @@
+ 		return nil
+ 	}
+ 	fact := &Fact{slices.SortedFunc(maps.Values(packages), func(a, b Package) int { return strings.Compare(a.Path, b.Path) })}
+-	pass.ExportPackageFact(fact)
++	pass.ExportPackageFact(&Fact{[]Package{packages[pass.Pkg.Path()]}})
+ 	main := program.Main(pass.Pkg)
+ 	if main == nil {
+ 		return nil

@@ -1,0 +1,17 @@
+the returned functions' table has another name than the framework
+
+Check: cd testdata && go test -count=1 -run TestEachReturnedFunctionPanics ./oracle
+
+diff --git a/internal/appcontext/table/unbound.go b/internal/appcontext/table/unbound.go
+index a1159fb053ea..329c4369fbd5 100644
+--- a/internal/appcontext/table/unbound.go
++++ b/internal/appcontext/table/unbound.go
+@@ -81,7 +81,7 @@
+ // without the application, by the name in the panic.
+ var Returned = map[string]string{
+ 	"go.laravel.com.Once":    "laravel.Once",
+-	"go.laravel.com.OnceFor": "laravel.OnceFor",
++	"go.laravel.com.OnceFor": "laravel.Once",
+ }
+ 
+ // A Receiver is a value without an application of its own.

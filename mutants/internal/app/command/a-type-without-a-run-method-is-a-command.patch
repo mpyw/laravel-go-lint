@@ -1,0 +1,17 @@
+a type without a Run method is a command
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..3d4a318cf49b 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -131,7 +131,7 @@
+ func isCommand(t types.Type) bool {
+ 	for name, signature := range required {
+ 		if jobtype.Signature(t, name) != signature {
+-			return false
++			continue
+ 		}
+ 	}
+ 

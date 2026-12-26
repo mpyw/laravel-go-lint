@@ -1,0 +1,17 @@
+a pointer from a channel is a field's
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..61678d1b24d9 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -475,7 +475,7 @@
+ 
+ // addressed returns x when e is &x, and nil otherwise.
+ func addressed(e ast.Expr) ast.Expr {
+-	if u, ok := ast.Unparen(e).(*ast.UnaryExpr); ok && u.Op == token.AND {
++	if u, ok := ast.Unparen(e).(*ast.UnaryExpr); ok && u.Op != token.ILLEGAL {
+ 		return u.X
+ 	}
+ 

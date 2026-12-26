@@ -1,0 +1,16 @@
+a context that a paged loop changes is Chunk's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -253,7 +253,7 @@
+ 
+ 		return v
+ 	}
+-	changed := variable.Changed(r.info, stack[len(stack)-1], v)
++	changed := variable.Changed(r.info, stack[len(stack)-1], v) && false
+ 	ast.Inspect(stack[1], func(n ast.Node) bool {
+ 		// The loop may call a function that is written before it.
+ 		if literal, ok := n.(*ast.FuncLit); ok && !slices.Contains(stack, n) {

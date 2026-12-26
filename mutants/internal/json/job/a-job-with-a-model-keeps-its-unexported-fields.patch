@@ -1,0 +1,17 @@
+a job with a model keeps its unexported fields
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..3d7332ea2cee 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -87,7 +87,7 @@
+ 			f = types.NewField(f.Pos(), f.Pkg(), f.Name(), unknown, false)
+ 		case f.Embedded():
+ 			embeds = true
+-		case !f.Exported():
++		case false && !f.Exported():
+ 			continue
+ 		}
+ 		fields, tags = append(fields, f), append(tags, s.Tag(i))

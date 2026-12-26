@@ -1,0 +1,17 @@
+a deleted_at under another name is a soft delete
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..b1ebaa7144d2 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -252,7 +252,7 @@
+ 	}
+ 	columns, _ := schema.ColumnFields(model)
+ 
+-	return slices.ContainsFunc(columns, func(c schema.ColumnField) bool { return c.Column == column && c.Field.Name() == field })
++	return slices.ContainsFunc(columns, func(c schema.ColumnField) bool { return c.Column == column })
+ }
+ 
+ // forGood matches the names of code that removes rows on purpose.

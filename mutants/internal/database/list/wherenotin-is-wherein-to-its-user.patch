@@ -1,0 +1,17 @@
+WhereNotIn is WhereIn to its user
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..e28b796f3cfb 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -99,7 +99,7 @@
+ 		return ""
+ 	case c.Name == "FindMany":
+ 		return "FindMany gives its keys to WhereIn: for one key, use Find"
+-	case c.Name == "WhereNotIn":
++	case c.Name == "":
+ 		return "WhereNotIn takes what WhereIn takes: for one value, use WhereNe"
+ 	}
+ 

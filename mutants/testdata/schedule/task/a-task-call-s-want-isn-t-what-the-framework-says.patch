@@ -1,0 +1,17 @@
+a task call's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/schedule/task/task.go b/testdata/schedule/task/task.go
+index 70ea4418846d..1620f024e300 100644
+--- a/testdata/schedule/task/task.go
++++ b/testdata/schedule/task/task.go
+@@ -50,7 +50,7 @@
+ 	func() { _, _ = task.Map(Ctx, items, none, double) },            // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`
+ 	func() { _, _ = task.Map(Ctx, items, typed, double) },           // want `task\.Map: the limit is -2, but it must be at least 1, such as 5`
+ 	func() { _, _ = task.Map(Ctx, items, int(pool), double) },       // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`
+-	func() { _, _ = task.Map(Ctx, items, (few-5)*2, double) },       // want `task\.Map: the limit is -4, but it must be at least 1, such as 5`
++	func() { _, _ = task.Map(Ctx, items, (few-5)*2, double) },       // want `task\.Map: the limit is -5, but it must be at least 1, such as 5`
+ 	func() { _, _ = task.Map(Ctx, items, 0.0, double) },             // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`
+ 	func() { _, _ = task.Map(Ctx, []int{}, 0, double) },             // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`
+ 	func() { _, _ = task.Map[int, int](nil, nil, 0, nil) },          // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`

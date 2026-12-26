@@ -1,0 +1,17 @@
+a line of a diff without a mark is of both sides
+
+Check: go test -count=1 -run TestExamplesOfAPage ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 88c81b217966..5ff5f609f1ea 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -160,7 +160,7 @@
+ 		case '\n':
+ 			before += line
+ 			after += line
+-		case ' ':
++		case ' ', '\t':
+ 			before += line[1:]
+ 			after += line[1:]
+ 		case '-':

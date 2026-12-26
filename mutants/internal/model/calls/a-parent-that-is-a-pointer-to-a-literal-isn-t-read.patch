@@ -1,0 +1,17 @@
+a parent that is a pointer to a literal isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..4bdc373374e3 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -139,7 +139,7 @@
+ 			return parentIDUnknown
+ 		}
+ 	case *ast.UnaryExpr:
+-		if e.Op == token.AND {
++		if e.Op == token.ARROW {
+ 			return parentIDAt(info, e.X, index)
+ 		}
+ 	case *ast.StarExpr:

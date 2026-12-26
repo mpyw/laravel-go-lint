@@ -1,0 +1,17 @@
+a blueprint's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/blueprint/blueprint.go b/testdata/database/blueprint/blueprint.go
+index 43dda958b535..a75c91f6ff0c 100644
+--- a/testdata/database/blueprint/blueprint.go
++++ b/testdata/database/blueprint/blueprint.go
+@@ -197,7 +197,7 @@
+ // Keys are the cases of a foreign key.
+ var Keys = []func() error{
+ 	func() error { return schema.Create(c, "posts", func(t T) { t.Foreign("user_id") }) },                     // want "the foreign key `posts_user_id_foreign` references no table: call References or Constrained"
+-	func() error { return schema.Alter(c, "users", func(t T) { t.Foreign("team_id") }) },                      // want "the foreign key `users_team_id_foreign` references no table: call References or Constrained"
++	func() error { return schema.Alter(c, "users", func(t T) { t.Foreign("team_id") }) },                      // want "the foreign key `users_team_foreign` references no table: call References or Constrained"
+ 	func() error { return schema.Create(c, "posts", func(t T) { t.Foreign("team_id", "user_id") }) },          // want "the foreign key `posts_team_id_user_id_foreign` references no table: call References or Constrained"
+ 	func() error { return schema.Create(c, "posts", func(t T) { t.Foreign() }) },                              // want "the foreign key `posts__foreign` references no table: call References or Constrained"
+ 	func() error { return schema.Create(c, "Blog.old-posts", func(t T) { t.Foreign("userID") }) },             // want "the foreign key `blog_old_posts_userid_foreign` references no table: call References or Constrained"

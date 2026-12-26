@@ -1,0 +1,17 @@
+each method that runs a search ignores the limit
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/limit/limit.go b/internal/search/limit/limit.go
+index 60ca0a2aa053..be5320e285ed 100644
+--- a/internal/search/limit/limit.go
++++ b/internal/search/limit/limit.go
+@@ -17,7 +17,7 @@
+ // models of all pages.
+ func Run(pass *analysis.Pass, chains []chain.Chain) {
+ 	for _, c := range chains {
+-		if !strings.HasSuffix(c.Run.Name, "Paginate") {
++		if strings.HasSuffix(c.Run.Name, "-") {
+ 			continue
+ 		}
+ 		for _, step := range c.Steps {

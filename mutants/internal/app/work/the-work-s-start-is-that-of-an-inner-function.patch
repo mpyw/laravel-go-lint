@@ -1,0 +1,16 @@
+the work's start is that of an inner function
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..9242ea557a5b 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -450,6 +450,7 @@
+ 			if to.waits {
+ 				c.wait(args[0])
+ 			}
++			c.start = work.Pos()
+ 			switch to.runs {
+ 			case "":
+ 				continue

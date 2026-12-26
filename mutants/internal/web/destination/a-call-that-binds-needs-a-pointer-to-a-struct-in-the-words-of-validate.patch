@@ -1,0 +1,17 @@
+a call that binds needs a pointer to a struct in the words of Validate
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..f9c71f710de6 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -105,7 +105,7 @@
+ 			return ""
+ 		}
+ 	}
+-	if binds {
++	if false {
+ 		return schema.TypeWords(pointerFormat, t)
+ 	}
+ 	op := "Validate"

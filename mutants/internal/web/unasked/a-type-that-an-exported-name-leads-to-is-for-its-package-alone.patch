@@ -1,0 +1,16 @@
+a type that an exported name leads to is for its package alone
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -187,7 +187,7 @@
+ 		}
+ 	}
+ 
+-	return func(key string) bool { return exported[key] || !strings.HasPrefix(key, pkg.Path()+" ") }
++	return func(key string) bool { return !strings.HasPrefix(key, pkg.Path()+" ") }
+ }
+ 
+ // key names a type for each package. The types that a generic one makes have one key.

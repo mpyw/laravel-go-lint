@@ -1,0 +1,15 @@
+a form's method that reads an upload looks nothing up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -135,7 +135,6 @@
+ 		if recv == nil {
+ 			return true
+ 		}
+-		reads(n, shown)
+ 		switch n := n.(type) {
+ 		case *ast.SelectorExpr:
+ 			if selection := info.Selections[n]; selection != nil && selection.Kind() == types.FieldVal {

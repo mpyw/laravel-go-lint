@@ -1,0 +1,17 @@
+the scheduling page shows a report the analyzer doesn't give
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/scheduling.md b/docs/scheduling.md
+index f75224a85cd5..393f2e833655 100644
+--- a/docs/scheduling.md
++++ b/docs/scheduling.md
+@@ -45,7 +45,7 @@
+ ```
+ 
+ </td>
+-<td><code>the task emails:send: the cron expression "0 0 * * 8": the day of the week "8" isn't from 0 to 7</code></td>
++<td><code>the task emails:send: the cron expression "0 0 * * 8": the day of the week "8" isn't from 0 to 6</code></td>
+ </tr>
+ <tr>
+ <td>

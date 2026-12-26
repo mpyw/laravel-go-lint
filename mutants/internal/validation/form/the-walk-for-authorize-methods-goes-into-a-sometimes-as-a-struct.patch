@@ -1,0 +1,17 @@
+the walk for Authorize methods goes into a Sometimes as a struct
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..4ccff99abba7 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -62,7 +62,7 @@
+ // visit walks t, and reports whether the walk ends there, as walk's does. wraps
+ // is walk's.
+ func (w *authorizeWalk) visit(t types.Type, wraps []types.Type, at authorizeAt) bool {
+-	if value := sometimesValue(t); value != nil {
++	if value := sometimesValue(t); false && value != nil {
+ 		return w.visit(value, wraps, at)
+ 	}
+ 	if isOpen(t) && !w.declared {

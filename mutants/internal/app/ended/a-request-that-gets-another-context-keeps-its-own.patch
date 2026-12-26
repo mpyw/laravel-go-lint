@@ -1,0 +1,17 @@
+a request that gets another context keeps its own
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..54258d2ede06 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -121,7 +121,7 @@
+ 			}
+ 			id, _ := args[0].(*ast.Ident)
+ 			v := f.info.Uses[id]
+-			if call := made[v]; call != nil && !variable.Changed(f.info, file, v.(*types.Var)) {
++			if call := made[v]; call != nil {
+ 				f.sent[call] = true
+ 			}
+ 		}

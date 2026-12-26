@@ -1,0 +1,17 @@
+a function that is called where it is made has a name
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..f28a7edddd57 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -53,7 +53,7 @@
+ 			return "", "", false
+ 		}
+ 		name, ok = table.Returned[fn.FullName()]
+-		if id, isVariable := ast.Unparen(call.Fun).(*ast.Ident); isVariable {
++		if id, isVariable := ast.Unparen(call.Fun).(*ast.Ident); isVariable || true {
+ 			why = name + " made " + id.Name
+ 		}
+ 

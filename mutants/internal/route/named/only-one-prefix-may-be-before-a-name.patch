@@ -1,0 +1,17 @@
+only one prefix may be before a name
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..b0950bcc4284 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -298,7 +298,7 @@
+ 	return s == "" || slices.ContainsFunc(parts, func(part string) bool {
+ 		rest, ok := strings.CutPrefix(s, part)
+ 
+-		return ok && joins(rest, parts)
++		return ok && rest == ""
+ 	})
+ }
+ 

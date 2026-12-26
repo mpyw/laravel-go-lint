@@ -1,0 +1,17 @@
+a test's prefix is one of the program
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..3c819138d8ec 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -425,7 +425,7 @@
+ 					hand(e)
+ 				}
+ 			}
+-			if method, _ := registration.RouterMethod(pass.TypesInfo, n); method == "Name" && !inTest(pass, n.Pos()) {
++			if method, _ := registration.RouterMethod(pass.TypesInfo, n); method == "Name" {
+ 				prefix, _ := registration.Text(pass.TypesInfo, n.Args[0])
+ 				p.Prefixes = append(p.Prefixes, prefix)
+ 			}

@@ -1,0 +1,17 @@
+NeedsApprovalWhen needs approval
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..ddebde6523db 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -264,7 +264,7 @@
+ 		case "NeedsApproval":
+ 			return true
+ 		case "NeedsApprovalWhen":
+-			return false
++			return true
+ 		}
+ 		inner, v := r.written(on)
+ 		if v != nil {

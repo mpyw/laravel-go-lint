@@ -1,0 +1,17 @@
+a length of time of another module can be another type
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..4966d466f065 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -76,7 +76,7 @@
+ 	}
+ 	switch {
+ 	case fix != "":
+-	case reason == "" && isDuration(f.typ) && (f.path == "" || isElement(f.path) || f.typed(pass, root)):
++	case reason == "" && isDuration(f.typ) && (f.path == "" || isElement(f.path) || true):
+ 		fix = "use an int64 instead, such as a number of seconds"
+ 	case f.path == "" || isElement(f.path):
+ 		if reason == "" {

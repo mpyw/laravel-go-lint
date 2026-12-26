@@ -1,0 +1,17 @@
+a type with a field of a method's name can have the method
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..c84bcb199c06 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -84,7 +84,7 @@
+ 	if len(index) != 1 {
+ 		return schema.TypeWords("give %s a method %s", named, source)
+ 	}
+-	if _, ok := obj.(*types.Func); !ok {
++	if obj == nil {
+ 		return ""
+ 	}
+ 

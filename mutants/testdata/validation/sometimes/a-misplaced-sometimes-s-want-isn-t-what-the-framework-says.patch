@@ -1,0 +1,17 @@
+a misplaced Sometimes's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/sometimes/sometimes.go b/testdata/validation/sometimes/sometimes.go
+index e7c19aedae55..61f1b18c1673 100644
+--- a/testdata/validation/sometimes/sometimes.go
++++ b/testdata/validation/sometimes/sometimes.go
+@@ -193,7 +193,7 @@
+ 	},
+ 	func(r *web.Request) {
+ 		type form struct {
+-			Flags map[string]validation.Sometimes[bool] // want `validation\.Sometimes\[bool\] can only be used as a direct struct field(?<hint> \(declare Flags as validation\.Sometimes\[map\[string\]bool\]\))$`
++			Flags map[string]validation.Sometimes[bool] // want `validation\.Sometimes\[bool\] may only be used as a direct struct field(?<hint> \(declare Flags as validation\.Sometimes\[map\[string\]bool\]\))$`
+ 		}
+ 		_, _ = r.Bind[form]()
+ 	},

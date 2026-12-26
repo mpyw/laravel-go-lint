@@ -1,0 +1,16 @@
+a role is added without a case in column
+
+Check: go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..7860d4936d23 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -64,6 +64,7 @@
+ 	// CountOperator is an operator that compares a number of related
+ 	// models: =, <>, !=, <, <=, >, or >=.
+ 	CountOperator
++	LaterRole
+ )
+ 
+ // Shape is how a parameter holds its strings.

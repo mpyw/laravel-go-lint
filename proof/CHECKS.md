@@ -160,7 +160,7 @@ A call with several mistakes panics at the first. So each other mistake also has
 | [Enums](../testdata/ai/typed/typed.go) | The model answers with the values that would set each field. A case with a report must refuse every one of them for the enum, and each case without one must accept one of them. So must the agents of [another package](../testdata/ai/leaving), which it gives another schema. |
 | [Streams](../testdata/app/streamed/streamed.go) | The oracle serves each handler. One with a report must send no text, and one without must send the model's. Another test shows that a tool of a stream can't query with a transaction that has ended. |
 | [The timeout](../internal/ai/chain/chain_test.go) | A test reads the framework's source, and fails when something reads the timeout of a run. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The reports are in our words, since the framework says nothing, or, for an enum, names the answer and not the tag. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families AI and O.
 
@@ -170,7 +170,7 @@ The reports are in our words, since the framework says nothing, or, for an enum,
 | --- | --- |
 | [Placeholders](../testdata/localization/shop/pages/pages.go) | [The oracle](../testdata/oracle/localization_test.go) writes each text in an application with the same language files. A case with a report must show a placeholder, and the texts that a translation fills must show none in its language. |
 | [Language files](../testdata/localization) | Packages without a `lang` folder, or with a file that the framework refuses, have no report (analysistest only). |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The reports are in our words, since the framework says nothing. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family LC.
 
@@ -182,7 +182,7 @@ The reports are in our words, since the framework says nothing. The invariants a
 | [Each function of the table](../testdata/oracle/appcontext_table_test.go) | The oracle calls all of them with `t.Context()`. Each must panic, with the name that the table has. |
 | [Each receiver](../testdata/oracle/appcontext_unbound_test.go) | [Their table](../internal/appcontext/table/unbound.go) comes from the source too. The oracle calls each function that makes one, each method that gives another, and each method that needs the application, and each must panic with the table's name. |
 | [Where contexts come from](../testdata/appcontext) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 
@@ -201,7 +201,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Writes of a request](../testdata/app/writing) | The oracle serves a request with each case with a report. The next request must see the write. |
 | [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. Three texts without a report must print as they are meant to. |
 | [Middleware beside a default one](../testdata/app/loosened) | The oracle sends a request to an application with each case. One with a report must answer as without the setting, and must work as the report says to write it. The reports are in package `main`, so a test runs whole programs as `go vet` does. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
 
@@ -256,7 +256,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Locks](../testdata/oracle/lock_test.go) | The oracle runs each case on the `memory` store, beside another that wants the same lock. The other waits in vain, or the work runs beside it, just where a report says so. |
 | [Durations](../testdata/oracle/lock_test.go) | The oracle stores values and takes locks without a unit. Each must be gone at once, or give up its wait. The places are found from their types, so no list of them can be out of date. |
 | [Decimals compared with `==`](../testdata/infra/equality) | The oracle gives each case two equal amounts, made in seven ways, and a copy. A case with a report must take the two for different ones, and one without must find them equal. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 | [Layouts of dates](../testdata/infra/dates) | The oracle formats a date with each case. One with a report must give its layout. |
 | [Redis clients](../testdata/oracle/redis_client_test.go) | The oracle runs each case of [`closed`](../testdata/infra/closed) and [`replaced`](../testdata/infra/replaced) on an application with two connections, then sends a command on each. After a case with a report, one must fail with `redis: client is closed`, and after no other. |
 
@@ -272,7 +272,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
 | [Reading back](../testdata/oracle/json_back_test.go) | The oracle runs each job and each workflow on an application that stores it and reads it back. One with a report must fail where the report says, or run without the field that it names. Each other must run whole. |
 | [Random types, decoded](../internal/json/decode/decode_test.go) | The same as above for the types that can't be decoded: each value must encode, and then fail to decode at that type. |
 | [Lean proofs](LaravelGoLint/Json/Encode.lean) | No value of a type that the analyzer reports can be encoded, and some value of each other type can. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Y.
 
@@ -318,7 +318,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [Debounced jobs](../testdata/queue/debounced) | The oracle dispatches each for two records, and runs the queue. One with a report must run for one of them, and another for both, on its own or in one run for all. |
 | [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. |
 | [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
 
@@ -337,7 +337,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
 | [URLs of named routes](../testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](../testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
 | [Parameters that a route needs](../testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](../testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
 | [Exclusions of middleware](../testdata/oracle/exclusion_test.go) | The oracle runs each case of [`literal.go`](../testdata/route/excluded/literal/literal.go): the middleware of a case with a report stays, and that of one without goes or is replaced. It serves the application of [`excluding.go`](../testdata/route/excluded/app/excluding/excluding.go), whose global middleware run on the routes that leave them out, and those of `moved`, `changed`, and `given`, which move `TrimStrings` to the web group, so that their route leaves it out. The last two do so in their `main`, which no test can import, so the test makes the same change. A test holds the global middleware to the framework's source. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family R.
 
@@ -353,7 +353,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family R.
 | [Lean diff test](../internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains, and on [3,000 generated lists of ticks](../internal/schedule/tick/lean_test.go). |
 | [Runtime oracle](../internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains, and `laravel.New` and the port of `checkTicks` the same messages on [1,500 generated lists of ticks](../internal/schedule/tick/runtime_oracle_test.go). |
 | Source tests | The messages, the ranges and names of the fields, the list of `Task` methods, and the conditions that `task.Map`, `task.Each`, and `task.First` open with are read from the framework's source. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family T.
 
@@ -373,7 +373,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family T.
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes`, the `Rules` method, or the JSON name that the analyzer finds, and on none when it finds none. |
 | [Random pointers](../internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 
@@ -393,6 +393,6 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Texts of a request](../testdata/oracle/raw_input_test.go) | The oracle sends each handler of [`holes.go`](../testdata/web/raw/holes/holes.go) and [`safe.go`](../testdata/web/raw/safe/safe.go) texts that call a function of SQL, start a command, hold a script, or lead out of a folder. They must work in each handler with a report, and in none that has the fix of one or checks the text. An ordinary text must give the same rows with a fix as without it |
 | [Session values](../testdata/web/remembered) | The oracle puts the value of each case in a session, and reads it in the same request and in the next. A read with a report must not hold, and one without must. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
-| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family W.

@@ -1,0 +1,17 @@
+a problem whose words aren't known is reported
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..2e49d3ce2844 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -63,7 +63,7 @@
+ //
+ //declscope:shared // method.go and tag.go add theirs
+ func (m *Model) problem(hint, format string, args ...any) {
+-	if words := schema.TypeWords(format, args...); words != "" {
++	if words := schema.TypeWords(format, args...); true {
+ 		m.Problems = append(m.Problems, Problem{words, hint})
+ 	}
+ }

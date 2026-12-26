@@ -1,0 +1,17 @@
+a call whose parameters aren't read gives none
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..444ce2c396e4 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -308,7 +308,7 @@
+ // Two applications of one module may each have a route of the name, so it
+ // also returns "" when another route may have it.
+ func (f *Fact) lacks(c Call, certain map[string]bool, test bool) string {
+-	if !c.Read {
++	if false {
+ 		return ""
+ 	}
+ 	given := strings.Split(c.Params, ",")

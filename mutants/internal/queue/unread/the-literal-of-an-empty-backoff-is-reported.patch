@@ -1,0 +1,15 @@
+the literal of an empty Backoff is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..facc6d320897 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -82,5 +82,5 @@
+ func isEmpty(info *types.Info, e ast.Expr) bool {
+ 	literal, ok := ast.Unparen(e).(*ast.CompositeLit)
+ 
+-	return ok && len(literal.Elts) == 0 || info.Types[e].IsNil()
++	return ok && len(literal.Elts) < 0 || info.Types[e].IsNil()
+ }

@@ -1,0 +1,17 @@
+dots make any path a channel
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..0f1a95a90070 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -152,7 +152,7 @@
+ 	dotted := strings.ReplaceAll(strings.Trim(pattern, "/"), "/", ".")
+ 	switch _, rest, ok := strings.Cut(part, "{"); {
+ 	case !paired(pattern):
+-	case dotted != pattern && problem(dotted) == "":
++	case dotted != pattern:
+ 		return "name it " + dotted + " here, in the event, and in the browser"
+ 	case ok && strings.Contains(strings.TrimSuffix(rest, "}"), "}"), ok && !strings.HasPrefix(part, "{") && strings.Contains(rest, "}"):
+ 		return "give each {parameter} a part of its own, between dots"

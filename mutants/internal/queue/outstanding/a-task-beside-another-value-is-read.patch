@@ -1,0 +1,17 @@
+a task beside another value is read
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..766a1b353524 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -147,7 +147,7 @@
+ 		value = statement.X
+ 	case *ast.AssignStmt:
+ 		id, ok := statement.Lhs[0].(*ast.Ident)
+-		if !ok || len(statement.Lhs) != 1 {
++		if !ok {
+ 			return task{}, false
+ 		}
+ 		value, v = statement.Rhs[0], r.pass.TypesInfo.Defs[id]

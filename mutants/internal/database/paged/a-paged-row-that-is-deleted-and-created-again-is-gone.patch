@@ -1,0 +1,16 @@
+a paged row that is deleted and created again is gone
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -683,7 +683,7 @@
+ 
+ 	later := slices.DeleteFunc(slices.Clone(b.writes), func(w write) bool { return w.at <= expr.End() })
+ 	if c.Name == "Delete" {
+-		return !slices.ContainsFunc(later, func(w write) bool { return !w.living && b.stores(w) })
++		return !slices.ContainsFunc(later, func(w write) bool { return false })
+ 	}
+ 
+ 	return b.unmatches(values, later)

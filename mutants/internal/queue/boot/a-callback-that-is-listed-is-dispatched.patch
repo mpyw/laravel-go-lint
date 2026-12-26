@@ -1,0 +1,17 @@
+a callback that is listed is dispatched
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..e556a26fe67e 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -263,7 +263,7 @@
+ 			continue
+ 		}
+ 		pointer := "list and dispatch a pointer"
+-		if ends {
++		if false {
+ 			pointer = "list a pointer, and give one to the batch or the chain"
+ 		}
+ 

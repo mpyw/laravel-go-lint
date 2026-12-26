@@ -1,0 +1,16 @@
+a name that the code asks about is reported
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -398,7 +398,7 @@
+ 	if !f.named(name, 0) || !f.shared(disk, 0) || f.info.Types[directory].Value == nil {
+ 		return
+ 	}
+-	if slices.ContainsFunc(f.checked, func(at token.Pos) bool { return at < call.Pos() }) || f.ruled(name) {
++	if slices.ContainsFunc(f.checked, func(at token.Pos) bool { return at < 0 }) || f.ruled(name) {
+ 		return
+ 	}
+ 	pass.ReportRangef(name, "another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns")

@@ -1,0 +1,17 @@
+generated forms pass with an Authorize method of any signature
+
+Check: go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..3463559ac76f 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -97,7 +97,7 @@
+ 	// A method that t has from a type that it embeds counts only when the
+ 	// framework doesn't come to that type.
+ 	if method, own := methodNamed(t, "Authorize"); method != nil && (own || !runsAuthorize(t, nil)) {
+-		if !authorizes(method) {
++		if false {
+ 			return w.refuse(&Problem{Type: t, Web: ignoredMethod, Places: places(at.field, methodPlaces(t, method)...)}, t, pointerMethod(t, method.Signature()), t)
+ 		}
+ 		if at.nested {

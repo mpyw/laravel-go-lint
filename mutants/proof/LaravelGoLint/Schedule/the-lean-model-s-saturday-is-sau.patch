@@ -1,0 +1,17 @@
+the Lean model's Saturday is SAU
+
+Check: go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+
+diff --git a/proof/LaravelGoLint/Schedule/Cron.lean b/proof/LaravelGoLint/Schedule/Cron.lean
+index 01c6a7797d2e..5674da8f1c48 100644
+--- a/proof/LaravelGoLint/Schedule/Cron.lean
++++ b/proof/LaravelGoLint/Schedule/Cron.lean
+@@ -31,7 +31,7 @@
+    ⟨"hour", 0, 23, []⟩,
+    ⟨"day of the month", 1, 31, []⟩,
+    ⟨"month", 1, 12, ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].map String.toList⟩,
+-   ⟨"day of the week", 0, 7, ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map String.toList⟩]
++   ⟨"day of the week", 0, 7, ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAU"].map String.toList⟩]
+ 
+ /-- The field at `i`, from 0 to 4. -/
+ def fieldAt (i : Nat) : Field := table.getD i ⟨"", 0, 0, []⟩

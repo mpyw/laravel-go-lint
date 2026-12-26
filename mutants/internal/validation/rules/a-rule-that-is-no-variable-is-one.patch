@@ -1,0 +1,17 @@
+a rule that is no variable is one
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..4c389f0ce418 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -466,7 +466,7 @@
+ 	}
+ 	id, _ := e.(*ast.Ident)
+ 	v, ok := c.pass.TypesInfo.Uses[id].(*types.Var)
+-	if !ok || v.Pkg().Path() != rulePath {
++	if _ = ok; v.Pkg().Path() != rulePath {
+ 		return ""
+ 	}
+ 

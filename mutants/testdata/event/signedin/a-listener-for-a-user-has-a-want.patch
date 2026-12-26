@@ -1,0 +1,17 @@
+a listener for a user has a want
+
+Check: cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle
+
+diff --git a/testdata/event/signedin/signedin.go b/testdata/event/signedin/signedin.go
+index a62ac75790a3..09081f1b6555 100644
+--- a/testdata/event/signedin/signedin.go
++++ b/testdata/event/signedin/signedin.go
+@@ -59,7 +59,7 @@
+ 	func() laravel.Listener {
+ 		return laravel.Listen(run[auth.CurrentDeviceLoggedOut[Team]]) // want `^the listener for auth\.CurrentDeviceLoggedOut\[signedin\.Team\] never runs, since the auth package dispatches it only for a user type that implements auth\.Authenticatable: declare the listener's event with the type that auth\.Session logs in, such as auth\.CurrentDeviceLoggedOut\[models\.User\]$`
+ 	},
+-	func() laravel.Listener { return laravel.Listen(run[LoggedIn]) },
++	func() laravel.Listener { return laravel.Listen(run[LoggedIn]) }, // want `x`
+ 	func() laravel.Listener { return laravel.Listen(run[auth.UserAuthenticated[User]]) },
+ 	func() laravel.Listener { return laravel.Listen(run[auth.CurrentDeviceLoggedOut[User]]) },
+ }

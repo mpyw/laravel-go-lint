@@ -1,0 +1,20 @@
+a JobOptions that gives anything is meant for the framework
+
+Options of a job or a workflow with another signature, callbacks without the method of
+their place, and what a workflow does while a task is outstanding, both analyzers.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..f1cd6d53cde9 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -51,7 +51,7 @@
+ 		}
+ 	}
+ 
+-	return false
++	return true
+ }
+ 
+ // anySignature is for a method whose name has no other purpose on a job whose options may

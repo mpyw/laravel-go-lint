@@ -1,0 +1,17 @@
+a redirect's path is its destination
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/route/registration
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..8b9082116415 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -48,7 +48,7 @@
+ 	"Any":               {0, true},
+ 	"Match":             {1, true},
+ 	"Handle":            {0, false},
+-	"Redirect":          {0, false},
++	"Redirect": {1, false},
+ 	"PermanentRedirect": {0, false},
+ 	"View":              {0, false},
+ 	"Inertia":           {0, false},

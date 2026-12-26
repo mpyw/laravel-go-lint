@@ -1,0 +1,17 @@
+a call that is given nothing known makes nothing
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..4c75795c0e59 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -889,7 +889,7 @@
+ 		return nil, result{}
+ 	}
+ 	// A call that is given nothing known may still make a struct.
+-	if recv.kind == unknown && !slices.ContainsFunc(args, func(v value) bool { return v.kind != unknown }) && len(args) > 0 && !makes(fn) {
++	if recv.kind == unknown && !slices.ContainsFunc(args, func(v value) bool { return v.kind != unknown }) && len(args) > 0 {
+ 		return nil, result{}
+ 	}
+ 	got, in := w.s.walked(fn, recv, args, w.maybe)

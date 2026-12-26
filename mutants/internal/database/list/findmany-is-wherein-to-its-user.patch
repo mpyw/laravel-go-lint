@@ -1,0 +1,17 @@
+FindMany is WhereIn to its user
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..b5a6d8a372e0 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -97,7 +97,7 @@
+ 		return "end it with Select and one column, which makes a subquery"
+ 	case !isOne(t):
+ 		return ""
+-	case c.Name == "FindMany":
++	case c.Name == "":
+ 		return "FindMany gives its keys to WhereIn: for one key, use Find"
+ 	case c.Name == "WhereNotIn":
+ 		return "WhereNotIn takes what WhereIn takes: for one value, use WhereNe"

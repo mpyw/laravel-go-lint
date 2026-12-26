@@ -1,0 +1,17 @@
+a panic names the call that is made
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..9e570604478e 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -31,7 +31,7 @@
+ 		var name, why string
+ 		ok := false
+ 		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
+-			if name, ok = table.Needs[fn.FullName()]; ok && name[strings.LastIndex(name, ".")+1:] != fn.Name() {
++			if name, ok = table.Needs[fn.FullName()]; ok && strings.LastIndex(name, "\n") < 0 {
+ 				why = "the call here is " + ended.Name(fn)
+ 			}
+ 		}

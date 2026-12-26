@@ -1,0 +1,17 @@
+modelcolumn reports a refused parent
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..c10570a5e432 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -826,7 +826,7 @@
+ 			ch.reportRelations(p.Expr, "%s takes a %s that exists, but its ID is zero: create it first", ch.call.Name, p.Type)
+ 			continue
+ 		}
+-		ch.reportRelations(p.Expr, "%s takes a model or a factory, but was given a %s", ch.call.Name, p.Type)
++		ch.report(p.Expr, "%s takes a model or a factory, but was given a %s", ch.call.Name, p.Type)
+ 	}
+ }
+ 

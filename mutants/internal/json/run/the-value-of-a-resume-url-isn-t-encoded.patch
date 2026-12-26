@@ -1,0 +1,17 @@
+the value of a resume URL isn't encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..16ffd509103f 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -70,7 +70,7 @@
+ 			At: call, Type: result, As: result,
+ 			Act: "step that returns %s", Back: "a run can't read the %s of a step back",
+ 		})
+-	case path + ".Resume", path + ".ResumeURL":
++	case path + ".Resume":
+ 		args := entry.Args(pass.TypesInfo, call)
+ 		// One call may give all the arguments.
+ 		if len(args) < 3 {

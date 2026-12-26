@@ -1,0 +1,16 @@
+a filter that the code makes names nothing
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/replaced.go
+--- a/internal/search/replaced/replaced.go
++++ b/internal/search/replaced/replaced.go
+@@ -81,7 +81,7 @@
+ // is given, may be anything.
+ func report(pass *analysis.Pass, c chain.Chain, option chain.Step, pair *ast.KeyValueExpr, key, engine string) {
+ 	filter, constantFilter := stringOf(pass, pair.Value)
+-	if !constantFilter && !pass.TypesInfo.Types[pair.Value].IsNil() {
++	if !constantFilter && false && !pass.TypesInfo.Types[pair.Value].IsNil() {
+ 		return
+ 	}
+ 	var columns []string

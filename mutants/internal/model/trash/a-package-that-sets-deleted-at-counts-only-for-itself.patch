@@ -1,0 +1,16 @@
+a package that sets deleted_at counts only for itself
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -96,7 +96,7 @@
+ 	seen := map[string]bool{}
+ 	for _, f := range program.Facts(pass) {
+ 		imported := f.Fact.(*Fact)
+-		fact.Sets = fact.Sets || imported.Sets
++		_ = imported.Sets
+ 		fact.Application = fact.Application || imported.Application
+ 		for _, d := range imported.Deletes {
+ 			if !seen[d.Place] {

@@ -1,0 +1,16 @@
+the validation of another form authorizes this one
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -320,7 +320,7 @@
+ 			continue
+ 		}
+ 		if f.method == "Authorize" {
+-			if !any && validated.At(f.form) == nil && !held && !asks(f.form, used) {
++			if !any && validated.Len() == 0 && !held && !asks(f.form, used) {
+ 				result.unauthorized = append(result.unauthorized, f)
+ 			}
+ 			// A form that goes somewhere else may be validated there.

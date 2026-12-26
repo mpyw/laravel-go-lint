@@ -1,0 +1,17 @@
+the functions of laravel.Routes aren't given a router
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..4bd6d7815787 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -410,7 +410,7 @@
+ 				p.Used = append(p.Used, fn.FullName())
+ 			}
+ 		case *ast.CompositeLit:
+-			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Routes" {
++			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Router" {
+ 				return
+ 			}
+ 			for _, e := range n.Elts {

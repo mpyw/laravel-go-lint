@@ -1,0 +1,17 @@
+a recorder's format doesn't wrap an err
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..71629ae1b266 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -608,7 +608,7 @@
+ // an error's Error(), or an error, which is a variable named err.
+ func wrapping(e ast.Expr, args []ast.Expr, holders []string) bool {
+ 	carries := func(e ast.Expr) bool {
+-		return errorText(e) || slices.Contains(append(holders, "err"), types.ExprString(e))
++		return errorText(e) || slices.Contains(holders, types.ExprString(e))
+ 	}
+ 	switch e := e.(type) {
+ 	case *ast.BinaryExpr:

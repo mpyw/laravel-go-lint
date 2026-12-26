@@ -1,0 +1,17 @@
+a second result is a client
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..fc5e6e0f6cbe 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -225,7 +225,7 @@
+ func (c checker) isShared(e ast.Expr) bool {
+ 	return c.holds(e, 0, map[*types.Var]bool{}, func(call *ast.CallExpr, at int, seen map[*types.Var]bool) bool {
+ 		name := c.callee(call)
+-		if at != 0 {
++		if false && at != 0 {
+ 			return false
+ 		}
+ 		if slices.Contains(clients, name) {

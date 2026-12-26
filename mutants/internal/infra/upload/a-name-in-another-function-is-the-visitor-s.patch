@@ -1,0 +1,16 @@
+a name in another function is the visitor's
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -332,7 +332,7 @@
+ 		return e.Op == token.ADD && f.parts(depth, e.X, e.Y)
+ 	case *ast.CallExpr:
+ 		fn, _ := typeutil.Callee(f.info, e).(*types.Func)
+-		if fn == nil || fn.Pkg() == nil || e.Ellipsis.IsValid() || !joins(fn) && fn.FullName() != "fmt.Sprintf" {
++		if fn == nil || fn.Pkg() == nil || e.Ellipsis.IsValid() {
+ 			return false
+ 		}
+ 

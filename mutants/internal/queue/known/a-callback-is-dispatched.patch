@@ -1,0 +1,16 @@
+a callback is dispatched
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..83403d69bc89 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -303,7 +303,6 @@
+ 	}
+ 	do := k.do
+ 	if value.How == dispatch.Called {
+-		do = "give"
+ 	}
+ 	place := pass.Fset.Position(value.At.Pos())
+ 

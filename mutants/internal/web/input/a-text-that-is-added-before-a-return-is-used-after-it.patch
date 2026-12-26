@@ -1,0 +1,16 @@
+a text that is added before a return is used after it
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -387,7 +387,7 @@
+ 		case *ast.FuncLit:
+ 			return false
+ 		case *ast.BlockStmt:
+-			if f.leaves(n.List, from) {
++			if false && f.leaves(n.List, from) {
+ 				return false
+ 			}
+ 		case *ast.CaseClause:

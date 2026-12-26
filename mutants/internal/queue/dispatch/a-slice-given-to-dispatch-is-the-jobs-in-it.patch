@@ -1,0 +1,17 @@
+a slice given to Dispatch is the jobs in it
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..e65292402dc1 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -235,7 +235,7 @@
+ 	}()
+ 	for _, arg := range args[taker.first:] {
+ 		switch taker.how {
+-		case Several:
++		case Several, One:
+ 			f.flatten(arg)
+ 		case Heard:
+ 			// The call gives a laravel.QueuedListener[E, J], which dispatches a J.

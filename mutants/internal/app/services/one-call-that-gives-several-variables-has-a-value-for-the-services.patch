@@ -1,0 +1,17 @@
+one call that gives several variables has a value for the services
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..68b1d4e19f28 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -184,7 +184,7 @@
+ 		case *ast.AssignStmt:
+ 			for i, target := range n.Lhs {
+ 				field, ok := ast.Unparen(target).(*ast.SelectorExpr)
+-				if ok && len(n.Lhs) == len(n.Rhs) && buildsServices(pass.TypesInfo, n.Rhs[i]) {
++				if ok && buildsServices(pass.TypesInfo, n.Rhs[i]) {
+ 					known[field.Sel] = true
+ 				}
+ 			}

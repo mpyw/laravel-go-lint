@@ -1,0 +1,17 @@
+a conflict that a prefix ends has a want
+
+Check: cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheRoutesReported ./oracle
+
+diff --git a/testdata/route/conflict/conflict.go b/testdata/route/conflict/conflict.go
+index 14df69eea3f1..0d307679fc5d 100644
+--- a/testdata/route/conflict/conflict.go
++++ b/testdata/route/conflict/conflict.go
+@@ -212,7 +212,7 @@
+ var Depends = []table.Case{
+ 	func(route *routing.Router) {
+ 		route.Any("/", home)
+-		route.Get("/{path...}", home)
++		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/{\$}": .*`
+ 	},
+ 	func(route *routing.Router) {
+ 		route.Any("/", home).Name("home")

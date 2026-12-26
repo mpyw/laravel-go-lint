@@ -1,0 +1,18 @@
+a proof skips the kernel's check
+
+Check: ./proof/verify.sh
+Build: cd proof && lake build LaravelGoLint.Core.Outcome
+
+diff --git a/proof/LaravelGoLint/Core/Outcome.lean b/proof/LaravelGoLint/Core/Outcome.lean
+index 1f0d69e5c747..6bcfd71498bc 100644
+--- a/proof/LaravelGoLint/Core/Outcome.lean
++++ b/proof/LaravelGoLint/Core/Outcome.lean
+@@ -5,6 +5,8 @@
+ Every area's model compares the two, so they live here, outside any area.
+ -/
+ 
++set_option debug.skipKernelTC true
++
+ namespace LaravelGoLint
+ 
+ /-- What the framework does with a call. -/

@@ -1,0 +1,16 @@
+a workflow's Failed method isn't an optional one
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..5d98d9753ce0 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -78,7 +78,6 @@
+ var workflowMethods = []method{
+ 	{"WorkflowName", "() string", "its runs are stored under the name of its type", nil, nil},
+ 	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "the workflow gets the default options, without a queue of its own", nil, givesOptions},
+-	{jobtype.Failed, jobtype.FailedSignature, "nothing of its own runs when a run fails for good", nil, nil},
+ }
+ 
+ // Jobs reports each method that the queue never calls on one of jobs. A value that

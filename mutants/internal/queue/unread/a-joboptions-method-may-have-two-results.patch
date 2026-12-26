@@ -1,0 +1,17 @@
+a JobOptions method may have two results
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..24d6d5f55028 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -39,7 +39,7 @@
+ 			}
+ 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
+ 			results := fn.Signature().Results()
+-			if told[fn] || results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
++			if told[fn] || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
+ 				continue
+ 			}
+ 			ast.Inspect(method.Body, func(n ast.Node) bool {

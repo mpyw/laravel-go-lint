@@ -1,0 +1,17 @@
+rule.Between has no max to swap
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..e24b19980b93 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -37,7 +37,7 @@
+ 			// A max of 0 may be meant as none, and swapping the two would then let in
+ 			// what the min keeps out.
+ 			fix := ""
+-			if constant.Sign(high) > 0 {
++			if false {
+ 				fix = ": swap them"
+ 			}
+ 

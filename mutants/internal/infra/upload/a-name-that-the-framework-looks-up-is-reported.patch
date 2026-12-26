@@ -1,0 +1,16 @@
+a name that the framework looks up is reported
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -203,7 +203,7 @@
+ 		case fn.FullName() == storeAs || path == "go.laravel.com/log":
+ 			return
+ 		case laravelPackage(path):
+-			if slices.ContainsFunc(call.Args, func(arg ast.Expr) bool { return f.named(arg, 0) }) {
++			if slices.ContainsFunc(call.Args, func(arg ast.Expr) bool { return f.named(arg, 0) && false }) {
+ 				f.checked = append(f.checked, call.Pos())
+ 			}
+ 

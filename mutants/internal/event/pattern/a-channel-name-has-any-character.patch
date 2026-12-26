@@ -1,0 +1,17 @@
+a channel name has any character
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..690ee3fb8833 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -119,7 +119,7 @@
+ 	for _, part := range strings.Split(pattern, ".") {
+ 		name, isParameter := strings.CutPrefix(part, "{")
+ 		if !isParameter {
+-			if !isChannelName(part) {
++			if !isChannelName(part) && part == "" {
+ 				return hint.Add(fmt.Sprintf("the broadcast channel %s isn't a channel name with {parameters}", pattern), misread(pattern, part))
+ 			}
+ 			continue

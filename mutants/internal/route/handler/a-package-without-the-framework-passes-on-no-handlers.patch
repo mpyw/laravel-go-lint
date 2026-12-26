@@ -1,0 +1,20 @@
+a package without the framework passes on no handlers
+
+Check: go test -count=1 -run TestFactPassesThroughAPackageWithoutTheFramework ./internal/route/handler
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..0b2c5c7bfc03 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -115,7 +115,10 @@
+ 	own, places := Package{Path: pass.Pkg.Path()}, []ast.Expr(nil)
+ 	// A package that isn't read still passes on what those that it imports say. One of them
+ 	// may use the framework in the body of a function alone.
+-	if pathvalue.Reaches(pass.Pkg) {
++	if !pathvalue.Reaches(pass.Pkg) {
++		return nil
++	}
++	{
+ 		var readers []reads.Reader
+ 		for _, p := range packages {
+ 			readers = append(readers, p.Readers...)

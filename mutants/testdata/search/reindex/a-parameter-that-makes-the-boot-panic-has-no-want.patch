@@ -1,0 +1,17 @@
+a parameter that makes the boot panic has no want
+
+Check: cd testdata && go test -count=1 -run TestTheBootPanicsOnASearchNeedsReindexWithoutAStruct ./oracle
+
+diff --git a/testdata/search/reindex/reindex.go b/testdata/search/reindex/reindex.go
+index e8bf1ebef407..89a6260b1ea2 100644
+--- a/testdata/search/reindex/reindex.go
++++ b/testdata/search/reindex/reindex.go
+@@ -42,7 +42,7 @@
+ 		return laravel.Options{Searchable: []any{Spread{}}} // want `laravel.New panics on reindex.Spread's SearchNeedsReindex, since its parameter isn't a struct: declare it as func \(Spread\) SearchNeedsReindex\(e model.Updated\[Spread\]\) bool$`
+ 	},
+ 	func() laravel.Options {
+-		return laravel.Options{Searchable: []any{Any{}}} // want `laravel.New panics on reindex.Any's SearchNeedsReindex, since its parameter isn't a struct: declare it as func \(Any\) SearchNeedsReindex\(e model.Updated\[Any\]\) bool$`
++		return laravel.Options{Searchable: []any{Any{}}}
+ 	},
+ 	func() laravel.Options {
+ 		return laravel.Options{Searchable: []any{Right{}}}

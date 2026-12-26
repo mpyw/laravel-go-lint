@@ -1,0 +1,17 @@
+a pointer to a db.Vector isn't an embedding
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..ce714094dcde 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -74,7 +74,7 @@
+ 		return true
+ 	}
+ 	if p, ok := types.Unalias(t).(*types.Pointer); ok {
+-		t = p.Elem()
++		_ = p
+ 	}
+ 	n, ok := types.Unalias(t).(*types.Named)
+ 

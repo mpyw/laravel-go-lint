@@ -1,0 +1,16 @@
+a size rule isn't known
+
+Check: go test -count=1 -run TestSizeRulesAreTheFrameworks ./internal/validation/rules
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..0b475b7445ca 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -18,7 +18,6 @@
+ // two dates in the same way. TestSizeRulesAreTheFrameworks reads the
+ // framework's source for them.
+ var sizeRules = map[string]string{
+-	"Between": "",
+ 	"GT":      "After",
+ 	"GTE":     "AfterOrEqual",
+ 	"LT":      "Before",

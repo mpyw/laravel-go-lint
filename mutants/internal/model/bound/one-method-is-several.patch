@@ -1,0 +1,17 @@
+one method is several
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..a3fe38b5b172 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -290,7 +290,7 @@
+ 		return ""
+ 	}
+ 	noun := "method"
+-	if len(k.methods) > 1 {
++	if len(k.methods) > 0 {
+ 		noun = "methods"
+ 	}
+ 

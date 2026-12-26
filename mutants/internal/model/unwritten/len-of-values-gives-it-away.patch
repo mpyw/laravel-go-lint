@@ -1,0 +1,15 @@
+len of values gives it away
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -136,7 +136,6 @@
+ 
+ 			return false
+ 		case "len":
+-			return false
+ 		}
+ 	case *ast.SelectorExpr:
+ 		if field := h.field(n); field != nil {

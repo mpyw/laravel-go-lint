@@ -1,0 +1,17 @@
+a method that runs a search is not read
+
+Check: go test -count=1 -run TestTerminalsAreTheFrameworks ./internal/search/chain
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..1ba7f2c2e312 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -22,7 +22,7 @@
+ // terminals are the methods of search.Builder that run a search, which are those
+ // that take a context. TestTerminalsAreTheFrameworks reads the framework's source for
+ // them.
+-var terminals = map[string]bool{"Get": true, "Raw": true, "First": true, "Keys": true, "Paginate": true, "SimplePaginate": true}
++var terminals = map[string]bool{"Get": true, "Raw": true, "First": true, "Keys": true, "Paginate": true}
+ 
+ // A Chain is a search that runs, whose methods are all known.
+ type Chain struct {

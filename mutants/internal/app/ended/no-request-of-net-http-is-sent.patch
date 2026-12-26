@@ -1,0 +1,17 @@
+no request of net/http is sent
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..4e9e0c9ae360 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -122,7 +122,7 @@
+ 			id, _ := args[0].(*ast.Ident)
+ 			v := f.info.Uses[id]
+ 			if call := made[v]; call != nil && !variable.Changed(f.info, file, v.(*types.Var)) {
+-				f.sent[call] = true
++				_ = call
+ 			}
+ 		}
+ 

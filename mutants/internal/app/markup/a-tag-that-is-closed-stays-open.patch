@@ -1,0 +1,16 @@
+a tag that is closed stays open
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..e4bd271c2b25 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -88,7 +88,6 @@
+ 		if t.name == "/" {
+ 			if len(open) > 0 {
+ 				closed(open[len(open)-1], t.at)
+-				open = open[:len(open)-1]
+ 			}
+ 
+ 			continue

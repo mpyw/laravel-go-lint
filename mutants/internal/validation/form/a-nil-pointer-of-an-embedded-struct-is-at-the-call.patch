@@ -1,0 +1,17 @@
+a nil pointer of an embedded struct is at the call
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..cb8dde07c4de 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -270,7 +270,7 @@
+ 	st := t.Underlying().(*types.Struct)
+ 	for i := range st.NumFields() {
+ 		f := st.Field(i)
+-		way := append([]types.Object{f.Origin()}, around...)
++		way := append([]types.Object{f.Origin()}, around[:0]...)
+ 		inner := deref(f.Type())
+ 		switch {
+ 		case runsInterface(f):

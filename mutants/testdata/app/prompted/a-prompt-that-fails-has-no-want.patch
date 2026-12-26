@@ -1,0 +1,17 @@
+a prompt that fails has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/app/prompted/prompted.go b/testdata/app/prompted/prompted.go
+index dd1eb44952ba..91a6524b14e6 100644
+--- a/testdata/app/prompted/prompted.go
++++ b/testdata/app/prompted/prompted.go
+@@ -64,7 +64,7 @@
+ 		return err
+ 	},
+ 	func(ctx context.Context, c *console.Console) error {
+-		_, err := c.Select(ctx, "Which port?", ports, console.Default(int64(80))) // want `the default 80 of the prompt "Which port\?" is a int64, but its answers are int$`
++		_, err := c.Select(ctx, "Which port?", ports, console.Default(int64(80)))
+ 
+ 		return err
+ 	},

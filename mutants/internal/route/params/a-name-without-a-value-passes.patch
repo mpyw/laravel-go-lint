@@ -1,0 +1,17 @@
+a name without a value passes
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..c0ce4c4d66d7 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -69,7 +69,7 @@
+ 			return
+ 		}
+ 		params := call.Args[first:]
+-		if len(params)%2 != 0 {
++		if len(params) == 0 {
+ 			pass.ReportRangef(call, notPairs)
+ 			return
+ 		}

@@ -1,0 +1,18 @@
+only the earlier route of a conflict has a hint
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..99ce673f1616 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -160,6 +160,9 @@
+ 		same := strings.Contains(refused, " matches the same requests as ")
+ 		methods := strings.Contains(refused, " methods than ")
+ 		for i, p := range []pattern{added, earlier} {
++			if i == 0 {
++				continue
++			}
+ 			switch {
+ 			// Two routes of other methods answer other requests without the ?.
+ 			case same && p.without != "" && slices.Equal(added.of.Methods, earlier.of.Methods):

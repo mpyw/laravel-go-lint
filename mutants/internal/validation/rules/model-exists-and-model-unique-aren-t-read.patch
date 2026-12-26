@@ -1,0 +1,17 @@
+model.Exists and model.Unique aren't read
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..2106f6d8d669 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -246,7 +246,7 @@
+ 			}
+ 		case "Exists", "Unique":
+ 			c.database("rule."+name, call, field)
+-		case "model.Exists", "model.Unique":
++		case "exists":
+ 			c.database(name, call, field)
+ 		case "Password":
+ 			if words := argument.PasswordBounds(c.pass.TypesInfo, e); words != "" {

@@ -1,0 +1,17 @@
+a method named main is a program's
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..8e9b1d786cad 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -75,7 +75,7 @@
+ 	for at := range call.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+ 		decl, ok := at.Node().(*ast.FuncDecl)
+ 
+-		return ok && decl.Recv == nil && decl.Name.Name == "main" && pass.Pkg.Name() == "main"
++		return ok && decl.Name.Name == "main" && pass.Pkg.Name() == "main"
+ 	}
+ 
+ 	return false

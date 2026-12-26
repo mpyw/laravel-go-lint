@@ -1,0 +1,17 @@
+a form is another argument
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..6c418be00c68 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -60,7 +60,7 @@
+ 	request + "Validate":                 {-1, requests},
+ 	request + "ValidateInto":             {0, requests},
+ 	request + "ValidateIn":               {-1, requests},
+-	request + "ValidateIntoBag":          {1, requests},
++	request + "ValidateIntoBag":          {0, requests},
+ 	request + "Query":                    {-1, requests},
+ 	request + "QueryInto":                {0, requests},
+ 	"go.laravel.com/validation.Validate": {1, validates},

@@ -1,0 +1,17 @@
+HasWith goes on past Relate without its keys
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..2d95034dadb2 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -258,7 +258,7 @@
+ 	case c.Name == "Relate":
+ 		// Relate returns once its checks pass, unless reading the keys
+ 		// panics.
+-		return passed && ch.relates(m, first)
++		return passed
+ 	case strings.HasPrefix(c.Name, "factory."):
+ 		// hooks.FactoryRelation returns the relationship once its checks
+ 		// pass.

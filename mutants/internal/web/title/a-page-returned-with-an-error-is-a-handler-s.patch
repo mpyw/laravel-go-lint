@@ -1,0 +1,17 @@
+a page returned with an error is a handler's
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..4c800ee23674 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -80,7 +80,7 @@
+ 			return false
+ 		}
+ 		if result, ok := stmt.(*ast.ReturnStmt); ok {
+-			if len(result.Results) != 1 {
++			if len(result.Results) < 1 {
+ 				return false
+ 			}
+ 			call, ok := ast.Unparen(result.Results[0]).(*ast.CallExpr)

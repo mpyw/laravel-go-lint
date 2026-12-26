@@ -1,0 +1,17 @@
+a callback's pointer has a method of any signature
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..a0546f90bf6d 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -72,7 +72,7 @@
+ 		}
+ 
+ 		return jobtype.Because(none+method+" method", fix), true
+-	case slices.Contains(signatures, pointer):
++	case pointer != "" || slices.Contains(signatures, pointer):
+ 		return jobtype.Because("its "+method+" method has a pointer receiver and the callback is a value", value.Fix(pass, method, source, "list and give a pointer")), true
+ 	}
+ 

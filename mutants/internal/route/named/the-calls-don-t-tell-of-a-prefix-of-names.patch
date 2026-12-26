@@ -1,0 +1,17 @@
+the calls don't tell of a prefix of names
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..6037679404e4 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -257,7 +257,7 @@
+ 		}
+ 	}
+ 	for function := range shaped {
+-		given[function] = given[function] || !prefixed[function]
++		given[function] = given[function] || true
+ 	}
+ 
+ 	return given

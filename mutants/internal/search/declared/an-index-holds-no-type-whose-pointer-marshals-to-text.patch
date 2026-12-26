@@ -1,0 +1,17 @@
+an index holds no type whose pointer marshals to text
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..3b8d365eb3b5 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -100,7 +100,7 @@
+ // holds values of t.
+ func tagIndexable(t types.Type) bool {
+ 	t = tagValue(t)
+-	if types.Implements(t, tagMarshaler) || types.Implements(types.NewPointer(t), tagMarshaler) {
++	if types.Implements(t, tagMarshaler) {
+ 		return true
+ 	}
+ 	basic, ok := t.Underlying().(*types.Basic)

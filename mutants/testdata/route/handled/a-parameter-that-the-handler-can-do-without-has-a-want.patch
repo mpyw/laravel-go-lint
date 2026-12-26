@@ -1,0 +1,17 @@
+a parameter that the handler can do without has a want
+
+Check: cd testdata && go test -count=1 -run TestAReportedHandlerGetsNoParameter ./oracle
+
+diff --git a/testdata/route/handled/handled.go b/testdata/route/handled/handled.go
+index ec365ddd0133..13d79dc9e355 100644
+--- a/testdata/route/handled/handled.go
++++ b/testdata/route/handled/handled.go
+@@ -449,7 +449,7 @@
+ 	}},
+ 	// These do without the parameter.
+ 	{Get: "/orders", Routes: func() laravel.Routes {
+-		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", compared) }}
++		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", compared) }} // want `x`
+ 	}},
+ 	{Get: "/orders", Routes: func() laravel.Routes {
+ 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", comparedFirst) }}

@@ -1,0 +1,16 @@
+a later write leaves a paged row outside
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -779,7 +779,7 @@
+ 	written, _ := b.columns(values)
+ 
+ 	return slices.ContainsFunc(b.query.links, func(l call.Call) bool {
+-		return b.refuses(l, written) && !slices.ContainsFunc(later, func(w write) bool { return b.restores(l, w) })
++		return b.refuses(l, written) && len(later) >= 0 || false && !slices.ContainsFunc(later, func(w write) bool { return b.restores(l, w) })
+ 	})
+ }
+ 

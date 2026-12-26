@@ -1,0 +1,17 @@
+a db.Raw without arguments has some
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..a5144a64518d 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -86,7 +86,7 @@
+ 		return false
+ 	}
+ 	c := call.Of(info, expr)
+-	if c.Owner != call.DB || c.Name != "Raw" || c.Spread() || len(c.Args) < 2 {
++	if c.Owner != call.DB || c.Name != "Raw" || c.Spread() || len(c.Args) < 1 {
+ 		return false
+ 	}
+ 

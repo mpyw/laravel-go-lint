@@ -1,0 +1,17 @@
+a list of arguments is another type
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..922da63b7ab1 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -106,7 +106,7 @@
+ // names reports whether one of vars is of one of wanted, or a pointer or a slice of it.
+ func names(vars *types.Tuple, wanted ...string) bool {
+ 	for v := range vars.Variables() {
+-		if slices.Contains(wanted, strings.TrimLeft(jobtype.Spell(v.Type()), "*[]")) {
++		if slices.Contains(wanted, strings.TrimLeft(jobtype.Spell(v.Type()), "*")) {
+ 			return true
+ 		}
+ 	}

@@ -1,0 +1,16 @@
+a workflow that sends once has a want
+
+Check: cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./oracle
+
+diff --git a/testdata/queue/replayed/replayed.go b/testdata/queue/replayed/replayed.go
+--- a/testdata/queue/replayed/replayed.go
++++ b/testdata/queue/replayed/replayed.go
+@@ -443,7 +443,7 @@
+ 	if err := run.Sleep(day); err != nil {
+ 		return err
+ 	}
+-	return mail.Send(run, welcome())
++	return mail.Send(run, welcome()) // want `x`
+ }
+ 
+ // Trailing sends after its last sleep, and checks the error.

@@ -1,0 +1,17 @@
+a Scan sets nothing
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..cd4167ed4e35 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -336,7 +336,7 @@
+ func setsField(info *types.Info, stack []ast.Node) bool {
+ 	at := len(stack) - 2
+ 	for isPart(stack[at]) {
+-		if selector, ok := stack[at].(*ast.SelectorExpr); ok && takesAddress(info, selector) {
++		if selector, ok := stack[at].(*ast.SelectorExpr); ok && takesAddress(info, selector) && at < 0 {
+ 			return true
+ 		}
+ 		at--

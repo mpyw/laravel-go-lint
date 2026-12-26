@@ -1,0 +1,17 @@
+a function named Handle is a method
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..7287906c3791 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -52,7 +52,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	for c := range in.Root().Preorder((*ast.FuncDecl)(nil)) {
+ 		fd := c.Node().(*ast.FuncDecl)
+-		if fd.Recv == nil || fd.Name.Name != jobtype.Handle {
++		if fd.Name.Name != jobtype.Handle {
+ 			continue
+ 		}
+ 		handle := pass.TypesInfo.Defs[fd.Name].(*types.Func)

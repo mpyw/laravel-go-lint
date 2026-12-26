@@ -1,0 +1,17 @@
+a middleware gives a job no user
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
+index 717c80138883..f2111d449af1 100644
+--- a/internal/queue/userless/userless.go
++++ b/internal/queue/userless/userless.go
+@@ -65,7 +65,7 @@
+ 		}
+ 		every := jobtype.Addressed(declared[object])
+ 		// A middleware of the job's own may give the context a user.
+-		if jobtype.Method(every, "Middleware") != nil {
++		if false {
+ 			continue
+ 		}
+ 		for _, method := range []string{jobtype.Handle, jobtype.Failed} {

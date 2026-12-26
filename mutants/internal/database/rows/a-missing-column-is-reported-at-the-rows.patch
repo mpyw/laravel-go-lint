@@ -1,0 +1,17 @@
+a missing column is reported at the rows
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..b065ddf2fd77 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -98,7 +98,7 @@
+ 		}
+ 		message := hint.Add(schema.TypeWords(columnFormat, row, name), suggest.Hint(suggest.Nearest(name, known)))
+ 
+-		return column, message
++		return columns[0], message
+ 	}
+ 
+ 	return nil, ""

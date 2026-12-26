@@ -1,0 +1,17 @@
+a guard that keeps its request reads no path
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..f9c7cadf0e92 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -342,7 +342,7 @@
+ 		case *ast.AssignStmt:
+ 			may = may || request || parent.Tok != token.DEFINE
+ 		default:
+-			may = true
++			may = may
+ 		}
+ 
+ 		return true

@@ -1,0 +1,17 @@
+a changed request or channels is the one given
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..246473c1c2dd 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -198,7 +198,7 @@
+ 		return nil
+ 	}
+ 	v := c.info.Defs[fn.Params.List[0].Names[0]].(*types.Var)
+-	if variable.Changed(c.info, body, v) {
++	if variable.Changed(c.info, body, v) && false {
+ 		return nil
+ 	}
+ 

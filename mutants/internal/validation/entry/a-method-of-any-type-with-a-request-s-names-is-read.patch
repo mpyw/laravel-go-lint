@@ -1,0 +1,17 @@
+a method of any type with a request's names is read
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..211098bca182 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -86,7 +86,7 @@
+ 	if fn == nil {
+ 		return Given{}, false
+ 	}
+-	name := fn.Origin().FullName()
++	name := request + fn.Name()
+ 	p, ok := points[name]
+ 	if !ok {
+ 		return Given{}, false

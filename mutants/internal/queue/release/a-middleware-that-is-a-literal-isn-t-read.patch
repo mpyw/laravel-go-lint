@@ -1,0 +1,17 @@
+a middleware that is a literal isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..78ee1d8ba617 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -168,7 +168,7 @@
+ 	}
+ 	switch e := e.(type) {
+ 	case *ast.FuncLit:
+-		return e
++		return nil
+ 	case *ast.Ident:
+ 		function, _ := pass.TypesInfo.Uses[e].(*types.Func)
+ 		decl := optional.Declared(pass, function)

@@ -1,0 +1,16 @@
+a name whose disk is looked in is reported
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -195,7 +195,7 @@
+ 	if fn != nil && fn.Pkg() != nil {
+ 		path := fn.Pkg().Path()
+ 		if path == storage && (fn.Name() == "Exists" || fn.Name() == "Missing") {
+-			f.looked = true
++			f.looked = false
+ 
+ 			return
+ 		}

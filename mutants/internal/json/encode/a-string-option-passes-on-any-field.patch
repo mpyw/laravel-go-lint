@@ -1,0 +1,17 @@
+a string option passes on any field
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..0fd4b0076eb3 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -348,7 +348,7 @@
+ 			if f.optional {
+ 				continue
+ 			}
+-			if f.misquoted {
++			if false {
+ 				name := f.path[strings.LastIndex(f.path, ".")+1:]
+ 
+ 				return &Failure{f.path, f.typ, "invalid use of `string` tag option", unless(f.typ, name, "remove the string option from the json tag of "+name), f.pkg, nil, nil, ""}

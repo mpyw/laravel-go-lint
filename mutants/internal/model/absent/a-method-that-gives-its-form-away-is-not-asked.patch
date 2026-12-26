@@ -1,0 +1,16 @@
+a method that gives its form away is not asked
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -374,7 +374,7 @@
+ 					facts[obj].Paths = append(facts[obj].Paths, u.path)
+ 				}
+ 			}
+-			if givesAway(pass.TypesInfo, method, v) {
++			if false && givesAway(pass.TypesInfo, method, v) {
+ 				facts[obj].Paths = append(facts[obj].Paths, nil)
+ 			}
+ 		}

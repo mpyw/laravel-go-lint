@@ -1,0 +1,17 @@
+a size rule's field whose text isn't known is given
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..6334f81aedd7 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -116,7 +116,7 @@
+ 			args = append(args, c.form.Type, text.Path)
+ 		}
+ 	}
+-	if words := schema.TypeWords(format, args...); words != "" {
++	if words := schema.TypeWords(format, args...); true {
+ 		c.pass.ReportRangef(e, "%s", words)
+ 	}
+ }

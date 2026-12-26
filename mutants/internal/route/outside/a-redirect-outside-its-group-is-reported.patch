@@ -1,0 +1,16 @@
+a redirect outside its group is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -28,7 +28,7 @@
+ var registers = map[string]bool{
+ 	"Get": true, "Post": true, "Put": true, "Patch": true, "Delete": true, "Options": true,
+ 	"Any": true, "Match": true, "Handle": true, "View": true, "Inertia": true,
+-	"Resource": true, "Singleton": true,
++	"Resource": true, "Singleton": true, "Redirect": true,
+ }
+ 
+ // Run reports each such route.

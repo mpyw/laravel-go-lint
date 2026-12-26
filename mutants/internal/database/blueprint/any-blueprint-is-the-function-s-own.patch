@@ -1,0 +1,17 @@
+any blueprint is the function's own
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..4a8c82d6486b 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -174,7 +174,7 @@
+ func (d definition) owns(c call.Call) bool {
+ 	id, ok := ast.Unparen(c.Receiver).(*ast.Ident)
+ 
+-	return ok && d.pass.TypesInfo.Uses[id] == d.blueprint
++	return ok && id != nil
+ }
+ 
+ // unreferenced reads e, a foreign key and its modifiers, such as

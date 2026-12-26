@@ -1,0 +1,17 @@
+the analyzer's words of a name without a value differ from the framework's
+
+Check: go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..ef81a83fd96f 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -21,7 +21,7 @@
+ // The framework's words (urls/urls.go:270, :277), which
+ // TestParametersAreReadAsTheFrameworkDoes holds to its source.
+ const (
+-	notPairs  = "give the parameters as names and values in pairs, or as one urls.Params"
++	notPairs  = "give the parameters in pairs, or as one urls.Params"
+ 	notString = "the parameter name %v isn't a string"
+ )
+ 

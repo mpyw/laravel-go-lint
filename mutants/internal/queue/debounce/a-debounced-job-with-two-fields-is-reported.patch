@@ -1,0 +1,17 @@
+a debounced job with two fields is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..5c2204df021a 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -142,7 +142,7 @@
+ 			stored = append(stored, i)
+ 		}
+ 	}
+-	if len(stored) != 1 {
++	if len(stored) == 0 {
+ 		return "", "", false
+ 	}
+ 	name := s.Field(stored[0]).Name()

@@ -1,0 +1,16 @@
+raw SQL of a paged query is a condition
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -772,7 +772,7 @@
+ func (b *body) unmatches(values ast.Expr, later []write) bool {
+ 	if slices.ContainsFunc(b.query.links, func(l call.Call) bool {
+ 		// Then a row may match without passing each condition.
+-		return strings.HasPrefix(l.Name, "OrWhere") || strings.HasPrefix(l.Name, "OrHas") || l.Name == "OrDoesntHave" || l.Name == "WhereRaw"
++		return strings.HasPrefix(l.Name, "OrWhere") || strings.HasPrefix(l.Name, "OrHas") || l.Name == "OrDoesntHave"
+ 	}) {
+ 		return false
+ 	}

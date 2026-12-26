@@ -1,0 +1,17 @@
+a refused write's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/write/write.go b/testdata/database/write/write.go
+index d1600c71e810..2f7d534f0e69 100644
+--- a/testdata/database/write/write.go
++++ b/testdata/database/write/write.go
+@@ -315,7 +315,7 @@
+ 	func() Built { return ran(db.TableSub(posts, "j").Update(ctx, db.Values{"tries": 1})) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+ 	func() Built { return ran(db.TableSub(posts, "j").Increment(ctx, "tries", 1)) },         // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+ 	func() Built { return ran(db.TableSub(posts, "j").DeleteReturning[job](ctx)) },          // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+-	func() Built { return ran(db.TableSub(posts, name+"s").Delete(ctx)) },                   // want `the query reads the subquery js, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
++	func() Built { return ran(db.TableSub(posts, name+"s").Delete(ctx)) },                   // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+ 	func() Built { return ran(db.TableSub(posts, "").Delete(ctx)) },                         // want `the query reads the subquery , so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+ 	// The framework looks for a subquery first.
+ 	func() Built { return ran(db.TableSub(posts, "j").OrderBy("id").Delete(ctx)) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`

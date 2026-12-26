@@ -1,0 +1,17 @@
+a workflow has the name that only its pointer gives
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..725b36808e54 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -76,7 +76,7 @@
+ 		return name
+ 	}
+ 	fd := optional.Declared(pass, own.Origin())
+-	if fd == nil || jobtype.Signature(t, method) != "() string" {
++	if fd == nil {
+ 		return ""
+ 	}
+ 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)

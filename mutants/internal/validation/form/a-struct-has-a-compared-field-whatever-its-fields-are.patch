@@ -1,0 +1,19 @@
+a struct has a compared field whatever its fields are
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..becbbcd34cc0 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -276,7 +276,9 @@
+ 	return isPlain(t) && slices.ContainsFunc(indexFields(t, indexed{}), func(f indexed) bool {
+ 		ok, _ := Compares(f.v.Type())
+ 
+-		return ok
++		_ = ok
++
++		return true
+ 	})
+ }
+ 

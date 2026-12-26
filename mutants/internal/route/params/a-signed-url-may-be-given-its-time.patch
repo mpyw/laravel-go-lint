@@ -1,0 +1,17 @@
+a signed URL may be given its time
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..b2873ecf1b08 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -131,7 +131,7 @@
+ 	// A signed URL adds parameters of its own. The framework refuses a call
+ 	// that gives one of them, before it looks for a missing one
+ 	// (urls/urls.go:320-326).
+-	for _, own := range []string{"signature", "expires"} {
++	for _, own := range []string{"signature"} {
+ 		if _, taken := given[own]; taken {
+ 			return "", nil, false
+ 		}

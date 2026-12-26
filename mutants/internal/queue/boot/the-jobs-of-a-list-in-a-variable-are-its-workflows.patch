@@ -1,0 +1,17 @@
+the jobs of a list in a variable are its workflows
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..64a0d746df0d 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -133,7 +133,7 @@
+ 		"Jobs",
+ 		"a job is nil: list a value of each job type, such as jobs.ProcessPodcast{}",
+ 		refuseJob,
+-		func(fact *Fact) []string { return fact.Jobs },
++		func(fact *Fact) []string { return fact.Workflows },
+ 	}
+ 	workflows = kind{
+ 		"Workflows",

@@ -1,0 +1,21 @@
+an error branch may answer otherwise
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..ad0f44db499e 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -461,7 +461,11 @@
+ 			case token.NEQ:
+ 				at, _ = m.follow(stmt.Body.List)
+ 
+-				return at, true
++				if at != nil {
++					return at, true
++				}
++
++				continue
+ 			case token.EQL:
+ 				// The body runs only when there is a user.
+ 				if stmt.Else != nil {

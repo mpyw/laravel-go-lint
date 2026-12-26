@@ -1,0 +1,17 @@
+a guard's request in another variable is in sight
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..f0d33404c3ee 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -340,7 +340,7 @@
+ 			read, _ := pathvalue.Of(info, parent)
+ 			may = may || read.Func != "" || fn == nil || !strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/")
+ 		case *ast.AssignStmt:
+-			may = may || request || parent.Tok != token.DEFINE
++			may = may || parent.Tok != token.DEFINE
+ 		default:
+ 			may = true
+ 		}

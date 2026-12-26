@@ -1,0 +1,17 @@
+a parameter that no pattern has has no want
+
+Check: cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle
+
+diff --git a/testdata/event/subscribed/subscribed.go b/testdata/event/subscribed/subscribed.go
+index b906ee6f13bd..13abf334347e 100644
+--- a/testdata/event/subscribed/subscribed.go
++++ b/testdata/event/subscribed/subscribed.go
+@@ -102,7 +102,7 @@
+ 	}},
+ 	{Subscribe: "private-orders.1", Options: func() laravel.Options {
+ 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
+-			channel.Private("orders.{order}", func(r *web.Request, _ *User) (bool, error) { return r.PathValue("id") == "1", nil }) // want `the callback of the channel orders\.\{order\} always gets an empty "id", since the pattern has only \{order\}: read "order", or name the parameter \{id\} in the pattern$`
++			channel.Private("orders.{order}", func(r *web.Request, _ *User) (bool, error) { return r.PathValue("id") == "1", nil })
+ 		}})
+ 	}},
+ 	{Subscribe: "private-orders.1", Options: func() laravel.Options {

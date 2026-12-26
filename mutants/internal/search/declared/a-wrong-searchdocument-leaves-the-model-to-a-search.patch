@@ -1,0 +1,16 @@
+a wrong SearchDocument leaves the model to a search
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..ec7099e2cf09 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -30,7 +30,6 @@
+ 			fix = schema.TypeWords("make %s a struct", doc)
+ 		}
+ 	}
+-	m.unread = true
+ 	m.problem(fix, "%s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags", m.typ, name)
+ }
+ 

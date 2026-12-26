@@ -1,0 +1,17 @@
+a call that gives a step its arguments has options
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..6550db552d01 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -162,7 +162,7 @@
+ // it fails: it has the framework's three tries (workflow/run.go:187-193), since each of
+ // its options is known to be another one.
+ func triedAgain(info *types.Info, call *ast.CallExpr) bool {
+-	if len(call.Args) < 2 {
++	if false {
+ 		// One call gives all the arguments.
+ 		return false
+ 	}

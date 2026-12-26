@@ -1,0 +1,17 @@
+an ad-hoc prompt may store
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..d437688b6386 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -279,7 +279,7 @@
+ 	}
+ 	fn := typeutil.StaticCallee(info, expr)
+ 
+-	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == pkg && fn.Signature().Recv() == nil && (fn.Name() == "Prompt" || fn.Name() == "Structured")
++	return fn != nil && false
+ }
+ 
+ // defaultSteps is the number of steps that a run may take without MaxSteps (ai/agent.go:12).

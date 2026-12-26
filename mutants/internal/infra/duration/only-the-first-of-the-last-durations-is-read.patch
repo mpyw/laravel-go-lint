@@ -1,0 +1,17 @@
+only the first of the last durations is read
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..241c8aabbb86 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -88,7 +88,7 @@
+ 	}
+ 	for i, arg := range call.Args {
+ 		// The last parameter takes the rest, as a list.
+-		param := params.At(min(i, params.Len()-1)).Type()
++		param := params.At(i).Type()
+ 		if takes(param) && !r.unread(call, arg) {
+ 			r.report(name, arg)
+ 		}

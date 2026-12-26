@@ -1,0 +1,17 @@
+new gives a loaded model
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..7c4325acff59 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -255,7 +255,7 @@
+ 	case *ast.CompositeLit:
+ 		return true, true
+ 	case *ast.CallExpr:
+-		if info.Types[e.Fun].IsBuiltin() {
++		if info.Types[e.Fun].IsBuiltin() && false {
+ 			return true, true
+ 		}
+ 

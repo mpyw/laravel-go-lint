@@ -1,0 +1,16 @@
+a header that a proxy sets is the visitor's
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -505,7 +505,7 @@
+ 		return f.request(sel.X), "Referer", Header
+ 	case "(net/http.Header).Get":
+ 		if of, ok := ast.Unparen(sel.X).(*ast.SelectorExpr); ok && of.Sel.Name == "Header" {
+-			if key := http.CanonicalHeaderKey(named()); key == "" || slices.Contains(headers, key) {
++			if key := http.CanonicalHeaderKey(named()); true {
+ 				return f.request(of.X), key, Header
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a router's other settings drop its prefix
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..7f79a4744eb4 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -159,7 +159,7 @@
+ 			break
+ 		}
+ 		name, on := RouterMethod(info, call)
+-		if name == "" {
++		if name != "Prefix" {
+ 			break
+ 		}
+ 		if name == "Prefix" {

@@ -1,0 +1,17 @@
+a method of the global stack reads it
+
+Check: go test -count=1 ./internal/route/exclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..77424ffde68a 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -261,7 +261,7 @@
+ 		case *ast.CallExpr:
+ 			if sel, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok {
+ 				if stack, ok := ast.Unparen(sel.X).(*ast.SelectorExpr); ok && changesStacks(info.Uses[stack.Sel]) {
+-					said[stack.Sel] = true
++					_ = stack
+ 				}
+ 				said[sel.Sel] = len(n.Args) == 1 && isWritten(info, n.Args[0])
+ 			}

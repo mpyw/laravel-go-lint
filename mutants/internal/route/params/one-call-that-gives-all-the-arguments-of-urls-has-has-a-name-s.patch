@@ -1,0 +1,17 @@
+one call that gives all the arguments of urls.Has has a name's
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..0771057edc9a 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -109,7 +109,7 @@
+ // its own.
+ func Given(info *types.Info, call *ast.CallExpr) (route string, given map[string]bool, ok bool) {
+ 	fn := typeutil.StaticCallee(info, call)
+-	if fn != nil && fn.FullName() == "go.laravel.com/urls.Has" && len(call.Args) == 2 {
++	if fn != nil && fn.FullName() == "go.laravel.com/urls.Has" {
+ 		route, _ = registration.Text(info, call.Args[1])
+ 
+ 		return route, nil, false

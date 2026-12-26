@@ -1,0 +1,17 @@
+an alias is a type of its own
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..22d361ad993e 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -268,7 +268,7 @@
+ // as an interface, a type parameter, or a type declared in a function, it returns
+ // false.
+ func nameOf(t types.Type) (string, bool) {
+-	switch t := types.Unalias(t).(type) {
++	switch t := t.(type) {
+ 	case *types.Pointer:
+ 		name, ok := nameOf(t.Elem())
+ 

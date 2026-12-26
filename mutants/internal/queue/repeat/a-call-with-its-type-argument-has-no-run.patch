@@ -1,0 +1,17 @@
+a call with its type argument has no run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..12f276694399 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -271,7 +271,7 @@
+ func receiver(call *ast.CallExpr) ast.Expr {
+ 	fun := ast.Unparen(call.Fun)
+ 	if instance, ok := fun.(*ast.IndexExpr); ok {
+-		fun = instance.X
++		_ = instance
+ 	}
+ 
+ 	return ast.Unparen(fun.(*ast.SelectorExpr).X)

@@ -1,0 +1,17 @@
+a deeper field of one JSON name stays
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..893e2d745495 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -424,7 +424,7 @@
+ // deep, or as deep and not the one of the two without a name of its own.
+ func (f field) hides(g field) bool {
+ 	if len(f.index) != len(g.index) {
+-		return len(f.index) < len(g.index)
++		return false
+ 	}
+ 
+ 	return f.named || !g.named

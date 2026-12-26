@@ -1,0 +1,17 @@
+a pointer job's task is named without its star
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..516b6a37c3ac 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -652,7 +652,7 @@
+ func typeName(t types.Type) maybe[string] {
+ 	star := ""
+ 	if p, ok := types.Unalias(t).(*types.Pointer); ok {
+-		star, t = "*", p.Elem()
++		t = p.Elem()
+ 	}
+ 	named, ok := types.Unalias(t).(*types.Named)
+ 	if !ok {

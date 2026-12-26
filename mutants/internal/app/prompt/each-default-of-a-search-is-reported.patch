@@ -1,0 +1,17 @@
+each default of a search is reported
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..54259aa88b19 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -107,7 +107,7 @@
+ 			p.validate(call)
+ 		case k.search && (name == "Default" || name == "Defaults"):
+ 			// One error says it, however many there are.
+-			if !refused {
++			if !refused || true {
+ 				p.ReportRangef(call, defaulted, p.question)
+ 			}
+ 			refused = true

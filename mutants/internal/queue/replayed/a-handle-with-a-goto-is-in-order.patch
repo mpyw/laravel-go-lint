@@ -1,0 +1,15 @@
+a Handle with a goto is in order
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
+--- a/internal/queue/replayed/replayed.go
++++ b/internal/queue/replayed/replayed.go
+@@ -336,6 +336,6 @@
+ 	return slices.ContainsFunc(slices.Collect(ast.Preorder(body)), func(n ast.Node) bool {
+ 		b, ok := n.(*ast.BranchStmt)
+ 
+-		return ok && b.Tok == token.GOTO
++		return ok && b.Tok == token.GOTO && false
+ 	})
+ }

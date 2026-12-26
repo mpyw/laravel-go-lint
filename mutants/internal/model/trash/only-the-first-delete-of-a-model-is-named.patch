@@ -1,0 +1,17 @@
+only the first delete of a model is named
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..cd90987562db 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -136,7 +136,7 @@
+ 		place := " at " + d.Place
+ 		for _, other := range below[i+1:] {
+ 			if same(other) {
+-				place += ", " + other.Place
++				place += ""
+ 			}
+ 		}
+ 		report(start, d.By, place, d.Model)

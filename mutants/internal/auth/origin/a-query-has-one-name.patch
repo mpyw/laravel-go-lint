@@ -1,0 +1,17 @@
+a query has one name
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..7d2a6440cdce 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -260,7 +260,7 @@
+ 			return fn == nil || !program.Framework(fn.Pkg())
+ 		}
+ 
+-		return true
++		return false
+ 	})
+ }
+ 

@@ -1,0 +1,17 @@
+the context of work replaces a request of another connection
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..697cd11e4e36 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -679,7 +679,7 @@
+ 
+ 	// A transaction in the work is what a query in it has to use.
+ 	if own != nil {
+-		if _, ok := c.lent[own.Pos()]; ok && !c.replaces(own, given.Arg) {
++		if _, ok := c.lent[own.Pos()]; false && ok {
+ 			own = nil
+ 		}
+ 	}

@@ -1,0 +1,15 @@
+an error is a result of the framework's
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..43077e593c2d 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -115,5 +115,5 @@
+ 		results = append(results, jobtype.Spell(v.Type()))
+ 	}
+ 
+-	return slices.Equal(results, []string{"error"}) || slices.Equal(results, []string{"bool", "error"}) || slices.Equal(results, []string{"named"})
++	return slices.Equal(results, []string{"bool", "error"}) || slices.Equal(results, []string{"named"})
+ }

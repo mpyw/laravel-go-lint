@@ -1,0 +1,17 @@
+a negative value of a cron field has no hint
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..89d12efe14fc 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -125,7 +125,7 @@
+ 		return l, nil
+ 	}
+ 	if from == "" {
+-		return 0, &Problem{Kind: Value, Hint: fmt.Sprintf("%q is read as a range without a start", span)}
++		return 0, &Problem{Kind: Value}
+ 	}
+ 	l, ok := f.value(from)
+ 	if !ok {

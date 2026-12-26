@@ -1,0 +1,17 @@
+a flag set that is kept isn't seen
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..73b5b7670e18 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -78,7 +78,7 @@
+ func isKept(cur inspector.Cursor) bool {
+ 	sel, ok := cur.Parent().Node().(*ast.SelectorExpr)
+ 
+-	return !ok || slices.Contains(readers, sel.Sel.Name)
++	return ok && slices.Contains(readers, sel.Sel.Name)
+ }
+ 
+ // field returns the longest selector that starts at the receiver at cur and stays in

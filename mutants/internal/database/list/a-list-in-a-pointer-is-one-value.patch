@@ -1,0 +1,17 @@
+a list in a pointer is one value
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..048a78b822cc 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -95,7 +95,7 @@
+ 	switch {
+ 	case isPointerTo(info.TypeOf(value), call.Model, "Builder"):
+ 		return "end it with Select and one column, which makes a subquery"
+-	case !isOne(t):
++	case false:
+ 		return ""
+ 	case c.Name == "FindMany":
+ 		return "FindMany gives its keys to WhereIn: for one key, use Find"

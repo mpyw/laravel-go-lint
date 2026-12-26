@@ -1,0 +1,17 @@
+a field of a generic struct isn't its origin's
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..4a315612b963 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -627,7 +627,7 @@
+ 		} else {
+ 			field = structOf(info.TypeOf(lit)).Field(i)
+ 		}
+-		if at := slices.Index(path, field.Origin()); at >= 0 {
++		if at := slices.Index(path, field); at >= 0 {
+ 			return value, path[at+1:]
+ 		}
+ 	}

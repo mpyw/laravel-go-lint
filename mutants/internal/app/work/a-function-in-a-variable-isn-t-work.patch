@@ -1,0 +1,17 @@
+a function in a variable isn't work
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..9056bf503ba1 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -311,7 +311,7 @@
+ 	}
+ 	work, _ := ast.Unparen(args[to.place]).(*ast.FuncLit)
+ 	if id, ok := args[to.place].(*ast.Ident); ok {
+-		work = w.kept[info.Uses[id]]
++		_ = id
+ 	}
+ 
+ 	return work, to

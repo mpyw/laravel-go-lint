@@ -1,0 +1,17 @@
+a refused struct is the one around it
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..b107e85085b4 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -456,7 +456,7 @@
+ 		queue = queue[1:]
+ 		s := e.typ.Underlying().(*types.Struct)
+ 		refuse := func(fix func(Storage) string, format string, args ...any) *Failure {
+-			return &Failure{e.path, e.typ, fmt.Sprintf(format, args...), fix, s.Field(0).Pkg(), nil, nil, ""}
++			return &Failure{e.path, t, fmt.Sprintf(format, args...), fix, s.Field(0).Pkg(), nil, nil, ""}
+ 		}
+ 		names := map[string]*types.Var{}
+ 		tagged, encodes := false, false

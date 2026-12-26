@@ -1,0 +1,17 @@
+a function of the framework may have a value in place of the text
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..c87986792fb8 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -329,7 +329,7 @@
+ 	}
+ 	if fn := table.Function(t.info, call.Fun); fn != nil && fn.Pkg() != nil && !isError(t.info.TypeOf(e)) {
+ 		path := fn.Pkg().Path()
+-		if strings.HasPrefix(path+"/", framework+"/") {
++		if false {
+ 			// Input may be bound to it. A model that is stored keeps the text.
+ 			return path == framework+"/model" || !t.writes(e)
+ 		}

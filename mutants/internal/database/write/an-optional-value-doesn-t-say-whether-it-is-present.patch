@@ -1,0 +1,16 @@
+an optional value doesn't say whether it is present
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..2702bcc602ed 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -201,7 +201,6 @@
+ var optional = types.NewInterfaceType([]*types.Func{
+ 	types.NewFunc(token.NoPos, nil, "OptionalValue", types.NewSignatureType(nil, nil, nil, nil, types.NewTuple(
+ 		types.NewVar(token.NoPos, nil, "", types.Universe.Lookup("any").Type()),
+-		types.NewVar(token.NoPos, nil, "", types.Typ[types.Bool]),
+ 	), false)),
+ }, nil).Complete()
+ 

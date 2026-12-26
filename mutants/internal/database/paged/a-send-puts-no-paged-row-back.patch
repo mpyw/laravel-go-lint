@@ -1,0 +1,15 @@
+a send puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -426,7 +426,6 @@
+ 			writes = append(writes, r.writesOf(n, seen)...)
+ 		case *ast.SendStmt:
+ 			// Who receives it may write.
+-			writes = append(writes, write{at: n.End(), living: true})
+ 		case *ast.RangeStmt:
+ 			// So may an iterator. One that a call gives is read with the call.
+ 			if _, called := ast.Unparen(n.X).(*ast.CallExpr); !called && isFunc(r.info.TypeOf(n.X)) {

@@ -1,0 +1,17 @@
+an increment reads nothing
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..0e6b99ccdfd0 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -226,7 +226,7 @@
+ 	assign := func(tok token.Token, given ...ast.Expr) {
+ 		assignments++
+ 		if assignments > 1 {
+-			read = read || tok != token.ASSIGN
++			read = read || tok == token.ILLEGAL
+ 			return
+ 		}
+ 		for _, e := range given {

@@ -1,0 +1,17 @@
+every signed URL has a parameter for its time
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..2e8f5b7a5ee4 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -136,7 +136,7 @@
+ 			return "", nil, false
+ 		}
+ 	}
+-	given["expires"] = strings.HasPrefix(fn.Name(), "Temporary")
++	given["expires"] = true
+ 
+ 	return route, given, true
+ }

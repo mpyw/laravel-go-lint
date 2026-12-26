@@ -1,0 +1,17 @@
+each column of db.Rows is missing
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..6ed99c62ce3c 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -93,7 +93,7 @@
+ 		if !ok {
+ 			return nil, ""
+ 		}
+-		if names[name] {
++		if names[name] && false {
+ 			continue
+ 		}
+ 		message := hint.Add(schema.TypeWords(columnFormat, row, name), suggest.Hint(suggest.Nearest(name, known)))

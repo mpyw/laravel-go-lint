@@ -1,0 +1,17 @@
+no other package calls an exported method
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..62bbffe4c9fa 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -189,7 +189,7 @@
+ 		for _, decl := range f.Decls {
+ 			fn, ok := decl.(*ast.FuncDecl)
+ 			// Another package may call an exported method, on a value that it gets.
+-			if ok && fn.Recv != nil && fn.Name.IsExported() {
++			if ok && fn.Recv != nil && false {
+ 				files[own] = true
+ 			}
+ 			starts := !ok || fn.Recv == nil && fn.Name.Name == "init"

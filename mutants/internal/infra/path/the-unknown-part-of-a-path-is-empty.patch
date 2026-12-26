@@ -1,0 +1,17 @@
+the unknown part of a path is empty
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..85e9d8ba4cdf 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -198,7 +198,7 @@
+ // unknown stands for each part of a path that isn't known. A disk takes it
+ // anywhere in a path, and it makes no segment with the text beside it that a disk
+ // refuses, so a path with it is refused only for a part that is known.
+-const unknown = "x"
++const unknown = ""
+ 
+ // text is the string e, with rest for each part that isn't a constant: of a sum,
+ // or of what fmt.Sprintf gives for a constant format.

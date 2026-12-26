@@ -1,0 +1,16 @@
+a function of any two parameters is a schedule function
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..c1ba1f62e066 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -63,7 +63,6 @@
+ func scheduleParam(sig *types.Signature) *types.Var {
+ 	params := sig.Params()
+ 	if params.Len() != 2 || sig.Results().Len() != 0 ||
+-		!boot.IsNamed(params.At(0).Type(), "context", "Context") ||
+ 		!boot.IsPointerTo(params.At(1).Type(), pkgPath, "Schedule") {
+ 		return nil
+ 	}

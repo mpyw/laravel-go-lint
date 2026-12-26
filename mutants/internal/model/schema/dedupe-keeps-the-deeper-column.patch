@@ -1,0 +1,17 @@
+dedupe keeps the deeper column
+
+Check: go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/model/schema
+
+diff --git a/internal/model/schema/column.go b/internal/model/schema/column.go
+index 54c27b745462..db38c828edda 100644
+--- a/internal/model/schema/column.go
++++ b/internal/model/schema/column.go
+@@ -165,7 +165,7 @@
+ 		switch {
+ 		case i < 0:
+ 			kept = append(kept, c)
+-		case c.depth < kept[i].depth:
++		case c.depth > kept[i].depth:
+ 			kept[i] = c
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+an error whose address is taken is given back as it is
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..ceccb6f81901 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -414,7 +414,7 @@
+ 		case *ast.FuncLit:
+ 			certain = certain && !m.uses(n, m.failure)
+ 		case *ast.UnaryExpr:
+-			if n.Op == token.AND && m.is(n.X, m.failure) {
++			if n.Op == token.AND && m.is(n.X, m.failure) && false {
+ 				certain = false
+ 			}
+ 		case *ast.CallExpr:

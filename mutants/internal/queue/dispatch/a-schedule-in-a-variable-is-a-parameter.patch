@@ -1,0 +1,17 @@
+a schedule in a variable is a parameter
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..a4ca7dac3f5c 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -257,7 +257,7 @@
+ 	}
+ 	v, ok := info.Uses[receiver].(*types.Var)
+ 
+-	return ok && v.Kind() == types.ParamVar
++	return ok && v != nil
+ }
+ 
+ // flatten adds the jobs of e, which are those in it when it is a slice whose

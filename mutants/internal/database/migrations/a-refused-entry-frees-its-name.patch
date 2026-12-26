@@ -1,0 +1,17 @@
+a refused entry frees its name
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..45900c696133 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -156,7 +156,7 @@
+ 		case names[name]:
+ 			pass.ReportRangef(entry, repeatedFormat, name)
+ 		}
+-		names[name] = names[name] || runs
++		names[name] = runs
+ 	}
+ 
+ 	return names, known

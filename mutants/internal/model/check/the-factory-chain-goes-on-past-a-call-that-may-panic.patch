@@ -1,0 +1,17 @@
+the factory chain goes on past a call that may panic
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..e8d797ac67a3 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -47,7 +47,7 @@
+ 		for _, c := range calls.Of(pass.TypesInfo, cur.Node().(*ast.CallExpr)) {
+ 			ch := &checker{pass: pass, reader: reader, cat: cat, call: c}
+ 			if !ch.run() {
+-				break
++				continue
+ 			}
+ 		}
+ 	}

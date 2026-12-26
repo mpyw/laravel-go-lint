@@ -1,0 +1,17 @@
+only == compares a session value
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..76d07b8f6330 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -52,7 +52,7 @@
+ 			switch n.Op {
+ 			case token.EQL:
+ 				r.compare(n, "this comparison is always false")
+-			case token.NEQ:
++			case token.LSS:
+ 				r.compare(n, "this comparison is always true")
+ 			}
+ 		}

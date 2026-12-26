@@ -1,0 +1,17 @@
+an untyped nil is a time
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..1c764ed3b0dd 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -100,7 +100,7 @@
+ 			}
+ 			words, fix = already, remove
+ 		}
+-		if isTimePointer(columns[i].Field.Type()) && !pass.TypesInfo.Types[value].IsNil() && !pointsTo(pass.TypesInfo, assigned) {
++		if isTimePointer(columns[i].Field.Type()) && !pointsTo(pass.TypesInfo, assigned) {
+ 			continue
+ 		}
+ 		name := types.ExprString(model) + "." + columns[i].Field.Name()

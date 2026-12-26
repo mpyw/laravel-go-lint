@@ -1,0 +1,17 @@
+a Build that the package calls is read
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..65318258a261 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -316,7 +316,7 @@
+ 		}
+ 	})
+ 
+-	return func(method *types.Func) bool { return anyOf || used[method] }
++	return func(method *types.Func) bool { return anyOf }
+ }
+ 
+ // isNamed reports whether t is the type name of the package at path.

@@ -1,0 +1,17 @@
+routing.In in a test is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..ff839e16a9c9 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -57,7 +57,7 @@
+ 	if name == "" {
+ 		name, _ = registration.RouterMethod(pass.TypesInfo, call)
+ 	}
+-	if name != "Where" || len(call.Args) != 2 || strings.HasSuffix(pass.Fset.Position(call.Pos()).Filename, "_test.go") {
++	if name != "Where" || len(call.Args) != 2 || strings.HasSuffix(pass.Fset.Position(call.Pos()).Filename, "_nothing") {
+ 		return nil
+ 	}
+ 	given, ok := ast.Unparen(call.Args[1]).(*ast.CallExpr)

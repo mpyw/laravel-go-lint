@@ -1,0 +1,17 @@
+a parameter that holds its new context is assigned
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..658a8d7ba605 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -709,7 +709,7 @@
+ 			continue
+ 		}
+ 		ctx, cancel := variableOf(info, made.Lhs[0]), variableOf(info, made.Lhs[1])
+-		if ctx == nil || cancel == nil || variableOf(info, deferred.Call.Fun) != cancel || variable.Changed(info, c.body, ctx, made) {
++		if ctx == nil || cancel == nil || variableOf(info, deferred.Call.Fun) != cancel || variable.Changed(info, c.body, ctx) {
+ 			continue
+ 		}
+ 		c.made[ctx] = lapse{pos: made.Pos(), from: from, by: types.ExprString(deferred.Call), stops: strings.HasPrefix(fn.Name(), "WithCancel")}

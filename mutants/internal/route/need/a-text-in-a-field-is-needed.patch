@@ -1,0 +1,17 @@
+a text in a field is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..b7cf50fcc080 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -426,7 +426,7 @@
+ 	return !slices.ContainsFunc(names, func(name ast.Expr) bool {
+ 		id, ok := ast.Unparen(name).(*ast.Ident)
+ 
+-		return !ok || id.Name != "_" && !t.hold(t.info.ObjectOf(id))
++		return ok && id.Name != "_" && !t.hold(t.info.ObjectOf(id))
+ 	})
+ }
+ 

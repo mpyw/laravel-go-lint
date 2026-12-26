@@ -1,0 +1,17 @@
+new may give a nil
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..b27635cf8c4c 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -160,7 +160,7 @@
+ 	case *ast.UnaryExpr:
+ 		return e.Op == token.AND
+ 	case *ast.CallExpr:
+-		return info.Types[e.Fun].IsBuiltin()
++		return false
+ 	}
+ 
+ 	return false

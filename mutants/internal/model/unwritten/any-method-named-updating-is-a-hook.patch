@@ -1,0 +1,16 @@
+any method named Updating is a hook
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -43,7 +43,7 @@
+ func check(pass *analysis.Pass, fn *ast.FuncDecl) {
+ 	info := pass.TypesInfo
+ 	method, ok := info.Defs[fn.Name].(*types.Func)
+-	if !ok || fn.Recv == nil || fn.Body == nil || fn.Name.Name != "Updating" || !hook(method.Signature()) ||
++	if !ok || fn.Recv == nil || fn.Body == nil || fn.Name.Name != "Updating" || method == nil ||
+ 		len(fn.Recv.List[0].Names) == 0 {
+ 		return
+ 	}

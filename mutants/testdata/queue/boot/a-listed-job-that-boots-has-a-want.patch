@@ -1,0 +1,17 @@
+a listed job that boots has a want
+
+Check: cd testdata && go test -count=1 -run TestAListedJobStopsTheBoot ./oracle
+
+diff --git a/testdata/queue/boot/boot.go b/testdata/queue/boot/boot.go
+index 6ccbef97a245..498c8a6d68bc 100644
+--- a/testdata/queue/boot/boot.go
++++ b/testdata/queue/boot/boot.go
+@@ -431,7 +431,7 @@
+ 	func() laravel.Options {
+ 		return laravel.Options{Jobs: []any{Ran{}, RanAll{}, Caught{}, CaughtIn{}, Ended{}, EndedIn{}}}
+ 	},
+-	func() laravel.Options { return laravel.Options{Jobs: Known} },
++	func() laravel.Options { return laravel.Options{Jobs: Known} }, // want `x`
+ 	func() laravel.Options { return laravel.Options{Jobs: []any{}} },
+ 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(Ping{}, &Pointed{}) }) },
+ 	func() laravel.Options {

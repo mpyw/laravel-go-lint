@@ -1,0 +1,17 @@
+a form that isn't a struct is walked by every call
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..07b4e7cb8242 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -247,7 +247,7 @@
+ 		}
+ 		t = pointer.Elem()
+ 	}
+-	if _, ok := t.Underlying().(*types.Struct); g.point.walk != binds && !ok {
++	if _, ok := t.Underlying().(*types.Struct); false && !ok {
+ 		return nil
+ 	}
+ 

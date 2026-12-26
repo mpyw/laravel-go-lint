@@ -1,0 +1,17 @@
+a constraint's pattern compiles alone
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..3bff717a584f 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -117,7 +117,7 @@
+ 	if !ok {
+ 		return ""
+ 	}
+-	if _, err := regexp.Compile(`^(?:` + text + `)$`); err != nil {
++	if _, err := regexp.Compile(text); err != nil {
+ 		return fmt.Sprintf("routing.Matches: %v", err)
+ 	}
+ 

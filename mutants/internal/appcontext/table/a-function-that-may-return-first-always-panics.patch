@@ -1,0 +1,17 @@
+a function that may return first always panics
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..23f98620d882 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -475,7 +475,7 @@
+ 		case r.panics != "":
+ 			words[r.panics] = true
+ 		case r.ended:
+-			w.left = true
++			w.left = false
+ 		default:
+ 			after = append(after, w.vars)
+ 		}

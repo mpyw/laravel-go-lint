@@ -1,0 +1,17 @@
+a tag's words with a type that isn't known are reported
+
+Check: go test -count=1 -run TestAnalyzer ./modeltag
+
+diff --git a/modeltag/modeltag.go b/modeltag/modeltag.go
+index 9d6ec3cf9cd5..fd98dc51ba05 100644
+--- a/modeltag/modeltag.go
++++ b/modeltag/modeltag.go
+@@ -368,7 +368,7 @@
+ func (t *tags) reportFix(v *types.Var, change, format string, args ...any) {
+ 	f, ok := t.fields[v]
+ 	words := hint.Add(schema.TypeWords(format, args...), change)
+-	if !ok || words == "" {
++	if !ok {
+ 		return
+ 	}
+ 	var at ast.Node = f

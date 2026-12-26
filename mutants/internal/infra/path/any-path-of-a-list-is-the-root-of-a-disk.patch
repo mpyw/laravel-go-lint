@@ -1,0 +1,17 @@
+any path of a list is the root of a disk
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..a88af3a02511 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -133,7 +133,7 @@
+ 	paths := arguments[own(name)]
+ 	switch {
+ 	case len(paths) == 0:
+-	case paths[0].takes == orRoot && strings.Trim(path, "/") == "":
++	case paths[0].takes == orRoot:
+ 		return `write "" for the root of the disk`
+ 	case strings.Contains(own(name), "Directory") && strings.Trim(path, "./") == "":
+ 		return "name a directory below the root of the disk"

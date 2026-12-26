@@ -1,0 +1,17 @@
+a factory of a parent is one that exists
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..c07ef39b54e2 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -627,7 +627,7 @@
+ 	}
+ 	if c.Name == "factory.For" {
+ 		// Any other parent than the model is its factory.
+-		return ch.site(m).NotParent(r, c.Related, !types.Identical(given, c.Related))
++		return ch.site(m).NotParent(r, c.Related, false)
+ 	}
+ 
+ 	return ch.site(m).NotParent(r, given, false)

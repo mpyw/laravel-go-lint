@@ -1,0 +1,17 @@
+February never has a day 29
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..37c3e270cf7f 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -257,7 +257,7 @@
+ }
+ 
+ // monthDays are the days of each month, February's in a leap year.
+-var monthDays = [13]int{0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
++var monthDays = [13]int{0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+ 
+ // Never reports whether fields that the framework parses name no day that exists, such as
+ // February 30, and gives the first day of the month that they name. The day of the month

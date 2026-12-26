@@ -1,0 +1,17 @@
+a count that equals the limit fails
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..a5e6988f56c1 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -353,7 +353,7 @@
+ 			first, least = condition, n
+ 		}
+ 	}
+-	if first == nil || least <= most {
++	if first == nil || least < most {
+ 		return
+ 	}
+ 	fix := "add MaxSteps"

@@ -1,0 +1,16 @@
+a text whose rules aren't known is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -707,7 +707,7 @@
+ 		return nil
+ 	}
+ 	read, origin, rules := f.decoded(form)
+-	if read == nil || rules.Unknown || slices.Contains(rules.Odd, sel.Sel.Name) || !f.reaches(read, sel) || acts(form.Type()) {
++	if read == nil || slices.Contains(rules.Odd, sel.Sel.Name) || !f.reaches(read, sel) || acts(form.Type()) {
+ 		return nil
+ 	}
+ 	in := &Input{Name: sel.Sel.Name, Origin: origin}

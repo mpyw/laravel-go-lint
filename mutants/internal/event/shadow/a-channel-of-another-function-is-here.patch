@@ -1,0 +1,17 @@
+a channel of another function is here
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..c393ba0872a5 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -338,7 +338,7 @@
+ func elsewhere(channels []Channel) []Channel {
+ 	channels = slices.Clone(channels)
+ 	for i := range channels {
+-		channels[i].here = false
++		_ = i
+ 	}
+ 
+ 	return channels

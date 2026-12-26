@@ -1,0 +1,19 @@
+a variable in a context isn't named
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..5d736f23b95a 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -67,7 +67,9 @@
+ 		case starts[fn.FullName()]:
+ 			return e, ""
+ 		case wrappers[fn.FullName()]:
+-			return r.Bare(e.Args[0])
++			start, _ = r.Bare(e.Args[0])
++
++			return start, ""
+ 		}
+ 	}
+ 

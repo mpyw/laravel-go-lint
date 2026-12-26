@@ -1,0 +1,17 @@
+an order of no values is a clause
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..2ef675ec63d9 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -92,7 +92,7 @@
+ 			return offset
+ 		}
+ 	}
+-	if e.least > 0 && (len(c.Args) < e.least || c.Spread()) {
++	if e.least > 0 && (c.Spread()) {
+ 		return 0
+ 	}
+ 

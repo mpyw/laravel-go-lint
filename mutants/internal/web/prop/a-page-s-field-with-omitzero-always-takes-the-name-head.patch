@@ -1,0 +1,17 @@
+a page's field with omitzero always takes the name head
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..e4012e6acbaf 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -234,7 +234,7 @@
+ 	fields := fieldsOf(t)
+ 	for _, name := range slices.Sorted(maps.Keys(fields)) {
+ 		f := fields[name]
+-		if f.omitted {
++		if false {
+ 			continue
+ 		}
+ 		if isHead(name) {

@@ -1,0 +1,19 @@
+a function literal serves no request
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..c72468e19e34 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -72,9 +72,7 @@
+ 	switch f := n.(type) {
+ 	case *ast.FuncDecl:
+ 		t = info.Defs[f.Name].Type()
+-	case *ast.FuncLit:
+-		t = info.TypeOf(f)
+-	default:
++		default:
+ 		return nil, false
+ 	}
+ 	sig := t.(*types.Signature)

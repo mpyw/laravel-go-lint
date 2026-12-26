@@ -1,0 +1,16 @@
+a middleware of the application guards no signed link
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/guard/guard.go b/internal/route/guard/guard.go
+--- a/internal/route/guard/guard.go
++++ b/internal/route/guard/guard.go
+@@ -169,7 +169,7 @@
+ 	}
+ 	named, ok := t.(*types.Named)
+ 
+-	return !ok || named.Obj().Pkg().Path() != "go.laravel.com/middleware" && named.Obj().Pkg().Path() != "go.laravel.com/inertia"
++	return ok && named.Obj().Pkg().Path() == "go.laravel.com/auth"
+ }
+ 
+ // Given is the function that a call gives a router, or that a Group calls with

@@ -1,0 +1,17 @@
+a request that is no variable is one
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..f125af4d8d9c 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -110,7 +110,7 @@
+ 		case *ast.AssignStmt:
+ 			call, ok := n.Rhs[0].(*ast.CallExpr)
+ 			id, _ := n.Lhs[0].(*ast.Ident)
+-			if v := f.info.Defs[id]; v != nil && ok && f.calls(call, "net/http.NewRequestWithContext") {
++			if v := f.info.Defs[id]; ok && f.calls(call, "net/http.NewRequestWithContext") {
+ 				made[v] = call
+ 			}
+ 		case *ast.CallExpr:

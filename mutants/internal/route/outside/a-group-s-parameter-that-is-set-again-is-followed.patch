@@ -1,0 +1,16 @@
+a group's parameter that is set again is followed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -146,7 +146,7 @@
+ // that its own is derived from. The literals in it are left to their own group,
+ // if they are one: any other may run at another time.
+ func (f *finder) check(g group) {
+-	if len(f.assigned[g.parameter]) > 0 || strings.HasSuffix(f.pass.Fset.Position(g.literal.Pos()).Filename, "_test.go") {
++	if strings.HasSuffix(f.pass.Fset.Position(g.literal.Pos()).Filename, "_test.go") {
+ 		return
+ 	}
+ 	ast.Inspect(g.literal.Body, func(n ast.Node) bool {

@@ -1,0 +1,17 @@
+a UUID has a version below 0
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..f4bb491cb0ac 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -56,7 +56,7 @@
+ 			name, reason = "MultipleOf", "no number is a multiple of 0"
+ 		}
+ 	case boundsRules + "UUIDVersion":
+-		if below(values[0], 0) || constant.Compare(values[0], token.GTR, constant.MakeInt64(15)) {
++		if constant.Compare(values[0], token.GTR, constant.MakeInt64(15)) {
+ 			name, reason = "UUIDVersion", "the version of a UUID is from 0 to 15"
+ 		}
+ 	}

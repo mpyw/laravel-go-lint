@@ -1,0 +1,17 @@
+a transform tag may be on a field of any type
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..37686db1dca8 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -106,7 +106,7 @@
+ 		switch {
+ 		case tag != "lowercase" && tag != "uppercase":
+ 			return w.refuse(at, unknownTransform, tag)
+-		case !mayHoldText(t):
++		case false:
+ 			return w.refuse(at, misplacedTransform, tag, t)
+ 		}
+ 	}

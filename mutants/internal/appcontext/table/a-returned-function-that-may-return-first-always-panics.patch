@@ -1,0 +1,17 @@
+a returned function that may return first always panics
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..80dd95b06869 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -293,7 +293,7 @@
+ 			}
+ 		}
+ 		r := w.block(lit.Body.List)
+-		if name, ok := strings.CutSuffix(r.panics, Words); ok && !w.left && len(w.maybe) == 0 {
++		if name, ok := strings.CutSuffix(r.panics, Words); ok {
+ 			found[fn.FullName()] = name
+ 		}
+ 	}

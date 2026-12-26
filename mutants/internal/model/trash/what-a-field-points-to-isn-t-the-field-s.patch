@@ -1,0 +1,17 @@
+what a field points to isn't the field's
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..72b51f1c4a42 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -387,7 +387,7 @@
+ // isPart reports whether n is a field of a value, or what a pointer points to.
+ func isPart(n ast.Node) bool {
+ 	switch n.(type) {
+-	case *ast.SelectorExpr, *ast.StarExpr:
++	case *ast.SelectorExpr:
+ 		return true
+ 	}
+ 

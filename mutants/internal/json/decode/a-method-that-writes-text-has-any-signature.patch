@@ -1,0 +1,17 @@
+a method that writes text has any signature
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..5a2cc90b8c29 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -92,7 +92,7 @@
+ 		return false
+ 	}
+ 	for name, signature := range textMethods {
+-		if method := methods.Lookup(nil, name); method != nil && types.Identical(method.Type(), signature) {
++		if method := methods.Lookup(nil, name); method != nil && signature != nil {
+ 			return true
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+the site list leaves out the imported packages
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..48a20c82aaf7 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1211,7 +1211,7 @@
+ 	}
+ 	deps := []*packages.Package{root}
+ 	for _, p := range checked {
+-		deps = append(deps, imported(p, seen)...)
++		_ = p
+ 	}
+ 	slices.SortFunc(deps, func(a, b *packages.Package) int { return strings.Compare(a.PkgPath, b.PkgPath) })
+ 

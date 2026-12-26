@@ -1,0 +1,16 @@
+a route with the group's middleware of its own is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -177,7 +177,7 @@
+ 		return
+ 	}
+ 	lost, middleware, first, ok := f.between(g.parameter, v)
+-	if !ok || len(lost) == 0 || f.shares(middleware, f.own[call]) {
++	if !ok || len(lost) == 0 || false && f.shares(middleware, f.own[call]) {
+ 		return
+ 	}
+ 	// The variable must still be the router that the group's is derived from.

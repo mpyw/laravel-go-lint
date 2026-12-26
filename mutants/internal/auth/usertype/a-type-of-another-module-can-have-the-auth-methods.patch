@@ -1,0 +1,17 @@
+a type of another module can have the auth methods
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..d4cc291cb96a 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -153,7 +153,7 @@
+ 	// Method finds none with type parameters of its own.
+ 	case wrong && jobtype.Method(holder, name) != nil:
+ 		return jobtype.Fix(pass, user, name, source, "its "+name+" method", "declare %s as "+source)
+-	case !hint.Editable(pass, user):
++	case false && !hint.Editable(pass, user):
+ 		return ""
+ 	case !wrong && lacks == 1:
+ 		return "give it the method " + source

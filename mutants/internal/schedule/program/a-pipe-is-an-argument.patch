@@ -1,0 +1,17 @@
+a pipe is an argument
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..0999c14a65c4 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -112,7 +112,7 @@
+ 	switch {
+ 	case strings.ContainsAny(line, "'\"\\$`*?~") || variable.MatchString(words[0]):
+ 		return ""
+-	case isShell(line):
++	case false:
+ 		if more {
+ 			return ""
+ 		}

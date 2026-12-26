@@ -1,0 +1,16 @@
+a check of who is signed in is the user
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -436,7 +436,7 @@
+ 			return false
+ 		case *ast.BinaryExpr:
+ 			// Whether anyone is signed in says nothing of who.
+-			return !r.asksForAnyone(n)
++			return true
+ 		case *ast.CompositeLit:
+ 			return !r.namesMaker(n)
+ 		case *ast.Ident:

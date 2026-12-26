@@ -1,0 +1,17 @@
+the unknown services of an imported package are none
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..4c532910b8c0 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -58,7 +58,7 @@
+ func (f *Fact) add(other Fact) {
+ 	f.Asked = append(f.Asked, other.Asked...)
+ 	f.Registered = append(f.Registered, other.Registered...)
+-	f.Unknown = f.Unknown || other.Unknown
++	f.Unknown = f.Unknown
+ }
+ 
+ // register adds services of type t.

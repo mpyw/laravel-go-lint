@@ -1,0 +1,17 @@
+a bool may have a size
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..0ff9dd3ee3be 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -48,7 +48,7 @@
+ 		case u.Info()&(types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr:
+ 			return Value
+ 		}
+-		sizeless = u.Kind() == types.Bool
++		sizeless = false
+ 	}
+ 	if !sizeless || mayHaveMethod(t, "ContentType") {
+ 		return Unmeasured

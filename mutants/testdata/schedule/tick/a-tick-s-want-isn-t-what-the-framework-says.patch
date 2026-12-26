@@ -1,0 +1,17 @@
+a tick's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestNewRejectsExactlyTheTicksTheAnalyzerReports ./oracle
+
+diff --git a/testdata/schedule/tick/tick.go b/testdata/schedule/tick/tick.go
+index bb26f8a3302d..709de12f3efb 100644
+--- a/testdata/schedule/tick/tick.go
++++ b/testdata/schedule/tick/tick.go
+@@ -55,7 +55,7 @@
+ 			{Name: "e", Every: -time.Second, Jitter: every, Run: flush},           // want `the tick "e" needs an interval longer than zero in Every`
+ 			{Name: "f", Every: time.Second, Jitter: time.Second, Run: flush},      // want `the tick "f" has a jitter of 1s, which must be shorter than its interval of 1s`
+ 			{Name: "g", Every: time.Second, Jitter: -1, Run: flush},               // want `the tick "g" has a jitter of -1ns, which must be shorter than its interval of 1s`
+-			{Name: "h", Every: time.Second, Jitter: 90 * time.Second, Run: flush}, // want `the tick "h" has a jitter of 1m30s, which must be shorter than its interval of 1s`
++			{Name: "h", Every: time.Second, Jitter: 90 * time.Second, Run: flush}, // want `the tick "h" has a jitter of 1m31s, which must be shorter than its interval of 1s`
+ 			{Name: "say \"i\"", Every: time.Second},                               // want `the tick "say \\"i\\"" has no Run function`
+ 			{"j", time.Second, time.Minute, false, false, nil, flush},             // want `the tick "j" has a jitter of 1m0s, which must be shorter than its interval of 1s`
+ 			{"k", time.Second, 0, false, false, nil, flush},

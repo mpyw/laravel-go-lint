@@ -1,0 +1,17 @@
+a Rules method may take anything for the request
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..0fbe2146ffe7 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -671,7 +671,7 @@
+ 		return results.Len() == 1
+ 	}
+ 
+-	return w.request && params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 2 && isError(results.At(1).Type())
++	return w.request && params.Len() == 1 && results.Len() == 2 && isError(results.At(1).Type())
+ }
+ 
+ func isRequest(t types.Type) bool {

@@ -1,0 +1,17 @@
+a call of the method of a type inside the form is enough
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..bc4537d5b456 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -21,8 +21,6 @@
+ 	switch p.Web {
+ 	case unboundInterface:
+ 		return p.uploadHint(pass)
+-	case nestedMethod, nestedInterface:
+-		return p.nestedHint(pass)
+ 	case hiddenType, embeddedNonStruct:
+ 		return p.fieldHint(pass)
+ 	}

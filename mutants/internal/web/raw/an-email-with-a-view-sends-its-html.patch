@@ -1,0 +1,15 @@
+an email with a View sends its HTML
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -205,7 +205,6 @@
+ 		if pair, ok := element.(*ast.KeyValueExpr); ok {
+ 			switch pair.Key.(*ast.Ident).Name {
+ 			case "View":
+-				return
+ 			case "HTML":
+ 				text = pair.Value
+ 			}

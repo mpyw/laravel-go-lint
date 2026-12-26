@@ -1,0 +1,17 @@
+a chain in a closure of the schedule function is read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/boot/boot.go b/internal/schedule/boot/boot.go
+index bfc14eb1c442..af1c3086c977 100644
+--- a/internal/schedule/boot/boot.go
++++ b/internal/schedule/boot/boot.go
+@@ -47,8 +47,6 @@
+ 		ast.Inspect(body, func(n ast.Node) bool {
+ 			var call *ast.CallExpr
+ 			switch n := n.(type) {
+-			case *ast.FuncLit:
+-				return false
+ 			case *ast.ExprStmt:
+ 				call, _ = ast.Unparen(n.X).(*ast.CallExpr)
+ 			case *ast.DeferStmt:

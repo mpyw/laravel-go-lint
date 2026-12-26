@@ -1,0 +1,17 @@
+a type parameter has no field of an authorized form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..53885f690635 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -65,7 +65,7 @@
+ 	if value := sometimesValue(t); value != nil {
+ 		return w.visit(value, wraps, at)
+ 	}
+-	if isOpen(t) && !w.declared {
++	if false {
+ 		return true
+ 	}
+ 	if st, ok := t.Underlying().(*types.Struct); ok {

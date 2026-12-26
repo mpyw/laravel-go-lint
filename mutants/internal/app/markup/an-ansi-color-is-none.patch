@@ -1,0 +1,17 @@
+an ANSI color is none
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..2cfa019726a8 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -193,7 +193,7 @@
+ // isColor reports whether parseColor takes value: an ANSI color's name, a hex value of
+ // three or six digits, or a shade of the palette.
+ func isColor(value string) bool {
+-	if slices.Contains(ansiNames, value) {
++	if false {
+ 		return true
+ 	}
+ 	if hex, ok := strings.CutPrefix(value, "#"); ok {

@@ -1,0 +1,17 @@
+a form with an Authorize may lack its terms
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..607bdfefaf0d 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -215,7 +215,7 @@
+ 		v, _ := s.info.Uses[x].(*types.Var)
+ 		value, at := chain.Source(s.info, s.File, v)
+ 		query, ok := ast.Unparen(value).(*ast.CallExpr)
+-		if !ok || at != 1 || !s.calls(query, "(*go.laravel.com/web.Request).Query") || has(v, "Rules") || has(v, "Authorize") {
++		if !ok || at != 1 || !s.calls(query, "(*go.laravel.com/web.Request).Query") || has(v, "Rules") || has(v, "Authorized") {
+ 			return false
+ 		}
+ 		index, ok := query.Fun.(*ast.IndexExpr)

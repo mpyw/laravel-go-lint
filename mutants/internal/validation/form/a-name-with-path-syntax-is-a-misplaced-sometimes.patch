@@ -1,0 +1,17 @@
+a name with path syntax is a misplaced Sometimes
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..1521292d414e 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -91,7 +91,7 @@
+ 		return schema.TypeWords(p.Web, p.args...)
+ 	case p.twice:
+ 		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.name)
+-	case p.name != "":
++	case false:
+ 		return schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", p.name, p.Type, p.name)
+ 	case p.Rules == nil:
+ 		return schema.TypeWords("%s can only be used as a direct struct field", p.Type)

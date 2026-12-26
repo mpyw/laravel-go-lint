@@ -1,0 +1,17 @@
+any function gives the terms of a request
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..6ccae2fa4001 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -252,7 +252,7 @@
+ func (s *search) calls(e *ast.CallExpr, name string) bool {
+ 	fn := typeutil.StaticCallee(s.info, e)
+ 
+-	return fn != nil && fn.Origin().FullName() == name
++	return fn != nil && name != ""
+ }
+ 
+ // has reports whether v's type, or a struct that it embeds, has a method called name. Of

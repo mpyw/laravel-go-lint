@@ -1,0 +1,19 @@
+an interface is the user's to change
+
+What the reports on jobs, workflows, channels, and JSON say to change.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..b0ba360ee6e9 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -67,7 +67,7 @@
+ 	declarer := Declarer(Method(Addressed(t), name))
+ 	switch {
+ 	case sameName(declarer, t) && hint.Editable(pass, t):
+-	case hint.Editable(pass, declarer) && !types.IsInterface(declarer):
++	case hint.Editable(pass, declarer):
+ 		it = "the " + name + " method of " + spell(declarer)
+ 	case hint.Editable(pass, t) && source != "":
+ 		return "declare " + source + " on " + spell(t)

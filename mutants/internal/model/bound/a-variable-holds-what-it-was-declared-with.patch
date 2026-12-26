@@ -1,0 +1,17 @@
+a variable holds what it was declared with
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..0ecd405eaccb 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -232,7 +232,7 @@
+ 			}
+ 		case *ast.AssignStmt:
+ 			for i, target := range n.Lhs {
+-				if id, isName := target.(*ast.Ident); isName && info.ObjectOf(id) == v {
++				if id, isName := target.(*ast.Ident); isName && info.Defs[id] == v {
+ 					fresh, ok = made(info, n.Rhs[min(i, len(n.Rhs)-1)])
+ 				}
+ 			}

@@ -1,0 +1,17 @@
+a db.Raw in parentheses isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..7f8755c3c6e4 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -81,7 +81,7 @@
+ // writes that one into the SQL, and drops them all when that one has an
+ // error, which Default doesn't read.
+ func bound(info *types.Info, value ast.Expr) bool {
+-	expr, ok := ast.Unparen(value).(*ast.CallExpr)
++	expr, ok := value.(*ast.CallExpr)
+ 	if !ok {
+ 		return false
+ 	}

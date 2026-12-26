@@ -1,0 +1,17 @@
+a date rule's field whose text isn't known is given
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..438a3c2d5f38 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -90,7 +90,7 @@
+ 			format += rule.fix
+ 		}
+ 	}
+-	if words := schema.TypeWords(format, args...); words != "" {
++	if words := schema.TypeWords(format, args...); true {
+ 		c.pass.ReportRangef(e, "%s", words)
+ 	}
+ }

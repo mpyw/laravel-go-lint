@@ -1,0 +1,16 @@
+the time of the framework is lost
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -75,7 +75,7 @@
+ 	for _, c := range columns {
+ 		// The key finds the row, so there is no advice for it. The framework writes its
+ 		// own time to updated_at (model/write.go:329), which such a hook may only mean.
+-		if c.Column == "updated_at" {
++		if c.Column == "" {
+ 			continue
+ 		}
+ 		if to := h.set[c.Field]; to != nil && !h.read[c.Field] && !h.keys[c.Column] && !slices.Equal(c.Index, key) {

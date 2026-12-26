@@ -1,0 +1,17 @@
+a handler's own application is every request's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..be3b7ef98580 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -139,7 +139,7 @@
+ 		return lasts(info, stack, of)
+ 	case appConfig:
+ 		// A method is only called through a selector.
+-		return lasts(info, stack, ast.Unparen(call.Fun).(*ast.SelectorExpr).X)
++		return true
+ 	}
+ 
+ 	return false

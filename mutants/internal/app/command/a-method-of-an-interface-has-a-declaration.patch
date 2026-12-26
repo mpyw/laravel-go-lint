@@ -1,0 +1,17 @@
+a method of an interface has a declaration
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..df97cad0d354 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -192,7 +192,7 @@
+ 		return name, false
+ 	}
+ 	decl = name.Parent()
+-	_, ok = decl.Node().(*ast.FuncDecl)
++	_, ok = decl.Node().(ast.Node)
+ 
+ 	return decl, ok
+ }

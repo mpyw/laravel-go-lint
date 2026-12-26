@@ -1,0 +1,17 @@
+a pointer that leads out of the form is of a hidden field
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..f3264e3cf4a5 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -85,7 +85,7 @@
+ 		}
+ 	}
+ 	pointer := types.NewPointer(at.last())
+-	if !at.inForm {
++	if false {
+ 		return nil, schema.TypeWords("field pointer of type %s does not point to a field of %s (pass pointers to fields of the struct given to validation.For)", pointer, t.Type), nil
+ 	}
+ 	// An embedded struct starts where its first field does, so the pointer may

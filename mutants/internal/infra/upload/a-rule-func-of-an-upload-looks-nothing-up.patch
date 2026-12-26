@@ -1,0 +1,16 @@
+a rule.Func of an upload looks nothing up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -246,7 +246,7 @@
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(info, e)
+ 		if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != rulePath || e.Ellipsis.IsValid() {
+-			return false
++			return fn == nil
+ 		}
+ 		if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil && !builtin(info, selector.X) {
+ 			return false

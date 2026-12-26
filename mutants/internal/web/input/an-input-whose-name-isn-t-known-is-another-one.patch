@@ -1,0 +1,16 @@
+an input whose name isn't known is another one
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -460,7 +460,7 @@
+ 			switch other, name, from := f.direct(e); {
+ 			case other != r || (from == Header) != (origin == Header):
+ 			case name == "":
+-				known = false
++				known = true
+ 			case name == key:
+ 				in.reads = append(in.reads, e)
+ 			}

@@ -1,0 +1,17 @@
+a method of an interface is known
+
+Check: go test -count=1 ./internal/route/exclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..380f921955ae 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -344,7 +344,7 @@
+ 	case *types.Func:
+ 		recv := object.Signature().Recv()
+ 
+-		return recv == nil || !types.IsInterface(recv.Type())
++		return recv == nil || true
+ 	}
+ 
+ 	return false

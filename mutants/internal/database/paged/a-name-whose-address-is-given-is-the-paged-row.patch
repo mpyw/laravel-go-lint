@@ -1,0 +1,16 @@
+a name whose address is given is the paged row
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -373,7 +373,7 @@
+ 			if n.Op == token.AND && b.within(n.X) && !harmless[n] {
+ 				b.touched = append(b.touched, n)
+ 			}
+-			if n.Op == token.AND && b.pointer(n.X) {
++			if n.Op == token.AND && b.pointer(n.X) && false {
+ 				b.moved = append(b.moved, n)
+ 			}
+ 		case *ast.SelectorExpr:

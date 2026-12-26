@@ -1,0 +1,17 @@
+a migration that leaves its context out has one
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..286b61a5ffbd 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -107,7 +107,7 @@
+ // migration is what a report calls the function's db.Migration.
+ func (r reader) function(typ *ast.FuncType, body *ast.BlockStmt, migration string) {
+ 	names := typ.Params.List[0].Names
+-	if len(names) == 0 || r.seen[body] || r.asks(body) {
++	if r.seen[body] || r.asks(body) {
+ 		return
+ 	}
+ 	r.seen[body] = true

@@ -1,0 +1,17 @@
+a deferred answer can be returned
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..09c034b6fa3d 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -102,7 +102,7 @@
+ // last node of stack being the statement. After go or defer, it has gone on by then.
+ func returned(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) bool {
+ 	switch stack[len(stack)-1].(type) {
+-	case *ast.GoStmt, *ast.DeferStmt:
++	case *ast.GoStmt:
+ 		return false
+ 	}
+ 	var results *types.Tuple

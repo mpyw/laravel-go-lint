@@ -1,0 +1,17 @@
+a function without a name passes
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..4facc61e3f2c 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -437,7 +437,7 @@
+ func (st *state) kindTests() []kindTest {
+ 	nonEmpty := func(s maybe[string]) maybe[bool] { return maybe[bool]{s.v != "", s.known} }
+ 	tests := []kindTest{
+-		{st.nameAt, needsNameProblem, known(st.kind == runFunc && st.name.v == "")},
++		{st.nameAt, needsNameProblem, known(false)},
+ 		{st.outputAt, outputProblem, known(false)},
+ 		{st.connAt, queueProblem, known(false)},
+ 		{0, schedulerProblem, known(false)},

@@ -1,0 +1,17 @@
+a Sometimes of a list holds no items
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..c19d272f0572 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -299,7 +299,7 @@
+ 	for t != nil && !contains(seen, t) {
+ 		seen = append(seen, t)
+ 		if value := sometimesValue(t); value != nil {
+-			t = value
++			t = types.Typ[types.Int]
+ 			continue
+ 		}
+ 		p, ok := t.Underlying().(*types.Pointer)

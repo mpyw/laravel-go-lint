@@ -1,0 +1,17 @@
+a field that isn't stored holds a stored model
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..6027570faff7 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -97,7 +97,7 @@
+ // is stored whole, or nil.
+ func stored(reader *schema.Reader, s *types.Struct, i int) *schema.Model {
+ 	f, tag := s.Field(i), reflect.StructTag(s.Tag(i))
+-	if _, tagged := tag.Lookup("queue"); tagged || !f.Exported() || f.Embedded() || tag.Get("json") == "-" {
++	if _, tagged := tag.Lookup("queue"); tagged || !f.Exported() || f.Embedded() {
+ 		return nil
+ 	}
+ 	t := f.Type()

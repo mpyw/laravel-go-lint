@@ -1,0 +1,17 @@
+the receivers' table has another name than the framework
+
+Check: cd testdata && go test -count=1 -run TestEachReceiverWithoutAnApplicationPanics ./oracle
+
+diff --git a/internal/appcontext/table/unbound.go b/internal/appcontext/table/unbound.go
+index a1159fb053ea..dc89312712c4 100644
+--- a/internal/appcontext/table/unbound.go
++++ b/internal/appcontext/table/unbound.go
+@@ -165,7 +165,7 @@
+ 			"(*go.laravel.com/cache.Cache).ForceReleaseLock": "cache.Memo",
+ 			"(*go.laravel.com/cache.Cache).Forget":           "cache.Memo",
+ 			"(*go.laravel.com/cache.Cache).Get":              "cache.Memo",
+-			"(*go.laravel.com/cache.Cache).Has":              "cache.Memo",
++			"(*go.laravel.com/cache.Cache).Has":              "cache.Has",
+ 			"(*go.laravel.com/cache.Cache).Increment":        "cache.Memo",
+ 			"(*go.laravel.com/cache.Cache).IncrementOrAdd":   "cache.Memo",
+ 			"(*go.laravel.com/cache.Cache).Many":             "cache.Memo",

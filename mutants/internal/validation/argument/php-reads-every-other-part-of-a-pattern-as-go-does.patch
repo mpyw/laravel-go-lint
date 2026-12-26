@@ -1,0 +1,17 @@
+PHP reads every other part of a pattern as Go does
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..a2613fe2f4d0 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -77,7 +77,7 @@
+ 		// Go always reads characters, not bytes, and folds the case of each.
+ 		flags, unicode = strings.ReplaceAll(flags, "u", ""), true
+ 	}
+-	if strings.Trim(flags, "imsU") != "" || patternDiffers.MatchString(inner) || unicode && patternDiffersInUnicode.MatchString(inner) {
++	if strings.Trim(flags, "imsU") != "" || false && patternDiffers.MatchString(inner) || unicode && patternDiffersInUnicode.MatchString(inner) {
+ 		return ""
+ 	}
+ 	if flags != "" {

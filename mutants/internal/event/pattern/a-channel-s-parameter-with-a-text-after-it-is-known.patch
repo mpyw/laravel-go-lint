@@ -1,0 +1,17 @@
+a channel's parameter with a text after it is known
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..11e8c1548b00 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -154,7 +154,7 @@
+ 	case !paired(pattern):
+ 	case dotted != pattern && problem(dotted) == "":
+ 		return "name it " + dotted + " here, in the event, and in the browser"
+-	case ok && strings.Contains(strings.TrimSuffix(rest, "}"), "}"), ok && !strings.HasPrefix(part, "{") && strings.Contains(rest, "}"):
++	case ok && !strings.HasPrefix(part, "{") && strings.Contains(rest, "}"):
+ 		return "give each {parameter} a part of its own, between dots"
+ 	}
+ 

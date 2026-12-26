@@ -1,0 +1,17 @@
+a near name isn't meant
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..0823d7954d38 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -558,7 +558,7 @@
+ 	case field != "":
+ 		// The segment holds that column.
+ 		return plain(field) == plain(read.Name)
+-	case plain(param) == plain(read.Name), near(read, param):
++	case plain(param) == plain(read.Name):
+ 		return true
+ 	case read.Func == "FromRouteBy", strings.HasSuffix(plain(param), "id") && finds && !read.ByID:
+ 		// The segment may hold another column than the one that it is looked up in.

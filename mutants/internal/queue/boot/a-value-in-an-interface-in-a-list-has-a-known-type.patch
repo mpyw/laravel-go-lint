@@ -1,0 +1,17 @@
+a value in an interface in a list has a known type
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..47c927354a86 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -62,7 +62,7 @@
+ 		fact := &Fact{}
+ 		for _, element := range dispatch.Elements(pass.TypesInfo, set.Rhs) {
+ 			t := pass.TypesInfo.TypeOf(element)
+-			if types.IsInterface(t) {
++			if false {
+ 				continue
+ 			}
+ 			fact.Jobs = append(fact.Jobs, jobs.errors(pass, t)...)

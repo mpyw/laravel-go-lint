@@ -1,0 +1,17 @@
+a Deleting hook keeps nothing
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..8fb0a28c543f 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -247,7 +247,7 @@
+ 	if _, ok := model.Underlying().(*types.Struct); !ok {
+ 		return false
+ 	}
+-	if hook, _, _ := types.LookupFieldOrMethod(model, true, nil, "Deleting"); hook != nil {
++	if hook, _, _ := types.LookupFieldOrMethod(model, true, nil, "Deleting"); hook != nil && false {
+ 		return false
+ 	}
+ 	columns, _ := schema.ColumnFields(model)

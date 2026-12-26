@@ -1,0 +1,17 @@
+byte is a type of its own
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..180d542ef02a 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -275,7 +275,7 @@
+ 		return "*" + name, ok
+ 	case *types.Basic:
+ 		// byte is uint8.
+-		return types.Typ[t.Kind()].Name(), true
++		return t.Name(), true
+ 	case *types.Named:
+ 		obj := t.Obj()
+ 		if types.IsInterface(t) || obj.Parent() != obj.Pkg().Scope() {

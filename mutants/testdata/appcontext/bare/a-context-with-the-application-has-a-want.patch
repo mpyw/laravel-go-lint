@@ -1,0 +1,17 @@
+a context with the application has a want
+
+Check: cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle
+
+diff --git a/testdata/appcontext/bare/fine.go b/testdata/appcontext/bare/fine.go
+index 90ef7e91bf8a..108ca47bc6cf 100644
+--- a/testdata/appcontext/bare/fine.go
++++ b/testdata/appcontext/bare/fine.go
+@@ -31,7 +31,7 @@
+ // function doesn't need one.
+ var Fine = []func(){
+ 	func() { _ = config.From(App.Context(context.Background())) },
+-	func() { _ = config.From(Request) },
++	func() { _ = config.From(Request) }, // want `x`
+ 	func() {
+ 		ctx := App.Context(context.Background())
+ 		_ = date.Today(ctx)

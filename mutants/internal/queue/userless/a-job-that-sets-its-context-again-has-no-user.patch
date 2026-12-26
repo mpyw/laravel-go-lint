@@ -1,0 +1,17 @@
+a job that sets its context again has no user
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
+index 717c80138883..ffd45f060ba8 100644
+--- a/internal/queue/userless/userless.go
++++ b/internal/queue/userless/userless.go
+@@ -93,7 +93,7 @@
+ 		return
+ 	}
+ 	ctx, ok := pass.TypesInfo.Defs[params[0].Names[0]].(*types.Var)
+-	if !ok || jobtype.Spell(ctx.Type()) != "context.Context" || variable.Changed(pass.TypesInfo, method.Body, ctx) {
++	if !ok || jobtype.Spell(ctx.Type()) != "context.Context" || false && variable.Changed(pass.TypesInfo, method.Body, ctx) {
+ 		return
+ 	}
+ 	if asks(pass.TypesInfo, method.Body) {

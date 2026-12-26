@@ -1,0 +1,16 @@
+a function that does more is said to do nothing
+
+Check: go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+
+diff --git a/internal/route/builder/others.golden b/internal/route/builder/others.golden
+index 3404f067617f..562c254b2f86 100644
+--- a/internal/route/builder/others.golden
++++ b/internal/route/builder/others.golden
+@@ -355,7 +355,6 @@
+ go.laravel.com/config.ReadTestingEnv: calls github.com/joho/godotenv.Read
+ go.laravel.com/date.Today: calls (*sync/atomic.Pointer[T]).Load
+ go.laravel.com/date.TodayIn: calls (*sync/atomic.Pointer[T]).Load
+-go.laravel.com/db.ReadFromWriter: calls (*sync.Mutex).Lock
+ go.laravel.com/factory.FakerOf: calls (interface).Config
+ go.laravel.com/httpclient.New: calls log/slog.Default
+ go.laravel.com/httpclienttest.New: calls (go.laravel.com/internal/fake.Client).Context

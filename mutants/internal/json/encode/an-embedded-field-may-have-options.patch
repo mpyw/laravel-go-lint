@@ -1,0 +1,17 @@
+an embedded field may have options
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..acba634ff632 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -484,7 +484,7 @@
+ 				if _, ok := inner.Underlying().(*types.Struct); !ok {
+ 					return nil, refuse(nameless(v), "embedded Go struct field %s of non-struct type must be explicitly given a JSON name", v.Name())
+ 				}
+-				if o.set {
++				if false {
+ 					return nil, refuse(optionless(v, inner, o.embed), "Go struct field %s cannot have any options other than `embed` specified", v.Name())
+ 				}
+ 				if has(inner, marshalMethods) || has(inner, unmarshalMethods) {

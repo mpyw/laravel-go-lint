@@ -1,0 +1,17 @@
+a wrong name of an upload is reported at its directory
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..a9deaf765742 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -177,7 +177,7 @@
+ 		return nil, nil
+ 	}
+ 	if own := reason(directory+unknown, false); own == nil || own.Error() != why.Error() {
+-		return args[3], why
++		return args[2], why
+ 	}
+ 
+ 	return args[2], why

@@ -1,0 +1,17 @@
+an empty name of a store is one
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..5d2dbb8ed9c2 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -126,7 +126,7 @@
+ // named reports whether each argument is a constant string that isn't empty.
+ func (r *Receivers) named(call *ast.CallExpr) bool {
+ 	for _, arg := range call.Args {
+-		if value := r.pass.TypesInfo.Types[arg].Value; value == nil || constant.StringVal(value) == "" {
++		if value := r.pass.TypesInfo.Types[arg].Value; value == nil || constant.StringVal(value) == "-" {
+ 			return false
+ 		}
+ 	}

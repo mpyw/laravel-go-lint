@@ -1,0 +1,17 @@
+a struct that embeds itself has no fields
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..7c838fd118a5 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -565,7 +565,7 @@
+ 		again := map[string][]int{}
+ 		for _, at := range level {
+ 			if contains(visited, at.t) {
+-				continue
++				return nil, nil
+ 			}
+ 			st := at.t.Underlying().(*types.Struct)
+ 			for i := range st.NumFields() {

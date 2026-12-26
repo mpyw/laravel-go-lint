@@ -1,0 +1,17 @@
+an error that another function gets is the caller's
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..a730cfcccf21 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -374,7 +374,7 @@
+ 		for i, stmt := range list {
+ 			if result, ok := stmt.(*ast.ReturnStmt); ok && len(result.Results) == 1 {
+ 				outer, ok := ast.Unparen(result.Results[0]).(*ast.CallExpr)
+-				carried = carried || is(result.Results[0])
++				carried = carried || ok || is(result.Results[0])
+ 				fails = fails || carried || ok && slices.ContainsFunc(outer.Args, is)
+ 			}
+ 			err := given(info, stmt, is)

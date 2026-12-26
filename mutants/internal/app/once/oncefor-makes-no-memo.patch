@@ -1,0 +1,16 @@
+OnceFor makes no memo
+
+Check: go test -count=1 ./oncevalue
+
+diff --git a/internal/app/once/once.go b/internal/app/once/once.go
+index 8c39a3890c13..0fa75ab6d0a9 100644
+--- a/internal/app/once/once.go
++++ b/internal/app/once/once.go
+@@ -20,7 +20,6 @@
+ // makers are the functions that return a memoized function.
+ var makers = map[string]string{
+ 	"go.laravel.com.Once":    "Once",
+-	"go.laravel.com.OnceFor": "OnceFor",
+ }
+ 
+ // Run reports each call of a function that Once or OnceFor has just returned. A test may

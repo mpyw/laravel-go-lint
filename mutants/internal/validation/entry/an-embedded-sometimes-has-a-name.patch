@@ -1,0 +1,17 @@
+an embedded Sometimes has a name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..222c899d9266 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -176,7 +176,7 @@
+ 		return ""
+ 	}
+ 	t := types.TypeString(whole, (*types.Package).Name)
+-	if field.Embedded() {
++	if false {
+ 		return "give the field a name, as in Name " + t
+ 	}
+ 

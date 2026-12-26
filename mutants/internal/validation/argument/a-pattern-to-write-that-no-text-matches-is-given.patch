@@ -1,0 +1,17 @@
+a pattern to write that no text matches is given
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..8b89cd75ccba 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -83,7 +83,7 @@
+ 	if flags != "" {
+ 		inner = "(?" + flags + ")" + inner
+ 	}
+-	if !patternMayMatch(inner) {
++	if false {
+ 		return ""
+ 	}
+ 

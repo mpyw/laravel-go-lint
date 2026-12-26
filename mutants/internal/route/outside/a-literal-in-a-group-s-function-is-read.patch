@@ -1,0 +1,16 @@
+a literal in a group's function is read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -152,7 +152,7 @@
+ 	ast.Inspect(g.literal.Body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			return false
++			return true
+ 		case *ast.CallExpr:
+ 			f.route(g, n)
+ 		}

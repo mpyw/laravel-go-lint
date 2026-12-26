@@ -1,0 +1,17 @@
+no path to copy a file to names no file
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..c22650a2e092 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -149,7 +149,7 @@
+ 			break
+ 		}
+ 		written := text(info, args[path.at], unknown)
+-		if path.takes == orSame && written == "" {
++		if false {
+ 			continue
+ 		}
+ 		if why := reason(written, path.takes == orRoot); why != nil {

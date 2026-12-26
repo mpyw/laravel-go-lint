@@ -1,0 +1,17 @@
+a function in parentheses is no migration
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..d0279c03c51b 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -85,7 +85,7 @@
+ 	fields := map[string]ast.Expr{}
+ 	for _, elt := range lit.Elts {
+ 		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+-			fields[kv.Key.(*ast.Ident).Name] = ast.Unparen(kv.Value)
++			fields[kv.Key.(*ast.Ident).Name] = kv.Value
+ 		}
+ 	}
+ 	if without := fields[flag]; without != nil {

@@ -1,0 +1,17 @@
+a model with an Updating hook is compared
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..ccf17d8899de 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -120,7 +120,7 @@
+ 	if !ok {
+ 		return nil
+ 	}
+-	if _, ok := pointer.Elem().Underlying().(*types.Struct); !ok || has(pointer.Elem(), "Updating") {
++	if _, ok := pointer.Elem().Underlying().(*types.Struct); !ok {
+ 		return nil
+ 	}
+ 	columns, _ := schema.ColumnFields(pointer.Elem())

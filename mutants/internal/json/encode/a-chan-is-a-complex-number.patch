@@ -1,0 +1,17 @@
+a chan is a complex number
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..78a1f716c2c6 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -101,8 +101,6 @@
+ // kindOf names the kind of a type that hasNoForm.
+ func kindOf(t types.Type) string {
+ 	switch u := t.Underlying().(type) {
+-	case *types.Chan:
+-		return "a chan"
+ 	case *types.Signature:
+ 		return "a func"
+ 	case *types.Basic:

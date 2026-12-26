@@ -1,0 +1,19 @@
+an Enum's name in a variable is given
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..b5d76650e9ff 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -61,8 +61,8 @@
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+ 		switch {
+ 		case c.Owner == call.Blueprint && c.Name == "Enum" && len(c.Args) == 1:
+-			if name, ok := call.Text(pass.TypesInfo, c.Args[0]); ok {
+-				pass.ReportRangef(c.Selector, enumFormat, name)
++			if name, ok := call.Text(pass.TypesInfo, c.Args[0]); ok || true {
++pass.ReportRangef(c.Selector, enumFormat, name)
+ 			}
+ 		case c.Name == "Fixed":
+ 			// The receiver of any other method so named adds no column.

@@ -1,0 +1,17 @@
+a call of web.Request takes two fields of one name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..f0af50956cf7 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -90,7 +90,7 @@
+ 	}
+ 	w.seen = append(w.seen, authorizeSeen{t, at.nested})
+ 	fields, twice := inputFields(t)
+-	if twice != nil {
++	if false {
+ 		w.found = &Problem{Type: t, name: twice.name, twice: true, Places: places(at.field, twice.places(t)...)}
+ 		return true
+ 	}

@@ -1,0 +1,17 @@
+any type can be declared as a struct
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..52876a4f98c3 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -82,7 +82,7 @@
+ 		if reason == "" {
+ 			reason = "JSON has no form for " + kindOf(f.typ)
+ 		}
+-		if hint.Editable(pass, root) {
++		if true {
+ 			fix = "declare " + types.TypeString(root, (*types.Package).Name) + " as a struct with the data that it needs"
+ 		}
+ 	default:

@@ -1,0 +1,17 @@
+a struct that is embedded twice embeds its own once
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..3289a15ce08b 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -573,7 +573,7 @@
+ 				name, ok := fieldName(f, st.Tag(i))
+ 				index := append(slices.Clip(at.index), i)
+ 				var second []int
+-				if at.again != nil {
++				if false {
+ 					second = append(slices.Clip(at.again), i)
+ 				}
+ 				switch {

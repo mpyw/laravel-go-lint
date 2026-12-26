@@ -1,0 +1,17 @@
+a morph_to relationship takes a foreign_key
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..303d84252b77 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -376,7 +376,7 @@
+ 		return ""
+ 	}
+ 	hint := fmt.Sprintf("add the field %s to %s", name, owner.Name)
+-	if r.Kind == schema.BelongsTo {
++	if true {
+ 		// A morph_to relationship takes no options.
+ 		hint += ", or name its column with foreign_key"
+ 	}

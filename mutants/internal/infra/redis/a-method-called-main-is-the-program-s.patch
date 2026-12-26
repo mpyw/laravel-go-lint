@@ -1,0 +1,17 @@
+a method called main is the program's
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..a343dd4a90e4 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -145,7 +145,7 @@
+ 	return pass.Pkg.Name() == "main" && slices.ContainsFunc(stack, func(n ast.Node) bool {
+ 		decl, ok := n.(*ast.FuncDecl)
+ 
+-		return ok && decl.Recv == nil && decl.Name.Name == "main"
++		return ok && decl.Name.Name == "main"
+ 	})
+ }
+ 

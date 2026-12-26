@@ -1,0 +1,17 @@
+a case has no statements
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..6ec9c7bfd0a4 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -199,7 +199,7 @@
+ 		case *ast.BlockStmt:
+ 			statements = n.List
+ 		case *ast.CaseClause:
+-			statements = n.Body
++			statements = n.Body[:0]
+ 		default:
+ 			continue
+ 		}

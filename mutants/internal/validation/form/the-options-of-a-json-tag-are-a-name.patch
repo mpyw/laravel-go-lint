@@ -1,0 +1,17 @@
+the options of a json tag are a name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..9de2ee1b8989 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -636,7 +636,7 @@
+ }
+ 
+ func jsonName(tag string) string {
+-	name, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
++	name, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ";")
+ 
+ 	return name
+ }

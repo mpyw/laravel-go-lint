@@ -1,0 +1,17 @@
+a middleware's package isn't read
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..ecc649e0af11 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -59,7 +59,7 @@
+ 		return true
+ 	}
+ 	// Reading each package that a program is built from would take long.
+-	if !Imports(packages, "net/http", laravel+"/web") {
++	if !Imports(packages, "net/http", laravel+"/webs") {
+ 		return false
+ 	}
+ 	for id, obj := range pass.TypesInfo.Uses {

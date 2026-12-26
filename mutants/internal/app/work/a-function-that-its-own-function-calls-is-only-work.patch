@@ -1,0 +1,17 @@
+a function that its own function calls is only work
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..4af1ef0250b9 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -282,7 +282,7 @@
+ 		}
+ 	}
+ 	for v, n := range uses {
+-		if n > 1 {
++		if n > 9 {
+ 			delete(w.kept, v)
+ 		}
+ 	}

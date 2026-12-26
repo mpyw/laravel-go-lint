@@ -1,0 +1,17 @@
+auth.Found is asked for where the error may be nil
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..c105de8f2163 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -473,7 +473,7 @@
+ 
+ 					return at, false
+ 				}
+-				failed = failed || returns(stmt.Body)
++				failed = true
+ 
+ 				continue
+ 			}

@@ -1,0 +1,17 @@
+a change of the type keeps the provider
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..d41f4835aa04 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -137,7 +137,7 @@
+ // between them.
+ func previous(info *types.Info, c call) (call, bool) {
+ 	before, ok := method(info, c.sel.X)
+-	if !ok || !types.Identical(info.TypeOf(before.expr), info.TypeOf(c.sel.X)) || !types.Identical(info.TypeOf(before.expr), info.TypeOf(before.sel.X)) {
++	if !ok {
+ 		return call{}, false
+ 	}
+ 

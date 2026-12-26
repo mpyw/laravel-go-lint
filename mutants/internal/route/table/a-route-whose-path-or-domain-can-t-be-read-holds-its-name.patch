@@ -1,0 +1,17 @@
+a route whose path or domain can't be read holds its name
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..703af06f3a0a 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -424,7 +424,7 @@
+ 	added := &Route{Methods: methods, Domain: on.domain, URI: uri.Joined(on.prefix, r.Path), Path: r.At, Router: on.from}
+ 	added.Redirect = r.Method == "Redirect" || r.Method == "PermanentRedirect"
+ 	paths, params, ok := uri.Paths(added.Domain, added.URI)
+-	if !ok {
++	if false && !ok {
+ 		return
+ 	}
+ 	// The first path has every parameter, and the last none of the optional

@@ -1,0 +1,17 @@
+a call that registers channels again has a report for each
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..e200a6926b62 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -395,7 +395,7 @@
+ 		first := func(e Channel) bool { return e.Sure && takes(e) }
+ 		if slices.ContainsFunc(earlier, same) {
+ 			// The framework panics for the first one of a call, and registers no other.
+-			if !twice {
++			if !twice || true {
+ 				c.report(at, fmt.Sprintf("the broadcast channel %s is registered twice", later.Pattern))
+ 			}
+ 			twice, later.Dead = true, true

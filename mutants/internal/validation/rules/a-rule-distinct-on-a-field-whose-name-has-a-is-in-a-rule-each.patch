@@ -1,0 +1,17 @@
+a rule.Distinct on a field whose name has a * is in a rule.Each
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..d1c0966568a3 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -412,7 +412,7 @@
+ // gives its rules to. A part of the path that is a * is one that the rule.Each
+ // added, since For refuses a field with that name or with a dot in its name
+ // (validation/for.go:215). It takes a name such as a*b.
+-func inEach(field *form.Field) bool { return slices.Contains(strings.Split(field.Path, "."), "*") }
++func inEach(field *form.Field) bool { return strings.Contains(field.Path, "*") }
+ 
+ // holdsValues reports whether rule.Each takes a field of type t, and gives its
+ // rules values that a database rule and rule.Distinct are known to compare.

@@ -1,0 +1,17 @@
+a route with a ? answers no more than the other
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..ff75a9f9f3e5 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -165,7 +165,7 @@
+ 			case same && p.without != "" && slices.Equal(added.of.Methods, earlier.of.Methods):
+ 				fix := fmt.Sprintf("%s answers %s too: write it without a ?", p.of.URI, p.without)
+ 				// The other route answers more than this one when it has a ? itself.
+-				if other := []pattern{earlier, added}[i]; !strings.Contains(other.of.URI, "?}") {
++				if other := []pattern{earlier, added}[i]; other.text != "" {
+ 					fix += ", or delete the other route"
+ 				}
+ 

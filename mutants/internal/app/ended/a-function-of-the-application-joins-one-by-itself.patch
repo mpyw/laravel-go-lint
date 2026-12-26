@@ -1,0 +1,17 @@
+a function of the application joins one by itself
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..4f721015cfaf 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -210,7 +210,7 @@
+ 		return []Given{{Need{Call: "http.Client.Do"}, args[0], fn}}
+ 	}
+ 	for _, need := range f.Needs(fn) {
+-		need.Joins = need.Joins || runs(fn) && f.joins(fn, call)
++		need.Joins = need.Joins || f.joins(fn, call)
+ 		// One call may give all the arguments, as in save(next()).
+ 		if need.Param < len(args) {
+ 			given = append(given, Given{need, args[need.Param], fn})

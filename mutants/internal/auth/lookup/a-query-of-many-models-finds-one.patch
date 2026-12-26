@@ -1,0 +1,24 @@
+a query of many models finds one
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..b1bba7c49597 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -387,8 +387,13 @@
+ 		return nil
+ 	}
+ 	switch fn.Name() {
+-	case "First", "Find", "Sole":
+-		return info.TypeOf(call).(*types.Tuple).At(0).Type()
++	case "First", "Find", "Sole", "Get":
++		found := info.TypeOf(call).(*types.Tuple).At(0).Type()
++		if many, ok := found.(*types.Slice); ok {
++			return many.Elem()
++		}
++
++		return found
+ 	}
+ 
+ 	return nil

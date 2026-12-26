@@ -1,0 +1,17 @@
+a case that makes the call is one of its statements
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..62c92068f710 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -212,7 +212,7 @@
+ 			}
+ 		}
+ 		// A case that makes the call itself isn't one of its statements.
+-		return statements[:max(0, slices.IndexFunc(statements, func(s ast.Stmt) bool { return s == stack[i+1] }))]
++		return statements[:slices.IndexFunc(statements, func(s ast.Stmt) bool { return s == stack[i+1] })]
+ 	}
+ 
+ 	return nil

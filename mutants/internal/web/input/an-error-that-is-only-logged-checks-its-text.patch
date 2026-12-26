@@ -1,0 +1,16 @@
+an error that is only logged checks its text
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -819,7 +819,7 @@
+ 			if at := slices.IndexFunc(up.Args, func(arg ast.Expr) bool { return contains(arg, n) }); at < 0 || f.takes(up, at) {
+ 				return at >= 0
+ 			}
+-			if fn.FullName() == "fmt.Sprintf" || fn.FullName() == "fmt.Errorf" || slices.Contains(same, fn.FullName()) {
++			if fn.FullName() == "fmt.Sprintf" || slices.Contains(same, fn.FullName()) {
+ 				break
+ 			}
+ 

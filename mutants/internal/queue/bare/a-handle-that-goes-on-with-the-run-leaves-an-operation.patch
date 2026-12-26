@@ -1,0 +1,17 @@
+a Handle that goes on with the run leaves an operation
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..c444a81e88d2 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -125,7 +125,7 @@
+ 		}
+ 	}
+ 
+-	return slices.DeleteFunc(operations, func(op operation) bool { return last > op.from })
++	return slices.DeleteFunc(operations, func(op operation) bool { return last > op.from && false })
+ }
+ 
+ // calledOn gives the call of a method on the identifier at c, if it is there for one.

@@ -1,0 +1,17 @@
+an inbox beside another value is held alone
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..8a93456fbb51 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -152,7 +152,7 @@
+ 	case *ast.AssignStmt:
+ 		id, _ := parent.Lhs[0].(*ast.Ident)
+ 
+-		return info.Defs[id], info.Defs[id] != nil && len(parent.Lhs) == 1
++		return info.Defs[id], info.Defs[id] != nil
+ 	}
+ 
+ 	return nil, false

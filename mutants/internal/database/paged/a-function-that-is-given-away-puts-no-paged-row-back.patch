@@ -1,0 +1,16 @@
+a function that is given away puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -517,7 +517,7 @@
+ 		// The writes of a literal are read where it is written.
+ 		_, literal := ast.Unparen(e).(*ast.FuncLit)
+ 
+-		return !literal && isFunc(r.info.TypeOf(e))
++		return !literal && e == nil
+ 	}) {
+ 		return false
+ 	}

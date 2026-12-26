@@ -1,0 +1,17 @@
+a uintptr is measured
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..78db4ae00cd3 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -45,7 +45,7 @@
+ 		switch {
+ 		case u.Info()&types.IsString != 0:
+ 			return Length
+-		case u.Info()&(types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr:
++		case u.Info()&(types.IsInteger|types.IsFloat) != 0:
+ 			return Value
+ 		}
+ 		sizeless = u.Kind() == types.Bool

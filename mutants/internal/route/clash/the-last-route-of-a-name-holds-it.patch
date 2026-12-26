@@ -1,0 +1,17 @@
+the last route of a name holds it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..5f8eb59b7104 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -96,8 +96,6 @@
+ 		}
+ 		if other := names[r.Name]; other != nil {
+ 			problems[i].taken = fmt.Sprintf("the name %q already belongs to %s", r.Name, other)
+-
+-			continue
+ 		}
+ 		names[r.Name] = r
+ 	}

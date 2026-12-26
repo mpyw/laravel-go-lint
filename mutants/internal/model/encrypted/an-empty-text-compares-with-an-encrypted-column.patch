@@ -1,0 +1,16 @@
+an empty text compares with an encrypted column
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+--- a/internal/model/encrypted/encrypted.go
++++ b/internal/model/encrypted/encrypted.go
+@@ -168,7 +168,7 @@
+ func (r reader) compared(value ast.Expr) bool {
+ 	tv := r.pass.TypesInfo.Types[value]
+ 	if tv.Value != nil && tv.Value.Kind() == constant.String {
+-		return constant.StringVal(tv.Value) != ""
++		return true
+ 	}
+ 	switch t := types.Unalias(tv.Type).Underlying().(type) {
+ 	case *types.Basic:

@@ -1,0 +1,17 @@
+a string option passes on a string
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..24769c62a0fd 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -633,7 +633,7 @@
+ 	}
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Basic:
+-		return u.Info()&types.IsBoolean == 0 && (u.Info()&types.IsString == 0 || omitempty)
++		return u.Info()&types.IsBoolean == 0
+ 	case *types.Struct:
+ 		return false
+ 	case *types.Array:

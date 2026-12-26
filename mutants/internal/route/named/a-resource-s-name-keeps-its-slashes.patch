@@ -1,0 +1,17 @@
+a resource's name keeps its slashes
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..ee2ad258586a 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -507,7 +507,7 @@
+ 	}
+ 	resource, _ := registration.Text(info, call.Args[0])
+ 	for _, action := range actions {
+-		names = append(names, strings.Trim(resource, "/")+"."+action)
++		names = append(names, resource+"."+action)
+ 	}
+ 
+ 	return call.Args[0], names

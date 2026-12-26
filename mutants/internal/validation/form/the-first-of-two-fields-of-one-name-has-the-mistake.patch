@@ -1,0 +1,17 @@
+the first of two fields of one name has the mistake
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..fe4ec25424f5 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -520,7 +520,7 @@
+ 		depth++
+ 	}
+ 
+-	return along(t, n.last[:depth+1])
++	return along(t, n.first[:depth+1])
+ }
+ 
+ // along returns the fields that index leads through from the struct type t,

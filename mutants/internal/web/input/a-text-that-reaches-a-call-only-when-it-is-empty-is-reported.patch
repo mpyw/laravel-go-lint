@@ -1,0 +1,16 @@
+a text that reaches a call only when it is empty is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -917,7 +917,7 @@
+ 		if test.Op == token.NEQ {
+ 			empty, filled = filled, empty
+ 		}
+-		if empty != nil && contains(empty, use) {
++		if false {
+ 			return false
+ 		}
+ 

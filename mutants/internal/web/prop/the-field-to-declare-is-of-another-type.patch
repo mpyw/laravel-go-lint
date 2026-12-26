@@ -1,0 +1,16 @@
+the field to declare is of another type
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..1b0e62127b3f 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -313,6 +313,7 @@
+ // module, of a generic type, whose other instances need its type, or embedded, or loaded
+ // can't tell what the function gives.
+ func (c checker) redeclared(f field) string {
++	f.in = types.Typ[types.Int]
+ 	value := loaded(f.of.Type())
+ 	if value == nil || f.of.Embedded() || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
+ 		return ""

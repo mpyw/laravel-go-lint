@@ -1,0 +1,17 @@
+a foreign key in parentheses isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..00ce77d789ed 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -182,7 +182,7 @@
+ // the key's name. It gives false when e isn't one, when it points the key at a
+ // table, and when the name isn't known.
+ func (d definition) unreferenced(e ast.Expr) (add call.Call, name string, ok bool) {
+-	expr, ok := ast.Unparen(e).(*ast.CallExpr)
++	expr, ok := e.(*ast.CallExpr)
+ 	if !ok {
+ 		return call.Call{}, "", false
+ 	}

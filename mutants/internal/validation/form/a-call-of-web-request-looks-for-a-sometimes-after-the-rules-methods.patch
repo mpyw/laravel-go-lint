@@ -1,0 +1,17 @@
+a call of web.Request looks for a Sometimes after the Rules methods
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/request.go b/internal/validation/form/request.go
+index fe6148028ce8..e1605047b6f6 100644
+--- a/internal/validation/form/request.go
++++ b/internal/validation/form/request.go
+@@ -22,7 +22,7 @@
+ // it is over, with found or without.
+ func boundWalks(t types.Type) (found *Problem, ended bool) {
+ 	var w walk
+-	if w.visit(t, false, nil, nil) {
++	if false {
+ 		return w.found, true
+ 	}
+ 	var b bindWalk

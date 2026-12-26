@@ -1,0 +1,17 @@
+a type of another package has no package in a hint
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..947cfca6d3d7 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -80,7 +80,7 @@
+ 			return ""
+ 		}
+ 
+-		return pkg.Name()
++		return ""
+ 	})
+ 
+ 	return "make that call, since nothing else runs it, and write the field as " + declared.Name() + " " + spelled

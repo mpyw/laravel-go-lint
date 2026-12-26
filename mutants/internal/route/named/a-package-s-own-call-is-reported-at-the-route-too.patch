@@ -1,0 +1,26 @@
+a package's own call is reported at the route too
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -157,9 +157,6 @@
+ 	for _, c := range calls {
+ 		if param := seen[c.test].lacks(c.Call, certain[c.test], c.test); param != "" {
+ 			reports = append(reports, analysis.Diagnostic{Pos: c.at.Pos(), End: c.at.End(), Message: fmt.Sprintf(ofRoute+missing, c.Name, param)})
+-			if !c.test {
+-				own.Reported = append(own.Reported, c.Call)
+-			}
+ 		}
+ 	}
+ 	named := map[string]bool{}
+@@ -214,7 +211,7 @@
+ 	places := map[string][]string{}
+ 	for _, p := range f.Packages {
+ 		for _, c := range p.Calls {
+-			if p.Path == path || c.Name != r.Name || slices.Contains(reported, c) {
++			if c.Name != r.Name || slices.Contains(reported, c) {
+ 				continue
+ 			}
+ 			if param := f.lacks(c, certain, false); param != "" {

@@ -1,0 +1,17 @@
+a program of one word is a command line
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..db67dcdf9731 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -79,7 +79,7 @@
+ // reads, or it starts with a variable, an interpreter and its script, or a known tool.
+ func isLine(s string) bool {
+ 	words := strings.Fields(s)
+-	if len(words) < 2 || strings.ContainsAny(words[0], `/\`) {
++	if strings.ContainsAny(words[0], `/\`) {
+ 		return false
+ 	}
+ 

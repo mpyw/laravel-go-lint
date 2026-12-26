@@ -1,0 +1,17 @@
+a seeder that never runs has no want
+
+Check: cd testdata && go test -count=1 -run TestASeederWithTheNameOfAnotherNeverRuns ./oracle
+
+diff --git a/testdata/database/seeded/seeded.go b/testdata/database/seeded/seeded.go
+index 5d15e8d1dbf3..72676d42d699 100644
+--- a/testdata/database/seeded/seeded.go
++++ b/testdata/database/seeded/seeded.go
+@@ -23,7 +23,7 @@
+ 	// All is reported in its place.
+ 	All = []laravel.Seeder{
+ 		{Name: "users", Run: users},
+-		{Name: "users", Run: teams}, // want "^this seeder never runs, since an earlier one in the list has the name `users` too: give it a name of its own$"
++		{Name: "users", Run: teams},
+ 		{Name: "teams", Run: teams},
+ 	}
+ 	// Twice has one function under one name.

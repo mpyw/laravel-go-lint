@@ -1,0 +1,17 @@
+rule.Between of negative numbers has no places
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..e94bb769a1a0 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -29,7 +29,7 @@
+ 	case boundsRules + "Between", boundsRules + "DigitsBetween", boundsRules + "DecimalBetween":
+ 		low, high := values[0], values[1]
+ 		switch {
+-		case function != boundsRules+"Between" && below(high, 0), function == boundsRules+"DigitsBetween" && below(high, 1):
++		case below(high, 0), function == boundsRules+"DigitsBetween" && below(high, 1):
+ 			if name, reason = "DigitsBetween", boundsDigits; function == boundsRules+"DecimalBetween" {
+ 				name, reason = "DecimalBetween", "no number has fewer than zero decimal places"
+ 			}

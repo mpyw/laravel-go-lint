@@ -1,0 +1,17 @@
+a refused path's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle
+
+diff --git a/testdata/infra/disk/disk.go b/testdata/infra/disk/disk.go
+index be2452293ab9..2e740d41b740 100644
+--- a/testdata/infra/disk/disk.go
++++ b/testdata/infra/disk/disk.go
+@@ -63,7 +63,7 @@
+ 		return storage.Put(r, "a/.laravel-storage-1", data) // want `invalid argument: the \.laravel-storage- prefix is kept for files that are still being written$`
+ 	},
+ 	func(r *web.Request) error {
+-		return storage.Put(r, "", data) // want `invalid argument: the path names no file$`
++		return storage.Put(r, "", data) // want `invalid argument: the path names no directory$`
+ 	},
+ 	func(r *web.Request) error {
+ 		return storage.Put(r, "./", data) // want `invalid argument: the path names no file$`

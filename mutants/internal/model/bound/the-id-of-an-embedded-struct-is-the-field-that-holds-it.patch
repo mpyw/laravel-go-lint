@@ -1,0 +1,17 @@
+the ID of an embedded struct is the field that holds it
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..a79cc1ef0e7b 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -318,7 +318,7 @@
+ 	}
+ 	// The ID of an embedded struct has no report.
+ 	index, ok := schema.ColumnID(model)
+-	if !ok || len(index) != 1 {
++	if !ok {
+ 		return key{}, false
+ 	}
+ 	field := fields.Field(index[0])

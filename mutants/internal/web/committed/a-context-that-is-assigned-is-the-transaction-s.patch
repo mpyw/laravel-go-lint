@@ -1,0 +1,16 @@
+a context that is assigned is the transaction's
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/committed/committed.go b/internal/web/committed/committed.go
+--- a/internal/web/committed/committed.go
++++ b/internal/web/committed/committed.go
+@@ -75,7 +75,7 @@
+ 			return
+ 		}
+ 		tx := transaction{pass.TypesInfo, literal, contextOf(pass.TypesInfo, literal)}
+-		if tx.ctx == nil || tx.assigns(tx.ctx) {
++		if tx.ctx == nil {
+ 			return
+ 		}
+ 		for i, stmt := range literal.Body.List {

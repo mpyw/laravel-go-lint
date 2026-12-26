@@ -1,0 +1,16 @@
+a channel that laravel.New registers isn't listed
+
+Check: go test -count=1 -run TestListedAreRegistered ./internal/event/channel
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..e05f874bea44 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -39,7 +39,6 @@
+ // start (notification/notification.go:130).
+ var Listed = []Channel{
+ 	{Name: "sms", Message: "go.laravel.com/sms.Text", Notifiable: "sms.Notifiable", Method: "SMSNumber", Route: "string"},
+-	{Name: "slack", Message: "go.laravel.com/slack.Message", Notifiable: "slack.Notifiable", Method: "SlackRoute", Route: "go.laravel.com/slack.Route"},
+ }
+ 
+ // Refuses returns the framework's words when it panics for each notifiable of

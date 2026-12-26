@@ -1,0 +1,17 @@
+a context without a variable starts from one
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..905fdf7c4814 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -57,7 +57,7 @@
+ 			} else if inMain(pass, cur) {
+ 				hints = append(hints, "in main, pass app.Context(ctx), with the app of laravel.New")
+ 			} else {
+-				if holder != "" {
++				if start != nil {
+ 					hints = append(hints, holder+" starts from "+types.ExprString(start))
+ 				}
+ 				if roots.OfTest(start) {

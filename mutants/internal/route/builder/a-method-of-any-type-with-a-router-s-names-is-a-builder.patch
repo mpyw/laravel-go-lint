@@ -1,0 +1,21 @@
+a method of any type with a router's names is a builder
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..1c95b0735a89 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -124,10 +124,10 @@
+ // called is the builder that a call names.
+ func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool) {
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-	if fn == nil || fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "go.laravel.com") {
++	if fn == nil || fn.Pkg() == nil || strings.HasPrefix(fn.Pkg().Path(), "none") {
+ 		return nil, Builder{}, false
+ 	}
+-	b, ok := Builders[fn.Origin().FullName()]
++	b, ok := Builders["(*go.laravel.com/routing.Router)."+fn.Name()]
+ 
+ 	return fn, b, ok
+ }

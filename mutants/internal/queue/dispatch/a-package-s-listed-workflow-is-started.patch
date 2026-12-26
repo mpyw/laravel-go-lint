@@ -1,0 +1,17 @@
+a package's listed workflow is started
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..5f429a6ee90c 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -107,7 +107,7 @@
+ 	workflow + "StartOnce":                  {2, One},
+ 	start + "Start":                         {1, One},
+ 	start + "StartOnce":                     {2, One},
+-	"(*go.laravel.com.Registrar).Workflows": {0, Listed},
++	"(*go.laravel.com.Registrar).Workflows": {0, One},
+ }
+ 
+ // A Value is a value that a package gives the framework as a job, a callback, or a

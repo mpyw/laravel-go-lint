@@ -1,0 +1,17 @@
+a function with the variable in it is around the search
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..37c764eb0ea1 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -272,7 +272,7 @@
+ 	var around *ast.FuncLit
+ 	ast.Inspect(s.File, func(n ast.Node) bool {
+ 		lit, ok := n.(*ast.FuncLit)
+-		if ok && around == nil && lit.Pos() < run && run < lit.End() && (v.Pos() < lit.Pos() || lit.End() < v.Pos()) {
++		if ok && around == nil && lit.Pos() < run && run < lit.End() {
+ 			around = lit
+ 		}
+ 

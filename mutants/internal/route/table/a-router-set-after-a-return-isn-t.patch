@@ -1,0 +1,17 @@
+a router set after a return isn't
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..a37e862e0b0e 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -194,7 +194,7 @@
+ 	for i, stmt := range block.List {
+ 		if !w.statement(stmt) {
+ 			for _, rest := range block.List[i+1:] {
+-				w.skip(rest)
++				_ = rest
+ 			}
+ 
+ 			return false

@@ -3,6 +3,7 @@
 go = "1.27.0"
 golangci-lint = "2.13.1"
 "github:mpyw/declscope" = "0.28.0"
+"github:mpyw/mutpatch" = "0.2.0"
 
 # The Pages site. Each task keeps its own Python venv under .site/, which is
 # ignored, so building the site installs nothing outside this checkout.

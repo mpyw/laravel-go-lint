@@ -1,0 +1,17 @@
+a listed chain is dispatched
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..b2fb5b79bec8 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -35,7 +35,7 @@
+ func Run(pass *analysis.Pass) {
+ 	groups := dispatch.Groups(pass)
+ 	for _, group := range groups {
+-		if group.How == dispatch.Listed {
++		if false {
+ 			// The boot refuses it in other words.
+ 			continue
+ 		}

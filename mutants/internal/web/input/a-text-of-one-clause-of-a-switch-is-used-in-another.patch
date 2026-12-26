@@ -1,0 +1,16 @@
+a text of one clause of a switch is used in another
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -378,7 +378,7 @@
+ 			// The clauses of a switch or a select are the statements of its block.
+ 			switch child.(type) {
+ 			case *ast.CaseClause, *ast.CommClause:
+-				return false
++				return true
+ 			}
+ 
+ 			return true

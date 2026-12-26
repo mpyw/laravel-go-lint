@@ -1,0 +1,17 @@
+a slice of keys is a key
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..565f198c53aa 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -201,7 +201,7 @@
+ 		return ""
+ 	}
+ 	switch key.Underlying().(type) {
+-	case *types.Basic, *types.Array:
++	case *types.Basic, *types.Array, *types.Slice:
+ 	default:
+ 		// A slice is one key to the named function too.
+ 		return ""

@@ -1,0 +1,17 @@
+a commit in the work comes before the response
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..033ace3437e2 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -451,7 +451,7 @@
+ 				c.wait(args[0])
+ 			}
+ 			switch to.runs {
+-			case "":
++			case "never":
+ 				continue
+ 			case later:
+ 				c.cancel(token.NoPos, during)

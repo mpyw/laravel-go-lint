@@ -1,0 +1,17 @@
+a tool's methods hide its name
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..22823f3a13a2 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -206,7 +206,7 @@
+ 		defer func() { r.seen = r.seen[:len(r.seen)-1] }()
+ 	}
+ 	if _, on, _, ok := r.method(e); ok {
+-		return r.name(on)
++		return r.name(on)[:0]
+ 	}
+ 	made, call := r.function(e)
+ 	if !slices.Contains(makers, made) {

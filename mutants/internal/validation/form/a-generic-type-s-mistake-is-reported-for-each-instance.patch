@@ -1,0 +1,17 @@
+a generic type's mistake is reported for each instance
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..459c4d34f429 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -71,7 +71,7 @@
+ 		return inner
+ 	}
+ 
+-	return append(inner, field.Origin())
++	return append(inner, field)
+ }
+ 
+ // methodPlaces returns what the source declares t's method with: the method, then

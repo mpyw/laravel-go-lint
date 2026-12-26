@@ -1,0 +1,17 @@
+a constructor that needs a name has any
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..12f63e022b16 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -167,7 +167,7 @@
+ 	for _, fn := range makers {
+ 		if st := gives(fn, nil, unknown); st != nil {
+ 			starts[fn.FullName()] = st
+-		} else if st := gives(fn, nil, some); st != nil {
++		} else if st := gives(fn, nil, unknown); st != nil {
+ 			named[fn.FullName()] = st
+ 		}
+ 	}

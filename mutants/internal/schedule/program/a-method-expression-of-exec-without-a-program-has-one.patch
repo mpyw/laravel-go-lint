@@ -1,0 +1,17 @@
+a method expression of Exec without a program has one
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..f7f4c1ec0c7f 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -55,7 +55,7 @@
+ 		if isMethodExpression(pass.TypesInfo, call) {
+ 			args = args[1:]
+ 		}
+-		if len(args) == 0 {
++		if false {
+ 			return
+ 		}
+ 		line, ok := boot.String(pass.TypesInfo, args[0])

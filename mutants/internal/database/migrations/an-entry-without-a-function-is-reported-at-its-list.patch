@@ -1,0 +1,17 @@
+an entry without a function is reported at its list
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..06758c03c286 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -152,7 +152,7 @@
+ 		case name == "":
+ 			pass.ReportRangef(entry, namelessFormat)
+ 		case !runs:
+-			pass.ReportRangef(entry, runlessFormat, name)
++			pass.ReportRangef(list, runlessFormat, name)
+ 		case names[name]:
+ 			pass.ReportRangef(entry, repeatedFormat, name)
+ 		}

@@ -1,0 +1,17 @@
+a field that says who asked is the record
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..d603c03432f9 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -148,7 +148,7 @@
+ 	name := s.Field(stored[0]).Name()
+ 	model := reflect.StructTag(s.Tag(stored[0])).Get("queue") == "model"
+ 	record, isID := strings.CutSuffix(name, "ID")
+-	if !model && !isID || passes(record, model) || !worksOn(pass, job, name, model) {
++	if !model && !isID || false && passes(record, model) || !worksOn(pass, job, name, model) {
+ 		return "", "", false
+ 	}
+ 	if model {

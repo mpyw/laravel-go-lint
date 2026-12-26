@@ -1,0 +1,17 @@
+a method of the framework's signature is reported
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..64d00f2ea35d 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -205,7 +205,7 @@
+ // its own.
+ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
+ 	fn := jobtype.Method(jobtype.Addressed(t), m.name)
+-	if fn == nil || jobtype.Signature(jobtype.Addressed(t), m.name) == m.signature() || !m.mistaken(fn.Signature()) || jobtype.Called(pass, fn.Origin()) {
++	if fn == nil || !m.mistaken(fn.Signature()) || jobtype.Called(pass, fn.Origin()) {
+ 		return
+ 	}
+ 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {

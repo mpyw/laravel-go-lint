@@ -1,0 +1,17 @@
+a type argument that input can't bind to is the generic type's mistake
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..eaaf4103a9b5 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -118,7 +118,7 @@
+ // name, its owner, and args.
+ func (w *bindWalk) refuse(at bindField, format string, args ...any) bool {
+ 	w.found = &Problem{Type: at.owner, Web: format, args: append([]any{at.name, at.owner}, args...), Places: at.way[:1], unbound: at.way[0].(*types.Var)}
+-	if !w.declared {
++	if false {
+ 		w.found.Places = at.places()
+ 	}
+ 

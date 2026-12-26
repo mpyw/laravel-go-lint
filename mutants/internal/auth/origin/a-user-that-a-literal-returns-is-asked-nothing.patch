@@ -1,0 +1,17 @@
+a user that a literal returns is asked nothing
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..32d04ebb24b6 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -929,7 +929,7 @@
+ 		case *ast.ReturnStmt, *ast.SendStmt:
+ 			_, isStruct := info.TypeOf(x).Underlying().(*types.Struct)
+ 
+-			return tells && answer(info.TypeOf(x)) || isStruct
++			return tells && answer(info.TypeOf(x)) || false && isStruct
+ 		case *ast.ParenExpr, *ast.StarExpr, *ast.UnaryExpr, *ast.SliceExpr:
+ 		default:
+ 			return false

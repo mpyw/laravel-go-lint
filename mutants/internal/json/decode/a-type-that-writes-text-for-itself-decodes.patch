@@ -1,0 +1,19 @@
+a type that writes text for itself decodes
+
+What a job is read back from, and what a workflow stores.
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..bd31ebc077a2 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -45,7 +45,7 @@
+ 	if Itself(t) {
+ 		return nil
+ 	}
+-	if encode.Itself(t) {
++	if false {
+ 		if WritesText(t) && !takesText(t) {
+ 			return &Failure{path, t, " from the text that its own method writes", "give " + schema.TypeString(t) + " an UnmarshalText method"}
+ 		}

@@ -1,0 +1,17 @@
+the models page shows a lost value in words the analyzer doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/models.md b/docs/models.md
+index fcd9f2f9da50..22ce6af2809c 100644
+--- a/docs/models.md
++++ b/docs/models.md
+@@ -491,7 +491,7 @@
+ ```
+ 
+ </td>
+-<td><code>model.Update leaves title as it is in the database, since it compares p.Title with itself: assign the new value to a variable instead of p.Title, and give model.Update the variable</code></td>
++<td><code>model.Update leaves title as it is in the database, since it compares p.Name with itself: assign the new value to a variable instead of p.Title, and give model.Update the variable</code></td>
+ </tr>
+ <tr>
+ <td>

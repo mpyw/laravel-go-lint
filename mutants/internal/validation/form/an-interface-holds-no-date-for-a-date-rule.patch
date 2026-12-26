@@ -1,0 +1,17 @@
+an interface holds no date for a date rule
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 27927d65f3b4..45d6a918392a 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -29,7 +29,7 @@
+ func DatesIn(t types.Type) (value types.Type, read Dates) {
+ 	value = unwrap(t)
+ 	switch {
+-	case value == nil || types.IsInterface(value):
++	case value == nil:
+ 		return nil, 0
+ 	case isDeclared(value, "go.laravel.com/date", "Date"):
+ 		return value, Calendar

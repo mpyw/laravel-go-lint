@@ -1,0 +1,17 @@
+a cursor of a model that the framework panics on holds the transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..36768c0734b5 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -176,7 +176,7 @@
+ 	case call.Builder:
+ 		m := r.models.Read(c.Model())
+ 
+-		return m != nil && m.Usable() && !m.JoinRow && r.functions.Unbound(c.Receiver)
++		return m != nil && !m.JoinRow && r.functions.Unbound(c.Receiver)
+ 	}
+ 
+ 	return false

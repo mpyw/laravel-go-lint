@@ -1,0 +1,17 @@
+a relationship that isn't there passes
+
+Check: go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..6cef063bea4e 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -76,7 +76,7 @@
+ 		if arg.Role == calls.RelationPath {
+ 			r, _, _ := ch.relation(m, ss[0], true)
+ 			if r == nil {
+-				return false
++				return true
+ 			}
+ 			m = reader.Read(r.Related)
+ 			continue

@@ -1,0 +1,17 @@
+a model of another relationship is attached to this one
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..2a5efae6586e 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -93,7 +93,7 @@
+ 		return false
+ 	}
+ 
+-	return !s.holds(r, key) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
++	return slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
+ 		return other.Kind.Joined() && s.holds(other, key)
+ 	})
+ }

@@ -1,0 +1,17 @@
+a computed title template is known
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..f2ca58e02aef 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -63,7 +63,7 @@
+ 		return nil
+ 	}
+ 	for _, field := range lit.Elts {
+-		if field, ok := field.(*ast.KeyValueExpr); ok && field.Key.(*ast.Ident).Name == "TitleTemplate" && info.Types[field.Value].Value != nil {
++		if field, ok := field.(*ast.KeyValueExpr); ok && field.Key.(*ast.Ident).Name == "TitleTemplate" {
+ 			return field.Value
+ 		}
+ 	}

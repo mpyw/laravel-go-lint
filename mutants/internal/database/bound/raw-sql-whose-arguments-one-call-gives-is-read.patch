@@ -1,0 +1,19 @@
+raw SQL whose arguments one call gives is read
+
+The slices that raw SQL binds to in (?), dbquery's too.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..4a94859760c6 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -59,7 +59,7 @@
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+ 		place, ok := queries[c.Owner][c.Name]
+ 		// One call may give all the arguments.
+-		if !ok || place >= len(c.Args) || c.Spread() {
++		if !ok || c.Spread() {
+ 			return
+ 		}
+ 		sql, ok := call.Text(pass.TypesInfo, c.Args[place])

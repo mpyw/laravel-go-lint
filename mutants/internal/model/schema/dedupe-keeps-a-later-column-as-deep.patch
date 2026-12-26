@@ -1,0 +1,17 @@
+dedupe keeps a later column as deep
+
+Check: go test -tags leanmodel -count=1 -run TestDedupeColumnsAgreesWithLean ./internal/model/schema
+
+diff --git a/internal/model/schema/column.go b/internal/model/schema/column.go
+index 54c27b745462..dde62fb47cec 100644
+--- a/internal/model/schema/column.go
++++ b/internal/model/schema/column.go
+@@ -165,7 +165,7 @@
+ 		switch {
+ 		case i < 0:
+ 			kept = append(kept, c)
+-		case c.depth < kept[i].depth:
++		case c.depth <= kept[i].depth:
+ 			kept[i] = c
+ 		}
+ 	}

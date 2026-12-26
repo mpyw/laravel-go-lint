@@ -1,0 +1,17 @@
+a test that calls a migration runs it
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..997a4814c567 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -183,7 +183,7 @@
+ 	files = map[string]bool{}
+ 	for _, f := range pass.Files {
+ 		own := fileAt(pass, f.FileStart)
+-		if test(own) {
++		if false {
+ 			continue
+ 		}
+ 		for _, decl := range f.Decls {

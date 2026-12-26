@@ -1,0 +1,17 @@
+a guard that reads the hostname means no 404
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..a312d10e24e2 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -314,7 +314,7 @@
+ // ofRoute are the fields and methods of a request, and of its context, that may tell of its
+ // route: of its path, of its host, whose parts a route's domain names, or of what a
+ // middleware keeps in the context.
+-var ofRoute = []string{"PathValue", "PathInt", "Pattern", "RequestURI", "Route", "RouteField", "RouteIs", "FullURL", "FullURLWithQuery", "FullURLWithoutQuery", "Host", "Hostname", "Root", "Value"}
++var ofRoute = []string{"PathValue", "PathInt", "Pattern", "RequestURI", "Route", "RouteField", "RouteIs", "FullURL", "FullURLWithQuery", "FullURLWithoutQuery", "Host", "Root", "Value"}
+ 
+ // mayReadRoute reports whether body may read a parameter of its route: it does so itself,
+ // or it lets a request or its context out of sight, to a function that isn't the framework's

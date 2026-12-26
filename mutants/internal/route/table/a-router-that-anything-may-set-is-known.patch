@@ -1,0 +1,17 @@
+a router that anything may set is known
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..d8256d547a33 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -314,7 +314,7 @@
+ 	call, ok := ast.Unparen(e).(*ast.CallExpr)
+ 	if !ok {
+ 		v := w.variable(e)
+-		if v == nil || types.TypeString(types.Unalias(v.Type()), nil) != "*"+routerType || w.lost[v] || v.Pos() < w.function.Pos() || v.Pos() >= w.function.End() {
++		if v == nil || types.TypeString(types.Unalias(v.Type()), nil) != "*"+routerType || v.Pos() < w.function.Pos() || v.Pos() >= w.function.End() {
+ 			return unknown
+ 		}
+ 		if w.routers[v] == nil {

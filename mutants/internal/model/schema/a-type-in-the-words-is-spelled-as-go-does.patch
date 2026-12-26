@@ -1,0 +1,19 @@
+a type in the words is spelled as Go does
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..94692c0bdedb 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -30,8 +30,8 @@
+ 	words := slices.Clone(args)
+ 	for i, arg := range args {
+ 		if t, ok := arg.(types.Type); ok {
+-			s, ok := typeSpell(t)
+-			if !ok {
++			s, _ := typeSpell(t)
++			if false {
+ 				return ""
+ 			}
+ 			words[i] = s

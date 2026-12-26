@@ -1,0 +1,17 @@
+a destination whose words aren't known is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..790734812285 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -46,7 +46,7 @@
+ 		} else {
+ 			t = types.NewPointer(t)
+ 		}
+-		if words := refused(name, t, null); words != "" {
++		if words := refused(name, t, null); words != "?" {
+ 			pass.ReportRangef(g.Form, "%s", hint.Add(words, fix(name, t, g.Pointer, null)))
+ 		}
+ 	})

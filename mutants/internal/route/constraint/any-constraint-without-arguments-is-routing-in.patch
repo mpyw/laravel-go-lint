@@ -1,0 +1,17 @@
+any constraint without arguments is routing.In
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..15f66878a767 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -64,7 +64,7 @@
+ 	if !ok || len(given.Args) != 0 {
+ 		return nil
+ 	}
+-	if fn := typeutil.StaticCallee(pass.TypesInfo, given); fn == nil || fn.FullName() != "go.laravel.com/routing.In" {
++	if fn := typeutil.StaticCallee(pass.TypesInfo, given); fn == nil {
+ 		return nil
+ 	}
+ 

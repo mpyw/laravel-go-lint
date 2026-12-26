@@ -1,0 +1,17 @@
+a Rules method may give anything
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..40b83d354cfe 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -664,7 +664,7 @@
+ // also one of requestRulesType (web/validate.go:730).
+ func (w *walk) calls(sig *types.Signature) bool {
+ 	params, results := sig.Params(), sig.Results()
+-	if results.Len() == 0 || !isDeclared(results.At(0).Type(), validationPath, "Rules") {
++	if results.Len() == 0 {
+ 		return false
+ 	}
+ 	if params.Len() == 0 {

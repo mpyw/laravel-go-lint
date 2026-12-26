@@ -1,0 +1,17 @@
+an empty hint has parentheses
+
+Check: go test -count=1 ./internal/hint
+
+diff --git a/internal/hint/hint.go b/internal/hint/hint.go
+index 016638643ac4..90e918ada1af 100644
+--- a/internal/hint/hint.go
++++ b/internal/hint/hint.go
+@@ -41,7 +41,7 @@
+ 		return ""
+ 	}
+ 	for _, hint := range hints {
+-		if hint != "" {
++		if true {
+ 			words += " (" + hint + ")"
+ 		}
+ 	}

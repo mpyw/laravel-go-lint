@@ -1,0 +1,17 @@
+a dispatch beside its list isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..a3c1593802f9 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -250,7 +250,7 @@
+ 		found.Diagnostics = append(found.Diagnostics, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
+ 		found.Listed = append(found.Listed, listed)
+ 	}
+-	for _, given := range side.Given {
++	for _, given := range side.Given[:0] {
+ 		if unknown(given) != nil {
+ 			add(given.at, hint.Add(given.Words, given.Hint), given.Other)
+ 		}

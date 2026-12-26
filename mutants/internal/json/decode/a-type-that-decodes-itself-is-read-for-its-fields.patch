@@ -1,0 +1,17 @@
+a type that decodes itself is read for its fields
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..c7a565b66fbd 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -42,7 +42,7 @@
+ 
+ func find(t types.Type, path string) *Failure {
+ 	// The method gets what the fields would.
+-	if Itself(t) {
++	if false {
+ 		return nil
+ 	}
+ 	if encode.Itself(t) {

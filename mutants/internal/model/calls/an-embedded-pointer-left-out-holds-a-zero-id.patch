@@ -1,0 +1,17 @@
+an embedded pointer left out holds a zero ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..774af6d5691a 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -199,7 +199,7 @@
+ 	for _, i := range index {
+ 		st, ok := t.Underlying().(*types.Struct)
+ 		if !ok {
+-			return parentIDUnknown
++			return parentIDZero
+ 		}
+ 		t = st.Field(i).Type()
+ 	}

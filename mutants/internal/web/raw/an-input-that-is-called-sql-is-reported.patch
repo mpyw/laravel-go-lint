@@ -1,0 +1,16 @@
+an input that is called sql is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -255,7 +255,7 @@
+ 
+ 			continue
+ 		}
+-		if t.whole && (strings.TrimSpace(before) == "" || explained.MatchString(before)) || meant[t.in] != nil && meant[t.in].MatchString(piece.Input.Name) {
++		if t.whole && (strings.TrimSpace(before) == "" || explained.MatchString(before)) {
+ 			return
+ 		}
+ 		after := ""

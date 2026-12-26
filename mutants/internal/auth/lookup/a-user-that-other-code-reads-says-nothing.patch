@@ -1,0 +1,17 @@
+a user that other code reads says nothing
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..b8f9310ff691 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -489,7 +489,7 @@
+ // mayAnswer reports whether stmt may leave the statements around it, or reads or writes
+ // the user or the error.
+ func (m missing) mayAnswer(stmt ast.Stmt) bool {
+-	may := m.uses(stmt, m.user) || m.uses(stmt, m.failure)
++	may := m.uses(stmt, m.failure)
+ 	ast.Inspect(stmt, func(n ast.Node) bool {
+ 		switch n.(type) {
+ 		case *ast.ReturnStmt, *ast.BranchStmt, *ast.LabeledStmt:

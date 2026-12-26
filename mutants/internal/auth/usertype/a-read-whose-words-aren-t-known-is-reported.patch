@@ -1,0 +1,17 @@
+a read whose words aren't known is reported
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..fc801a2a7ae9 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -89,7 +89,7 @@
+ 			return
+ 		}
+ 		// A type parameter has no words, so a generic function is silent.
+-		if words := r.words(pass, user); words != "" {
++		if words := r.words(pass, user); words != "" || true {
+ 			pass.ReportRangef(id, "%s", words)
+ 		}
+ 	})

@@ -1,0 +1,17 @@
+a pointer field may hold the address of anything but a struct's field
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..8e670ae8a370 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -73,7 +73,7 @@
+ 	}
+ 	for _, f := range fields {
+ 		p, ok := f.v.Type().Underlying().(*types.Pointer)
+-		if !ok || !isStruct(p.Elem()) {
++		if !ok {
+ 			continue
+ 		}
+ 		if slices.Equal(f.index, at.through) {

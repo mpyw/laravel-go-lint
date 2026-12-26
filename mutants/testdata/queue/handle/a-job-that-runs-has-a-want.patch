@@ -1,0 +1,19 @@
+a job that runs has a want
+
+Check: cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle
+
+diff --git a/testdata/queue/handle/handle.go b/testdata/queue/handle/handle.go
+index 12385dc9e86d..2ea79af596d3 100644
+--- a/testdata/queue/handle/handle.go
++++ b/testdata/queue/handle/handle.go
+@@ -380,8 +380,8 @@
+ 		_, err := queue.Dispatch(ctx, &Pointed{ID: 1})
+ 		return err
+ 	}},
+-	{[]any{Linked{}}, nil, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Linked{})
++	{nil, Linked{}, func(ctx context.Context) error {
++		_, err := queue.Dispatch(ctx, Linked{}) // want `x`
+ 		return err
+ 	}},
+ 	{[]any{Own{}}, nil, func(ctx context.Context) error {

@@ -1,0 +1,17 @@
+a receiver that needs nothing has no state
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..d371e19dfef6 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -172,7 +172,7 @@
+ 		}
+ 	}
+ 	// What needs nothing may still give what does, as queue.OnQueue's does.
+-	idle = true
++	idle = false
+ 	for _, fn := range makers {
+ 		if starts[fn.FullName()] == nil && named[fn.FullName()] == nil {
+ 			if st := gives(fn, nil, unknown); st != nil {

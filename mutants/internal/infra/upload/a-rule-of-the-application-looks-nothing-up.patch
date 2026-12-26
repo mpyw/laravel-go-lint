@@ -1,0 +1,16 @@
+a rule of the application looks nothing up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -256,7 +256,7 @@
+ 	}
+ 	v, ok := info.Uses[name].(*types.Var)
+ 
+-	return ok && v.Pkg().Path() == rulePath
++	return !ok || v.Pkg().Path() == rulePath
+ }
+ 
+ // checks reports whether a value of t may be a rule, or is a function.

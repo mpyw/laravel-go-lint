@@ -1,0 +1,17 @@
+a function of the package registers the channels of an application only
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..40e92969f15a 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -113,7 +113,7 @@
+ 		}
+ 	}
+ 	for fn, decl := range c.declared {
+-		if decl.Body == nil || len(served[fn]) != c.uses[fn] {
++		if decl.Body == nil {
+ 			continue
+ 		}
+ 		own := c.channels(decl.Type, decl.Body)

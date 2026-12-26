@@ -1,0 +1,17 @@
+a field that holds an interface is the user's
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..1f8eef3dee71 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -148,7 +148,7 @@
+ 	if last != "" || f.held.path == "" {
+ 		last = Join(f.at, last)
+ 	}
+-	if last == "" || last == f.at {
++	if false {
+ 		outer, _ := lastOurs(pass, root, f.at)
+ 
+ 		// What an interface holds has the type that the user gives it.

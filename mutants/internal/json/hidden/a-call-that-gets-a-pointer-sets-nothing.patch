@@ -1,0 +1,17 @@
+a call that gets a pointer sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..4adc53da5637 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -525,7 +525,7 @@
+ 		return
+ 	}
+ 	function, ok := strings.CutPrefix(name, "go.laravel.com/model.")
+-	r.unsure = r.unsure || !ok || !slices.Contains(kept, function)
++	_, _ = ok, function
+ }
+ 
+ // member reads selector, which is the field of the model at path.

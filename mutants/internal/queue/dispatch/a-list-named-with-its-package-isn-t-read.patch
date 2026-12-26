@@ -1,0 +1,17 @@
+a list named with its package isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..4909c1709743 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -317,7 +317,7 @@
+ 		value := listed(pass.TypesInfo, n.(*ast.CompositeLit), list)
+ 		id, _ := ast.Unparen(value).(*ast.Ident)
+ 		if selector, ok := ast.Unparen(value).(*ast.SelectorExpr); ok {
+-			id = selector.Sel
++			_ = selector
+ 		}
+ 		if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok {
+ 			lists = append(lists, List{v, value})

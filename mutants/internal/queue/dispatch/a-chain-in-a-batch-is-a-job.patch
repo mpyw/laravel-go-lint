@@ -1,0 +1,17 @@
+a chain in a batch is a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..ce66b095ab18 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -353,7 +353,7 @@
+ // or is no job: a nil that isn't in a list, or a chain or a batch, which other
+ // jobs may be beside.
+ func (f *finder) add(t types.Type, how How, at ast.Expr) {
+-	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] && how != Listed || (IsChain(t) || IsBatch(t)) != f.groups {
++	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] && how != Listed || (IsBatch(t)) != f.groups {
+ 		return
+ 	}
+ 	f.found = append(f.found, Value{Type: t, How: how, At: at})

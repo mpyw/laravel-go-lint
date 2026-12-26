@@ -1,0 +1,19 @@
+the patterns of Regex aren't read
+
+Constant patterns, the validationrule analyzer's first check.
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..29e8d5c39bfe 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -96,7 +96,7 @@
+ 				return
+ 			}
+ 			switch fn.FullName() {
+-			case rulePath + ".Regex", rulePath + ".NotRegex":
++			case rulePath + ".NotRegex":
+ 				pattern := pass.TypesInfo.Types[call.Args[0]].Value
+ 				if pattern == nil {
+ 					return

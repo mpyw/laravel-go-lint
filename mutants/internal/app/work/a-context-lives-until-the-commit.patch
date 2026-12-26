@@ -1,0 +1,16 @@
+a context lives until the commit
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..3044c81108a6 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -616,7 +616,6 @@
+ 			return
+ 		}
+ 		c.over = append(c.over, tx)
+-		c.cancel(tx.Pos(), before)
+ 		tx = opener
+ 	}
+ }

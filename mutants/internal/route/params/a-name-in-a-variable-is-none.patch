@@ -1,0 +1,17 @@
+a name in a variable is none
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..e03f4c5942a1 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -169,7 +169,7 @@
+ 			return nil, false
+ 		}
+ 		name, ok := registration.Text(info, params[i])
+-		if !ok {
++		if false && !ok {
+ 			return nil, false
+ 		}
+ 		given[name] = !isBlank(info, params[i+1])

@@ -1,0 +1,17 @@
+a workflow of a command has the path of its package
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..d6170ea42dd8 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -68,7 +68,7 @@
+ 	own := jobtype.Method(jobtype.Addressed(t), method)
+ 	if own == nil {
+ 		name := strings.TrimPrefix(jobtype.Name(t), "*")
+-		if pass.Pkg.Name() == "main" {
++		if false {
+ 			// Reflect has no other path for a command.
+ 			name = strings.Replace(name, pass.Pkg.Path(), "main", 1)
+ 		}

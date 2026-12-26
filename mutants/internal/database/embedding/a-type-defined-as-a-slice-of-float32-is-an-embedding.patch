@@ -1,0 +1,17 @@
+a type defined as a slice of float32 is an embedding
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..34a7c457da39 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -70,7 +70,7 @@
+ // which takes each type itself, and not one defined as it. The type that
+ // db.Embed returns isn't exported, so a value of it has an interface's type.
+ func embeds(t types.Type) bool {
+-	if types.Identical(t, types.Typ[types.String]) || types.Identical(t, types.NewSlice(types.Typ[types.Float32])) {
++	if types.Identical(t, types.Typ[types.String]) || types.Identical(t.Underlying(), types.NewSlice(types.Typ[types.Float32])) {
+ 		return true
+ 	}
+ 	if p, ok := types.Unalias(t).(*types.Pointer); ok {

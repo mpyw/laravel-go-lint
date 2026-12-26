@@ -1,0 +1,17 @@
+Recycle checks a slice as a model
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..d16cf0f3b0e6 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -65,7 +65,7 @@
+ 	}
+ 	var refused []RefusedParent
+ 	for _, arg := range call.Args {
+-		if _, slice := info.TypeOf(arg).Underlying().(*types.Slice); slice {
++		if _, slice := info.TypeOf(arg).Underlying().(*types.Slice); slice && false {
+ 			continue
+ 		}
+ 		model, id := parentID(info, arg)

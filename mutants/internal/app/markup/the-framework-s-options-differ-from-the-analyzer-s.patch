@@ -1,0 +1,17 @@
+the framework's options differ from the analyzer's
+
+Check: go test -count=1 ./internal/app/markup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..637b59c48fa6 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -178,7 +178,7 @@
+ // options are the framework's markupOptions, ansiNames its names of the 16 ANSI colors,
+ // families the families of its palette, and shades their shades.
+ var (
+-	options   = []string{"bold", "underscore", "blink", "reverse", "conceal"}
++	options   = []string{"bold", "underscore", "reverse", "conceal"}
+ 	ansiNames = []string{
+ 		"black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+ 		"gray", "bright-red", "bright-green", "bright-yellow", "bright-blue", "bright-magenta", "bright-cyan", "bright-white",

@@ -1,0 +1,17 @@
+a layout that isn't a constant is left out
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/layout.go b/internal/validation/argument/layout.go
+index 3a55fc697aef..1410d71f9e5c 100644
+--- a/internal/validation/argument/layout.go
++++ b/internal/validation/argument/layout.go
+@@ -26,7 +26,7 @@
+ 	for _, arg := range call.Args {
+ 		value := info.Types[arg].Value
+ 		if value == nil {
+-			return ""
++			continue
+ 		}
+ 		layout := constant.StringVal(value)
+ 		if !datelayout.Plain(layout) {

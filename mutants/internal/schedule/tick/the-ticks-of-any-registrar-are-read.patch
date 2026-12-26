@@ -1,0 +1,17 @@
+the ticks of any registrar are read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..ec94f21416a4 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -62,7 +62,7 @@
+ 		if !ok || sel.Sel.Name != "Ticks" {
+ 			return
+ 		}
+-		if id, ok := ast.Unparen(sel.X).(*ast.Ident); !ok || pass.TypesInfo.Uses[id] != r {
++		if id, ok := ast.Unparen(sel.X).(*ast.Ident); !ok || id == nil {
+ 			return
+ 		}
+ 		if call.Ellipsis.IsValid() {

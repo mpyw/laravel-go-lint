@@ -1,0 +1,17 @@
+a method expression is given the model first
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..f6c47051afd7 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -189,7 +189,7 @@
+ 
+ 		return variableOf(info, assignment.Lhs[0]), true
+ 	}
+-	arguments := entry.Args(info, call)
++	arguments := append(entry.Args(info, call)[:0:0], call.Args...)
+ 	if len(arguments) <= at {
+ 		return nil, false
+ 	}

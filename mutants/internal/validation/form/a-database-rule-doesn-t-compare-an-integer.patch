@@ -1,0 +1,17 @@
+a database rule doesn't compare an integer
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..4894127d44dd 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -164,7 +164,7 @@
+ 	}
+ 	b, ok := t.Underlying().(*types.Basic)
+ 
+-	return ok && b.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0, true
++	return ok && b.Info()&(types.IsBoolean|types.IsFloat|types.IsString) != 0, true
+ }
+ 
+ // isValuer reports whether sig is that of driver.Valuer's Value.

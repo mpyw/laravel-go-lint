@@ -1,0 +1,17 @@
+a type assertion hides the client
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..5687707d500d 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -260,7 +260,7 @@
+ func (c checker) holds(e ast.Expr, at int, seen map[*types.Var]bool, wanted func(*ast.CallExpr, int, map[*types.Var]bool) bool) bool {
+ 	switch e := ast.Unparen(e).(type) {
+ 	case *ast.TypeAssertExpr:
+-		return at == 0 && c.holds(e.X, 0, seen, wanted)
++		return false
+ 	case *ast.CallExpr:
+ 		if c.info.Types[e.Fun].IsType() {
+ 			return at == 0 && c.holds(e.Args[0], 0, seen, wanted)

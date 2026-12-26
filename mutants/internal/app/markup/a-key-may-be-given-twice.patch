@@ -1,0 +1,17 @@
+a key may be given twice
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..b18435e6ea24 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -146,7 +146,7 @@
+ 	seen := map[string]bool{}
+ 	for _, a := range attributes {
+ 		key, _, _ := strings.Cut(a, "=")
+-		if seen[key] || !known(a) {
++		if !known(a) {
+ 			return false
+ 		}
+ 		seen[key] = true

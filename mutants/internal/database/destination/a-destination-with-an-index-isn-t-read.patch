@@ -1,0 +1,17 @@
+a destination with an index isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..70b0ecf7cc20 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -136,7 +136,7 @@
+ 	var out []ast.Expr
+ 	for _, elt := range lit.Elts {
+ 		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+-			elt = kv.Value
++			_ = kv.Value
+ 		}
+ 		out = append(out, elt)
+ 	}

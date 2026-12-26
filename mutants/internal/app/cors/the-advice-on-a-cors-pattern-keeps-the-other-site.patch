@@ -1,0 +1,16 @@
+the advice on a CORS pattern keeps the other site
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -534,7 +534,7 @@
+ // ports, it may leave out the origins that have one.
+ func (r *reading) takes(pattern string, ports bool) bool {
+ 	fixed := understand(pattern)
+-	if fixed == nil || len(fixed.holes) > 0 || slices.ContainsFunc(r.others(), fixed.compiled.MatchString) {
++	if fixed == nil {
+ 		return false
+ 	}
+ 

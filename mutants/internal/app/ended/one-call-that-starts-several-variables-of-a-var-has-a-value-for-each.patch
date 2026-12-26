@@ -1,0 +1,17 @@
+one call that starts several variables of a var has a value for each
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..7d476268f7a8 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -360,7 +360,7 @@
+ 			}
+ 		case *ast.ValueSpec:
+ 			i := slices.IndexFunc(n.Names, func(id *ast.Ident) bool { return starts(id) })
+-			if i >= 0 && len(n.Names) == len(n.Values) {
++			if i >= 0 {
+ 				start = n.Values[i]
+ 			}
+ 		}

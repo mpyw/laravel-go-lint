@@ -1,0 +1,17 @@
+a route answers for one of other methods
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..a2dd83c6b840 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -162,7 +162,7 @@
+ 		for i, p := range []pattern{added, earlier} {
+ 			switch {
+ 			// Two routes of other methods answer other requests without the ?.
+-			case same && p.without != "" && slices.Equal(added.of.Methods, earlier.of.Methods):
++			case same && p.without != "":
+ 				fix := fmt.Sprintf("%s answers %s too: write it without a ?", p.of.URI, p.without)
+ 				// The other route answers more than this one when it has a ? itself.
+ 				if other := []pattern{earlier, added}[i]; !strings.Contains(other.of.URI, "?}") {

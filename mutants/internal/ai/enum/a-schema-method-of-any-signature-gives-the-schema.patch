@@ -1,0 +1,17 @@
+a Schema method of any signature gives the schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..158f68743e00 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -144,7 +144,7 @@
+ 		return false
+ 	}
+ 	signature := method.Obj().(*types.Func).Signature()
+-	if signature.Params().Len() != 0 || signature.Results().Len() != 1 {
++	if signature.Results().Len() != 1 {
+ 		return false
+ 	}
+ 	result, ok := types.Unalias(signature.Results().At(0).Type()).(*types.Named)

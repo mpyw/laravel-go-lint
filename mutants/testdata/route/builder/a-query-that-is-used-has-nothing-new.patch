@@ -1,0 +1,17 @@
+a query that is used has nothing new
+
+Check: cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle
+
+diff --git a/testdata/route/builder/queries.go b/testdata/route/builder/queries.go
+index 0fbd2c9c00e6..ba41b1b2d137 100644
+--- a/testdata/route/builder/queries.go
++++ b/testdata/route/builder/queries.go
+@@ -25,7 +25,7 @@
+ 	},
+ 	{
+ 		func(q *db.Query) { q.WhereEqIf(true, "status", "live") }, // want "WhereEqIf returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+-		func(q *db.Query) *db.Query { return q.WhereEqIf(true, "status", "live") },
++		func(q *db.Query) *db.Query { return q },
+ 	},
+ 	// The function of a group only adds to the query that it returns.
+ 	{

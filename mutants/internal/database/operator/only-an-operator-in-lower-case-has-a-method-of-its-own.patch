@@ -1,0 +1,16 @@
+only an operator in lower case has a method of its own
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..76b55e34a158 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -67,7 +67,6 @@
+ // instead is the hint that names the method to call with value, or "" when that method
+ // doesn't take it: WhereIn takes a list, and WhereLike a string.
+ func instead(method, operator string, value types.Type) string {
+-	operator = normal(operator)
+ 	to, ok := methods[method][operator]
+ 	switch {
+ 	case !ok:

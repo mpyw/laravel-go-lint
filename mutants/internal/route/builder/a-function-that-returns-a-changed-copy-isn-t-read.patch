@@ -1,0 +1,16 @@
+a function that returns a changed copy isn't read
+
+Check: go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+
+diff --git a/internal/route/builder/table.go b/internal/route/builder/table.go
+index 6401119464f2..3095b4bb8c50 100644
+--- a/internal/route/builder/table.go
++++ b/internal/route/builder/table.go
+@@ -190,7 +190,6 @@
+ 	"(*go.laravel.com/db.Query).Union":                                {Returns: "query"},
+ 	"(*go.laravel.com/db.Query).UnionAll":                             {Returns: "query"},
+ 	"(*go.laravel.com/db.Query).When":                                 {Returns: "query", Calls: []int{1}},
+-	"(*go.laravel.com/db.Query).Where":                                {Returns: "query"},
+ 	"(*go.laravel.com/db.Query).WhereAfterToday":                      {Returns: "query"},
+ 	"(*go.laravel.com/db.Query).WhereBeforeToday":                     {Returns: "query"},
+ 	"(*go.laravel.com/db.Query).WhereBetween":                         {Returns: "query"},

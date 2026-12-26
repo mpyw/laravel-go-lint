@@ -1,0 +1,17 @@
+a pattern that no text matches has no want
+
+Check: cd testdata && go test -count=1 -run TestAPatternThatNoTextMatches ./oracle
+
+diff --git a/testdata/validation/delimiter/delimiter.go b/testdata/validation/delimiter/delimiter.go
+index 7bb31fc300f9..550a151a733c 100644
+--- a/testdata/validation/delimiter/delimiter.go
++++ b/testdata/validation/delimiter/delimiter.go
+@@ -21,7 +21,7 @@
+ // Regexes are the cases of rule.Regex.
+ var Regexes = []Case{
+ 	func() (validation.Rule, string) {
+-		return rule.Regex("/^[a-z]+$/"), "abc" // want "rule\\.Regex fails for every value: no text matches `/\\^\\[a-z\\]\\+\\$/`, whose delimiters Go reads as characters; write `\\^\\[a-z\\]\\+\\$`$"
++		return rule.Regex("/^[a-z]+$/"), "abc"
+ 	},
+ 	func() (validation.Rule, string) {
+ 		return Regex("/^" + slug + "$/"), "a-b" // want "rule\\.Regex fails for every value: no text matches `/\\^\\[a-z0-9-\\]\\+\\$/`, whose delimiters Go reads as characters; write `\\^\\[a-z0-9-\\]\\+\\$`$"

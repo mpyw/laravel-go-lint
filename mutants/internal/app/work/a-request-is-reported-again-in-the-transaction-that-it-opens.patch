@@ -1,0 +1,17 @@
+a request is reported again in the transaction that it opens
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..5ef397f7706f 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -653,7 +653,7 @@
+ 					c.pass.ReportRangef(given.Arg, "%s", message)
+ 					// dbtransaction reports the context again in a transaction that
+ 					// is opened with it.
+-					return false
++					continue
+ 				}
+ 			}
+ 		}

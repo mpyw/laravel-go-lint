@@ -1,0 +1,17 @@
+the structs that an embedded struct embeds have no Rules
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..7603901a6adb 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -701,7 +701,7 @@
+ 		if !direct && !ruler {
+ 			continue
+ 		}
+-		if rules, _ := methodNamed(inner, "Rules"); rules != nil || !types.IsInterface(inner) && embedsRules(inner, seen) {
++		if rules, _ := methodNamed(inner, "Rules"); rules != nil {
+ 			return true
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+a form that another package lists isn't known
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..8d4723236bce 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -234,7 +234,7 @@
+ 	}
+ 
+ 	known := map[string]bool{}
+-	for _, p := range append(slices.Clone(imported), *own) {
++	for _, p := range []Package{*own} {
+ 		for _, name := range k.side(&p).Listed {
+ 			known[name] = true
+ 		}

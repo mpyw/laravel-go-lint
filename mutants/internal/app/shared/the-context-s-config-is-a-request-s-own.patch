@@ -1,0 +1,17 @@
+the context's Config is a request's own
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..8d9d84aa0dc9 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -127,7 +127,7 @@
+ // lasts. A handler that makes an application of its own may change that one.
+ func isConfig(info *types.Info, stack []ast.Node, call *ast.CallExpr) bool {
+ 	switch nameOf(info, call) {
+-	case configFrom:
++	case "":
+ 		of := ast.Unparen(call.Args[0])
+ 		if c, ok := of.(*ast.CallExpr); ok && len(c.Args) == 0 {
+ 			// r.Context().

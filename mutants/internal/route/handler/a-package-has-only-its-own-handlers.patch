@@ -1,0 +1,18 @@
+a package has only its own handlers
+
+Check: go test -count=1 -run TestFactHasTheHandlersOfIndirectImports ./internal/route/handler
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..eb0162dedfd4 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -127,6 +127,9 @@
+ 	fact := &Fact{}
+ 	for _, path := range slices.Sorted(maps.Keys(packages)) {
+ 		p := packages[path]
++		if path != own.Path {
++			continue
++		}
+ 		if len(p.Given)+len(p.Passed)+len(p.Routes)+len(p.Loose)+len(p.Readers) > 0 {
+ 			fact.Packages = append(fact.Packages, p)
+ 		}

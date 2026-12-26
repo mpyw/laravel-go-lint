@@ -1,0 +1,17 @@
+a default with arguments is reported at its column
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..f7201adb3dee 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -45,7 +45,7 @@
+ 		switch {
+ 		case isExpr(t):
+ 			if bound(pass.TypesInfo, value) {
+-				pass.ReportRangef(value, argsFormat, name)
++				pass.ReportRangef(n, argsFormat, name)
+ 			}
+ 		case !types.IsInterface(t) && !literal(t) && schema.TypeSpellable(t):
+ 			pass.ReportRangef(value, typeFormat, name, schema.TypeString(t))

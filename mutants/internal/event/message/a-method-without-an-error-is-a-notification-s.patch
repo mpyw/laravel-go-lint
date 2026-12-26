@@ -1,0 +1,17 @@
+a method without an error is a notification's
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..45bb1f735ff9 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -43,7 +43,7 @@
+ 
+ 	return fn.Name() == "Messages" && sig.Recv() != nil && !sig.Variadic() && params.Len() == 2 && results.Len() == 2 &&
+ 		jobtype.Spell(params.At(0).Type()) == "context.Context" &&
+-		jobtype.Spell(results.At(0).Type()) == channel.Notification+".Messages" && jobtype.Spell(results.At(1).Type()) == "error"
++		jobtype.Spell(results.At(0).Type()) == channel.Notification+".Messages"
+ }
+ 
+ // A checker checks the messages that a method builds for a notifiable of one type.

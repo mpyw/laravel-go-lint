@@ -1,0 +1,17 @@
+an ActionName without a body returns a name
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..052228fdbf5d 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -235,7 +235,7 @@
+ 
+ // returned gives the constant that fd does nothing but return.
+ func returned(info *types.Info, fd *ast.FuncDecl) (string, bool) {
+-	if fd.Body == nil || len(fd.Body.List) == 0 {
++	if fd.Body == nil {
+ 		return "", false
+ 	}
+ 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)

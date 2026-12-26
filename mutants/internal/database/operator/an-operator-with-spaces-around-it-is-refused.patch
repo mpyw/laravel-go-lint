@@ -1,0 +1,17 @@
+an operator with spaces around it is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..eff2e1342e47 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -55,7 +55,7 @@
+ 	return !slices.Contains(operators, normal(operator))
+ }
+ 
+-func normal(operator string) string { return strings.ToLower(strings.TrimSpace(operator)) }
++func normal(operator string) string { return strings.ToLower(operator) }
+ 
+ // methods are those that do what a refused operator means, by the method that is given
+ // it. No method ORs a list.

@@ -1,0 +1,16 @@
+a request that a function may have checked is read
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -450,7 +450,7 @@
+ 		return f.field(sel)
+ 	}
+ 	r, key, origin := f.direct(e)
+-	if r == nil || !f.answers(r) || !f.untouched(r) {
++	if r == nil || !f.answers(r) {
+ 		return nil
+ 	}
+ 	in := &Input{Name: key, Origin: origin}

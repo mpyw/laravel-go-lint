@@ -1,0 +1,17 @@
+Recycle checks a spread nil
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..330dc64193d3 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -60,7 +60,7 @@
+ //
+ //declscope:shared // calls.go reads the models that Recycle checks
+ func recycledParents(info *types.Info, call *ast.CallExpr) []RefusedParent {
+-	if call.Ellipsis.IsValid() {
++	if false {
+ 		return nil
+ 	}
+ 	var refused []RefusedParent

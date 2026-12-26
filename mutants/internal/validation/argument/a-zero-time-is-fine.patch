@@ -1,0 +1,17 @@
+a zero time is fine
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..dd3389f4fc82 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -50,7 +50,7 @@
+ 		return ""
+ 	case "time.Time":
+ 		// Another package can't name a field of time.Time, so a literal is zero.
+-		if _, ok := e.(*ast.CompositeLit); ok {
++		if false {
+ 			return fmt.Sprintf("rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)", name)
+ 		}
+ 

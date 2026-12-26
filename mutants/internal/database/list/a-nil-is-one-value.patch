@@ -1,0 +1,17 @@
+a nil is one value
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..aaa150398aee 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -114,7 +114,7 @@
+ 	}
+ 	b, ok := t.Underlying().(*types.Basic)
+ 
+-	return ok && b.Info()&types.IsConstType != 0
++	return ok && b != nil
+ }
+ 
+ // Holds reports whether t is certain to be a list or a subquery that WhereIn takes. It

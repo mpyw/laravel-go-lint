@@ -1,0 +1,17 @@
+a listener for a pointer to an event runs
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..73963ba26647 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -130,7 +130,7 @@
+ 	made(pass, &own)
+ 	imported := pass.ResultOf[Analyzer].(Dispatched)
+ 	for _, l := range listeners {
+-		event, ok := pointee(l.Event).(*types.Named)
++		event, ok := types.Unalias(l.Event).(*types.Named)
+ 		if imported[key(l.Event)] {
+ 			continue
+ 		}

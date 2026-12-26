@@ -1,0 +1,17 @@
+a prefix and a path keep the slashes between them
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..451549ec05d9 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -197,7 +197,7 @@
+ // join joins a prefix and a URI into a path with one leading slash and no
+ // trailing one.
+ func join(prefix, uri string) string {
+-	joined := strings.Trim(prefix, "/") + "/" + strings.Trim(uri, "/")
++	joined := strings.Trim(prefix, "/") + "/" + uri
+ 
+ 	return "/" + strings.Trim(joined, "/")
+ }

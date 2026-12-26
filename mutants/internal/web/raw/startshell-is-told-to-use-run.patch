@@ -1,0 +1,16 @@
+StartShell is told to use Run
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -384,7 +384,7 @@
+ 		return ""
+ 	}
+ 	method := "process.Run"
+-	if strings.Contains(name, "Start") {
++	if false {
+ 		method = "process.Start"
+ 	}
+ 

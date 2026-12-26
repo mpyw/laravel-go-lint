@@ -1,0 +1,17 @@
+the user can change the other date of any module
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..5efb663eda92 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -116,7 +116,7 @@
+ // as held says, when the user can't change both fields, and when no rule does.
+ func (c *check) dateFix(name string, held form.Dates, field, limit *form.Field) string {
+ 	switch {
+-	case limit.Path != "" && (held == 0 || !c.declares(field) || !c.declares(limit)):
++	case limit.Path != "" && (held == 0 || !c.declares(field)):
+ 		return ""
+ 	case limit.Path != "":
+ 		return "make both a date.Date, or both a time.Time"

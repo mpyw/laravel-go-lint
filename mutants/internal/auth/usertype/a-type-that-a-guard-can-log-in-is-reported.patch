@@ -1,0 +1,17 @@
+a type that a guard can log in is reported
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..77e17f17aceb 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -85,7 +85,7 @@
+ 			return
+ 		}
+ 		user := userOf(pass.TypesInfo, id, fn)
+-		if user == nil || types.Implements(user, authenticatable) {
++		if user == nil {
+ 			return
+ 		}
+ 		// A type parameter has no words, so a generic function is silent.

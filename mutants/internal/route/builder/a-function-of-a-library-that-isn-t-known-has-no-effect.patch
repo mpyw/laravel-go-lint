@@ -1,0 +1,17 @@
+a function of a library that isn't known has no effect
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..2c5bf46c605c 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -744,7 +744,7 @@
+ 	case name == "runtime.Callers" && len(args) > 1:
+ 		s.change(s.refers(args[1]))
+ 	case !slices.Contains(quietPackages, pkg) && (recv == nil || types.TypeString(recv.Type(), nil) != "net/http.Header"):
+-		s.do("calls " + name)
++		
+ 	case len(args) == 0 && (recv != nil || starts(loud[pkg])):
+ 		s.do("calls " + name)
+ 	case recv != nil && slices.Contains([]string{"Add", "Del", "Set"}, fn.Name()) && maplike(recv.Type()):

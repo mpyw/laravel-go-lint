@@ -1,0 +1,17 @@
+a method that hands its query to a function is listed
+
+Check: go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..0b83a33895aa 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -69,7 +69,7 @@
+ 	"Limit": {adds: limit}, "WithoutLimit": {clears: limit},
+ 	"ForPage": {adds: limit, clears: offset}, "Offset": {clears: offset},
+ 
+-	"On": {}, "Select": {}, "Reselect": {}, "SelectRaw": {}, "SelectSub": {}, "SelectExists": {}, "Distinct": {},
++	"On": {}, "Scope": {}, "Select": {}, "Reselect": {}, "SelectRaw": {}, "SelectSub": {}, "SelectExists": {}, "Distinct": {},
+ 	"LimitPer": {}, "LockForUpdate": {}, "SharedLock": {}, "SkipLocked": {}, "NoWait": {}, "Union": {}, "UnionAll": {},
+ 
+ 	"Where": {}, "WhereEq": {}, "WhereEqIf": {}, "WhereNe": {}, "WhereGt": {}, "WhereGe": {}, "WhereLt": {}, "WhereLe": {},

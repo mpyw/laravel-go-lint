@@ -1,0 +1,17 @@
+a check whose result has a name is dropped
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..ee5b695173bf 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -172,7 +172,7 @@
+ 	}
+ 	var out []drop
+ 	for i, value := range values {
+-		if !isBlank(names[i]) {
++		if !isBlank(names[i]) && false {
+ 			continue
+ 		}
+ 		// Else one call gives a result to each name. No check gives more than two.

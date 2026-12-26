@@ -1,0 +1,17 @@
+a file that uses itself is used
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..a839df1aef23 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -203,7 +203,7 @@
+ 					return true
+ 				}
+ 				changed = changed || obj == all
+-				_, function := obj.(*types.Func)
++				function := true
+ 				if at := fileAt(pass, obj.Pos()); at != own || starts && function {
+ 					files[at] = true
+ 				}

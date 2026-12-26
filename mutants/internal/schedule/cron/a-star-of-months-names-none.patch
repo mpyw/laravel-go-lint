@@ -1,0 +1,16 @@
+a star of months names none
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..d19ea99f6bcb 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -302,7 +302,6 @@
+ 	}
+ 	low, high = f.min, f.max
+ 	switch from, to, ranged := strings.Cut(span, "-"); {
+-	case span == "*":
+ 	case ranged:
+ 		low, _ = f.value(from)
+ 		high, _ = f.value(to)

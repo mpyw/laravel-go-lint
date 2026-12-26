@@ -1,0 +1,17 @@
+Bind checks the rules of a form
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..5459f09df257 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -35,7 +35,7 @@
+ 
+ // checked are the decoders that check the rules of the form, so that a required field holds
+ // something.
+-var checked = []string{"Validate", "ValidateIn", "Query", "ValidateInto", "ValidateIntoBag"}
++var checked = []string{"Bind", "JSON", "Validate", "ValidateIn", "Query", "ValidateInto", "ValidateIntoBag"}
+ 
+ // hashed matches the names of a field, and imported those of a form or a function, whose
+ // password may be a hash already.

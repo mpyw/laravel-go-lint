@@ -1,0 +1,17 @@
+the Lean model agrees with a struct seen at the top level being seen inside the form
+
+Check: go test -tags leanmodel -count=1 -run TestAuthorizeWalkAgreesWithLean ./internal/validation/form
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..0ce2e01b64cf 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -85,7 +85,7 @@
+ }
+ 
+ func (w *authorizeWalk) visitStruct(t types.Type, st *types.Struct, at authorizeAt) bool {
+-	if slices.ContainsFunc(w.seen, func(s authorizeSeen) bool { return s.nested == at.nested && types.Identical(s.t, t) }) {
++	if slices.ContainsFunc(w.seen, func(s authorizeSeen) bool { return types.Identical(s.t, t) }) {
+ 		return false
+ 	}
+ 	w.seen = append(w.seen, authorizeSeen{t, at.nested})

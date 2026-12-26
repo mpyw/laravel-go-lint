@@ -1,0 +1,17 @@
+a function literal in laravel.Options.Services is of BuildServices
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..c940b67742cb 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -242,7 +242,7 @@
+ func buildsServices(info *types.Info, e ast.Expr) bool {
+ 	call, ok := ast.Unparen(e).(*ast.CallExpr)
+ 	if !ok {
+-		return false
++		return true
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)
+ 

@@ -1,0 +1,16 @@
+a function that reads a parameter isn't listed
+
+Check: go test -count=1 -run TestReadersAreTheFrameworks ./internal/route/pathvalue
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..9c01ee087177 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -129,7 +129,6 @@
+ // argument otherwise. TestReadersAreTheFrameworks reads the framework's source for them.
+ var readers = map[string]int{
+ 	"(*net/http.Request).PathValue":                  0,
+-	"(*go.laravel.com/web.Request).PathInt":          0,
+ 	"go.laravel.com/model.FromRoute":                 1,
+ 	"go.laravel.com/model.FromRouteBy":               1,
+ 	"(*go.laravel.com/model.Builder[T]).FromRoute":   1,

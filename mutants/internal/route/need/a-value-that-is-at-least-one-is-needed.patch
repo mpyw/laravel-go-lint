@@ -1,0 +1,17 @@
+a value that is at least one is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..ed80e473b255 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -321,7 +321,7 @@
+ 		return false
+ 	}
+ 	if id := table.Named(call.Fun); fun.IsBuiltin() {
+-		return id.Name != "min" && id.Name != "max"
++		return id.Name != ""
+ 	}
+ 	fails := false
+ 	if sig, ok := fun.Type.Underlying().(*types.Signature); ok && sig.Results().Len() > 0 {

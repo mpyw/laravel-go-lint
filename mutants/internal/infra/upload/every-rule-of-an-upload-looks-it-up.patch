@@ -1,0 +1,16 @@
+every rule of an upload looks it up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -116,7 +116,7 @@
+ 			}
+ 			if fn := typeutil.StaticCallee(info, call); fn != nil && fn.FullName() == rulePath+".Field" {
+ 				field := pointed(info, call.Args[0], shown)
+-				if holds(info.TypeOf(call.Args[0]), true) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
++				if holds(info.TypeOf(call.Args[0]), true) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) || true }) {
+ 					if field == nil {
+ 						unsure = true
+ 					} else {

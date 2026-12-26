@@ -1,0 +1,17 @@
+a look after search.Query comes too late
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..4ed2bb6b79b0 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -268,7 +268,7 @@
+ // The search runs at its last method. One in a function literal may run after any code
+ // around the literal, where the variable is declared.
+ func (s *search) seen(id *ast.Ident, field string) bool {
+-	v, run := s.info.Uses[id], s.Run.Selector.Pos()
++	v, run := s.info.Uses[id], s.Terms.Pos()
+ 	var around *ast.FuncLit
+ 	ast.Inspect(s.File, func(n ast.Node) bool {
+ 		lit, ok := n.(*ast.FuncLit)

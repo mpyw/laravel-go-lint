@@ -1,0 +1,17 @@
+a loop that assigns its error is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..6ac7571fc75a 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -194,7 +194,7 @@
+ 	if id, ok := loop.Value.(*ast.Ident); ok {
+ 		failure = r.pass.TypesInfo.Defs[id]
+ 	}
+-	unsure := loop.Tok == token.ASSIGN
++	unsure := false
+ 	var visit func(n ast.Node) bool
+ 	visit = func(n ast.Node) bool {
+ 		switch n := n.(type) {

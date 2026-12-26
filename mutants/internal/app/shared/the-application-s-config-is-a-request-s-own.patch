@@ -1,0 +1,17 @@
+the application's Config is a request's own
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..0ad749860ec3 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -137,7 +137,7 @@
+ 		}
+ 
+ 		return lasts(info, stack, of)
+-	case appConfig:
++	case "":
+ 		// A method is only called through a selector.
+ 		return lasts(info, stack, ast.Unparen(call.Fun).(*ast.SelectorExpr).X)
+ 	}

@@ -1,0 +1,17 @@
+the reason of an upload's name is its directory's
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..22cafc929ee5 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -177,7 +177,7 @@
+ 		return nil, nil
+ 	}
+ 	if own := reason(directory+unknown, false); own == nil || own.Error() != why.Error() {
+-		return args[3], why
++		return args[3], own
+ 	}
+ 
+ 	return args[2], why

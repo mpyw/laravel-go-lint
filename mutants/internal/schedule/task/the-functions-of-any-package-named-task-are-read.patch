@@ -1,0 +1,17 @@
+the functions of any package named task are read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..7ffa306452b6 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -38,7 +38,7 @@
+ 		if fn == nil || boot.Spread(pass.TypesInfo, call) {
+ 			return
+ 		}
+-		switch fn.FullName() {
++		switch pkgPath + "." + fn.Name() {
+ 		case pkgPath + ".Map", pkgPath + ".Each":
+ 			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); ok && limit < 1 {
+ 				pass.ReportRangef(call.Args[limitArg], limitFormat, fn.Name(), limit)

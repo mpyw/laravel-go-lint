@@ -1,0 +1,17 @@
+one Acquire of two is the only one
+
+Check: go test -count=1 ./cachelock
+
+diff --git a/internal/infra/lock/lock.go b/internal/infra/lock/lock.go
+index 57cfe937e7d4..654f5ab13e67 100644
+--- a/internal/infra/lock/lock.go
++++ b/internal/infra/lock/lock.go
+@@ -217,7 +217,7 @@
+ 			c.report(u.call, unowned)
+ 		}
+ 	}
+-	if len(took) != 1 || len(released) == 0 || c.restored[v] {
++	if len(took) == 0 || len(released) == 0 || c.restored[v] {
+ 		return
+ 	}
+ 	switch _, alone := took[0].around.(*ast.ExprStmt); {

@@ -1,0 +1,17 @@
+a statement of any kind adds a column
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..17d0a0f091d2 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -161,7 +161,7 @@
+ 
+ 	return slices.ContainsFunc(lit.Body.List, func(stmt ast.Stmt) bool {
+ 		s, ok := stmt.(*ast.ExprStmt)
+-		if !ok {
++		if !ok && false {
+ 			return false
+ 		}
+ 		c, ok := call.Start(d.pass.TypesInfo, s.X)

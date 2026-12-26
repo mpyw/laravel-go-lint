@@ -1,0 +1,17 @@
+a nil destination is given by its type
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..f0d3935be4e5 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -152,7 +152,7 @@
+ // interface's or a type parameter's, or the words name a type that %T prints
+ // in a way schema.TypeString doesn't follow.
+ func refused(needed need, value types.TypeAndValue) string {
+-	if value.IsNil() {
++	if false && value.IsNil() {
+ 		switch needed {
+ 		case returned:
+ 			// The framework crashes on a nil before it has words for it.

@@ -1,0 +1,17 @@
+a method that joins adds no clause
+
+Check: go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..f43784856fe8 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -52,7 +52,7 @@
+ // reads whether the new one is a clause. TestEffectsAreTheFrameworks reads
+ // them from the framework's source.
+ var effects = map[string]effect{
+-	"Join": {adds: joins}, "LeftJoin": {adds: joins}, "RightJoin": {adds: joins}, "CrossJoin": {adds: joins},
++	"Join": {adds: joins}, "LeftJoin": {adds: joins}, "RightJoin": {adds: joins}, "CrossJoin": {},
+ 	"JoinOn": {adds: joins}, "LeftJoinOn": {adds: joins}, "RightJoinOn": {adds: joins},
+ 	"JoinSub": {adds: joins}, "JoinSubOn": {adds: joins}, "LeftJoinSub": {adds: joins},
+ 

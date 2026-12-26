@@ -1,0 +1,17 @@
+a message from a channel has an & to remove
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..902978b010c7 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -287,7 +287,7 @@
+ 		return "remove the nil"
+ 	}
+ 	fix := "put a * before it"
+-	if address, ok := ast.Unparen(e).(*ast.UnaryExpr); ok && address.Op == token.AND {
++	if address, ok := ast.Unparen(e).(*ast.UnaryExpr); ok && address != nil {
+ 		fix = "remove the &"
+ 	}
+ 

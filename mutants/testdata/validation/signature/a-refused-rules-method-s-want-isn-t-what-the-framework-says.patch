@@ -1,0 +1,17 @@
+a refused Rules method's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/signature/signature.go b/testdata/validation/signature/signature.go
+index 3cb646289f00..eec61378a325 100644
+--- a/testdata/validation/signature/signature.go
++++ b/testdata/validation/signature/signature.go
+@@ -22,7 +22,7 @@
+ // Signatures are the forms that validation.Validate is given.
+ var Signatures = []func(r *web.Request){
+ 	func(*web.Request) {
+-		_, _ = validation.Validate(ctx, &shared.Listed{}) // want `the Rules method of shared\.Listed returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Listed\) Rules\(\) validation\.Rules`
++		_, _ = validation.Validate(ctx, &shared.Listed{}) // want `the Rules method of shared\.Listed returns \[\]validation\.Rule, so Laravel may ignore it: declare it as func \(\*shared\.Listed\) Rules\(\) validation\.Rules`
+ 	},
+ 	func(*web.Request) {
+ 		_, _ = validation.Validate(ctx, &shared.Valued{}) // want `the Rules method of shared\.Valued returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Valued\) Rules\(\) validation\.Rules`

@@ -1,0 +1,17 @@
+a return in a statement goes on after it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..455bc7184683 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -242,7 +242,7 @@
+ 
+ 			return false
+ 		case *ast.ReturnStmt:
+-			goesOn = false
++			goesOn = goesOn || false
+ 		case *ast.BranchStmt:
+ 			goesOn = goesOn && n.Tok != token.GOTO
+ 		case *ast.AssignStmt:

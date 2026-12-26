@@ -1,0 +1,17 @@
+a string option passes on a time.Time
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..364f938d4727 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -622,7 +622,7 @@
+ // for it, but json/v2 encodes one without them (arshal_time.go:144). A type without a form
+ // has a reason of its own. With omitempty, a value that is empty is left out first.
+ func quotes(t types.Type, omitempty bool) bool {
+-	if types.TypeString(types.Unalias(t), nil) == "time.Time" {
++	if types.TypeString(types.Unalias(t), nil) == "time.Tim" {
+ 		return false
+ 	}
+ 	if has(t, marshalMethods) {

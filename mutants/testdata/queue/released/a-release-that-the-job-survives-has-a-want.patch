@@ -1,0 +1,17 @@
+a release that the job survives has a want
+
+Check: cd testdata && go test -count=1 -run TestAReleaseIsTheEnd ./oracle
+
+diff --git a/testdata/queue/released/released.go b/testdata/queue/released/released.go
+index 42bdc7b78622..c8e63b7cb042 100644
+--- a/testdata/queue/released/released.go
++++ b/testdata/queue/released/released.go
+@@ -173,7 +173,7 @@
+ )
+ 
+ // Handle runs the job.
+-func (Retried) Handle(context.Context) error { return queue.Release(soon()) }
++func (Retried) Handle(context.Context) error { return queue.Release(soon()) } // want `x`
+ 
+ // JobOptions gives the job two tries.
+ func (Retried) JobOptions() queue.Options { return queue.Options{Tries: 2} }

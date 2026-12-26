@@ -1,0 +1,17 @@
+a query in a variable is read as empty
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..19195a1b8714 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -185,7 +185,7 @@
+ 	case call.Query:
+ 		does, known := effects[c.Name]
+ 		q, ok := read(info, c.Receiver)
+-		if !known || !ok {
++		if !known || !ok && false {
+ 			return query{}, false
+ 		}
+ 		q.clauses = q.clauses&^does.clears | does.added(info, c)

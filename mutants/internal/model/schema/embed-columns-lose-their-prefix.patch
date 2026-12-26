@@ -1,0 +1,17 @@
+embed columns lose their prefix
+
+Check: go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/model/schema
+
+diff --git a/internal/model/schema/column.go b/internal/model/schema/column.go
+index 54c27b745462..bf6c9d2ff686 100644
+--- a/internal/model/schema/column.go
++++ b/internal/model/schema/column.go
+@@ -144,7 +144,7 @@
+ 				return out, issues, false
+ 			}
+ 			for _, c := range dedupeColumns(cs) {
+-				out = append(out, column{name + "_" + c.name, c.index, depth})
++				out = append(out, column{c.name, c.index, depth})
+ 			}
+ 			continue
+ 		}

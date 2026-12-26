@@ -1,0 +1,16 @@
+the cache holds a value that lasts no time
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -740,7 +740,7 @@
+ func lasts(info *types.Info, d ast.Expr) bool {
+ 	value := info.Types[d].Value
+ 
+-	return value != nil && constant.Sign(value) <= 0
++	return value != nil && constant.Sign(value) < 0
+ }
+ 
+ // cachedType is the model of t, itself or a pointer's, when JSON may hold it, or nil.

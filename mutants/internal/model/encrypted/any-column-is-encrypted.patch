@@ -1,0 +1,16 @@
+any column is encrypted
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+--- a/internal/model/encrypted/encrypted.go
++++ b/internal/model/encrypted/encrypted.go
+@@ -194,7 +194,7 @@
+ 		if p, ok := types.Unalias(t).(*types.Pointer); ok {
+ 			t = p.Elem()
+ 		}
+-		if c.Column == name && isEncrypted(t) {
++		if c.Column == name && t != nil {
+ 			report(name)
+ 		}
+ 	}

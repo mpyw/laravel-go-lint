@@ -1,0 +1,17 @@
+a request gives its work no values
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..ead5e042d231 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -568,7 +568,7 @@
+ func (c *check) first(call *ast.CallExpr, to taker) ast.Expr {
+ 	args := entry.Args(c.pass.TypesInfo, call)
+ 	if on, ok := call.Fun.(*ast.SelectorExpr); ok && to.runs == later && to.place == 0 && len(args) == len(call.Args) {
+-		return on.X
++		_ = on
+ 	}
+ 
+ 	return call.Args[0]

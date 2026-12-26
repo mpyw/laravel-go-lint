@@ -1,0 +1,16 @@
+a program that is no shell reads a line
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -175,7 +175,7 @@
+ 	if t, ok := takers[name]; ok {
+ 		return t, t.at + shift
+ 	}
+-	if slices.Contains(programs, name) && len(call.Args) == shift+4 && shells.MatchString(c.constant(call.Args[shift+1])) && c.constant(call.Args[shift+2]) == "-c" {
++	if slices.Contains(programs, name) && len(call.Args) == shift+4 && c.constant(call.Args[shift+2]) == "-c" {
+ 		return taker{in: shell, whole: true}, shift + 3
+ 	}
+ 

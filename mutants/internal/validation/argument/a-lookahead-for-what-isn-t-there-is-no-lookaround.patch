@@ -1,0 +1,17 @@
+a lookahead for what isn't there is no lookaround
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..d7ca4ed15018 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -9,7 +9,7 @@
+ )
+ 
+ // patternLookarounds are how each of the groups that Go refuses starts.
+-var patternLookarounds = []string{"(?=", "(?!", "(?<=", "(?<!"}
++var patternLookarounds = []string{"(?=", "(?<=", "(?<!"}
+ 
+ // patternBackreference matches what Go says that it refuses at one.
+ var patternBackreference = regexp.MustCompile(`^\\[1-9]$`)

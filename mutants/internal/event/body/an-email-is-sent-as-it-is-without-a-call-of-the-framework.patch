@@ -1,0 +1,17 @@
+an email is sent as it is without a call of the framework
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..6a7722e784f8 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -96,7 +96,7 @@
+ 		}
+ 		fn := returner(pass, cur)
+ 		certain := fn == nil && handed(pass, cur, again) ||
+-			fn != nil && slices.ContainsFunc(handedOver, func(s sender) bool { return s.fn == fn })
++			fn != nil || slices.ContainsFunc(handedOver, func(s sender) bool { return s.fn == fn || true })
+ 		if !certain && (fn == nil || again(fn)) {
+ 			continue
+ 		}

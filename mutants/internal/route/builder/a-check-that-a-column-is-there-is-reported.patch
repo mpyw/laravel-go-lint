@@ -1,0 +1,17 @@
+a check that a column is there is reported
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..a1b6173f1fc2 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -79,7 +79,7 @@
+ func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
+ 	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
+ 
+-	return test && assigned || (test || assigned) && refuses(pass, call)
++	return test && assigned || test && refuses(pass, call)
+ }
+ 
+ // refuses says whether a builder in an expression may refuse its value: the call itself,

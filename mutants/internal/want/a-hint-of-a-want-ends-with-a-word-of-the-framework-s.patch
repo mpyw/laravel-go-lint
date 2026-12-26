@@ -1,0 +1,17 @@
+a hint of a want ends with a word of the framework's
+
+Check: go test -count=1 -run TestHintlessTakesOffAHintOnly ./internal/want
+
+diff --git a/internal/want/want.go b/internal/want/want.go
+index 30433bbf2a3d..fe558a89c65d 100644
+--- a/internal/want/want.go
++++ b/internal/want/want.go
+@@ -27,7 +27,7 @@
+ 	}
+ 	// Only a group that nothing follows, of a literal text, has its text there.
+ 	text := string(group.Sub[0].Rune)
+-	if !strings.HasPrefix(text, " (") || !strings.HasSuffix(text, ")") {
++	if !strings.HasPrefix(text, " (") {
+ 		return "", fmt.Errorf("the hint of the want %q isn't its end, or isn't a literal text in parentheses after a space", pattern)
+ 	}
+ 

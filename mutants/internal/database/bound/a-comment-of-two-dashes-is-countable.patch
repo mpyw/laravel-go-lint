@@ -1,0 +1,17 @@
+a comment of two dashes is countable
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..ddf67bebbdc7 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -125,7 +125,7 @@
+ // placeholders does: a comment, a numbered or a named parameter, the brackets
+ // that SQLite quotes a name with, the ?? that SQLite reads as a ?, and a
+ // backslash, which MySQL reads as an escape.
+-var unsure = regexp.MustCompile(`--|/\*|#|\?\?|\?[0-9]|[:@$\[\\]`)
++var unsure = regexp.MustCompile(`/\*|#|\?\?|\?[0-9]|[:@$\[\\]`)
+ 
+ // countable reports whether each database counts the placeholders of sql as
+ // placeholders does.

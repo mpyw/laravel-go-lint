@@ -1,0 +1,17 @@
+a record that Handle replaces is the field's
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..5915371b33e4 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -257,7 +257,7 @@
+ 		case *ast.FuncLit:
+ 			more = true
+ 		case *ast.AssignStmt:
+-			more = more || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return h.holds(e) || h.isField(e) })
++			more = more || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return h.isField(e) })
+ 		case *ast.UnaryExpr:
+ 			// Other code may put another record there.
+ 			more = more || n.Op == token.AND && !given[n] && (h.holds(n) || h.isField(n.X))

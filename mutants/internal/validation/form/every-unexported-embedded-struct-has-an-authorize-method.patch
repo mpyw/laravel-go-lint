@@ -1,0 +1,17 @@
+every unexported embedded struct has an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..f8362f7b381e 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -130,7 +130,7 @@
+ 	_, isStruct := inner.Underlying().(*types.Struct)
+ 	if isStruct {
+ 		// An exported one has a name in its tag, so it is one of t's fields.
+-		if f.Exported() || !holdsAuthorize(inner, nil) {
++		if f.Exported() {
+ 			return false
+ 		}
+ 		return w.refuse(&Problem{Type: t, Web: hiddenStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)

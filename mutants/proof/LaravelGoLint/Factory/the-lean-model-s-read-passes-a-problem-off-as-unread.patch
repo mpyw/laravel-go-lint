@@ -1,0 +1,20 @@
+the Lean model's read passes a Problem off as unread
+
+Every proof still builds with this bug: only the runtime oracle, which
+holds an other to the framework's words at its step, catches it.
+
+Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+
+diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
+index 97d604b40992..fd6aca2da74b 100644
+--- a/proof/LaravelGoLint/Factory/Relation.lean
++++ b/proof/LaravelGoLint/Factory/Relation.lean
+@@ -336,7 +336,7 @@
+ /-- `schemaFor(t)` (`model/model.go:219-226`), then `rest`. -/
+ def read (w : World) (t : Nat) (rest : Result) : Result :=
+   match (w.model t).schema with
+-  | .problem _ => .panic (.problem t)
++  | .problem _ => .other (.unread t)
+   | .unread => .other (.unread t)
+   | .model | .joinRow _ => rest
+ 

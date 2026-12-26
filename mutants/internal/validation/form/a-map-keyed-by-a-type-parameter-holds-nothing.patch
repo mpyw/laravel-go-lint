@@ -1,0 +1,17 @@
+a map keyed by a type parameter holds nothing
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..661050fa38fc 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -441,7 +441,7 @@
+ // map whose key is one, which the framework walks into when it is a string.
+ func isOpen(t types.Type) bool {
+ 	if m, ok := t.Underlying().(*types.Map); ok {
+-		t = m.Key()
++		_ = m
+ 	}
+ 	_, ok := types.Unalias(t).(*types.TypeParam)
+ 

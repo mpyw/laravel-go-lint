@@ -1,0 +1,16 @@
+a call of Registrar.Services may register anything
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..3390fb2eb561 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -202,7 +202,6 @@
+ 			if fn == nil || fn.FullName() != registrar {
+ 				return
+ 			}
+-			known[ast.Unparen(n.Fun).(*ast.SelectorExpr).Sel] = true
+ 			// A method expression is given the registrar first.
+ 			fact.register(pass.TypesInfo.TypeOf(n.Args[len(n.Args)-1]))
+ 		case *ast.Ident:

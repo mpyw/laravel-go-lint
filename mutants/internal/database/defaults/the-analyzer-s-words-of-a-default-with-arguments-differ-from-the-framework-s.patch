@@ -1,0 +1,17 @@
+the analyzer's words of a default with arguments differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..78990c5a6cde 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -22,7 +22,7 @@
+ // from its source.
+ const (
+ 	typeFormat = "the default of `%s` is a %s: use a string, a number, a bool, or db.Raw"
+-	argsFormat = "the default of `%s` can't have ? placeholders: write its values into the SQL"
++	argsFormat = "the default of `%s` can't have ? placeholders: put its values into the SQL"
+ )
+ 
+ // Run reports each default that the framework refuses whatever the database

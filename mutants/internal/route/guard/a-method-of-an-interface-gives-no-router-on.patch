@@ -1,0 +1,16 @@
+a method of an interface gives no router on
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/guard/guard.go b/internal/route/guard/guard.go
+--- a/internal/route/guard/guard.go
++++ b/internal/route/guard/guard.go
+@@ -199,7 +199,7 @@
+ // a method of an interface, that of any type's.
+ func called(fn *types.Func) string {
+ 	if recv := fn.Signature().Recv(); recv != nil && types.IsInterface(recv.Type()) {
+-		return ")." + fn.Name()
++		return fn.FullName()
+ 	}
+ 
+ 	return fn.Origin().FullName()

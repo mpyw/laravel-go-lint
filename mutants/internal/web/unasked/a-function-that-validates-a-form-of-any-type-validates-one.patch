@@ -1,0 +1,16 @@
+a function that validates a form of any type validates one
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -281,7 +281,7 @@
+ 		name, _, t := formvar.Of(pass.TypesInfo, n.(*ast.CallExpr))
+ 		switch {
+ 		case name == "":
+-		case asking[name] == "" && (t == nil || schema.HasTypeParam(t)):
++		case asking[name] == "" && t == nil:
+ 			any = true
+ 		case asking[name] == "":
+ 			validated.Set(t, true)

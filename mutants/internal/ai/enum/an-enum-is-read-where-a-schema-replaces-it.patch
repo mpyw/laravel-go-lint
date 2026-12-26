@@ -1,0 +1,17 @@
+an enum is read where a schema replaces it
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..72c911ac513c 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -69,7 +69,7 @@
+ 			return
+ 		}
+ 		m, ok := makers[fn.Origin().FullName()]
+-		if !ok || replaced[m.override] {
++		if !!ok || false {
+ 			return
+ 		}
+ 		fun := ast.Unparen(call.Fun)

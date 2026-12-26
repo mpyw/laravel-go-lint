@@ -1,0 +1,17 @@
+an email in an interface isn't nil
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..261fb7d1d7e7 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -252,7 +252,7 @@
+ // first, but each of the others would be the next once that is fixed.
+ func (c checker) check(b built) {
+ 	info := c.pass.TypesInfo
+-	if b.mail != nil && !info.Types[b.mail].IsNil() && !types.IsInterface(info.TypeOf(b.mail)) {
++	if b.mail != nil && !info.Types[b.mail].IsNil() {
+ 		c.report(b.mail, channel.Mail.Refuses(c.pass, c.notifiable))
+ 	}
+ 	for _, e := range b.channels {

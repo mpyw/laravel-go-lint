@@ -1,0 +1,17 @@
+a search of a request without terms has no want
+
+Check: cd testdata && go test -count=1 -run TestASearchOfARequestWithoutTermsFails ./oracle
+
+diff --git a/testdata/search/ranked/request.go b/testdata/search/ranked/request.go
+index 25cc5517ac51..4dfe2fedca3a 100644
+--- a/testdata/search/ranked/request.go
++++ b/testdata/search/ranked/request.go
+@@ -85,7 +85,7 @@
+ 		}()
+ 	},
+ 	func(r *web.Request) error {
+-		_, err := search.Query[models.Post](r.URL.Query().Get("q")).Semantic().Get(r) // want "a semantic search of `models.Post` compares the meaning of its terms, so it needs terms; run a text search when the terms are empty(?<hint> \\(a request may leave out r\\.URL\\.Query\\(\\)\\.Get\\(\"q\"\\): call Semantic only when it isn't blank\\))$"
++		_, err := search.Query[models.Post](r.URL.Query().Get("q")).Semantic().Get(r)
+ 		return err
+ 	},
+ 

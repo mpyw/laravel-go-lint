@@ -1,0 +1,17 @@
+a method that takes a list has no place
+
+Check: go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/list
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..21213f208a5e 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -27,7 +27,7 @@
+ 	call.DB:      {"In": 0},
+ 	call.Query:   {"WhereIn": 1, "WhereNotIn": 1},
+ 	call.Model:   {"FindMany": 1},
+-	call.Builder: {"WhereIn": 1, "WhereNotIn": 1, "FindMany": 1},
++	call.Builder: {"WhereIn": 1, "WhereNotIn": 1},
+ }
+ 
+ // The framework's words (db/query.go:685, db/expand.go:22), with the type

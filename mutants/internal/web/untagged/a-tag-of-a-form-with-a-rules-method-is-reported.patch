@@ -1,0 +1,24 @@
+a tag of a form with a Rules method is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -26,7 +26,6 @@
+ 	"github.com/mpyw/laravel-go-lint/internal/hint"
+ 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+ 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
+ )
+ 
+@@ -136,7 +135,7 @@
+ func (r read) validatesByRules() bool {
+ 	switch r.name {
+ 	case "Validate", "ValidateInto", "ValidateIn", "ValidateIntoBag", "Query", "QueryInto":
+-		return !r.given && jobtype.Method(types.NewPointer(r.form), "Rules") == nil
++		return !r.given
+ 	}
+ 
+ 	return false

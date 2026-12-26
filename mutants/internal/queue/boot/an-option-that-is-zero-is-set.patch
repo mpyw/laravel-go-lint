@@ -1,0 +1,15 @@
+an option that is zero is set
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..2eebbd94bf74 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -313,5 +313,5 @@
+ 		return constant.BoolVal(value)
+ 	}
+ 
+-	return value.Kind() == constant.Int && constant.Sign(value) > 0
++	return value.Kind() == constant.Int
+ }

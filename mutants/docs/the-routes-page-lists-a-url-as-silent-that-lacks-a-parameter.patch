@@ -1,0 +1,17 @@
+the routes page lists a URL as silent that lacks a parameter
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/routes.md b/docs/routes.md
+index 5ceac3afd5d8..afd56a5b7d37 100644
+--- a/docs/routes.md
++++ b/docs/routes.md
+@@ -1524,7 +1524,7 @@
+ <td>
+ 
+ ```go
+-func Admin(route *routing.Router) {
++func Admin(route *routing.Router, _ *config.Config) {
+ 	route.Get("/{team}/home", show).Name("home")
+ }
+ 

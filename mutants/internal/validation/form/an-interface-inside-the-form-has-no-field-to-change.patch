@@ -1,0 +1,17 @@
+an interface inside the form has no field to change
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..1b5886bdbc79 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -21,7 +21,7 @@
+ 	switch p.Web {
+ 	case unboundInterface:
+ 		return p.uploadHint(pass)
+-	case nestedMethod, nestedInterface:
++	case nestedMethod:
+ 		return p.nestedHint(pass)
+ 	case hiddenType, embeddedNonStruct:
+ 		return p.fieldHint(pass)

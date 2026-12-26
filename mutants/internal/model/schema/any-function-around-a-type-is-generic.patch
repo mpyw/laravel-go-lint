@@ -1,0 +1,17 @@
+any function around a type is generic
+
+Check: go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..576c7d1f9f3f 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -164,7 +164,7 @@
+ func typeInGeneric(obj *types.TypeName) bool {
+ 	holds := func(fn *types.Func) bool {
+ 		sig := fn.Signature()
+-		if sig.TypeParams().Len() == 0 && sig.RecvTypeParams().Len() == 0 {
++		if sig.TypeParams().Len() == 0 && sig.RecvTypeParams().Len() < 0 {
+ 			return false
+ 		}
+ 		for s := obj.Parent(); s != nil; s = s.Parent() {

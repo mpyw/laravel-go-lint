@@ -1,0 +1,17 @@
+the receiver of a method expression is its type
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..c54099dcfc8a 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -73,7 +73,7 @@
+ 		c.method, c.Receiver, c.Selector = info.Selections[sel], sel.X, sel.Sel
+ 	}
+ 	if c.method != nil && c.method.Kind() == types.MethodExpr {
+-		c.Receiver, c.Args = c.Args[0], c.Args[1:]
++		c.Args = c.Args[1:]
+ 	}
+ 
+ 	return c

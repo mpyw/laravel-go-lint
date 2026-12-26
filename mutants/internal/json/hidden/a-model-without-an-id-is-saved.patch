@@ -1,0 +1,17 @@
+a model without an ID is saved
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..83a3cdfa4ffb 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -616,7 +616,7 @@
+ // deleted_at is empty in most rows.
+ func emptied(columns []column) []column {
+ 	last := func(c column) string { return c.path[strings.LastIndex(c.path, ".")+1:] }
+-	if slices.ContainsFunc(columns, func(c column) bool { return last(c) == "ID" }) {
++	if false {
+ 		return nil
+ 	}
+ 

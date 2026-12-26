@@ -1,0 +1,17 @@
+the key of a start is its workflow
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..7e3244248a3e 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -104,7 +104,7 @@
+ // TestStartersAreTheFrameworks reads the framework's source for them.
+ var starters = map[string]taker{
+ 	workflow + "Start":                      {1, One},
+-	workflow + "StartOnce":                  {2, One},
++	workflow + "StartOnce":                  {1, One},
+ 	start + "Start":                         {1, One},
+ 	start + "StartOnce":                     {2, One},
+ 	"(*go.laravel.com.Registrar).Workflows": {0, Listed},

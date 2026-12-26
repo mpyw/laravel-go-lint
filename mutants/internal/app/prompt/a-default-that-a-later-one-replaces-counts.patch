@@ -1,0 +1,17 @@
+a default that a later one replaces counts
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..f6d8ec978138 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -111,7 +111,7 @@
+ 				p.ReportRangef(call, defaulted, p.question)
+ 			}
+ 			refused = true
+-		case name == "Default" && !p.replaced(options[i+1:]):
++		case name == "Default" && (!p.replaced(options[i+1:]) || true):
+ 			p.typed(call.Args[0])
+ 		case name == "Defaults" && k.many:
+ 			for _, value := range call.Args {

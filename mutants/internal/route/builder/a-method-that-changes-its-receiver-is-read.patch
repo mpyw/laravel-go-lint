@@ -1,0 +1,16 @@
+a method that changes its receiver is read
+
+Check: go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+
+diff --git a/internal/route/builder/table.go b/internal/route/builder/table.go
+index 6401119464f2..f66d4e544b0d 100644
+--- a/internal/route/builder/table.go
++++ b/internal/route/builder/table.go
+@@ -7,6 +7,7 @@
+ // changed copy of what they are given, or make a value of a type that has such
+ // methods, and do nothing else, by types.Func.FullName.
+ var Builders = map[string]Builder{
++	"(*go.laravel.com/schedule.Task).Daily": {Returns: "task"},
+ 	"(*go.laravel.com.App).Context":                                   {Returns: "context"},
+ 	"(*go.laravel.com/ai.PendingAudio).Failover":                      {Returns: "audio"},
+ 	"(*go.laravel.com/ai.PendingAudio).Female":                        {Returns: "audio"},

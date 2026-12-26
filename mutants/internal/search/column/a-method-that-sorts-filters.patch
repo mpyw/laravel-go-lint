@@ -1,0 +1,17 @@
+a method that sorts filters
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/search/column
+
+diff --git a/internal/search/column/column.go b/internal/search/column/column.go
+index 4e238e795e6f..af5805e0bb8b 100644
+--- a/internal/search/column/column.go
++++ b/internal/search/column/column.go
+@@ -41,7 +41,7 @@
+ 	"WhereIn":     {declared.Filter, ""},
+ 	"WhereNotIn":  {declared.Filter, ""},
+ 	"OrderBy":     {declared.Sort, ""},
+-	"OrderByDesc": {declared.Sort, ""},
++	"OrderByDesc": {declared.Filter, ""},
+ 	"Latest":      {declared.Sort, "created_at"},
+ 	"Oldest":      {declared.Sort, "created_at"},
+ }

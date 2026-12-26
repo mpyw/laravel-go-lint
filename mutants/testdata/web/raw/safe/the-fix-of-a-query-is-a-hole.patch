@@ -1,0 +1,16 @@
+the fix of a query is a hole
+
+Check: cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle
+
+diff --git a/testdata/web/raw/safe/safe.go b/testdata/web/raw/safe/safe.go
+--- a/testdata/web/raw/safe/safe.go
++++ b/testdata/web/raw/safe/safe.go
+@@ -37,7 +37,7 @@
+ }
+ 
+ func Bound(r *web.Request) *web.Response {
+-	return users(db.Table("users").WhereRaw("name = ?", r.FormValue("name")), r)
++	return users(db.Table("users").WhereRaw("name = " + r.FormValue("name")), r)
+ }
+ 
+ func Contained(r *web.Request) *web.Response {

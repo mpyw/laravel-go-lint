@@ -1,0 +1,17 @@
+a pointer to a parent is no model
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..32ec05c0a30e 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -622,7 +622,7 @@
+ 		return ""
+ 	}
+ 	given := ch.pass.TypesInfo.TypeOf(c.Expr.Args[at])
+-	if p, ok := given.Underlying().(*types.Pointer); ok {
++	if p, ok := given.Underlying().(*types.Pointer); ok && p == nil {
+ 		given = p.Elem()
+ 	}
+ 	if c.Name == "factory.For" {

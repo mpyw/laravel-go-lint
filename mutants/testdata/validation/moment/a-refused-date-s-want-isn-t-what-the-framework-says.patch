@@ -1,0 +1,17 @@
+a refused date's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/moment/moment.go b/testdata/validation/moment/moment.go
+index 54a079e0e37f..689a13f03b0f 100644
+--- a/testdata/validation/moment/moment.go
++++ b/testdata/validation/moment/moment.go
+@@ -54,7 +54,7 @@
+ 	func() { _ = (rule.After)((nil)) },                                // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not <nil>`
+ 	func() { _ = rule.After("ends_on").Message("Wrong.") },            // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not string`
+ 	func() { _ = rule.When(false, rule.After("ends_on")) },            // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not string`
+-	func() { _ = rule.After(started.Unix()) },                         // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not int64`
++	func() { _ = rule.After(started.Unix()) },                         // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not int`
+ 	func() { _ = rule.After('2') },                                    // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not int32`
+ 	func() { _ = rule.After([]date.Date{starts}) },                    // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not \[\]date\.Date`
+ 	func() { _ = rule.After(stamp(started)) },                         // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not moment\.stamp`

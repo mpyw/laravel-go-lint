@@ -1,0 +1,17 @@
+the jobs of a list of any aren't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..14bab188a394 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -263,7 +263,7 @@
+ // flatten adds the jobs of e, which are those in it when it is a slice whose
+ // type has no name.
+ func (f *finder) flatten(e ast.Expr) {
+-	if elements := Elements(f.info, e); elements != nil {
++	if elements := Elements(f.info, e); elements != nil && false {
+ 		for _, element := range elements {
+ 			f.flatten(element)
+ 		}

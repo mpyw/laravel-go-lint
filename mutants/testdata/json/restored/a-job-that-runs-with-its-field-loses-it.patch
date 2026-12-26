@@ -1,0 +1,17 @@
+a job that runs with its field loses it
+
+Check: cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle
+
+diff --git a/testdata/json/restored/restored.go b/testdata/json/restored/restored.go
+index ef3ef5b7b693..22280679712b 100644
+--- a/testdata/json/restored/restored.go
++++ b/testdata/json/restored/restored.go
+@@ -728,7 +728,7 @@
+ 		return err
+ 	}},
+ 	{[]any{Sealed{}}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Sealed{OrderID: 1, key: "a"})
++		_, err := queue.Dispatch(ctx, Sealed{OrderID: 1, key: "a"}) // want `loses a value`
+ 		return err
+ 	}},
+ }

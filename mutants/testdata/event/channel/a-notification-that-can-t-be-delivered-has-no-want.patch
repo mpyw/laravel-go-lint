@@ -1,0 +1,17 @@
+a notification that can't be delivered has no want
+
+Check: cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle
+
+diff --git a/testdata/event/channel/channel.go b/testdata/event/channel/channel.go
+index 7ff5387a7077..3f6ab4465a1b 100644
+--- a/testdata/event/channel/channel.go
++++ b/testdata/event/channel/channel.go
+@@ -107,7 +107,7 @@
+ 
+ // Messages builds the text.
+ func (n Texted) Messages(context.Context, *User) (notification.Messages, error) {
+-	return notification.Messages{Channels: []any{sms.Text{Body: n.Body}}}, nil // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable(?<hint> \(give channel\.User a method SMSNumber\(\) string\))$`
++	return notification.Messages{Channels: []any{sms.Text{Body: n.Body}}}, nil
+ }
+ 
+ // Posted posts to a user's Slack.

@@ -1,0 +1,17 @@
+a method that isn't there has a wrong signature
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..937e888715b8 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -117,7 +117,7 @@
+ // parameters and returns one value of kind, whose type may have a name of its own.
+ func methodReturns(sig *types.Signature, params int, kind types.BasicKind) bool {
+ 	if sig == nil {
+-		return true
++		return false
+ 	}
+ 	if sig.Params().Len() != params || sig.Results().Len() != 1 {
+ 		return false

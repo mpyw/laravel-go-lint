@@ -1,0 +1,16 @@
+the iterators of any package are a query's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/iterated/iterated.go b/internal/database/iterated/iterated.go
+--- a/internal/database/iterated/iterated.go
++++ b/internal/database/iterated/iterated.go
+@@ -50,7 +50,7 @@
+ // gives an iter.Seq2, or nil. Each of those gives values and errors.
+ func iterator(info *types.Info, expr *ast.CallExpr) *types.Func {
+ 	fn := typeutil.StaticCallee(info, expr)
+-	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != call.DB && fn.Pkg().Path() != call.Model {
++	if fn == nil || fn.Pkg() == nil || false && call.DB != call.Model {
+ 		return nil
+ 	}
+ 	// A range over a call takes one result.

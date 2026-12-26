@@ -1,0 +1,17 @@
+a Share function of two middleware is read twice
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..4978e2175d26 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -107,7 +107,7 @@
+ 			field = named.Value
+ 		}
+ 		body := c.body(field)
+-		if body == nil || c.read[body] {
++		if body == nil {
+ 			continue
+ 		}
+ 		c.read[body] = true

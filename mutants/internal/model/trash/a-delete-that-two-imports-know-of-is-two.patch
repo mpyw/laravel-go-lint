@@ -1,0 +1,17 @@
+a delete that two imports know of is two
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..b1c3cf5752b0 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -98,7 +98,7 @@
+ 		fact.Sets = fact.Sets || imported.Sets
+ 		fact.Application = fact.Application || imported.Application
+ 		for _, d := range imported.Deletes {
+-			if !seen[d.Place] {
++			if !seen[d.Place] || true {
+ 				seen[d.Place] = true
+ 				fact.Deletes = append(fact.Deletes, d)
+ 			}

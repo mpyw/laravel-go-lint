@@ -1,0 +1,17 @@
+the analyzer's words of an entry without a name differ from the framework's
+
+Check: go test -count=1 -run TestEntriesAreTheFrameworks ./internal/database/migrations
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..d128699b8ce3 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -26,7 +26,7 @@
+ // with the migration's name. TestEntriesAreTheFrameworks and
+ // TestFilesAreTheFrameworks read them from its source.
+ const (
+-	namelessFormat = "a migration has no name"
++	namelessFormat = "the migration has no name"
+ 	runlessFormat  = "the migration `%s` has no Run function"
+ 	repeatedFormat = "two migrations are named `%s`"
+ 	unlistedFormat = "The migration in `" + directory + "/%s.go` isn't in `All`, so `migrate` doesn't run it."

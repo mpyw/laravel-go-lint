@@ -1,0 +1,17 @@
+a test's write is a request's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..3b8955633ed0 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -35,7 +35,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	nodes := []ast.Node{(*ast.CallExpr)(nil), (*ast.AssignStmt)(nil), (*ast.IncDecStmt)(nil)}
+ 	in.WithStack(nodes, func(n ast.Node, push bool, stack []ast.Node) bool {
+-		if !push || !serving(pass.TypesInfo, stack) || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
++		if !push || !serving(pass.TypesInfo, stack) || strings.HasSuffix("", "_") {
+ 			return true
+ 		}
+ 		switch n := n.(type) {

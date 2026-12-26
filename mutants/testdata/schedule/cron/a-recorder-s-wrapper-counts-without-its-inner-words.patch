@@ -1,0 +1,17 @@
+a recorder's wrapper counts without its inner words
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/testdata/schedule/cron/cron.go b/testdata/schedule/cron/cron.go
+index 2f579a858c1b..bb1098b2d7e5 100644
+--- a/testdata/schedule/cron/cron.go
++++ b/testdata/schedule/cron/cron.go
+@@ -233,7 +233,7 @@
+ 	func(_ Ctx, s *Sched) { s.Command("emails:send schedule:run").Hourly() },
+ 	// A command line that doesn't split fails at the constructor, which
+ 	// names the task by the trimmed line.
+-	func(_ Ctx, s *Sched) { s.Command(`emails:send "unclosed`).HourlyAt(60) },  // want `the task emails:send "unclosed: the command line "emails:send \\"unclosed" has an unmatched quote or escape`
++	func(_ Ctx, s *Sched) { s.Command(`emails:send "unclosed`).HourlyAt(60) },  // want `the task emails:send "unclosed: the command line "emails:send \\"unclosed" unlisted words`
+ 	func(_ Ctx, s *Sched) { s.Command("emails:send 'unclosed ").HourlyAt(60) }, // want `the task emails:send 'unclosed: the command line "emails:send 'unclosed" has an unmatched quote or escape`
+ 	func(_ Ctx, s *Sched) { s.Command(`emails:send \`).HourlyAt(60) },          // want `the task emails:send \\: the command line "emails:send \\\\" has an unmatched quote or escape`
+ 	func(_ Ctx, s *Sched) { s.Command("# a comment").HourlyAt(60) },            // want `the task # a comment: the command line is empty(?<hint> \(put the command before the #, which starts a comment\))$`

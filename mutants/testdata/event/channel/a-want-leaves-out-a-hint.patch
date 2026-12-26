@@ -1,0 +1,17 @@
+a want leaves out a hint
+
+Check: go test -count=1 -run TestNoWantLeavesOutAHint ./analyzers
+
+diff --git a/testdata/event/channel/channel.go b/testdata/event/channel/channel.go
+index 7ff5387a7077..b35217118792 100644
+--- a/testdata/event/channel/channel.go
++++ b/testdata/event/channel/channel.go
+@@ -303,7 +303,7 @@
+ 
+ // Messages builds the text.
+ func (Pointed) Messages(context.Context, *Member) (notification.Messages, error) {
+-	return notification.Messages{Channels: []any{&sms.Text{Body: "Paid"}}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(remove the &: a channel sends sms\.Text\))$`
++	return notification.Messages{Channels: []any{&sms.Text{Body: "Paid"}}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels`
+ }
+ 
+ // Held has a pointer to a text in a variable.

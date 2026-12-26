@@ -1,0 +1,17 @@
+a field of a function without a value can be declared
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..878778b169fd 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -314,7 +314,7 @@
+ // can't tell what the function gives.
+ func (c checker) redeclared(f field) string {
+ 	value := loaded(f.of.Type())
+-	if value == nil || f.of.Embedded() || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
++	if f.of.Embedded() || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
+ 		return ""
+ 	}
+ 

@@ -1,0 +1,17 @@
+omitempty leaves nothing out of what is decoded
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..f5ed984281e5 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -321,7 +321,7 @@
+ 	fields, _ := fieldsOf(t, "")
+ 	out := make([]Field, len(fields))
+ 	for i, f := range fields {
+-		out[i] = Field{f.typ, f.path, f.optional || f.omitempty, f.quoted}
++		out[i] = Field{f.typ, f.path, f.optional, f.quoted}
+ 	}
+ 
+ 	return out

@@ -1,0 +1,17 @@
+Refresh doesn't take a lock
+
+Check: go test -count=1 ./internal/infra/lock
+
+diff --git a/internal/infra/lock/lock.go b/internal/infra/lock/lock.go
+index 57cfe937e7d4..bde50ca6af32 100644
+--- a/internal/infra/lock/lock.go
++++ b/internal/infra/lock/lock.go
+@@ -30,7 +30,7 @@
+ // neither take it nor read its lifetime. TestMethodsAreTheFrameworks has each of the
+ // framework's in one of them.
+ var (
+-	takers = []string{"Acquire", "Block", "BlockRun", "Refresh", "Run"}
++	takers = []string{"Acquire", "Block", "BlockRun", "Run"}
+ 	idle   = []string{"ForceRelease", "IsLocked", "IsOwned", "Owner", "RefreshFor", "Release"}
+ )
+ 

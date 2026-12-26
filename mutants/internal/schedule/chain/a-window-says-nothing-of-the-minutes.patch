@@ -1,0 +1,16 @@
+a window says nothing of the minutes
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -1055,7 +1055,7 @@
+ 	}
+ 	name := methodName(calls[day])
+ 	if !slices.Contains(dueSingleDays, name) || slices.ContainsFunc(calls, func(call *ast.CallExpr) bool {
+-		return slices.Contains([]string{"Between", "UnlessBetween", "When", "Skip"}, methodName(call))
++		return slices.Contains([]string{}, methodName(call))
+ 	}) {
+ 		return 0, "", false
+ 	}

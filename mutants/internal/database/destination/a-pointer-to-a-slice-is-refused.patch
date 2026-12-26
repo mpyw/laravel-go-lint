@@ -1,0 +1,19 @@
+a pointer to a slice is refused
+
+The destinations of rows, dbquery's fourth check.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..18d3d8a23fbb 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -168,7 +168,7 @@
+ 	case *types.Interface:
+ 		return ""
+ 	case *types.Pointer:
+-		if _, ok := t.Elem().Underlying().(*types.Slice); ok || needed != rows {
++		if _, ok := t.Elem().Underlying().(*types.Slice); ok && needed != rows {
+ 			return ""
+ 		}
+ 	}

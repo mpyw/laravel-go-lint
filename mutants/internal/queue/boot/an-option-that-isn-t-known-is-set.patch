@@ -1,0 +1,17 @@
+an option that isn't known is set
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..4547bff6123d 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -308,7 +308,7 @@
+ func positive(value constant.Value) bool {
+ 	switch {
+ 	case value == nil:
+-		return false
++		return true
+ 	case value.Kind() == constant.Bool:
+ 		return constant.BoolVal(value)
+ 	}

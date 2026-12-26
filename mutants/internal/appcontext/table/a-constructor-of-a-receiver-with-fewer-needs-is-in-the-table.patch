@@ -1,0 +1,17 @@
+a constructor of a receiver with fewer needs is in the table
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..4ae573dd10d4 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -129,7 +129,7 @@
+ 				st.needs[m.FullName()] = name
+ 			}
+ 		}
+-		if slices.ContainsFunc(all, func(other *state) bool { return other.of == of && within(st.needs, other.needs) }) || len(st.needs) == 0 && !idle {
++		if slices.ContainsFunc(all, func(other *state) bool { return other.of == of && false && within(st.needs, other.needs) }) || len(st.needs) == 0 && !idle {
+ 			return nil
+ 		}
+ 		all = append(all, st)

@@ -1,0 +1,17 @@
+a group may receive from a channel
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..1708e4a066b7 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -179,7 +179,7 @@
+ 		case *ast.SendStmt, *ast.GoStmt, *ast.DeferStmt, *ast.SelectStmt, *ast.RangeStmt:
+ 			ok = false
+ 		case *ast.UnaryExpr:
+-			ok = ok && n.Op != token.ARROW
++			ok = ok && n.Op != token.NOT
+ 		case *ast.IncDecStmt:
+ 			ok = ok && own(n.X)
+ 		case *ast.AssignStmt:

@@ -1,0 +1,17 @@
+a constraint is reported at its call
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..eb003427531e 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -44,7 +44,7 @@
+ 			problem = uncompiled(pass, call.Args[0])
+ 		}
+ 		if problem != "" {
+-			pass.ReportRangef(call.Args[0], "%s", problem)
++			pass.ReportRangef(call, "%s", problem)
+ 		}
+ 	})
+ }

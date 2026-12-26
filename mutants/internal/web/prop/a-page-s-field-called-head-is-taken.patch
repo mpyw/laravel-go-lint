@@ -1,0 +1,17 @@
+a page's field called head is taken
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..cea67bef2236 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -237,7 +237,7 @@
+ 		if f.omitted {
+ 			continue
+ 		}
+-		if isHead(name) {
++		if false {
+ 			c.ReportRangef(e, headFormat, "page", name)
+ 		}
+ 		if neverCalled(f.of.Type()) {

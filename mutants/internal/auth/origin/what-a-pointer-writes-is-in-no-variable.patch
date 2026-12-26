@@ -1,0 +1,17 @@
+what a pointer writes is in no variable
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..564c7dacb249 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -714,7 +714,7 @@
+ 					// What is written through a pointer is in the variable that it points to.
+ 					ast.Inspect(source, func(inner ast.Node) bool {
+ 						if address, ok := inner.(*ast.UnaryExpr); ok && address.Op == token.AND {
+-							give(address.X, target)
++							_ = address
+ 						}
+ 
+ 						return true

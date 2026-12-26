@@ -1,0 +1,17 @@
+a function in a variable that takes a path names one
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..c530c0666e6a 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -92,7 +92,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		call := n.(*ast.CallExpr)
+ 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-		if fn == nil {
++		if false {
+ 			return
+ 		}
+ 		if at, why := refused(pass.TypesInfo, fn.FullName(), call.Args); why != nil {

@@ -1,0 +1,17 @@
+a group given by name has no effect
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..2cce9da19019 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -152,7 +152,7 @@
+ 	for _, place := range b.Calls {
+ 		for i := first + place; i < len(call.Args) && (i == first+place || i > last); i++ {
+ 			lit, ok := ast.Unparen(call.Args[i]).(*ast.FuncLit)
+-			if !ok || !harmlessly(pass, lit) {
++			if ok && !harmlessly(pass, lit) {
+ 				return false
+ 			}
+ 		}

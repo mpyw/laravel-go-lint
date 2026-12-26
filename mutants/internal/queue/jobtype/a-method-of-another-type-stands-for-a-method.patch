@@ -1,0 +1,17 @@
+a method of another type stands for a method
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..c3876d16fd92 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -191,7 +191,7 @@
+ func stands(fn, method *types.Func) bool {
+ 	recv := fn.Signature().Recv()
+ 
+-	return recv != nil && types.IsInterface(recv.Type()) && fn.Name() == method.Name() && types.Identical(fn.Signature(), method.Signature())
++	return recv != nil && fn.Name() == method.Name() && types.Identical(fn.Signature(), method.Signature())
+ }
+ 
+ // IsJob reports whether the framework can run a value of t: whether t has the

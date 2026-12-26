@@ -1,0 +1,17 @@
+an index of a blueprint that the function replaces is built
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..00197e725b6e 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -231,7 +231,7 @@
+ // never built online (db/schema_grammar.go:299).
+ func (r reader) indexes(define *ast.FuncLit, fix string) {
+ 	blueprint := r.pass.TypesInfo.TypeOf(define).(*types.Signature).Params().At(0)
+-	if variable.Changed(r.pass.TypesInfo, define.Body, blueprint) {
++	if variable.Changed(r.pass.TypesInfo, define.Body, blueprint) && false {
+ 		return
+ 	}
+ 	ast.Inspect(define.Body, func(n ast.Node) bool {

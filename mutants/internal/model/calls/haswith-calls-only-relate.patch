@@ -1,0 +1,17 @@
+HasWith calls only Relate
+
+Check: go test -count=1 -run TestFactoryRowsAreTheFrameworksCalls ./internal/model/calls
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..8c1829b68a4d 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -399,7 +399,7 @@
+ 	// Has, HasOne, and HasWith call has.
+ 	"Has":     {name: last(2), calls: []string{"factory.Has", "Relate"}},
+ 	"HasOne":  {name: last(1), calls: []string{"factory.HasOne", "Relate"}},
+-	"HasWith": {name: last(3), calls: []string{"factory.HasWith", "Relate", "AttachWith"}},
++	"HasWith": {name: last(3), calls: []string{"factory.HasWith", "Relate"}},
+ 	// Attach finds the relationship as AttachTo, then calls AttachTo.
+ 	"Attach":     {calls: []string{"factory.AttachTo"}, atCreate: []string{"AttachTo"}},
+ 	"AttachTo":   {name: name(0), atCreate: []string{"AttachTo"}},

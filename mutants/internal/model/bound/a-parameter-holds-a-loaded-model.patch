@@ -1,0 +1,17 @@
+a parameter holds a loaded model
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..761c03692fc6 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -195,7 +195,7 @@
+ 	}
+ 	v = variableOf(info, arguments[at])
+ 	fresh, ok := origin(info, code, call, v)
+-	if !ok {
++	if !ok && false {
+ 		return nil, false
+ 	}
+ 

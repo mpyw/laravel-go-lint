@@ -1,0 +1,17 @@
+a package with the options is the program for its routes
+
+Check: go test -count=1 ./internal/route/exclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..ab6330005988 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -238,7 +238,7 @@
+ // The one that go test writes, whose path ends in .test, is no program of the
+ // user's.
+ func programOf(pkg *types.Package) types.Object {
+-	if pkg.Name() != "main" || strings.HasSuffix(pkg.Path(), ".test") {
++	if strings.HasSuffix(pkg.Path(), ".test") {
+ 		return nil
+ 	}
+ 

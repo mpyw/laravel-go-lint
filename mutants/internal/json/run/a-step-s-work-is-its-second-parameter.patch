@@ -1,0 +1,17 @@
+a step's work is its second parameter
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..f28639abe922 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -65,7 +65,7 @@
+ 	case "(*" + path + ".Run).Step", "(*" + path + ".Run).Go":
+ 		// The work comes before the options.
+ 		params := pass.TypesInfo.TypeOf(call.Fun).(*types.Signature).Params()
+-		result := params.At(params.Len() - 2).Type().(*types.Signature).Results().At(0).Type()
++		result := params.At(1).Type().(*types.Signature).Results().At(0).Type()
+ 		stored.Report(pass, stored.Value{
+ 			At: call, Type: result, As: result,
+ 			Act: "step that returns %s", Back: "a run can't read the %s of a step back",

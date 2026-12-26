@@ -1,0 +1,16 @@
+a tag that asks for nothing is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -182,7 +182,7 @@
+ func asks(tag string) bool {
+ 	for word := range strings.SplitSeq(tag, ",") {
+ 		switch strings.TrimSpace(word) {
+-		case "", "-", "omitempty", "omitnil", "omitzero", "optional", "dive":
++		case "", "-", "omitnil", "omitzero", "optional", "dive":
+ 		default:
+ 			return true
+ 		}

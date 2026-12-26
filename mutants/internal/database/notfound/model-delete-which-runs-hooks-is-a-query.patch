@@ -1,0 +1,16 @@
+model.Delete, which runs hooks, is a query
+
+Check: go test -count=1 ./dbnotfound
+
+diff --git a/internal/database/notfound/notfound.go b/internal/database/notfound/notfound.go
+index b94b816026fa..8abe1a0088ee 100644
+--- a/internal/database/notfound/notfound.go
++++ b/internal/database/notfound/notfound.go
+@@ -37,6 +37,7 @@
+ 	"(*go.laravel.com/db.Query).Sole":                true,
+ 	"(*go.laravel.com/db.Query).SoleInto":            true,
+ 	"(*go.laravel.com/db.Query).Value":               true,
++	"go.laravel.com/model.Delete": true,
+ 	"go.laravel.com/model.Find":                      true,
+ 	"go.laravel.com/model.FindMorph":                 true,
+ 	"go.laravel.com/model.Fresh":                     true,

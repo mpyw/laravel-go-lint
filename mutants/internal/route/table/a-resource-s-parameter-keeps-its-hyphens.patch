@@ -1,0 +1,17 @@
+a Resource's parameter keeps its hyphens
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..12ce9add45bd 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -541,7 +541,7 @@
+ 		}
+ 	}
+ 	if parameter == "" {
+-		parameter = strings.ReplaceAll(str.Singular(name), "-", "_")
++		parameter = strings.ReplaceAll(str.Singular(name), "-", "-")
+ 	}
+ 	router := w.router(on)
+ 	for _, field := range slices.Sorted(maps.Keys(given)) {

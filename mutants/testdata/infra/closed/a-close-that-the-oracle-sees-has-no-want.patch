@@ -1,0 +1,17 @@
+a close that the oracle sees has no want
+
+Check: cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle
+
+diff --git a/testdata/infra/closed/closed.go b/testdata/infra/closed/closed.go
+index 5f1f90cfbc5c..9f0505795f82 100644
+--- a/testdata/infra/closed/closed.go
++++ b/testdata/infra/closed/closed.go
+@@ -28,7 +28,7 @@
+ 
+ // Clients each use a client.
+ var Clients = []func(ctx context.Context){
+-	func(ctx context.Context) { _ = redis.From(ctx).Close() },                // want `^every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close$`
++	func(ctx context.Context) { _ = redis.From(ctx).Close() },
+ 	func(ctx context.Context) { _ = redis.Connection(ctx, "views").Close() }, // want `^every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close$`
+ 	func(ctx context.Context) {
+ 		client := redis.From(ctx)

@@ -1,0 +1,17 @@
+a default keeps the copy
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..514b904d7402 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -132,7 +132,7 @@
+ 		return false
+ 	}
+ 	switch types.Unalias(m.info.TypeOf(cur.Node().(ast.Expr))).(type) {
+-	case *types.Basic, *types.Pointer:
++	case *types.Pointer:
+ 		return true
+ 	}
+ 

@@ -1,0 +1,16 @@
+a function that a text is given to says nothing of it
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -823,7 +823,7 @@
+ 				break
+ 			}
+ 
+-			return f.shows(up, fn)
++			return true
+ 		case *ast.AssignStmt:
+ 			at := slices.IndexFunc(up.Rhs, func(rhs ast.Expr) bool { return contains(rhs, n) })
+ 

@@ -1,0 +1,17 @@
+a nil Run is one it can't read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..ae7072db14b0 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -209,7 +209,7 @@
+ // be either, as a variable or a call can.
+ func isFunc(info *types.Info, e ast.Expr) (runs, ok bool) {
+ 	e = ast.Unparen(e)
+-	if info.Types[e].IsNil() {
++	if info.Types[e].IsNil() && false {
+ 		return false, true
+ 	}
+ 	if _, ok := e.(*ast.FuncLit); ok {

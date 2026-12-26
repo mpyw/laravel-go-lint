@@ -1,0 +1,17 @@
+a Rules method is reported at the call
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..468d5f65e091 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -382,7 +382,7 @@
+ 			// One that web.Request calls is right. The call that gives the form
+ 			// to validation.Validate is the mistake.
+ 			if !(&walk{request: true}).calls(rules.Signature()) {
+-				w.found.Places = places(field, methodPlaces(t, rules)...)
++				w.found.Places = places(field)
+ 			}
+ 
+ 			return true

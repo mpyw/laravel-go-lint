@@ -1,0 +1,17 @@
+the methods given to Match keep their case
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..e777b4a4b009 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -629,7 +629,7 @@
+ 			if !ok {
+ 				return nil, false
+ 			}
+-			methods = append(methods, strings.ToUpper(method))
++			methods = append(methods, method)
+ 		}
+ 
+ 		return methods, true

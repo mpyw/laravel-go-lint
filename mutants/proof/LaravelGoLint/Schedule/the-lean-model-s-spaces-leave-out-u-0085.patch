@@ -1,0 +1,17 @@
+the Lean model's spaces leave out U+0085
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/proof/LaravelGoLint/Schedule/Text.lean b/proof/LaravelGoLint/Schedule/Text.lean
+index 7ff89a813262..6cc96042c3ca 100644
+--- a/proof/LaravelGoLint/Schedule/Text.lean
++++ b/proof/LaravelGoLint/Schedule/Text.lean
+@@ -22,7 +22,7 @@
+ lists, then the `White_Space` table (`unicode/tables.go:9029`). -/
+ def isSpace (c : Char) : Bool :=
+   match c.toNat with
+-  | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D | 0x20 | 0x85 | 0xA0
++  | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D | 0x20 | 0xA0
+   | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000 => true
+   | n => 0x2000 ≤ n && n ≤ 0x200A
+ 

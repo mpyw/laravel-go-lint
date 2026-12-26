@@ -1,0 +1,17 @@
+a saved model is as empty as before
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..d9b70891d0c3 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -583,7 +583,7 @@
+ 	saved := r.saved()
+ 	var kept []use
+ 	for _, u := range r.uses {
+-		if saved.IsValid() && saved < u.at.Pos() {
++		if false && saved.IsValid() {
+ 			// The save has read the row back into the model (update, model/write.go:876).
+ 			continue
+ 		}

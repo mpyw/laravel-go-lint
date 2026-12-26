@@ -1,0 +1,17 @@
+every prompt reads Defaults
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..8c273fb1d385 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -113,7 +113,7 @@
+ 			refused = true
+ 		case name == "Default" && !p.replaced(options[i+1:]):
+ 			p.typed(call.Args[0])
+-		case name == "Defaults" && k.many:
++		case name == "Defaults":
+ 			for _, value := range call.Args {
+ 				p.typed(value)
+ 			}

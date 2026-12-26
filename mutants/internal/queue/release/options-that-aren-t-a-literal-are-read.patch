@@ -1,0 +1,17 @@
+options that aren't a literal are read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..0ed2e4a6b7f8 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -104,7 +104,7 @@
+ 	}
+ 	literal := optional.Returned(pass, method.Origin())
+ 	if literal == nil {
+-		return false
++		return true
+ 	}
+ 	for _, element := range literal.Elts {
+ 		field, ok := element.(*ast.KeyValueExpr)

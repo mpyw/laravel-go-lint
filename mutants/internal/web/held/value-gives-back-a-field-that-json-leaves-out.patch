@@ -1,0 +1,17 @@
+Value gives back a field that JSON leaves out
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..f48a4539670a 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -240,7 +240,7 @@
+ 		return types.Identical(u.Key(), types.Typ[types.String]) && returns(u.Elem(), seen)
+ 	case *types.Struct:
+ 		for i := range u.NumFields() {
+-			if field := u.Field(i); !field.Exported() || field.Embedded() || reflect.StructTag(u.Tag(i)).Get("json") == "-" || !returns(field.Type(), seen) {
++			if field := u.Field(i); !field.Exported() || field.Embedded() || reflect.StructTag(u.Tag(i)).Get("json") == "x" || !returns(field.Type(), seen) {
+ 				return false
+ 			}
+ 		}

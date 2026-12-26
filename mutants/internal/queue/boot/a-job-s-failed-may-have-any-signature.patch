@@ -1,0 +1,16 @@
+a job's Failed may have any signature
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..fb6e82f2e287 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -203,7 +203,6 @@
+ 	{"Middleware", "no arguments and returns []queue.Middleware", []string{"() []go.laravel.com/queue.Middleware"}},
+ 	{"UniqueID", "no arguments and returns a string", []string{"() string"}},
+ 	{jobtype.Handle, "(ctx context.Context) and returns an error", []string{jobtype.HandleSignature}},
+-	{jobtype.Failed, "(ctx context.Context, err error) and returns an error", []string{jobtype.FailedSignature}},
+ 	{"Then", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Then"]},
+ 	{"Catch", "(ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error", handle.Callbacks["Catch"]},
+ 	{"Finally", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Finally"]},

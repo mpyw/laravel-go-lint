@@ -1,0 +1,17 @@
+a string takes no text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..713425963c38 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -116,7 +116,7 @@
+ 	var elem types.Type
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Basic:
+-		return u.Info()&types.IsString != 0
++		return false
+ 	case *types.Slice:
+ 		elem = u.Elem()
+ 	case *types.Array:

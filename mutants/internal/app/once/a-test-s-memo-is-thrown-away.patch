@@ -1,0 +1,20 @@
+a test's memo is thrown away
+
+Values that nothing shares, writes to what every request shares, and tags that are
+printed: the oncevalue, sharedwrite, and consolemarkup analyzers.
+
+Check: go test -count=1 ./oncevalue
+
+diff --git a/internal/app/once/once.go b/internal/app/once/once.go
+index 8c39a3890c13..22d5b1b37362 100644
+--- a/internal/app/once/once.go
++++ b/internal/app/once/once.go
+@@ -29,7 +29,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		made, ok := ast.Unparen(n.(*ast.CallExpr).Fun).(*ast.CallExpr)
+-		if !ok || strings.HasSuffix(pass.Fset.Position(made.Pos()).Filename, "_test.go") {
++		if !ok || strings.HasSuffix("", "_") {
+ 			return
+ 		}
+ 		fn, _ := typeutil.Callee(pass.TypesInfo, made).(*types.Func)

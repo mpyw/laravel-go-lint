@@ -1,0 +1,17 @@
+a function that takes rules, through a variable, has a callee
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..bfae371a273b 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -125,7 +125,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		call := n.(*ast.CallExpr)
+ 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-		if fn == nil {
++		if false {
+ 			return
+ 		}
+ 		target := fn.Origin().FullName()

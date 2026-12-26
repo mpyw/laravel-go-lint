@@ -1,0 +1,17 @@
+an alias of a model's event is another event
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..3322688878b9 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -220,7 +220,7 @@
+ 	for {
+ 		pointer, ok := types.Unalias(t).(*types.Pointer)
+ 		if !ok {
+-			return types.Unalias(t)
++			return t
+ 		}
+ 		t = pointer.Elem()
+ 	}

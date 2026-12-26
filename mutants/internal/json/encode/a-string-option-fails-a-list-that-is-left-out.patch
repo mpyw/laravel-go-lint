@@ -1,0 +1,17 @@
+a string option fails a list that is left out
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..f58b7b29eac3 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -639,7 +639,7 @@
+ 	case *types.Array:
+ 		return omitempty && u.Len() == 0
+ 	case *types.Slice, *types.Map, *types.Interface:
+-		return omitempty
++		return false
+ 	}
+ 
+ 	return true

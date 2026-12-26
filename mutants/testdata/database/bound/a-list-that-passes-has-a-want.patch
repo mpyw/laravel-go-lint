@@ -1,0 +1,17 @@
+a list that passes has a want
+
+Check: cd testdata && go test -count=1 -run TestASliceIsBoundAsOneValue ./oracle
+
+diff --git a/testdata/database/bound/bound.go b/testdata/database/bound/bound.go
+index a08d1cb611e7..33c27dfd9eae 100644
+--- a/testdata/database/bound/bound.go
++++ b/testdata/database/bound/bound.go
+@@ -132,7 +132,7 @@
+ 	},
+ 
+ 	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, db.In(ids))) },
+-	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, id)) },
++	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, id)) }, // want `x`
+ 	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, values[:1]...)) },
+ 	func(ctx context.Context) error { return only(tags().WhereIn("id", ids).Exists(ctx)) },
+ 	// A value that is one to a driver: bytes, and a type that says what it binds.

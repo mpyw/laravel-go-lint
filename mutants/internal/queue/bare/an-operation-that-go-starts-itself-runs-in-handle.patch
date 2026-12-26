@@ -1,0 +1,17 @@
+an operation that go starts itself runs in Handle
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..6db8b710510a 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -184,7 +184,7 @@
+ // deferred, or in a function literal that anything may call.
+ func goroutine(info *types.Info, c inspector.Cursor) (token.Pos, bool) {
+ 	from := token.NoPos
+-	if c.ParentEdgeKind() == edge.GoStmt_Call {
++	if false {
+ 		from = c.Node().Pos()
+ 	}
+ 	for ; c.ParentEdgeKind() != edge.FuncDecl_Body; c = c.Parent() {

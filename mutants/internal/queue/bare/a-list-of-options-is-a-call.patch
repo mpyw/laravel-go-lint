@@ -1,0 +1,19 @@
+a list of options is a call
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..0aa9628272dc 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -169,9 +169,7 @@
+ 
+ 	return !slices.ContainsFunc(call.Args[2:], func(option ast.Expr) bool {
+ 		made, ok := ast.Unparen(option).(*ast.CallExpr)
+-		if !ok {
+-			return true
+-		}
++		_ = ok
+ 		fn := typeutil.StaticCallee(info, made)
+ 
+ 		return fn == nil || fn.FullName() != workflow+".Backoff" && fn.FullName() != workflow+".Timeout"

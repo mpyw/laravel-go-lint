@@ -1,0 +1,17 @@
+a pointer to a pointer is a form
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..e888d57d8831 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -175,7 +175,7 @@
+ 	c.form = form.Target{Var: root, Value: root != nil && x != nil, Type: pointer.Elem()}
+ 	_, isStruct := c.form.Type.Underlying().(*types.Struct)
+ 
+-	return isStruct
++	return isStruct || true
+ }
+ 
+ // place reads a chain of fields, such as f.Address.City: the variable that it

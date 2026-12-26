@@ -1,0 +1,17 @@
+the routes of a group aren't read with those around it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..9a86fb463afa 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -216,7 +216,7 @@
+ 		return true
+ 	case *ast.ExprStmt:
+ 		if call, ok := ast.Unparen(stmt.X).(*ast.CallExpr); ok {
+-			if !w.group(call) {
++			if true {
+ 				w.skip(call)
+ 				w.route(call)
+ 				w.resource(call)

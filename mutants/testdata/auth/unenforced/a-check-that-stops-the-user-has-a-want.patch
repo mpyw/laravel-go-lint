@@ -1,0 +1,17 @@
+a check that stops the user has a want
+
+Check: cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle
+
+diff --git a/testdata/auth/unenforced/unenforced.go b/testdata/auth/unenforced/unenforced.go
+index 451c878f2ecc..cfab14d3a025 100644
+--- a/testdata/auth/unenforced/unenforced.go
++++ b/testdata/auth/unenforced/unenforced.go
+@@ -56,7 +56,7 @@
+ 	{
+ 		func(r *web.Request) *web.Response {
+ 			auth.Authorize(r, Owner()) // want `^auth\.Authorize refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+-			return done()
++			return web.Abort(403)
+ 		},
+ 		func(r *web.Request) *web.Response {
+ 			if err := auth.Authorize(r, Owner()); err != nil {

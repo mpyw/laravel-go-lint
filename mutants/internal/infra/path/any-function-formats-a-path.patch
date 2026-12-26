@@ -1,0 +1,17 @@
+any function formats a path
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..ae9d147a2993 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -212,7 +212,7 @@
+ 		return text(info, e.X, rest) + text(info, e.Y, rest)
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(info, e)
+-		if fn == nil || fn.FullName() != "fmt.Sprintf" {
++		if fn == nil {
+ 			break
+ 		}
+ 

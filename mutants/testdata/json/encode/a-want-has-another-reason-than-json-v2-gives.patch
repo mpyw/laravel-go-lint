@@ -1,0 +1,17 @@
+a want has another reason than json/v2 gives
+
+Check: cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle
+
+diff --git a/testdata/json/encode/encode.go b/testdata/json/encode/encode.go
+index c513b16f3b98..d3e86b3b43d5 100644
+--- a/testdata/json/encode/encode.go
++++ b/testdata/json/encode/encode.go
+@@ -785,7 +785,7 @@
+ 		return err
+ 	}},
+ 	{[]any{Ping{}}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Ping{id: 1}) // want `every dispatch of encode\.Ping fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field id$`
++		_, err := queue.Dispatch(ctx, Ping{id: 1}) // want `every dispatch of encode\.Ping fails, since encoding/json/v2 can't encode it \(Go struct has no fields\): export the field id$`
+ 		return err
+ 	}},
+ 	{[]any{&Import{}}, func(ctx context.Context) error {

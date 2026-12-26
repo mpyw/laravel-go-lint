@@ -1,0 +1,17 @@
+rule.Digits of no digit passes
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..3d09e7ed108f 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -44,7 +44,7 @@
+ 			return fmt.Sprintf("rule.%s fails for every value, since its min, %s, is more than its max, %s%s", function[len(boundsRules):], low, high, fix)
+ 		}
+ 	case boundsRules + "Digits", boundsRules + "MaxDigits":
+-		if below(values[0], 1) {
++		if below(values[0], 0) {
+ 			name, reason = function[len(boundsRules):], boundsDigits
+ 		}
+ 	case boundsRules + "Decimal":

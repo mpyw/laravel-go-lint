@@ -1,0 +1,17 @@
+a function of AfterResponse is given a context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..034d34fbc021 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -863,7 +863,7 @@
+ 	arg := types.ExprString(given.Arg)
+ 	name, ctx := "", "context.WithoutCancel("+arg+")"
+ 	switch {
+-	case own == nil:
++	case false:
+ 	case unnamed(own):
+ 		name, ctx = "name the context of this function literal, such as ctx, and ", "it"
+ 	default:

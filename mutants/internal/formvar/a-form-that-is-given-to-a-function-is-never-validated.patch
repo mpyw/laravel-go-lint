@@ -1,0 +1,16 @@
+a form that is given to a function is never validated
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/formvar/formvar.go b/internal/formvar/formvar.go
+--- a/internal/formvar/formvar.go
++++ b/internal/formvar/formvar.go
+@@ -147,7 +147,7 @@
+ 	}
+ 	obj := v.info.ObjectOf(ident)
+ 
+-	return !v.given[obj] && declaredIn(obj, stack)
++	return declaredIn(obj, stack)
+ }
+ 
+ // declaredIn reports whether obj is declared in the body of a function of stack, so that it

@@ -1,0 +1,17 @@
+a constant zero is an ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..701f49cdfa7a 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -220,7 +220,7 @@
+ 			return constant.StringVal(v) == ""
+ 		}
+ 		// ToComplex makes a bool Unknown, whose sign is 1.
+-		return constant.Sign(constant.ToComplex(v)) == 0
++		return false
+ 	}
+ 	e = parentOperand(info, e)
+ 	if lit, ok := e.(*ast.CompositeLit); ok {

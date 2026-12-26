@@ -1,0 +1,17 @@
+a function that may read a parameter reads it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..7df57e6fb713 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -181,7 +181,7 @@
+ 			needed, carried = need.Text(info, body, s.call), false
+ 		}
+ 		for j := range s.reads {
+-			w.sources[i].reads[j].Carried = carried && s.certain
++			w.sources[i].reads[j].Carried = carried
+ 			optional[s.reads[j].Name] = optional[s.reads[j].Name] || !needed
+ 		}
+ 	}

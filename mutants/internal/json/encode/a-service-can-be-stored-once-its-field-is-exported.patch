@@ -1,0 +1,17 @@
+a service can be stored once its field is exported
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..ac1e7a9e1f78 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -221,7 +221,7 @@
+ 		for v := range s.Fields() {
+ 			switch {
+ 			case v.Name() == "_":
+-			case storage.Keeps(v.Type()):
++			case true:
+ 				stored = append(stored, v.Name())
+ 			default:
+ 				others = append(others, v.Name())

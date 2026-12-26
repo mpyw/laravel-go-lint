@@ -1,0 +1,17 @@
+an && is part of a name
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..b091d86f0612 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -94,7 +94,7 @@
+ // isShell reports whether s has what only a shell reads, and hardly any file's name holds:
+ // a pipe, a redirect, a quote, a *, or an &&. A name may hold an &, a ;, or an '.
+ func isShell(s string) bool {
+-	return strings.ContainsAny(s, `|<>"*`) || strings.Contains(s, "&&")
++	return strings.ContainsAny(s, `|<>"*`)
+ }
+ 
+ // isOption reports whether a word is an option, such as -v or --force.

@@ -1,0 +1,17 @@
+any method of a blueprint with one argument is Enum
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..4b9bc6529ddd 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -60,7 +60,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+ 		switch {
+-		case c.Owner == call.Blueprint && c.Name == "Enum" && len(c.Args) == 1:
++		case c.Owner == call.Blueprint && len(c.Args) == 1:
+ 			if name, ok := call.Text(pass.TypesInfo, c.Args[0]); ok {
+ 				pass.ReportRangef(c.Selector, enumFormat, name)
+ 			}

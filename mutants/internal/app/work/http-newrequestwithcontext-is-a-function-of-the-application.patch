@@ -1,0 +1,17 @@
+http.NewRequestWithContext is a function of the application
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..28caa0849b24 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -844,7 +844,7 @@
+ // called names the call that fails, and the function of the application that
+ // makes it, if any. http.NewRequestWithContext only keeps the context for that call.
+ func called(given ended.Given) string {
+-	if name := ended.Name(given.To); name != given.Call && name != "http.NewRequestWithContext" {
++	if name := ended.Name(given.To); name != given.Call {
+ 		return given.Call + " in " + name
+ 	}
+ 

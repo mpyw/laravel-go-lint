@@ -1,0 +1,17 @@
+a conversion of a pointer gets its address
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..32441c68e7fe 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -127,7 +127,7 @@
+ 	case *ast.UnaryExpr:
+ 		call, argument := t.parents[up].(*ast.CallExpr)
+ 		// A conversion gets no address.
+-		argument = argument && !t.info.Types[call.Fun].IsType()
++		argument = argument && !t.info.Types[call.Fun].IsNil()
+ 
+ 		return (up.Op != token.AND || argument || literal(up)) && t.follow(up)
+ 	case *ast.BinaryExpr:

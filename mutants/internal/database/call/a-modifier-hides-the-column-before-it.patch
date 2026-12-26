@@ -1,0 +1,17 @@
+a modifier hides the column before it
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..8e3c907a82e3 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -139,7 +139,7 @@
+ 	switch {
+ 	case c.Owner == Column:
+ 		// Each method that returns a column returns its own.
+-		return ColumnOf(info, c.Receiver)
++		return Call{}, "", false
+ 	case c.Owner != Blueprint || dialectal[c.Name] || len(c.Args) == 0:
+ 		// ID takes no name.
+ 		return Call{}, "", false

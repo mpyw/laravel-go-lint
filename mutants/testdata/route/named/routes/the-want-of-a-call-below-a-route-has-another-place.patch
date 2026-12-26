@@ -1,0 +1,17 @@
+the want of a call below a route has another place
+
+Check: cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle
+
+diff --git a/testdata/route/named/routes/routes.go b/testdata/route/named/routes/routes.go
+index 759ce024da6a..4c4822d1d3c5 100644
+--- a/testdata/route/named/routes/routes.go
++++ b/testdata/route/named/routes/routes.go
+@@ -15,7 +15,7 @@
+ func Web(route *routing.Router, _ *config.Config) {
+ 	route.Get("/orders", handlers.Show).Name("orders.index")
+ 	route.Get("/orders/{order}", handlers.Show).Name("orders.show")    // want `route "orders\.show": missing the "order" parameter, in the calls at example\.com/app/route/named/handlers/handlers\.go:20, example\.com/app/route/named/mail/mail\.go:13`
+-	route.Get("/refunds/{refund}", handlers.Show).Name("refunds.show") // want `route "refunds\.show": missing the "refund" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:25`
++	route.Get("/refunds/{refund}", handlers.Show).Name("refunds.show") // want `route "refunds\.show": missing the "refund" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:26`
+ }
+ 
+ // Staff registers a Resource under a prefix that is known here, so a call to

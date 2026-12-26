@@ -1,0 +1,17 @@
+a parameter of the domain may be in the path
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..c7d788b688f3 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -62,7 +62,7 @@
+ 		return paths, params, true
+ 	}
+ 	host, err := parseDomain(domain)
+-	if err != nil || slices.ContainsFunc(host.params, func(name string) bool { return slices.Contains(params, name) }) {
++	if err != nil || slices.ContainsFunc(host.params, func(name string) bool { return slices.Contains(params, "-"+name) }) {
+ 		return nil, nil, false
+ 	}
+ 

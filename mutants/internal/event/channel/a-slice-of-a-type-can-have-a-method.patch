@@ -1,0 +1,17 @@
+a slice of a type can have a method
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..81a912bdc8b7 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -69,7 +69,7 @@
+ 		declared = types.Unalias(pointer.Elem())
+ 	}
+ 	named, ok := declared.(*types.Named)
+-	if !ok {
++	if !ok && false {
+ 		return ""
+ 	}
+ 	if !hint.Editable(pass, named) {

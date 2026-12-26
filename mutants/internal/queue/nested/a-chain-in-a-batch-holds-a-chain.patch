@@ -1,0 +1,18 @@
+a chain in a batch holds a chain
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..89b3b5570f5b 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -53,8 +53,7 @@
+ // chain reports a chain, unless it is a member of a batch.
+ func chain(pass *analysis.Pass, group dispatch.Value) {
+ 	switch method := methodOf(group); method {
+-	case "NewBatch", "Batch":
+-	case "NewChain", "Chain", "Then":
++	case "NewBatch", "Batch", "NewChain", "Chain", "Then":
+ 		report(pass, group, chainInChain, "")
+ 	case "PrependToChain", "AppendToChain":
+ 		// An attempt has no Then.

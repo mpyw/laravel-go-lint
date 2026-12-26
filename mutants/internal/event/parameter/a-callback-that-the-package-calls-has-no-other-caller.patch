@@ -1,0 +1,17 @@
+a callback that the package calls has no other caller
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..09f2b45df1aa 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -246,7 +246,7 @@
+ 		return true
+ 	})
+ 	for _, fn := range order {
+-		if decl := c.declared[fn]; decl != nil && decl.Body != nil && !fn.Exported() && len(shared[fn]) == c.uses[fn] {
++		if decl := c.declared[fn]; decl != nil && decl.Body != nil && !fn.Exported() {
+ 			lacks = append(lacks, c.callback(decl.Type, decl.Body, shared[fn]...)...)
+ 		}
+ 	}

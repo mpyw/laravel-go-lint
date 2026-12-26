@@ -1,0 +1,17 @@
+err == nil is an error check
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..0519122474e6 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -219,7 +219,7 @@
+ func (r reader) failed(condition ast.Expr) bool {
+ 	binary, ok := ast.Unparen(condition).(*ast.BinaryExpr)
+ 
+-	return ok && binary.Op == token.NEQ && r.info.Types[binary.Y].IsNil() &&
++	return ok && r.info.Types[binary.Y].IsNil() &&
+ 		types.Identical(r.info.TypeOf(binary.X), types.Universe.Lookup("error").Type())
+ }
+ 

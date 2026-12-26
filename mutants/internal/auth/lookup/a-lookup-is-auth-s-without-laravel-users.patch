@@ -1,0 +1,17 @@
+a lookup is auth's without laravel.Users
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..0f93cd0f0af7 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -105,7 +105,7 @@
+ 	given := registered(pass, in)
+ 	for _, found := range lookups(pass, in, called) {
+ 		faults := faultsOf(pass.TypesInfo, found)
+-		if found.method != nil && !slices.ContainsFunc(given, func(g provider) bool { return g.method == found.method }) {
++		if false && !slices.ContainsFunc(given, func(g provider) bool { return g.method == found.method }) {
+ 			if len(faults) > 0 {
+ 				pass.ExportObjectFact(found.method, &Fact{faults[0].fix})
+ 			}

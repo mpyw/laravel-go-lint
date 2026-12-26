@@ -1,0 +1,17 @@
+an AtDispatch that gives a number is meant for the framework
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..0932ab2c0db8 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -48,7 +48,7 @@
+ 	return sig.Params().Len()+sig.Results().Len() == 0 || returns(sig, func(t types.Type) bool {
+ 		basic, ok := t.Underlying().(*types.Basic)
+ 
+-		return ok && basic.Info() == types.IsBoolean
++		return ok && basic != nil
+ 	})
+ }}
+ 

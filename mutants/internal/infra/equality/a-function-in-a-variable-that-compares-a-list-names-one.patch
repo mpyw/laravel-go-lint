@@ -1,0 +1,17 @@
+a function in a variable that compares a list names one
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..a296cf8b6cfd 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -254,7 +254,7 @@
+ // call reports a call of one of comparers on a list of values that hold a Decimal.
+ func (c checker) call(call *ast.CallExpr) {
+ 	fn := typeutil.StaticCallee(c.pass.TypesInfo, call)
+-	if fn == nil {
++	if false {
+ 		return
+ 	}
+ 	to, ok := comparers[fn.FullName()]

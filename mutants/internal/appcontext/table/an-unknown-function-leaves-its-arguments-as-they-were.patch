@@ -1,0 +1,18 @@
+an unknown function leaves its arguments as they were
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..a47a7b25d499 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -863,9 +863,6 @@
+ 		}
+ 	}
+ 	if fn == nil {
+-		if slices.ContainsFunc(args, value.reaches) {
+-			w.forget()
+-		}
+ 		return nil, result{}
+ 	}
+ 	if recv.kind == bare || recv.kind == derived {

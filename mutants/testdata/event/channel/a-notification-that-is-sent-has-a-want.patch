@@ -1,0 +1,17 @@
+a notification that is sent has a want
+
+Check: cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle
+
+diff --git a/testdata/event/channel/channel.go b/testdata/event/channel/channel.go
+index 7ff5387a7077..73f6e5bf7dac 100644
+--- a/testdata/event/channel/channel.go
++++ b/testdata/event/channel/channel.go
+@@ -373,7 +373,7 @@
+ type ToPointer struct{}
+ 
+ // Messages builds the email.
+-func (ToPointer) Messages(context.Context, *Owner) (notification.Messages, error) {
++func (ToPointer) Messages(context.Context, *Owner) (notification.Messages, error) { // want `x`
+ 	return notification.Messages{Mail: Receipt{Number: "1"}}, nil
+ }
+ 

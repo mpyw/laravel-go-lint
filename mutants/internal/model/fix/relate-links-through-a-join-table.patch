@@ -1,0 +1,17 @@
+Relate links through a join table
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..36db616f2362 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -141,7 +141,7 @@
+ 		return fmt.Sprintf("name %q instead, which refers to a %s", parents[0].Name, schema.TypeString(given))
+ 	case !s.settable(r):
+ 		return ""
+-	case s.Call.Name == "Associate" && !r.Kind.Joined():
++	case s.Call.Name == "Associate":
+ 		owner, columns := s.link(r)
+ 
+ 		return fmt.Sprintf("call Relate instead, which sets %s's %s", owner.Name, strings.Join(columns, " and "))

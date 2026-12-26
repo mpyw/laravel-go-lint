@@ -1,0 +1,17 @@
+a user type needs no remember token
+
+Check: go test -count=1 -run TestAuthenticatableIsTheFrameworks ./internal/auth/usertype
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..243decea3dde 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -55,7 +55,7 @@
+ var authenticatable = func() *types.Interface {
+ 	text := types.NewTuple(types.NewParam(token.NoPos, nil, "", types.Typ[types.String]))
+ 	var methods []*types.Func
+-	for _, name := range []string{"AuthIdentifier", "AuthPassword", "AuthRememberToken"} {
++	for _, name := range []string{"AuthIdentifier", "AuthPassword"} {
+ 		methods = append(methods, types.NewFunc(token.NoPos, nil, name, types.NewSignatureType(nil, nil, nil, nil, text, false)))
+ 	}
+ 

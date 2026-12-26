@@ -1,0 +1,17 @@
+a field of a struct in the form has no path
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..fa33cad7ab51 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -198,7 +198,7 @@
+ 		}
+ 		at := indexed{f.name, f.v, slices.Concat(around.index, f.index), around.syntax}
+ 		if around.path != "" {
+-			at.path = around.path + "." + f.name
++			at.path = f.name
+ 		}
+ 		if f.hasPathSyntax() {
+ 			at.syntax = f.name

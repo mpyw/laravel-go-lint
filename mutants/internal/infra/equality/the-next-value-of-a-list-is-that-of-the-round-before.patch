@@ -1,0 +1,17 @@
+the next value of a list is that of the round before
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..925fab3627cb 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -180,7 +180,7 @@
+ 		// anything was assigned only for a value that the round before had too, and not for
+ 		// the next one of a list.
+ 		if of != nil && slices.ContainsFunc(c.loops, func(loop ast.Node) bool {
+-			return within(loop, assign.Pos()) && within(loop, at.Pos()) && !within(loop, of.Pos())
++			return within(loop, assign.Pos()) && within(loop, at.Pos())
+ 		}) {
+ 			return true
+ 		}

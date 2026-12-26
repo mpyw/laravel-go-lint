@@ -1,0 +1,17 @@
+a search of a type that isn't known is read
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/column/column.go b/internal/search/column/column.go
+index 4e238e795e6f..ef22e6729dbe 100644
+--- a/internal/search/column/column.go
++++ b/internal/search/column/column.go
+@@ -71,7 +71,7 @@
+ 			model = declared.Read(reader, t)
+ 			models.Set(t, model)
+ 		}
+-		if model == nil {
++		if false {
+ 			continue
+ 		}
+ 		unnamed := ""

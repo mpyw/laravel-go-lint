@@ -1,0 +1,24 @@
+a callback that is no job is known
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -30,7 +30,6 @@
+ 	"github.com/mpyw/laravel-go-lint/internal/program"
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+-	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+ )
+ 
+@@ -148,7 +147,7 @@
+ 			return slices.Concat(dispatch.Jobs(pass), dispatch.Callbacks(pass))
+ 		},
+ 		runs: func(t types.Type, how dispatch.How) bool {
+-			return jobtype.IsJob(t) || how == dispatch.Called && handle.IsCallback(t)
++			return jobtype.IsJob(t)
+ 		},
+ 		side: func(p *Package) *Side { return &p.Jobs },
+ 	}

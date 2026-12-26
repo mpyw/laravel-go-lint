@@ -1,0 +1,17 @@
+a callback that reads the pattern's parameter means that one
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..67cf37cca4d3 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -270,7 +270,7 @@
+ 		switch read, ok := pathvalue.Of(c.info, call); {
+ 		case !ok || !c.is(read.From, request):
+ 		case slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), read.Name) }):
+-			reads = true
++			_ = reads
+ 		default:
+ 			lacks = append(lacks, lack{call: call, pattern: patterns[0], name: read.Name, inferred: read.Inferred})
+ 		}

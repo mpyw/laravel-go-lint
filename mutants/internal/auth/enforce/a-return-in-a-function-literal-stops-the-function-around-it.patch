@@ -1,0 +1,17 @@
+a return in a function literal stops the function around it
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..5b245d1c2471 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -213,7 +213,7 @@
+ 	for _, n := range stack {
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			at = placeIn(info.TypeOf(n).(*types.Signature), inner)
++			at = placeIn(info.TypeOf(n).(*types.Signature), plain)
+ 		case *ast.FuncDecl:
+ 			at = placeIn(info.Defs[n.Name].Type().(*types.Signature), plain)
+ 		}

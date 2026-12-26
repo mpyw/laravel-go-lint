@@ -1,0 +1,16 @@
+a form that holds a default is reported
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -250,7 +250,7 @@
+ 				return
+ 			}
+ 			if address, ok := ast.Unparen(args[place]).(*ast.UnaryExpr); ok && address.Op == token.AND {
+-				if root, path := chain(info, address.X); len(path) == 0 && blank[root] {
++				if root, path := chain(info, address.X); len(path) == 0 {
+ 					read[root] = true
+ 				}
+ 			}

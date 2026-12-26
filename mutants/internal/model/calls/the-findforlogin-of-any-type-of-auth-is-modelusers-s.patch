@@ -1,0 +1,17 @@
+the FindForLogin of any type of auth is ModelUsers's
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..d18bc25d06f8 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -606,7 +606,7 @@
+ 	// The package's Users is an interface with a method of this name.
+ 	n, ok := types.Unalias(deref(fn.Signature().Recv().Type())).(*types.Named)
+ 
+-	return ok && n.Obj().Name() == "ModelUsers"
++	return ok && n.Obj().Name() != ""
+ }
+ 
+ // follow returns the value that e, a struct literal or a pointer to one,

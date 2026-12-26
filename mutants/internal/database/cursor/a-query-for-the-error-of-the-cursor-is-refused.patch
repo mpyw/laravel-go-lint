@@ -1,0 +1,17 @@
+a query for the error of the cursor is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..84f75bd42743 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -217,7 +217,7 @@
+ 
+ 			return false
+ 		case *ast.IfStmt:
+-			if !r.isFailure(n.Cond, failure) {
++			if true {
+ 				return true
+ 			}
+ 			if n.Init != nil {

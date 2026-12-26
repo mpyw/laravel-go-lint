@@ -1,0 +1,17 @@
+db.Cursor holds no transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..a9f1edb88a47 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -170,7 +170,7 @@
+ 	}
+ 	switch c.Owner {
+ 	case call.DB:
+-		return true
++		return false
+ 	case call.Query:
+ 		return r.functions.Unbound(c.Receiver)
+ 	case call.Builder:

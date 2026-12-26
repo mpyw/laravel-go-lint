@@ -1,0 +1,17 @@
+the routes after a return are certain
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..515d8b3f22c1 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -192,7 +192,7 @@
+ // still set a variable.
+ func (w *walk) block(block *ast.BlockStmt) bool {
+ 	for i, stmt := range block.List {
+-		if !w.statement(stmt) {
++		if !w.statement(stmt) && i < 0 {
+ 			for _, rest := range block.List[i+1:] {
+ 				w.skip(rest)
+ 			}

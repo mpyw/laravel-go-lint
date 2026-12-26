@@ -1,0 +1,17 @@
+the job of a pointer needs a value receiver
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..b75dabd222a8 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -147,7 +147,7 @@
+ 			reported[fn] = true
+ 			source := jobtype.Source(m.name, m.signature)
+ 			change := "declare %s as " + source
+-			if runs(typ.Type()) && jobtype.Method(typ.Type(), m.name) == nil {
++			if jobtype.Method(typ.Type(), m.name) == nil {
+ 				// A value of the type would lack the method still.
+ 				change += ", with a value receiver"
+ 			}

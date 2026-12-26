@@ -1,0 +1,17 @@
+a pattern that stops the boot has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/event/pattern/pattern.go b/testdata/event/pattern/pattern.go
+index 0d21542bb25f..09281b918618 100644
+--- a/testdata/event/pattern/pattern.go
++++ b/testdata/event/pattern/pattern.go
+@@ -37,7 +37,7 @@
+ 		channel.Presence("teams.{id}.{id}", joinUser) // want `the broadcast channel teams\.\{id\}\.\{id\} has an invalid or repeated parameter \{id\}`
+ 	},
+ 	func(channel *routing.Channels) {
+-		channel.PrivateRequest("", allow) // want `the broadcast channel  isn't a channel name with \{parameters\}`
++		channel.PrivateRequest("", allow)
+ 	},
+ 	func(channel *routing.Channels) {
+ 		channel.PresenceRequest("teams..{team}", join) // want `the broadcast channel teams\.\.\{team\} isn't a channel name with \{parameters\}`

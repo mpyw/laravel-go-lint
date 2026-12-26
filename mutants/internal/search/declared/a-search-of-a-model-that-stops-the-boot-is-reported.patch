@@ -1,0 +1,17 @@
+a search of a model that stops the boot is reported
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..699a3f84b456 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -134,7 +134,7 @@
+ // Unnamed is the method that takes column when it is given none, or "" when the call
+ // names column.
+ func (m *Model) Refused(column string, use Use, unnamed string) Problem {
+-	if m.unread || m.allows(column, use) {
++	if m.allows(column, use) {
+ 		return Problem{}
+ 	}
+ 	if at := slices.IndexFunc(m.columns, func(c schema.ColumnField) bool { return c.Column == column }); at >= 0 {

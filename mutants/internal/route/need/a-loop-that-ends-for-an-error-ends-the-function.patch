@@ -1,0 +1,17 @@
+a loop that ends for an error ends the function
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..ca5960170d1c 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -92,6 +92,8 @@
+ func (b branch) leaves() bool {
+ 	return slices.ContainsFunc(b.body, func(stmt ast.Stmt) bool {
+ 		_, ok := stmt.(*ast.ReturnStmt)
++		_, left := stmt.(*ast.BranchStmt)
++		ok = ok || left
+ 
+ 		return ok
+ 	})

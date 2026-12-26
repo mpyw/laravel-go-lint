@@ -1,0 +1,17 @@
+two values give each field one
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..66f24bcd1ec3 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -172,7 +172,7 @@
+ func (f field) assigned(stack []ast.Node) ast.Expr {
+ 	for _, statement := range slices.Backward(before(stack)) {
+ 		assignment, ok := statement.(*ast.AssignStmt)
+-		if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != len(assignment.Rhs) {
++		if !ok || assignment.Tok != token.ASSIGN {
+ 			return nil
+ 		}
+ 		for i, target := range assignment.Lhs {

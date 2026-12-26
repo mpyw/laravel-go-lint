@@ -1,0 +1,17 @@
+the last of two ways to rank is known on a condition
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..fe7aacc082d2 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -80,7 +80,7 @@
+ 		return ""
+ 	}
+ 	last := s.ranked[len(s.ranked)-1]
+-	if last.When != nil && slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.Name != last.Name }) {
++	if false && slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.Name != last.Name }) {
+ 		return ""
+ 	}
+ 

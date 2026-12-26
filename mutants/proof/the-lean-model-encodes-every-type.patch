@@ -1,0 +1,17 @@
+the Lean model encodes every type
+
+Check: go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..ce55ed6b1195 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -551,7 +551,7 @@
+   | "leaf" => return .leaf
+   | "own" => return .own
+   | "open" => return .open_
+-  | "refused" => return .refused
++  | "refused" => return .leaf
+   | "wraps" => return .wraps (← j.getObjValAs? Nat "of")
+   | "array" => return .array (← j.getObjValAs? Nat "len") (← j.getObjValAs? Nat "of")
+   | "struct" => return .struct (← j.getObjValAs? (List (Nat × Bool)) "fields")

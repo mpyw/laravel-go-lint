@@ -1,0 +1,16 @@
+a method of a form of another package is not asked
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -459,7 +459,7 @@
+ 	for i, index := range g.path {
+ 		t = pointed(t)
+ 		var fact Fact
+-		if named, ok := t.(*types.Named); ok && pass.ImportObjectFact(named.Origin().Obj(), &fact) {
++		if named, ok := t.(*types.Named); ok && named.Obj().Pkg() == pass.Pkg && pass.ImportObjectFact(named.Origin().Obj(), &fact) {
+ 			if slices.ContainsFunc(fact.Paths, func(path []int) bool { return use{path: path}.touches(g.path[i:]) }) {
+ 				return true
+ 			}

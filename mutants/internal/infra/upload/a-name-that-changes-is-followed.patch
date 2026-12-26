@@ -1,0 +1,17 @@
+a name that changes is followed
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -81,7 +81,8 @@
+ 			return true
+ 		})
+ 	}
+-	for e := range set {
++	for e := range map[ast.Expr]bool{} {
++		_ = set
+ 		if id, ok := e.(*ast.Ident); ok {
+ 			if v, ok := info.Uses[id].(*types.Var); ok {
+ 				delete(values, v)

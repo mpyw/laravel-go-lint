@@ -1,0 +1,17 @@
+a method that is never called is reported at each job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..8a82a9199045 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -102,7 +102,7 @@
+ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, format, use string) {
+ 	var seen typeutil.Map
+ 	for _, value := range values {
+-		if !runs(value.Type) || seen.Set(value.Type, true) != nil {
++		if !runs(value.Type) || seen.Set(value.Type, true) == 1 {
+ 			continue
+ 		}
+ 		for _, m := range methods {

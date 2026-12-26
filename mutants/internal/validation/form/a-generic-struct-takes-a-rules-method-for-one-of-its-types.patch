@@ -1,0 +1,17 @@
+a generic struct takes a Rules method for one of its types
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..f82ec6f45bea 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -284,7 +284,7 @@
+ // have if its package declared one: t has a name in its package, and no such method yet,
+ // and isn't one value to input. t may also be a struct without a name, which needs one.
+ func TakesRules(t types.Type) bool {
+-	if named, ok := types.Unalias(t).(*types.Named); ok && (named.TypeArgs() != nil || named.Obj().Parent() != named.Obj().Pkg().Scope()) {
++	if named, ok := types.Unalias(t).(*types.Named); ok && (named.Obj().Parent() != named.Obj().Pkg().Scope()) {
+ 		return false
+ 	}
+ 	rules, _, _ := types.LookupFieldOrMethod(t, true, nil, "Rules")

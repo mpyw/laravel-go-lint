@@ -1,0 +1,17 @@
+a function that returns an error has the shape
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..9584a202a8c0 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -477,7 +477,7 @@
+ func takesRouter(fn *types.Func) bool {
+ 	params := fn.Signature().Params()
+ 
+-	return fn.Signature().Results().Len() == 0 && params.Len() == 2 &&
++	return params.Len() == 2 &&
+ 		types.TypeString(params.At(0).Type(), nil) == "*"+laravel+"/routing.Router" && types.TypeString(params.At(1).Type(), nil) == "*"+laravel+"/config.Config"
+ }
+ 

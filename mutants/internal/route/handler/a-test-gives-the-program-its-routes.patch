@@ -1,0 +1,17 @@
+a test gives the program its routes
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..5b985aa1e74f 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -160,7 +160,7 @@
+ 		}
+ 	}
+ 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+-		if pathvalue.InTest(r.pass, n) {
++		if pathvalue.InTest(r.pass, n) && false {
+ 			return
+ 		}
+ 		switch n := n.(type) {

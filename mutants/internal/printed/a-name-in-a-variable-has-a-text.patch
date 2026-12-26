@@ -1,0 +1,17 @@
+a name in a variable has a text
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/printed/printed.go b/internal/printed/printed.go
+index 9c600341e43b..87a6ac6fdb47 100644
+--- a/internal/printed/printed.go
++++ b/internal/printed/printed.go
+@@ -16,7 +16,7 @@
+ 	if tv.IsNil() {
+ 		return "<nil>", true
+ 	}
+-	if tv.Value == nil || types.NewMethodSet(tv.Type).Len() > 0 {
++	if types.NewMethodSet(tv.Type).Len() > 0 {
+ 		return "", false
+ 	}
+ 	switch kind := tv.Type.Underlying().(*types.Basic).Info(); {

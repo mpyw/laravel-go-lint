@@ -1,0 +1,17 @@
+a dispatch in a known form has a want
+
+Check: cd testdata && go test -count=1 -run TestAnApplicationKnowsOneForm ./oracle
+
+diff --git a/testdata/queue/unknown/unknown.go b/testdata/queue/unknown/unknown.go
+index 35ae8747469a..3e01cb1b5f17 100644
+--- a/testdata/queue/unknown/unknown.go
++++ b/testdata/queue/unknown/unknown.go
+@@ -148,7 +148,7 @@
+ 		return err
+ 	}},
+ 	{inPackage, nil, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Import{ID: 1})
++		_, err := queue.Dispatch(ctx, Import{ID: 1}) // want `x`
+ 		return err
+ 	}},
+ }

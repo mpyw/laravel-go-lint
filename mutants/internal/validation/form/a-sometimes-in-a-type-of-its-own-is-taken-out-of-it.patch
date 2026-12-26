@@ -1,0 +1,21 @@
+a Sometimes in a type of its own is taken out of it
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..abcbc692ea21 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -256,10 +256,10 @@
+ 		return nil, nil
+ 	}
+ 	f := p.Places[0].(*types.Var)
+-	inner, found := bare(f.Type())
++	inner, _ := bare(f.Type())
+ 	whole, _ := types.Instantiate(nil, types.Unalias(p.Type).(*types.Named).Origin(), []types.Type{inner}, false)
+ 	// One in a type with another name stays where it is.
+-	if !found || !f.Embedded() && types.Identical(whole, f.Type()) {
++	if !f.Embedded() && types.Identical(whole, f.Type()) {
+ 		return nil, nil
+ 	}
+ 

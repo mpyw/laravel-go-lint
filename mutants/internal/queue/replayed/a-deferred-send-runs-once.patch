@@ -1,0 +1,17 @@
+a deferred send runs once
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
+--- a/internal/queue/replayed/replayed.go
++++ b/internal/queue/replayed/replayed.go
+@@ -92,7 +92,8 @@
+ 		})
+ 	}
+ 	for _, statement := range statements {
+-		if d, ok := statement.(*ast.DeferStmt); ok {
++		if d, ok := statement.(*ast.DeferStmt); ok && false {
++			_ = d
+ 			pending = append(pending, deferredWrites(info, d.Call)...)
+ 
+ 			continue

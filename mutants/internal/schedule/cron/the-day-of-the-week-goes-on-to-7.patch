@@ -1,0 +1,17 @@
+the day of the week goes on to 7
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..8a671516b40c 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -149,7 +149,7 @@
+ 	first, last, end := strconv.Itoa(f.min), strconv.Itoa(f.max), f.max
+ 	if f.names != nil {
+ 		// The day of the week goes to 7, which is Sunday again.
+-		end = f.min + len(f.names) - 1
++		end = f.max
+ 		last = strconv.Itoa(end)
+ 		if _, err := strconv.Atoi(from); err != nil {
+ 			last = f.names[len(f.names)-1]

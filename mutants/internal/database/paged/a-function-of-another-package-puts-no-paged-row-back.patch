@@ -1,0 +1,16 @@
+a function of another package puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -473,7 +473,7 @@
+ 
+ 		return writes
+ 	}
+-	if r.quiet(fn, c, expr) {
++	if r.quiet(fn, c, expr) || expr != nil {
+ 		return nil
+ 	}
+ 

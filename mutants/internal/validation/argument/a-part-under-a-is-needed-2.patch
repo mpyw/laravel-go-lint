@@ -1,0 +1,17 @@
+a part under a * is needed
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..484d1c485409 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -129,7 +129,7 @@
+ 		}
+ 
+ 		return patternEnd | patternInside
+-	case syntax.OpCapture, syntax.OpPlus:
++	case syntax.OpCapture, syntax.OpPlus, syntax.OpStar:
+ 		return patternEnds(re.Sub[0], from)
+ 	case syntax.OpConcat:
+ 		for _, sub := range re.Sub {

@@ -1,0 +1,17 @@
+a variable of the environment is a program
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..2a219395b97a 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -83,7 +83,7 @@
+ 		return false
+ 	}
+ 
+-	return isKnown(words) || isShell(s) || variable.MatchString(words[0]) || slices.ContainsFunc(words[1:], isOption)
++	return isKnown(words) || isShell(s) || slices.ContainsFunc(words[1:], isOption)
+ }
+ 
+ // isKnown reports whether words start with an interpreter and its script, or with a tool.

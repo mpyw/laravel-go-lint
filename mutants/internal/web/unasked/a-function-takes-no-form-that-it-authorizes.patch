@@ -1,0 +1,16 @@
+a function takes no form that it authorizes
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -519,7 +519,7 @@
+ 			}
+ 		}
+ 	case *types.Signature:
+-		return holdsAsker(t.Params(), name, depth) || holdsAsker(t.Results(), name, depth)
++		return holdsAsker(t.Results(), name, depth)
+ 	case *types.Tuple:
+ 		for v := range t.Variables() {
+ 			if holdsAsker(v.Type(), name, depth-1) {

@@ -1,0 +1,17 @@
+the options given to any function are read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..05d05b20ba4a 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -47,7 +47,7 @@
+ 		case *ast.ReturnStmt:
+ 			values = n.Results
+ 		case *ast.CallExpr:
+-			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && (fn.FullName() == pkgPath+".New" || fn.FullName() == pkgPath+".Run") {
++			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil {
+ 				values = n.Args
+ 			}
+ 		}

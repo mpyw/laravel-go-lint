@@ -1,0 +1,17 @@
+a Sometimes may hold a Sometimes
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..d93169c8b921 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -342,7 +342,7 @@
+ 			w.found = &Problem{Type: t, Places: places(field)}
+ 			return true
+ 		}
+-		return w.visit(value, false, wraps, field)
++		return w.visit(value, true, wraps, field)
+ 	}
+ 	if isOpen(t) && !w.declared {
+ 		return true

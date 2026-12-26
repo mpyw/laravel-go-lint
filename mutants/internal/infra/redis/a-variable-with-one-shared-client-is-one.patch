@@ -1,0 +1,17 @@
+a variable with one shared client is one
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..01f1f172fdf2 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -277,7 +277,7 @@
+ 		}
+ 		seen[v] = true
+ 
+-		return len(c.given[v]) > 0 && !slices.ContainsFunc(c.given[v], func(given value) bool {
++		return len(c.given[v]) > 0 && slices.ContainsFunc(c.given[v], func(given value) bool {
+ 			return !c.holds(given.expr, given.at, seen, wanted)
+ 		})
+ 	}

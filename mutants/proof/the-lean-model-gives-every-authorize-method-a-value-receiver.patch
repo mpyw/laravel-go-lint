@@ -1,0 +1,17 @@
+the Lean model gives every Authorize method a value receiver
+
+Check: go test -tags leanmodel -count=1 -run TestAuthorizeOnNilAgreesWithLean ./internal/validation/form
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..3f310717cb02 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -494,7 +494,7 @@
+ /-- A struct of a form, `formTypes.nilStruct` in `lean_test.go`. `own` is whether the
+ receiver of its `Authorize` method is a pointer, or null when it has none. -/
+ def nilStruct (j : Json) : Except String Validation.Nil.Struct := do
+-  return { own := (← j.getObjValAs? (Option Bool) "own").map fun pointer => if pointer then .pointer else .value,
++  return { own := (← j.getObjValAs? (Option Bool) "own").map fun pointer => if pointer then .value else .value,
+            embeds := ← (← j.getObjValAs? (List Json) "embeds").mapM nilEmbed }
+ 
+ /-- `Validation.Nil.analyze` on a form of type 0: clean, other, or stuck, or the

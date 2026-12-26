@@ -1,0 +1,17 @@
+the routes page lists parameters as silent that report
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/routes.md b/docs/routes.md
+index 5ceac3afd5d8..851ebec68f5e 100644
+--- a/docs/routes.md
++++ b/docs/routes.md
+@@ -1514,7 +1514,7 @@
+ <td>
+ 
+ ```go
+-urls.Route(r, "posts.show", params...)
++urls.Route(r, "posts.show", "post", 1, "tab")
+ ```
+ 
+ </td>

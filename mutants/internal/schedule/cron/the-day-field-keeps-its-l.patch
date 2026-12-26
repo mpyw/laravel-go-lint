@@ -1,0 +1,17 @@
+the day field keeps its L
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..c49f24d21bf6 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -202,7 +202,7 @@
+ 	if i == 2 {
+ 		var kept []string
+ 		for item := range strings.SplitSeq(part, ",") {
+-			if !strings.EqualFold(item, "L") {
++			if true {
+ 				kept = append(kept, item)
+ 			}
+ 		}

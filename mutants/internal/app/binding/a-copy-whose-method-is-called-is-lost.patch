@@ -1,0 +1,15 @@
+a copy whose method is called is lost
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..3ce80a8c20a2 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -136,5 +136,5 @@
+ 		return true
+ 	}
+ 
+-	return false
++	return true
+ }

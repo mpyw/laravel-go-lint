@@ -1,0 +1,17 @@
+an embedded struct has the mistake of a type argument that it gets
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..69a3a55df4ce 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -141,7 +141,7 @@
+ 	if o == at.way[0] {
+ 		d.visitField(inputField{v: o.(*types.Var), tag: at.tag}, bindField{owner: at.owner, way: at.way[:1]})
+ 	} else {
+-		d.visit(o.Type(), bindField{})
++		return true
+ 	}
+ 
+ 	return d.found != nil && slices.Contains(d.found.Places, at.way[0])

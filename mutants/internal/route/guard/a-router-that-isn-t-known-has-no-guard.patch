@@ -1,0 +1,16 @@
+a router that isn't known has no guard
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/guard/guard.go b/internal/route/guard/guard.go
+--- a/internal/route/guard/guard.go
++++ b/internal/route/guard/guard.go
+@@ -144,7 +144,7 @@
+ 	}
+ 	id, ok := ast.Unparen(e).(*ast.Ident)
+ 	if !ok {
+-		return true
++		return false
+ 	}
+ 	v, ok := g.info.Uses[id].(*types.Var)
+ 	if !ok || seen[v] {

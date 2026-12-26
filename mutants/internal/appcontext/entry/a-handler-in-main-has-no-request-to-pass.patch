@@ -1,0 +1,17 @@
+a handler in main has no request to pass
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..5b5b560f4378 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -72,7 +72,7 @@
+ // inMain reports whether call is right in the main function of a command, which gets no
+ // context from Laravel. A function literal there may be a handler, which gets one.
+ func inMain(pass *analysis.Pass, call inspector.Cursor) bool {
+-	for at := range call.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
++	for at := range call.Enclosing((*ast.FuncDecl)(nil)) {
+ 		decl, ok := at.Node().(*ast.FuncDecl)
+ 
+ 		return ok && decl.Recv == nil && decl.Name.Name == "main" && pass.Pkg.Name() == "main"

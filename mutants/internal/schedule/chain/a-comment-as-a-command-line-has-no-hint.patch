@@ -1,0 +1,17 @@
+a comment as a command line has no hint
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..dfb6d22f4ab1 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -622,7 +622,7 @@
+ 		case !ok:
+ 			st.fail, st.problem = oursFail, problem{kind: lineProblem, line: l}
+ 		case len(words) == 0:
+-			st.fail, st.problem = oursFail, problem{kind: emptyLineProblem, line: l}
++			st.fail, st.problem = oursFail, problem{kind: emptyLineProblem}
+ 		default:
+ 			st.command = known(words[0])
+ 		}

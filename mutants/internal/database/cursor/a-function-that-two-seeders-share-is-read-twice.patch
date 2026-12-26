@@ -1,0 +1,17 @@
+a function that two seeders share is read twice
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..1612a6a1fb56 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -131,7 +131,7 @@
+ 			typ, body = decl.Type, decl.Body
+ 		}
+ 	}
+-	if body == nil || r.seen[body] || len(typ.Params.List[0].Names) == 0 {
++	if body == nil || len(typ.Params.List[0].Names) == 0 {
+ 		return
+ 	}
+ 	r.seen[body] = true

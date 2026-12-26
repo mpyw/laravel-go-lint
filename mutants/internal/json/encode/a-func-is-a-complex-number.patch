@@ -1,0 +1,17 @@
+a func is a complex number
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..af8671799000 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -103,8 +103,6 @@
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Chan:
+ 		return "a chan"
+-	case *types.Signature:
+-		return "a func"
+ 	case *types.Basic:
+ 		if u.Kind() == types.UnsafePointer {
+ 			return "an unsafe.Pointer"

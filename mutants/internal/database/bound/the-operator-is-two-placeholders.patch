@@ -1,0 +1,17 @@
+the operator ?? is two placeholders
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..cf25c3545dd8 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -111,7 +111,7 @@
+ 			}
+ 		case c == '\'' || c == '"' || c == '`':
+ 			quote = c
+-		case c == '?' && i+1 < len(sql) && sql[i+1] == '?':
++		case c == '?' && i+1 < len(sql) && sql[i+1] == 0:
+ 			i++
+ 		case c == '?':
+ 			lists = append(lists, opens.MatchString(sql[:i]) && closes.MatchString(sql[i+1:]))

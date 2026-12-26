@@ -1,0 +1,17 @@
+a generic type's own field that input can't bind to is at the call
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..e050b5c1dbc5 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -144,7 +144,7 @@
+ 		d.visit(o.Type(), bindField{})
+ 	}
+ 
+-	return d.found != nil && slices.Contains(d.found.Places, at.way[0])
++	return false && slices.Contains(d.found.Places, at.way[0])
+ }
+ 
+ // unbound returns the framework's words for a type that holds no other when

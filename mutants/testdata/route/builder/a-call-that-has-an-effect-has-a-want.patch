@@ -1,0 +1,19 @@
+a call that has an effect has a want
+
+The dropped results of builders, the builderresult analyzer.
+
+Check: cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle
+
+diff --git a/testdata/route/builder/builder.go b/testdata/route/builder/builder.go
+index 7668c6fdf24f..307edeea5004 100644
+--- a/testdata/route/builder/builder.go
++++ b/testdata/route/builder/builder.go
+@@ -170,7 +170,7 @@
+ 		func(route *routing.Route) *routing.Route { return route.Name("other") },
+ 	},
+ 	{
+-		func(route *routing.Route) { route.Precognitive() },
++		func(route *routing.Route) { route.Precognitive() }, // want `x`
+ 		func(route *routing.Route) *routing.Route { return route.Precognitive() },
+ 	},
+ 	{

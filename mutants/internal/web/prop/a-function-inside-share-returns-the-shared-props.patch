@@ -1,0 +1,17 @@
+a function inside Share returns the shared props
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..af4bf3465fa4 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -118,7 +118,7 @@
+ 			}
+ 			_, nested := n.(*ast.FuncLit)
+ 
+-			return !nested
++			return !nested || true
+ 		})
+ 	}
+ }

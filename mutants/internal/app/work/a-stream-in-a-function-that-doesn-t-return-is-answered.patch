@@ -1,0 +1,17 @@
+a stream in a function that doesn't return is answered
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..e6909e836c41 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -134,7 +134,7 @@
+ 	if fn := typeutil.StaticCallee(info, call); fn == nil || !slices.Contains(answers, fn.Origin().FullName()) {
+ 		return
+ 	}
+-	if !returned(info, stack) {
++	if !returned(info, stack) && stack == nil {
+ 		return
+ 	}
+ 	// The blocks of the function that returns the response. One around it returns

@@ -1,0 +1,17 @@
+a method with a pointer receiver sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..6dc69b59c7c4 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -418,7 +418,7 @@
+ 			return
+ 		}
+ 		r.whole = true
+-		r.unsure = r.unsure || pointed || shares(selection.Obj())
++		r.unsure = r.unsure || pointed
+ 		return
+ 	}
+ 	r.whole = true

@@ -1,0 +1,17 @@
+a group may send on a channel
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..75b0efc0dffd 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -176,7 +176,7 @@
+ 	ok := true
+ 	ast.Inspect(lit.Body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+-		case *ast.SendStmt, *ast.GoStmt, *ast.DeferStmt, *ast.SelectStmt, *ast.RangeStmt:
++		case *ast.GoStmt, *ast.DeferStmt, *ast.SelectStmt, *ast.RangeStmt:
+ 			ok = false
+ 		case *ast.UnaryExpr:
+ 			ok = ok && n.Op != token.ARROW

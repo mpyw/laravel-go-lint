@@ -1,0 +1,17 @@
+the analyzer's words of an index without columns differ from the framework's
+
+Check: go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..0fc51b84c0fe 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -32,7 +32,7 @@
+ 	enumFormat    = "the enum column `%s` needs at least one value"
+ 	fixedFormat   = "Fixed is for Binary columns, but `%s` isn't one"
+ 	changeFormat  = "the column `%s` can't change in Create, which makes a new table: use Alter"
+-	indexFormat   = "an index on `%s` needs at least one column"
++	indexFormat   = "an index on `%s` needs at least a column"
+ 	foreignFormat = "the foreign key `%s` references no table: call References or Constrained"
+ )
+ 

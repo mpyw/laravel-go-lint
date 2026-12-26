@@ -1,0 +1,16 @@
+an application has no services of the framework's
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..894690d1a5ea 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -112,7 +112,6 @@
+ 	fact, builds := read(pass)
+ 	exported := fact
+ 	pass.ExportPackageFact(&exported)
+-	fact.add(Fact{Registered: own})
+ 	for _, p := range pass.Pkg.Imports() {
+ 		var imported Fact
+ 		if pass.ImportPackageFact(p, &imported) {

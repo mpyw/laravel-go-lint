@@ -1,0 +1,17 @@
+two fields of one name at one depth are both visible
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/visible.go b/internal/search/declared/visible.go
+index 597b85d221eb..63e75fc7ba0a 100644
+--- a/internal/search/declared/visible.go
++++ b/internal/search/declared/visible.go
+@@ -50,7 +50,7 @@
+ 		f := st.Field(i)
+ 		at := append(slices.Clip(index), i)
+ 		old, seen := w.last[f.Name()]
+-		if seen && len(at) <= len(w.fields[old].index) {
++		if seen && len(at) < len(w.fields[old].index) {
+ 			w.fields[old].hidden = true
+ 		}
+ 		if !seen || len(at) < len(w.fields[old].index) {

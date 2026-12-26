@@ -1,0 +1,17 @@
+a time to compare with is a date
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..a98b8bf24d28 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -120,7 +120,7 @@
+ 		return ""
+ 	case limit.Path != "":
+ 		return "make both a date.Date, or both a time.Time"
+-	case held == form.Instant:
++	case false:
+ 		return "convert the time.Time with date.Of, which gives the day in its time zone"
+ 	}
+ 

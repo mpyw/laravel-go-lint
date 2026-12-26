@@ -1,0 +1,18 @@
+a form that Validate panics on in words of no analyzer is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/request.go b/internal/validation/form/request.go
+--- a/internal/validation/form/request.go
++++ b/internal/validation/form/request.go
+@@ -48,9 +48,7 @@
+ // method stop the walk without a Problem: those that the call may refuse in words that no
+ // analyzer gives.
+ func Accepted(t types.Type) bool {
+-	_, ended := requestWalks(t, false, true)
+-
+-	return !ended
++	return Requested(t, false, true) == nil
+ }
+ 
+ // requestWalks is Requested, and reports also whether one of the walks ends before

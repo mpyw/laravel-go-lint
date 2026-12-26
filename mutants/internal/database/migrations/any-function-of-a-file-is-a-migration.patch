@@ -1,0 +1,17 @@
+any function of a file is a migration
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..dfd57e43a3c6 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -70,7 +70,7 @@
+ 	for _, name := range scope.Names() {
+ 		obj := scope.Lookup(name)
+ 		at := fileAt(pass, obj.Pos())
+-		if fn, ok := obj.(*types.Func); ok && types.Identical(fn.Type(), run) {
++		if fn, ok := obj.(*types.Func); ok && fn != nil && run != nil {
+ 			holds[at] = append(holds[at], name)
+ 		}
+ 		// Another package may use an exported name.

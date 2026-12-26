@@ -1,0 +1,17 @@
+an inbox in a variable of before is dropped
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..c27a64344f3c 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -152,7 +152,7 @@
+ 	case *ast.AssignStmt:
+ 		id, _ := parent.Lhs[0].(*ast.Ident)
+ 
+-		return info.Defs[id], info.Defs[id] != nil && len(parent.Lhs) == 1
++		return info.Defs[id], len(parent.Lhs) == 1
+ 	}
+ 
+ 	return nil, false

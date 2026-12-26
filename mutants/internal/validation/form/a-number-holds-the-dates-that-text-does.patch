@@ -1,0 +1,17 @@
+a number holds the dates that text does
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 27927d65f3b4..6225026f8018 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -36,7 +36,7 @@
+ 	case isDeclared(value, "time", "Time"):
+ 		return value, Instant
+ 	}
+-	if b, ok := value.Underlying().(*types.Basic); ok && b.Info()&types.IsString != 0 {
++	if b, ok := value.Underlying().(*types.Basic); ok && b != nil {
+ 		return value, Calendar | Instant | Text
+ 	}
+ 

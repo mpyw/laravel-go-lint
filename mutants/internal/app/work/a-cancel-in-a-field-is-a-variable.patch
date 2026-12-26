@@ -1,0 +1,17 @@
+a cancel in a field is a variable
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..efdda0ec6db3 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -709,7 +709,7 @@
+ 			continue
+ 		}
+ 		ctx, cancel := variableOf(info, made.Lhs[0]), variableOf(info, made.Lhs[1])
+-		if ctx == nil || cancel == nil || variableOf(info, deferred.Call.Fun) != cancel || variable.Changed(info, c.body, ctx, made) {
++		if ctx == nil || variableOf(info, deferred.Call.Fun) != cancel || variable.Changed(info, c.body, ctx, made) {
+ 			continue
+ 		}
+ 		c.made[ctx] = lapse{pos: made.Pos(), from: from, by: types.ExprString(deferred.Call), stops: strings.HasPrefix(fn.Name(), "WithCancel")}

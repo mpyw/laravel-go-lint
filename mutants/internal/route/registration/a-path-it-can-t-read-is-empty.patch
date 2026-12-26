@@ -1,0 +1,17 @@
+a path it can't read is empty
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..9cb8a36b23d9 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -229,7 +229,7 @@
+ func Text(info *types.Info, e ast.Expr) (string, bool) {
+ 	value := info.Types[e].Value
+ 	if value == nil {
+-		return "", false
++		return "", true
+ 	}
+ 
+ 	return constant.StringVal(value), true

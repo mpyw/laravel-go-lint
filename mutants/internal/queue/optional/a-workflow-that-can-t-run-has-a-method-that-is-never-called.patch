@@ -1,0 +1,17 @@
+a workflow that can't run has a method that is never called
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..6a06346c2f27 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -91,7 +91,7 @@
+ // Workflows reports each method that the framework never calls on one of
+ // workflows. A value that isn't a workflow itself is package workflow's to report.
+ func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
+-	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s", "start")
++	report(pass, workflows, func(types.Type) bool { return true }, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s", "start")
+ 	declared(pass, jobtype.IsWorkflow, workflowMethods, "framework")
+ }
+ 

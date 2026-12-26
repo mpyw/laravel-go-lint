@@ -1,0 +1,16 @@
+a function that takes callbacks isn't read
+
+Check: go test -count=1 ./internal/queue/dispatch
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..9e4908ba1cfd 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -94,7 +94,6 @@
+ // TestCallersAreTheFrameworks reads the framework's source for them.
+ var callers = map[string]taker{
+ 	batch + "Then":    {0, Called},
+-	batch + "Catch":   {0, Called},
+ 	batch + "Finally": {0, Called},
+ 	chain + "Catch":   {0, Called},
+ }

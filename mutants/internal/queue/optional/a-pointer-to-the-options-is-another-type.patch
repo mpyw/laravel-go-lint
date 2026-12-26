@@ -1,0 +1,17 @@
+a pointer to the options is another type
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..f889d3cf3373 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -44,7 +44,7 @@
+ func givesOptions(sig *types.Signature) bool {
+ 	for _, vars := range []*types.Tuple{sig.Params(), sig.Results()} {
+ 		for v := range vars.Variables() {
+-			switch strings.TrimLeft(jobtype.Spell(v.Type()), "*[]") {
++			switch strings.TrimLeft(jobtype.Spell(v.Type()), "") {
+ 			case "go.laravel.com/queue.Options", "go.laravel.com/workflow.Options":
+ 				return true
+ 			}

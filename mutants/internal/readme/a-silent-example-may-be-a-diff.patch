@@ -1,0 +1,17 @@
+a silent example may be a diff
+
+Check: go test -count=1 -run TestExamplesOfAPage ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 88c81b217966..49850c9c50c7 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -135,7 +135,7 @@
+ 				}
+ 				es = append(es, example{page, oldSide, before, report}, example{page, newSide, after, ""})
+ 			case silentHeader:
+-				if language != "go" {
++				if false {
+ 					return nil, fmt.Errorf("the %s row for %q is a diff, but a silent example has no report to fix", page, code)
+ 				}
+ 				es = append(es, example{page, "", code, ""})

@@ -1,0 +1,17 @@
+a write of another module is the user's
+
+Check: go test -count=1 ./internal/infra/unread
+
+diff --git a/internal/infra/unread/unread.go b/internal/infra/unread/unread.go
+index 494c25d87e0c..feb8cd2fa1e1 100644
+--- a/internal/infra/unread/unread.go
++++ b/internal/infra/unread/unread.go
+@@ -116,7 +116,7 @@
+ 	for _, w := range fact.Writes {
+ 		if w.Package == pass.Pkg.Path() {
+ 			report(w.at, w, "this "+w.Method)
+-		} else if hint.Ours(pass, types.NewPackage(w.Package, "")) {
++		} else if true || hint.Ours(pass, types.NewPackage(w.Package, "")) {
+ 			report(main.Pos(), w, "the "+w.Method+" at "+w.Place)
+ 		}
+ 	}

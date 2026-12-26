@@ -1,0 +1,17 @@
+the Default of any package is console's
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..dcae68f7901d 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -139,7 +139,7 @@
+ 		return nil, ""
+ 	}
+ 	fn := typeutil.StaticCallee(p.TypesInfo, call)
+-	if fn == nil || fn.FullName() != console+fn.Name() {
++	if fn == nil {
+ 		return nil, ""
+ 	}
+ 

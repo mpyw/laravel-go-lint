@@ -1,0 +1,17 @@
+a near name is given without the words
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/hint/hint.go b/internal/hint/hint.go
+index 016638643ac4..15a2a8b5531b 100644
+--- a/internal/hint/hint.go
++++ b/internal/hint/hint.go
+@@ -37,7 +37,7 @@
+ // Add returns words with each hint after them. An empty hint is none. Words that are
+ // empty, since what the framework says isn't known, stay so.
+ func Add(words string, hints ...string) string {
+-	if words == "" {
++	if words == "-" {
+ 		return ""
+ 	}
+ 	for _, hint := range hints {

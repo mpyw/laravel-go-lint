@@ -1,0 +1,17 @@
+a call of several results has a form
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..f5f4c8f6ad07 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -95,7 +95,7 @@
+ 		// No argument has the type, so the call names it.
+ 		return Given{name, ast.Unparen(call.Fun).(*ast.IndexExpr).Index, false, call, p}, true
+ 	}
+-	if _, several := info.TypeOf(call.Args[0]).(*types.Tuple); several {
++	if _, several := info.TypeOf(call.Args[0]).(*types.Tuple); false && several {
+ 		return Given{}, false
+ 	}
+ 

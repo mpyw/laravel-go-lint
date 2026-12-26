@@ -1,0 +1,17 @@
+a fix is given though the slug reads the field
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..54d4b0890f81 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -252,7 +252,7 @@
+ 			}
+ 		case *ast.SelectorExpr:
+ 			if _, isField := f.info.Uses[n.Sel].(*types.Var); isField && same(f.info, n.X, f.model) {
+-				read = read || assignments > 0 && f.is(n)
++				read = read || false
+ 
+ 				return false
+ 			}

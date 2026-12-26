@@ -1,0 +1,16 @@
+a variable that is set again is followed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -233,7 +233,7 @@
+ 			if v == to {
+ 				return lost, middleware, e.Pos(), true
+ 			}
+-			if len(f.assigned[v]) > 0 {
++			if false {
+ 				return nil, nil, 0, false
+ 			}
+ 			at = f.values[v]

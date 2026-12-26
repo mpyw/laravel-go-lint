@@ -1,0 +1,17 @@
+a scheduled chain has no want
+
+Check: cd testdata && go test -count=1 -run TestAScheduledChainFails ./oracle
+
+diff --git a/testdata/queue/enclosed/enclosed.go b/testdata/queue/enclosed/enclosed.go
+index 9533ee24bf61..4d1ce7c60441 100644
+--- a/testdata/queue/enclosed/enclosed.go
++++ b/testdata/queue/enclosed/enclosed.go
+@@ -146,7 +146,7 @@
+ // Plans are the schedules, whose task fails when it is due.
+ var Plans = []func(s *schedule.Schedule){
+ 	func(s *schedule.Schedule) {
+-		s.Job(queue.NewChain(Import{}, Index{})).EveryMinute() // want `\*queue\.Chain isn't a job the application knows: add \*queue\.Chain\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: schedule a function with Call, which calls its Dispatch method\))$`
++		s.Job(queue.NewChain(Import{}, Index{})).EveryMinute()
+ 	},
+ 	func(s *schedule.Schedule) {
+ 		s.Job(queue.NewBatch(Import{})).EveryMinute() // want `\*queue\.PendingBatch isn't a job the application knows: add \*queue\.PendingBatch\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: schedule a function with Call, which calls its Dispatch method\))$`

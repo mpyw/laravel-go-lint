@@ -1,0 +1,17 @@
+ForGuests of a flag writes nothing
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..8a3efde12153 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -197,7 +197,7 @@
+ // around the call holds.
+ func flag(pass *analysis.Pass, call *ast.CallExpr) {
+ 	name := nameOf(pass.TypesInfo, call)
+-	if name != before && name != guests {
++	if name != before {
+ 		return
+ 	}
+ 	// A method is only called through a selector.

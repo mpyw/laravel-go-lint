@@ -1,0 +1,17 @@
+the method of a generic job is another type's
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..de328185df80 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -84,7 +84,7 @@
+ 	named, ok := declarer.(*types.Named)
+ 	other, also := types.Unalias(t).(*types.Named)
+ 
+-	return ok && also && named.Obj() == other.Obj()
++	return ok && also && named == other
+ }
+ 
+ // Redeclare is the Fix of an optional method called name of t, whose signature isn't the one

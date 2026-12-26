@@ -1,0 +1,17 @@
+a date rule is given the pointer in its field
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 27927d65f3b4..eb6d4fd65eaf 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -27,7 +27,7 @@
+ // made from time.Time or date.Date, or that embeds one, is neither. value is
+ // nil when it isn't known, as in an interface, and when t isn't.
+ func DatesIn(t types.Type) (value types.Type, read Dates) {
+-	value = unwrap(t)
++	value = t
+ 	switch {
+ 	case value == nil || types.IsInterface(value):
+ 		return nil, 0

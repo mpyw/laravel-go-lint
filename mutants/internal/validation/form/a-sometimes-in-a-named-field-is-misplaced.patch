@@ -1,0 +1,17 @@
+a Sometimes in a named field is misplaced
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..df6a26c07528 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -338,7 +338,7 @@
+ // type that the call gives has t outside any field.
+ func (w *walk) visit(t types.Type, direct bool, wraps []types.Type, field *types.Var) bool {
+ 	if value := sometimesValue(t); value != nil {
+-		if !direct {
++		if true {
+ 			w.found = &Problem{Type: t, Places: places(field)}
+ 			return true
+ 		}

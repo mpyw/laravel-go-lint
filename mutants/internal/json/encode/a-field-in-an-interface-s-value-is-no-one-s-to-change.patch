@@ -1,0 +1,17 @@
+a field in an interface's value is no one's to change
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..247fb1b3b1f7 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -146,7 +146,7 @@
+ 	}
+ 	last, given = lastOurs(pass, f.holds, f.held.path)
+ 	if last != "" || f.held.path == "" {
+-		last = Join(f.at, last)
++		last = f.at
+ 	}
+ 	if last == "" || last == f.at {
+ 		outer, _ := lastOurs(pass, root, f.at)

@@ -1,0 +1,15 @@
+a function in a variable is given an open router
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/guard/guard.go b/internal/route/guard/guard.go
+--- a/internal/route/guard/guard.go
++++ b/internal/route/guard/guard.go
+@@ -87,7 +87,6 @@
+ 		case *ast.FuncLit:
+ 			switch stack[i-1].(type) {
+ 			case *ast.AssignStmt, *ast.ValueSpec:
+-				return true
+ 			}
+ 		case *ast.CallExpr:
+ 			if g.of(n) != nil && g.guarded(n, map[*types.Var]bool{}) || slices.ContainsFunc(g.routers(n), func(e ast.Expr) bool { return g.guarded(e, map[*types.Var]bool{}) }) {

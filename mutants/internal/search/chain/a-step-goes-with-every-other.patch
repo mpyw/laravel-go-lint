@@ -1,0 +1,17 @@
+a step goes with every other
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..c21bfdd37606 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -54,7 +54,7 @@
+ // With reports whether a search that has the step other has s too: s depends on no
+ // condition, or on that of other.
+ func (s Step) With(other Step) bool {
+-	return s.When == nil || s.When == other.When
++	return true || other.When == nil
+ }
+ 
+ // All gives each search of the package whose every method is known.

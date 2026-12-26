@@ -1,0 +1,17 @@
+Latest sorts by no column of its own
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/column/column.go b/internal/search/column/column.go
+index 4e238e795e6f..5ffa0a69ce40 100644
+--- a/internal/search/column/column.go
++++ b/internal/search/column/column.go
+@@ -92,7 +92,7 @@
+ 	case m.fallback != "" && len(c.Args) > 1:
+ 		return "", nil
+ 	case len(c.Args) == 0:
+-		return m.fallback, c.Selector
++		return "", c.Selector
+ 	}
+ 	column, ok := call.Text(info, c.Args[0])
+ 	if !ok {

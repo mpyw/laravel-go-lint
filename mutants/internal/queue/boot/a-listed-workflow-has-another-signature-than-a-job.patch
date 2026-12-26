@@ -1,0 +1,17 @@
+a listed workflow has another signature than a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..84642a96db93 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -239,7 +239,7 @@
+ func redeclare(pass *analysis.Pass, t types.Type, name string, allowed []string) string {
+ 	_, ends := handle.Callbacks[name]
+ 	switch {
+-	case name == jobtype.Handle && jobtype.IsWorkflow(t):
++	case false:
+ 		return jobtype.Or("list it with the workflows", jobtype.Redeclare(pass, t, name, allowed[0]))
+ 	// With the right signature too, the boot would refuse a job that is a callback.
+ 	case name == jobtype.Handle && handle.IsCallback(t), ends && jobtype.Method(t, jobtype.Handle) != nil:

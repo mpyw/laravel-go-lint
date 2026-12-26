@@ -1,0 +1,17 @@
+a method or another package's function given to an application isn't read
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..226e1d37fe29 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -377,7 +377,7 @@
+ 		case *ast.Ident:
+ 			id = e
+ 		case *ast.SelectorExpr:
+-			id = e.Sel
++			_ = e
+ 		}
+ 		if fn, ok := pass.TypesInfo.Uses[id].(*types.Func); ok {
+ 			name = fn.FullName()

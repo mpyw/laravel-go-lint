@@ -1,0 +1,17 @@
+a field called Dialect asks for the database
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..9a8f55f9f6f6 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -153,7 +153,7 @@
+ 	ast.Inspect(body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.Ident:
+-			if fn, ok := r.pass.TypesInfo.Uses[n].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == call.DB {
++			if fn := r.pass.TypesInfo.Uses[n]; fn != nil {
+ 				found = found || fn.Name() == "Dialect" || fn.Name() == "InTransaction"
+ 			}
+ 		case *ast.CallExpr:

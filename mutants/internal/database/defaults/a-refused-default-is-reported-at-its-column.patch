@@ -1,0 +1,17 @@
+a refused default is reported at its column
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..f20b3bdc46cf 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -48,7 +48,7 @@
+ 				pass.ReportRangef(value, argsFormat, name)
+ 			}
+ 		case !types.IsInterface(t) && !literal(t) && schema.TypeSpellable(t):
+-			pass.ReportRangef(value, typeFormat, name, schema.TypeString(t))
++			pass.ReportRangef(n, typeFormat, name, schema.TypeString(t))
+ 		}
+ 	})
+ }

@@ -1,0 +1,17 @@
+a generic command is named with its constraints
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..37d02db5e91a 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -217,7 +217,7 @@
+ // Text writes t for a report, with the name of its package. A generic type has only
+ // the names of its type parameters, as in commands.Prune[T].
+ func Text(t types.Type) string {
+-	if named, ok := t.(*types.Named); ok && named.TypeArgs() == nil && named.TypeParams().Len() > 0 {
++	if named, ok := t.(*types.Named); ok && named.TypeArgs() == nil && named.TypeParams().Len() > 9 {
+ 		var args []types.Type
+ 		for param := range named.TypeParams().TypeParams() {
+ 			args = append(args, param)

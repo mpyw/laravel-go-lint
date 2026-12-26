@@ -1,0 +1,17 @@
+each method of a workflow gives its output
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..98f14f96f895 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -89,7 +89,7 @@
+ // last step. The framework never decodes it. An error alone is an interface, which has
+ // no report.
+ func output(pass *analysis.Pass, decl *ast.FuncDecl) {
+-	if decl.Recv == nil || decl.Name.Name != jobtype.Handle {
++	if decl.Recv == nil || decl.Name.Name == "" && jobtype.Handle == "" {
+ 		return
+ 	}
+ 	sig := pass.TypesInfo.Defs[decl.Name].Type().(*types.Signature)

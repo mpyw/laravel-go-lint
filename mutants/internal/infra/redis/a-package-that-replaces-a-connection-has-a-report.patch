@@ -1,0 +1,17 @@
+a package that replaces a connection has a report
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..7588707efd1f 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -51,7 +51,7 @@
+ // changes the methods that take a client out of it.
+ var (
+ 	clients = []string{redis + "From", redis + "Connection"}
+-	changes = []string{methods + "Add", methods + "Remove"}
++	changes = []string{methods + "Remove"}
+ )
+ 
+ const words = "every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close"

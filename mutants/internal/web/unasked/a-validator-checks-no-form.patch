@@ -1,0 +1,16 @@
+a validator checks no form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -389,7 +389,7 @@
+ 				named++
+ 			}
+ 		case *types.TypeName:
+-			any = any || obj.Pkg() != nil && obj.Pkg().Path() == "go.laravel.com/validation" && obj.Name() == "Validator"
++			any = any || obj.Pkg() != nil && obj.Pkg().Path() == "go.laravel.com/validation" && obj.Name() == "Validators"
+ 		}
+ 	}
+ 

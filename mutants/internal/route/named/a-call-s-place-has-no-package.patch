@@ -1,0 +1,17 @@
+a call's place has no package
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..410d04e490d0 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -117,7 +117,7 @@
+ 	Line          int
+ }
+ 
+-func (c Call) String() string { return fmt.Sprintf("%s/%s:%d", c.Package, c.File, c.Line) }
++func (c Call) String() string { return fmt.Sprintf("%s/%s:%d", "", c.File, c.Line) }
+ 
+ // Reports are the reports on a package.
+ type Reports []analysis.Diagnostic

@@ -1,0 +1,17 @@
+a pattern with a repeat isn't written out
+
+Check: go test -count=1 -run TestPatternMayMatchReadsRepeats ./internal/validation/argument
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..d3db31358e40 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -107,7 +107,7 @@
+ func patternMayMatch(pattern string) bool {
+ 	re, err := syntax.Parse(pattern, syntax.Perl)
+ 
+-	return err == nil && patternEnds(re.Simplify(), patternAnywhere) != 0
++	return err == nil && patternEnds(re, patternAnywhere) != 0
+ }
+ 
+ // patternEnds returns the places where a match of re that starts at one of from

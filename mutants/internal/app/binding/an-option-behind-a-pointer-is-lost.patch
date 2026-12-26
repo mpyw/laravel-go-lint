@@ -1,0 +1,17 @@
+an option behind a pointer is lost
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..f9dafc164279 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -90,7 +90,7 @@
+ 		if !ok {
+ 			return cur
+ 		}
+-		if m.info.Selections[sel].Indirect() {
++		if m.info.Selections[sel].Indirect() && false {
+ 			return cur
+ 		}
+ 		cur = cur.Parent()

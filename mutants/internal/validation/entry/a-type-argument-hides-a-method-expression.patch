@@ -1,0 +1,17 @@
+a type argument hides a method expression
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..e52f60ff62f6 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -227,7 +227,7 @@
+ 	fun := ast.Unparen(call.Fun)
+ 	// A method expression may have a type argument, as (*routing.Channels).Private[User].
+ 	if index, ok := fun.(*ast.IndexExpr); ok {
+-		fun = index.X
++		_ = index
+ 	}
+ 	if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.MethodExpr {
+ 		return call.Args[1:]

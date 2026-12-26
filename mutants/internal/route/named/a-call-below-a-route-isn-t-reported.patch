@@ -1,0 +1,17 @@
+a call below a route isn't reported
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..d74b43e0ec81 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -174,7 +174,7 @@
+ 		}
+ 		named[r.Name] = true
+ 		message, below := fact.below(own.Path, r, certain[false])
+-		if len(below) > 0 {
++		if false {
+ 			reports = append(reports, analysis.Diagnostic{Pos: r.at.Pos(), End: r.at.End(), Message: message})
+ 			own.Reported = append(own.Reported, below...)
+ 		}

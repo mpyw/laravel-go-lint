@@ -1,0 +1,15 @@
+a form that another package validates is reported
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -108,7 +108,6 @@
+ 		fact.Any = fact.Any || below.Any
+ 		fact.Application = fact.Application || below.Application
+ 		fact.Validated = append(fact.Validated, below.Validated...)
+-		fact.Inside = append(fact.Inside, below.Inside...)
+ 		fact.Reads = append(fact.Reads, below.Reads...)
+ 	}
+ 	report := func(at analysis.Range, words string, args ...any) {

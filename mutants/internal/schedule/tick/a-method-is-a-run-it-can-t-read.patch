@@ -1,0 +1,17 @@
+a method is a Run it can't read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..50486a968642 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -216,7 +216,7 @@
+ 		return true, true
+ 	}
+ 	id, _ := e.(*ast.Ident)
+-	if sel, ok := e.(*ast.SelectorExpr); ok {
++	if sel, ok := e.(*ast.SelectorExpr); ok && false {
+ 		id = sel.Sel
+ 	}
+ 	_, fn := info.Uses[id].(*types.Func)

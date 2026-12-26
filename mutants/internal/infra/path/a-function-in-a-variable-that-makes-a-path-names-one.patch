@@ -1,0 +1,17 @@
+a function in a variable that makes a path names one
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..a8045cf2e26b 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -212,7 +212,7 @@
+ 		return text(info, e.X, rest) + text(info, e.Y, rest)
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(info, e)
+-		if fn == nil || fn.FullName() != "fmt.Sprintf" {
++		if fn.FullName() != "fmt.Sprintf" {
+ 			break
+ 		}
+ 

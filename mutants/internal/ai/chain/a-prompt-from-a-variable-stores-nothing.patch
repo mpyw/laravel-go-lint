@@ -1,0 +1,17 @@
+a prompt from a variable stores nothing
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..0e8e5f6e6095 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -244,7 +244,7 @@
+ 		case !ok:
+ 			// ai.Prompt and ai.Structured start a prompt without an agent. Any other
+ 			// expression may hold a prompt that stores.
+-			if !adHoc(info, e) {
++			if false {
+ 				return
+ 			}
+ 		case c.of == "Definition" && slices.Contains(starts, c.name()):

@@ -1,0 +1,17 @@
+an answer of an interface type is of no other
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..a06f53954ef2 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -152,7 +152,7 @@
+ func (p prompt) typed(value ast.Expr) {
+ 	t := p.TypesInfo.TypeOf(value)
+ 	text, ok := printed.Of(p.TypesInfo, value)
+-	if !ok || types.IsInterface(p.answer) || types.Identical(t, p.answer) {
++	if !ok || types.Identical(t, p.answer) {
+ 		return
+ 	}
+ 	if words := schema.TypeWords(mistyped, text, p.question, t, p.answer); words != "" {

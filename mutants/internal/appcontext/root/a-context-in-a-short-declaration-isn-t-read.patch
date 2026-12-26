@@ -1,0 +1,17 @@
+a context in a short declaration isn't read
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..97634e500ddc 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -126,7 +126,7 @@
+ 			switch n := n.(type) {
+ 			case *ast.AssignStmt:
+ 				for i, id := range n.Lhs {
+-					declare(id, i, n.Rhs)
++					declare(id, i, nil)
+ 				}
+ 			case *ast.ValueSpec:
+ 				for i, id := range n.Names {

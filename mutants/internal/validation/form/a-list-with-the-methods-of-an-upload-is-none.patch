@@ -1,0 +1,17 @@
+a list with the methods of an upload is none
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..a3ef9f26cf99 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -180,7 +180,7 @@
+ // validation.File itself, when it is validated without its input.
+ func NeverUpload(t types.Type) bool {
+ 	t = unwrap(t)
+-	if t == nil || mayHaveMethod(t, "ContentType") {
++	if t == nil {
+ 		return false
+ 	}
+ 	switch t.Underlying().(type) {

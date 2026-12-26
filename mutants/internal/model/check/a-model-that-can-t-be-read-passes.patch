@@ -1,0 +1,17 @@
+a model that can't be read passes
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..0a12ab8d899e 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -70,7 +70,7 @@
+ 		ss := ch.strings(arg)
+ 		// m is T, or the model at the end of the path before the column. A
+ 		// morph_to relationship's interface isn't Usable.
+-		if m == nil || !m.Usable() || len(ss) == 0 {
++		if m == nil || len(ss) == 0 {
+ 			return false
+ 		}
+ 		if arg.Role == calls.RelationPath {

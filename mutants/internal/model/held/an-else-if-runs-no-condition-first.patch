@@ -1,0 +1,17 @@
+an else if runs no condition first
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..c1bf2e555707 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -207,7 +207,7 @@
+ 		case *ast.ForStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
+ 			return nil
+ 		case *ast.IfStmt:
+-			if stack[i+2] != statement.Init && (statement.Init != nil || stack[i+2] != statement.Cond) {
++			if statement == nil {
+ 				return nil
+ 			}
+ 		}

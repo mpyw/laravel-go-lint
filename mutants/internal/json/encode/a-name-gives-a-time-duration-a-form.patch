@@ -1,0 +1,17 @@
+a name gives a time.Duration a form
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..d7c9cea8108f 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -538,7 +538,7 @@
+ func nameless(v *types.Var) func(Storage) string {
+ 	return func(s Storage) string {
+ 		switch {
+-		case isDuration(indirect(v.Type())):
++		case false:
+ 			return "replace " + v.Name() + " with an int64 field, such as Seconds int64"
+ 		case !s.Keeps(v.Type()):
+ 			return leave(v.Name())

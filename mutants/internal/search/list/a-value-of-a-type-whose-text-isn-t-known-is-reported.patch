@@ -1,0 +1,17 @@
+a value of a type whose text isn't known is reported
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..b4207e871389 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -46,7 +46,7 @@
+ func problems(reader *schema.Reader, t types.Type) []declared.Problem {
+ 	if _, ok := t.Underlying().(*types.Struct); !ok {
+ 		words := schema.TypeWords("laravel.Options.Searchable lists %v, which isn't a model: list a zero value of each model type, such as models.Post{}", t)
+-		if words == "" {
++		if false {
+ 			return nil
+ 		}
+ 

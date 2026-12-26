@@ -1,0 +1,17 @@
+an index of another blueprint is built online
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..fb7936375315 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -247,7 +247,7 @@
+ 		if c.Name != "Online" {
+ 			return true
+ 		}
+-		if add, _ := call.Start(r.pass.TypesInfo, c.Receiver); add.Name != "Primary" && r.is(add.Receiver, blueprint) {
++		if add, _ := call.Start(r.pass.TypesInfo, c.Receiver); add.Name != "Primary" && add.Name != "" {
+ 			r.pass.ReportRangef(c.Selector, format, fix)
+ 		}
+ 

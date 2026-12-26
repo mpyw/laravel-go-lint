@@ -1,0 +1,17 @@
+a method that reads the dialect isn't known
+
+Check: go test -count=1 -run TestColumnsAreTheFrameworks ./internal/database/call
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..98c2b3176449 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -123,7 +123,7 @@
+ // databases. The blueprint keeps its first error, so there the framework
+ // never says a word about what is wrong with the column.
+ // TestColumnsAreTheFrameworks reads them from the framework's source.
+-var dialectal = map[string]bool{"Set": true, "Vector": true}
++var dialectal = map[string]bool{"Set": true}
+ 
+ // ColumnOf reads e, a column and its modifiers, such as
+ // table.String("name").Nullable(). It gives the call that adds the column to

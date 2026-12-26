@@ -1,0 +1,17 @@
+the key of a job's model holds the model
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..72d1ef5f7fc7 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -69,7 +69,7 @@
+ // value reads e, which is stored as a t at path.
+ func (r *reader) value(t types.Type, e ast.Expr, path string) {
+ 	if types.IsInterface(t) {
+-		if _, ok := types.Unalias(t).(*types.TypeParam); !ok {
++		if _, ok := types.Unalias(t).(*types.TypeParam); ok || !ok {
+ 			r.held(t, e, path)
+ 		}
+ 		return

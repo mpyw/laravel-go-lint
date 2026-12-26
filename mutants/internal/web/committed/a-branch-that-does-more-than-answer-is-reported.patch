@@ -1,0 +1,25 @@
+a branch that does more than answer is reported
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/committed/committed.go b/internal/web/committed/committed.go
+--- a/internal/web/committed/committed.go
++++ b/internal/web/committed/committed.go
+@@ -229,7 +229,7 @@
+ // answer is the web.Fail of err in body, when body is return web.Fail(err), nil, or res =
+ // web.Fail(err) of a variable outside the literal and then return nil.
+ func (t transaction) answer(body []ast.Stmt, err types.Object) *ast.CallExpr {
+-	if len(body) == 0 || len(body) > 2 {
++	if len(body) == 0 {
+ 		return nil
+ 	}
+ 	last, ok := body[len(body)-1].(*ast.ReturnStmt)
+@@ -238,7 +238,7 @@
+ 	}
+ 	var response ast.Expr
+ 	switch {
+-	case len(body) == 1 && len(last.Results) == 2:
++	case len(last.Results) == 2:
+ 		response = last.Results[0]
+ 	case len(body) == 2 && len(last.Results) == 1:
+ 		assignment, ok := body[0].(*ast.AssignStmt)

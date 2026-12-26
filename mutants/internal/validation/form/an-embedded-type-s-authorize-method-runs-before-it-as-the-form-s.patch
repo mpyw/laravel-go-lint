@@ -1,0 +1,17 @@
+an embedded type's Authorize method runs before it as the form's
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..edf0d1d9ae18 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -263,7 +263,7 @@
+ // one. A method of a value receiver has a copy of its struct, and fills none
+ // either.
+ func authorizeOnNil(t types.Type, filled bool, around ...types.Object) (found *Problem, ended bool) {
+-	if method, own := methodNamed(t, "Authorize"); own {
++	if method, own := methodNamed(t, "Authorize"); own || method != nil {
+ 		receiver := method.Signature().Recv().Type()
+ 		filled = filled || deref(receiver) != receiver
+ 	}

@@ -1,0 +1,17 @@
+work without the lock has no want
+
+Check: cd testdata && go test -count=1 -run TestWorkRunsWithoutTheLock ./oracle
+
+diff --git a/testdata/infra/locked/locked.go b/testdata/infra/locked/locked.go
+index 44b94c8c0b38..492dbbe76538 100644
+--- a/testdata/infra/locked/locked.go
++++ b/testdata/infra/locked/locked.go
+@@ -76,7 +76,7 @@
+ var Guards = []func(ctx context.Context, work func()) error{
+ 	func(ctx context.Context, work func()) error {
+ 		lock := cache.Lock(Name, time.Minute)
+-		_, err := lock.Acquire(ctx) // want `^the code after this Acquire runs while another holds the lock too, since the first result is dropped: read it, and go on only when it is true$`
++		_, err := lock.Acquire(ctx)
+ 		if err != nil {
+ 			return err
+ 		}

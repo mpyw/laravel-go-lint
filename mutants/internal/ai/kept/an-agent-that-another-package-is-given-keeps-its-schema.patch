@@ -1,0 +1,17 @@
+an agent that another package is given keeps its schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..dfc7979ea3fa 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -171,7 +171,7 @@
+ 		return !replaces(fn)
+ 	}
+ 	params := fn.Origin().Signature().Params()
+-	if fn.Pkg() != w.pass.Pkg || i >= params.Len() || fn.Signature().Variadic() && i == params.Len()-1 {
++	if i >= params.Len() || fn.Signature().Variadic() && i == params.Len()-1 {
+ 		return false
+ 	}
+ 

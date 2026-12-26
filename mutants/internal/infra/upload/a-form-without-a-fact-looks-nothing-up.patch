@@ -1,0 +1,16 @@
+a form without a fact looks nothing up
+
+Check: go test -count=1 ./internal/infra/upload
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -378,7 +378,7 @@
+ 	method := selection.Obj().(*types.Func).Origin()
+ 	looked := f.methods[method]
+ 	if looked == nil {
+-		return holds(method.Signature().Recv().Type(), true)
++		return false
+ 	}
+ 
+ 	return slices.ContainsFunc(fields, func(field *types.Var) bool { return slices.Contains(looked.Fields, field.Name()) })

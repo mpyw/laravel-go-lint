@@ -1,0 +1,17 @@
+a query that runs after the loop is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..5b3d9aba5bfc 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -201,7 +201,7 @@
+ 		case *ast.DeferStmt:
+ 			// It runs after the loop.
+ 			return false
+-		case *ast.FuncLit, *ast.GoStmt:
++		case *ast.GoStmt:
+ 			// Its queries may run once the loop has ended, but what it says of
+ 			// the error may decide what runs before.
+ 			unsure = r.uses(n, failure) || unsure

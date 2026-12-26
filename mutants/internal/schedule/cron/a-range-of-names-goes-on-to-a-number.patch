@@ -1,0 +1,17 @@
+a range of names goes on to a number
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..404c223f6f57 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -152,7 +152,7 @@
+ 		end = f.min + len(f.names) - 1
+ 		last = strconv.Itoa(end)
+ 		if _, err := strconv.Atoi(from); err != nil {
+-			last = f.names[len(f.names)-1]
++			last = strconv.Itoa(end)
+ 		}
+ 		if _, err := strconv.Atoi(to); err != nil {
+ 			first = f.names[0]

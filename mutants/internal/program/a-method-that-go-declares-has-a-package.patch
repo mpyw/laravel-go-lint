@@ -1,0 +1,17 @@
+a method that Go declares has a package
+
+Check: go test -count=1 ./internal/program
+
+diff --git a/internal/program/program.go b/internal/program/program.go
+index 5cddc9dc7333..490e38d42476 100644
+--- a/internal/program/program.go
++++ b/internal/program/program.go
+@@ -71,7 +71,7 @@
+ // Framework reports whether pkg is one of the framework's. A nil is the package of what Go
+ // itself declares, such as the method of an error.
+ func Framework(pkg *types.Package) bool {
+-	return pkg != nil && (pkg.Path() == framework || strings.HasPrefix(pkg.Path(), framework+"/"))
++	return (pkg.Path() == framework || strings.HasPrefix(pkg.Path(), framework+"/"))
+ }
+ 
+ // Option gives the name of the field of laravel.Options that id names, or "". Without the

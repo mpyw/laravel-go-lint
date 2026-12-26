@@ -1,0 +1,17 @@
+any int64 is a time.Duration
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..c34cdbf66577 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -379,7 +379,7 @@
+ // choose a form (arshal_time.go:59, go.dev/issue/71631). Another type that is
+ // declared as one is a number.
+ func isDuration(t types.Type) bool {
+-	return types.TypeString(types.Unalias(t), nil) == "time.Duration"
++	return types.Identical(t.Underlying(), types.Typ[types.Int64])
+ }
+ 
+ // marshalMethods are those that json/v2 encodes a value with, and

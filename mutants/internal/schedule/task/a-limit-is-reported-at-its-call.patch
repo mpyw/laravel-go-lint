@@ -1,0 +1,17 @@
+a limit is reported at its call
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..8186f3069677 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -41,7 +41,7 @@
+ 		switch fn.FullName() {
+ 		case pkgPath + ".Map", pkgPath + ".Each":
+ 			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); ok && limit < 1 {
+-				pass.ReportRangef(call.Args[limitArg], limitFormat, fn.Name(), limit)
++				pass.ReportRangef(call, limitFormat, fn.Name(), limit)
+ 			}
+ 		case pkgPath + ".First":
+ 			if len(call.Args) == 1 {

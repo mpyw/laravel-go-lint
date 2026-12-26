@@ -1,0 +1,19 @@
+a response that is dropped is sent
+
+Check: cd testdata && go test -count=1 -run TestADroppedAnswerSendsNothing ./oracle
+
+diff --git a/testdata/route/builder/queries.go b/testdata/route/builder/queries.go
+index 0fbd2c9c00e6..b8673b1ba5d7 100644
+--- a/testdata/route/builder/queries.go
++++ b/testdata/route/builder/queries.go
+@@ -172,9 +172,7 @@
+ 	},
+ 	{
+ 		func(*web.Request) *web.Response {
+-			web.NoContent() // want "NoContent only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
+-
+-			return web.Text("the secret")
++			return web.NoContent() // want "NoContent only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
+ 		},
+ 		func(*web.Request) *web.Response { return web.NoContent() },
+ 	},

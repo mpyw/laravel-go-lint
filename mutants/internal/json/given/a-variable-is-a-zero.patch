@@ -1,0 +1,17 @@
+a variable is a zero
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..5baf641001c6 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -270,7 +270,7 @@
+ 	}
+ 	tv := r.info.Types[e]
+ 	if tv.Value == nil {
+-		return tv.IsNil()
++		return true
+ 	}
+ 	switch tv.Value.Kind() {
+ 	case constant.String:

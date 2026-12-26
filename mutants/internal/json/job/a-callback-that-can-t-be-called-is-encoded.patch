@@ -1,0 +1,17 @@
+a callback that can't be called is encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..d6c1874bcab2 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -33,7 +33,7 @@
+ 		}
+ 	}
+ 	for _, callback := range dispatch.Callbacks(pass) {
+-		if handle.IsCallback(callback.Type) {
++		if true || handle.IsCallback(callback.Type) {
+ 			report(pass, callback, stored.Value{Act: "dispatch with the callback %s", Back: "the queue can't read the callback %s back", In: "the callback's method"})
+ 		}
+ 	}

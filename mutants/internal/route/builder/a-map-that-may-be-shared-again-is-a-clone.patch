@@ -1,0 +1,17 @@
+a map that may be shared again is a clone
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..2e07df061d6e 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -1136,7 +1136,7 @@
+ 		}
+ 	}
+ 	for _, st := range stores {
+-		if st != last && (last == nil || !before(st, last)) && !after(st, at) && (st.Addr == obj || len(s.refers(st.Val)) > 0) {
++		if st != last && (last == nil || !before(st, last)) && !after(st, at) && (false) {
+ 			return nil, false
+ 		}
+ 	}

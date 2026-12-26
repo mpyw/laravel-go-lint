@@ -1,0 +1,17 @@
+a function of any result is a Register function
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..22369e25e2aa 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -80,7 +80,7 @@
+ func registrarParam(sig *types.Signature) *types.Var {
+ 	params, results := sig.Params(), sig.Results()
+ 	if params.Len() != 1 || !boot.IsPointerTo(params.At(0).Type(), pkgPath, "Registrar") ||
+-		results.Len() != 1 || !types.Identical(results.At(0).Type(), types.Universe.Lookup("error").Type()) {
++		results.Len() != 1 || false {
+ 		return nil
+ 	}
+ 

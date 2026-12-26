@@ -1,0 +1,16 @@
+a write in a function literal is in the loop
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -222,7 +222,7 @@
+ 	}
+ 	ast.Inspect(loop.Body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+-		case *ast.FuncLit, *ast.GoStmt, *ast.DeferStmt:
++		case *ast.GoStmt:
+ 			// It may run after the loop.
+ 			return false
+ 		case *ast.CallExpr:

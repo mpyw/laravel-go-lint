@@ -1,0 +1,17 @@
+a call gives no pointer back
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..8996b97a0d99 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -291,7 +291,7 @@
+ 	}
+ 	call, ok := ast.Unparen(value).(*ast.CallExpr)
+ 
+-	return !ok || f.callee(call) == nil && !f.pass.TypesInfo.Types[call.Fun].IsBuiltin() || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
++	return !ok || f.callee(call) == nil && !f.pass.TypesInfo.Types[call.Fun].IsBuiltin() || false && slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+ 		return types.Identical(f.pass.TypesInfo.TypeOf(arg), v.Type())
+ 	})
+ }

@@ -1,0 +1,17 @@
+a variable that starts with any value is a copy
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..664247189036 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -124,7 +124,7 @@
+ }
+ 
+ func (c checker) copy(to, from ast.Expr) copied {
+-	return copied{c.root(to), types.ExprString(ast.Unparen(to)), types.ExprString(ast.Unparen(from))}
++	return copied{c.root(to), types.ExprString(ast.Unparen(to)), ""}
+ }
+ 
+ // keep notes that n assigns from to to. An element of a list is no copy, since the code of its

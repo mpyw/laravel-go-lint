@@ -1,0 +1,17 @@
+a list of bytes comes back as a list
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..a2363f6913ea 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -182,7 +182,7 @@
+ 		}
+ 	case *types.Slice:
+ 		// A list of bytes is a string in JSON.
+-		if basic, ok := u.Elem().Underlying().(*types.Basic); !ok || basic.Kind() != types.Uint8 {
++		if basic, ok := u.Elem().Underlying().(*types.Basic); !ok || basic.Kind() != types.Uint16 {
+ 			return "an []any"
+ 		}
+ 	case *types.Map, *types.Struct:

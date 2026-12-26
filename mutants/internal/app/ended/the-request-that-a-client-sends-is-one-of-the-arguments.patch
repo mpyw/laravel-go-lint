@@ -1,0 +1,17 @@
+the request that a client sends is one of the arguments
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..3d807a139f04 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -116,7 +116,7 @@
+ 		case *ast.CallExpr:
+ 			args := entry.Args(f.info, n)
+ 			// One call may give the client and the request.
+-			if len(args) == 0 || !f.calls(n, "(*net/http.Client).Do") {
++			if !f.calls(n, "(*net/http.Client).Do") {
+ 				break
+ 			}
+ 			id, _ := args[0].(*ast.Ident)

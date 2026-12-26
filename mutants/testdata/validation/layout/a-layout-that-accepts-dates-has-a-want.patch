@@ -1,0 +1,17 @@
+a layout that accepts dates has a want
+
+Check: cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle
+
+diff --git a/testdata/validation/layout/layout.go b/testdata/validation/layout/layout.go
+index 7520b293f689..bc7875ba1df5 100644
+--- a/testdata/validation/layout/layout.go
++++ b/testdata/validation/layout/layout.go
+@@ -74,7 +74,7 @@
+ 	},
+ 
+ 	func() (validation.Rule, []string) {
+-		return rule.DateFormat(iso), []string{"2024-02-29", "1999-12-31"}
++		return rule.DateFormat(iso), []string{"2024-02-29", "1999-12-31"} // want `accepts`
+ 	},
+ 	func() (validation.Rule, []string) {
+ 		return rule.DateFormat(time.RFC1123), []string{"Thu, 29 Feb 2024 08:09:07 UTC", "Fri, 31 Dec 1999 23:59:58 UTC"}

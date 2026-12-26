@@ -1,0 +1,17 @@
+a missing column has no near name
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..eb3537cecaf1 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -96,7 +96,7 @@
+ 		if names[name] {
+ 			continue
+ 		}
+-		message := hint.Add(schema.TypeWords(columnFormat, row, name), suggest.Hint(suggest.Nearest(name, known)))
++		message := hint.Add(schema.TypeWords(columnFormat, row, name), suggest.Hint(suggest.Nearest(name, known[:0])))
+ 
+ 		return column, message
+ 	}

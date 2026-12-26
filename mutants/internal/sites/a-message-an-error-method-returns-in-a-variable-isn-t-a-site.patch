@@ -1,0 +1,17 @@
+a message an Error method returns in a variable isn't a site
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..bfc517a289fd 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -120,7 +120,7 @@
+ 					return
+ 				}
+ 				holder := slices.Contains(holders, types.ExprString(lhs))
+-				if holder || returned[types.ExprString(lhs)] {
++				if holder {
+ 					switch {
+ 					case errorText(rhs):
+ 					case rhs != nil && message(rhs):

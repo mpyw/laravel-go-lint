@@ -1,0 +1,17 @@
+a command that asks for no ticks is reported
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..c00d343b2c3c 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -165,7 +165,7 @@
+ 				c.once(object{fn}, "the framework never calls the %s method of %s, since it has another signature, so %s: declare it as %s", m.name, name, m.without, m.source)
+ 			}
+ 		case m.name == withTicks:
+-			if jobtype.Method(t, longRunning) == nil && c.asks(fn) {
++			if jobtype.Method(t, longRunning) == nil {
+ 				c.once(object{fn}, "the framework never calls the %s method of %s, since the command has no LongRunning method, so %s: declare LongRunning() bool on %s, and return true", m.name, name, m.without, name)
+ 			}
+ 		case m.name == flags:

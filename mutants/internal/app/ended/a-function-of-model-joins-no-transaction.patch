@@ -1,0 +1,17 @@
+a function of model joins no transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..02a90e236f97 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -229,7 +229,7 @@
+ 	case fn.Pkg().Path() == "go.laravel.com/httpclient" || fn.Name() == "CreateDatabase":
+ 		return false
+ 	case fn.Signature().Recv() == nil:
+-		return true
++		return false
+ 	}
+ 
+ 	return f.Unbound(receiver(call))

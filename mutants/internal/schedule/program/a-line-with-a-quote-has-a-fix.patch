@@ -1,0 +1,17 @@
+a line with a quote has a fix
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..83aff4fe95e4 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -110,7 +110,7 @@
+ func fix(line string, more bool) string {
+ 	words := strings.Fields(line)
+ 	switch {
+-	case strings.ContainsAny(line, "'\"\\$`*?~") || variable.MatchString(words[0]):
++	case variable.MatchString(words[0]):
+ 		return ""
+ 	case isShell(line):
+ 		if more {

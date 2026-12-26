@@ -1,0 +1,17 @@
+Weights may be on any search
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..9032bb18b333 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -90,7 +90,7 @@
+ // checkOptions reports a MinSimilarity or Weights without the mode that it is for.
+ func (s *search) checkOptions() {
+ 	for _, step := range s.Steps {
+-		if step.Name != "MinSimilarity" && step.Name != "Weights" {
++		if step.Name != "MinSimilarity" {
+ 			continue
+ 		}
+ 		if step.Name == "Weights" && s.mode(step) == "semantic" {

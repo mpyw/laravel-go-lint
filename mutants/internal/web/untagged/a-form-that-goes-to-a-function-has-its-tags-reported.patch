@@ -1,0 +1,16 @@
+a form that goes to a function has its tags reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -93,7 +93,7 @@
+ 			read := formvar.New(pass)
+ 			vars = &read
+ 		}
+-		if !vars.Kept(stack) {
++		if !vars.Kept(stack) && false {
+ 			return true
+ 		}
+ 		r := read{pass, call, name, t, place >= 0 && len(entry.Args(pass.TypesInfo, call)) > place+1}

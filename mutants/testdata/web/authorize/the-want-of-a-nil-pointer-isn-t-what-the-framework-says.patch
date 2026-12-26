@@ -1,0 +1,17 @@
+the want of a nil pointer isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/authorize/nil.go b/testdata/web/authorize/nil.go
+index fbb834e5871d..da07c9060b55 100644
+--- a/testdata/web/authorize/nil.go
++++ b/testdata/web/authorize/nil.go
+@@ -11,7 +11,7 @@
+ var Nil = []func(r *web.Request){
+ 	func(r *web.Request) {
+ 		type form struct {
+-			*shared.Desk // want `embedded pointer struct \*shared\.Desk on authorize\.form defines Authorize, which cannot run on a nil pointer; embed shared\.Desk by value or initialize it before ValidateInto`
++			*shared.Desk // want `embedded pointer struct \*shared\.Desk on authorize\.form defines Authorize, which may not run on a nil pointer; embed shared\.Desk by value or initialize it before ValidateInto`
+ 			Title        string
+ 		}
+ 		_, _ = r.Validate[form]()

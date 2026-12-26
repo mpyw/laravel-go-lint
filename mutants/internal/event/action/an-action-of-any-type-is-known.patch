@@ -1,0 +1,17 @@
+an action of any type is known
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..4d8cda47888e 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -346,7 +346,7 @@
+ 				element = entry.Value
+ 			}
+ 			t := r.pass.TypesInfo.TypeOf(element)
+-			if types.IsInterface(t) || r.name(t) == "" {
++			if r.name(t) == "" {
+ 				return names, false
+ 			}
+ 			names = append(names, r.name(t))

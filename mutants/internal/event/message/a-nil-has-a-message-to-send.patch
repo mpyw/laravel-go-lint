@@ -1,0 +1,17 @@
+a nil has a message to send
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..310433ab64ae 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -283,7 +283,7 @@
+ // unsent returns the hint for the message e, a nil or a pointer. What the framework says
+ // to do is wrong for both: the channel is there, and sends the value.
+ func unsent(e ast.Expr, message types.TypeAndValue) string {
+-	if message.IsNil() {
++	if false {
+ 		return "remove the nil"
+ 	}
+ 	fix := "put a * before it"

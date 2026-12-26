@@ -1,0 +1,17 @@
+a method in a parameter has no receiver
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..8a1e6321a4a9 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -859,7 +859,7 @@
+ 			return nil, r
+ 		}
+ 		if fn = held.fn; held.recv != nil {
+-			recv = *held.recv
++			_ = *held.recv
+ 		}
+ 	}
+ 	if fn == nil {

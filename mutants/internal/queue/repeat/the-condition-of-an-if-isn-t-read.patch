@@ -1,0 +1,17 @@
+the condition of an if isn't read
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..9421c58fc9a1 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -183,7 +183,7 @@
+ 		if statement.Init != nil {
+ 			ast.Inspect(statement.Init, collect)
+ 		}
+-		ast.Inspect(statement.Cond, collect)
++		_ = collect
+ 	}
+ 
+ 	return all

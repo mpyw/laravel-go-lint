@@ -1,0 +1,19 @@
+the places of Name and Run aren't the framework's
+
+Check: go test -count=1 -run TestEntriesAreTheFrameworks ./internal/database/migrations
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..3384604227da 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -41,8 +41,8 @@
+ 
+ // The places of Name and Run in db.Migration.
+ const (
+-	nameField = iota
+-	runField
++	runField = iota
++	nameField
+ )
+ 
+ // Run reports the mistakes in the package's list. It is silent on a list that

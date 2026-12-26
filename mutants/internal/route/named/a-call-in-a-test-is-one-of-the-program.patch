@@ -1,0 +1,16 @@
+a call in a test is one of the program
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -155,7 +155,7 @@
+ 	certain := map[bool]map[string]bool{false: fact.certain(false), true: tested.certain(true)}
+ 	seen := map[bool]*Fact{false: fact, true: tested}
+ 	for _, c := range calls {
+-		if param := seen[c.test].lacks(c.Call, certain[c.test], c.test); param != "" {
++		if param := seen[c.test].lacks(c.Call, certain[false], false); param != "" {
+ 			reports = append(reports, analysis.Diagnostic{Pos: c.at.Pos(), End: c.at.End(), Message: fmt.Sprintf(ofRoute+missing, c.Name, param)})
+ 			if !c.test {
+ 				own.Reported = append(own.Reported, c.Call)

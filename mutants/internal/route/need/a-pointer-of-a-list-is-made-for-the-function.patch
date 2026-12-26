@@ -1,0 +1,17 @@
+a pointer of a list is made for the function
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..48d5f7a673ba 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -382,7 +382,7 @@
+ 		case *ast.ValueSpec:
+ 			names, values = expressions(up.Names), up.Values
+ 		case *ast.RangeStmt, *ast.Field:
+-			return true
++			return false
+ 		}
+ 		at := slices.Index(names, ast.Expr(id))
+ 		if at < 0 || len(values) == 0 {

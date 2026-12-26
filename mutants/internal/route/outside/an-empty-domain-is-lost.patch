@@ -1,0 +1,16 @@
+an empty domain is lost
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -250,7 +250,7 @@
+ 					lost["prefix"] = true
+ 				}
+ 			case name == "Domain":
+-				if domain, ok := registration.Text(f.pass.TypesInfo, e.Args[0]); ok && domain != "" {
++				if domain, ok := registration.Text(f.pass.TypesInfo, e.Args[0]); ok && domain != "-" {
+ 					lost["domain"] = true
+ 				}
+ 			}

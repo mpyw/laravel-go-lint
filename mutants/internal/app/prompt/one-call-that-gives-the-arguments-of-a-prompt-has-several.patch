@@ -1,0 +1,17 @@
+one call that gives the arguments of a prompt has several
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..c1580a33ea30 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -70,7 +70,7 @@
+ 		// may give all the arguments, as in c.Ask(port()).
+ 		signature := pass.TypesInfo.TypeOf(call.Fun).(*types.Signature)
+ 		first := signature.Params().Len() - 1
+-		if len(call.Args) < first {
++		if false {
+ 			return
+ 		}
+ 		at := first - 1

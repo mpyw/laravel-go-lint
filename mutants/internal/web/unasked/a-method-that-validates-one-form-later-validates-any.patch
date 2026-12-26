@@ -1,0 +1,16 @@
+a method that validates one form later validates any
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -427,7 +427,7 @@
+ 		if instance, ok := info.Instances[n.(*ast.SelectorExpr).Sel]; ok {
+ 			t := instance.TypeArgs.At(0)
+ 			validated.Set(t, true)
+-			found = found || schema.HasTypeParam(t)
++			found = true
+ 
+ 			return true
+ 		}

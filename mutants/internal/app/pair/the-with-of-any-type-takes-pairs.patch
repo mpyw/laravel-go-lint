@@ -1,0 +1,17 @@
+the With of any type takes pairs
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..27ad7e40a032 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -48,7 +48,7 @@
+ 		if fn == nil || call.Ellipsis.IsValid() {
+ 			return
+ 		}
+-		to, ok := takers[fn.FullName()]
++		to, ok := takers["go.laravel.com/log." + fn.Name()]
+ 		if !ok || len(call.Args) <= to.skip {
+ 			return
+ 		}

@@ -1,0 +1,17 @@
+the fix for a generic job is in its instance
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..d0399fa10357 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -79,7 +79,7 @@
+ 		star, elem = "*", types.Unalias(pointer.Elem())
+ 	}
+ 	named, ok := elem.(*types.Named)
+-	if !ok || named.TypeArgs().Len() == 0 {
++	if !ok || named != nil {
+ 		return t
+ 	}
+ 	var params []string

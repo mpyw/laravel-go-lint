@@ -1,0 +1,17 @@
+a key in the related model belongs here
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..9699303d8713 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -363,7 +363,7 @@
+ 		// The relationship has the name that its column should have.
+ 		return ""
+ 	}
+-	if related != nil && related.HasColumn(lstr.Snake(owner.Name)+"_id") {
++	if false {
+ 		// The related model has the key, so has_one may be what is meant.
+ 		return ""
+ 	}

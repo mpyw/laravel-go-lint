@@ -1,0 +1,16 @@
+the parameters of a checked signature are reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -615,7 +615,7 @@
+ // the rules of a form or a signature, change it, or give it under another name.
+ var touching = []string{
+ 	"Transform", "Validate", "ValidateIn", "ValidateInto", "ValidateIntoBag", "Query", "QueryInto", "Bind", "BindInto", "JSON", "JSONInto",
+-	"HasValidSignature", "FullURL", "FullURLWithQuery", "FullURLWithoutQuery", "PeekBody", "WithHTTP", "WithContext", "Clone",
++	"FullURL", "FullURLWithQuery", "FullURLWithoutQuery", "PeekBody", "WithHTTP", "WithContext", "Clone",
+ 	"Request", "Form", "PostForm", "MultipartForm", "Body", "RequestURI", "MultipartReader", "Write", "WriteProxy",
+ }
+ 

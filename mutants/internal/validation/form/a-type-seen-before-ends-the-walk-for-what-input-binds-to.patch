@@ -1,0 +1,20 @@
+a type seen before ends the walk for what input binds to
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..099f491bb889 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -64,7 +64,10 @@
+ 	if isOpen(t) && (!w.declared || types.IsInterface(t)) {
+ 		return !w.declared
+ 	}
+-	if readsText(t) || contains(w.seen, t) {
++	if contains(w.seen, t) {
++		return true
++	}
++	if readsText(t) {
+ 		return false
+ 	}
+ 	w.seen = append(w.seen, t)

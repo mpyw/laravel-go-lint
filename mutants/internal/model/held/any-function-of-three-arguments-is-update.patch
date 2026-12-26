@@ -1,0 +1,19 @@
+any function of three arguments is Update
+
+The writes of models, the modelwrite analyzer.
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..02e5b9ef7bd9 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -63,7 +63,7 @@
+ 
+ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-	if fn == nil || fn.FullName() != "go.laravel.com/model.Update" || len(call.Args) != 3 {
++	if fn == nil || len(call.Args) != 3 {
+ 		return
+ 	}
+ 	switch stack[len(stack)-2].(type) {

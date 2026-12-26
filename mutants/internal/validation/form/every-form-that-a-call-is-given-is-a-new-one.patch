@@ -1,0 +1,17 @@
+every form that a call is given is a new one
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/request.go b/internal/validation/form/request.go
+index fe6148028ce8..e8c8237474ea 100644
+--- a/internal/validation/form/request.go
++++ b/internal/validation/form/request.go
+@@ -53,7 +53,7 @@
+ 	if a.visit(t, nil, authorizeAt{}) {
+ 		return a.found, true
+ 	}
+-	if found, ended = authorizeOnNil(t, !fresh); ended {
++	if found, ended = authorizeOnNil(t, false); ended {
+ 		return found, true
+ 	}
+ 	w := walk{schema: true, request: true, given: given}

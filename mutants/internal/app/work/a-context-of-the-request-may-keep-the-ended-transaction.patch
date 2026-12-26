@@ -1,0 +1,17 @@
+a context of the request may keep the ended transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..f320772e44b0 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -783,7 +783,7 @@
+ 	}
+ 	from := c.source(given.Arg)
+ 	switch {
+-	case from == nil && given.Joins && len(c.over) > 0:
++	case given.Joins && len(c.over) > 0:
+ 		return ""
+ 	case from != nil && c.serves() && ended.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
+ 		return "use " + from.Name() + " instead"

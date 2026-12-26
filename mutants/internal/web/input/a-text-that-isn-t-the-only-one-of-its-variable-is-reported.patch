@@ -1,0 +1,16 @@
+a text that isn't the only one of its variable is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -345,7 +345,7 @@
+ 	f.reading[v] = true
+ 	defer delete(f.reading, v)
+ 	for i, s := range sets {
+-		if i > 0 && !s.adds || !f.reaches(s.stmt, id) {
++		if i < 0 && !s.adds || !f.reaches(s.stmt, id) {
+ 			return nil
+ 		}
+ 		pieces = append(pieces, f.Pieces(s.value)...)

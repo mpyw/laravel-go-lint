@@ -1,0 +1,16 @@
+a query on another connection counts
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/committed/committed.go b/internal/web/committed/committed.go
+--- a/internal/web/committed/committed.go
++++ b/internal/web/committed/committed.go
+@@ -174,7 +174,7 @@
+ 		}
+ 		fn := typeutil.StaticCallee(t.info, call)
+ 		switch {
+-		case fn == nil || fn.Name() == "On":
++		case fn == nil:
+ 			return false
+ 		case starts[fn.Origin().FullName()]:
+ 			return true

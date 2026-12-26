@@ -1,0 +1,17 @@
+a method expression is called on its package
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..6fce4b0da066 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -567,7 +567,7 @@
+ // called on, or the first argument.
+ func (c *check) first(call *ast.CallExpr, to taker) ast.Expr {
+ 	args := entry.Args(c.pass.TypesInfo, call)
+-	if on, ok := call.Fun.(*ast.SelectorExpr); ok && to.runs == later && to.place == 0 && len(args) == len(call.Args) {
++	if on, ok := call.Fun.(*ast.SelectorExpr); ok && to.runs == later && to.place == 0 && len(args) > 0 {
+ 		return on.X
+ 	}
+ 

@@ -1,0 +1,17 @@
+an Authorize method sets no pointer of an embedded struct
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..b0a33adad2ef 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -278,7 +278,7 @@
+ 		case !walksEmbed(f, st.Tag(i)):
+ 			continue
+ 		case inner == f.Type():
+-			if found, ended = authorizeOnNil(inner, filled, way...); ended {
++			if found, ended = authorizeOnNil(inner, false, way...); ended {
+ 				return found, true
+ 			}
+ 			continue

@@ -1,0 +1,16 @@
+a deferred function that returns is read on
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
+--- a/internal/queue/replayed/replayed.go
++++ b/internal/queue/replayed/replayed.go
+@@ -131,7 +131,7 @@
+ 				writes = append(writes, write{call, name, true})
+ 			}
+ 		}
+-		if !goesOn(info, statement) {
++		if false {
+ 			break
+ 		}
+ 	}

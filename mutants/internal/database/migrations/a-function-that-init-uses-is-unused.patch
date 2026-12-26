@@ -1,0 +1,17 @@
+a function that init uses is unused
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..5b5a8d1a1656 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -192,7 +192,7 @@
+ 			if ok && fn.Recv != nil && fn.Name.IsExported() {
+ 				files[own] = true
+ 			}
+-			starts := !ok || fn.Recv == nil && fn.Name.Name == "init"
++			starts := !ok || fn.Recv == nil && fn == nil
+ 			ast.Inspect(decl, func(n ast.Node) bool {
+ 				id, ok := n.(*ast.Ident)
+ 				if !ok {

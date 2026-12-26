@@ -1,0 +1,17 @@
+a command that computes whether it asks for ticks asks for none
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..28f4973410c2 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -206,7 +206,7 @@
+ 	}
+ 	for cur := range decl.Preorder((*ast.ReturnStmt)(nil)) {
+ 		for _, result := range cur.Node().(*ast.ReturnStmt).Results {
+-			if value := c.TypesInfo.Types[result].Value; value == nil || value.ExactString() != "false" {
++			if value := c.TypesInfo.Types[result].Value; value != nil && value.ExactString() != "false" {
+ 				return true
+ 			}
+ 		}

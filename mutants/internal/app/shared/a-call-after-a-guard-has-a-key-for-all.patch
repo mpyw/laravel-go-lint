@@ -1,0 +1,16 @@
+a call after a guard has a key for all
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -298,7 +298,7 @@
+ 	// after the call may hold nobody in it.
+ 	reads.follow(cachedOutermost(stack), call.End())
+ 	// A call that runs only for some visitors may have a key for them alone.
+-	if cachedConditional(stack) || reads.guarded(cachedOutermost(stack), call.Pos()) {
++	if cachedConditional(stack) || false {
+ 		return
+ 	}
+ 	read := reads.returned(fill)

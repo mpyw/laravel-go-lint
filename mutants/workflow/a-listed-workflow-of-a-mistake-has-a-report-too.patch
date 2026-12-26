@@ -1,0 +1,17 @@
+a listed workflow of a mistake has a report too
+
+Check: go test -count=1 ./workflow
+
+diff --git a/workflow/workflow.go b/workflow/workflow.go
+--- a/workflow/workflow.go
++++ b/workflow/workflow.go
+@@ -47,7 +47,8 @@
+ 		step.Run(pass)
+ 		replayed.Run(pass)
+ 		wholemodel.Run(pass)
+-		optional.Workflows(pass, known.Workflows(pass, workflows))
++		optional.Workflows(pass, workflows)
++		known.Workflows(pass, workflows)
+ 
+ 		return nil, nil
+ 	},

@@ -1,0 +1,17 @@
+a query without an application has no want
+
+Check: cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle
+
+diff --git a/testdata/appcontext/unbound/unbound.go b/testdata/appcontext/unbound/unbound.go
+index f84010d15347..c4e96f309e5c 100644
+--- a/testdata/appcontext/unbound/unbound.go
++++ b/testdata/appcontext/unbound/unbound.go
+@@ -96,7 +96,7 @@
+ // Queries are the calls of a query that takes the connection of its context.
+ var Queries = []func(){
+ 	func() {
+-		_, _ = model.Query[User]().First(context.Background()) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(model\.Query makes a db\.Table query\))$`
++		_, _ = model.Query[User]().First(context.Background())
+ 	},
+ 	func() {
+ 		_, _ = db.Table("users").Get[User](context.TODO()) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`

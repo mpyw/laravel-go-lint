@@ -1,0 +1,17 @@
+a type argument is the destination
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..866229b9de28 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -44,7 +44,7 @@
+ 		if g.Pointer {
+ 			null = isNil(pass.TypesInfo, g.Form)
+ 		} else {
+-			t = types.NewPointer(t)
++			_ = types.NewPointer(t)
+ 		}
+ 		if words := refused(name, t, null); words != "" {
+ 			pass.ReportRangef(g.Form, "%s", hint.Add(words, fix(name, t, g.Pointer, null)))

@@ -1,0 +1,17 @@
+a route in a variable may not be a fallback
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..348732cf4626 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -83,7 +83,7 @@
+ 		return ""
+ 	}
+ 	method, call := registration.Registering(pass.TypesInfo, route)
+-	if method == "" || method == "Fallback" {
++	if method == "Fallback" {
+ 		return ""
+ 	}
+ 	params, known := whole[call]

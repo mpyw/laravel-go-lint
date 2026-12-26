@@ -1,0 +1,17 @@
+a query that the cursor lets pass has a want
+
+Check: cd testdata && go test -count=1 -run TestAQueryInTheLoopOfACursorIsRefused ./oracle
+
+diff --git a/testdata/database/cursor/cursor.go b/testdata/database/cursor/cursor.go
+index b7193ae75dc5..29b466c8e1c7 100644
+--- a/testdata/database/cursor/cursor.go
++++ b/testdata/database/cursor/cursor.go
+@@ -302,7 +302,7 @@
+ 				}
+ 				names += fmt.Sprint(m.Name)
+ 			}
+-			return rename(tx, 2)
++			return rename(tx, 2) // want `x`
+ 		})
+ 	},
+ 	// A query for the error of the cursor, which then holds nothing.

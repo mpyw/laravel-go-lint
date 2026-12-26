@@ -1,0 +1,17 @@
+a list is reported at its call
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..49ac3a494958 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -69,7 +69,7 @@
+ 		if given[expr] || !c.ReachesQuery(pass, reader) {
+ 			return
+ 		}
+-		pass.ReportRangef(value, "%s", hint.Add(fmt.Sprintf(format, name), fix(pass.TypesInfo, c, value)))
++		pass.ReportRangef(expr, "%s", hint.Add(fmt.Sprintf(format, name), fix(pass.TypesInfo, c, value)))
+ 	})
+ }
+ 

@@ -1,0 +1,17 @@
+a channel is given a name that stops the boot
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..3fff20106e8e 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -74,7 +74,7 @@
+ 		for strings.HasPrefix(name, encrypted) {
+ 			name = strings.TrimPrefix(name, encrypted)
+ 		}
+-		if problem(name) != "" {
++		if problem(name) != "" && false {
+ 			name = "otherwise"
+ 		}
+ 

@@ -1,0 +1,17 @@
+the cache keeps its function
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..a1bdd019cd33 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -496,7 +496,7 @@
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)
+ 
+-	return fn != nil && slices.Contains([]string{"go.laravel.com/cache.Remember", "(*go.laravel.com/cache.Cache).Remember"}, fn.Origin().FullName())
++	return false && fn != nil
+ }
+ 
+ // base is the parameter that e has its values from, such as its connection and its user,

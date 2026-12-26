@@ -1,0 +1,17 @@
+the condition of an if is always an else if
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..86c82fd6ca48 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -207,7 +207,7 @@
+ 		case *ast.ForStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
+ 			return nil
+ 		case *ast.IfStmt:
+-			if stack[i+2] != statement.Init && (statement.Init != nil || stack[i+2] != statement.Cond) {
++			if stack[i+2] != statement.Init && (statement.Init != nil) {
+ 				return nil
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a callback loses the batch that it takes
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..d28992bae615 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -247,7 +247,7 @@
+ 	}
+ 	signature := allowed[0]
+ 	// The method of a callback that takes the batch keeps it.
+-	if ends && strings.Contains(jobtype.Signature(t, name), "go.laravel.com/queue.Batch") {
++	if false && strings.Contains(jobtype.Signature(t, name), "go.laravel.com/queue.Batch") {
+ 		signature = allowed[1]
+ 	}
+ 

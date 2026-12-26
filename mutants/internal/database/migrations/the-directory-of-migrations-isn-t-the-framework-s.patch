@@ -1,0 +1,17 @@
+the directory of migrations isn't the framework's
+
+Check: go test -count=1 -run TestFilesAreTheFrameworks ./internal/database/migrations
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..91b67d6c7912 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -34,7 +34,7 @@
+ 
+ // directory is where the framework looks for migration files, below the
+ // application's base path (laravel/migrate.go:39).
+-const directory = "database/migrations"
++const directory = "migrations"
+ 
+ // file matches the names of migration files (laravel/migrate.go:484).
+ var file = regexp.MustCompile(`^\d{4}_\d{2}_\d{2}_\d{6}_\w+\.go$`)

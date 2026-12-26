@@ -1,0 +1,17 @@
+a broken file is skipped
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..fd581bafae6d 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -261,7 +261,7 @@
+ 		}
+ 		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+ 		if err != nil || !t.add(data) {
+-			return false
++			continue
+ 		}
+ 		t.readable = true
+ 	}

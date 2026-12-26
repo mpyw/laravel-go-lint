@@ -1,0 +1,19 @@
+a command's types are written with its import path
+
+The misplaced Sometimes of a form.
+
+Check: go test -count=1 -run TestTypeStringOfACommandIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..534efbcb74a5 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -306,7 +306,7 @@
+ // tests, and a plugin, are compiled with another path, so their messages
+ // differ from the command's.
+ func typeLinkPath(pkg *types.Package) string {
+-	if pkg.Name() == "main" {
++	if false {
+ 		return "main"
+ 	}
+ 

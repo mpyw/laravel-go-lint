@@ -1,0 +1,17 @@
+a value from a chan is a pointer to a literal
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..e22cb952636e 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -96,7 +96,7 @@
+ // such expression.
+ func pointed(e ast.Expr) (ast.Expr, bool) {
+ 	e = ast.Unparen(e)
+-	if address, ok := e.(*ast.UnaryExpr); ok && address.Op == token.AND {
++	if address, ok := e.(*ast.UnaryExpr); ok && address.Op != token.NOT {
+ 		return ast.Unparen(address.X), true
+ 	}
+ 

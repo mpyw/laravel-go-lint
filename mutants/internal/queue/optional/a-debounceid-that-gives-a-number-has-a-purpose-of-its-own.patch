@@ -1,0 +1,17 @@
+a DebounceID that gives a number has a purpose of its own
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..07c85aaa1fbf 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -70,7 +70,7 @@
+ 	{jobtype.Failed, jobtype.FailedSignature, "nothing runs when the job fails for good", nil, nil},
+ 	{"JobName", "() string", "the job is stored under the name of its type", nil, nil},
+ 	{"UniqueID", "() string", "a unique job has one lock for all its values", []string{"Unique", "UniqueFor"}, nil},
+-	{"DebounceID", "() string", "a debounced job gives way to the next one with any values", []string{"DebounceFor"}, anySignature},
++	{"DebounceID", "() string", "a debounced job gives way to the next one with any values", []string{"DebounceFor"}, nil},
+ }
+ 
+ // workflowMethods are those of a workflow, which define looks up in the workflow's

@@ -1,0 +1,17 @@
+blank terms are terms
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..f631eb46c5e1 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -152,7 +152,7 @@
+ 	}
+ 	fix := ""
+ 	if terms := s.info.Types[s.Terms].Value; terms != nil {
+-		if strings.TrimSpace(constant.StringVal(terms)) != "" {
++		if constant.StringVal(terms) != "" {
+ 			return
+ 		}
+ 	} else {

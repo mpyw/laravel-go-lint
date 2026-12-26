@@ -1,0 +1,17 @@
+each send of an email has a report
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..3576068b79d3 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -118,7 +118,7 @@
+ 		var fact Fact
+ 		// One report of a function is enough, however often its email is sent.
+ 		if !hint.Ours(pass, s.fn.Pkg()) || !pass.ImportObjectFact(s.fn, &fact) ||
+-			slices.ContainsFunc(handedOver[:i], func(other sender) bool { return other.fn == s.fn }) {
++			slices.ContainsFunc(handedOver[:i], func(other sender) bool { return false && other.fn == s.fn }) {
+ 			continue
+ 		}
+ 		for _, field := range fact.Fields {

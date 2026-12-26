@@ -1,0 +1,17 @@
+an interface that holds a zero is nil
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..8f165488c598 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -233,7 +233,7 @@
+ // list, of which nothing is lost.
+ func (r *reader) zero(t types.Type, e ast.Expr) bool {
+ 	// An interface that holds a zero isn't nil.
+-	if types.IsInterface(t) {
++	if false {
+ 		return r.info.Types[e].IsNil()
+ 	}
+ 	if literal, ok := ast.Unparen(e).(*ast.CompositeLit); ok {

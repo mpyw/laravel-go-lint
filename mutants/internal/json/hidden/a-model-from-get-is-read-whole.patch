@@ -1,0 +1,16 @@
+a model from Get is read whole
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -658,7 +658,7 @@
+ var cachedReads = map[string]string{}
+ 
+ func init() {
+-	for _, name := range []string{"Get", "Pull", "Remember", "Flexible"} {
++	for _, name := range []string{"Pull", "Remember", "Flexible"} {
+ 		cachedReads[cache+"."+name] = "cache." + name
+ 		cachedReads["(*"+cache+".Cache)."+name] = "cache." + name
+ 	}

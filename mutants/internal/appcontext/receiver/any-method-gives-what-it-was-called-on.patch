@@ -1,0 +1,17 @@
+any method gives what it was called on
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..16ed1ed1c7e5 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -120,7 +120,7 @@
+ 		return name
+ 	}
+ 
+-	return table.Unbound[r.state(calledOn(call))].Gives[fn.FullName()]
++	return r.state(calledOn(call))
+ }
+ 
+ // named reports whether each argument is a constant string that isn't empty.

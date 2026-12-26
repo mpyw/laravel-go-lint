@@ -1,0 +1,17 @@
+an empty string is lost
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..5a04eadfcc25 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -274,7 +274,7 @@
+ 	}
+ 	switch tv.Value.Kind() {
+ 	case constant.String:
+-		return constant.StringVal(tv.Value) == ""
++		return false
+ 	case constant.Bool:
+ 		return !constant.BoolVal(tv.Value)
+ 	}

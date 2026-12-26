@@ -1,0 +1,16 @@
+a case of a select has no statements of its own
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..c44e4930d7c4 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -140,7 +140,6 @@
+ 		case *ast.CaseClause:
+ 			lists = append(lists, around.Body)
+ 		case *ast.CommClause:
+-			lists = append(lists, around.Body)
+ 		}
+ 
+ 		return true

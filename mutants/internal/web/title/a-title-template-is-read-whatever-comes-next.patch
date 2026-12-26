@@ -1,0 +1,17 @@
+a title template is read whatever comes next
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..531ea14670b1 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -38,7 +38,7 @@
+ 			list = n.Body
+ 		}
+ 		for i, stmt := range list {
+-			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
++			if template := merged(pass.TypesInfo, stmt); template != nil && i >= 0 {
+ 				if text := constant.StringVal(pass.TypesInfo.Types[template].Value); text != "" && strings.Count(text, "%s") != 1 {
+ 					pass.ReportRangef(template, format, text)
+ 				}

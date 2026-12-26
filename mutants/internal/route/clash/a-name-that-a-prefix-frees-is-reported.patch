@@ -1,0 +1,17 @@
+a name that a prefix frees is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..cb68bb3ab716 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -45,7 +45,7 @@
+ 			if bare[i].conflict != "" && prefixed[i].conflict != "" {
+ 				pass.ReportRangef(r.Path, "%s", hint.Add(bare[i].conflict, bare[i].fix))
+ 			}
+-			if bare[i].taken != "" && prefixed[i].taken != "" {
++			if bare[i].taken != "" {
+ 				pass.ReportRangef(r.Named, "%s", hint.Add(bare[i].taken, started(pass, r)))
+ 			}
+ 		}

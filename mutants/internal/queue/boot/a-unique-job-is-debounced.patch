@@ -1,0 +1,17 @@
+a unique job is debounced
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..2c59d7e96a1a 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -227,7 +227,7 @@
+ 	case job && callback:
+ 		all = append(all, refusal{"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own", ""})
+ 	}
+-	if set := options(pass, t); (set["Unique"] || set["UniqueFor"]) && set["DebounceFor"] {
++	if set := options(pass, t); (set["Unique"] || set["UniqueFor"]) {
+ 		all = append(all, refusal{"the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest", ""})
+ 	}
+ 

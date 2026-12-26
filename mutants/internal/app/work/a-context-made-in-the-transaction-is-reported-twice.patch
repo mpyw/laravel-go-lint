@@ -1,0 +1,17 @@
+a context made in the transaction is reported twice
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..33752cc96d68 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -414,7 +414,7 @@
+ // the call in it that made o. It compares values: a ctx that r.Context() gave before
+ // the transaction isn't r.
+ func (o opener) bypasses(use ended.Origin) bool {
+-	return use == o.Origin || use.Param == o.Param && o.Call == nil && use.Call.Pos() > o.callback
++	return use == o.Origin
+ }
+ 
+ // enter reads the calls and the functions of stack, which ends with the call that

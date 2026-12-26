@@ -1,0 +1,16 @@
+what only a test imports names a route
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -148,7 +148,7 @@
+ 	own, calls := read(pass)
+ 	// The program has what its own files import. A test is built with what the tests import
+ 	// too, so a call in one is compared with the routes of all.
+-	fact := gather(program.Facts(pass), own)
++	fact := gather(append(program.Facts(pass)[:0], pass.AllPackageFacts()...), own)
+ 	tested := gather(pass.AllPackageFacts(), own)
+ 
+ 	var reports Reports

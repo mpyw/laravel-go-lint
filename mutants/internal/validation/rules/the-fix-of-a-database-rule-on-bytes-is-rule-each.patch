@@ -1,0 +1,17 @@
+the fix of a database rule on bytes is rule.Each
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..24ba2bccd627 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -420,7 +420,7 @@
+ 	item, _ := form.Item(t)
+ 	ok, _ := form.Compares(item)
+ 
+-	return ok && !isByte(item)
++	return ok
+ }
+ 
+ // isByte reports whether t is a byte, whose list is one value to its user, such

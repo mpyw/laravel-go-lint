@@ -1,0 +1,17 @@
+a pointer declares the methods with a pointer receiver
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..e4826c4513e2 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -47,7 +47,7 @@
+ // pointer. It is another type than the one that has the method when that embeds it.
+ func Declarer(method *types.Func) types.Type {
+ 	t := types.Unalias(method.Signature().Recv().Type())
+-	if pointer, ok := t.(*types.Pointer); ok {
++	if pointer, ok := t.(*types.Pointer); ok && false {
+ 		return types.Unalias(pointer.Elem())
+ 	}
+ 

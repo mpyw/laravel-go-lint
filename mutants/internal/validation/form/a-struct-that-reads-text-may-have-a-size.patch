@@ -1,0 +1,17 @@
+a struct that reads text may have a size
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..2582560829c0 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -40,7 +40,7 @@
+ 	case *types.Slice, *types.Array, *types.Map:
+ 		return ItemCount
+ 	case *types.Struct:
+-		sizeless = readsText(t)
++		sizeless = false
+ 	case *types.Basic:
+ 		switch {
+ 		case u.Info()&types.IsString != 0:

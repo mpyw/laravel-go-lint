@@ -1,0 +1,17 @@
+a dropped task has a variable
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..fb0e52f8a668 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -108,7 +108,7 @@
+ 			if !ok {
+ 				return nil
+ 			}
+-			if v != nil {
++			if true {
+ 				carriers[v] = name == inbox || triedAgain(info, call)
+ 			}
+ 		}

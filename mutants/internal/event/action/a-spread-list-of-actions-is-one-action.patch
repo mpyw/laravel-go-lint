@@ -1,0 +1,17 @@
+a spread list of actions is one action
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..2f07999a4ffc 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -323,7 +323,7 @@
+ 	if fn == nil || fn.FullName() != "(*go.laravel.com.Registrar)."+field {
+ 		return
+ 	}
+-	if call.Ellipsis != token.NoPos {
++	if call.Ellipsis == token.NoPos {
+ 		r.add(call.Args[0])
+ 	} else {
+ 		r.add(&ast.CompositeLit{Elts: call.Args})

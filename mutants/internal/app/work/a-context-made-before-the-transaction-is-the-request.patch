@@ -1,0 +1,17 @@
+a context made before the transaction is the request
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..0bdc8690b15c 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -414,7 +414,7 @@
+ // the call in it that made o. It compares values: a ctx that r.Context() gave before
+ // the transaction isn't r.
+ func (o opener) bypasses(use ended.Origin) bool {
+-	return use == o.Origin || use.Param == o.Param && o.Call == nil && use.Call.Pos() > o.callback
++	return use == o.Origin || use.Param == o.Param && o.Call == nil
+ }
+ 
+ // enter reads the calls and the functions of stack, which ends with the call that

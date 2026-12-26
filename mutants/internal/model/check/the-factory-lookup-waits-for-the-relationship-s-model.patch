@@ -1,0 +1,17 @@
+the factory lookup waits for the relationship's model
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..080002faf6f4 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -360,7 +360,7 @@
+ 	}
+ 	// hooks.FactoryRelation reads no schema but M's, so its checks don't
+ 	// need the relationship's model.
+-	if !known && !strings.HasPrefix(c.Name, "factory.") {
++	if !known {
+ 		return false
+ 	}
+ 

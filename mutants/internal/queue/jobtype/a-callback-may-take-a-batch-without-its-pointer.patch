@@ -1,0 +1,17 @@
+a callback may take a batch without its pointer
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..3d305894470b 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -266,7 +266,7 @@
+ 
+ 		return t.Obj().Pkg().Path() + "." + t.Obj().Name()
+ 	case *types.Pointer:
+-		return "*" + Spell(t.Elem())
++		return Spell(t.Elem())
+ 	case *types.Slice:
+ 		return "[]" + Spell(t.Elem())
+ 	case *types.Basic:

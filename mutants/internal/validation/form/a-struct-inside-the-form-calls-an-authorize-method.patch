@@ -1,0 +1,17 @@
+a struct inside the form calls an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..65eeb04ff193 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -72,7 +72,7 @@
+ func (p *Problem) fieldHint(pass *analysis.Pass) string {
+ 	declared := p.embed.Origin()
+ 	_, isPointer := declared.Type().Underlying().(*types.Pointer)
+-	if isPointer || mayHaveMethod(declared.Type(), "Rules") || p.nested || !hint.Ours(pass, declared.Pkg()) {
++	if isPointer || mayHaveMethod(declared.Type(), "Rules") || !hint.Ours(pass, declared.Pkg()) {
+ 		return ""
+ 	}
+ 	spelled := types.TypeString(declared.Type(), func(pkg *types.Package) string {

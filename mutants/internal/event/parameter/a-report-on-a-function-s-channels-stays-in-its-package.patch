@@ -1,0 +1,17 @@
+a report on a function's channels stays in its package
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..5f6bfd25b807 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -131,7 +131,7 @@
+ 				at := pass.Fset.Position(l.call.Pos())
+ 				fact.Reports = append(fact.Reports, l.words(fmt.Sprintf(" at %s/%s:%d", pass.Pkg.Path(), filepath.Base(at.Filename), at.Line)))
+ 			}
+-			pass.ExportObjectFact(fn, fact)
++			_ = fn
+ 		}
+ 	}
+ 	slices.SortFunc(reports, func(a, b analysis.Diagnostic) int {

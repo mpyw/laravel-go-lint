@@ -1,0 +1,19 @@
+the close of a shared client has no report
+
+The closes of shared Redis clients, redisclient's.
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..ecff8d4ef8ad 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -119,7 +119,7 @@
+ 		}
+ 		call := n.(*ast.CallExpr)
+ 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+-		if ok && selector.Sel.Name == "Close" && len(call.Args) == 0 && c.isShared(selector.X) &&
++		if ok && selector.Sel.Name == "Shut" && len(call.Args) == 0 && c.isShared(selector.X) &&
+ 			!inMain(pass, stack) && !dispatch.InTest(pass, call.Pos()) {
+ 			pass.ReportRangef(call, "%s", words)
+ 		}

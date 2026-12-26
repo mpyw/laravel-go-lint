@@ -1,0 +1,16 @@
+any Verify of an interface checks a signature
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -325,7 +325,7 @@
+ 			return false
+ 		}
+ 
+-		return obj.Name() == "HasValidSignature" || obj.Name() == "Verify" && signature.Params().Len() > 0 && signature.Params().At(0).Type().String() == "*net/url.URL"
++		return obj.Name() == "HasValidSignature" || obj.Name() == "Verify" && signature.Params().Len() > 0
+ 	}
+ 
+ 	return false

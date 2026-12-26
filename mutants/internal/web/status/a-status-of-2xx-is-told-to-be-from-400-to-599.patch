@@ -1,0 +1,17 @@
+a status of 2xx is told to be from 400 to 599
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/status/status.go b/internal/web/status/status.go
+index f6ac40c61c5f..0f2f9d3e4412 100644
+--- a/internal/web/status/status.go
++++ b/internal/web/status/status.go
+@@ -60,7 +60,7 @@
+ 	}
+ 	if status, ok := dropped(pass.TypesInfo, call.Args[0]); ok {
+ 		fix := ": give it such a status"
+-		if status >= 200 && status < 400 {
++		if status >= 300 && status < 400 {
+ 			fix = instead(fn.Name(), status)
+ 		}
+ 		pass.ReportRangef(call.Args[0], words, makers[fn.FullName()], status, fix)

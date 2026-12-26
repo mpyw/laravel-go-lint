@@ -1,0 +1,16 @@
+a name that may reach a condition another way is reported
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -168,7 +168,7 @@
+ 		case *ast.ValueSpec:
+ 			return len(parent.Names) == len(parent.Values) && f.follows(parent.Names[slices.Index(parent.Values, e)])
+ 		default:
+-			return false
++			return true
+ 		}
+ 		e = stack[i].(ast.Expr)
+ 	}

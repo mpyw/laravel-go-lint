@@ -1,0 +1,17 @@
+two functions without a name are one
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..15cd80663de2 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -102,7 +102,7 @@
+ 			continue
+ 		}
+ 		fix := rename
+-		if fn := function(pass, run); fn != nil && fn == function(pass, earlier) {
++		if fn := function(pass, run); fn == function(pass, earlier) {
+ 			fix = remove
+ 		}
+ 		pass.ReportRangef(entry, format, name, fix)

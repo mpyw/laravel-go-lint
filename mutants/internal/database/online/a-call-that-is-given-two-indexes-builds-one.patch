@@ -1,0 +1,17 @@
+a call that is given two indexes builds one
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..88a9b33f05ee 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -223,7 +223,7 @@
+ 	}
+ 	_, ok = call.Start(r.pass.TypesInfo, stmt.X)
+ 
+-	return ok
++	return ok || true
+ }
+ 
+ // indexes reports each index that define, the function that Create or Alter calls

@@ -1,0 +1,17 @@
+a channel gives nothing of an error
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..6234147602f2 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -730,7 +730,7 @@
+ 				give(n.Key, n.X)
+ 				give(n.Value, n.X)
+ 			case *ast.SendStmt:
+-				give(n.Chan, n.Value)
++				_ = n
+ 			case *ast.IfStmt:
+ 				for _, target := range append(targets(n.Body), targets(n.Else)...) {
+ 					give(target, n.Cond)

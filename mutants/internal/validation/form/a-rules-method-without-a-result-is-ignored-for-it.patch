@@ -1,0 +1,17 @@
+a Rules method without a result is ignored for it
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..c12ef97e22bf 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -97,7 +97,7 @@
+ 		return schema.TypeWords("%s can only be used as a direct struct field", p.Type)
+ 	}
+ 	sig := p.Rules.Signature()
+-	if sig.Params().Len() == 0 && sig.Results().Len() == 1 {
++	if sig.Params().Len() == 0 {
+ 		return schema.TypeWords("the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules",
+ 			p.Type, sig.Results().At(0).Type(), p.Type)
+ 	}

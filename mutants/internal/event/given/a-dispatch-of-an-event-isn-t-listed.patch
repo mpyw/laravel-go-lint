@@ -1,0 +1,16 @@
+a dispatch of an event isn't listed
+
+Check: go test -count=1 -run TestTakersAreTheFrameworks ./internal/event/given
+
+diff --git a/internal/event/given/given.go b/internal/event/given/given.go
+index 7eaee697b27a..38cf43149b3b 100644
+--- a/internal/event/given/given.go
++++ b/internal/event/given/given.go
+@@ -20,7 +20,6 @@
+ // takers are the functions that take an event as their second argument, and deliver
+ // it. TestTakersAreTheFrameworks reads the framework's source for them.
+ var takers = map[string]bool{
+-	"go.laravel.com/event.Dispatch":               true,
+ 	"(*go.laravel.com/event.Dispatcher).Dispatch": true,
+ 	broadcaster: true,
+ }

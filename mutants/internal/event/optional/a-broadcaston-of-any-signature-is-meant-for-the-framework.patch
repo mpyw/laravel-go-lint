@@ -1,0 +1,17 @@
+a BroadcastOn of any signature is meant for the framework
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..74cbcfd2bd31 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -38,7 +38,7 @@
+ 
+ // broadcasts makes an event one that is broadcast (broadcast/broadcast.go:176).
+ var broadcasts = method{"BroadcastOn", "[]" + channel, "a dispatch doesn't broadcast the event", func(sig *types.Signature) bool {
+-	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(jobtype.Spell(t), channel) })
++	return returns(sig, func(t types.Type) bool { return jobtype.Spell(t) != "" })
+ }}
+ 
+ // atDispatch is read when an event is dispatched (event/event.go:297). Its name could

@@ -1,0 +1,16 @@
+an embedded struct has the mistake of its own fields
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..5dce844a2db6 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -532,7 +532,6 @@
+ 		way = append(way, f.Origin())
+ 		t = f.Type()
+ 	}
+-	slices.Reverse(way)
+ 
+ 	return way
+ }

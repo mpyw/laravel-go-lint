@@ -1,0 +1,17 @@
+a builder in an alias is none
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/model/schema/scope.go b/internal/model/schema/scope.go
+index 87d3047d076c..66e89a657719 100644
+--- a/internal/model/schema/scope.go
++++ b/internal/model/schema/scope.go
+@@ -29,7 +29,7 @@
+ 		return nil, false
+ 	}
+ 	// The parameter may be written as an alias of the pointer.
+-	p, ok := in.Underlying().(*types.Pointer)
++	p, ok := in.(*types.Pointer)
+ 	if !ok {
+ 		return nil, false
+ 	}

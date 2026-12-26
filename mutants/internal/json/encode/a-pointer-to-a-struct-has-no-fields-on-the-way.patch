@@ -1,0 +1,17 @@
+a pointer to a struct has no fields on the way
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..075df1862eaf 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -186,7 +186,7 @@
+ // pointed returns the type literal that t stands for, or that of what it points to.
+ func pointed(t types.Type) types.Type {
+ 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+-		t = pointer.Elem()
++		_ = pointer
+ 	}
+ 
+ 	return t.Underlying()

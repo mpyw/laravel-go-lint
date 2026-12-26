@@ -1,0 +1,16 @@
+a form whose part is validated is reported
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -160,7 +160,7 @@
+ // validates reports whether the packages may run the rules of a form of the type that r
+ // reads: they validate it, one that it is in, or one in it.
+ func (f *Fact) validates(r Read) bool {
+-	return f.Any || slices.Contains(f.Inside, r.Inside[0]) || slices.ContainsFunc(r.Inside, func(key string) bool { return slices.Contains(f.Validated, key) })
++	return f.Any || slices.Contains(f.Inside, r.Inside[0])
+ }
+ 
+ // usesFramework reports whether a package names anything of the framework, or a Rules method.

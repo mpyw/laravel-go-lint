@@ -1,0 +1,20 @@
+a nil given to a write has reflect's words
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..4087d8dcafed 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -154,10 +154,7 @@
+ func refused(needed need, value types.TypeAndValue) string {
+ 	if value.IsNil() {
+ 		switch needed {
+-		case returned:
+-			// The framework crashes on a nil before it has words for it.
+-			return ""
+-		case row:
++		case row, returned:
+ 			return fmt.Sprintf(elemFormat, "zero")
+ 		}
+ 

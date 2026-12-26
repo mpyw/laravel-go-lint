@@ -1,0 +1,17 @@
+a migration with NoTransaction runs in one
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..422c52fc05ad 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -77,7 +77,7 @@
+ 		case "go.laravel.com.Seeder":
+ 			return field(n, "Run")
+ 		case "go.laravel.com/db.Migration":
+-			if without := field(n, "NoTransaction"); without == nil || isFalse(info, without) {
++			if without := field(n, "NoTransaction"); without == nil || true {
+ 				return field(n, "Run")
+ 			}
+ 		}

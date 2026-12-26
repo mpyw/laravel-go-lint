@@ -1,0 +1,17 @@
+the names after the second aren't read
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..6e87a5ea8b04 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -75,7 +75,7 @@
+ 		}
+ 		for i := 2; i < len(params); i += 2 {
+ 			if isString(pass.TypesInfo, params[i]) {
+-				continue
++				return
+ 			}
+ 			// The framework stops at the first name that isn't a string. One
+ 			// of an interface type may hold a string.

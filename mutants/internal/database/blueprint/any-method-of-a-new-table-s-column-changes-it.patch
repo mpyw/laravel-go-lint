@@ -1,0 +1,17 @@
+any method of a new table's column changes it
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..e0dadf91bd04 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -121,7 +121,7 @@
+ // column that it adds, is db's, so its name tells which it is.
+ func (d definition) call(c call.Call) {
+ 	switch {
+-	case c.Name == "Change" && d.creating:
++	case d.creating:
+ 		if add, name, ok := call.ColumnOf(d.pass.TypesInfo, c.Receiver); ok && d.owns(add) {
+ 			d.pass.ReportRangef(c.Selector, changeFormat, name)
+ 		}

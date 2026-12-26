@@ -1,0 +1,17 @@
+an interface holds no items
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..c44b9b17aa79 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -134,7 +134,7 @@
+ // validation.For panics, since t holds no items.
+ func Item(t types.Type) (item types.Type, refused bool) {
+ 	t = unwrap(t)
+-	if t == nil || types.IsInterface(t) {
++	if t == nil {
+ 		return nil, false
+ 	}
+ 	item = element(t)

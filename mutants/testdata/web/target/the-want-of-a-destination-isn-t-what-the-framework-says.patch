@@ -1,0 +1,17 @@
+the want of a destination isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/target/target.go b/testdata/web/target/target.go
+index 6252a40a7ce3..7afe77a13796 100644
+--- a/testdata/web/target/target.go
++++ b/testdata/web/target/target.go
+@@ -61,7 +61,7 @@
+ 	},
+ 	func(r *web.Request) {
+ 		var form Form
+-		_ = r.ValidateInto(form, rule.Field(&form.Name, rule.Required)) // want `Validate needs a non-nil pointer to a struct, not target\.Form`
++		_ = r.ValidateInto(form, rule.Field(&form.Name, rule.Required)) // want `Validate wants a non-nil pointer to a struct, not target\.Form`
+ 	},
+ 	func(r *web.Request) {
+ 		_ = r.ValidateInto(nil) // want `Validate needs a non-nil pointer to a struct, not <nil>`

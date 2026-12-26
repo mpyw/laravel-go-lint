@@ -1,0 +1,17 @@
+a write's destination is a row's
+
+Check: go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..360bde093c50 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -44,7 +44,7 @@
+ 	call.Conn: {"SelectInto": rows, "SelectOneInto": row, "SelectSets": sets},
+ 	call.Query: {
+ 		"GetInto": rows, "FirstInto": row, "FindInto": row, "SoleInto": sole,
+-		"InsertReturningInto": returned, "UpdateReturningInto": returned, "DeleteReturningInto": returned,
++		"InsertReturningInto": returned, "UpdateReturningInto": returned, "DeleteReturningInto": row,
+ 	},
+ }
+ 

@@ -1,0 +1,17 @@
+each resume has three arguments
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..4147c07bebdf 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -73,7 +73,7 @@
+ 	case path + ".Resume", path + ".ResumeURL":
+ 		args := entry.Args(pass.TypesInfo, call)
+ 		// One call may give all the arguments.
+-		if len(args) < 3 {
++		if false {
+ 			return
+ 		}
+ 		value := pass.TypesInfo.TypeOf(call.Fun).(*types.Signature).Params().At(2).Type()

@@ -1,0 +1,16 @@
+a test binary has a report on signed links
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -163,7 +163,7 @@
+ 
+ 	// The main package that go test makes of a test doesn't have the whole
+ 	// program.
+-	if fact.Checked || slices.Contains(fact.Reading, module(pass)) || pass.Pkg.Name() != "main" || strings.HasSuffix(pass.Pkg.Path(), ".test") {
++	if fact.Checked || slices.Contains(fact.Reading, module(pass)) || pass.Pkg.Name() != "main" {
+ 		return nil
+ 	}
+ 	var entry *ast.Ident

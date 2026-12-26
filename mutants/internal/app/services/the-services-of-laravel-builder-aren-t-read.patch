@@ -1,0 +1,17 @@
+the services of laravel.Builder aren't read
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..c0835391acd1 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -220,7 +220,7 @@
+ 					if asked, ok := nameOf(argumentOf(pass.TypesInfo, n)); ok {
+ 						fact.Asked = append(fact.Asked, asked)
+ 					}
+-				case name == laravel+".Builder":
++				case name == laravel+".Builders":
+ 					fact.register(types.NewPointer(argumentOf(pass.TypesInfo, n)))
+ 				case name == laravel+".BuildServices":
+ 					returned := argumentOf(pass.TypesInfo, n)

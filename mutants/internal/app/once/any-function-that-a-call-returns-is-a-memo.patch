@@ -1,0 +1,17 @@
+any function that a call returns is a memo
+
+Check: go test -count=1 ./oncevalue
+
+diff --git a/internal/app/once/once.go b/internal/app/once/once.go
+index 8c39a3890c13..f8fa458dd44c 100644
+--- a/internal/app/once/once.go
++++ b/internal/app/once/once.go
+@@ -36,7 +36,7 @@
+ 		if fn == nil {
+ 			return
+ 		}
+-		if name := makers[fn.FullName()]; name != "" {
++		if name := makers["go.laravel.com.Once"]; fn != nil {
+ 			pass.ReportRangef(made, "nothing shares this value, since each call of laravel.%s makes a memo of its own", name)
+ 		}
+ 	})

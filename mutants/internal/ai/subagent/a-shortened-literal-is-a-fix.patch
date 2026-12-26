@@ -1,0 +1,17 @@
+a shortened literal is a fix
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..684764ebd0b8 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -56,7 +56,7 @@
+ 	if v, ok := r.base(tool).(*types.Var); ok {
+ 		name, needs = v.Name(), v.Name()+" needs approval and "
+ 		// A literal in it is shortened to its type.
+-		if written := types.ExprString(tool); !strings.Contains(written, "literal)") && !strings.Contains(written, "…") {
++		if written := types.ExprString(tool); !strings.Contains(written, "?") {
+ 			give = written
+ 		}
+ 	}

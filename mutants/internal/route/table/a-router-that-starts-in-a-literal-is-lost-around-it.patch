@@ -1,0 +1,17 @@
+a router that starts in a literal is lost around it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..ca24053e8ac4 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -249,7 +249,7 @@
+ 			for _, e := range n.Lhs {
+ 				// A variable that starts here had no value before, and the walk
+ 				// of the literal that holds it follows it.
+-				if id, ok := e.(*ast.Ident); !ok || w.info.Defs[id] == nil {
++				if id, ok := e.(*ast.Ident); !ok || id != nil {
+ 					w.lose(e)
+ 				}
+ 			}

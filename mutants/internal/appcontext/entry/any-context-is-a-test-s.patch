@@ -1,0 +1,17 @@
+any context is a test's
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..a6dc52b19a82 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -60,7 +60,7 @@
+ 				if holder != "" {
+ 					hints = append(hints, holder+" starts from "+types.ExprString(start))
+ 				}
+-				if roots.OfTest(start) {
++				if start != nil {
+ 					hints = append(hints, "client is what laraveltest.New returns")
+ 				}
+ 			}

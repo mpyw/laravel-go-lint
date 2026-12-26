@@ -1,0 +1,17 @@
+a name with path syntax hides one further in
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..ae1455551a77 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -200,7 +200,7 @@
+ 		if around.path != "" {
+ 			at.path = around.path + "." + f.name
+ 		}
+-		if f.hasPathSyntax() {
++		if at.syntax == "" && f.hasPathSyntax() {
+ 			at.syntax = f.name
+ 		}
+ 		out = append(out, at)

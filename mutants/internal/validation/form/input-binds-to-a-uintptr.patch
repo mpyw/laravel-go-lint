@@ -1,0 +1,17 @@
+input binds to a uintptr
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..98660fa37704 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -159,7 +159,7 @@
+ 	case *types.Signature, *types.Chan:
+ 		return unboundField, unboundForm
+ 	case *types.Basic:
+-		if u.Info()&types.IsComplex != 0 || u.Kind() == types.Uintptr || u.Kind() == types.UnsafePointer {
++		if u.Info()&types.IsComplex != 0 || u.Kind() == types.UnsafePointer {
+ 			return unboundField, unboundForm
+ 		}
+ 	}

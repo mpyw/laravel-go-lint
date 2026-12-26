@@ -1,0 +1,16 @@
+an order is a condition
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/replaced.go
+--- a/internal/search/replaced/replaced.go
++++ b/internal/search/replaced/replaced.go
+@@ -87,7 +87,7 @@
+ 	var columns []string
+ 	for _, where := range c.Steps {
+ 		// Without the option, the condition is applied.
+-		if !strings.HasPrefix(where.Name, "Where") || !option.With(where) {
++		if !strings.HasPrefix(where.Name, "") || !option.With(where) {
+ 			continue
+ 		}
+ 		args := where.Args

@@ -1,0 +1,17 @@
+a check in a var is kept
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..283a10fc6e9c 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -168,7 +168,7 @@
+ 		for _, name := range n.Names {
+ 			names = append(names, name)
+ 		}
+-		values = n.Values
++		values = nil
+ 	}
+ 	var out []drop
+ 	for i, value := range values {

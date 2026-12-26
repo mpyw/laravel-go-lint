@@ -1,0 +1,17 @@
+a comparison on one of two ways finds nil
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/nilfail/nilfail.go b/internal/web/nilfail/nilfail.go
+index 36e5d53392f4..3dc483584398 100644
+--- a/internal/web/nilfail/nilfail.go
++++ b/internal/web/nilfail/nilfail.go
+@@ -78,7 +78,7 @@
+ 		above := block.Idom()
+ 		branch, ok := above.Instrs[len(above.Instrs)-1].(*ssa.If)
+ 		// A block with one way in, from a branch, is one of its two sides.
+-		if !ok || len(block.Preds) != 1 {
++		if !ok {
+ 			continue
+ 		}
+ 		compare, ok := branch.Cond.(*ssa.BinOp)

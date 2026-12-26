@@ -1,0 +1,17 @@
+the table has another name than the framework
+
+Check: cd testdata && go test -count=1 -run TestEachFunctionOfTheTablePanics ./oracle
+
+diff --git a/internal/appcontext/table/table.go b/internal/appcontext/table/table.go
+index 8bdccb30262c..61d666825de8 100644
+--- a/internal/appcontext/table/table.go
++++ b/internal/appcontext/table/table.go
+@@ -262,7 +262,7 @@
+ 	"go.laravel.com/urls.Verify":                              "urls.Verify",
+ 	"go.laravel.com/view.Exists":                              "view.Exists",
+ 	"go.laravel.com/view.Render":                              "view.Render",
+-	"go.laravel.com/view.VendorAsset":                         "urls.To",
++	"go.laravel.com/view.VendorAsset":                         "view.VendorAsset",
+ 	"go.laravel.com/vite.From":                                "vite.From",
+ 	"go.laravel.com/workflow.Cancel":                          "workflow.Cancel",
+ 	"go.laravel.com/workflow.CreateTables":                    "db.From",

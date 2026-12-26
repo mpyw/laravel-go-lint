@@ -1,0 +1,17 @@
+each argument has a parameter of its own
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..144d8143c5c5 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -44,7 +44,7 @@
+ 		// the call has it as an argument. One call may give all the arguments.
+ 		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
+ 		for i, arg := range call.Args {
+-			if i >= params.Len() || types.TypeString(params.At(i).Type(), nil) != "context.Context" {
++			if types.TypeString(params.At(i).Type(), nil) != "context.Context" {
+ 				continue
+ 			}
+ 			start, holder := roots.Bare(arg)

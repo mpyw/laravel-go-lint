@@ -1,0 +1,16 @@
+a generic package registers no channels
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..3fd945576871 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -324,7 +324,6 @@
+ 	if !ok {
+ 		return nil
+ 	}
+-	fn = fn.Origin()
+ 	if decl := c.declared[fn]; decl != nil {
+ 		return c.function(decl)
+ 	}

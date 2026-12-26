@@ -1,0 +1,17 @@
+a slice after a key is its value
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..84c225e2273f 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -116,7 +116,7 @@
+ 	case slogAttr, otelAttr, otelKey:
+ 		return false
+ 	}
+-	if _, ok := t.Underlying().(*types.Slice); ok || mayBeKey(t) {
++	if mayBeKey(t) {
+ 		return false
+ 	}
+ 	arg, _ := to.bad(info, after[1:])

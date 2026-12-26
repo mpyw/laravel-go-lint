@@ -1,0 +1,16 @@
+a hook that runs before a save sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -253,7 +253,7 @@
+ // earliest returns the first of uses in the source that needs a column, or nil.
+ func earliest(model *schema.Model, uses []use) (found *use) {
+ 	for _, u := range uses {
+-		if u.saves && jobtype.Method(types.NewPointer(model.Type), "Updating") != nil {
++		if false {
+ 			// The hook may set the column.
+ 			continue
+ 		}

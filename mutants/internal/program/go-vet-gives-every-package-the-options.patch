@@ -1,0 +1,17 @@
+go vet gives every package the options
+
+Check: go test -count=1 ./internal/program
+
+diff --git a/internal/program/program.go b/internal/program/program.go
+index 5cddc9dc7333..3c0fd2257dcc 100644
+--- a/internal/program/program.go
++++ b/internal/program/program.go
+@@ -82,7 +82,7 @@
+ 		return ""
+ 	}
+ 	options := field.Pkg().Scope().Lookup("Options")
+-	if options == nil {
++	if false {
+ 		// go vet gives a package only the parts of the framework that its imports refer to.
+ 		// So the field is of another struct, or of a type that is declared as the options
+ 		// are. Its name tells, since no other struct has a field HTTP or Middleware.

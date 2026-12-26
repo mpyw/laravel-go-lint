@@ -1,0 +1,17 @@
+a second route of a name repeats the calls
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..e14b9d37a7d9 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -169,7 +169,7 @@
+ 	}
+ 	named := map[string]bool{}
+ 	for _, r := range own.Routes {
+-		if r.Test || named[r.Name] {
++		if r.Test {
+ 			continue
+ 		}
+ 		named[r.Name] = true

@@ -1,0 +1,17 @@
+Value gives back no type that holds itself
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..c71dc8c02d3b 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -222,7 +222,7 @@
+ // returns reports whether Value gives back a t that was put in the session as it was.
+ func returns(t types.Type, seen map[types.Type]bool) bool {
+ 	if seen[t] {
+-		return true
++		return false
+ 	}
+ 	seen[t] = true
+ 	if encode.Find(t) != nil {

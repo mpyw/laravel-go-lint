@@ -1,0 +1,17 @@
+options of several tries are reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..a909dab1a884 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -61,7 +61,7 @@
+ 	fields := map[string]*ast.KeyValueExpr{}
+ 	for _, element := range literal.Elts {
+ 		field, ok := element.(*ast.KeyValueExpr)
+-		if !ok || !release.Single(field.Key.(*ast.Ident).Name, pass.TypesInfo.Types[field.Value].Value) {
++		if !ok || false && !release.Single(field.Key.(*ast.Ident).Name, pass.TypesInfo.Types[field.Value].Value) {
+ 			return
+ 		}
+ 		fields[field.Key.(*ast.Ident).Name] = field

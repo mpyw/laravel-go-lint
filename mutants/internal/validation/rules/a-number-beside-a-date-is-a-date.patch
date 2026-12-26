@@ -1,0 +1,17 @@
+a number beside a date is a date
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..4da8619c9d23 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -61,7 +61,7 @@
+ 	if _, ok := value.Underlying().(*types.Basic); ok {
+ 		return "give it a field that " + measured[measure]
+ 	}
+-	if dates != 0 && measure == form.Length {
++	if dates != 0 {
+ 		return "use rule." + dated + " to compare dates"
+ 	}
+ 

@@ -1,0 +1,17 @@
+an array without elements has one to decode
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..61de6ee2c0a0 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -54,7 +54,7 @@
+ 	}
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Array:
+-		if u.Len() > 0 {
++		if u.Len() >= 0 {
+ 			return find(u.Elem(), path+"[0]")
+ 		}
+ 	case *types.Struct:

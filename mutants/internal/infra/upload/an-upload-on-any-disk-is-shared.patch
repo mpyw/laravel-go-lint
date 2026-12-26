@@ -1,0 +1,16 @@
+an upload on any disk is shared
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -384,7 +384,7 @@
+ 		}
+ 	}
+ 
+-	return false
++	return true
+ }
+ 
+ // check reports call when it stores an upload at an upload's name.

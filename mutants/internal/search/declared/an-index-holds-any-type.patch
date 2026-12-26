@@ -1,0 +1,17 @@
+an index holds any type
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..330b0429bf7c 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -63,7 +63,7 @@
+ 		return refuse("", `'s search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"`)
+ 	case read.text && (!ok || basic.Kind() != types.String):
+ 		return refuse("", " is tagged to match text, but it's a %s: tag a string field", f.Type())
+-	case !tagIndexable(f.Type()):
++	case false:
+ 		return refuse("", " is a %s, which an index can't hold: tag a string, number, bool, or time.Time field", f.Type())
+ 	}
+ 

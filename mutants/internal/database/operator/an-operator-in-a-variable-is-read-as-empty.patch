@@ -1,0 +1,20 @@
+an operator in a variable is read as empty
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..07e4bf18ec33 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -100,7 +100,10 @@
+ 			return
+ 		}
+ 		value := pass.TypesInfo.Types[c.Args[place]].Value
+-		if value == nil || !refused(constant.StringVal(value)) || !c.ReachesQuery(pass, reader) {
++		if value == nil {
++			value = constant.MakeString("")
++		}
++		if !refused(constant.StringVal(value)) || !c.ReachesQuery(pass, reader) {
+ 			return
+ 		}
+ 		operator := constant.StringVal(value)

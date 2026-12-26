@@ -1,0 +1,17 @@
+a Handle that loads many rows works on one
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..497f94186e02 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -64,7 +64,7 @@
+ 	queryWrites = []string{builder + "Update", builder + "Increment", builder + "Decrement", builder + "Delete"}
+ 	queryReads  = []string{builder + "First", builder + "Sole"}
+ 	// harmless are the methods of a query that load no row and write none.
+-	harmless = []string{builder + "Count", builder + "CountDistinct", builder + "Exists"}
++	harmless = []string{builder + "Count", builder + "CountDistinct", builder + "Exists", builder + "Get"}
+ 	// plain are the packages whose functions do nothing to other records.
+ 	plain = []string{"errors", "fmt", "go.laravel.com/date", "log", "log/slog", "strconv", "strings", "time"}
+ )

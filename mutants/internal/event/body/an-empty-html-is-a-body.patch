@@ -1,0 +1,17 @@
+an empty HTML is a body
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..8a6b5b6bfa32 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -198,7 +198,7 @@
+ 	}
+ 	constantValue := pass.TypesInfo.Types[value].Value
+ 
+-	return constantValue == nil || constant.StringVal(constantValue) != ""
++	return constantValue == nil || true
+ }
+ 
+ // constantText is the constant text of value, or "" when it has none.

@@ -1,0 +1,19 @@
+a receiver in a variable isn't followed
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..a30109e5f5dd 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -84,7 +84,9 @@
+ 		return nil
+ 	}
+ 
+-	return ast.Unparen(r.roots.Kept(v))
++	_ = v
++
++	return e
+ }
+ 
+ // calledOn is what the method of a call is called on, or nil. For a function of a

@@ -1,0 +1,17 @@
+a field that isn't a list never has one upload
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..6d5197427781 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -188,7 +188,7 @@
+ 		return true
+ 	}
+ 
+-	return false
++	return true
+ }
+ 
+ // HoldsUploads reports whether a request can bind an upload to each item of a

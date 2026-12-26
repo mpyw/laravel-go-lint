@@ -1,0 +1,17 @@
+a report names another type than the framework fails on
+
+Check: cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle
+
+diff --git a/testdata/json/encode/encode.go b/testdata/json/encode/encode.go
+index c513b16f3b98..54b5d67e41bd 100644
+--- a/testdata/json/encode/encode.go
++++ b/testdata/json/encode/encode.go
+@@ -789,7 +789,7 @@
+ 		return err
+ 	}},
+ 	{[]any{&Import{}}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, &Import{Path: "a"}) // want `every dispatch of \*encode\.Import fails, since encoding/json/v2 can't encode its field Lock of type sync\.Mutex \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
++		_, err := queue.Dispatch(ctx, &Import{Path: "a"}) // want `every dispatch of \*encode\.Import fails, since encoding/json/v2 can't encode its field Lock of type sync\.RWMutex \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+ 		return err
+ 	}},
+ 	{[]any{Window{}}, func(ctx context.Context) error {

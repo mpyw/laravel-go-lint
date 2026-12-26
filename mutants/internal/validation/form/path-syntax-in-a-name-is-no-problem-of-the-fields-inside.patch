@@ -1,0 +1,17 @@
+path syntax in a name is no problem of the fields inside
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..d019392c0c79 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -196,7 +196,7 @@
+ 		if f.pointer {
+ 			continue
+ 		}
+-		at := indexed{f.name, f.v, slices.Concat(around.index, f.index), around.syntax}
++		at := indexed{f.name, f.v, slices.Concat(around.index, f.index), ""}
+ 		if around.path != "" {
+ 			at.path = around.path + "." + f.name
+ 		}

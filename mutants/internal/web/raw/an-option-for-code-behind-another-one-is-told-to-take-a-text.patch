@@ -1,0 +1,16 @@
+an option for code behind another one is told to take a text
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -372,7 +372,7 @@
+ 	// nested matches a line whose arguments may be a program, or code of one, so that an
+ 	// argument of its own makes no input safe there: a program that runs others or takes
+ 	// code, and an option that does.
+-	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack)\b`)
++	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack)\b`)
+ 	// joined matches a line that only a shell can run, such as one that sets a variable first.
+ 	joined = regexp.MustCompile("^\\s*\\w+=|[|&;<>*?$`(){}~\\n\\[]")
+ )

@@ -1,0 +1,17 @@
+a receiver that gives nothing of use is in the table
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..ec749b05068a 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -199,7 +199,7 @@
+ 	for grew := true; grew; {
+ 		grew = false
+ 		for _, st := range all {
+-			if !useful[st] && (len(st.needs) > 0 || slices.ContainsFunc(slices.Collect(maps.Values(st.next)), func(to *state) bool { return useful[to] })) {
++			if !useful[st] && (true || len(st.needs) > 0 || slices.ContainsFunc(slices.Collect(maps.Values(st.next)), func(to *state) bool { return useful[to] })) {
+ 				useful[st], grew = true, true
+ 			}
+ 		}

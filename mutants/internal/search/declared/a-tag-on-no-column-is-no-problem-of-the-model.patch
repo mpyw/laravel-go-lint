@@ -1,0 +1,16 @@
+a tag on no column is no problem of the model
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..a5714227f3d5 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -90,7 +90,6 @@
+ 		}
+ 		at := columnAt(columns, f.index)
+ 		if at < 0 {
+-			m.unread = true
+ 			continue
+ 		}
+ 		// A document struct holds the key under the key's column.

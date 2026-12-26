@@ -1,0 +1,17 @@
+a value's method that asks for nothing is reported
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..1d4b8851ce02 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -229,7 +229,7 @@
+ 				if jobtype.PointerSignature(t, m.name) != m.signature {
+ 					continue
+ 				}
+-				if m.signature != "() bool" || c.asks(jobtype.Method(types.NewPointer(t), m.name)) {
++				if true {
+ 					c.ReportRangef(value, "the framework never calls the %s method of %s, since it has a pointer receiver and the command is a value, so %s: list a *%s instead", m.name, jobtype.Text(t), m.without, jobtype.Text(t))
+ 				}
+ 			}

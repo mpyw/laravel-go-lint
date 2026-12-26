@@ -1,0 +1,17 @@
+a model's query has no column to choose
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..6d459915ad50 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -93,7 +93,7 @@
+ 		}
+ 	}
+ 	switch {
+-	case isPointerTo(info.TypeOf(value), call.Model, "Builder"):
++	case value == nil:
+ 		return "end it with Select and one column, which makes a subquery"
+ 	case !isOne(t):
+ 		return ""

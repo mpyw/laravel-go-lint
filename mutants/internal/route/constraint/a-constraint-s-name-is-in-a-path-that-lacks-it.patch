@@ -1,0 +1,17 @@
+a constraint's name is in a path that lacks it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..9bb763dcaa93 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -99,7 +99,7 @@
+ // call that registers the route doesn't show such a path, or the framework can't read it.
+ func bare(pass *analysis.Pass, call *ast.CallExpr, written string) string {
+ 	r, _ := registration.Of(pass.TypesInfo, call)
+-	if uri.Problem(r.Path) != "" || !slices.Contains(strings.Split(r.Path, "/"), "{"+written+"}") {
++	if uri.Problem(r.Path) != "" {
+ 		return ""
+ 	}
+ 	// What follows the name is a field, a ?, or a "...", since the framework reads the path.

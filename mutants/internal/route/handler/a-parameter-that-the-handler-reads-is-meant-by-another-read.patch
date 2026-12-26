@@ -1,0 +1,17 @@
+a parameter that the handler reads is meant by another read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..2d40a0fe1763 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -527,7 +527,7 @@
+ 	name := ""
+ 	for i, s := range routes {
+ 		left := slices.DeleteFunc(slices.Clone(s.params), func(param string) bool {
+-			return slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == param })
++			return false
+ 		})
+ 		if len(left) != 1 || i > 0 && left[0] != name || !fit(reader, read, s, left[0]) {
+ 			return ""

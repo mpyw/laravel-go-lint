@@ -1,0 +1,16 @@
+a CORS middleware after a return is reported
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -77,7 +77,7 @@
+ 				if stmt == stack[i+1] {
+ 					break
+ 				}
+-				if returns(stmt) {
++				if false && returns(stmt) {
+ 					return true
+ 				}
+ 			}

@@ -1,0 +1,17 @@
+a type that encodes itself can be embedded without a name
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..71e6c72afa43 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -602,7 +602,7 @@
+ 		switch {
+ 		case s.hides(v.Type()), itself && (embed || !v.Exported()):
+ 			return leave(v.Name())
+-		case itself:
++		case false:
+ 			return named(v)
+ 		}
+ 

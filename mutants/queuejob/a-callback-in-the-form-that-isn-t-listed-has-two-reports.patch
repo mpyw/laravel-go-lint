@@ -1,0 +1,17 @@
+a callback in the form that isn't listed has two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/queuejob/queuejob.go b/queuejob/queuejob.go
+index 78e935728d17..b034aebe3109 100644
+--- a/queuejob/queuejob.go
++++ b/queuejob/queuejob.go
+@@ -43,7 +43,7 @@
+ 		handle.Run(pass, jobs)
+ 		boot.Jobs(pass, jobs)
+ 		nested.Run(pass)
+-		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
++		callback.Run(pass, dispatch.Callbacks(pass))
+ 		unread.Run(pass, release.Run(pass, append(jobs, dispatch.Variables(pass)...)))
+ 		optional.Jobs(pass, known.Jobs(pass, jobs))
+ 		debounce.Run(pass)

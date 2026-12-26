@@ -1,0 +1,17 @@
+the name of a model has a typo
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..a95ca338ddc6 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -579,7 +579,7 @@
+ func near(read reads.Read, param string) bool {
+ 	const short = 6
+ 
+-	return !read.Inferred && len(read.Name) >= short && suggest.Nearest(read.Name, []string{param}) == param
++	return len(read.Name) >= short && suggest.Nearest(read.Name, []string{param}) == param
+ }
+ 
+ // plain is a name without its case and its separators, as in postId and post_id.

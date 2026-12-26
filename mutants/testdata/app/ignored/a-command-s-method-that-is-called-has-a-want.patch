@@ -1,0 +1,17 @@
+a command's method that is called has a want
+
+Check: cd testdata && go test -count=1 -run TestAnOptionalMethodOfACommandIsNeverCalled ./oracle
+
+diff --git a/testdata/app/ignored/ignored.go b/testdata/app/ignored/ignored.go
+index 0eb5e37ceaf6..37882f8cbd06 100644
+--- a/testdata/app/ignored/ignored.go
++++ b/testdata/app/ignored/ignored.go
+@@ -195,7 +195,7 @@
+ }
+ 
+ // Aliases gives the other names.
+-func (*Pointed) Aliases() []string {
++func (*Pointed) Aliases() []string { // want `the Aliases method of ignored\.Kept, x`
+ 	called.Note("Aliases")
+ 
+ 	return []string{"pointed"}

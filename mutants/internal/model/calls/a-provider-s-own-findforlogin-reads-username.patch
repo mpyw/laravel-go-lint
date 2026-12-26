@@ -1,0 +1,17 @@
+a provider's own FindForLogin reads Username
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..d1662ccc9dab 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -575,7 +575,7 @@
+ 	}
+ 	t := info.TypeOf(users)
+ 	method, index, _ := types.LookupFieldOrMethod(t, true, nil, "FindForLogin")
+-	if !findsForLogin(method) {
++	if method == nil {
+ 		return nil, nil
+ 	}
+ 	// path is the fields from t to the ModelUsers that the method is

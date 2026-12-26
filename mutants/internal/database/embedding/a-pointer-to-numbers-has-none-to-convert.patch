@@ -1,0 +1,17 @@
+a pointer to numbers has none to convert
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..020a42fd22ea 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -56,7 +56,7 @@
+ // []float32 at once. It is "" for any other type.
+ func convert(t types.Type) string {
+ 	if p, ok := t.Underlying().(*types.Pointer); ok {
+-		t = p.Elem()
++		_ = p
+ 	}
+ 	s, ok := t.Underlying().(*types.Slice)
+ 	if !ok || !types.Identical(s.Elem().Underlying(), types.Typ[types.Float64]) {

@@ -1,0 +1,17 @@
+the Spec of a tool leaves its schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..42d4d43bcd71 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -76,7 +76,7 @@
+ 			call, called := calling(parent)
+ 			if s := info.Selections[sel]; !called || s == nil || s.Kind() != types.MethodVal || !ofAI(s.Obj()) || replaces(s.Obj()) ||
+ 				// Spec gives the map of the schema itself, which code may edit.
+-				s.Obj().Name() == "Spec" {
++				false {
+ 				return false
+ 			}
+ 			if !settable(info.TypeOf(call.Node().(*ast.CallExpr))) {

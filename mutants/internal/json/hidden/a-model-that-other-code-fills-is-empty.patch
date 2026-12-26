@@ -1,0 +1,16 @@
+a model that other code fills is empty
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -770,7 +770,7 @@
+ 			uses = append(uses, c.kept()...)
+ 		}
+ 	}
+-	if r.unsure {
++	if r.unsure && false {
+ 		return nil
+ 	}
+ 

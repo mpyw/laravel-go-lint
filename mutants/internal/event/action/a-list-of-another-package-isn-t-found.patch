@@ -1,0 +1,17 @@
+a list of another package isn't found
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..12b85ccb062f 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -359,7 +359,7 @@
+ 	}
+ 	id, _ := e.(*ast.Ident)
+ 	if selector, ok := e.(*ast.SelectorExpr); ok {
+-		id = selector.Sel
++		_ = selector
+ 	}
+ 	fact := new(ListFact)
+ 	v, isVar := r.pass.TypesInfo.Uses[id].(*types.Var)

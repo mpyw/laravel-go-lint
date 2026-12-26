@@ -1,0 +1,17 @@
+a variadic Rules method takes a list
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..1b570efa49e4 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -112,7 +112,7 @@
+ 	params := []*types.Var{types.NewParam(token.NoPos, nil, "", types.NewPointer(t))}
+ 	params = slices.AppendSeq(params, sig.Params().Variables())
+ 
+-	return types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
++	return types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), false)
+ }
+ 
+ // Validated returns the problem that checkSchema (validation/structs.go:446)

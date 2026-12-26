@@ -1,0 +1,17 @@
+a package registers its seeders with any method
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..595fbc434964 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -27,7 +27,7 @@
+ 
+ // registrar is the receiver of the method that registers a package's seeders
+ // (laravel/package.go:229).
+-const registrar = "(*go.laravel.com.Registrar)"
++const registrar = "(*go.laravel.com.App)"
+ 
+ // Run reports the seeders of each list that is written out as the value of a
+ // variable of the package or as the Seeders of a laravel.Options, and of those that a

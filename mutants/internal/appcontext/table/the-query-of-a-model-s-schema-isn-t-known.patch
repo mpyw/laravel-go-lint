@@ -1,0 +1,17 @@
+the query of a model's schema isn't known
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..31541402e19d 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -53,7 +53,7 @@
+ 			if _, again := s.kept[field]; again {
+ 				wrong = append(wrong, fmt.Sprintf("stored names %s, which the source assigns twice", name))
+ 			} else if is.kind == built {
+-				s.kept[field] = is
++				_ = field
+ 				delete(left, name)
+ 			}
+ 

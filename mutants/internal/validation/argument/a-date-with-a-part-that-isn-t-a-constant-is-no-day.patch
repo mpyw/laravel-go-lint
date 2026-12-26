@@ -1,0 +1,17 @@
+a date with a part that isn't a constant is no day
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..74b595531d9f 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -82,7 +82,7 @@
+ 		}
+ 		value := info.Types[elt].Value
+ 		if value == nil {
+-			return false
++			return true
+ 		}
+ 		fields[name], _ = constant.Int64Val(constant.ToInt(value))
+ 	}

@@ -1,0 +1,16 @@
+a paged row that is given by its name keeps its fields
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -383,7 +383,7 @@
+ 				b.touched = append(b.touched, n)
+ 			}
+ 		case *ast.Ident:
+-			if (b.is(n) || b.pointer(n)) && !harmless[n] {
++			if (b.is(n)) && !harmless[n] {
+ 				b.touched = append(b.touched, n)
+ 			}
+ 		}

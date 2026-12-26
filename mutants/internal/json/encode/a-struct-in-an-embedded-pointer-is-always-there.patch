@@ -1,0 +1,17 @@
+a struct in an embedded pointer is always there
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..5ff49867a1ea 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -492,7 +492,7 @@
+ 				}
+ 				if !e.again {
+ 					again := seen.Set(inner, true) != nil
+-					queue = append(queue, embed{inner, f.path, f.index, again, e.optional || inner != f.typ})
++					queue = append(queue, embed{inner, f.path, f.index, again, inner != f.typ})
+ 				}
+ 				continue
+ 			}

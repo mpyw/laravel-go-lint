@@ -1,0 +1,17 @@
+a text that a function reads is one that its caller needs
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..4c313cfe8a23 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -339,7 +339,7 @@
+ 	if at < 0 || len(call.Args) != len(params) || !is(call.Args[at]) {
+ 		return
+ 	}
+-	reads := slices.DeleteFunc(slices.Clone(w.reader(fn.Origin()).Reads), func(r Read) bool { return !r.Carried })
++	reads := slices.DeleteFunc(slices.Clone(w.reader(fn.Origin()).Reads), func(r Read) bool { return false })
+ 	for i := range reads {
+ 		reads[i].Below = true
+ 	}

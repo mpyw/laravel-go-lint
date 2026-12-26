@@ -1,0 +1,17 @@
+a computed name of a prop is known
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..9ec9482db4dc 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -181,7 +181,7 @@
+ // constant returns the text of e, and whether it is a constant.
+ func (c checker) constant(e ast.Expr) (string, bool) {
+ 	value := c.TypesInfo.Types[e].Value
+-	if value == nil {
++	if false {
+ 		return "", false
+ 	}
+ 

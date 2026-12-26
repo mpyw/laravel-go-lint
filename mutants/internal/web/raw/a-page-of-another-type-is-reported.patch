@@ -1,0 +1,16 @@
+a page of another type is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -323,7 +323,7 @@
+ 			return false
+ 		}
+ 		if sel.Sel.Name == "WithHeader" {
+-			if key := http.CanonicalHeaderKey(c.constant(next.Args[0])); key == "" || strings.HasPrefix(key, "Content-") {
++			if key := http.CanonicalHeaderKey(c.constant(next.Args[0])); key == "" {
+ 				return false
+ 			}
+ 		}

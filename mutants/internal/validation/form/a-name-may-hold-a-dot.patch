@@ -1,0 +1,17 @@
+a name may hold a dot
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..c67c77d4b99b 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -501,7 +501,7 @@
+ // hasPathSyntax mirrors hasPathSyntax (validation/for.go:219), of a name that
+ // checkSchema refuses.
+ func (f inputField) hasPathSyntax() bool {
+-	return strings.Contains(f.name, ".") || f.name == "*"
++	return f.name == "*"
+ }
+ 
+ // A twiceNamed is a name that two fields of a struct claim at one depth. first

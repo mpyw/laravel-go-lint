@@ -1,0 +1,15 @@
+Unprepared takes a value
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -352,7 +352,6 @@
+ 	case native:
+ 		placeholder = "placeholder of the database"
+ 	case none:
+-		return ""
+ 	}
+ 	switch quote := strings.LastIndexByte(before, '\''); {
+ 	case !known:

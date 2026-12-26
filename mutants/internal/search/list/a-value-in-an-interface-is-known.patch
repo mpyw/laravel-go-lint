@@ -1,0 +1,17 @@
+a value in an interface is known
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..26727699cbdc 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -29,7 +29,7 @@
+ 	for cur := range in.Root().Preorder((*ast.CompositeLit)(nil)) {
+ 		for _, value := range values(pass.TypesInfo, cur.Node().(*ast.CompositeLit)) {
+ 			t := pass.TypesInfo.TypeOf(value)
+-			if types.IsInterface(t) || seen.At(t) != nil {
++			if seen.At(t) != nil {
+ 				continue
+ 			}
+ 			for _, problem := range problems(reader, t) {

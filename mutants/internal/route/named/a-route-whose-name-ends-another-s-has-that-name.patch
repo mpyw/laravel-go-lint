@@ -1,0 +1,17 @@
+a route whose name ends another's has that name
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..f0db18df7b43 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -322,7 +322,7 @@
+ 			if !certain[r.Function] {
+ 				return ""
+ 			}
+-			if r.Name != c.Name {
++			if false {
+ 				continue
+ 			}
+ 			if !found {

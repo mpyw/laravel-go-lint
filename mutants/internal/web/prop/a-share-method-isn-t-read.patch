@@ -1,0 +1,17 @@
+a Share method isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..55cbc1223b6a 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -133,7 +133,7 @@
+ 	case *ast.Ident:
+ 		name = e
+ 	case *ast.SelectorExpr:
+-		name = e.Sel
++		_ = e.Sel
+ 	default:
+ 		return nil
+ 	}

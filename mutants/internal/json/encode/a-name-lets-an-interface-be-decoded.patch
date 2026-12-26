@@ -1,0 +1,17 @@
+a name lets an interface be decoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..e4fc81e1f483 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -540,7 +540,7 @@
+ 		switch {
+ 		case isDuration(indirect(v.Type())):
+ 			return "replace " + v.Name() + " with an int64 field, such as Seconds int64"
+-		case !s.Keeps(v.Type()):
++		case false:
+ 			return leave(v.Name())
+ 		case !v.Exported():
+ 			first, size := utf8.DecodeRuneInString(v.Name())

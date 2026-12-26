@@ -1,0 +1,17 @@
+a model that encodes itself is stored by its fields
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..a6bae70ca6c3 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -104,7 +104,7 @@
+ 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+ 		t = pointer.Elem()
+ 	}
+-	if _, ok := t.Underlying().(*types.Struct); !ok || encode.Itself(t) || decode.Itself(t) {
++	if _, ok := t.Underlying().(*types.Struct); !ok {
+ 		return nil
+ 	}
+ 	if model := reader.Read(t); model != nil && model.Usable() && !model.JoinRow {

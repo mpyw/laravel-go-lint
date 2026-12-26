@@ -1,0 +1,17 @@
+a lookup that the package calls itself is read
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..239473dcdfc8 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -221,7 +221,7 @@
+ 		}
+ 	})
+ 
+-	return func(method *types.Func) bool { return methods[method] || names[method.Name()] }
++	return func(method *types.Func) bool { return names[method.Name()] }
+ }
+ 
+ // guards reports whether call gives auth.Via or RequestGuard.Or its function.

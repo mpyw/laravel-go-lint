@@ -1,0 +1,17 @@
+a model that is stored before the request is read is stored after
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..cec1d81c6265 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -382,7 +382,7 @@
+ 				}
+ 				skipped[argument] = true
+ 				name := typeutil.StaticCallee(info, n).FullName()
+-				if at, ok := writers[name]; ok && after && at.model == i {
++				if at, ok := writers[name]; ok && at.model == i {
+ 					writer = name
+ 					unsure = !follows(n, stack)
+ 				}

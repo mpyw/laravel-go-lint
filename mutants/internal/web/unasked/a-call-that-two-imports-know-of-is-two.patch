@@ -1,0 +1,16 @@
+a call that two imports know of is two
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -136,7 +136,7 @@
+ 	fact.Validated, fact.Inside = slices.Compact(fact.Validated), slices.Compact(fact.Inside)
+ 	slices.SortFunc(fact.Reads, func(a, b Read) int { return strings.Compare(a.Place, b.Place) })
+ 	// Two imports may know of one call.
+-	fact.Reads = slices.CompactFunc(fact.Reads, func(a, b Read) bool { return a.Place == b.Place })
++	fact.Reads = slices.CompactFunc(fact.Reads, func(a, b Read) bool { return false })
+ 	if fact.Any || fact.Application || len(fact.Inside)+len(fact.Reads) > 0 {
+ 		pass.ExportPackageFact(&fact)
+ 	}

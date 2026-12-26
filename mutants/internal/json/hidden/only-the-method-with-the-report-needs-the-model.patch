@@ -1,0 +1,17 @@
+only the method with the report needs the model
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..f54d58d04bc1 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -304,7 +304,7 @@
+ 				continue
+ 			}
+ 			declarer, ok := jobtype.Declarer(b.pass.TypesInfo.Defs[decl.Name].(*types.Func)).(*types.Named)
+-			if !ok || declarer.Obj() != b.owner.Obj() {
++			if !ok || declarer.Obj() != b.owner.Obj() || decl != b.decl {
+ 				continue
+ 			}
+ 			r, _ := b.read(decl, columns, others)

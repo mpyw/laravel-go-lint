@@ -1,0 +1,16 @@
+an operator is reported at its call
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..c085c524ed31 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -105,6 +105,6 @@
+ 		}
+ 		operator := constant.StringVal(value)
+ 		words := fmt.Sprintf(refusedFormat, operator, strings.Join(operators, ", "))
+-		pass.ReportRangef(c.Args[place], "%s", hint.Add(words, instead(c.Name, operator, pass.TypesInfo.TypeOf(c.Args[len(c.Args)-1]))))
++		pass.ReportRangef(n, "%s", hint.Add(words, instead(c.Name, operator, pass.TypesInfo.TypeOf(c.Args[len(c.Args)-1]))))
+ 	})
+ }

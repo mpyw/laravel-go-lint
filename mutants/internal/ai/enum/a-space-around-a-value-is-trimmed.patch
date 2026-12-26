@@ -1,0 +1,17 @@
+a space around a value is trimmed
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..8a6a71a51664 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -320,7 +320,7 @@
+ 	}
+ 	var spaced []string
+ 	for _, v := range values {
+-		if strings.TrimSpace(v) != v {
++		if false {
+ 			spaced = append(spaced, strconv.Quote(v))
+ 		}
+ 	}

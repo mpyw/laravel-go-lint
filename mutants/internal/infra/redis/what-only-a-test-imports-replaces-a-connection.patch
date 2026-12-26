@@ -1,0 +1,16 @@
+what only a test imports replaces a connection
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -80,7 +80,7 @@
+ 	}
+ 	// A driver gives a package only the facts of its direct imports, so each package has
+ 	// one for those below it too.
+-	changes := len(program.Facts(pass)) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
++	changes := len(append(program.Facts(pass)[:0], pass.AllPackageFacts()...)) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
+ 	if changes {
+ 		pass.ExportPackageFact(new(Changes))
+ 	}

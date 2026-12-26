@@ -1,0 +1,16 @@
+a CORS pattern of a port is reported
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -340,7 +340,7 @@
+ 		}
+ 		for _, other := range hosts {
+ 			if named.MatchString(other) && !slices.Contains(r.sites, site(other)) {
+-				found = append(found, scheme+other+port)
++				found = append(found, scheme+other+port, scheme+host+port+".evil.test")
+ 			}
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+a function that Handle calls runs on another goroutine
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..31c179d48e62 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -212,7 +212,7 @@
+ 	c = c.UnparenEnclosing()
+ 	switch c.ParentEdgeKind() {
+ 	case edge.CallExpr_Fun:
+-		return c.Parent().ParentEdgeKind() == edge.GoStmt_Call
++		return true
+ 	case edge.CallExpr_Args:
+ 		fn := typeutil.StaticCallee(info, c.Parent().Node().(*ast.CallExpr))
+ 

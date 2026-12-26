@@ -1,0 +1,17 @@
+any answer to a kind of error is a failure
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..11f6d6520f27 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -203,7 +203,7 @@
+ func (t trace) denies(asked *ast.CallExpr, e ast.Expr) bool {
+ 	at := t.taken(asked)
+ 	id, ok := e.(*ast.Ident)
+-	if at == nil || !ok || !t.denied(at.body) {
++	if at == nil || !ok {
+ 		return false
+ 	}
+ 	err := t.info.ObjectOf(id)

@@ -1,0 +1,17 @@
+a loop adds a single middleware
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..3191f3eb763f 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -296,7 +296,7 @@
+ 					known = known && !types.IsInterface(pass.TypesInfo.TypeOf(arg))
+ 					kind := removed.Named(pass.TypesInfo.TypeOf(arg), removed.MiddlewarePath)
+ 					var loosens []string
+-					if !repeats(stack) {
++					if true {
+ 						loosens = settings(pass, on, arg)
+ 					}
+ 					added = append(added, addition{arg, kind, on, loosens, block(stack)})

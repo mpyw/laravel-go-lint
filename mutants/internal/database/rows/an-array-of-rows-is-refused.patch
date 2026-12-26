@@ -1,0 +1,17 @@
+an array of rows is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..8481b565769b 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -52,7 +52,7 @@
+ 	switch list := t.Underlying().(type) {
+ 	case *types.Slice:
+ 		row = list.Elem()
+-	case *types.Array, *types.Interface:
++	case *types.Interface:
+ 		// An array may have no items.
+ 		return nil, ""
+ 	default:

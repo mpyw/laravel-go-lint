@@ -1,0 +1,17 @@
+any call in laravel.Options.Services is of BuildServices
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..363add1a03aa 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -246,7 +246,7 @@
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)
+ 
+-	return fn != nil && fn.FullName() == laravel+".BuildServices"
++	return fn != nil || fn.FullName() == laravel+".BuildServices"
+ }
+ 
+ // argumentOf is the type argument of the generic function that id names.

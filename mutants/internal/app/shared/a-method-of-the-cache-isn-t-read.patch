@@ -1,0 +1,15 @@
+a method of the cache isn't read
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -257,7 +257,6 @@
+ var cachedFills = map[string]bool{
+ 	cachedPackage + ".Remember":               false,
+ 	cachedPackage + ".Flexible":               false,
+-	"(*" + cachedPackage + ".Cache).Remember": true,
+ 	"(*" + cachedPackage + ".Cache).Flexible": true,
+ }
+ 

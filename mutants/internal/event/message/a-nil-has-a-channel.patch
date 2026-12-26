@@ -1,0 +1,17 @@
+a nil has a channel
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..961a9a3ea806 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -272,7 +272,7 @@
+ 		if spelled == ch.Message {
+ 			return ch.Refuses(c.pass, c.notifiable)
+ 		}
+-		if message.IsNil() || spelled == "*"+ch.Message && !c.hasChannel(spelled) {
++		if spelled == "*"+ch.Message && !c.hasChannel(spelled) {
+ 			return hint.Add(schema.TypeWords("no channel sends %s: register the channel's package, or add the channel to Options.NotificationChannels", message.Type), unsent(e, message))
+ 		}
+ 	}

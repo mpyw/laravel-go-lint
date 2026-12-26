@@ -1,0 +1,16 @@
+the auth package dispatches no LoggedIn
+
+Check: go test -count=1 -run TestAuthEventsAreTheFrameworks ./internal/event/listener
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..deaa98c9297b 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -39,7 +39,6 @@
+ var authEvents = map[string]bool{
+ 	"go.laravel.com/auth.CredentialsValidated":   true,
+ 	"go.laravel.com/auth.LoginFailed":            true,
+-	"go.laravel.com/auth.LoggedIn":               true,
+ 	"go.laravel.com/auth.UserAuthenticated":      true,
+ 	"go.laravel.com/auth.LoggedOut":              true,
+ 	"go.laravel.com/auth.CurrentDeviceLoggedOut": true,

@@ -1,0 +1,20 @@
+a command's method gives another type than the framework asks for
+
+The optional methods of a command and the options that its Flags method binds, the
+consolecommand analyzer.
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..95c3646894d6 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -76,7 +76,7 @@
+ 		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
+ 	},
+ 	{
+-		"Signals", "() []os.Signal", "Signals() []os.Signal",
++		"Signals", "() os.Signal", "Signals() []os.Signal",
+ 		"the command traps no signal",
+ 		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal", "syscall.Signal") },
+ 	},

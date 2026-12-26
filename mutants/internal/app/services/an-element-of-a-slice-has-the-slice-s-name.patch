@@ -1,0 +1,17 @@
+an element of a slice has the slice's name
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..9af165d694ec 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -147,7 +147,7 @@
+ 	switch index := given.(type) {
+ 	case *ast.IndexExpr:
+ 		// The index of a slice of functions is a value.
+-		if info.Types[index.Index].IsType() {
++		if true {
+ 			given = index.X
+ 		}
+ 	case *ast.IndexListExpr:

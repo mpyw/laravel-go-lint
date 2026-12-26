@@ -1,0 +1,17 @@
+a function that looks at the kind of an error fails
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..9beef4501465 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -439,7 +439,7 @@
+ 		return false
+ 	}
+ 	for _, stmt := range branch.Body.List[:len(branch.Body.List)-1] {
+-		if _, ok := stmt.(*ast.ExprStmt); !ok {
++		if _, ok := stmt.(*ast.ExprStmt); !ok && false {
+ 			return false
+ 		}
+ 	}

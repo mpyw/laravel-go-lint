@@ -1,0 +1,17 @@
+any field of laravel.Routes registers channels
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..9557bbc5c0f3 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -158,7 +158,7 @@
+ 			return nil
+ 		}
+ 		for _, e := range n.Elts {
+-			if pair, ok := e.(*ast.KeyValueExpr); ok && pair.Key.(*ast.Ident).Name == "Channels" {
++			if pair, ok := e.(*ast.KeyValueExpr); ok {
+ 				return pair.Value
+ 			}
+ 		}

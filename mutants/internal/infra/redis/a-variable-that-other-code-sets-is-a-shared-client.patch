@@ -1,0 +1,17 @@
+a variable that other code sets is a shared client
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..9b4b9a83bdb5 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -269,7 +269,7 @@
+ 		return wanted(e, at, seen)
+ 	case *ast.Ident:
+ 		v := c.variable(e)
+-		if v == nil || v.Parent() == v.Pkg().Scope() || c.unknown[v] {
++		if v == nil || v.Parent() == v.Pkg().Scope() {
+ 			return false
+ 		}
+ 		if seen[v] {

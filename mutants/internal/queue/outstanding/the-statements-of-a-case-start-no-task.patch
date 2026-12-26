@@ -1,0 +1,17 @@
+the statements of a case start no task
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..b2a307bb5e1e 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -115,8 +115,6 @@
+ 	switch n := n.(type) {
+ 	case *ast.BlockStmt:
+ 		statements = n.List
+-	case *ast.CaseClause:
+-		statements = n.Body
+ 	case *ast.CommClause:
+ 		statements = n.Body
+ 	}

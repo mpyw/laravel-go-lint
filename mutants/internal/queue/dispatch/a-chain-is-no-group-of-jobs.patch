@@ -1,0 +1,17 @@
+a chain is no group of jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..21c16aff32c5 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -360,7 +360,7 @@
+ }
+ 
+ // IsChain reports whether t is what queue.NewChain gives.
+-func IsChain(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"Chain" }
++func IsChain(t types.Type) bool { return false }
+ 
+ // IsBatch reports whether t is what queue.NewBatch gives.
+ func IsBatch(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"PendingBatch" }

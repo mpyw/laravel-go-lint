@@ -1,0 +1,17 @@
+the fix of a date rule is never rule.Each
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..807fd0e8a944 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -83,7 +83,7 @@
+ 		format += ": it checks " + rule.words + ", not %s"
+ 		args = append(args, value)
+ 		item, _ := form.Item(field.Type)
+-		if _, held := form.DatesIn(item); held&want != 0 {
++		if _, held := form.DatesIn(item); held&want&0 != 0 {
+ 			format += eachFix
+ 		}
+ 		if read != 0 {

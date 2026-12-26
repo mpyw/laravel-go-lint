@@ -1,0 +1,15 @@
+an alias of context.Context is another type to a prop
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..495ec7bda259 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -362,5 +362,5 @@
+ 
+ // is reports whether t is the type that name spells, with its package's path.
+ func is(t types.Type, name string) bool {
+-	return types.TypeString(types.Unalias(t), nil) == name
++	return types.TypeString(t, nil) == name
+ }

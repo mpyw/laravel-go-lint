@@ -1,0 +1,17 @@
+the ability of a type isn't auth's
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..2655d4d462d0 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -80,7 +80,7 @@
+ 		if !ok {
+ 			return
+ 		}
+-		r, ok := readers[fn.Origin().FullName()]
++		r, ok := readers[fn.FullName()]
+ 		if !ok {
+ 			return
+ 		}

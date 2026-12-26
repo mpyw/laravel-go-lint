@@ -1,0 +1,18 @@
+a type parameter is no type that a session gives back
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..66b1318d82fb 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -216,7 +216,8 @@
+ func mayBe(t, want types.Type) bool {
+ 	_, param := types.Unalias(t).(*types.TypeParam)
+ 
+-	return param || types.Identical(t, want)
++	_ = param
++	return types.Identical(t, want)
+ }
+ 
+ // returns reports whether Value gives back a t that was put in the session as it was.

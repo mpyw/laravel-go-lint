@@ -1,0 +1,17 @@
+a workflow without a Failed method has a wrong one
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
+index 5bcac43e82aa..53ae4b54be19 100644
+--- a/internal/queue/workflow/workflow.go
++++ b/internal/queue/workflow/workflow.go
+@@ -32,7 +32,7 @@
+ func Runs(t types.Type) bool {
+ 	failed := jobtype.Signature(t, jobtype.Failed)
+ 
+-	return jobtype.IsWorkflow(t) && (failed == "" || failed == jobtype.FailedSignature)
++	return jobtype.IsWorkflow(t) && (failed == jobtype.FailedSignature)
+ }
+ 
+ // A Refusal is why the framework can't run a workflow.

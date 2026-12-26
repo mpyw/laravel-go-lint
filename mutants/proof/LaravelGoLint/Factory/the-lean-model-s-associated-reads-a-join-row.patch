@@ -1,0 +1,17 @@
+the Lean model's Associated reads a join row
+
+Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+
+diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
+index 97d604b40992..fa919bd16bbc 100644
+--- a/proof/LaravelGoLint/Factory/Relation.lean
++++ b/proof/LaravelGoLint/Factory/Relation.lean
+@@ -256,7 +256,7 @@
+ (`model/write.go`), which panics on a join row. AttachTo and AttachWith
+ read it with `schemaOf`, and `hooks.FactoryRelation` with `schemaFor`. -/
+ def Via.writes : Via → Bool
+-  | .associated | .relate => true
++  | .relate => true
+   | _ => false
+ 
+ /-- The calls whose `runtime` leaves what they do past their checks to

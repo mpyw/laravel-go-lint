@@ -1,0 +1,17 @@
+the first day named is the only one
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..807e26615cf6 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -275,7 +275,7 @@
+ 		}
+ 		span, _, _ := strings.Cut(item, "/")
+ 		// The framework parses the fields, so low finds no problem.
+-		if l, _ := fields[2].low(span); first == 0 || l < first {
++		if l, _ := fields[2].low(span); first == 0 {
+ 			first = l
+ 		}
+ 	}

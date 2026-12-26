@@ -1,0 +1,17 @@
+a column that a search can't use is near
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..e800c376a968 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -167,7 +167,7 @@
+ func (m *Model) allowed(use Use) []string {
+ 	names := []string{m.key}
+ 	for _, c := range m.columns {
+-		if c.Column != m.key && m.allows(c.Column, use) {
++		if c.Column != m.key {
+ 			names = append(names, c.Column)
+ 		}
+ 	}

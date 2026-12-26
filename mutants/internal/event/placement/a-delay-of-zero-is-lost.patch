@@ -1,0 +1,17 @@
+a delay of zero is lost
+
+Check: go test -count=1 ./queuedmessage
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..b64089699ada 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -78,7 +78,7 @@
+ 		if fn == nil {
+ 			break
+ 		}
+-		if slices.Contains(setters, fn.Name()) && !zero(info.Types[call.Args[0]].Value) {
++		if slices.Contains(setters, fn.Name()) {
+ 			names = append(names, fn.Name())
+ 		}
+ 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)

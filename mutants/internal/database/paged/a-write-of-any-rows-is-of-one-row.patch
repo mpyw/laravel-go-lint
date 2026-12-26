@@ -1,0 +1,16 @@
+a write of any rows is of one row
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -671,7 +671,7 @@
+ 		}
+ 	case b.query.owner:
+ 		q, ok := b.chain(c.Receiver, map[types.Object]bool{})
+-		if !ok || q.table != b.query.table || !types.Identical(orNil(q.model), orNil(b.query.model)) || len(q.links) != 1 || !b.byID(q.links[0]) {
++		if !ok || q.table != b.query.table || !types.Identical(orNil(q.model), orNil(b.query.model)) || len(q.links) == 0 {
+ 			return false
+ 		}
+ 		if c.Name == "Update" {

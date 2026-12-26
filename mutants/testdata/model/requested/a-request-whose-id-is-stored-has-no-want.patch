@@ -1,0 +1,17 @@
+a request whose ID is stored has no want
+
+Check: cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle
+
+diff --git a/testdata/model/requested/requested.go b/testdata/model/requested/requested.go
+index cee30d146b8b..e6125159cc60 100644
+--- a/testdata/model/requested/requested.go
++++ b/testdata/model/requested/requested.go
+@@ -138,7 +138,7 @@
+ 		return nil
+ 	},
+ 	func(r *web.Request) error {
+-		post, err := r.JSON[Post]() // want `since JSON reads "id"`
++		post, err := r.JSON[Post]()
+ 		if err != nil {
+ 			return err
+ 		}

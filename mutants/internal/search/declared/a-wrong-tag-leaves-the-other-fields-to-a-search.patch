@@ -1,0 +1,16 @@
+a wrong tag leaves the other fields to a search
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..7af186699b90 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -96,7 +96,6 @@
+ 		// A document struct holds the key under the key's column.
+ 		field, ok := m.readTag(f.field, tag, columns[at].Column == m.key)
+ 		if !ok {
+-			m.unread = true
+ 			continue
+ 		}
+ 		m.fields[columns[at].Column] = field

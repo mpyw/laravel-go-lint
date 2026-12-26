@@ -1,0 +1,17 @@
+a value that is no model has no want
+
+Check: cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle
+
+diff --git a/testdata/search/searchable/searchable.go b/testdata/search/searchable/searchable.go
+index b660f734c0a9..2457e8b732f6 100644
+--- a/testdata/search/searchable/searchable.go
++++ b/testdata/search/searchable/searchable.go
+@@ -32,7 +32,7 @@
+ 		return laravel.Options{Searchable: []any{nil}} // want `laravel.Options.Searchable lists <nil>, which isn't a model: list a zero value of each model type, such as models.Post{}`
+ 	},
+ 	func() laravel.Options {
+-		return laravel.Options{Searchable: []any{"posts"}} // want `laravel.Options.Searchable lists string, which isn't a model: list a zero value of each model type, such as models.Post{}`
++		return laravel.Options{Searchable: []any{"posts"}}
+ 	},
+ 	func() laravel.Options {
+ 		return laravel.Options{Searchable: []any{0: []models.Post{}}} // want `laravel.Options.Searchable lists \[\]models.Post, which isn't a model: list a zero value of each model type, such as models.Post{}`

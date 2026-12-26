@@ -1,0 +1,17 @@
+one of two fields of one name is the form's
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..190c6fe475fb 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -599,7 +599,7 @@
+ 			visited = append(visited, at.t)
+ 		}
+ 		for _, f := range found {
+-			if again[f.name] == nil {
++			if true {
+ 				fields = append(fields, f)
+ 			} else if twice == nil {
+ 				twice = &twiceNamed{f.name, f.index, again[f.name]}

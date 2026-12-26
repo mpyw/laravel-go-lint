@@ -1,0 +1,22 @@
+a release that a middleware gets is certain
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..4fd7ee49c33c 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -141,10 +141,10 @@
+ 		}
+ 		literal := optional.Returned(pass, method.Origin())
+ 		if literal == nil || len(literal.Elts) == 0 || releaseOf(pass.TypesInfo, functionOf(pass, literal.Elts[0])) == nil {
+-			return nil, ""
++			_ = literal
++		} else {
++			return literal.Elts[0], "this middleware releases it"
+ 		}
+-
+-		return literal.Elts[0], "this middleware releases it"
+ 	}
+ 	handle := optional.Declared(pass, jobtype.Method(t, jobtype.Handle).Origin())
+ 	if handle == nil || jobtype.PointerSignature(t, middleware) != "" {

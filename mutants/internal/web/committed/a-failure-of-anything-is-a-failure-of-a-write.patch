@@ -1,0 +1,16 @@
+a failure of anything is a failure of a write
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/committed/committed.go b/internal/web/committed/committed.go
+--- a/internal/web/committed/committed.go
++++ b/internal/web/committed/committed.go
+@@ -215,7 +215,7 @@
+ 		from = before
+ 	}
+ 	assignment, ok := from.(*ast.AssignStmt)
+-	if !ok || len(assignment.Rhs) != 1 || !t.write(assignment.Rhs[0]) {
++	if !ok || len(assignment.Rhs) != 1 {
+ 		return nil
+ 	}
+ 	last, ok := ast.Unparen(assignment.Lhs[len(assignment.Lhs)-1]).(*ast.Ident)

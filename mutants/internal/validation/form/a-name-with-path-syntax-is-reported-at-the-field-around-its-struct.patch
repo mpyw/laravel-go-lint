@@ -1,0 +1,17 @@
+a name with path syntax is reported at the field around its struct
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..34e477cf8620 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -408,7 +408,7 @@
+ 	}
+ 	for _, f := range fields {
+ 		if w.schema && f.hasPathSyntax() {
+-			w.found = &Problem{Type: t, name: f.name, Places: places(field, along(t, f.index)...)}
++			w.found = &Problem{Type: t, name: f.name, Places: places(field)}
+ 			return true
+ 		}
+ 		if w.visit(f.v.Type(), true, nil, w.holder(f.v, true, field)) {

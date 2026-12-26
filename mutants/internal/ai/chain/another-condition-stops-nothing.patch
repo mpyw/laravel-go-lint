@@ -1,0 +1,17 @@
+another condition stops nothing
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..337feeec1f62 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -347,7 +347,7 @@
+ 	for _, condition := range conditions {
+ 		n, ok := counted(info, condition)
+ 		if !ok {
+-			return
++			continue
+ 		}
+ 		if first == nil || n < least {
+ 			first, least = condition, n

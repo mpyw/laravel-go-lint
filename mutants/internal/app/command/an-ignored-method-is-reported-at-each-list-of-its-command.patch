@@ -1,0 +1,17 @@
+an ignored method is reported at each list of its command
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..e8a7fe437019 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -222,7 +222,7 @@
+ 	c.in.Preorder([]ast.Node{(*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		for _, value := range commandsIn(c.TypesInfo, n) {
+ 			t := c.TypesInfo.TypeOf(value)
+-			if read.Set(t, true) != nil {
++			if read.Set(t, true) != nil && false {
+ 				continue
+ 			}
+ 			for _, m := range methods {

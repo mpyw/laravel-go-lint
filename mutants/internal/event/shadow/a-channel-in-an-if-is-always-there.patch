@@ -1,0 +1,17 @@
+a channel in an if is always there
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..46f3fcad43b4 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -248,7 +248,7 @@
+ 	at, added := w.registered(call)
+ 	w.compare(at, w.earlier, added, true)
+ 	for _, ch := range added {
+-		ch.Sure = ch.Sure && certain
++		ch.Sure = ch.Sure || certain
+ 		w.earlier = append(w.earlier, ch)
+ 		ch.Sure = ch.Sure && !w.left
+ 		w.found = append(w.found, ch)

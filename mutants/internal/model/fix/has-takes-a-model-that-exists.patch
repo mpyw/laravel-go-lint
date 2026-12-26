@@ -1,0 +1,21 @@
+Has takes a model that exists
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..a3daac5fd3b3 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -145,11 +145,10 @@
+ 		owner, columns := s.link(r)
+ 
+ 		return fmt.Sprintf("call Relate instead, which sets %s's %s", owner.Name, strings.Join(columns, " and "))
+-	case byFactory:
++	default:
+ 		return "call Has instead: For creates a parent"
+ 	}
+ 
+-	return ""
+ }
+ 
+ // parentsOf returns the belongs_to and morph_to relationships of m that can refer to a t.

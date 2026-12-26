@@ -1,0 +1,16 @@
+a command needs no description
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..f261e9c6de2b 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -29,7 +29,6 @@
+ // jobtype.Signature writes. No type has this Run for another purpose.
+ var required = map[string]string{
+ 	"Name":        "() string",
+-	"Description": "() string",
+ 	"Run":         "(context.Context, *go.laravel.com/console.Console) error",
+ }
+ 

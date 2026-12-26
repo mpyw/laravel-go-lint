@@ -1,0 +1,17 @@
+a dispatch of a package that an imported one imports isn't seen
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..6ae33b9fcd36 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -79,7 +79,7 @@
+ 			imported[event] = true
+ 		}
+ 	}
+-	all := maps.Clone(imported)
++	all := Dispatched{}
+ 	// Reading each package that a program is built from would take long.
+ 	if reads {
+ 		var own typeutil.Map

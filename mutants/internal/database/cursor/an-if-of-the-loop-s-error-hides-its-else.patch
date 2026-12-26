@@ -1,0 +1,17 @@
+an if of the loop's error hides its else
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..56d36dd511c6 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -224,7 +224,7 @@
+ 				ast.Inspect(n.Init, visit)
+ 			}
+ 			if n.Else != nil {
+-				ast.Inspect(n.Else, visit)
++				_ = n.Else
+ 			}
+ 
+ 			return false

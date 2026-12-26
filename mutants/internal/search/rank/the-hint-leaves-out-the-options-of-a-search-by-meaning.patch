@@ -1,0 +1,17 @@
+the hint leaves out the options of a search by meaning
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..59eb22863154 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -162,7 +162,7 @@
+ 		}
+ 		names := []string{}
+ 		for _, step := range s.Steps {
+-			if (modes[step.Name] != "" || step.Name == "MinSimilarity" || step.Name == "Weights") && !slices.Contains(names, step.Name) {
++			if modes[step.Name] != "" && !slices.Contains(names, step.Name) {
+ 				names = append(names, step.Name)
+ 			}
+ 		}

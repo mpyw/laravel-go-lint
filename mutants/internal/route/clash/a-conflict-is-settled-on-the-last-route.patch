@@ -1,0 +1,17 @@
+a conflict is settled on the last route
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..5a7544b654df 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -193,8 +193,6 @@
+ 		uri.Add(mux, earlier.text)
+ 		if words := uri.Add(mux, pattern); words != "" {
+ 			refused = words
+-
+-			break
+ 		}
+ 	}
+ 

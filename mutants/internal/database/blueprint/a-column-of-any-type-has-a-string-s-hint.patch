@@ -1,0 +1,17 @@
+a column of any type has a String's hint
+
+Check: go test -count=1 ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..3bfa0bab1147 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -67,7 +67,7 @@
+ 		case c.Name == "Fixed":
+ 			// The receiver of any other method so named adds no column.
+ 			if add, name, ok := call.ColumnOf(pass.TypesInfo, c.Receiver); ok && add.Name != "Binary" {
+-				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(fixedFormat, name), fixedHints[add.Name]))
++				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(fixedFormat, name), fixedHints["String"]))
+ 			}
+ 		case (c.Owner == call.Schema || c.Owner == call.SchemaBuilder) && len(c.Args) == 3:
+ 			// Only Create and Alter take a function third.

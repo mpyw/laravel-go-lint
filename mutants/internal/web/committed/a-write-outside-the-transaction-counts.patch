@@ -1,0 +1,16 @@
+a write outside the transaction counts
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/committed/committed.go b/internal/web/committed/committed.go
+--- a/internal/web/committed/committed.go
++++ b/internal/web/committed/committed.go
+@@ -153,7 +153,7 @@
+ 		return false
+ 	}
+ 	fn := typeutil.StaticCallee(t.info, call)
+-	if fn == nil || !writes[fn.Origin().FullName()] || len(call.Args) == 0 || !t.is(call.Args[0], t.ctx) {
++	if fn == nil || !writes[fn.Origin().FullName()] || len(call.Args) == 0 {
+ 		return false
+ 	}
+ 

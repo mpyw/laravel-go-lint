@@ -1,0 +1,17 @@
+an operator is reported past a wrong column
+
+Check: go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..0f6312312396 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -100,7 +100,7 @@
+ 			return
+ 		}
+ 		value := pass.TypesInfo.Types[c.Args[place]].Value
+-		if value == nil || !refused(constant.StringVal(value)) || !c.ReachesQuery(pass, reader) {
++		if value == nil || !refused(constant.StringVal(value)) || !c.ReachesQuery(pass, reader) && false {
+ 			return
+ 		}
+ 		operator := constant.StringVal(value)

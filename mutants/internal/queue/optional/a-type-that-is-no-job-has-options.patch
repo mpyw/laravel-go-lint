@@ -1,0 +1,17 @@
+a type that is no job has options
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..eff5a40d74aa 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -128,7 +128,7 @@
+ 	scope := pass.Pkg.Scope()
+ 	for _, name := range scope.Names() {
+ 		typ, ok := scope.Lookup(name).(*types.TypeName)
+-		if !ok || typ.IsAlias() || !runs(types.NewPointer(typ.Type())) {
++		if !ok || typ.IsAlias() {
+ 			continue
+ 		}
+ 		t := types.NewPointer(typ.Type())

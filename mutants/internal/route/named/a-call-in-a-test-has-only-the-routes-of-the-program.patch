@@ -1,0 +1,16 @@
+a call in a test has only the routes of the program
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -149,7 +149,7 @@
+ 	// The program has what its own files import. A test is built with what the tests import
+ 	// too, so a call in one is compared with the routes of all.
+ 	fact := gather(program.Facts(pass), own)
+-	tested := gather(pass.AllPackageFacts(), own)
++	tested := gather(program.Facts(pass), own)
+ 
+ 	var reports Reports
+ 	certain := map[bool]map[string]bool{false: fact.certain(false), true: tested.certain(true)}

@@ -1,0 +1,17 @@
+a savepoint's work waits for its own commit
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..96a1a46bfe32 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -617,7 +617,7 @@
+ 		}
+ 		c.over = append(c.over, tx)
+ 		c.cancel(tx.Pos(), before)
+-		tx = opener
++		tx, _ = nil, opener
+ 	}
+ }
+ 

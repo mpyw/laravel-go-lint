@@ -1,0 +1,17 @@
+a column of another blueprint has a place in Create
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..5211e37e8ad8 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -126,7 +126,7 @@
+ 			d.pass.ReportRangef(c.Selector, changeFormat, name)
+ 		}
+ 	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
+-		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
++		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); add.Name != "" {
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
+ 		}
+ 	case !d.owns(c):

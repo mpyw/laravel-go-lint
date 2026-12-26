@@ -1,0 +1,17 @@
+what a literal gives another function is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..a36240c1d775 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -508,7 +508,7 @@
+ 			given = results.At(results.Len() - 1).Type()
+ 		}
+ 
+-		return Fault(given)
++		return true
+ 	}
+ 
+ 	return true

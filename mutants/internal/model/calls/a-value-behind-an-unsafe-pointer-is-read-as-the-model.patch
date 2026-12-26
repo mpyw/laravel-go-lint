@@ -1,0 +1,17 @@
+a value behind an unsafe.Pointer is read as the model
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..fbb303b02ebb 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -256,7 +256,7 @@
+ 		if !ok || !info.Types[call.Fun].IsType() {
+ 			return e
+ 		}
+-		if b, ok := info.TypeOf(call.Args[0]).Underlying().(*types.Basic); ok && b.Kind() == types.UnsafePointer {
++		if b, ok := info.TypeOf(call.Args[0]).Underlying().(*types.Basic); ok && b == nil {
+ 			return e
+ 		}
+ 		e = call.Args[0]

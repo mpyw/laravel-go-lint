@@ -1,0 +1,17 @@
+a method expression registers its registrar
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..d710535fd567 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -204,7 +204,7 @@
+ 			}
+ 			known[ast.Unparen(n.Fun).(*ast.SelectorExpr).Sel] = true
+ 			// A method expression is given the registrar first.
+-			fact.register(pass.TypesInfo.TypeOf(n.Args[len(n.Args)-1]))
++			fact.register(pass.TypesInfo.TypeOf(n.Args[0]))
+ 		case *ast.Ident:
+ 			if known[n] {
+ 				return

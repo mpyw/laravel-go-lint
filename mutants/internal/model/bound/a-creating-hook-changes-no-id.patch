@@ -1,0 +1,17 @@
+a Creating hook changes no ID
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..c3e80158330b 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -332,7 +332,7 @@
+ 	}
+ 	basic, isBasic := field.Type().Underlying().(*types.Basic)
+ 	k.numbered = isBasic && basic.Info()&types.IsInteger != 0
+-	for _, name := range []string{"Creating", "UnmarshalJSON", "UnmarshalJSONFrom", "UnmarshalText"} {
++	for _, name := range []string{"UnmarshalJSON", "UnmarshalJSONFrom", "UnmarshalText"} {
+ 		if methodOf(model, name) != nil {
+ 			return key{}, false
+ 		}

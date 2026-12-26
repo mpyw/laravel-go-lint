@@ -1,0 +1,17 @@
+Choice has no count of its own
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..a638b2c024de 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -41,7 +41,7 @@
+ 
+ var functions = map[string]function{
+ 	"go.laravel.com/lang.Get":    {texts: []int{1}, pairs: 2},
+-	"go.laravel.com/lang.Choice": {texts: []int{2, 3}, pairs: 4, own: "count"},
++	"go.laravel.com/lang.Choice": {texts: []int{2, 3}, pairs: 4, own: ""},
+ }
+ 
+ // Run reports each call with a placeholder that no name fills.

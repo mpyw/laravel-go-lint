@@ -1,0 +1,17 @@
+the day of the week ends at 6
+
+Check: go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..66d96328eff4 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -87,7 +87,7 @@
+ 	{name: "hour", min: 0, max: 23},
+ 	{name: "day of the month", min: 1, max: 31},
+ 	{name: "month", min: 1, max: 12, names: []string{"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}},
+-	{name: "day of the week", min: 0, max: 7, names: []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}},
++	{name: "day of the week", min: 0, max: 6, names: []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}},
+ }
+ 
+ // errPanics is a field whose parse panics: an item's low end plus its

@@ -1,0 +1,16 @@
+a pointer that is kept sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..de5796c3b143 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -467,7 +467,6 @@
+ 			r.given(pointer, call)
+ 			return
+ 		}
+-		r.unsure = true
+ 	case *ast.CallExpr:
+ 		if pointer {
+ 			r.given(e, parent)

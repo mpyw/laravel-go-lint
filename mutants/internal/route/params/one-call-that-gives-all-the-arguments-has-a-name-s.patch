@@ -1,0 +1,17 @@
+one call that gives all the arguments has a name's
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..e21bc5a65455 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -120,7 +120,7 @@
+ 	// The name is after the context, which only web.RedirectRoute lacks. One
+ 	// call may give all the arguments, as in Route(link()).
+ 	first := fn.Signature().Params().Len() - 1
+-	if len(call.Args) < first {
++	if false {
+ 		return "", nil, false
+ 	}
+ 	route, _ = registration.Text(info, call.Args[min(1, first-1)])

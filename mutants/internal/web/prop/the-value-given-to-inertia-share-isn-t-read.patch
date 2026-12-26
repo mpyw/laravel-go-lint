@@ -1,0 +1,16 @@
+the value given to inertia.Share isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..8fe39840e25c 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -86,7 +86,6 @@
+ 			if name, _ := c.constant(call.Args[1]); isHead(name) {
+ 				c.ReportRangef(call.Args[1], "inertia.Share: "+headFormat, "shared", name)
+ 			}
+-			c.value(call.Args[2])
+ 		}
+ 	case "Always", "Merge", "DeepMerge", "Once", "Live":
+ 		c.value(call.Args[0])

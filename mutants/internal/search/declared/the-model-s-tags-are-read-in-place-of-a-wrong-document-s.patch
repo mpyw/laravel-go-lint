@@ -1,0 +1,17 @@
+the model's tags are read in place of a wrong document's
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..ce40138a533f 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -50,7 +50,7 @@
+ 	}
+ 	m := &Model{typ: t, tagged: t, fields: map[string]tagField{}}
+ 	m.readDocumentMethod(s.Name)
+-	if !m.unread {
++	if true {
+ 		m.readFields()
+ 	}
+ 	m.readMethods(reader, s)

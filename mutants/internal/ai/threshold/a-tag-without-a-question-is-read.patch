@@ -1,0 +1,17 @@
+a tag without a question is read
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/threshold/threshold.go b/internal/ai/threshold/threshold.go
+index 779c32d4b5c0..128d4df6a495 100644
+--- a/internal/ai/threshold/threshold.go
++++ b/internal/ai/threshold/threshold.go
+@@ -77,7 +77,7 @@
+ 	}
+ 	for i := range s.NumFields() {
+ 		field, tag := s.Field(i), reflect.StructTag(s.Tag(i))
+-		if !field.Exported() || strings.TrimSpace(tag.Get("ask")) == "" {
++		if !field.Exported() {
+ 			continue
+ 		}
+ 		if name, _, _ := strings.Cut(tag.Get("json"), ","); name == "-" {

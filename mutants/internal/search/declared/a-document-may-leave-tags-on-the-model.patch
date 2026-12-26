@@ -1,0 +1,17 @@
+a document may leave tags on the model
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..dc2ba2066b4c 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -102,7 +102,7 @@
+ 		m.fields[columns[at].Column] = field
+ 		searched = searched || field.text
+ 	}
+-	if m.document && slices.ContainsFunc(visibleFields(m.typ), func(f visibleField) bool {
++	if false && slices.ContainsFunc(visibleFields(m.typ), func(f visibleField) bool {
+ 		_, ok := reflect.StructTag(f.tag).Lookup("search")
+ 		return ok
+ 	}) {

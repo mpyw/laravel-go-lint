@@ -1,0 +1,16 @@
+a function that the package calls is a handler
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -551,7 +551,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.FuncDecl:
+ 			fn := f.pass.TypesInfo.Defs[n.Name].(*types.Func)
+-			found = found || handles(fn.Signature()) && !f.called(fn)
++			found = found || handles(fn.Signature())
+ 		case *ast.FuncLit:
+ 			found = found || handles(f.pass.TypesInfo.TypeOf(n).(*types.Signature)) && f.registered(n)
+ 		}

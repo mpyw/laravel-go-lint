@@ -1,0 +1,16 @@
+the model package dispatches no Deleted
+
+Check: go test -count=1 -run TestModelEventsAreTheFrameworks ./internal/event/listener
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..653597dc6085 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -29,7 +29,6 @@
+ var modelEvents = map[string]bool{
+ 	"go.laravel.com/model.Created": true,
+ 	"go.laravel.com/model.Updated": true,
+-	"go.laravel.com/model.Deleted": true,
+ }
+ 
+ // authEvents are the events that the auth package dispatches for a user, each as a value,

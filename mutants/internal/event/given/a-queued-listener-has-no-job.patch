@@ -1,0 +1,17 @@
+a queued listener has no job
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/given/given.go b/internal/event/given/given.go
+index 7eaee697b27a..541e739746ee 100644
+--- a/internal/event/given/given.go
++++ b/internal/event/given/given.go
+@@ -94,7 +94,7 @@
+ 			return
+ 		}
+ 		l := Listener{Event: instance.TypeArgs.At(0), At: id}
+-		if instance.TypeArgs.Len() > 1 {
++		if instance.TypeArgs.Len() > 2 {
+ 			l.Job = instance.TypeArgs.At(1)
+ 		}
+ 		listeners = append(listeners, l)

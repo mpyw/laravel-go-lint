@@ -1,0 +1,18 @@
+a method that is a value changes no upload
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -120,9 +120,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.CallExpr:
+ 			f.call(n)
+-		case *ast.SelectorExpr:
+-			f.method(n)
+-		}
++				}
+ 		if e, ok := n.(ast.Expr); ok && !f.defines(e) && f.named(e, 0) && !f.harmless(e, stack) {
+ 			f.checked = append(f.checked, e.Pos())
+ 		}

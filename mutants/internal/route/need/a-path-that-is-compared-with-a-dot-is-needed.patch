@@ -1,0 +1,17 @@
+a path that is compared with a dot is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..9d3e357b528d 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -301,7 +301,7 @@
+ func (t trace) nothing(e ast.Expr) bool {
+ 	value := t.info.Types[e].Value
+ 
+-	return value != nil && (value.ExactString() == `""` || value.ExactString() == `"."` || constant.Compare(constant.ToFloat(value), token.EQL, constant.MakeFloat64(0)))
++	return value != nil && (value.ExactString() == `""` || constant.Compare(constant.ToFloat(value), token.EQL, constant.MakeFloat64(0)))
+ }
+ 
+ // texts are the packages of the standard library whose functions make a text of another, or

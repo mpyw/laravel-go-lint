@@ -1,0 +1,17 @@
+a decimal's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/infra/decimal/decimal.go b/testdata/infra/decimal/decimal.go
+index 48b9aa04ecae..8150d7868b6d 100644
+--- a/testdata/infra/decimal/decimal.go
++++ b/testdata/infra/decimal/decimal.go
+@@ -26,7 +26,7 @@
+ // Texts are the calls that read a text.
+ var Texts = []func() error{
+ 	func() error {
+-		numeric.MustParse("1,000.00") // want `"1,000\.00" isn't a decimal number, such as 19\.99`
++		numeric.MustParse("1,000.00") // want `"1,000\.00" isn't a decimal number, such as 20`
+ 		return nil
+ 	},
+ 	func() error {

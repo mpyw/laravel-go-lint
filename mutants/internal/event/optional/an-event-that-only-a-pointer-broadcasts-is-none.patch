@@ -1,0 +1,17 @@
+an event that only a pointer broadcasts is none
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..ade7fbfdaf03 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -177,7 +177,7 @@
+ 				continue
+ 			}
+ 			t := pass.TypesInfo.Defs[decl.Name].(*types.Func).Signature().Recv().Type()
+-			if isBroadcast(jobtype.Addressed(t)) {
++			if isBroadcast(t) {
+ 				reportSignature(pass, t, m, decl.Name)
+ 			}
+ 		}

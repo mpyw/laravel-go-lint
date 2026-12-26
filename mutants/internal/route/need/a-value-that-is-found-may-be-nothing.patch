@@ -1,0 +1,17 @@
+a value that is found may be nothing
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..a1741a8ecd4e 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -420,7 +420,7 @@
+ 		names = names[slices.Index(values, e):][:1]
+ 	} else if last, ok := ast.Unparen(names[len(names)-1]).(*ast.Ident); ok && t.refused(t.info.ObjectOf(last)) {
+ 		// The other values are of a text that is right.
+-		names = names[len(names)-1:]
++		_ = last
+ 	}
+ 
+ 	return !slices.ContainsFunc(names, func(name ast.Expr) bool {

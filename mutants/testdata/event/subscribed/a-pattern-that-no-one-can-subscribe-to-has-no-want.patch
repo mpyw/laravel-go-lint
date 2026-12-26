@@ -1,0 +1,17 @@
+a pattern that no one can subscribe to has no want
+
+Check: cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle
+
+diff --git a/testdata/event/subscribed/subscribed.go b/testdata/event/subscribed/subscribed.go
+index b906ee6f13bd..7896ff4a8115 100644
+--- a/testdata/event/subscribed/subscribed.go
++++ b/testdata/event/subscribed/subscribed.go
+@@ -136,7 +136,7 @@
+ 	}},
+ 	{Subscribe: "private-encrypted-orders.1", Options: func() laravel.Options {
+ 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
+-			channel.PrivateRequest("encrypted-orders.{order}", func(r *web.Request) (bool, error) { return true, nil }) // want `no one can subscribe to the private channel encrypted-orders\.\{order\}, since the framework refuses each name that starts with private-encrypted-: name it orders\.\{order\} here, in the event, and in the browser$`
++			channel.PrivateRequest("encrypted-orders.{order}", func(r *web.Request) (bool, error) { return true, nil })
+ 		}})
+ 	}},
+ 	{Subscribe: "private-encrypted-orders.1", Options: func() laravel.Options {

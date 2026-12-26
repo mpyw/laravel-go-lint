@@ -1,0 +1,17 @@
+the Authorize method of an interface's field is embedded
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..b396cff88fe8 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -219,7 +219,7 @@
+ // runsInterface reports whether f is an embedded interface whose Authorize
+ // method the framework comes to.
+ func runsInterface(f *types.Var) bool {
+-	if !f.Embedded() || !f.Exported() || !types.IsInterface(f.Type()) {
++	if !f.Exported() || !types.IsInterface(f.Type()) {
+ 		return false
+ 	}
+ 	method, _ := methodNamed(f.Type(), "Authorize")

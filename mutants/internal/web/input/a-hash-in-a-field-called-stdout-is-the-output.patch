@@ -1,0 +1,16 @@
+a hash in a field called Stdout is the output
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -864,7 +864,7 @@
+ 	}
+ 	v := f.pass.TypesInfo.Uses[sel.Sel]
+ 
+-	return v.Pkg() != nil && v.Pkg().Path() == "os" && (v.Name() == "Stdout" || v.Name() == "Stderr")
++	return (v.Name() == "Stdout" || v.Name() == "Stderr")
+ }
+ 
+ // holds reports whether e is a variable of the function that holds the text, and each use of

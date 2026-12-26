@@ -1,0 +1,17 @@
+a refused write has no want
+
+Check: cd testdata && go test -count=1 -run TestARefusedWriteGivesNoError ./oracle
+
+diff --git a/testdata/infra/response/dropped/dropped.go b/testdata/infra/response/dropped/dropped.go
+index 0177dcfec09a..a1f769ba05ab 100644
+--- a/testdata/infra/response/dropped/dropped.go
++++ b/testdata/infra/response/dropped/dropped.go
+@@ -20,7 +20,7 @@
+ var order = map[string]int{"total": 1}
+ 
+ func plain(ctx context.Context, url string) error {
+-	_, err := httpclient.New(httpclient.Options{}).Post(ctx, url) // want `^a status such as 500 from this Post goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful\(\) before Post$`
++	_, err := httpclient.New(httpclient.Options{}).Post(ctx, url)
+ 
+ 	return err
+ }

@@ -1,0 +1,17 @@
+a var declaration doesn't start a holder
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..29215885dda0 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -149,7 +149,7 @@
+ 						case w.errorTypes[in.key(n.Type)] && message(n.Values[i]):
+ 							add(n, "error", n.Values[i], nil, holders)
+ 						default:
+-							assign(n, id, n.Values[i])
++							_ = id
+ 						}
+ 					}
+ 				case *ast.AssignStmt:

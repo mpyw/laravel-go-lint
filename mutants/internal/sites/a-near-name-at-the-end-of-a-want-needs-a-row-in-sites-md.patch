@@ -1,0 +1,17 @@
+a near name at the end of a want needs a row in SITES.md
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..bcbdf4091f5a 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -987,7 +987,7 @@
+ 				if p[0] == '"' {
+ 					pattern, _ = strconv.Unquote(p)
+ 				}
+-				pattern, err := want.Hintless(pattern)
++				_, err := want.Hintless(pattern)
+ 				if err != nil {
+ 					return fmt.Errorf("%s: %w", path, err)
+ 				}

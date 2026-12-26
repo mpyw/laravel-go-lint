@@ -1,0 +1,17 @@
+an entry without a name is reported at its list
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..9f90f7dfd674 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -150,7 +150,7 @@
+ 		runs := run != nil && !pass.TypesInfo.Types[run].IsNil()
+ 		switch {
+ 		case name == "":
+-			pass.ReportRangef(entry, namelessFormat)
++			pass.ReportRangef(list, namelessFormat)
+ 		case !runs:
+ 			pass.ReportRangef(entry, runlessFormat, name)
+ 		case names[name]:

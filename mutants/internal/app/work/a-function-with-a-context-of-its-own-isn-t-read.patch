@@ -1,0 +1,17 @@
+a function with a context of its own isn't read
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..537f3397ebdc 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -643,7 +643,7 @@
+ 				return false
+ 			}
+ 			if inner := contextOf(info, n.Type); inner != nil {
+-				c.run(n, inner)
++				_ = inner
+ 				return false
+ 			}
+ 		case *ast.CallExpr:

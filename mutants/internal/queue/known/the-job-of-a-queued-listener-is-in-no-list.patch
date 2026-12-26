@@ -1,0 +1,16 @@
+the job of a queued listener is in no list
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..99720e507e8f 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -217,7 +217,6 @@
+ 		case dispatch.Listed:
+ 			list(jobtype.Name(value.Type), value.At)
+ 		case dispatch.Heard:
+-			side.Listed = append(side.Listed, jobtype.Name(value.Type))
+ 		default:
+ 			if given, ok := k.given(pass, value); ok && !dispatch.InTest(pass, value.At.Pos()) {
+ 				side.Given = append(side.Given, given)

@@ -1,0 +1,17 @@
+a digit between tags is no word
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..5282046e5479 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -105,7 +105,7 @@
+ }
+ 
+ // isWord reports whether r is of a word or a number.
+-func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
++func isWord(r rune) bool { return unicode.IsLetter(r) }
+ 
+ // unknown is the report of a tag that Markup doesn't know, though it is one of Laravel's
+ // styles or has a key of Markup's, or "".

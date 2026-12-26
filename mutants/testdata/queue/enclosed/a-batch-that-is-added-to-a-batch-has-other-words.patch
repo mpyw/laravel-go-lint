@@ -1,0 +1,17 @@
+a batch that is added to a batch has other words
+
+Check: cd testdata && go test -count=1 -run TestABatchAddedToItsOwnFails ./oracle
+
+diff --git a/testdata/queue/enclosed/enclosed.go b/testdata/queue/enclosed/enclosed.go
+index 9533ee24bf61..24a38d8428ba 100644
+--- a/testdata/queue/enclosed/enclosed.go
++++ b/testdata/queue/enclosed/enclosed.go
+@@ -138,7 +138,7 @@
+ 
+ // Handle runs the job.
+ func (Merge) Handle(ctx context.Context) error {
+-	queue.AttemptOf(ctx).AddToBatch(queue.NewBatch(Index{})) // want `a batch can't hold another batch(?<hint> \(give AddToBatch the jobs of the batch, not the batch\))$`
++	queue.AttemptOf(ctx).AddToBatch(queue.NewBatch(Index{})) // want `a chain can't hold another batch(?<hint> \(give AddToBatch the jobs of the batch, not the batch\))$`
+ 
+ 	return nil
+ }

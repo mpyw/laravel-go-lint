@@ -1,0 +1,17 @@
+every relationship has the ID as its local key
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..8dc0bcb8afdf 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -265,7 +265,7 @@
+ 	}
+ 	owner, columns := s.link(r)
+ 	local := s.Model.Key
+-	if key := r.Option("local_key"); key != "" {
++	if key := ""; key != "" {
+ 		local, _ = s.Model.ColumnType(key)
+ 	}
+ 	if owner == nil || local == nil {

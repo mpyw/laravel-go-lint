@@ -1,0 +1,16 @@
+Weekdays alone is a task of every minute
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -858,7 +858,7 @@
+ // how often. Weekdays and Weekends read as a limit on a task of each minute, so they
+ // aren't among them.
+ var dueSingleDays = []string{
+-	"Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays", "Days",
++	"Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays", "Days", "Weekdays",
+ }
+ 
+ // duePeriods are the methods whose name promises one run in a period.

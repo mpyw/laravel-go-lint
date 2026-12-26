@@ -1,0 +1,17 @@
+a URL that expires has no parameter for it
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..baed6dccb1e7 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -136,7 +136,7 @@
+ 			return "", nil, false
+ 		}
+ 	}
+-	given["expires"] = strings.HasPrefix(fn.Name(), "Temporary")
++	given["expires"] = false
+ 
+ 	return route, given, true
+ }

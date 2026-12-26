@@ -1,0 +1,17 @@
+a workflow's name is a job's
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..040d3c03d60d 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -153,7 +153,7 @@
+ 	}
+ 	workflows = kind{
+ 		list:   "Workflows",
+-		name:   "WorkflowName",
++		name:   "JobName",
+ 		words:  "%s isn't a workflow the application knows: add %s{} to laravel.Options.Workflows",
+ 		do:     "start",
+ 		values: dispatch.Workflows,

@@ -1,0 +1,17 @@
+the analyzer's words of an embedding differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/embedding
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..f871f4310427 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -29,7 +29,7 @@
+ 
+ // The framework's words (db/vector.go:160), with the method's name and the
+ // type that its %T prints. TestCheckIsTheFrameworks reads them from its source.
+-const embeddingFormat = "%s expects a string, db.Vector, or []float32, got %s"
++const embeddingFormat = "%s takes a string, db.Vector, or []float32, got %s"
+ 
+ // Run reports each value whose type the framework refuses as an embedding.
+ //

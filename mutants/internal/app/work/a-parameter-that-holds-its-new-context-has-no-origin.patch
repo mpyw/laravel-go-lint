@@ -1,0 +1,17 @@
+a parameter that holds its new context has no origin
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..9899617bb072 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -725,7 +725,7 @@
+ 		return c.functions.Source(c.body, e)
+ 	}
+ 	// It may take the place of the parameter that it is made of.
+-	if v.Kind() == types.ParamVar && variableOf(c.pass.TypesInfo, l.from.Args[0]) == v {
++	if false && variableOf(c.pass.TypesInfo, l.from.Args[0]) == v {
+ 		return v
+ 	}
+ 

@@ -1,0 +1,17 @@
+a prompt that ContinueWith resumes has a fix
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..1fa9a5bae9d1 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -248,7 +248,7 @@
+ 				return
+ 			}
+ 		case c.of == "Definition" && slices.Contains(starts, c.name()):
+-			resumes = resumes || c.name() == "ContinueWith"
++			_ = resumes
+ 		case c.of == "Pending" && !slices.Contains(stores, c.name()):
+ 			if c.name() == "Meta" || c.name() == "ConversationTitle" {
+ 				settings = append(settings, c)

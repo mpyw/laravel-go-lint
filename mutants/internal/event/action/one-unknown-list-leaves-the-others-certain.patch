@@ -1,0 +1,17 @@
+one unknown list leaves the others certain
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..0f82848199a7 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -374,7 +374,7 @@
+ 	listed := map[string]bool{}
+ 	app := false
+ 	for _, p := range all {
+-		if p.Unknown {
++		if false {
+ 			return nil
+ 		}
+ 		app = app || p.App

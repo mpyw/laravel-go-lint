@@ -1,0 +1,17 @@
+work with the lock has a want
+
+Check: cd testdata && go test -count=1 -run TestWorkRunsWithoutTheLock ./oracle
+
+diff --git a/testdata/infra/locked/locked.go b/testdata/infra/locked/locked.go
+index 44b94c8c0b38..ae32e9283f64 100644
+--- a/testdata/infra/locked/locked.go
++++ b/testdata/infra/locked/locked.go
+@@ -115,7 +115,7 @@
+ 
+ 	func(ctx context.Context, work func()) error {
+ 		lock := cache.Lock(Name, time.Minute)
+-		ok, err := lock.Acquire(ctx)
++		ok, err := lock.Acquire(ctx) // want `x`
+ 		if err != nil || !ok {
+ 			return err
+ 		}

@@ -1,0 +1,17 @@
+a string option passes on an array without elements
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..dcdc1994b0a4 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -637,7 +637,7 @@
+ 	case *types.Struct:
+ 		return false
+ 	case *types.Array:
+-		return omitempty && u.Len() == 0
++		return u.Len() == 0
+ 	case *types.Slice, *types.Map, *types.Interface:
+ 		return omitempty
+ 	}

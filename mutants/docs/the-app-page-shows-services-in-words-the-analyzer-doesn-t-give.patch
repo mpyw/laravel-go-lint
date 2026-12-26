@@ -1,0 +1,17 @@
+the app page shows services in words the analyzer doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/app.md b/docs/app.md
+index b42bdad0022b..72193d67f171 100644
+--- a/docs/app.md
++++ b/docs/app.md
+@@ -351,7 +351,7 @@
+ ```
+ 
+ </td>
+-<td><code>laravel.ServicesOf[*requests.Services] panics, since New returns a pointer and laravel.BuildServices adds another, which makes a **requests.Services: declare New to return requests.Services, not *requests.Services</code></td>
++<td><code>laravel.ServicesOf[*requests.Services] panics, since New returns a pointer and laravel.BuildServices adds another, which makes a **requests.Services: declare New to return *requests.Services, not *requests.Services</code></td>
+ </tr>
+ </tbody>
+ </table>

@@ -1,0 +1,17 @@
+a foreign key's table has a name in a variable
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..867ce8bca250 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -208,7 +208,7 @@
+ // on columns. A slice of columns isn't a constant.
+ func (d definition) foreignName(columns []ast.Expr) (string, bool) {
+ 	table, ok := call.Text(d.pass.TypesInfo, d.table)
+-	if !ok {
++	if false && !ok {
+ 		return "", false
+ 	}
+ 	names := make([]string, len(columns))

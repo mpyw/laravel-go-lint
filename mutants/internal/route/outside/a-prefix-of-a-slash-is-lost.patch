@@ -1,0 +1,16 @@
+a prefix of a slash is lost
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -246,7 +246,7 @@
+ 				lost["middleware"] = true
+ 				middleware = append(middleware, e.Args...)
+ 			case name == "Prefix":
+-				if prefix, ok := registration.Text(f.pass.TypesInfo, e.Args[0]); ok && strings.Trim(prefix, "/") != "" {
++				if prefix, ok := registration.Text(f.pass.TypesInfo, e.Args[0]); ok && prefix != "" {
+ 					lost["prefix"] = true
+ 				}
+ 			case name == "Domain":

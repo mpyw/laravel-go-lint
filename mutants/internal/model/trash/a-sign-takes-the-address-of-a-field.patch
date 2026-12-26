@@ -1,0 +1,17 @@
+a sign takes the address of a field
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..82ad95666b35 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -345,7 +345,7 @@
+ 	case *ast.AssignStmt:
+ 		return slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return e == stack[at+1] })
+ 	case *ast.UnaryExpr:
+-		return n.Op == token.AND
++		return n.Op != token.OR
+ 	case *ast.KeyValueExpr:
+ 		return n.Key == stack[at+1] && !isField(n.Value) && !info.Types[n.Value].IsNil()
+ 	}

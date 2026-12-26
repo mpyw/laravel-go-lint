@@ -1,0 +1,17 @@
+a lookup that a test calls is the package's
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..b6c256727f16 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -212,7 +212,7 @@
+ 	names := map[string]bool{}
+ 	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node) {
+ 		fn, ok := pass.TypesInfo.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func)
+-		if !ok || dispatch.InTest(pass, n.Pos()) {
++		if !ok {
+ 			return
+ 		}
+ 		methods[fn.Origin()] = true

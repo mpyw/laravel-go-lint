@@ -1,0 +1,16 @@
+a workflow that sends again has no want
+
+Check: cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./oracle
+
+diff --git a/testdata/queue/replayed/replayed.go b/testdata/queue/replayed/replayed.go
+--- a/testdata/queue/replayed/replayed.go
++++ b/testdata/queue/replayed/replayed.go
+@@ -195,7 +195,7 @@
+ 
+ // Handle runs the workflow.
+ func (Deferring) Handle(run *workflow.Run) error {
+-	defer mail.Send(run, welcome()) // want `the deferred mail.Send runs at the end of every advance of the run, such as the one that run.Sleep suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after run.Sleep$`
++	defer mail.Send(run, welcome())
+ 	if err := run.Sleep(day); err != nil {
+ 		return err
+ 	}

@@ -1,0 +1,16 @@
+a field of a type that reads itself is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -700,7 +700,7 @@
+ func (f *Function) field(sel *ast.SelectorExpr) *Input {
+ 	form := f.local(sel.X)
+ 	selection := f.pass.TypesInfo.Selections[sel]
+-	if form == nil || selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 || types.Unalias(selection.Type()) != types.Typ[types.String] {
++	if form == nil || selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
+ 		return nil
+ 	}
+ 	if _, ok := form.Type().Underlying().(*types.Struct); !ok {

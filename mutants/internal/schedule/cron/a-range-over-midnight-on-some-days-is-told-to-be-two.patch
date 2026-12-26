@@ -1,0 +1,17 @@
+a range over midnight on some days is told to be two
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..acd802b47e80 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -244,7 +244,7 @@
+ 		}
+ 		if p != nil {
+ 			p.Expr = expr
+-			if p.Kind == Backward && i < 3 && strings.Trim(strings.Join(texts[i+1:], ""), "*") != "" {
++			if p.Kind == Backward && i < 0 && strings.Trim(strings.Join(texts[i+1:], ""), "*") != "" {
+ 				// The end of 17-8 on MON is on Tuesday, which two ranges don't say.
+ 				p.Hint = ""
+ 			}

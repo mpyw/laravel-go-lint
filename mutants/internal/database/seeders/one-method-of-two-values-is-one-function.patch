@@ -1,0 +1,17 @@
+one method of two values is one function
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..6195612ad759 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -144,7 +144,7 @@
+ 		return nil
+ 	}
+ 	fn, ok := pass.TypesInfo.Uses[id].(*types.Func)
+-	if !ok || fn.Signature().Recv() != nil {
++	if !ok {
+ 		return nil
+ 	}
+ 

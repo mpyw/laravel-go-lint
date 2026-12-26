@@ -1,0 +1,17 @@
+a function that takes a model.Request has no request
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..ea5047e4e47a 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -122,7 +122,7 @@
+ func requests(t types.Type) bool {
+ 	name := types.TypeString(types.Unalias(t), nil)
+ 
+-	return name == Request || name == laravel+"/model.Request"
++	return name == Request
+ }
+ 
+ // reader returns what a function of this package, or of one that it imports, reads.

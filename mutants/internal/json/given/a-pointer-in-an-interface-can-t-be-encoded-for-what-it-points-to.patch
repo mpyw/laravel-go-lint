@@ -1,0 +1,17 @@
+a pointer in an interface can't be encoded for what it points to
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..e9ddd0140e21 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -173,7 +173,7 @@
+ 		if _, ok := pointed(e); !ok {
+ 			return
+ 		}
+-		concrete = pointer.Elem()
++		_ = pointer
+ 	}
+ 	if failure := encode.Find(concrete); failure != nil {
+ 		if r.found.Encode == nil {

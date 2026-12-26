@@ -1,0 +1,17 @@
+a break doesn't leave
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..d232d69f83b7 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -202,7 +202,7 @@
+ 			if n.Else == nil && r.failed(n.Cond) {
+ 				return false
+ 			}
+-		case *ast.ReturnStmt, *ast.BranchStmt:
++		case *ast.ReturnStmt:
+ 			found = true
+ 		case *ast.CallExpr:
+ 			id, ok := ast.Unparen(n.Fun).(*ast.Ident)

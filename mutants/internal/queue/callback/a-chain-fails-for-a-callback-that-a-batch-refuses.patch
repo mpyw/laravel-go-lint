@@ -1,0 +1,17 @@
+a chain fails for a callback that a batch refuses
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..c2d8f920c8cb 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -34,7 +34,7 @@
+ 			continue
+ 		}
+ 		words := ""
+-		if owner == "Chain" {
++		if owner == "PendingBatch" {
+ 			words = schema.TypeWords("the chain never runs %s when a job fails, since ", value.Type)
+ 			if words != "" {
+ 				words += why

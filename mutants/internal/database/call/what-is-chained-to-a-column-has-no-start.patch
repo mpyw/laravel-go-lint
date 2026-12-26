@@ -1,0 +1,17 @@
+what is chained to a column has no start
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..c8b827b11a7f 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -170,7 +170,7 @@
+ 		return c, true
+ 	}
+ 
+-	return Start(info, c.Receiver)
++	return Call{}, false
+ }
+ 
+ // Text is the constant string e.

@@ -1,0 +1,17 @@
+each variable of an assignment gets the first router
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..a0e7176e965c 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -299,7 +299,7 @@
+ 	}
+ 	for i, e := range stmt.Lhs {
+ 		if v := w.variable(e); v != nil {
+-			w.routers[v] = values[i]
++			w.routers[v] = values[i*0]
+ 		}
+ 	}
+ }

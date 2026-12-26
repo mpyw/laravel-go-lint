@@ -1,0 +1,17 @@
+any call starts work
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..ecbe49d37c99 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -438,7 +438,7 @@
+ 			}
+ 			c.lend(n)
+ 			work, to := c.works.given(n)
+-			if work == nil {
++			if false {
+ 				continue
+ 			}
+ 			if !to.inside {

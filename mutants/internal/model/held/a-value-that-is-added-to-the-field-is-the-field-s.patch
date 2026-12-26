@@ -1,0 +1,17 @@
+a value that is added to the field is the field's
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..c53b3ceb044f 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -172,7 +172,7 @@
+ func (f field) assigned(stack []ast.Node) ast.Expr {
+ 	for _, statement := range slices.Backward(before(stack)) {
+ 		assignment, ok := statement.(*ast.AssignStmt)
+-		if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != len(assignment.Rhs) {
++		if !ok || len(assignment.Lhs) != len(assignment.Rhs) {
+ 			return nil
+ 		}
+ 		for i, target := range assignment.Lhs {

@@ -1,0 +1,17 @@
+a DetachFrom adds a link
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..15034190b4c2 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -60,7 +60,7 @@
+ // call that takes links away, such as DetachFrom, or changes one, has no such fix.
+ func (s Site) Joinless(r *schema.Relation) string {
+ 	switch own := r.Kind == schema.BelongsTo || r.Kind == schema.MorphTo; {
+-	case !slices.Contains(attaches, s.Call.Name) || s.misnamed(r):
++	case s.misnamed(r):
+ 		return ""
+ 	case s.Call.Factory == "HasWith":
+ 		if !s.settable(r) {

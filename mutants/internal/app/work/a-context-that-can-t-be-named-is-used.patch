@@ -1,0 +1,17 @@
+a context that can't be named is used
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..04a4ac659661 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -864,7 +864,7 @@
+ 	name, ctx := "", "context.WithoutCancel("+arg+")"
+ 	switch {
+ 	case own == nil:
+-	case unnamed(own):
++	case own == nil:
+ 		name, ctx = "name the context of this function literal, such as ctx, and ", "it"
+ 	default:
+ 		ctx = own.Names[0].Name

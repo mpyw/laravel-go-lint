@@ -1,0 +1,17 @@
+each function that gives two values gives a context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..293697d49693 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -705,7 +705,7 @@
+ 		}
+ 		deferred, ok := block.List[i+1].(*ast.DeferStmt)
+ 		fn := typeutil.StaticCallee(info, from)
+-		if !ok || fn == nil || !slices.Contains(cancels, fn.FullName()) {
++		if !ok || fn == nil {
+ 			continue
+ 		}
+ 		ctx, cancel := variableOf(info, made.Lhs[0]), variableOf(info, made.Lhs[1])

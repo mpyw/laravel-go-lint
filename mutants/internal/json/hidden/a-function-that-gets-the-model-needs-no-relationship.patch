@@ -1,0 +1,17 @@
+a function that gets the model needs no relationship
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..87b3e64acafc 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -308,7 +308,7 @@
+ 				continue
+ 			}
+ 			r, _ := b.read(decl, columns, others)
+-			if r.related || (r.whole || r.unsure) && len(b.model.Relations) > 0 || b.connects(decl) {
++			if r.related || b.connects(decl) {
+ 				return true
+ 			}
+ 		}

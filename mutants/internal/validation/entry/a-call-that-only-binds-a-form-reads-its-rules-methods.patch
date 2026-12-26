@@ -1,0 +1,17 @@
+a call that only binds a form reads its Rules methods
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..b1a24a1fb494 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -56,7 +56,7 @@
+ // which isn't read.
+ var points = map[string]point{
+ 	request + "Bind":                     {-1, binds},
+-	request + "BindInto":                 {0, binds},
++	request + "BindInto":                 {0, requests},
+ 	request + "Validate":                 {-1, requests},
+ 	request + "ValidateInto":             {0, requests},
+ 	request + "ValidateIn":               {-1, requests},

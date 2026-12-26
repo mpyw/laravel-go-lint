@@ -1,0 +1,16 @@
+a variable of an event isn't one that a helper may dispatch
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..c32fc9d7bee1 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -210,7 +210,6 @@
+ 				own.Set(pass.TypesInfo.TypeOf(n), true)
+ 			}
+ 		case *ast.ValueSpec:
+-			own.Set(pass.TypesInfo.TypeOf(n.Names[0]), true)
+ 		}
+ 	})
+ }

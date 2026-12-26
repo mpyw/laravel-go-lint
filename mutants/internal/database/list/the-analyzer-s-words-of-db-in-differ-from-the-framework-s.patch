@@ -1,0 +1,17 @@
+the analyzer's words of db.In differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/list
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..381442399f7c 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -34,7 +34,7 @@
+ // that its %T prints. TestCheckIsTheFrameworks reads them from its source.
+ const (
+ 	whereInFormat = "WhereIn needs a slice or a subquery, but it was given %s"
+-	inFormat      = "In needs a slice, but it was given %s"
++	inFormat      = "In takes a slice, but it was given %s"
+ )
+ 
+ // Run reports each value whose type the framework refuses as a list.

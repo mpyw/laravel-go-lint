@@ -1,0 +1,17 @@
+a context of an unknown one has no values
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..ba25adaa3ef8 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -505,7 +505,7 @@
+ func (c *check) base(e ast.Expr) *types.Var {
+ 	v := c.source(e)
+ 	if v == nil {
+-		if v = variableOf(c.pass.TypesInfo, ast.Unparen(e)); c.made[v].from == nil {
++		if v = variableOf(c.pass.TypesInfo, ast.Unparen(e)); false {
+ 			return nil
+ 		}
+ 	}

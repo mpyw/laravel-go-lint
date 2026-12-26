@@ -1,0 +1,17 @@
+an append after a cut slice changes nothing
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..c5456c9904cb 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -660,7 +660,7 @@
+ 	case "append":
+ 		// After s[:i] it writes over the elements that s still has. Elsewhere it writes
+ 		// after the last element, where the old slice doesn't reach.
+-		if sl, ok := args[0].(*ssa.Slice); ok && sl.High != nil && sl.Max == nil {
++		if sl, ok := args[0].(*ssa.Slice); ok && false {
+ 			s.change(s.refers(sl.X))
+ 		}
+ 	case "close", "print", "println", "recover":

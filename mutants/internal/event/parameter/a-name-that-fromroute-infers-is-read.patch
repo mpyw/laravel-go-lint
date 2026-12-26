@@ -1,0 +1,17 @@
+a name that FromRoute infers is read
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..5e88060d0513 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -311,7 +311,7 @@
+ 		braced, quoted = append(braced, "{"+name+"}"), append(quoted, strconv.Quote(name))
+ 	}
+ 	read := "read " + strings.Join(quoted, " or ")
+-	if l.inferred {
++	if l.inferred && false {
+ 		read = "pass " + strings.Join(quoted, " or ") + " to FromRoute"
+ 	}
+ 	has := "only " + strings.Join(braced, " and ")

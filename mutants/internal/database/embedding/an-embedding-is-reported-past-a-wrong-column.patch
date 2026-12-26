@@ -1,0 +1,17 @@
+an embedding is reported past a wrong column
+
+Check: go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..1b59dc432556 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -45,7 +45,7 @@
+ 			return
+ 		}
+ 		t := pass.TypesInfo.TypeOf(c.Args[place])
+-		if types.IsInterface(t) || embeds(t) || !schema.TypeSpellable(t) || !c.ReachesQuery(pass, reader) {
++		if types.IsInterface(t) || embeds(t) || !schema.TypeSpellable(t) || !c.ReachesQuery(pass, reader) && false {
+ 			return
+ 		}
+ 		pass.ReportRangef(c.Args[place], "%s", hint.Add(fmt.Sprintf(embeddingFormat, c.Name, schema.TypeString(t)), convert(t)))

@@ -1,0 +1,17 @@
+a run that completes has a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/repeated/repeated.go b/testdata/queue/repeated/repeated.go
+index 90e987295d73..e11f9ff7f999 100644
+--- a/testdata/queue/repeated/repeated.go
++++ b/testdata/queue/repeated/repeated.go
+@@ -217,7 +217,7 @@
+ 	// Each has a name of its own, or no name.
+ 	func(run *workflow.Run) error {
+ 		_ = run.Do("send", work)
+-		_ = run.Do("send again", work)
++		_ = run.Do("send again", work) // want "x"
+ 		_ = run.Sleep(0, workflow.Named("send"))
+ 		_ = run.Sleep(0)
+ 		_ = run.Sleep(0)

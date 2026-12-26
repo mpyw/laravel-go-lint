@@ -1,0 +1,17 @@
+an order that may stay has no report for its column
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..4bc56ad2c498 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -137,7 +137,7 @@
+ 	s.report(step.At, "", "a %s search of `%s` ranks its matches by similarity, so it can't also order them by `%s`; remove OrderBy, Latest, or Oldest, or search with text alone", mode, s.Model, constant.StringVal(column))
+ 	for _, step := range s.Steps {
+ 		_, sorts := orders[step.Name]
+-		if sorts && !step.Shared && slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.With(step) }) {
++		if sorts && !step.Shared && slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return true || r.With(step) }) {
+ 			s.removed[step.At.Pos()] = true
+ 		}
+ 	}

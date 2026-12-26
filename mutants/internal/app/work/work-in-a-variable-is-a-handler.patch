@@ -1,0 +1,17 @@
+work in a variable is a handler
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..441bc4a1d27c 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -469,7 +469,7 @@
+ 			case call == nil || !c.runsHere(call, n):
+ 				// A handler has a request of its own.
+ 				own := contextOf(info, n.Type)
+-				c.apart = own == nil || !ended.Is(info.TypeOf(own.Type), ended.Request)
++				_, c.apart = own, false
+ 				c.background, c.around, c.made = nil, nil, map[*types.Var]lapse{}
+ 			}
+ 			if call == nil || !opensTransaction(info, call) {

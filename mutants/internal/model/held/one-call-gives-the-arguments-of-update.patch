@@ -1,0 +1,17 @@
+one call gives the arguments of Update
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..2c9ae245478f 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -63,7 +63,7 @@
+ 
+ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-	if fn == nil || fn.FullName() != "go.laravel.com/model.Update" || len(call.Args) != 3 {
++	if fn == nil || fn.FullName() != "go.laravel.com/model.Update" {
+ 		return
+ 	}
+ 	switch stack[len(stack)-2].(type) {

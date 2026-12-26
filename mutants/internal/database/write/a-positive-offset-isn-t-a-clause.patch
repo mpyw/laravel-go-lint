@@ -1,0 +1,17 @@
+a positive offset isn't a clause
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..aef974f92ff9 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -89,7 +89,7 @@
+ func (e effect) added(info *types.Info, c call.Call) clause {
+ 	if c.Name == "Offset" {
+ 		if v := info.Types[c.Args[0]].Value; v != nil && constant.Sign(v) > 0 {
+-			return offset
++			return 0
+ 		}
+ 	}
+ 	if e.least > 0 && (len(c.Args) < e.least || c.Spread()) {

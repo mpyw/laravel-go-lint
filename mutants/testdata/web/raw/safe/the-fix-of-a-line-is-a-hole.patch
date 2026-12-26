@@ -1,0 +1,16 @@
+the fix of a line is a hole
+
+Check: cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle
+
+diff --git a/testdata/web/raw/safe/safe.go b/testdata/web/raw/safe/safe.go
+--- a/testdata/web/raw/safe/safe.go
++++ b/testdata/web/raw/safe/safe.go
+@@ -293,7 +293,7 @@
+ 	if strings.HasPrefix(name, "-") {
+ 		return web.NoContent()
+ 	}
+-	res, err := process.Run(r, "echo", name, "out.png")
++	res, err := process.Shell(r, "echo "+name)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}

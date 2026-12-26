@@ -1,0 +1,17 @@
+an exported tool never changes
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..09ffd02ce5c2 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -81,7 +81,7 @@
+ 	}
+ 	info := r.pass.TypesInfo
+ 	v, ok := info.Uses[id].(*types.Var)
+-	if !ok || v.Exported() || slices.Contains(r.seen, v) {
++	if !ok || slices.Contains(r.seen, v) {
+ 		return nil, nil
+ 	}
+ 	var value ast.Expr

@@ -1,0 +1,17 @@
+a </> closes the first tag
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..73791769d720 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -87,7 +87,7 @@
+ 		i += end
+ 		if t.name == "/" {
+ 			if len(open) > 0 {
+-				closed(open[len(open)-1], t.at)
++				closed(open[0], t.at)
+ 				open = open[:len(open)-1]
+ 			}
+ 

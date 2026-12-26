@@ -1,0 +1,17 @@
+the analyzer's words of a tick's Run differ from the framework's
+
+Check: go test -count=1 -run TestTickMessagesAreTheFrameworks ./internal/schedule/tick
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..dd15447c1d97 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -28,7 +28,7 @@
+ 	format       = "the tick %q %s"
+ 	noName       = "has no name: give it one, such as flush-view-counts"
+ 	sameName     = "has the name of another tick: give each a name of its own"
+-	noRun        = "has no Run function"
++	noRun        = "has no Run"
+ 	noEvery      = "needs an interval longer than zero in Every"
+ 	jitterFormat = "has a jitter of %s, which must be shorter than its interval of %s"
+ )

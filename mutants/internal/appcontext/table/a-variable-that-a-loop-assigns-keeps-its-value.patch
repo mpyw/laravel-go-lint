@@ -1,0 +1,18 @@
+a variable that a loop assigns keeps its value
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..6353279500d6 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -506,8 +506,7 @@
+ // parts walks a loop, a switch, or a select, which may run any part of its body,
+ // or none, and in a loop more than once. So nothing is known of what it assigns.
+ func (w *walk) parts(stmt ast.Stmt) result {
+-	for _, e := range assigned(stmt) {
+-		w.set(e, value{})
++	for range assigned(stmt) {
+ 	}
+ 	// A loop without a condition runs at least once.
+ 	if loop, ok := stmt.(*ast.ForStmt); ok && loop.Cond == nil {

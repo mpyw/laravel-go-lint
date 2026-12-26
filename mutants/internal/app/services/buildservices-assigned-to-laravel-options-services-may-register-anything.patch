@@ -1,0 +1,17 @@
+BuildServices assigned to laravel.Options.Services may register anything
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..23fbd6e05181 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -185,7 +185,7 @@
+ 			for i, target := range n.Lhs {
+ 				field, ok := ast.Unparen(target).(*ast.SelectorExpr)
+ 				if ok && len(n.Lhs) == len(n.Rhs) && buildsServices(pass.TypesInfo, n.Rhs[i]) {
+-					known[field.Sel] = true
++					known[field.Sel] = false
+ 				}
+ 			}
+ 		case *ast.CallExpr:

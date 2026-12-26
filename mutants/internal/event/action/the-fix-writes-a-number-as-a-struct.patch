@@ -1,0 +1,17 @@
+the fix writes a number as a struct
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..38f193e03dc1 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -293,7 +293,7 @@
+ 		return
+ 	}
+ 	fix := "a value of that type"
+-	if _, ok := elem.Underlying().(*types.Struct); ok && named.Obj().Exported() {
++	if named.Obj().Exported() {
+ 		fix = star + jobtype.Text(elem) + "{}"
+ 	}
+ 	place := r.pass.Fset.Position(e.Pos())

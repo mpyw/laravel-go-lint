@@ -1,0 +1,16 @@
+an index holds no pointer to a number
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..08ef9ab55c57 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -99,7 +99,6 @@
+ // tagIndexable mirrors indexable (search/tags.go:150): it reports whether an index
+ // holds values of t.
+ func tagIndexable(t types.Type) bool {
+-	t = tagValue(t)
+ 	if types.Implements(t, tagMarshaler) || types.Implements(types.NewPointer(t), tagMarshaler) {
+ 		return true
+ 	}

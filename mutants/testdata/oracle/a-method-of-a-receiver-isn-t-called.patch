@@ -1,0 +1,16 @@
+a method of a receiver isn't called
+
+Check: cd testdata && go test -count=1 -run TestEachReceiverWithoutAnApplicationPanics ./oracle
+
+diff --git a/testdata/oracle/appcontext_unbound_test.go b/testdata/oracle/appcontext_unbound_test.go
+index 42f385eec44e..5fce15af47be 100644
+--- a/testdata/oracle/appcontext_unbound_test.go
++++ b/testdata/oracle/appcontext_unbound_test.go
+@@ -117,7 +117,6 @@
+ 	"(*go.laravel.com/cache.Cache).Lock":                   on(func(r *cache.Cache) any { return r.Lock("", time.Hour) }),
+ 	"(*go.laravel.com/cache.Cache).Memo":                   on(func(r *cache.Cache) any { return r.Memo() }),
+ 	"(*go.laravel.com/db.Query).CrossJoin":                 on(func(r *db.Query) any { return r.CrossJoin("others") }),
+-	"(*go.laravel.com/db.Query).Distinct":                  on(func(r *db.Query) any { return r.Distinct() }),
+ 	"(*go.laravel.com/db.Query).ForPage":                   on(func(r *db.Query) any { return r.ForPage(1, 1) }),
+ 	"(*go.laravel.com/db.Query).GroupBy":                   on(func(r *db.Query) any { return r.GroupBy("id") }),
+ 	"(*go.laravel.com/db.Query).Having":                    on(func(r *db.Query) any { return r.Having("id", "=", 1) }),

@@ -1,0 +1,17 @@
+a function runs where it is written
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..9f64ee899557 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -289,7 +289,7 @@
+ 		}
+ 		use, ok := n.(*ast.Ident)
+ 		if ok && use != id && s.info.Uses[use] == v {
+-			found = found || use.Pos() < run || around != nil && around.End() < use.Pos()
++			found = found || use.Pos() < run
+ 		}
+ 
+ 		return !found

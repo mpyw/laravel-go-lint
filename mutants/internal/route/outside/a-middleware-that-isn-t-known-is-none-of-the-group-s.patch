@@ -1,0 +1,16 @@
+a middleware that isn't known is none of the group's
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -211,7 +211,7 @@
+ 		t := kind(e)
+ 		_, spread := t.Underlying().(*types.Slice)
+ 
+-		return spread || types.IsInterface(t) || slices.ContainsFunc(group, func(e ast.Expr) bool {
++		return spread && types.IsInterface(t) || slices.ContainsFunc(group, func(e ast.Expr) bool {
+ 			return types.IsInterface(kind(e)) || types.Identical(kind(e), t)
+ 		})
+ 	})

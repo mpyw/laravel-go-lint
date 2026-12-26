@@ -1,0 +1,17 @@
+a date rule that always fails has no want
+
+Check: cd testdata && go test -count=1 -run TestADateRuleFailsOnAnotherKindOfDate ./oracle
+
+diff --git a/testdata/validation/dated/dated.go b/testdata/validation/dated/dated.go
+index 1309c68b1ddb..3ba0b7e7fc01 100644
+--- a/testdata/validation/dated/dated.go
++++ b/testdata/validation/dated/dated.go
+@@ -360,7 +360,7 @@
+ 	},
+ 	func(r *web.Request) (validation.Errors, error) {
+ 		var f trip
+-		return sent(r.ValidateInto(&f, rule.Field(&f.Rooms, rule.Date))) // want `rule\.Date on dated\.trip\.rooms fails for every value: it checks a date\.Date or text, not map\[string\]date\.Date; use rule\.Each to check each element$`
++		return sent(r.ValidateInto(&f, rule.Field(&f.Rooms, rule.Date)))
+ 	},
+ 	func(r *web.Request) (validation.Errors, error) {
+ 		var f trip

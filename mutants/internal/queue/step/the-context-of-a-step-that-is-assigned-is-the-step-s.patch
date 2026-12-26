@@ -1,0 +1,25 @@
+the context of a step that is assigned is the step's
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/step/step.go b/internal/queue/step/step.go
+index fd43bff04780..aca316723e1e 100644
+--- a/internal/queue/step/step.go
++++ b/internal/queue/step/step.go
+@@ -5,6 +5,7 @@
+ 
+ import (
+ 	"go/ast"
++	"go/types"
+ 
+ 	"golang.org/x/tools/go/analysis"
+ 	"golang.org/x/tools/go/analysis/passes/inspect"
+@@ -63,7 +64,7 @@
+ 		switch fn.Origin().FullName() {
+ 		case run + "Step", run + "Do", run + "Go":
+ 			names := work.Type.Params.List[0].Names
+-			if args := entry.Args(pass.TypesInfo, step); len(names) == 1 && args[1] == work && variable.Names(pass, work.Body, names[0], call.Pos()) {
++			if args := entry.Args(pass.TypesInfo, step); len(names) == 1 && args[1] == work && variable.Seen(pass, pass.TypesInfo.Defs[names[0]].(*types.Var), call.Pos()) {
+ 				return "give it " + names[0].Name + ", the context of the step, not the run"
+ 			}
+ 		}

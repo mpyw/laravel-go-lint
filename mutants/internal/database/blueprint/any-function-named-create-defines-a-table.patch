@@ -1,0 +1,17 @@
+any function named Create defines a table
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..5bb8163c83a9 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -69,7 +69,7 @@
+ 			if add, name, ok := call.ColumnOf(pass.TypesInfo, c.Receiver); ok && add.Name != "Binary" {
+ 				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(fixedFormat, name), fixedHints[add.Name]))
+ 			}
+-		case (c.Owner == call.Schema || c.Owner == call.SchemaBuilder) && len(c.Args) == 3:
++		case len(c.Args) == 3:
+ 			// Only Create and Alter take a function third.
+ 			definition{pass: pass, table: c.Args[1], creating: c.Name == "Create"}.check(c.Args[2])
+ 		}

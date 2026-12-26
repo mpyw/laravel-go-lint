@@ -1,0 +1,17 @@
+the step of a task isn't encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..480cd91b5312 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -62,7 +62,7 @@
+ 		return
+ 	}
+ 	switch fn.Origin().FullName() {
+-	case "(*" + path + ".Run).Step", "(*" + path + ".Run).Go":
++	case "(*" + path + ".Run).Step":
+ 		// The work comes before the options.
+ 		params := pass.TypesInfo.TypeOf(call.Fun).(*types.Signature).Params()
+ 		result := params.At(params.Len() - 2).Type().(*types.Signature).Results().At(0).Type()

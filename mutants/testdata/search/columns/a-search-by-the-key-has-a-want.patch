@@ -1,0 +1,17 @@
+a search by the key has a want
+
+Check: cd testdata && go test -count=1 -run TestASearchFailsOnTheColumnReported ./oracle
+
+diff --git a/testdata/search/columns/columns.go b/testdata/search/columns/columns.go
+index 83077e3bdec9..0cc334128724 100644
+--- a/testdata/search/columns/columns.go
++++ b/testdata/search/columns/columns.go
+@@ -139,7 +139,7 @@
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {
+-		_, err := search.Query[models.Ticket]("go").WhereEq("code", "a").OrderBy("code").Get(ctx)
++		_, err := search.Query[models.Ticket]("go").WhereEq("code", "a").OrderBy("code").Get(ctx) // want `x`
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {

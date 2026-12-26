@@ -1,0 +1,17 @@
+a method leaves its receiver as it was
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..cc9014037897 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -897,7 +897,7 @@
+ 	case in == nil && (recv.reaches() || slices.ContainsFunc(args, value.reaches)), in != nil && in.all:
+ 		w.forget()
+ 	case in != nil:
+-		for name := range in.spoiled {
++		for name := range map[string]bool{} {
+ 			w.spoil(name)
+ 		}
+ 	}

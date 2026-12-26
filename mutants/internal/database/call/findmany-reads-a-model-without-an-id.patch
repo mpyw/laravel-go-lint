@@ -1,0 +1,17 @@
+FindMany reads a model without an ID
+
+Check: go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..1aa4a924bae8 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -113,7 +113,7 @@
+ 		// model.FindMany starts with model.Query[T].
+ 		m := reader.Read(calls.Of(pass.TypesInfo, c.expr)[0].Model)
+ 
+-		return m != nil && m.Usable() && !m.JoinRow
++		return m != nil && !m.JoinRow
+ 	}
+ 
+ 	return true

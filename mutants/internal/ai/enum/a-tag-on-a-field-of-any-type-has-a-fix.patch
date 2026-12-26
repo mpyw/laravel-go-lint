@@ -1,0 +1,17 @@
+a tag on a field of any type has a fix
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..a92a1a94076a 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -308,7 +308,7 @@
+ 	}
+ 	// The tag of another module's type isn't the user's to change. One on a field whose
+ 	// type an instantiation chooses, such as T, is there for the other instantiations too.
+-	ours := hint.Ours(w.pass, f.Pkg()) && types.Identical(f.Type(), f.Origin().Type())
++	ours := hint.Ours(w.pass, f.Pkg())
+ 	if !takesText(kind) {
+ 		fix := ""
+ 		if ours {

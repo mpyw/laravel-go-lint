@@ -1,0 +1,17 @@
+the fix for a SendAll is Queue
+
+Check: go test -count=1 ./queuedmessage
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..2d54f8c55a1d 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -45,7 +45,7 @@
+ 			return
+ 		}
+ 		if names := placed(pass.TypesInfo, selector.X); len(names) > 0 {
+-			queue := "Queue" + strings.TrimPrefix(fn.Name(), "Send")
++			queue := "Queue"
+ 			set := strings.Join(names, " and ") + " set"
+ 			if len(names) == 1 {
+ 				set += "s"

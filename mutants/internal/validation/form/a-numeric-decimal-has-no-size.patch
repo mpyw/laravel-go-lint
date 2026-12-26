@@ -1,0 +1,17 @@
+a numeric.Decimal has no size
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..2c664602cae3 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -32,7 +32,7 @@
+ 	if t == nil {
+ 		return Unmeasured
+ 	}
+-	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
++	if isDeclared(t, "math/big", "Int") {
+ 		return Value
+ 	}
+ 	sizeless := false

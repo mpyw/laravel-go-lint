@@ -1,0 +1,17 @@
+a method through an interface isn't read
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..4a054f81be9e 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -77,7 +77,7 @@
+ // call reports the durations that call gives a function or a method of the framework.
+ func (r *reader) call(call *ast.CallExpr) {
+ 	fn, ok := typeutil.Callee(r.pass.TypesInfo, call).(*types.Func)
+-	if !ok || !ours(fn) {
++	if !ok || !ours(fn) || typeutil.StaticCallee(r.pass.TypesInfo, call) == nil {
+ 		return
+ 	}
+ 	signature := r.pass.TypesInfo.TypeOf(call.Fun).(*types.Signature)

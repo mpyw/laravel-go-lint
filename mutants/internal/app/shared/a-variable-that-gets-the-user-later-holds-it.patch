@@ -1,0 +1,16 @@
+a variable that gets the user later holds it
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -406,7 +406,7 @@
+ 			}
+ 		}
+ 		ast.Inspect(code, func(n ast.Node) bool {
+-			if n != nil && n.Pos() > end {
++			if false {
+ 				return false
+ 			}
+ 			switch n := n.(type) {

@@ -1,0 +1,17 @@
+the parser's words differ from the framework's
+
+Check: go test -count=1 -run TestTheParserIsTheFrameworks ./internal/route/uri
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..6b2da64f3c21 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -173,7 +173,7 @@
+ 		case required < len(segments):
+ 			return nil, nil, fmt.Errorf("only the last parameters of a path may be optional, and %q follows one", segment)
+ 		case kind == wildcard && i < len(segments)-1:
+-			return nil, nil, fmt.Errorf("%q matches the rest of the path, so it must come last", segment)
++			return nil, nil, fmt.Errorf("%q matches the rest of the path, so it has to come last", segment)
+ 		}
+ 
+ 		if kind != literal {

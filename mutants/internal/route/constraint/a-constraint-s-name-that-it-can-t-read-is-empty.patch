@@ -1,0 +1,17 @@
+a constraint's name that it can't read is empty
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..4b8cba57ef74 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -79,7 +79,7 @@
+ // (routing/table.go:151-177).
+ func restricted(pass *analysis.Pass, whole table.Whole, route, name ast.Expr) string {
+ 	parameter, ok := registration.Text(pass.TypesInfo, name)
+-	if !ok {
++	if false && !ok {
+ 		return ""
+ 	}
+ 	method, call := registration.Registering(pass.TypesInfo, route)

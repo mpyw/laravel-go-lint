@@ -1,0 +1,17 @@
+an index built online in a transaction has no want
+
+Check: cd testdata && go test -count=1 -run TestAnIndexBuiltOnlineIsInATransaction ./oracle
+
+diff --git a/testdata/database/online/online.go b/testdata/database/online/online.go
+index 9da49fc79117..40910bb42422 100644
+--- a/testdata/database/online/online.go
++++ b/testdata/database/online/online.go
+@@ -25,7 +25,7 @@
+ 		if err := schema.Alter(c, "posts", func(t T) { t.Text("body").Nullable() }); err != nil {
+ 			return err
+ 		}
+-		return schema.Alter(c, "posts", func(t T) { t.Index("body").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: move the index to a migration of its own, with NoTransaction: true$"
++		return schema.Alter(c, "posts", func(t T) { t.Index("body").Online() })
+ 	}},
+ 	{Name: "with_another_index", Run: func(c context.Context) error {
+ 		return schema.Alter(c, "posts", func(t T) { t.Index("slug"); (t.Index("title")).Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: move the index to a migration of its own, with NoTransaction: true$"

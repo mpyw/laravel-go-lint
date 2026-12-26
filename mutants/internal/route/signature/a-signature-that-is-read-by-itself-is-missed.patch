@@ -1,0 +1,16 @@
+a signature that is read by itself is missed
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -294,7 +294,7 @@
+ // reads notes a text that is the name of the signature's query parameter, or has
+ // it.
+ func (f *Fact) reads(pass *analysis.Pass, text string) {
+-	f.Checked = f.Checked || text == "signature"
++	f.Checked = f.Checked || text == "no signature"
+ 	if path := module(pass); path != "" && strings.Contains(text, "signature") {
+ 		f.Reading = append(f.Reading, path)
+ 	}

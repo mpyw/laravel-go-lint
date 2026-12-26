@@ -1,0 +1,19 @@
+web.Fail of a value that isn't found nil is reported
+
+web.Fail of a nil error, the webresponse analyzer.
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/nilfail/nilfail.go b/internal/web/nilfail/nilfail.go
+index 36e5d53392f4..12239eb58c44 100644
+--- a/internal/web/nilfail/nilfail.go
++++ b/internal/web/nilfail/nilfail.go
+@@ -60,7 +60,7 @@
+ 	}
+ 	arg := call.Common().Args[0]
+ 	constant, literal := arg.(*ssa.Const)
+-	if (!literal || !constant.IsNil()) && !checked(instr.Block(), arg) {
++	if (!literal || !constant.IsNil()) && false {
+ 		return
+ 	}
+ 	at := calls[instr.Pos()]

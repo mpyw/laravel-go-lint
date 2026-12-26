@@ -1,0 +1,17 @@
+in (?) has no spaces in it
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..3d68aab8eb91 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -93,7 +93,7 @@
+ }
+ 
+ var (
+-	opens  = regexp.MustCompile(`(?i)\bin\s*\(\s*$`)
++	opens  = regexp.MustCompile(`(?i)\bin\s*\($`)
+ 	closes = regexp.MustCompile(`^\s*\)`)
+ )
+ 

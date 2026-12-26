@@ -1,0 +1,17 @@
+a method that two commands embed is reported twice
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..80d263145d15 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -259,7 +259,7 @@
+ 
+ // once reports what is wrong at a place, unless the place has a report.
+ func (c checker) once(at analysis.Range, format string, args ...any) {
+-	if !c.reported[at.Pos()] {
++	if true {
+ 		c.reported[at.Pos()] = true
+ 		c.ReportRangef(at, format, args...)
+ 	}

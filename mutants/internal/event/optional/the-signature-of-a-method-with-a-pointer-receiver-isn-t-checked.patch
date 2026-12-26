@@ -1,0 +1,17 @@
+the signature of a method with a pointer receiver isn't checked
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..e62bd7b11542 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -187,7 +187,7 @@
+ // declaredByEvent reports whether the type that declares m of t is broadcast itself, so
+ // that declared reports m there. Another type may only be embedded in events.
+ func declaredByEvent(t types.Type, m method) bool {
+-	fn := jobtype.Method(jobtype.Addressed(t), m.name)
++	fn := jobtype.Method(t, m.name)
+ 
+ 	return fn != nil && isBroadcast(jobtype.Addressed(fn.Origin().Signature().Recv().Type()))
+ }

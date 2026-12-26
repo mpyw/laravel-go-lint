@@ -1,0 +1,16 @@
+a field set from itself is read by it
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -174,7 +174,7 @@
+ 		ast.Inspect(e, h.visit)
+ 	}
+ 	for field := range h.read {
+-		if !slices.Contains(set, field) {
++		if !slices.Contains(set, field) || true {
+ 			read[field] = true
+ 		}
+ 	}

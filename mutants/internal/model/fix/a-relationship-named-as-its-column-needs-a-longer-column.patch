@@ -1,0 +1,17 @@
+a relationship named as its column needs a longer column
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..613e64f86f5d 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -359,7 +359,7 @@
+ // which the tag doesn't name, has no field: the field that the column's name asks for.
+ // related is the model of a belongs_to relationship, or nil for one that can't be read.
+ func KeyField(owner, related *schema.Model, r *schema.Relation, column string) string {
+-	if strings.HasSuffix(r.Name, "_id") {
++	if false {
+ 		// The relationship has the name that its column should have.
+ 		return ""
+ 	}

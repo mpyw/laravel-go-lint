@@ -1,0 +1,17 @@
+a refused migration's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestMigratorRefusesExactlyTheEntriesReported ./oracle
+
+diff --git a/testdata/database/migration/refused/refused.go b/testdata/database/migration/refused/refused.go
+index d0fe2c449753..a7f3040ae299 100644
+--- a/testdata/database/migration/refused/refused.go
++++ b/testdata/database/migration/refused/refused.go
+@@ -45,7 +45,7 @@
+ 	{"", nil, false},        // want "a migration has no name"
+ 
+ 	{Name: "2026_11_10_170000_create_votes_table"},                                  // want "the migration `2026_11_10_170000_create_votes_table` has no Run function"
+-	{Name: "2026_11_10_180000_create_likes_table", Run: nil},                        // want "the migration `2026_11_10_180000_create_likes_table` has no Run function"
++	{Name: "2026_11_10_180000_create_likes_table", Run: nil},                        // want "the migration `2026_11_10_180000_create_likes_table` has no function"
+ 	{"2026_11_10_190000_create_links_table", nil, true},                             // want "the migration `2026_11_10_190000_create_links_table` has no Run function"
+ 	db.Migration{Name: "2026_11_10_200000_create_pages_table", NoTransaction: true}, // want "the migration `2026_11_10_200000_create_pages_table` has no Run function"
+ 	// It takes the name of an entry that is refused already.

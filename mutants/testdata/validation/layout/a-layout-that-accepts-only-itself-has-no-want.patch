@@ -1,0 +1,17 @@
+a layout that accepts only itself has no want
+
+Check: cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle
+
+diff --git a/testdata/validation/layout/layout.go b/testdata/validation/layout/layout.go
+index 7520b293f689..5d22cebc81cb 100644
+--- a/testdata/validation/layout/layout.go
++++ b/testdata/validation/layout/layout.go
+@@ -52,7 +52,7 @@
+ 		return rule.DateFormat("YYYY-MM-DD"), []string{"YYYY-MM-DD"} // want "rule\\.DateFormat accepts only the text `YYYY-MM-DD`: write the layout as Go does"
+ 	},
+ 	func() (validation.Rule, []string) {
+-		return rule.DateFormat("%Y-%m-%d"), []string{"%Y-%m-%d"} // want "rule\\.DateFormat accepts only the text `%Y-%m-%d`: write the layout as Go does"
++		return rule.DateFormat("%Y-%m-%d"), []string{"%Y-%m-%d"}
+ 	},
+ 	func() (validation.Rule, []string) {
+ 		return rule.DateFormat("Y-m-d", "d/m/Y"), []string{"Y-m-d", "d/m/Y"} // want "rule\\.DateFormat accepts only the text `Y-m-d` or `d/m/Y`: write the layout as Go does"

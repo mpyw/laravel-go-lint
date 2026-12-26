@@ -1,0 +1,17 @@
+a loop without an error uses it
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..410cbf3062a2 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -255,7 +255,7 @@
+ 	found := false
+ 	ast.Inspect(n, func(n ast.Node) bool {
+ 		id, ok := n.(*ast.Ident)
+-		found = found || ok && failure != nil && r.pass.TypesInfo.Uses[id] == failure
++		found = found || ok && r.pass.TypesInfo.Uses[id] == failure
+ 
+ 		return !found
+ 	})

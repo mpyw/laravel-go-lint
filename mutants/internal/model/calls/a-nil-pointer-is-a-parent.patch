@@ -1,0 +1,17 @@
+a nil pointer is a parent
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..bbc87b4a96cd 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -116,7 +116,7 @@
+ 	if p, ok := t.Underlying().(*types.Pointer); ok {
+ 		model = p.Elem()
+ 	}
+-	if _, ok := model.Underlying().(*types.Struct); !ok || parentNil(info, parentOperand(info, arg)) {
++	if _, ok := model.Underlying().(*types.Struct); !ok {
+ 		return t, parentNotModel
+ 	}
+ 	index, ok := schema.ColumnID(model)

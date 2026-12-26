@@ -1,0 +1,17 @@
+a copy that is made after the comparison counts
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..f9a7cbf00c22 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -173,7 +173,7 @@
+ 	of := c.root(from)
+ 	for _, assign := range c.copies[c.copy(to, from)] {
+ 		// Nobody knows which of two functions runs first.
+-		if assign.End() <= at.Pos() || c.function(assign) != c.function(at) {
++		if at != nil || c.function(assign) != c.function(at) {
+ 			return true
+ 		}
+ 		// The next round of a loop compares them after the assignment. That asks whether

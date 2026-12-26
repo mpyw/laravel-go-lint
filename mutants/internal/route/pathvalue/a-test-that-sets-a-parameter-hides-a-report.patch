@@ -1,0 +1,17 @@
+a test that sets a parameter hides a report
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..68a0a2e5f531 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -63,7 +63,7 @@
+ 		return false
+ 	}
+ 	for id, obj := range pass.TypesInfo.Uses {
+-		if fn, ok := obj.(*types.Func); ok && fn.FullName() == "(*net/http.Request).SetPathValue" && !InTest(pass, id) {
++		if fn, ok := obj.(*types.Func); ok && fn.FullName() == "(*net/http.Request).SetPathValue" && id != nil {
+ 			return true
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+an unsafe.Pointer is a complex number
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..1e32f770c6fc 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -106,7 +106,7 @@
+ 	case *types.Signature:
+ 		return "a func"
+ 	case *types.Basic:
+-		if u.Kind() == types.UnsafePointer {
++		if u.Kind() == types.UnsafePointer && false {
+ 			return "an unsafe.Pointer"
+ 		}
+ 	}

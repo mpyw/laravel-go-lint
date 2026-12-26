@@ -1,0 +1,17 @@
+a copy whose address is kept is lost
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..97feaed3e956 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -46,7 +46,7 @@
+ 				if lost == nil {
+ 					lost = field.Node().(ast.Expr)
+ 				}
+-			case !m.isRead(field):
++			case !m.isRead(field) && false:
+ 				return nil
+ 			}
+ 		}

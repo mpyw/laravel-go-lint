@@ -1,0 +1,16 @@
+a pointer receiver of ShouldQueue isn't reported
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..5bb12e4bae7a 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -152,7 +152,6 @@
+ 	}
+ 	for _, l := range listeners {
+ 		if l.Job != nil && first(l.Job, shouldQueue) {
+-			reportReceiver(pass, l.Job, shouldQueue, "job", l.At)
+ 			reportSignature(pass, l.Job, shouldQueue, l.At)
+ 		}
+ 	}

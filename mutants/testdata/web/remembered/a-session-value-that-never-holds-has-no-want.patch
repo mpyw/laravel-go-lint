@@ -1,0 +1,17 @@
+a session value that never holds has no want
+
+Check: cd testdata && go test -count=1 -run TestASessionHoldsOnlyWhatJSONGives ./oracle
+
+diff --git a/testdata/web/remembered/remembered.go b/testdata/web/remembered/remembered.go
+index e067c6de8df3..4f0d4b08cba5 100644
+--- a/testdata/web/remembered/remembered.go
++++ b/testdata/web/remembered/remembered.go
+@@ -61,7 +61,7 @@
+ // Reads hold for what was put, but for those with a report.
+ var Reads = []Case{
+ 	{int64(7), func(s s) bool {
+-		_, held := s.Get("v").(int64) // want `^this assertion never holds, since a session keeps its values as JSON, and gives back no int64, but a float64: read it with s\.Value\[int64\]\("v"\)$`
++		_, held := s.Get("v").(int64)
+ 		return held
+ 	}},
+ 	{7, func(s s) bool {

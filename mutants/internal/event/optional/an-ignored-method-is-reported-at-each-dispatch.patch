@@ -1,0 +1,17 @@
+an ignored method is reported at each dispatch
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..d5f5ae215cab 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -132,7 +132,7 @@
+ 		seen := names[m.name]
+ 		names[m.name] = true
+ 
+-		return !seen
++		return !seen || true
+ 	}
+ 	for _, e := range events {
+ 		for _, m := range shaping {

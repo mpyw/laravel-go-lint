@@ -1,0 +1,17 @@
+a report names the last value that can't be encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..e157e1364504 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -176,7 +176,7 @@
+ 		concrete = pointer.Elem()
+ 	}
+ 	if failure := encode.Find(concrete); failure != nil {
+-		if r.found.Encode == nil {
++		if true {
+ 			r.found.Encode = failure.Under(path, concrete)
+ 		}
+ 		return

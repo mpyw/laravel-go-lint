@@ -1,0 +1,17 @@
+validation asserts no Implicit
+
+Check: go test -count=1 -run TestCustomMethodsAreTheFrameworks ./internal/validation/argument
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..17ee9c00db14 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -18,7 +18,7 @@
+ // field without. It asserts Bail too (:790), and never runs the rule when that
+ // gives true, so a Bail that it doesn't find isn't reported: the fix would turn the
+ // rule off. TestCustomMethodsAreTheFrameworks reads the framework's source for both.
+-const customImplicit = "Implicit"
++const customImplicit = "Implied"
+ 
+ // customRules is the place of the first rule in the arguments of each function of
+ // package rule that takes rules.

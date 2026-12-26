@@ -1,0 +1,17 @@
+a table with two routes is read twice
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..5c5d4e9e4c2e 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -451,7 +451,7 @@
+ 			added.Name, added.Named = on.names+name, named
+ 		}
+ 	}
+-	if len(on.table.Routes) == 0 {
++	if true {
+ 		w.Tables = append(w.Tables, on.table)
+ 	}
+ 	on.table.Routes = append(on.table.Routes, added)

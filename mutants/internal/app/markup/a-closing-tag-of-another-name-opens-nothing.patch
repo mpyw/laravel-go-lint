@@ -1,0 +1,19 @@
+a closing tag of another name opens nothing
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..e2dbc2031a09 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -98,7 +98,9 @@
+ 				closed(o, t.at)
+ 			}
+ 		}
+-		open = append(open, t)
++		if !strings.HasPrefix(t.name, "/") {
++			open = append(open, t)
++		}
+ 	}
+ 
+ 	return words

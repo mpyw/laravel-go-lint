@@ -1,0 +1,17 @@
+a method of a response takes its refusal away
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..c333861ce0db 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -140,7 +140,7 @@
+ 	}
+ 	// In a method expression, what is before the dot is a type.
+ 	if inner, ok := ast.Unparen(ast.Unparen(call.Fun).(*ast.SelectorExpr).X).(*ast.CallExpr); ok {
+-		return checkOf(info, inner)
++		return check{}, inner == nil
+ 	}
+ 
+ 	return check{}, false

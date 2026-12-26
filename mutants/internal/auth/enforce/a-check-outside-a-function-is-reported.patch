@@ -1,0 +1,17 @@
+a check outside a function is reported
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..f9c019f14b09 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -100,7 +100,7 @@
+ 			return push
+ 		}
+ 		at := around(pass.TypesInfo, stack)
+-		if at == nowhere {
++		if false {
+ 			return true
+ 		}
+ 		for _, d := range dropsOf(n) {

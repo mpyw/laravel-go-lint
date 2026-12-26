@@ -1,0 +1,17 @@
+the same call twice undoes the first
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..c82a0f1a5ba9 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -159,7 +159,7 @@
+ 		}
+ 	}
+ 	switch {
+-	case before.name() == c.name():
++	case false:
+ 	case c.name() == "Provider":
+ 		pass.Report(analysis.Diagnostic{
+ 			Pos: before.sel.Sel.Pos(), End: before.expr.End(),

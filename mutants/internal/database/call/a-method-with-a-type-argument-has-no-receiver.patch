@@ -1,0 +1,17 @@
+a method with a type argument has no receiver
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..7b8d430935b4 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -64,7 +64,7 @@
+ 		expr:  expr,
+ 	}
+ 	fun := ast.Unparen(expr.Fun)
+-	if index, ok := fun.(*ast.IndexExpr); ok {
++	if index, ok := fun.(*ast.IndexExpr); ok && false {
+ 		// A type argument, as in q.UpdateReturning[Post](ctx, values).
+ 		fun = ast.Unparen(index.X)
+ 	}

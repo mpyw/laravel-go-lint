@@ -1,0 +1,17 @@
+a pointer to text can be a string
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..c0f9a7c3618b 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -109,7 +109,7 @@
+ 	args := []any{c.form.Type, field.Path}
+ 	if form.IsText(value) {
+ 		fix := ""
+-		if c.declares(field) && !inEach(field) && isBare(field.Type) {
++		if c.declares(field) && !inEach(field) && isBare(value) {
+ 			fix = "declare " + field.Var.Name() + " as string"
+ 		}
+ 		format += because("it checks a string exactly, not %s", fix)

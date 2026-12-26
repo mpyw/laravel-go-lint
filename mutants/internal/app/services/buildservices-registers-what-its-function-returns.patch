@@ -1,0 +1,19 @@
+BuildServices registers what its function returns
+
+The types of services, the servicetype analyzer.
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..cc7a0768216b 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -224,7 +224,7 @@
+ 					fact.register(types.NewPointer(argumentOf(pass.TypesInfo, n)))
+ 				case name == laravel+".BuildServices":
+ 					returned := argumentOf(pass.TypesInfo, n)
+-					fact.register(types.NewPointer(returned))
++					fact.register(returned)
+ 					if pointer, ok := types.Unalias(returned).(*types.Pointer); ok {
+ 						builds = append(builds, built{n, builderOf(pass.TypesInfo, given[n]), pointer})
+ 					}

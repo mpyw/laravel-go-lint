@@ -1,0 +1,17 @@
+a loop waits for no task in the pass before
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..1dc0452968e3 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -185,7 +185,7 @@
+ 
+ 				return false
+ 			case *ast.ForStmt, *ast.RangeStmt:
+-				over = r.mentions(n, t)
++				over = false
+ 			case *ast.Ident:
+ 				over = r.mentions(n, t)
+ 			case *ast.CallExpr:

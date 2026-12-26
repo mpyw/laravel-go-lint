@@ -1,0 +1,17 @@
+a function in a variable reads a session
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..c09636161571 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -90,7 +90,7 @@
+ 	if !ok {
+ 		return nil
+ 	}
+-	if fn := typeutil.StaticCallee(r.pass.TypesInfo, call); fn != nil {
++	if fn := typeutil.StaticCallee(r.pass.TypesInfo, call); true {
+ 		switch fn.FullName() {
+ 		case session + "Get", session + "OldInput":
+ 			return call

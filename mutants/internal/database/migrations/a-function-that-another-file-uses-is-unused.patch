@@ -1,0 +1,17 @@
+a function that another file uses is unused
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..fd1c08f68b5a 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -204,7 +204,7 @@
+ 				}
+ 				changed = changed || obj == all
+ 				_, function := obj.(*types.Func)
+-				if at := fileAt(pass, obj.Pos()); at != own || starts && function {
++				if at := fileAt(pass, obj.Pos()); starts && function {
+ 					files[at] = true
+ 				}
+ 

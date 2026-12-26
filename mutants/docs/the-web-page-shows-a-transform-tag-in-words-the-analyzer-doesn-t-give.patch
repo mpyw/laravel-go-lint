@@ -1,0 +1,17 @@
+the web page shows a transform tag in words the analyzer doesn't give
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/web.md b/docs/web.md
+index 25eb475f4167..cebd08856a5a 100644
+--- a/docs/web.md
++++ b/docs/web.md
+@@ -138,7 +138,7 @@
+ ```
+ 
+ </td>
+-<td><code>field email on requests.StoreUser has unknown transform "lower"; use "lowercase" or "uppercase"</code></td>
++<td><code>field email on requests.StoreUser has another transform "lower"; use "lowercase" or "uppercase"</code></td>
+ </tr>
+ <tr>
+ <td>

@@ -1,0 +1,17 @@
+a function in a field is a router's method
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..caa4484b372a 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -214,7 +214,7 @@
+ 		return "", nil
+ 	}
+ 	fn, ok := info.Uses[sel.Sel].(*types.Func)
+-	if !ok {
++	if false && !ok {
+ 		return "", nil
+ 	}
+ 	name, ok = strings.CutPrefix(fn.FullName(), receiver)

@@ -1,0 +1,17 @@
+ten years of seconds are a mistake
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..afdad7ccd4ee 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -155,7 +155,7 @@
+ 		return 0
+ 	}
+ 	n, _ := constant.Int64Val(constant.ToInt(value))
+-	if n <= 0 || time.Duration(n) >= deliberate && (n > years || n%day != 0) || r.hasUnit(e) {
++	if n <= 0 || time.Duration(n) >= deliberate && (n%day != 0) || r.hasUnit(e) {
+ 		return 0
+ 	}
+ 

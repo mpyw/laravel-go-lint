@@ -1,0 +1,17 @@
+Validate's walk of a tree ends
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..e89e3eca322e 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -354,7 +354,7 @@
+ 		// checkSchema walks a type such as type Tree []Tree until the stack
+ 		// overflows.
+ 		if contains(wraps, t) {
+-			return true
++			return false
+ 		}
+ 	} else {
+ 		if contains(w.seen, t) {

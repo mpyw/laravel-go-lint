@@ -1,0 +1,17 @@
+a generator has the application's routes
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..9ca5fd7683e7 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -114,7 +114,7 @@
+ 
+ 		return route, nil, false
+ 	}
+-	if fn == nil || !functions[fn.FullName()] || fn.Signature().Recv() != nil {
++	if fn == nil || !functions[fn.FullName()] {
+ 		return "", nil, false
+ 	}
+ 	// The name is after the context, which only web.RedirectRoute lacks. One

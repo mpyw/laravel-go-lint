@@ -1,0 +1,16 @@
+a task with a name it can't read never runs
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -510,7 +510,7 @@
+ // accepted is the five fields of a task that the analyzer knows Check accepts.
+ func (st *state) accepted() ([5]string, bool) {
+ 	var texts [5]string
+-	if !st.name.known || st.fail != noFail {
++	if st.fail != noFail {
+ 		return texts, false
+ 	}
+ 	for _, t := range st.kindTests() {

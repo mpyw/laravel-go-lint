@@ -5,6 +5,9 @@
 
 set -o pipefail
 
+# Each makes a check smaller. Only a control may do that, and it sets its own.
+unset LGL_COVERAGE_ONLY LGL_ODD_FIXTURES
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'
@@ -43,7 +46,7 @@ run_test "proof" ./proof/verify.sh
 # workflow's unit tests pass. Neither needs MkDocs.
 run_test "docs" bash -c 'python3 -I .github/scripts/check-docs-links.py && python3 -I .github/scripts/test-docs-pipeline.py'
 # INVARIANTS.md's Counts table matches its rows, in every family, and its
-# Controls table matches controls.sh, whose controls are each whole.
+# rows name only controls that are in mutants.
 run_test "invariants" bash -c 'python3 -I scripts/check-invariants.py && python3 -I scripts/test-check-invariants.py'
 # The command that moves the rows of SITES.md at a framework upgrade.
 run_test "move-sites" python3 -I scripts/test-move-sites.py
@@ -54,12 +57,11 @@ run_test "factory oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmode
 # The framework runs generated schedule chains and lists of ticks, and
 # Check and New must say what the Lean model's ports of them say.
 run_test "schedule oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags scheduleoracle -count=1 -timeout 30m ./internal/schedule/...
-# CI's plan of the controls, and what it takes each command to read.
-run_test "plan of the controls" python3 -I scripts/test-plan-controls.py
-run_test "what the controls read" python3 -I scripts/plan-controls.py prove
 run_test "check-full-run" python3 -I .github/scripts/test-check-full-run.py
+# CI runs the tests with -race through this one.
+run_test "go-test-race" python3 -I .github/scripts/test-go-test-race.py
 # Each seeded bug must make a check fail.
-run_test "controls" ./scripts/controls.sh
+run_test "controls" mutpatch --fail-fast
 
 echo ""
 echo "===== Summary ====="

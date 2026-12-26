@@ -1,0 +1,17 @@
+a loop makes its call first
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..c281c43d93f7 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -204,7 +204,7 @@
+ 			continue
+ 		}
+ 		switch statement := stack[i+1].(type) {
+-		case *ast.ForStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
++		case *ast.SwitchStmt, *ast.TypeSwitchStmt:
+ 			return nil
+ 		case *ast.IfStmt:
+ 			if stack[i+2] != statement.Init && (statement.Init != nil || stack[i+2] != statement.Cond) {

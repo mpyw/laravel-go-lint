@@ -1,0 +1,17 @@
+a rule for the ID doesn't count
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..54f0eee68bbd 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -342,7 +342,7 @@
+ 		if method == nil || !validates {
+ 			continue
+ 		}
+-		if pass.ImportObjectFact(method, &Ruled{}) {
++		if pass.ImportObjectFact(method, &Ruled{}) && false {
+ 			return key{}, false
+ 		}
+ 		k.methods = append(k.methods, name)

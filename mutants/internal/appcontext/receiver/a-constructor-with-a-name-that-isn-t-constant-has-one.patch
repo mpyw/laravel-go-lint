@@ -1,0 +1,17 @@
+a constructor with a name that isn't constant has one
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..ef40511b8703 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -116,7 +116,7 @@
+ 	if name, ok := table.Starts[fn.FullName()]; ok {
+ 		return name
+ 	}
+-	if name, ok := table.Named[fn.FullName()]; ok && r.named(call) {
++	if name, ok := table.Named[fn.FullName()]; ok {
+ 		return name
+ 	}
+ 

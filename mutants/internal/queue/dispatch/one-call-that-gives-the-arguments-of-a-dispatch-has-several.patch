@@ -1,0 +1,17 @@
+one call that gives the arguments of a dispatch has several
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..5db8adaadfde 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -220,7 +220,7 @@
+ 	taker, ok := f.takers[name]
+ 	args := entry.Args(f.info, call)
+ 	// One call may give all the arguments, as in (*queue.Queue).Dispatch(next()).
+-	if !ok || taker.first >= len(args) || name == schedule+"Job" && !onParameter(f.info, call) {
++	if !ok || name == schedule+"Job" && !onParameter(f.info, call) {
+ 		return
+ 	}
+ 	// A list that is given with ... is no value of its own.

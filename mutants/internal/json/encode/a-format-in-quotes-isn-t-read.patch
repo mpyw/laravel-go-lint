@@ -1,0 +1,17 @@
+a format in quotes isn't read
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..d103aef73e4b 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -688,7 +688,7 @@
+ // identifierRE matches an option, and formatRE one with a format.
+ var (
+ 	identifierRE = regexp.MustCompile(`^[\pL_][\pL\pN_]*$`)
+-	formatRE     = regexp.MustCompile(`^format:(?:[\pL_][\pL\pN_]*|'[^'\\\n]+')$`)
++	formatRE     = regexp.MustCompile(`^format:(?:[\pL_][\pL\pN_]*)$`)
+ )
+ 
+ // readTag reads a json tag, or returns false for one that json/v2 may refuse

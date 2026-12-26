@@ -1,0 +1,17 @@
+the events page shows a report that broadcastchannel doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/events.md b/docs/events.md
+index ebe4c6d0bac4..7bbcd9882d22 100644
+--- a/docs/events.md
++++ b/docs/events.md
+@@ -524,7 +524,7 @@
+ ```
+ 
+ </td>
+-<td><code>the callback of the private channel orders.latest is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides: register orders.latest before orders.{order}</code></td>
++<td><code>the callback of the private channel orders.first is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides: register orders.latest before orders.{order}</code></td>
+ </tr>
+ <tr>
+ <td>

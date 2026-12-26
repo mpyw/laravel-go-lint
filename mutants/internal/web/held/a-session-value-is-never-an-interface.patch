@@ -1,0 +1,17 @@
+a session value is never an interface
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..b28471aabca1 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -209,7 +209,7 @@
+ 		return mayBe(u.Key(), types.Typ[types.String]) && mayBe(u.Elem(), types.NewInterfaceType(nil, nil))
+ 	}
+ 
+-	return types.IsInterface(t)
++	return false
+ }
+ 
+ // mayBe reports whether t is want, or a type parameter, which may stand for it.

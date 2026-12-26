@@ -1,0 +1,17 @@
+a list that init completes is read as it is written
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..6924cc83668b 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -54,7 +54,7 @@
+ 		return
+ 	}
+ 	used, changed := uses(pass, all)
+-	if changed {
++	if changed && false {
+ 		return
+ 	}
+ 	names, known := entries(pass, list)

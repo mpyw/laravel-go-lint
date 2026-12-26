@@ -1,0 +1,17 @@
+the want of a missing parameter isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/route/named/named.go b/testdata/route/named/named.go
+index df5f5e36b07b..bacd24801316 100644
+--- a/testdata/route/named/named.go
++++ b/testdata/route/named/named.go
+@@ -167,7 +167,7 @@
+ 	},
+ 
+ 	func(ctx context.Context) (string, error) {
+-		return urls.Route(ctx, "archive", "month", 12) // want `route "archive": missing the "year" parameter`
++		return urls.Route(ctx, "archive", "month", 12) // want `route "archive": missing the "month" parameter`
+ 	},
+ 	func(ctx context.Context) (string, error) {
+ 		return urls.Route(ctx, "files") // want `route "files": missing the "path" parameter`

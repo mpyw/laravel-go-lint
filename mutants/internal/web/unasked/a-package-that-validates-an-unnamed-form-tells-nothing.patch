@@ -1,0 +1,16 @@
+a package that validates an unnamed form tells nothing
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -137,7 +137,7 @@
+ 	slices.SortFunc(fact.Reads, func(a, b Read) int { return strings.Compare(a.Place, b.Place) })
+ 	// Two imports may know of one call.
+ 	fact.Reads = slices.CompactFunc(fact.Reads, func(a, b Read) bool { return a.Place == b.Place })
+-	if fact.Any || fact.Application || len(fact.Inside)+len(fact.Reads) > 0 {
++	if fact.Any || fact.Application || len(fact.Validated)+len(fact.Reads) > 0 {
+ 		pass.ExportPackageFact(&fact)
+ 	}
+ 	main := program.Main(pass.Pkg)

@@ -1,0 +1,17 @@
+an escaped backslash starts another escape
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..9219b5626a80 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -60,7 +60,7 @@
+ // that the w of \\w isn't one.
+ var (
+ 	patternDiffers          = regexp.MustCompile(`(?s)^(?:[^\\]|\\.)*(?:\\v|\{,)`)
+-	patternDiffersInUnicode = regexp.MustCompile(`(?s)^(?:[^\\]|\\.)*(?:\\[bBdDsSwW]|\[:)`)
++	patternDiffersInUnicode = regexp.MustCompile(`(?s)(?:\\[bBdDsSwW]|\[:)`)
+ )
+ 
+ // patternWithoutDelimiters returns the Go pattern for one written as PHP writes

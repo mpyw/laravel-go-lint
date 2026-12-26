@@ -1,0 +1,17 @@
+a function that takes any value authorizes it
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -513,6 +513,9 @@
+ 	}
+ 	switch t := t.Underlying().(type) {
+ 	case *types.Interface:
++		if t.NumMethods() == 0 {
++			return true
++		}
+ 		for method := range t.Methods() {
+ 			if method.Name() == name {
+ 				return name == "Rules" || takesRequest(method)

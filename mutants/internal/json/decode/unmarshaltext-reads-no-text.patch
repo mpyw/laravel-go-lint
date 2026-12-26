@@ -1,0 +1,17 @@
+UnmarshalText reads no text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..a43ec7ff24e6 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -104,7 +104,7 @@
+ func Itself(t types.Type) bool {
+ 	methods := types.NewMethodSet(types.NewPointer(t))
+ 
+-	return slices.ContainsFunc([]string{"UnmarshalJSONFrom", "UnmarshalJSON", "UnmarshalText"}, func(name string) bool {
++	return slices.ContainsFunc([]string{"UnmarshalJSONFrom", "UnmarshalJSON"}, func(name string) bool {
+ 		return methods.Lookup(nil, name) != nil
+ 	})
+ }

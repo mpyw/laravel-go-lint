@@ -1,0 +1,17 @@
+a pass without a module has one
+
+Check: go test -count=1 ./internal/hint
+
+diff --git a/internal/hint/hint.go b/internal/hint/hint.go
+index 016638643ac4..cc1be8a7fcb5 100644
+--- a/internal/hint/hint.go
++++ b/internal/hint/hint.go
+@@ -27,7 +27,7 @@
+ 		return false
+ 	}
+ 	path, module := pkg.Path(), pass.Pkg.Path()
+-	if pass.Module != nil && pass.Module.Path != "" {
++	if pass.Module.Path != "" {
+ 		module = pass.Module.Path
+ 	}
+ 

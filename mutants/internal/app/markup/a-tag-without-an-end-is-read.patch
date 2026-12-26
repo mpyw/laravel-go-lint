@@ -1,0 +1,20 @@
+a tag without an end is read
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..be8f92564eb4 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -80,10 +80,7 @@
+ 			continue
+ 		}
+ 		end := strings.IndexByte(text[i:], '>')
+-		if end < 0 {
+-			break
+-		}
+-		t := tag{i, i + end + 1, text[i+1 : i+end]}
++				t := tag{i, i + end + 1, text[i+1 : i+end]}
+ 		i += end
+ 		if t.name == "/" {
+ 			if len(open) > 0 {

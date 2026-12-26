@@ -1,0 +1,16 @@
+a CORS middleware in a declared function of the options is missed
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -96,7 +96,7 @@
+ 		case *ast.FuncLit:
+ 			helper = false
+ 		case *ast.FuncDecl:
+-			helper = !given[n.Body]
++			helper = !given[n.Body] || true
+ 		}
+ 	}
+ 

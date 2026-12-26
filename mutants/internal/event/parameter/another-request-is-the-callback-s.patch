@@ -1,0 +1,17 @@
+another request is the callback's
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..75c22c9ac5d8 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -268,7 +268,7 @@
+ 			return true
+ 		}
+ 		switch read, ok := pathvalue.Of(c.info, call); {
+-		case !ok || !c.is(read.From, request):
++		case !ok:
+ 		case slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), read.Name) }):
+ 			reads = true
+ 		default:

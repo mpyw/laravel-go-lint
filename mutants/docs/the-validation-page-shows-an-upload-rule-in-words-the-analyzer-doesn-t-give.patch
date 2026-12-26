@@ -1,0 +1,17 @@
+the validation page shows an upload rule in words the analyzer doesn't give
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/validation.md b/docs/validation.md
+index f2bdf33d38bf..301603f384f7 100644
+--- a/docs/validation.md
++++ b/docs/validation.md
+@@ -967,7 +967,7 @@
+ ```
+ 
+ </td>
+-<td><code>rule.Image on requests.StoreAlbum.photos fails for every value: it checks one upload, not []*web.Upload; use rule.Each to check each element</code></td>
++<td><code>rule.Image on requests.StoreAlbum.photos fails for every value: it takes one upload, not []*web.Upload; use rule.Each to check each element</code></td>
+ </tr>
+ <tr>
+ <td>

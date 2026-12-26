@@ -1,0 +1,17 @@
+a struct that embeds itself is read again inside itself
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/visible.go b/internal/search/declared/visible.go
+index 597b85d221eb..a27d8bb92ad4 100644
+--- a/internal/search/declared/visible.go
++++ b/internal/search/declared/visible.go
+@@ -42,7 +42,7 @@
+ // in the middle of, which reflect doesn't walk again inside them.
+ func (w *visibleWalk) visit(t types.Type, index []int, path []types.Type) {
+ 	if slices.ContainsFunc(path, func(p types.Type) bool { return types.Identical(p, t) }) {
+-		return
++		panic(t)
+ 	}
+ 	path = append(slices.Clip(path), t)
+ 	st := t.Underlying().(*types.Struct)

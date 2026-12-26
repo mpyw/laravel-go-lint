@@ -1,0 +1,17 @@
+a pointer into a struct that reads text is taken
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..5cb0d9d6e66c 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -267,7 +267,7 @@
+ // isPlain mirrors isPlainStruct (validation/paths.go:697): it reports whether t is a
+ // struct whose fields input names, not one value to it.
+ func isPlain(t types.Type) bool {
+-	return isStruct(t) && sometimesValue(t) == nil && !readsText(t)
++	return isStruct(t) && sometimesValue(t) == nil
+ }
+ 
+ // HasComparedField reports whether t is a struct with a field that validation.For finds

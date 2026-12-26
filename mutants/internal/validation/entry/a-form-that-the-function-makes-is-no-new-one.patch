@@ -1,0 +1,17 @@
+a form that the function makes is no new one
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..8b6727366c40 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -218,7 +218,7 @@
+ 		return info.Types[arg.Fun].IsBuiltin() && info.Types[arg.Args[0]].IsType()
+ 	}
+ 
+-	return !g.Pointer
++	return false
+ }
+ 
+ // Args returns the arguments of call, without the receiver, which comes first

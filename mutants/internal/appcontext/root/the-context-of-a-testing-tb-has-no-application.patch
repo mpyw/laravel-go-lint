@@ -1,0 +1,25 @@
+the context of a testing.TB has no application
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..c2c5d9bbc632 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -19,6 +19,7 @@
+ var starts = map[string]bool{
+ 	"context.Background": true,
+ 	"context.TODO":       true,
++	"(testing.TB).Context": true,
+ 	testContext:          true,
+ }
+ 
+@@ -62,7 +63,7 @@
+ 
+ 		return start, e.Name
+ 	case *ast.CallExpr:
+-		switch fn := typeutil.StaticCallee(r.pass.TypesInfo, e); {
++		switch fn, _ := typeutil.Callee(r.pass.TypesInfo, e).(*types.Func); {
+ 		case fn == nil:
+ 		case starts[fn.FullName()]:
+ 			return e, ""

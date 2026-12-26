@@ -1,0 +1,17 @@
+the statements of a select start no task
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..f20a27fa2204 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -117,8 +117,6 @@
+ 		statements = n.List
+ 	case *ast.CaseClause:
+ 		statements = n.Body
+-	case *ast.CommClause:
+-		statements = n.Body
+ 	}
+ 	for i, statement := range statements {
+ 		if t, ok := r.started(statement); ok {

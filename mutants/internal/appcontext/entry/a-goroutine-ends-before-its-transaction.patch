@@ -1,0 +1,17 @@
+a goroutine ends before its transaction
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..11147cec214c 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -95,7 +95,7 @@
+ 			break
+ 		}
+ 		// The transaction may end before a goroutine's query.
+-		if _, ok := at.Node().(*ast.GoStmt); ok {
++		if _, ok := at.Node().(*ast.GoStmt); ok && false {
+ 			return ""
+ 		}
+ 		at = at.Parent()

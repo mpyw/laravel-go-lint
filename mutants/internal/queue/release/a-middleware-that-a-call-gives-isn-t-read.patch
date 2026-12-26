@@ -1,0 +1,17 @@
+a middleware that a call gives isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..0acffbd4bc4e 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -181,7 +181,7 @@
+ 		if result, ok := decl.Body.List[0].(*ast.ReturnStmt); ok && len(result.Results) == 1 {
+ 			literal, _ := ast.Unparen(result.Results[0]).(*ast.FuncLit)
+ 
+-			return literal
++			_ = literal
+ 		}
+ 	}
+ 

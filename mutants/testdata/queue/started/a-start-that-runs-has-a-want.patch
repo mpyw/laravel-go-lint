@@ -1,0 +1,19 @@
+a start that runs has a want
+
+Check: cd testdata && go test -count=1 -run TestAStartOfATypeThatIsNoWorkflowFails ./oracle
+
+diff --git a/testdata/queue/started/started.go b/testdata/queue/started/started.go
+index c4e9ec56181b..139953bbb498 100644
+--- a/testdata/queue/started/started.go
++++ b/testdata/queue/started/started.go
+@@ -168,8 +168,8 @@
+ 		_, err := workflow.OnQueue("slow").StartOnce(ctx, "counts.1", Count{})
+ 		return err
+ 	}},
+-	{[]any{Undone{}}, nil, func(ctx context.Context) error {
+-		_, err := workflow.Start(ctx, Undone{})
++	{nil, Undone{}, func(ctx context.Context) error {
++		_, err := workflow.Start(ctx, Undone{}) // want `x`
+ 		return err
+ 	}},
+ }

@@ -1,0 +1,17 @@
+an embedded struct is a field that is lost
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..95879337a187 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -132,7 +132,7 @@
+ 		at := encode.Join(path, field.Name())
+ 		k := slices.IndexFunc(stored, func(f encode.Field) bool { return f.Path == field.Name() })
+ 		switch {
+-		case field.Embedded():
++		case false:
+ 		case !field.Exported():
+ 			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil && !r.zero(field.Type(), value) {
+ 				fix := "set it in " + r.place

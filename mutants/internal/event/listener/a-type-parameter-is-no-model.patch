@@ -1,0 +1,17 @@
+a type parameter is no model
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..e8ffe9e0fddb 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -229,7 +229,7 @@
+ // mayBeModel reports whether t is a struct, or a type parameter, which may stand for
+ // one.
+ func mayBeModel(t types.Type) bool {
+-	if _, ok := t.(*types.TypeParam); ok {
++	if _, ok := t.(*types.TypeParam); ok && false {
+ 		return true
+ 	}
+ 	_, ok := t.Underlying().(*types.Struct)

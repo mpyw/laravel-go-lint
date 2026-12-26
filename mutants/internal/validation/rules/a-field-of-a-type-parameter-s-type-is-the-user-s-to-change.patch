@@ -1,0 +1,17 @@
+a field of a type parameter's type is the user's to change
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..bde648fed589 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -359,7 +359,7 @@
+ // declares reports whether the user can change the type that field, or the one that it is
+ // an item of, is declared with. That of a generic form may be a type parameter.
+ func (c *check) declares(field *form.Field) bool {
+-	return hint.Ours(c.pass, field.Var.Pkg()) && types.Identical(field.Var.Type(), field.Var.Origin().Type())
++	return hint.Ours(c.pass, field.Var.Pkg())
+ }
+ 
+ // standAlone reports whether the rules mean the same in another function: none names what

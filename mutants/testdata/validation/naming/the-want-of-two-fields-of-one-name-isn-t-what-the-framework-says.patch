@@ -1,0 +1,17 @@
+the want of two fields of one name isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/naming/naming.go b/testdata/validation/naming/naming.go
+index ff0a7e45f76f..c797740f01a1 100644
+--- a/testdata/validation/naming/naming.go
++++ b/testdata/validation/naming/naming.go
+@@ -22,7 +22,7 @@
+ 	func(*web.Request) {
+ 		type form struct {
+ 			Name  string
+-			Title string `json:"Name"` // want `struct naming\.form has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
++			Title string `json:"Name"` // want `struct naming\.form has multiple fields with JSON name "Name"; rename one or drop it json:"-"`
+ 		}
+ 		_, _ = validation.Validate(ctx, &form{})
+ 	},

@@ -1,0 +1,18 @@
+any condition is the one of a fallback
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -323,8 +323,8 @@
+ 		return false
+ 	}
+ 	test, ok := ast.Unparen(up.Cond).(*ast.BinaryExpr)
+-	if !ok || test.Op != token.EQL {
+-		return false
++	if !ok || test.Op != token.EQL || f.root != nil {
++		return true
+ 	}
+ 	other, ok := f.text(test.Y)
+ 

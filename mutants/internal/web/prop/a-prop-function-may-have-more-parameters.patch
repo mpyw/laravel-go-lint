@@ -1,0 +1,20 @@
+a prop function may have more parameters
+
+What an Inertia page can't render: its prop functions, a prop called head, and its
+title template, the inertiapage analyzer.
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..31fb0fe6438a 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -356,7 +356,7 @@
+ 		return false
+ 	}
+ 
+-	return sig.Params().Len() != 1 || !is(sig.Params().At(0).Type(), "context.Context") ||
++	return sig.Params().Len() < 1 || !is(sig.Params().At(0).Type(), "context.Context") ||
+ 		sig.Results().Len() != 2 || !is(sig.Results().At(1).Type(), "error")
+ }
+ 

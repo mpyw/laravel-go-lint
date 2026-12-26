@@ -1,0 +1,17 @@
+a list is reported at the SQL
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..80f4ecc1ea09 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -86,7 +86,7 @@
+ 				continue
+ 			}
+ 			if message := schema.TypeWords(format, types.ExprString(ast.Unparen(arg)), t); message != "" {
+-				pass.ReportRangef(arg, "%s", message)
++				pass.ReportRangef(c.Args[place], "%s", message)
+ 			}
+ 		}
+ 	})

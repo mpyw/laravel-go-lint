@@ -1,0 +1,17 @@
+an entry with a taken name is reported at its list
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..c9eab5ed2daa 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -154,7 +154,7 @@
+ 		case !runs:
+ 			pass.ReportRangef(entry, runlessFormat, name)
+ 		case names[name]:
+-			pass.ReportRangef(entry, repeatedFormat, name)
++			pass.ReportRangef(list, repeatedFormat, name)
+ 		}
+ 		names[name] = names[name] || runs
+ 	}

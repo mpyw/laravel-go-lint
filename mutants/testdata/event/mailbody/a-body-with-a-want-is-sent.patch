@@ -1,0 +1,17 @@
+a body with a want is sent
+
+Check: cd testdata && go test -count=1 -run TestABodyThatAnotherReplacesIsNotSent ./oracle
+
+diff --git a/testdata/event/mailbody/mailbody.go b/testdata/event/mailbody/mailbody.go
+index 77995b180ab7..d367c95829c0 100644
+--- a/testdata/event/mailbody/mailbody.go
++++ b/testdata/event/mailbody/mailbody.go
+@@ -51,7 +51,7 @@
+ 
+ // Drafted has an HTML that may hold something.
+ func Drafted() mail.Mailable {
+-	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: view, HTML: draft} // want `this HTML is never sent`
++	return mail.Message{From: mail.Addr("a@example.com"), Subject: "s", View: "", HTML: draft} // want `this HTML is never sent`
+ }
+ 
+ // Sent gives a literal to the framework.

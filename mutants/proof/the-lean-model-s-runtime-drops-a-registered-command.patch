@@ -1,0 +1,17 @@
+the Lean model's runtime drops a registered command
+
+Check: go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..ff8249bc0456 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -369,7 +369,7 @@
+ ours, other, or panic, with the task's `name`, and the `problem`, or,
+ for other, `why`, which is noCommand, and `arg`, the command. -/
+ def schedRuntime (commands : List String) (c : Schedule.Chain Id) : Json :=
+-  match Schedule.runtime Schedule.Analyze.asciiCls (commands.map schedStr) c with
++  match Schedule.runtime Schedule.Analyze.asciiCls ((commands.drop 1).map schedStr) c with
+   | .ok => Json.mkObj [("outcome", "ok")]
+   | .ours n p => Json.mkObj [("outcome", "ours"), ("name", schedText n), ("problem", schedProblem p)]
+   | .noCommand n c =>

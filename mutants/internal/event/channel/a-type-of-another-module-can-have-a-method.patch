@@ -1,0 +1,17 @@
+a type of another module can have a method
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..b9eba49e191c 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -72,7 +72,7 @@
+ 	if !ok {
+ 		return ""
+ 	}
+-	if !hint.Editable(pass, named) {
++	if false {
+ 		return "take a notification.Routes in Messages, which holds the " + c.Name + " route"
+ 	}
+ 	switch named.Underlying().(type) {

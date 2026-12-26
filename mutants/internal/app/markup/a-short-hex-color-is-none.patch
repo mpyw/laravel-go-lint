@@ -1,0 +1,17 @@
+a short hex color is none
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..02fa44e3c0f8 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -197,7 +197,7 @@
+ 		return true
+ 	}
+ 	if hex, ok := strings.CutPrefix(value, "#"); ok {
+-		if len(hex) == 3 {
++		if false {
+ 			hex = string([]byte{hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]})
+ 		}
+ 		_, err := strconv.ParseUint(hex, 16, 32)

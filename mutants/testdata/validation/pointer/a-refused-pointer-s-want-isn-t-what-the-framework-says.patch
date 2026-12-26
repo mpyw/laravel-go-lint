@@ -1,0 +1,17 @@
+a refused pointer's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/pointer/pointer.go b/testdata/validation/pointer/pointer.go
+index 69c5d290d0aa..1d98cd097a50 100644
+--- a/testdata/validation/pointer/pointer.go
++++ b/testdata/validation/pointer/pointer.go
+@@ -282,7 +282,7 @@
+ 	},
+ 	func(*web.Request) {
+ 		f := &checkout{Place: spot{Map: &atlas{}}}
+-		_ = validation.For(f, rule.Field(&f.Place.Map.Scale, rule.Required)) // want `cannot reference a field through pointer field pointer\.checkout\.place\.map; define rules on pointer\.atlas or guard with rule\.When(?<hint> \(give pointer\.atlas a Rules method with these rules\))$`
++		_ = validation.For(f, rule.Field(&f.Place.Map.Scale, rule.Required)) // want `cannot reference a field through pointer field pointer\.checkout\.place\.map; give rules to pointer\.atlas or guard with rule\.When(?<hint> \(give pointer\.atlas a Rules method with these rules\))$`
+ 	},
+ 	// The rules can go to another function.
+ 	func(*web.Request) {

@@ -1,0 +1,20 @@
+the Lean model's bound is half the runes
+
+The proofs pin osa, so a bug in it fails lake build. The proofs hold
+for any bound, so only the differential test sees it.
+
+Check: go test -tags leanmodel -count=1 -run Lean ./internal/suggest
+
+diff --git a/proof/LaravelGoLint/Core/Name.lean b/proof/LaravelGoLint/Core/Name.lean
+index 558b8a49c67b..4a98cf8dbccc 100644
+--- a/proof/LaravelGoLint/Core/Name.lean
++++ b/proof/LaravelGoLint/Core/Name.lean
+@@ -30,7 +30,7 @@
+ def distance (a b : String) : Nat := osa a.toList.reverse b.toList.reverse
+ 
+ /-- The suggestion's bound: `max(1, len([]rune(name))/3)`. -/
+-def bound (name : String) : Nat := max 1 (name.length / 3)
++def bound (name : String) : Nat := max 1 (name.length / 2)
+ 
+ /-- `nearest`'s loop state: the best name so far, its distance, and whether
+ a later name was as close. The empty string marks no best yet, as in Go. -/

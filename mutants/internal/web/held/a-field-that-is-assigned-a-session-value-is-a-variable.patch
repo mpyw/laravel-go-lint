@@ -1,0 +1,17 @@
+a field that is assigned a session value is a variable
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..ae9039f42b42 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -71,7 +71,7 @@
+ 
+ // define notes a variable that assign makes of a session value.
+ func (r reader) define(assign *ast.AssignStmt) {
+-	if assign.Tok != token.DEFINE || len(assign.Rhs) != 1 {
++	if len(assign.Rhs) != 1 {
+ 		return
+ 	}
+ 	call := r.read(assign.Rhs[0])

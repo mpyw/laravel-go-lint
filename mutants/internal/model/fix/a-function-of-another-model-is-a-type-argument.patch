@@ -1,0 +1,17 @@
+a function of another model is a type argument
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..c48c0bcadc4e 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -185,7 +185,7 @@
+ // RelatedType is the hint for a Related whose type argument isn't what r holds. The
+ // framework speaks of a function, as it does for the calls that take one.
+ func (s Site) RelatedType(r *schema.Relation) string {
+-	if s.Call.Name != "Related" {
++	if false {
+ 		return ""
+ 	}
+ 

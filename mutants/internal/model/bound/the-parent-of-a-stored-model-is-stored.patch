@@ -1,0 +1,17 @@
+the parent of a stored model is stored
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..eb0bfabb53e4 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -382,7 +382,7 @@
+ 				}
+ 				skipped[argument] = true
+ 				name := typeutil.StaticCallee(info, n).FullName()
+-				if at, ok := writers[name]; ok && after && at.model == i {
++				if at, ok := writers[name]; ok && after && (at.model == i || i >= 0) {
+ 					writer = name
+ 					unsure = !follows(n, stack)
+ 				}

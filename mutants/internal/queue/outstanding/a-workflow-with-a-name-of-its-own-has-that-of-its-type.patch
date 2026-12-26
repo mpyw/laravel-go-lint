@@ -1,0 +1,17 @@
+a workflow with a name of its own has that of its type
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..20921b5385b5 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -66,7 +66,7 @@
+ 	}
+ 	const method = "WorkflowName"
+ 	own := jobtype.Method(jobtype.Addressed(t), method)
+-	if own == nil {
++	if own == nil || true {
+ 		name := strings.TrimPrefix(jobtype.Name(t), "*")
+ 		if pass.Pkg.Name() == "main" {
+ 			// Reflect has no other path for a command.

@@ -1,0 +1,17 @@
+a user's ID is the record
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..cc8d2f7a3a55 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -169,7 +169,7 @@
+ 			continue
+ 		}
+ 		word := strings.ToLower(string(runes[start : i+1]))
+-		if slices.Contains(passing, word) || word == "user" && !model {
++		if slices.Contains(passing, word) {
+ 			return true
+ 		}
+ 		start = i + 1

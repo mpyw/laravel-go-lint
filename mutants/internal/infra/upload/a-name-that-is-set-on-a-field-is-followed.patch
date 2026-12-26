@@ -1,0 +1,16 @@
+a name that is set on a field is followed
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -164,7 +164,7 @@
+ 				return literal
+ 			})
+ 		case *ast.AssignStmt:
+-			return parent.Tok == token.DEFINE && len(parent.Lhs) == len(parent.Rhs) && f.follows(parent.Lhs[slices.Index(parent.Rhs, e)])
++			return parent.Tok != token.DEFINE || len(parent.Lhs) == len(parent.Rhs) && f.follows(parent.Lhs[slices.Index(parent.Rhs, e)])
+ 		case *ast.ValueSpec:
+ 			return len(parent.Names) == len(parent.Values) && f.follows(parent.Names[slices.Index(parent.Values, e)])
+ 		default:

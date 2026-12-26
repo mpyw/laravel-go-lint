@@ -1,0 +1,19 @@
+a hint changes a word of the framework's
+
+The hints after the framework's words.
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/hint/hint.go b/internal/hint/hint.go
+index 016638643ac4..749995d37b9b 100644
+--- a/internal/hint/hint.go
++++ b/internal/hint/hint.go
+@@ -42,7 +42,7 @@
+ 	}
+ 	for _, hint := range hints {
+ 		if hint != "" {
+-			words += " (" + hint + ")"
++			words = words[:len(words)-1] + " (" + hint + ")"
+ 		}
+ 	}
+ 

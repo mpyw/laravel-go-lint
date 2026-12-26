@@ -1,0 +1,17 @@
+the channels of another package's function aren't known
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..31e7986fe455 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	for fn, decl := range c.declared {
+ 		if own := c.known[decl]; len(own) > 0 {
+-			pass.ExportObjectFact(fn, &Fact{own})
++			_, _ = fn, own
+ 		}
+ 	}
+ 	for _, literal := range literals {

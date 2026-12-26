@@ -1,0 +1,14 @@
+a file that the framework warns of has no want
+
+Check: cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle
+
+diff --git a/testdata/database/migration/app/database/migrations/2026_11_11_080000_create_tags_table.go b/testdata/database/migration/app/database/migrations/2026_11_11_080000_create_tags_table.go
+index 744ec97a7724..74a9ac07fb12 100644
+--- a/testdata/database/migration/app/database/migrations/2026_11_11_080000_create_tags_table.go
++++ b/testdata/database/migration/app/database/migrations/2026_11_11_080000_create_tags_table.go
+@@ -1,4 +1,4 @@
+-package migrations // want "The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it\\.$"
++package migrations
+ 
+ import "context"
+ 

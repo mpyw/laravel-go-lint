@@ -1,0 +1,17 @@
+a goto goes nowhere
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..7863b7e81581 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -85,7 +85,7 @@
+ 	last := token.NoPos
+ 	for c := range handle.Preorder((*ast.Ident)(nil), (*ast.BranchStmt)(nil)) {
+ 		if branch, ok := c.Node().(*ast.BranchStmt); ok {
+-			if branch.Tok == token.GOTO {
++			if branch.Tok == token.FALLTHROUGH {
+ 				return nil
+ 			}
+ 

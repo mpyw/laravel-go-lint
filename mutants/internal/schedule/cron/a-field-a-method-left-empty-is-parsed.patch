@@ -1,0 +1,17 @@
+a field a method left empty is parsed
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..3bd96335e8e0 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -233,7 +233,7 @@
+ func Expression(texts [5]string) (at int, p *Problem, ok bool) {
+ 	expr := strings.Join(texts[:], " ")
+ 	for i, text := range texts {
+-		if text == "" {
++		if text == "" && false {
+ 			return i, &Problem{Kind: Fields, Expr: expr}, true
+ 		}
+ 	}

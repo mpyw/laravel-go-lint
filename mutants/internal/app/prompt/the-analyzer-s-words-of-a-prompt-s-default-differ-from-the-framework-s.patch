@@ -1,0 +1,17 @@
+the analyzer's words of a prompt's default differ from the framework's
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..f7ad29972a3a 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -22,7 +22,7 @@
+ // The framework's words, without its package's prefix: those of mistyped,
+ // checksOf, and Search (console/prompt.go:838, :863, :547).
+ const (
+-	mistyped    = "the default %v of the prompt %q is a %v, but its answers are %v"
++	mistyped    = "the default %v of the prompt %q is a %v, but the answers are %v"
+ 	misvalidate = "the prompt %q validates its answers as %v, but they're %v"
+ 	defaulted   = "the search prompt %q doesn't accept a default"
+ )

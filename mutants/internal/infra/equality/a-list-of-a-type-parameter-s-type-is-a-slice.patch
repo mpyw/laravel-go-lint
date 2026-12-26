@@ -1,0 +1,17 @@
+a list of a type parameter's type is a slice
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..3f6528ec2e3d 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -264,7 +264,7 @@
+ 	// The type is read from the function, since one call may give all the arguments.
+ 	list := c.pass.TypesInfo.TypeOf(call.Fun).(*types.Signature).Params().At(0).Type()
+ 	slice, ok := list.Underlying().(*types.Slice)
+-	if !ok {
++	if false {
+ 		return
+ 	}
+ 	fix := ""

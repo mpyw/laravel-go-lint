@@ -1,0 +1,17 @@
+a type that writes its own JSON sends every field
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..902a66478ce7 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -382,7 +382,7 @@
+ 
+ // Row gives the secrets of a model that was read whole from its row.
+ func (f *Function) Row(t types.Type) []Secret {
+-	if marshals(t) || !credential.Authenticatable(t) {
++	if !credential.Authenticatable(t) {
+ 		return nil
+ 	}
+ 	var secrets []Secret

@@ -1,0 +1,17 @@
+a type defined as a *db.Query is a subquery
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..4086c9fe70fc 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -160,7 +160,7 @@
+ 
+ // isPointerTo reports whether t is a pointer to the type of that package and name itself.
+ func isPointerTo(t types.Type, pkg, name string) bool {
+-	p, ok := types.Unalias(t).(*types.Pointer)
++	p, ok := t.Underlying().(*types.Pointer)
+ 	if !ok {
+ 		return false
+ 	}
