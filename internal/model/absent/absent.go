@@ -170,19 +170,42 @@ func sometimes(t types.Type) bool {
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go.laravel.com/validation" && named.Obj().Name() == "Sometimes"
 }
 
-// mayBeLeftOut reports whether t is a bool or a slice, or a pointer to one. A browser sends
-// nothing for a checkbox that isn't checked, nor for a group of them without a checked one,
-// so the zero value may be what the request says.
+// mayBeLeftOut reports whether t is made of what checkboxes send: a bool, a slice, a map,
+// or an array, a struct of these alone, or a pointer to one. A browser sends nothing for a
+// checkbox that isn't checked, nor for a group of them without a checked one, so the zero
+// value may be what the request says.
 func mayBeLeftOut(t types.Type) bool {
-	if pointer, ok := t.Underlying().(*types.Pointer); ok {
-		t = pointer.Elem()
-	}
-	if basic, ok := t.Underlying().(*types.Basic); ok {
-		return basic.Info()&types.IsBoolean != 0
-	}
-	_, ok := t.Underlying().(*types.Slice)
+	seen := map[types.Type]bool{}
+	var leftOut func(t types.Type) bool
+	leftOut = func(t types.Type) bool {
+		if pointer, ok := t.Underlying().(*types.Pointer); ok {
+			t = pointer.Elem()
+		}
+		switch u := t.Underlying().(type) {
+		case *types.Basic:
+			return u.Info()&types.IsBoolean != 0
+		case *types.Slice, *types.Map, *types.Array:
+			return true
+		case *types.Struct:
+			// A time or a decimal has no field that a request names.
+			if u.NumFields() == 0 || seen[t] {
+				return false
+			}
+			seen[t] = true
+			defer delete(seen, t)
+			for field := range u.Fields() {
+				if !field.Exported() || !leftOut(field.Type()) {
+					return false
+				}
+			}
 
-	return ok
+			return true
+		}
+
+		return false
+	}
+
+	return leftOut(t)
 }
 
 // chain is the variable that e, a chain of fields, starts with, and the indexes of the
