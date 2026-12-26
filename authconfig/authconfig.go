@@ -1,7 +1,7 @@
-// Package authsetup defines an analyzer that reports the guards, the user providers, and the
+// Package authconfig defines an analyzer that reports the guards, the user providers, and the
 // social login providers that a program sets up, and that auth can't use as they are set up,
 // and the logins with a social provider that nothing in the program registers.
-package authsetup
+package authconfig
 
 import (
 	"slices"
@@ -19,9 +19,9 @@ import (
 // providers that can't store the verification of an email address, the social login
 // providers that laravel.New refuses, and the logins with one that nothing registers.
 var Analyzer = &analysis.Analyzer{
-	Name:     "authsetup",
+	Name:     "authconfig",
 	Doc:      "report two auth.Session middleware of different user types in one stack, two providers of one user type in Options.Users, a provider without MarkEmailAsVerified for a user type that auth.VerifyEmail is called with, a social login provider that (*laravel.Registrar).SocialProvider adds with an empty name, without a User function, or, in a package, with the name of one of Laravel's, all of which laravel.New refuses, and a social.Redirect or social.User with a constant provider that nothing registers, which answers 404",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#authsetup",
+	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#authconfig",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, setup.Analyzer, register.Analyzer, unregistered.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		twice.Run(pass)

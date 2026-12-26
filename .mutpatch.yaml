@@ -60,7 +60,7 @@ checks:
   - match: ^go test .*\./(appcontext)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/appcontext]
-  - match: ^go test .*\./(authlookup|authresult|authsetup|authuser|cryptconfig|userpassword)$
+  - match: ^go test .*\./(authlookup|authresult|authconfig|authuser|cryptconfig|userpassword)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/auth]
   - match: ^go test .*\./(modelcolumn)$

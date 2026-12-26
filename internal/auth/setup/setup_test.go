@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/mpyw/laravel-go-lint/authsetup"
+	"github.com/mpyw/laravel-go-lint/authconfig"
 	"github.com/mpyw/laravel-go-lint/internal/auth/application"
 	"github.com/mpyw/laravel-go-lint/internal/auth/setup"
 	"github.com/mpyw/laravel-go-lint/internal/program/vetted"
@@ -35,7 +35,7 @@ func main() { laravel.Run(bootstrap.Options()) }
 `}
 	for analyzer, words := range map[*analysis.Analyzer][]string{
 		modelcolumn.Analyzer: {`no column "email"`, `no column "handel"`, `no column "id"`},
-		authsetup.Analyzer:   {"has no MarkEmailAsVerified method", `has the name "GitLab"`},
+		authconfig.Analyzer:  {"has no MarkEmailAsVerified method", `has the name "GitLab"`},
 	} {
 		got := vetted.Messages(t, analyzer, "example.com/app", sources)[command]
 		if len(got) != len(words) {

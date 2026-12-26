@@ -105,7 +105,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
-| | [`authsetup`](docs/auth.md#authsetup) | Guards and providers set up twice or wrongly, and social logins that nothing registers |
+| | [`authconfig`](docs/auth.md#authconfig) | Guards and providers set up twice or wrongly, and social logins that nothing registers |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
 | | [`cryptconfig`](docs/auth.md#cryptconfig) | Constant hash rounds, cipher names, and keys that fail on each run |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |

@@ -8,9 +8,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/aiagent"
 	"github.com/mpyw/laravel-go-lint/aischema"
 	"github.com/mpyw/laravel-go-lint/appcontext"
+	"github.com/mpyw/laravel-go-lint/authconfig"
 	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
-	"github.com/mpyw/laravel-go-lint/authsetup"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/broadcastchannel"
@@ -111,7 +111,7 @@ var All = []*analysis.Analyzer{
 	corsorigin.Analyzer,
 	authresult.Analyzer,
 	authlookup.Analyzer,
-	authsetup.Analyzer,
+	authconfig.Analyzer,
 	userpassword.Analyzer,
 	cryptconfig.Analyzer,
 	cachelock.Analyzer,

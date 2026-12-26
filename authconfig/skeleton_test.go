@@ -1,4 +1,4 @@
-package authsetup_test
+package authconfig_test
 
 import (
 	"path/filepath"
@@ -7,9 +7,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
 
+	"github.com/mpyw/laravel-go-lint/authconfig"
 	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
-	"github.com/mpyw/laravel-go-lint/authsetup"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/cryptconfig"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
@@ -21,7 +21,7 @@ import (
 // returns, so what is wrong shows only across packages. One has a mistake of each check of
 // a program, and one is right.
 func TestTheApplicationsOfTheSkeleton(t *testing.T) {
-	area := []*analysis.Analyzer{modelcolumn.Analyzer, authuser.Analyzer, authresult.Analyzer, authlookup.Analyzer, authsetup.Analyzer, userpassword.Analyzer, cryptconfig.Analyzer}
+	area := []*analysis.Analyzer{modelcolumn.Analyzer, authuser.Analyzer, authresult.Analyzer, authlookup.Analyzer, authconfig.Analyzer, userpassword.Analyzer, cryptconfig.Analyzer}
 	together := &analysis.Analyzer{Name: "auth", Doc: "run the analyzers of the auth area", Run: func(pass *analysis.Pass) (any, error) {
 		for _, a := range area {
 			if _, err := a.Run(pass); err != nil {

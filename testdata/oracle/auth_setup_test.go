@@ -38,7 +38,7 @@ import (
 	"example.com/app/auth/session/unmailed"
 )
 
-// The reports of authsetup, and those of modelcolumn on the guards of a whole program,
+// The reports of authconfig, and those of modelcolumn on the guards of a whole program,
 // aren't areas of the oracle: each needs an application of its own.
 
 // setUp gives an application with options, which it closes when the test ends.

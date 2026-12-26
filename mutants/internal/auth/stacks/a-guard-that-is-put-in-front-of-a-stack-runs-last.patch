@@ -1,6 +1,6 @@
 a guard that is put in front of a stack runs last
 
-Check: go test -count=1 ./authsetup
+Check: go test -count=1 ./authconfig
 
 diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
 --- a/internal/auth/stacks/stacks.go

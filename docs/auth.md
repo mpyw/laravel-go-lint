@@ -10,7 +10,7 @@ The guards and the user providers that a program sets up are checked too: a colu
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
-| [`authsetup`](#authsetup) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
+| [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 | [`cryptconfig`](#cryptconfig) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
@@ -125,9 +125,9 @@ func Options() laravel.Options {
 | --- | --- | --- |
 | A login by a [column that the user model lacks](#the-guards-of-a-program) | `modelcolumn` | `main.go` |
 | A password reset for a model without `email`, or a logout for one without `id` | `modelcolumn` | `main.go` |
-| A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authsetup` | `main.go` |
-| A login with a [social provider that nothing registers](#a-login-with-a-provider-that-nothing-registers) | `authsetup` | `main.go` |
-| [Two guards in one stack, or two providers](#authsetup) of one type | `authsetup` | `bootstrap/app.go` |
+| A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authconfig` | `main.go` |
+| A login with a [social provider that nothing registers](#a-login-with-a-provider-that-nothing-registers) | `authconfig` | `main.go` |
+| [Two guards in one stack, or two providers](#authconfig) of one type | `authconfig` | `bootstrap/app.go` |
 
 A report in `main.go` names the file and the line of the mistake. Three things keep the first four rows working:
 
@@ -614,7 +614,7 @@ A method is reported once `laravel.Users` is given its type. In the package that
 </tbody>
 </table>
 
-### authsetup
+### authconfig
 
 An application is set up with guards and with user providers, and `auth` takes one of each. In the examples, `Clerk` and `Staff` are user types, `clerks` embeds `auth.ModelUsers[Clerk]`, and `lookups` is an `auth.Users[Verified]` without `MarkEmailAsVerified`.
 
@@ -1274,7 +1274,7 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 
 A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. A call in a test doesn't count. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
 
-### Silent cases of `authsetup`
+### Silent cases of `authconfig`
 
 <table>
 <thead>
