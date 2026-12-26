@@ -44,7 +44,6 @@ var Cases = []any{
 	Timed{},
 	Queried{},
 	Built{},
-	NamedRow{},
 	Between{},
 	Deferring{},
 	Closing{},
@@ -73,6 +72,13 @@ var Right = []any{
 	Marked{},
 	Unmarked{},
 	Versioned{},
+	Saved{},
+	Raw{},
+	Indexed{},
+	Bumped{},
+	Won{},
+	Renamed{},
+	Certain{},
 }
 
 // Unsure may do their work twice, which the analyzer doesn't know.
@@ -94,6 +100,9 @@ var Unsure = []any{
 	Together{},
 	Within{},
 	Held{},
+	NamedRow{},
+	Related{},
+	Tabled{},
 }
 
 // Welcome sends before it sleeps.
@@ -749,12 +758,175 @@ func (w Versioned) Handle(run *workflow.Run) error {
 	return run.Sleep(day)
 }
 
-// NamedRow counts the row that a value of the run names, which nothing marks.
+// NamedRow counts the row that a value of the run names, which nothing here marks.
 type NamedRow struct{ Key bool }
 
 // Handle runs the workflow.
 func (w NamedRow) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Key).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Key).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Tabled counts in a table that it is given.
+type Tabled struct{ Table string }
+
+// Handle runs the workflow.
+func (w Tabled) Handle(run *workflow.Run) error {
+	if _, err := db.Table(w.Table).WhereEq("id", 1).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Related counts a row that has another, which may go.
+type Related struct{}
+
+// Handle runs the workflow.
+func (Related) Handle(run *workflow.Run) error {
+	if _, err := model.Query[Stat]().WhereEq("id", 1).Has("Others").Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Saved marks the row with model.Save.
+type Saved struct{ Marked bool }
+
+// Handle runs the workflow.
+func (w Saved) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Marked).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		stat, err := model.Find[Stat](ctx, 1)
+		if err != nil {
+			return err
+		}
+		stat.Marked = true
+
+		return model.Save(ctx, &stat)
+	}); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Raw marks the row with SQL.
+type Raw struct{ Marked bool }
+
+// Handle runs the workflow.
+func (w Raw) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Marked).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		_, err := db.Exec(ctx, "update stats set marked = true where id = 1")
+
+		return err
+	}); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Indexed marks the row with a value that it sets in the map.
+type Indexed struct{ Marked bool }
+
+// Handle runs the workflow.
+func (w Indexed) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Marked).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		values := db.Values{}
+		values["marked"] = true
+		_, err := db.Table("stats").WhereEq("id", 1).Update(ctx, values)
+
+		return err
+	}); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Bumped marks the row with a number.
+type Bumped struct{ Marked bool }
+
+// Handle runs the workflow.
+func (w Bumped) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("marked", w.Marked).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		_, err := db.Table("stats").WhereEq("id", 1).Increment(ctx, "marked", 1)
+
+		return err
+	}); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Won counts a row that has no winner yet.
+type Won struct{}
+
+// Handle runs the workflow.
+func (Won) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("winner_id", nil).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		_, err := db.Exec(ctx, "update stats set winner_id = 1 where id = 1")
+
+		return err
+	}); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Renamed counts the row of an owner, which a step then gives to another.
+type Renamed struct{ From int64 }
+
+// Handle runs the workflow.
+func (w Renamed) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEq("owner_id", w.From).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		_, err := db.Exec(ctx, "update stats set owner_id = 2 where id = 1")
+
+		return err
+	}); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Certain counts under a condition that is always there.
+type Certain struct{ Marked bool }
+
+// Handle runs the workflow.
+func (w Certain) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereEqIf(true, "marked", w.Marked).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", func(ctx context.Context) error {
+		_, err := db.Exec(ctx, "update stats set marked = true where id = 1")
+
+		return err
+	}); err != nil {
 		return err
 	}
 

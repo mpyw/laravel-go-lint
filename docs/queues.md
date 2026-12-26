@@ -1565,7 +1565,7 @@ To run steps side by side, start each with `run.Go`, and collect them with `Wait
 
 #### Work that runs again
 
-Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too, also in a function literal. An increment of a query that may ask for the counted column has none, since it may find no row the second time. Nor has one whose condition may ask for a mark: a null, a value that is written out, such as `WhereEq("sent", false)`, a range, raw SQL, or a column that the workflow writes. A condition on `id`, or on a column whose name ends in `_id`, names the rows and keeps the report. The framework says nothing, so it is in the analyzer's own words.
+Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too, also in a function literal. An increment of a query that may ask for the counted column has none, since it may find no row the second time. Nor has one with a condition on any column but `id`, such as `WhereEq("sent", false)`, since a later step may change that column. A condition on `id` names the rows and keeps the report. The framework says nothing, so it is in the analyzer's own words.
 
 <table>
 <thead>

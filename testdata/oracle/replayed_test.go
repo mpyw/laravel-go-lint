@@ -40,7 +40,7 @@ func TestWorkOutsideAStepRunsAgain(t *testing.T) {
 			options.Config.Queue.Default = "sync"
 			client := laraveltest.New(t, options)
 			ctx := client.Context()
-			for _, statement := range []string{"create table stats (id integer primary key, count integer not null, marked integer not null default 0)", "insert into stats (id, count) values (1, 0)"} {
+			for _, statement := range []string{"create table stats (id integer primary key, count integer not null, marked integer not null default 0, winner_id integer, owner_id integer not null default 0)", "insert into stats (id, count) values (1, 0)"} {
 				if _, err := db.Exec(ctx, statement); err != nil {
 					t.Fatal(err)
 				}

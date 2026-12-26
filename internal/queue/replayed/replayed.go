@@ -52,12 +52,6 @@ func init() {
 // package calls itself may be another's step.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	declared := map[types.Object]*ast.BlockStmt{}
-	for c := range in.Root().Preorder((*ast.FuncDecl)(nil)) {
-		if fd := c.Node().(*ast.FuncDecl); fd.Body != nil {
-			declared[pass.TypesInfo.Defs[fd.Name]] = fd.Body
-		}
-	}
 	for c := range in.Root().Preorder((*ast.FuncDecl)(nil)) {
 		fd := c.Node().(*ast.FuncDecl)
 		if fd.Recv == nil || fd.Name.Name != jobtype.Handle || fd.Body == nil {
@@ -67,7 +61,7 @@ func Run(pass *analysis.Pass) {
 		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) || jumps(fd.Body) {
 			continue
 		}
-		walk(pass, fd.Body.List, handle.Signature().Params().At(0), changed(pass.TypesInfo, declared, fd.Body))
+		walk(pass, fd.Body.List, handle.Signature().Params().At(0))
 	}
 }
 
@@ -80,7 +74,7 @@ type write struct {
 
 // walk reads the statements of a Handle in order, up to the first that may end it for
 // another cause than an error.
-func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var, changed map[string]bool) {
+func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
 	info := pass.TypesInfo
 	var pending []write
 	// An inbox claims its token at once, so that a wait for it may have its value.
@@ -99,7 +93,7 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var, changed map[
 	}
 	for _, statement := range statements {
 		if d, ok := statement.(*ast.DeferStmt); ok {
-			pending = append(pending, deferredWrites(info, d.Call, changed)...)
+			pending = append(pending, deferredWrites(info, d.Call)...)
 
 			continue
 		}
@@ -110,7 +104,7 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var, changed map[
 					report(pass, w, until)
 				}
 				pending = nil
-			} else if name := written(info, call, changed); name != "" {
+			} else if name := written(info, call); name != "" {
 				pending = append(pending, write{call: call, name: name})
 			}
 		}
@@ -122,8 +116,8 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var, changed map[
 
 // deferredWrites are the writes that a deferred call is certain to make: itself, or each
 // that the function literal that it calls gets to.
-func deferredWrites(info *types.Info, deferred *ast.CallExpr, changed map[string]bool) []write {
-	if name := written(info, deferred, changed); name != "" {
+func deferredWrites(info *types.Info, deferred *ast.CallExpr) []write {
+	if name := written(info, deferred); name != "" {
 		return []write{{deferred, name, true}}
 	}
 	literal, ok := ast.Unparen(deferred.Fun).(*ast.FuncLit)
@@ -133,7 +127,7 @@ func deferredWrites(info *types.Info, deferred *ast.CallExpr, changed map[string
 	var writes []write
 	for _, statement := range literal.Body.List {
 		if call := direct(statement); call != nil {
-			if name := written(info, call, changed); name != "" {
+			if name := written(info, call); name != "" {
 				writes = append(writes, write{call, name, true})
 			}
 		}
@@ -179,50 +173,15 @@ func direct(statement ast.Stmt) *ast.CallExpr {
 	return call
 }
 
-// changed are the columns that a db.Values writes in body, its steps included, and
-// in the package's functions that it names, directly or not.
-func changed(info *types.Info, declared map[types.Object]*ast.BlockStmt, body *ast.BlockStmt) map[string]bool {
-	columns := map[string]bool{}
-	seen := map[*ast.BlockStmt]bool{}
-	var read func(*ast.BlockStmt)
-	read = func(body *ast.BlockStmt) {
-		if body == nil || seen[body] {
-			return
-		}
-		seen[body] = true
-		ast.Inspect(body, func(n ast.Node) bool {
-			switch n := n.(type) {
-			case *ast.Ident:
-				read(declared[info.Uses[n]])
-			case *ast.CompositeLit:
-				if types.TypeString(types.Unalias(info.TypeOf(n)), nil) != framework+"db.Values" {
-					return true
-				}
-				for _, element := range n.Elts {
-					// A map's literal has a key in each element.
-					if key := info.Types[element.(*ast.KeyValueExpr).Key].Value; key != nil {
-						columns[constant.StringVal(key)] = true
-					}
-				}
-			}
-
-			return true
-		})
-	}
-	read(body)
-
-	return columns
-}
-
 // written is the name of the write that call is, or "". A query that may ask for the column
 // that it counts in, or for a mark that is made later, may find no row the second time.
-func written(info *types.Info, call *ast.CallExpr, changed map[string]bool) string {
+func written(info *types.Info, call *ast.CallExpr) string {
 	fn := typeutil.StaticCallee(info, call)
 	if fn == nil {
 		return ""
 	}
 	name := writes[fn.Origin().FullName()]
-	if (name == "Increment" || name == "Decrement") && mayAskForCounted(info, call, changed) {
+	if (name == "Increment" || name == "Decrement") && mayAskForCounted(info, call) {
 		return ""
 	}
 
@@ -231,8 +190,8 @@ func written(info *types.Info, call *ast.CallExpr, changed map[string]bool) stri
 
 // mayAskForCounted reports whether the query that call counts with isn't certain to leave
 // the counted column alone: one that isn't built in the call, or one with that column, with
-// a column or a function that isn't written out, or with a condition that marks may answer.
-func mayAskForCounted(info *types.Info, call *ast.CallExpr, changed map[string]bool) bool {
+// a column or a function that isn't written out, or with a condition on another column than id.
+func mayAskForCounted(info *types.Info, call *ast.CallExpr) bool {
 	if len(call.Args) < 2 {
 		// The arguments are the results of one call.
 		return true
@@ -250,7 +209,7 @@ func mayAskForCounted(info *types.Info, call *ast.CallExpr, changed map[string]b
 
 	return slices.ContainsFunc(slices.Collect(ast.Preorder(query)), func(n ast.Node) bool {
 		c, ok := n.(*ast.CallExpr)
-		if ok && mayBeMark(info, c, changed) {
+		if ok && mayBeMark(info, c) {
 			return true
 		}
 
@@ -277,44 +236,26 @@ func mayAskForCounted(info *types.Info, call *ast.CallExpr, changed map[string]b
 	})
 }
 
-// mayBeMark reports whether a condition of a query may ask for a mark that stops
-// the same rows from being found again: a null, a flag, or a state that is written
-// out, a range, raw SQL, or a column that the workflow writes. An id, or a column
-// whose name ends in _id, names the rows.
-func mayBeMark(info *types.Info, call *ast.CallExpr, changed map[string]bool) bool {
+// mayBeMark reports whether a condition of a query may be one that the same rows don't
+// pass again: any but one on their id. A step may change each other column, in a way
+// that isn't seen here, and so may another program.
+func mayBeMark(info *types.Info, call *ast.CallExpr) bool {
 	fn := typeutil.StaticCallee(info, call)
-	if fn == nil {
+	if fn == nil || len(call.Args) == 0 || !slices.ContainsFunc([]string{"Where", "Has", "Have", "Join"}, func(part string) bool { return strings.Contains(fn.Name(), part) }) {
 		return false
 	}
-	name := strings.TrimPrefix(fn.Name(), "Or")
-	if !strings.HasPrefix(name, "Where") || len(call.Args) < 2 && !strings.Contains(name, "Null") && !strings.Contains(name, "Raw") {
+	first := info.Types[call.Args[0]]
+	switch first.Type.Underlying().(type) {
+	case *types.Signature, *types.Pointer:
+		// A group of conditions, or another query, is read too.
 		return false
 	}
-	if strings.Contains(name, "Null") || strings.Contains(name, "Raw") {
+	if first.Value == nil || first.Value.Kind() != constant.String {
 		return true
 	}
-	first := info.Types[call.Args[0]].Value
-	if first == nil || first.Kind() != constant.String {
-		return false
-	}
-	column := constant.StringVal(first)
-	column = column[strings.LastIndex(column, ".")+1:]
-	if changed[column] {
-		return true
-	}
-	if column == "id" || strings.HasSuffix(column, "_id") {
-		return false
-	}
-	// Where takes an operator before its value, and a range, such as < or !=, is
-	// no equality.
-	if name == "Where" && len(call.Args) == 3 {
-		if op := info.Types[call.Args[1]].Value; op == nil || op.Kind() != constant.String || constant.StringVal(op) != "=" {
-			return true
-		}
-	}
-	value := info.Types[call.Args[len(call.Args)-1]]
+	column := constant.StringVal(first.Value)
 
-	return value.Value != nil || value.IsNil()
+	return column[strings.LastIndex(column, ".")+1:] != "id"
 }
 
 // builtHere reports whether query is a chain of calls that begins with a function of the
