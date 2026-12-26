@@ -1,12 +1,12 @@
-the app page shows a wrong pair in words the analyzer doesn't give
+the logging page shows a wrong pair in words the analyzer doesn't give
 
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
-diff --git a/docs/app.md b/docs/app.md
-index fa173e5e03c0..6ec674cbe9d6 100644
---- a/docs/app.md
-+++ b/docs/app.md
-@@ -635,7 +635,7 @@
+diff --git a/docs/logging.md b/docs/logging.md
+index 0e99106e2346..cc62bfdcb13d 100644
+--- a/docs/logging.md
++++ b/docs/logging.md
+@@ -36,7 +36,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
  ```
  
  </td>

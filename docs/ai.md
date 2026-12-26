@@ -9,7 +9,7 @@ These mistakes with `go.laravel.com/ai` are checked today: a setting that nothin
 
 Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
 
-A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](app.md#work-that-uses-a-canceled-context).
+A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](background-work.md#work-that-uses-a-canceled-context).
 
 ## What it reports
 

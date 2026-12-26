@@ -13,7 +13,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "durationunit",
 	Doc:      "report a number without a unit that the framework takes as a time.Duration, such as cache.Put(ctx, key, value, 60), which is 60 nanoseconds",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#durationunit",
+	URL:      "https://mpyw.github.io/laravel-go-lint/dates/#durationunit",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		duration.Run(pass)

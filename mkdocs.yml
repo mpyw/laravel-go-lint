@@ -19,6 +19,11 @@ extra_css:
 exclude_docs: |
   SUMMARY.md
 
+# The pages that were split: they only say where each topic went.
+not_in_nav: |
+  /app.md
+  /infra.md
+
 # Promote every link/anchor/nav problem to a warning; the build runs with
 # --strict (see the Pages workflow and `mise docs-build`), which turns these
 # warnings into a non-zero exit, so a doc restructuring that breaks a Markdown

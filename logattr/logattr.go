@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "logattr",
 	Doc:      "report a key without a value, and a value without a key, that log.With or tracing.Start is given, such as log.With(ctx, \"tenant\"), after which each log line has \"!BADKEY\" in place of the key",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#logattr",
+	URL:      "https://mpyw.github.io/laravel-go-lint/logging/#logattr",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		pair.Run(pass)

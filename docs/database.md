@@ -2117,7 +2117,7 @@ tx.Commit(ctx)
 
 A callback that isn't a function literal isn't read, and neither is a function that the callback calls. A helper of your own that gives its callback to `db.Transaction` needs a `//txbypass:invokes` comment. [txbypass's README](https://github.com/mpyw/txbypass#limits) lists the other limits.
 
-[`backgroundctx`](app.md#cleanup-that-uses-the-request) reports a query with `r` in the function of `r.AfterResponse`, in a transaction or not. It reports [a query with `ctx`](app.md#work-that-uses-a-transaction-that-has-ended) in the functions that run after the transaction.
+[`backgroundctx`](background-work.md#cleanup-that-uses-the-request) reports a query with `r` in the function of `r.AfterResponse`, in a transaction or not. It reports [a query with `ctx`](background-work.md#work-that-uses-a-transaction-that-has-ended) in the functions that run after the transaction.
 
 One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
 

@@ -194,21 +194,21 @@ func TestExamplesOfAPage(t *testing.T) {
 		want       []example
 		err        string
 	}{
-		{"Go code with a report", row(reportedHeader, "go", "f()\n", report), []example{{"app.md", "", "f()\n", "a < b"}}, ""},
-		{"Go code that is silent", row(silentHeader, "go", "f()\n", "It is right."), []example{{"app.md", "", "f()\n", ""}}, ""},
+		{"Go code with a report", row(reportedHeader, "go", "f()\n", report), []example{{"console.md", "", "f()\n", "a < b"}}, ""},
+		{"Go code that is silent", row(silentHeader, "go", "f()\n", "It is right."), []example{{"console.md", "", "f()\n", ""}}, ""},
 		{
 			"a diff",
 			row(reportedHeader, "diff", " func() {\n-\tf(1)\n+\tx := 2\n+\tf(x)\n\n \tg()\n }\n", report),
 			[]example{
-				{"app.md", oldSide, "func() {\n\tf(1)\n\n\tg()\n}\n", "a < b"},
-				{"app.md", newSide, "func() {\n\tx := 2\n\tf(x)\n\n\tg()\n}\n", ""},
+				{"console.md", oldSide, "func() {\n\tf(1)\n\n\tg()\n}\n", "a < b"},
+				{"console.md", newSide, "func() {\n\tx := 2\n\tf(x)\n\n\tg()\n}\n", ""},
 			},
 			"",
 		},
 		{
 			"a diff that only takes a line away",
 			row(reportedHeader, "diff", " f()\n-g()\n", report),
-			[]example{{"app.md", oldSide, "f()\ng()\n", "a < b"}, {"app.md", newSide, "f()\n", ""}},
+			[]example{{"console.md", oldSide, "f()\ng()\n", "a < b"}, {"console.md", newSide, "f()\n", ""}},
 			"",
 		},
 		{"a line without a mark", row(reportedHeader, "diff", " f(func() {\n-\tg()\n\th()\n })\n", report), nil, "doesn't start with a space, - or +"},
@@ -219,7 +219,7 @@ func TestExamplesOfAPage(t *testing.T) {
 		{"a row without a report", row(reportedHeader, "diff", "-f()\n+g()\n", "a"), nil, "gives no report"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := examplesOf("app.md", tt.text)
+			got, err := examplesOf("console.md", tt.text)
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("the page has the examples %q, not %q", got, tt.want)
 			}
@@ -1380,6 +1380,13 @@ var (
 )
 `
 
+// The sources of the pages about a whole application, and of those about values and outside
+// services.
+var (
+	appPages   = setting{appPreamble, nil, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"}
+	infraPages = setting{infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"}
+)
+
 // settings has a setting for each page with examples.
 //
 // On the models page, an example that declares a method of Land needs its
@@ -1500,22 +1507,35 @@ var (
 	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{
-		// The report on a global middleware is only in a program.
-		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
-		// And that on a signed link that nothing checks.
+		// The report on a signed link that nothing checks is only in a program.
 		`SignedRoute(r, "leave"`: fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
 	}, "func _(route *routing.Router) {\n"},
-	"validation.md":   {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"database.md":     {databasePreamble, nil, ""},
-	"web.md":          {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"app.md":          {appPreamble, map[string]string{"func bootstrap(": inProgram(appPreamble, "")}, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
-	"queues.md":       {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
-	"json.md":         {jsonPreamble, nil, "func _(r *web.Request) {\n"},
-	"app-context.md":  {appContextPreamble, nil, "func _(t *testing.T) {\n"},
-	"search.md":       {searchPreamble, nil, "func _(r *web.Request) {\n"},
-	"events.md":       {eventsPreamble, nil, "func _(r *web.Request) {\n"},
-	"infra.md":        {infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"},
-	"ai.md":           {aiPreamble, nil, ""},
+	"validation.md":      {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"database.md":        {databasePreamble, nil, ""},
+	"web.md":             {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"queues.md":          {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"json.md":            {jsonPreamble, nil, "func _(r *web.Request) {\n"},
+	"app-context.md":     {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"search.md":          {searchPreamble, nil, "func _(r *web.Request) {\n"},
+	"events.md":          {eventsPreamble, nil, "func _(r *web.Request) {\n"},
+	"ai.md":              {aiPreamble, nil, ""},
+	"background-work.md": appPages,
+	"services.md":        appPages,
+	"config.md":          appPages,
+	"logging.md":         appPages,
+	"console.md":         appPages,
+	"numbers.md":         infraPages,
+	"dates.md":           infraPages,
+	"storage.md":         infraPages,
+	"cache.md":           infraPages,
+	"http-client.md":     infraPages,
+	"dropped-results.md": {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"middleware.md": {routesPreamble, map[string]string{
+		// The report on a global middleware is only in a program, and so are those on the
+		// middleware of an application.
+		"Without(middleware.TrimStrings": inProgram(routesPreamble, ""),
+		"func bootstrap(":                inProgram(appPreamble, ""),
+	}, "func _(route *routing.Router) {\n"},
 	"localization.md": {localizationPreamble, nil, ""},
 }
 
@@ -1661,7 +1681,7 @@ func counts(side, line string, inExample bool) bool {
 // Most examples show one call, and leave out what the program does with its result, so
 // builderresult counts on the page about it alone.
 func dropsResults(page, analyzer string) bool {
-	return analyzer == "builderresult" && page != "routes.md"
+	return analyzer == "builderresult" && page != "dropped-results.md"
 }
 
 func TestCounts(t *testing.T) {

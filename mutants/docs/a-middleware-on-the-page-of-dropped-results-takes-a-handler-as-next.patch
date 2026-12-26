@@ -1,0 +1,17 @@
+a middleware on the page of dropped results takes a handler as next
+
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/dropped-results.md b/docs/dropped-results.md
+index e87875c16a79..48cd6b1820dc 100644
+--- a/docs/dropped-results.md
++++ b/docs/dropped-results.md
+@@ -67,7 +67,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
+ <td>
+ 
+ ```diff
+- func share(r *web.Request, next web.Next) *web.Response {
++ func share(r *web.Request, next web.Handler) *web.Response {
+ -	view.Share(r, "team", team)
+ -
+ -	return next(r)

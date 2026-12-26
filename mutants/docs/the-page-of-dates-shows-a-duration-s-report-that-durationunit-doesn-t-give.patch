@@ -1,12 +1,12 @@
-the storage page shows a duration's report that durationunit doesn't give
+the page of dates shows a duration's report that durationunit doesn't give
 
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
-diff --git a/docs/infra.md b/docs/infra.md
-index 107e01df8b1f..f498f1407dda 100644
---- a/docs/infra.md
-+++ b/docs/infra.md
-@@ -509,7 +509,7 @@
+diff --git a/docs/dates.md b/docs/dates.md
+index 8a2a7c51daf0..7390afb315f8 100644
+--- a/docs/dates.md
++++ b/docs/dates.md
+@@ -59,7 +59,7 @@ The analyzer reads every function, method, and field of the framework that takes
  ```
  
  </td>

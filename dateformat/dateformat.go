@@ -23,7 +23,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "dateformat",
 	Doc:      "report a date.Date of go.laravel.com/date that is formatted by a layout that Go finds no date or time in, such as \"Y-m-d\" of PHP, which writes the layout itself for every date",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#dateformat",
+	URL:      "https://mpyw.github.io/laravel-go-lint/dates/#dateformat",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

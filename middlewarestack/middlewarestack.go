@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "middlewarestack",
 	Doc:      "report a setting that only loosens a default middleware, such as middleware.ValidateCSRFToken{Except: ...}, given to m.Web.Append, which leaves the default one in the stack",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#middlewarestack",
+	URL:      "https://mpyw.github.io/laravel-go-lint/middleware/#middlewarestack",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, stack.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		stack.Run(pass)

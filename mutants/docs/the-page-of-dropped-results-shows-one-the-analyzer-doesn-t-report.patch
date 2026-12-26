@@ -1,12 +1,12 @@
-the routes page shows a dropped result the analyzer doesn't report
+the page of dropped results shows one the analyzer doesn't report
 
 Check: go test -count=1 -timeout=20m ./internal/readme
 
-diff --git a/docs/routes.md b/docs/routes.md
-index 76219f5d4840..0d6055b664fe 100644
---- a/docs/routes.md
-+++ b/docs/routes.md
-@@ -530,7 +530,7 @@
+diff --git a/docs/dropped-results.md b/docs/dropped-results.md
+index e87875c16a79..bcc58628a782 100644
+--- a/docs/dropped-results.md
++++ b/docs/dropped-results.md
+@@ -61,7 +61,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
  ```
  
  </td>

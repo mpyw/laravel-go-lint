@@ -19,7 +19,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "backgroundctx",
 	Doc:      "report work, given to (*web.Request).Background, laravel.Background, cache.Flexible, or (*web.Request).AfterResponse, that runs a query or an HTTP request with the request that started it, whose context is canceled once the response is sent, work, given to laravel.Background, db.AfterCommit, laravel.OnFinish, or a function that makes or sends a response, such as web.Stream, that runs a query with the context of a transaction that has ended by then, work that uses a context after its defer cancel(), and a stream of an ai agent that is returned as a response, with a context that the function cancels",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#backgroundctx",
+	URL:      "https://mpyw.github.io/laravel-go-lint/background-work/#backgroundctx",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, ended.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		work.Run(pass)

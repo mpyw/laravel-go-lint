@@ -1,12 +1,12 @@
-the app page shows a prompt in words the analyzer doesn't give
+the console page shows a prompt in words the analyzer doesn't give
 
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
-diff --git a/docs/app.md b/docs/app.md
-index b42bdad0022b..1211a6f435f4 100644
---- a/docs/app.md
-+++ b/docs/app.md
-@@ -380,7 +380,7 @@
+diff --git a/docs/console.md b/docs/console.md
+index 91052713c83f..89de44a06cf5 100644
+--- a/docs/console.md
++++ b/docs/console.md
+@@ -190,7 +190,7 @@ A prompt of a command returns an error each time, before it asks, when a default
  ```
  
  </td>

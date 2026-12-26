@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "numeric",
 	Doc:      "report a constant text that numeric.MustParse and numeric.Parse can't read as a decimal number, and a comparison of two decimals with ==",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#numeric",
+	URL:      "https://mpyw.github.io/laravel-go-lint/numbers/#numeric",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		decimal.Run(pass)

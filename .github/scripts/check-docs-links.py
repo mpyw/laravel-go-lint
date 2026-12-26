@@ -16,7 +16,9 @@ links each analyzer, and under "## What it reports" a heading of each
 analyzer's name, with its topics one level down. An analyzer's URL is the
 heading of its name.
 
-The README's table of analyzers has a row for each, with one short phrase.
+A page that was split only names the page of each analyzer that it had.
+
+The README's tables of analyzers have a row for each, with one short phrase.
 
 No Markdown file that git tracks has the marker of a merge conflict.
 
@@ -69,6 +71,14 @@ COMING_SOON_RE = re.compile(
     r"(?:- [^\n]+\n)+"
     r"\n"
     r"The issue lists every planned check, in order of value\.\n"
+)
+
+# A page that was split keeps the anchors of its analyzers, which released versions link to.
+MOVED_RE = re.compile(
+    r"# [^\n]+\n"
+    + _b.MOVED_NOTE
+    + r"\n\| Analyzer \| Page \|\n\| --- \| --- \|\n"
+    r'(?:\| <a id="(\w+)"></a>`\1` \| \[[^\]]+\]\([\w-]+\.md#\1\) \|\n)+'
 )
 
 # How the reports are checked is for contributors, and goes in proof/CHECKS.md.
@@ -145,6 +155,7 @@ def url_errors(docs: Path, analyzers: list[str]) -> list[str]:
 
 # The longest phrase of the README's table of analyzers, in characters as shown.
 PHRASE_MAX = 90
+README_HEAD = ("| Page | Analyzer | What it finds |", "| --- | --- | --- |")
 README_ROW_RE = re.compile(r"\|[^|]*\| \[`(\w+)`\]\(docs/([\w-]+)\.md#\1\) \| (.+) \|")
 
 
@@ -153,20 +164,21 @@ def documented(docs: Path) -> list[tuple[str, str]]:
     return [
         (page.stem, name)
         for page in sorted(docs.glob("*.md"))
-        if not COMING_SOON_RE.fullmatch(text := page.read_text(encoding="utf-8"))
+        if not COMING_SOON_RE.fullmatch(text := page.read_text(encoding="utf-8")) and not MOVED_RE.fullmatch(text)
         for name in reported(text)
     ]
 
 
 def readme_errors(text: str, wanted: list[tuple[str, str]]) -> list[str]:
-    """What is wrong with the README's table of analyzers.
+    """What is wrong with the README's tables of analyzers, one for each group of pages.
 
-    It has a row for each analyzer of each page, with one short phrase. The
-    details are on the page, so that the table stays readable. A row of another
+    They have a row for each analyzer of each page, with one short phrase. The
+    details are on the page, so that the tables stay readable. A row of another
     form is an error too, since its length can't be checked.
     """
-    m = re.search(r"^## What it checks\n(.*?)^## ", text, re.MULTILINE | re.DOTALL)
-    table = [line.rstrip() for line in (m[1] if m else "").splitlines() if line.startswith("|")][2:]
+    m = _b.CHECKS_RE.search(text)
+    lines = [line.rstrip() for line in (m[1] if m else "").splitlines() if line.startswith("|")]
+    table = [line for line in lines if line not in README_HEAD]
     errors, found = [], []
     for line in table:
         row = README_ROW_RE.fullmatch(line)
@@ -260,7 +272,7 @@ def docs_errors(docs: Path) -> tuple[int, list[str]]:
             errors.append(f"docs/{name}: the site serves no page in a subfolder: move it to docs/")
         text = f.read_text(encoding="utf-8")
         errors += page_errors(name, text, pages)
-        if "Coming soon" not in text:
+        if "Coming soon" not in text and not MOVED_RE.fullmatch(text):
             errors += shape_errors(name, text, analyzers)
     return len(files), errors
 

@@ -21,7 +21,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "builderresult",
 	Doc:      "report calls that have no effect because what they return is dropped, such as q.Where(\"active\", \"=\", true) or queue.Release(delay) as a statement of its own, after which the query has no condition and the job counts as done, and a laravel.Once or laravel.OnceFor whose function is called where it is made, such as laravel.Once(countUsers)(r), which computes the value on every call",
-	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#builderresult",
+	URL:      "https://mpyw.github.io/laravel-go-lint/dropped-results/#builderresult",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		builder.Run(pass)

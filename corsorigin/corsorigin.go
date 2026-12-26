@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "corsorigin",
 	Doc:      "report a middleware.HandleCORS that lets every site call with the visitor's cookies, or whose pattern of an origin matches the origin of another site",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app/#corsorigin",
+	URL:      "https://mpyw.github.io/laravel-go-lint/middleware/#corsorigin",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		cors.Run(pass)

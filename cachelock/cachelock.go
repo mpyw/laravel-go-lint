@@ -13,7 +13,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "cachelock",
 	Doc:      "report work that runs without its cache lock, since the result of Acquire is dropped, and a Release that never frees the lock",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#cachelock",
+	URL:      "https://mpyw.github.io/laravel-go-lint/cache/#cachelock",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		lock.Run(pass)
