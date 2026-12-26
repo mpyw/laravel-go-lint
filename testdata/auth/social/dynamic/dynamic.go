@@ -20,7 +20,9 @@ func (tenant) Register(app *laravel.Registrar) error {
 }
 
 func main() {
-	app, err := laravel.New(laravel.Options{Packages: []laravel.Package{tenant{}}})
+	app, err := laravel.New(laravel.Options{Packages: []laravel.Package{tenant{}}, SocialProviders: map[social.Provider]social.OAuth2{
+		social.Provider(os.Getenv("OTHER_SSO")): {User: social.UserInfo("https://sso.example.com/userinfo")},
+	}})
 	_, _ = app, err
 	_ = logins.Cases
 }

@@ -205,15 +205,11 @@ func read(pass *analysis.Pass) (fact Fact) {
 			}
 			fact.Application = true
 			for _, element := range n.Elts {
+				// A literal without keys gives every field.
 				pair, ok := element.(*ast.KeyValueExpr)
-				if !ok {
-					// A literal without keys gives every field.
-					fact.Open = true
-
-					return
-				}
-				if key := pair.Key.(*ast.Ident); key.Name == option {
-					direct[key] = true
+				fact.Open = fact.Open || !ok
+				if ok && pair.Key.(*ast.Ident).Name == option {
+					direct[pair.Key.(*ast.Ident)] = true
 					names, known := literalNames(info, pair.Value)
 					fact.Added, fact.Open = append(fact.Added, names...), fact.Open || !known
 				}

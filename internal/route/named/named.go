@@ -398,7 +398,9 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
 			}
 		}
 	}
-	hand := func(e ast.Expr) string {
+	// handed is the name of the function that hand was last given, or "".
+	var handed string
+	hand := func(e ast.Expr) {
 		var id *ast.Ident
 		name := ""
 		switch e := ast.Unparen(e).(type) {
@@ -416,8 +418,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
 		if name != "" {
 			p.Given = append(p.Given, Given{name, inTest(pass, e.Pos())})
 		}
-
-		return name
+		handed = name
 	}
 
 	type naming struct {
@@ -448,25 +449,24 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
 			}
 			prefixes := pagesPrefixes(pass.TypesInfo, n)
 			for i, e := range n.Elts {
-				field := ""
+				field := pass.TypesInfo.TypeOf(n).Underlying().(*types.Struct).Field(i).Name()
 				if pair, ok := e.(*ast.KeyValueExpr); ok {
-					field, e = pair.Key.(*ast.Ident).Name, pair.Value
-				} else {
-					field = pass.TypesInfo.TypeOf(n).Underlying().(*types.Struct).Field(i).Name()
+					field = pair.Key.(*ast.Ident).Name
+					e = pair.Value
 				}
-				name := hand(e)
-				if prefix, ok := prefixes[field]; ok && name != "" && !inTest(pass, e.Pos()) {
-					handovers = append(handovers, pagesHandover{e, name, prefix})
+				hand(e)
+				if prefix, ok := prefixes[field]; ok && handed != "" && !inTest(pass, e.Pos()) {
+					handovers = append(handovers, pagesHandover{e, handed, prefix})
 				}
 			}
 		case *ast.CallExpr:
 			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && strings.HasPrefix(fn.FullName(), registrar) {
 				for _, e := range n.Args {
-					name := hand(e)
+					hand(e)
 					// The application's APIPrefix, which a package doesn't see,
 					// is before the paths of its API routes.
-					if method := fn.Name(); (method == "Web" || method == "Bare") && name != "" && !inTest(pass, e.Pos()) {
-						handovers = append(handovers, pagesHandover{e, name, ""})
+					if method := fn.Name(); (method == "Web" || method == "Bare") && handed != "" && !inTest(pass, e.Pos()) {
+						handovers = append(handovers, pagesHandover{e, handed, ""})
 					}
 				}
 			}

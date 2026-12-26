@@ -94,10 +94,8 @@ func lacksUser(info *types.Info, e ast.Expr) bool {
 // laravel.Package is given. A method that the code of its package names may get the
 // application's registrar, as one that Options.Register is does, so it doesn't count.
 func inPackage(info *types.Info, call *ast.CallExpr, stack []ast.Node) bool {
-	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
+	// A call of the method with a name and a provider selects it from its registrar.
+	selector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	on, ok := ast.Unparen(selector.X).(*ast.Ident)
 	if !ok {
 		return false

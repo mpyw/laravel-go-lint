@@ -11,6 +11,9 @@ import (
 
 func providers() map[social.Provider]social.OAuth2 { return nil }
 
+// None adds no provider of its own.
+var None = laravel.Options{SocialProviders: nil}
+
 func main() {
 	app, err := laravel.New(laravel.Options{SocialProviders: providers()})
 	_, _ = app, err

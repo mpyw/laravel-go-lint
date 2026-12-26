@@ -56,6 +56,7 @@ func Unsure(rounds int) {
 	configure(&pointed)
 	_, _ = pointed.Make("secret")
 	_, _ = shared.Make("secret")
+	_, _ = built().Make("secret")
 	first, second := pair()
 	_, _ = first.Make("secret")
 	_, _ = second.Make("secret")
@@ -66,3 +67,5 @@ var shared = hash.Hasher{Rounds: 2}
 func configure(h *hash.Hasher) { h.Rounds = 12 }
 
 func pair() (hash.Hasher, hash.Hasher) { return hash.Hasher{}, hash.Hasher{} }
+
+func built() hash.Hasher { return hash.Hasher{Rounds: 2} }
