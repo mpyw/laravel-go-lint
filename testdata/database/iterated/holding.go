@@ -6,9 +6,9 @@ import (
 	"go.laravel.com/db"
 )
 
-// holding has two mistakes in one loop, and a report of each: it drops the error, and it
+// Holding has two mistakes in one loop, and a report of each: it drops the error, and it
 // queries in the transaction that its cursor holds.
-func holding(ctx context.Context) error {
+func Holding(ctx context.Context) error {
 	return db.Transaction(ctx, func(tx context.Context) error {
 		for range db.Cursor[row](tx, "select title from posts") { // want `error that Cursor gives`
 			for i := range 2 {

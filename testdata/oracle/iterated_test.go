@@ -3,6 +3,7 @@ package oracle_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -73,5 +74,19 @@ func TestAFailedRelationshipGivesItsPageWithTheError(t *testing.T) {
 		if !slices.Equal(titles, []string{"a post"}) {
 			t.Errorf("Loaded[%d] runs its body for %q", i, titles)
 		}
+	}
+}
+
+// TestALoopThatDropsItsErrorHoldsItsTransaction runs Holding of package iterated on a
+// database with a post. Its query must fail with the words of the report on it.
+func TestALoopThatDropsItsErrorHoldsItsTransaction(t *testing.T) {
+	conn, _ := openFile(t, "create table posts (id integer primary key, title text)", "insert into posts values (1, 'a post')")
+	err := iterated.Holding(conn.Context(t.Context()))
+	if err == nil {
+		t.Fatal("the query in the loop passes")
+	}
+	file, line := placeOf(iterated.Holding)
+	if _, words, _ := strings.Cut(err.Error(), "db: "); matching(wantsWithin(t, file, line), words) == nil {
+		t.Errorf("the query fails with %q, which is no want of Holding", err)
 	}
 }
