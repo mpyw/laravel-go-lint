@@ -23,6 +23,20 @@ func provide[U auth.Authenticatable](users auth.Users[U]) laravel.UserProvider {
 	return laravel.Users[U](users)
 }
 
+type box[T any] struct{ Item T }
+
+func (box[T]) AuthIdentifier() string    { return "" }
+func (box[T]) AuthPassword() string      { return "" }
+func (box[T]) AuthRememberToken() string { return "" }
+
+// guard gives guards of a type that isn't known.
+func guard[U auth.Authenticatable, T any]() []web.Middleware {
+	return []web.Middleware{auth.Session[U]{}, auth.Session[box[T]]{}, auth.Session[*box[T]]{}}
+}
+
+// Pointer guards log in no model.
+var pointers = []web.Middleware{auth.Session[*Member]{}}
+
 var options = laravel.Options{
 	Users: []laravel.UserProvider{provide[Member](auth.ModelUsers[Member]{Username: "handle"})},
 	Middleware: func(m *laravel.Middleware, _ *config.Config) {
@@ -40,4 +54,4 @@ func handle(r *web.Request) {
 // keep reads what a lookup gives.
 func keep[T any](T, error) {}
 
-func main() { _, _ = options, handle }
+func main() { _, _, _, _ = options, handle, pointers, guard[Member, int] }

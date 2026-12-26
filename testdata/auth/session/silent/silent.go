@@ -68,6 +68,40 @@ var options = laravel.Options{
 	},
 }
 
+var name = "login"
+
+// Membership is the join row of a Joined.
+type Membership struct{ Role string }
+
+// Joined is a user with its join row, which a query can't read.
+type Joined struct {
+	ID   int64
+	Join Membership `model:"join"`
+}
+
+func (Joined) AuthIdentifier() string    { return "1" }
+func (Joined) AuthPassword() string      { return "" }
+func (Joined) AuthRememberToken() string { return "" }
+
+// Guards that aren't read, or are given in other forms.
+func guards(m *laravel.Middleware) {
+	m.Web.Append(auth.Session[Admin]{"login", 0})
+	m.Web.Append(&auth.Session[Admin]{Username: name})
+	m.Web.Append(auth.Session[Joined]{Username: "login"})
+	m.Web = web.Stack{0: (auth.Session[Admin]{Username: "login"})}
+}
+
+var handlers = []any{auth.Session[Admin].Handle}
+
+// Providers that aren't registered.
+var made = laravel.Users[Guest]
+
+func use(func(auth.Users[Guest]) laravel.UserProvider) {}
+
+var nothing = laravel.Users[Token](nil)
+
+func providers() { use(laravel.Users[Guest]) }
+
 func handle(r *web.Request) {
 	_ = auth.Attempt(r, "a", "secret", false)
 	_ = auth.Logout(r)
@@ -84,4 +118,4 @@ func handle(r *web.Request) {
 // keep reads what a lookup gives.
 func keep[T any](T, error) {}
 
-func main() { _, _ = options, handle }
+func main() { _, _, _, _, _, _, _ = options, handle, guards, handlers, made, nothing, providers }

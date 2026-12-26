@@ -25,6 +25,7 @@ import (
 	"example.com/app/auth/guards/stacks"
 	"example.com/app/auth/guards/verify"
 	"example.com/app/auth/session/misspelled"
+	"example.com/app/auth/session/provided"
 	"example.com/app/auth/session/unkeyed"
 	"example.com/app/auth/session/unmailed"
 )
@@ -78,17 +79,21 @@ func TestModelUsersPanicsForTheColumnsOfAProgram(t *testing.T) {
 		middleware func(*laravel.Middleware, *config.Config)
 		cases      []func(*web.Request)
 		clean      []func(*web.Request)
+		users      []laravel.UserProvider
 	}{
-		{"auth/session/misspelledapp", misspelled.Middleware, misspelled.Cases, nil},
-		{"auth/session/unmailedapp", unmailed.Middleware, unmailed.Cases, nil},
-		{"auth/session/unkeyedapp", unkeyed.Middleware, unkeyed.Cases, unkeyed.Clean},
+		{"auth/session/misspelledapp", misspelled.Middleware, misspelled.Cases, nil, nil},
+		{"auth/session/unmailedapp", unmailed.Middleware, unmailed.Cases, nil, nil},
+		{"auth/session/unkeyedapp", unkeyed.Middleware, unkeyed.Cases, unkeyed.Clean, nil},
+		{"auth/session/providedapp", provided.Middleware, provided.Cases, provided.Clean, []laravel.UserProvider{
+			laravel.Users[provided.Member](provided.Accounts{auth.ModelUsers[provided.Member]{Username: "handle"}}),
+		}},
 	}
 	for _, program := range programs {
 		t.Run(program.command, func(t *testing.T) {
 			wants := wantsOfMain(t, program.command)
 			reported := map[*regexp.Regexp]bool{}
 			for i, c := range program.cases {
-				got := inRoute(t, laravel.Options{Middleware: program.middleware}, "/case", c)
+				got := inRoute(t, laravel.Options{Middleware: program.middleware, Users: program.users}, "/case", c)
 				words, ok := strings.CutPrefix(got, "model: ")
 				if want := matching(wants, words); ok && want != nil {
 					// Every want with these words is one of the case's.
@@ -105,7 +110,7 @@ func TestModelUsersPanicsForTheColumnsOfAProgram(t *testing.T) {
 				}
 			}
 			for i, c := range program.clean {
-				if got := inRoute(t, laravel.Options{Middleware: program.middleware}, "/case", c); got != "" {
+				if got := inRoute(t, laravel.Options{Middleware: program.middleware, Users: program.users}, "/case", c); got != "" {
 					t.Errorf("clean case %d panics with %q", i, got)
 				}
 			}

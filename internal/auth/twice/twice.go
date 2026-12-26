@@ -16,7 +16,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/auth/setup"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
-	"github.com/mpyw/laravel-go-lint/internal/program"
 )
 
 const (
@@ -27,9 +26,6 @@ const (
 // Run reports, outside tests, each auth.Session whose place a later one of another user
 // type takes, and each second provider of a user type in the options.
 func Run(pass *analysis.Pass) {
-	if program.Framework(pass.Pkg) {
-		return
-	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	test := func(n ast.Node) bool { return strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") }
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.BlockStmt)(nil)}, func(n ast.Node) {

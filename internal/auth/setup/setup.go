@@ -22,7 +22,6 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
-	"github.com/mpyw/laravel-go-lint/internal/model/calls"
 	"github.com/mpyw/laravel-go-lint/internal/model/check"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
@@ -218,9 +217,6 @@ func generic(t types.Type) bool {
 // columnWords is the panic of a query of user's table by column, or "" when the column is
 // there, or when the framework panics for another reason first.
 func columnWords(reader *schema.Reader, user types.Type, column string) string {
-	if !calls.Usable(user) {
-		return ""
-	}
 	m := reader.Read(user)
 	if m == nil || !m.Usable() || m.JoinRow || m.HasColumn(column) || m.HasEmbed(column) {
 		return ""
@@ -319,8 +315,8 @@ func provider(pass *analysis.Pass, registered map[ast.Node]bool, cur inspector.C
 			t := pass.TypesInfo.TypeOf(call.Args[0])
 			p.At.at = call.Args[0]
 			p.Registered = registered[call]
-			// What a value of an interface holds isn't known.
-			if !types.IsInterface(t) {
+			// What a value of an interface holds isn't known, and nil holds none.
+			if !types.IsInterface(t) && t != types.Typ[types.UntypedNil] {
 				p.Reset = ofModelUsers(t, "FindByEmail")
 				p.Remember = ofModelUsers(t, "UpdateRememberToken")
 				p.Unverified = unverified(t, user)
@@ -386,12 +382,8 @@ func Element(elt ast.Expr) ast.Expr {
 // ofModelUsers reports whether the method called name of t is auth.ModelUsers'.
 func ofModelUsers(t types.Type, name string) bool {
 	method := jobtype.Method(t, name)
-	if method == nil {
-		return false
-	}
-	recv := method.Origin().Signature().Recv().Type()
 
-	return isNamed(recv, authPath, "ModelUsers")
+	return method != nil && isNamed(method.Origin().Signature().Recv().Type(), authPath, "ModelUsers")
 }
 
 // unverified is the error that auth.VerifyEmail returns for the provider t of user, or ""

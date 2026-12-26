@@ -53,6 +53,15 @@ var Clean = []func() laravel.Options{
 	},
 }
 
+// Others are no providers that the list writes out.
+func Others(first laravel.UserProvider) laravel.Options {
+	second := func() laravel.UserProvider { return laravel.Users[people.User](accounts{}) }
+
+	return laravel.Options{Users: []laravel.UserProvider{first, {}, second(), another()}}
+}
+
+func another() laravel.UserProvider { return laravel.UserProvider{} }
+
 // Unsure has two providers of one type, whose second one's type isn't known.
 var Unsure = []func() laravel.Options{
 	func() laravel.Options {

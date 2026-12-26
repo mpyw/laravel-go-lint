@@ -913,6 +913,7 @@ var fixtures = map[string]string{
 	"misspelledapp": "modelcolumn",
 	"unmailedapp":   "modelcolumn",
 	"unkeyedapp":    "modelcolumn",
+	"providedapp":   "modelcolumn",
 	"mailbody":      "mailbody",
 	"outbox":        "mailbody",
 	"clicked":       "slackaction",
