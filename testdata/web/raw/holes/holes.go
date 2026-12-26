@@ -471,7 +471,7 @@ func Handler() web.Handler {
 }
 
 // Commands are those that a shell runs.
-var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, Evaluated, Interpreted, Clustered}
+var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, AssignedPath, Evaluated, Interpreted, Clustered, Tested, TestedInOne, PasswordAsked}
 
 func output(res *process.Result, err error) *web.Response {
 	if err != nil {
@@ -538,6 +538,11 @@ func Assigned(r *web.Request) *web.Response {
 	return output(process.Shell(r, "LANG=C echo "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
 }
 
+// AssignedPath sets a variable to a path that ends like the name of a program.
+func AssignedPath(r *web.Request) *web.Response {
+	return output(process.Shell(r, "X=/usr/bin/cat "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
 // Evaluated has an option that takes code, and stays code as an argument.
 func Evaluated(r *web.Request) *web.Response {
 	return output(process.Shell(r, "echo --execute="+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
@@ -553,9 +558,95 @@ func Clustered(r *web.Request) *web.Response {
 	return output(process.Shell(r, "echo -ne "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
 }
 
+// Tested has the option of zip for the program that tests the archive.
+func Tested(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo zip a.zip b -T -TT "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func TestedInOne(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo zip a.zip b -TqTT "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// PasswordAsked has the option of wget for the program that asks for a password.
+func PasswordAsked(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo wget --use-askpass="+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
 // Remote gives the line to another shell, which would read an argument as code too.
 func Remote(r *web.Request) *web.Response {
 	return output(process.Shell(r, "sh -c 'echo "+r.FormValue("name")+"'")) // want `since process\.Shell takes its text as it is$`
+}
+
+// Each of these runs the program that an argument names, or installs one, so
+// that an argument of its own makes no input safe.
+func Packaged(r *web.Request) *web.Response {
+	return output(process.Shell(r, "npx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Dockered(r *web.Request) *web.Response {
+	return output(process.Shell(r, "docker run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func GoRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "/usr/local/go/bin/go run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Installed(r *web.Request) *web.Response {
+	return output(process.Shell(r, "gem install "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// So does each of these, or it may, since nothing is known of the program.
+func UvRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "uv run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Pnpx(r *web.Request) *web.Response {
+	return output(process.Shell(r, "pnpx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func PoetryRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "poetry run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func CondaRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "conda run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Tsx(r *web.Request) *web.Response {
+	return output(process.Shell(r, "tsx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func RFile(r *web.Request) *web.Response {
+	return output(process.Shell(r, "Rscript "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func ComposeRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "docker-compose run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func DockerExe(r *web.Request) *web.Response {
+	return output(process.Shell(r, "docker.exe run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Taskset(r *web.Request) *web.Response {
+	return output(process.Shell(r, "taskset 1 "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Git(r *web.Request) *web.Response {
+	return output(process.Shell(r, "git "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Submodules(r *web.Request) *web.Response {
+	return output(process.Shell(r, "git submodule foreach "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func OwnProgram(r *web.Request) *web.Response {
+	return output(process.Shell(r, "./bin/task "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Logged has the name of a runner in an argument of another program.
+func Logged(r *web.Request) *web.Response {
+	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `start the program itself with process\.Run, with r\.FormValue\("name"\) in an argument of its own`
 }
 
 // Pages are those that a browser renders.

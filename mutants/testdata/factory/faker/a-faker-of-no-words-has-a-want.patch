@@ -1,0 +1,16 @@
+a faker of no words has a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/factory/faker/faker.go b/testdata/factory/faker/faker.go
+--- a/testdata/factory/faker/faker.go
++++ b/testdata/factory/faker/faker.go
+@@ -52,7 +52,7 @@ var Calls = []func(){
+ 
+ // Silent are the calls that return.
+ var Silent = []func(){
+-	func() { fake.Words(0) },
++	func() { fake.Words(0) }, // want `Words requires a non-negative count`
+ 	func() { fake.Past(0) },
+ 	func() { fake.Number(1, 1) },
+ 	func() { fake.Number(bounds()) },

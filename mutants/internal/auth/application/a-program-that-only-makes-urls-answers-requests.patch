@@ -1,0 +1,16 @@
+a program that only makes URLs answers requests
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/auth/application/application.go b/internal/auth/application/application.go
+--- a/internal/auth/application/application.go
++++ b/internal/auth/application/application.go
+@@ -210,7 +210,7 @@ func given(pass *analysis.Pass, e ast.Expr, own *Fact) (Options, bool) {
+ func read(pass *analysis.Pass, lit *ast.CompositeLit) (o Options) {
+ 	fields := fieldsOf(lit)
+ 	o.Providers, o.Listed = providersOf(pass, fields["Users"])
+-	for _, name := range []string{"Middleware", "Users", "SocialProviders"} {
++	for _, name := range []string{"Middleware", "Users", "SocialProviders", "Routes"} {
+ 		o.Served = o.Served || fields[name] != nil && !pass.TypesInfo.Types[fields[name]].IsNil()
+ 	}
+ 	if e := fields["Middleware"]; e != nil {

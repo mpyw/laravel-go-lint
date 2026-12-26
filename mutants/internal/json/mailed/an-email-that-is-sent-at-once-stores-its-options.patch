@@ -1,0 +1,15 @@
+an email that is sent at once stores its options
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/mailed/mailed.go b/internal/json/mailed/mailed.go
+--- a/internal/json/mailed/mailed.go
++++ b/internal/json/mailed/mailed.go
+@@ -32,6 +32,7 @@ const (
+ 
+ // queuers are the functions that queue the email of their second argument.
+ var queuers = map[string]bool{
++	"(*" + mail + ".Mailer).Send": true,
+ 	mail + ".Queue":                     true,
+ 	"(*" + mail + ".Mailer).Queue":      true,
+ 	"(*" + mail + ".Mailer).QueueEmail": true,

@@ -1,11 +1,12 @@
 // Package raw reports the text of a request that becomes a part of raw SQL, a shell line,
-// HTML, or the path of a file, so that a visitor can write a query, a command, or a script
-// of their own.
+// HTML, Slack markup, or the path of a file, so that a visitor can write a query, a command,
+// a script, or a mention of their own.
 package raw
 
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"net/http"
 	"regexp"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/web/input"
 )
 
@@ -29,6 +31,9 @@ const (
 	query language = iota
 	shell
 	html
+	// slack is what a conversion to slack.Markdown makes of its text (slack/text.go:9-16 of
+	// go.laravel.com v0.5.0).
+	slack
 	path
 )
 
@@ -114,7 +119,12 @@ var meant = map[language]*regexp.Regexp{
 	query: regexp.MustCompile(`(?i)sql|statement|expression|console|explain`),
 	shell: regexp.MustCompile(`(?i)command|cmd|script|shell|args|options|flags|console|terminal`),
 	html:  regexp.MustCompile(`(?i)html|markup|body|content|preview|template|snippet|svg|source|code|embed|css|style`),
+	slack: regexp.MustCompile(`(?i)markdown|markup|mrkdwn|slack|mention|emoji|template|body|content|message|text|snippet|code`),
 }
+
+// composing matches the names of the functions that show markup on purpose. One whose name
+// has message in it, such as SendMessage, is where most messages are made.
+var composing = regexp.MustCompile(`(?i)markdown|markup|mrkdwn|template|preview`)
 
 // explained matches what comes before a whole query of its own.
 var explained = regexp.MustCompile(`(?i)^\s*(explain|describe|desc|analyze)\b`)
@@ -123,7 +133,7 @@ var explained = regexp.MustCompile(`(?i)^\s*(explain|describe|desc|analyze)\b`)
 // a query or a command that is the visitor's as a whole.
 func Run(pass *analysis.Pass, facts *credential.Facts) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	c := &check{pass: pass, facts: facts, functions: map[ast.Node]*input.Function{}, reported: map[ast.Expr]bool{}}
+	c := &check{pass: pass, facts: facts, functions: map[ast.Node]*input.Function{}, reported: map[ast.Expr]bool{}, holding: map[*types.Var]bool{}}
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
 			return push
@@ -131,6 +141,9 @@ func Run(pass *analysis.Pass, facts *credential.Facts) {
 		call := n.(*ast.CallExpr)
 		if t, at := c.taker(call); at >= 0 && at < len(call.Args) {
 			c.text(stack[1], call, call.Args[at], t, c.name(call))
+		}
+		if c.formats(stack[1], call) {
+			c.text(stack[1], call, call.Args[0], taker{in: slack}, "slack.Markdown")
 		}
 		c.message(stack[1], call)
 
@@ -145,6 +158,8 @@ type check struct {
 	functions map[ast.Node]*input.Function
 	// reported are the texts that have a report. One may be in a query twice.
 	reported map[ast.Expr]bool
+	// holding are the variables of markup whose uses are being read.
+	holding map[*types.Var]bool
 }
 
 // name gives the words for what call calls: web.HTML, or WhereRaw for a method.
@@ -197,7 +212,7 @@ func (c *check) message(root ast.Node, call *ast.CallExpr) {
 		return
 	}
 	lit, ok := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
-	if !ok || types.TypeString(types.Unalias(c.pass.TypesInfo.TypeOf(lit)), nil) != "go.laravel.com/mail.Message" {
+	if !ok || !typename.Is(c.pass.TypesInfo.TypeOf(lit), "go.laravel.com/mail.Message") {
 		return
 	}
 	var text ast.Expr
@@ -222,11 +237,84 @@ func (c *check) function(root ast.Node) *input.Function {
 		c.functions[root] = input.Of(c.pass, c.facts, root, func(call *ast.CallExpr, at int) bool {
 			_, place := c.taker(call)
 
-			return place == at
+			return place == at || c.formats(root, call)
 		})
 	}
 
 	return c.functions[root]
+}
+
+const slackPath = "go.laravel.com/slack"
+
+// formats reports whether call, in the declaration root, is a conversion to slack.Markdown
+// whose text goes into a message. Other code may still check the text of any other, as a
+// function of the program that is given it does.
+func (c *check) formats(root ast.Node, call *ast.CallExpr) bool {
+	t := c.pass.TypesInfo.Types[call.Fun]
+
+	return t.IsType() && typename.Is(t.Type, slackPath+".Markdown") && c.placed(c.function(root), call)
+}
+
+// placed reports whether markup does nothing but go into a value of the slack package, there
+// or through variables of the function.
+func (c *check) placed(f *input.Function, markup ast.Expr) bool {
+	among := func(list []ast.Expr) int {
+		return slices.IndexFunc(list, func(e ast.Expr) bool { return ast.Unparen(e) == markup })
+	}
+	switch up := f.Parent(markup).(type) {
+	case *ast.BinaryExpr:
+		return up.Op == token.ADD && c.placed(f, up)
+	case *ast.KeyValueExpr:
+		return ast.Unparen(up.Value) == markup && c.placed(f, up)
+	case *ast.CompositeLit:
+		return c.ofSlack(up) || c.placed(f, up)
+	case *ast.CallExpr:
+		fn := typeutil.StaticCallee(c.pass.TypesInfo, up)
+
+		return fn != nil && fn.FullName() == slackPath+".Markdownf" && c.placed(f, up)
+	case *ast.AssignStmt:
+		// A conversion has one result, so each place has a value of its own.
+		target := ast.Unparen(up.Lhs[among(up.Rhs)])
+		if field, ok := target.(*ast.SelectorExpr); ok {
+			return c.ofSlack(field.X)
+		}
+
+		return c.held(f, target)
+	case *ast.ValueSpec:
+		return c.held(f, up.Names[among(up.Values)])
+	}
+
+	return false
+}
+
+// held reports whether e is a variable of the function that does nothing but go into a value
+// of the slack package.
+func (c *check) held(f *input.Function, e ast.Expr) bool {
+	v, uses := f.Uses(e)
+	if v == nil || c.holding[v] {
+		return v != nil
+	}
+	c.holding[v] = true
+	defer delete(c.holding, v)
+
+	return !slices.ContainsFunc(uses, func(id *ast.Ident) bool {
+		if assign, ok := f.Parent(id).(*ast.AssignStmt); ok && slices.ContainsFunc(assign.Lhs, func(lhs ast.Expr) bool { return ast.Unparen(lhs) == id }) {
+			return false
+		}
+
+		return !c.placed(f, id)
+	})
+}
+
+// ofSlack reports whether e is a value of a type of the slack package, or points to one.
+func (c *check) ofSlack(e ast.Expr) bool {
+	t := c.pass.TypesInfo.TypeOf(e)
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == slackPath
 }
 
 // text reports each input of a request in e, which use takes as t says.
@@ -234,11 +322,20 @@ func (c *check) text(root ast.Node, use ast.Node, e ast.Expr, t taker, name stri
 	if c.pass.TypesInfo.Types[e].Value != nil {
 		return
 	}
-	if decl, ok := root.(*ast.FuncDecl); ok && meant[t.in] != nil && meant[t.in].MatchString(decl.Name.Name) {
+	shown := meant[t.in]
+	if t.in == slack {
+		shown = composing
+	}
+	if decl, ok := root.(*ast.FuncDecl); ok && shown != nil && shown.MatchString(decl.Name.Name) {
 		return
 	}
 	f := c.function(root)
 	pieces := f.Pieces(e)
+	// A text alone may be markup on purpose, such as an announcement that someone writes.
+	// A piece that isn't known may be no more than a line break beside it.
+	if t.in == slack && !slices.ContainsFunc(pieces, func(p input.Piece) bool { return p.Input == nil && strings.TrimSpace(p.Constant) != "" }) {
+		return
+	}
 	line := ""
 	for _, piece := range pieces {
 		line += piece.Constant
@@ -282,6 +379,8 @@ func (c *check) words(f *input.Function, use ast.Node, t taker, name string, pie
 		return fmt.Sprintf("%s comes from the request, and the database reads it as SQL, since %s takes its text as it is%s", text, name, bound(t, before, after, known))
 	case shell:
 		return fmt.Sprintf("%s comes from the request, and the shell runs the commands in it, since %s takes its text as it is%s", text, name, run(text, name, before, line))
+	case slack:
+		return text + " comes from the request, and Slack reads it as markup, such as <!channel> or a link, since slack.Markdown sends its text as it is: build the text with slack.Markdownf, which escapes each argument"
 	case html:
 		if origin == input.Header {
 			return ""
@@ -371,16 +470,19 @@ func bound(t taker, before, after string, known bool) string {
 var (
 	// nested matches a line whose arguments may be a program, or code of one, so that an
 	// argument of its own makes no input safe there: a program that runs others or takes
-	// code, and an option that does.
-	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack)\b`)
+	// code, and an option that does, such as the -TT of zip.
+	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack|askpass)\b|(?-i:\s-\w*TT)`)
+	// plain matches a line of a program that takes its arguments for data, such as texts,
+	// files, and hosts. Another may run what an argument names, as npx and docker run do.
+	plain = regexp.MustCompile(`^\s*([^\s/]*/)*(basename|cat|chmod|chown|cksum|cp|curl|cut|date|df|diff|dig|dirname|du|echo|egrep|ffmpeg|ffprobe|fgrep|file|git\s+(add|blame|branch|cat-file|checkout|commit|diff|log|ls-files|ls-tree|merge-base|rev-list|rev-parse|shortlog|show|status|switch|tag)|grep|gunzip|gzip|head|host|id|kill|ln|ls|md5sum|mkdir|mv|nslookup|pdfinfo|pdftoppm|pdftotext|ping6?|printf|pwd|readlink|realpath|rm|rmdir|sha\d+sum|stat|tail|touch|traceroute|uname|unzip|wc|wget|whois|zip)\s`)
 	// joined matches a line that only a shell can run, such as one that sets a variable first.
 	joined = regexp.MustCompile("^\\s*\\w+=|[|&;<>*?$`(){}~\\n\\[]")
 )
 
 // run says how to give the input to a program as an argument, or "" when the line isn't one
-// program, when the input is a part of the program's name, or when the arguments may be code.
+// program that is known to take its arguments for data, or when an option takes code.
 func run(text, name, before, line string) string {
-	if nested.MatchString(line) || joined.MatchString(line) || !strings.Contains(strings.TrimLeft(before, " "), " ") {
+	if !plain.MatchString(before) || nested.MatchString(line) || joined.MatchString(line) {
 		return ""
 	}
 	method := "process.Run"

@@ -1,0 +1,16 @@
+an API without a prefix of its own has none
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/named/pages.go b/internal/route/named/pages.go
+--- a/internal/route/named/pages.go
++++ b/internal/route/named/pages.go
+@@ -81,7 +81,7 @@ func pagesPrefixes(pass *analysis.Pass, literal *ast.CompositeLit) map[string]st
+ 		}
+ 	}
+ 	if known && !registration.SetsPrefix(pass) {
+-		prefixes["API"] = "/" + strings.Trim(cmp.Or(api, "/api"), "/")
++		prefixes["API"] = "/" + strings.Trim(cmp.Or(api, ""), "/")
+ 	}
+ 
+ 	return prefixes

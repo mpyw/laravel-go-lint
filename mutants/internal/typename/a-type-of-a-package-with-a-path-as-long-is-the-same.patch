@@ -1,0 +1,16 @@
+a type of a package with a path as long is the same
+
+Check: go test -count=1 ./internal/typename
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -26,7 +26,7 @@
+ 		}
+ 		path, found := strings.CutSuffix(name, of.Name())
+ 
+-		return found && len(path) == len(of.Pkg().Path())+1 && strings.HasPrefix(path, of.Pkg().Path()) && path[len(path)-1] == '.'
++		return found && len(path) == len(of.Pkg().Path())+1 && path[len(path)-1] == '.'
+ 	case *types.Pointer:
+ 		elem, found := strings.CutPrefix(name, "*")
+ 

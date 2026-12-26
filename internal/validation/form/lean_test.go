@@ -79,10 +79,25 @@ func (f *formTypes) node(t types.Type) map[string]any {
 
 	refuses := (&walk{request: f.request}).refusedRules(t) != nil
 
+	// check is null, or the place of the embedded field that the walk refuses, or
+	// "stops".
+	var check any
+	if mayRefuseEmbeds(st) {
+		check = "stops"
+		if p := (&walk{request: f.request}).refusedEmbed(t, st, nil); p != nil {
+			check = fieldAt(st, p.embed)
+		}
+	}
+
 	return map[string]any{
 		"kind": "struct", "embeds": embeds, "fields": named, "twice": twice != nil, "text": readsText(t),
-		"refuses": refuses, "scalarDoubt": mayHaveMethod(t, "Rules"), "doubt": mayRefuseEmbeds(st),
+		"refuses": refuses, "check": check, "scalarReports": hasRules(t, nil), "scalarDoubt": mayHaveMethod(t, "Rules"),
 	}
+}
+
+// fieldAt is the place of the field v in the struct st.
+func fieldAt(st *types.Struct, v *types.Var) int {
+	return slices.IndexFunc(slices.Collect(st.Fields()), func(f *types.Var) bool { return f == v })
 }
 
 // authorizeNode is node for authorizeWalk's model.
@@ -256,6 +271,10 @@ func (f *formTypes) end(found *Problem) (kind string, end any) {
 		fields, _ := inputFields(found.Type)
 		at := slices.IndexFunc(fields, func(field inputField) bool { return field.name == found.name })
 		return "syntax", []any{"syntax", n, float64(at)}
+	case found.format == textRules:
+		return "scalar", []any{"scalar", n}
+	case found.format != "":
+		return "embed", []any{"embed", n, float64(fieldAt(found.Type.Underlying().(*types.Struct), found.embed))}
 	}
 
 	return "found", n
@@ -313,8 +332,9 @@ func TestWalkAgreesWithLean(t *testing.T) {
 			ended(kind, end, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": w.schema, "given": w.given})
 		}
 	}, "clean", "found", "other",
-		"schema clean", "schema found", "schema refused", "schema twice", "schema syntax", "schema other",
-		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
+		"schema clean", "schema found", "schema refused", "schema twice", "schema syntax", "schema embed", "schema scalar", "schema other",
+		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request",
+		"embedded hidden", "text field")
 }
 
 // TestAuthorizeWalkAgreesWithLean holds authorizeWalk to the Lean model's,

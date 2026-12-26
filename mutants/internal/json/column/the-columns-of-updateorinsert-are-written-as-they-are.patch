@@ -1,0 +1,28 @@
+the columns of UpdateOrInsert are written as they are
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/column/column.go b/internal/json/column/column.go
+--- a/internal/json/column/column.go
++++ b/internal/json/column/column.go
+@@ -44,6 +44,7 @@ var contains = map[string]bool{
+ var updates = map[string]bool{
+ 	"(*" + db + ".Query).Update":              true,
+ 	"(*" + db + ".Query).UpdateReturning":     true,
++	"(*" + db + ".Query).UpdateOrInsert":      true,
+ 	"(*" + db + ".Query).UpdateReturningInto": true,
+ 	"(*" + model + ".Builder[T]).Update":      true,
+ 	model + ".Update":                         true,
+@@ -67,8 +68,10 @@ func Run(pass *analysis.Pass) {
+ 		if name == model+".Update" && jobtype.Method(pass.TypesInfo.TypeOf(args[1]), "Updating") != nil {
+ 			return
+ 		}
+-		if lit, ok := ast.Unparen(args[len(args)-1]).(*ast.CompositeLit); ok {
+-			writes(pass, lit)
++		for _, arg := range args {
++			if lit, ok := ast.Unparen(arg).(*ast.CompositeLit); ok {
++				writes(pass, lit)
++			}
+ 		}
+ 	})
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

@@ -5,7 +5,6 @@
 package uploadform
 
 import (
-	"context"
 	"errors"
 
 	"go.laravel.com/storage"
@@ -46,7 +45,7 @@ func (c *checked) Authorize(r *web.Request) error {
 
 // Listing is a form with several uploads.
 type Listing struct {
-	Files []*web.Upload `json:"files"`
+	Files []*web.Upload `json:"avatar"`
 }
 
 func (l *Listing) Rules() validation.Rules {
@@ -126,9 +125,13 @@ var Cases = []Case{
 
 		return err
 	},
-}
+	func(r *web.Request) error {
+		form, err := r.Validate[Listing]()
+		if err != nil {
+			return err
+		}
+		_, err = form.Files[0].StoreAs(r, storage.Use("public"), "avatars", form.Files[0].Name) // want `another upload with the same name overwrites this file`
 
-// Listed stores the first upload of a form.
-func Listed(ctx context.Context, form *Listing) (string, error) {
-	return form.Files[0].StoreAs(ctx, storage.Use("public"), "avatars", form.Files[0].Name) // want `another upload with the same name overwrites this file`
+		return err
+	},
 }

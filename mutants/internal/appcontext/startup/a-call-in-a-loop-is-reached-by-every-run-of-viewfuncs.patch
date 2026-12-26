@@ -1,0 +1,16 @@
+a call in a loop is reached by every run of ViewFuncs
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/startup/startup.go b/internal/appcontext/startup/startup.go
+--- a/internal/appcontext/startup/startup.go
++++ b/internal/appcontext/startup/startup.go
+@@ -97,7 +97,7 @@ func reached(cur, lit inspector.Cursor) bool {
+ 		switch n := at.Parent().Node().(type) {
+ 		case *ast.ExprStmt, *ast.AssignStmt, *ast.DeclStmt, *ast.GenDecl, *ast.ValueSpec, *ast.ReturnStmt,
+ 			*ast.CallExpr, *ast.CompositeLit, *ast.KeyValueExpr, *ast.SelectorExpr, *ast.ParenExpr,
+-			*ast.UnaryExpr, *ast.StarExpr, *ast.IndexExpr, *ast.BlockStmt, *ast.FuncLit:
++			*ast.UnaryExpr, *ast.StarExpr, *ast.IndexExpr, *ast.BlockStmt, *ast.FuncLit, *ast.ForStmt, *ast.RangeStmt:
+ 		case *ast.BinaryExpr:
+ 			if kind, _ := at.ParentEdge(); kind == edge.BinaryExpr_Y && (n.Op == token.LAND || n.Op == token.LOR) {
+ 				return false

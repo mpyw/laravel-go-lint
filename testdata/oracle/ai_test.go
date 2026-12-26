@@ -380,3 +380,38 @@ func TestAStreamWithAnEndedTransactionCantQuery(t *testing.T) {
 		t.Errorf("the tool's query gives %v", failed)
 	}
 }
+
+// TestATypeReadFromTextIsNeverSet answers each case with what the schema asks for and
+// with a string. The framework must refuse both for a case with a want, and pass the
+// answers of the others.
+func TestATypeReadFromTextIsNeverSet(t *testing.T) {
+	for _, c := range slices.Concat(typed.Read, typed.Readable) {
+		eachAgent(t, "Outputs", c.Run, func(t *testing.T, client *laraveltest.Client, reported bool) {
+			var answer string
+			aitest.New(client).RespondFunc(func(aitest.RecordedRequest) (aitest.Reply, error) { return aitest.Text(answer), nil })
+			for _, a := range c.Answers {
+				answer = a
+				err := c.Run(client.Context())
+				var invalid *ai.InvalidOutputError
+				if errors.As(err, &invalid) != reported || err != nil && !reported {
+					t.Errorf("the answer %s gives %v, and an analyzer says that it is refused: %t", a, err, reported)
+				}
+			}
+		})
+	}
+	for _, c := range typed.ReadTools {
+		eachAgent(t, "Tools", c.Give, func(t *testing.T, client *laraveltest.Client, reported bool) {
+			fake := aitest.New(client)
+			for _, a := range c.Answers {
+				fake.For("parent", aitest.Call("order", jsontext.Value(a)), aitest.Text("done"))
+				res, err := c.Give(ai.Agent("parent")).Prompt("go").Run(client.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(res.ToolResults) != 1 || res.ToolResults[0].IsError != reported {
+					t.Errorf("the arguments %s give %v, and an analyzer says that they are refused: %t", a, res.ToolResults, reported)
+				}
+			}
+		})
+	}
+}

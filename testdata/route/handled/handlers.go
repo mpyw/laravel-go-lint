@@ -389,8 +389,9 @@ func branched(r *web.Request) (Team, error) {
 
 func ofBranched(r *web.Request) *web.Response { return found(branched(r)) }
 
-func parsed(r *web.Request) (int, bool) {
-	id, err := strconv.Atoi(r.PathValue("team"))
+// parsed tells its caller whether there was a number, and gives it no error.
+func parsed(r *web.Request) (int64, bool) {
+	id, err := r.PathInt("team")
 
 	return id, err == nil
 }
@@ -533,9 +534,16 @@ func literal(r *web.Request) error {
 
 func ofLiteral(r *web.Request) *web.Response { return found(0, literal(r)) }
 
-// lazy does in the right side of an operator.
+func ordered(r *web.Request) error {
+	_, err := model.FromRoute[Order](r)
+
+	return err
+}
+
+// lazy calls in the right side of an operator, so that its caller gets no error,
+// and the call may not run.
 func lazy(r *web.Request) error {
-	if r.RouteIs("shop.*") && filled(r.PathValue("order")) == nil {
+	if r.RouteIs("shop.*") && ordered(r) != nil {
 		return nil
 	}
 
@@ -608,10 +616,10 @@ func calling(r *web.Request) *web.Response { return called(r) }
 var _ = ping
 
 // Nested registers the routes of the router that it is given.
-func Nested(_ string, route *routing.Router) { route.Get("/nested/{id}", byNested) } // want `handled\.byNested always gets an empty "order" at example\.com/app/route/handled/handlers\.go:618, since its route GET /shop/nested/\{id\} has only \{id\}$`
+func Nested(_ string, route *routing.Router) { route.Get("/nested/{id}", byNested) } // want `handled\.byNested always gets an empty "order" at example\.com/app/route/handled/handlers\.go:626, since its route GET /shop/nested/\{id\} has only \{id\}$`
 
 // Grouped does too, for Group.
-func Grouped(route *routing.Router) { route.Get("/grouped/{id}", inGroup) } // want `handled\.inGroup always gets an empty "order" at example\.com/app/route/handled/handlers\.go:616, since its route GET /grouped/\{id\} has only \{id\}$`
+func Grouped(route *routing.Router) { route.Get("/grouped/{id}", inGroup) } // want `handled\.inGroup always gets an empty "order" at example\.com/app/route/handled/handlers\.go:624, since its route GET /grouped/\{id\} has only \{id\}$`
 
 func inGroup(r *web.Request) *web.Response { return found(model.FromRoute[Order](r)) }
 

@@ -1,0 +1,16 @@
+a name in part before a CORS pattern's host is a wildcard
+
+Check: go test -count=1 ./internal/app/cors
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -438,7 +438,7 @@ const anyPort = `(:\d+)?$`
+ var written = func() *regexp.Regexp {
+ 	const (
+ 		word = `[a-z0-9](?:[a-z0-9-]*[a-z0-9])?`
+-		wild = `(?:\.|\[[^\[\]]+\])[*+]`
++		wild = `[a-z0-9-]*(?:\.|\[[^\[\]]+\])[*+]`
+ 		port = `:(?:(?:\\d|\[0-9\])[*+]|\d+|\(\d+(?:\|\d+)*\))`
+ 	)
+ 	group := func(of string) string { return `\((?:\?:)?` + of + `(?:\|` + of + `)*\)` }

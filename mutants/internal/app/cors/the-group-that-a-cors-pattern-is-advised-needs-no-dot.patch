@@ -1,0 +1,16 @@
+the group that a CORS pattern is advised needs no dot
+
+Check: go test -count=1 ./internal/app/cors
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -467,7 +467,7 @@ func mend(pattern string) string {
+ 		if !registrable(name) {
+ 			return ""
+ 		}
+-		start, scheme, before = "^", cmp.Or(scheme, "https?://"), `([^/]+\.)?`
++		start, scheme, before = "^", cmp.Or(scheme, "https?://"), `([^/]+)?`
+ 	case scheme == "":
+ 		// Any name may go on before the first one here.
+ 		return ""

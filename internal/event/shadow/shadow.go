@@ -28,6 +28,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -136,14 +137,7 @@ func check(pass *analysis.Pass) Reports {
 
 // is reports whether t is the type called name, or a pointer to it.
 func is(t types.Type, name string) bool {
-	t = types.Unalias(t)
-	if p, ok := t.(*types.Pointer); ok {
-		t = p.Elem()
-	}
-	named, ok := t.(*types.Named)
-
-	// The name first, since each variable of a package is asked for its type.
-	return ok && strings.HasSuffix(name, "."+named.Obj().Name()) && types.TypeString(named, nil) == name
+	return typename.Is(t, name) || typename.Is(t, "*"+name)
 }
 
 // function reads a declared function or a literal once, and returns the channels that it

@@ -52,17 +52,19 @@ var Right = func(s *web.Stack, m *laravel.Middleware, debug bool, credentials bo
 		must(`https://.*\.example\.com`),
 		// Domains that nobody lists, by a class.
 		regexp.MustCompile(`\w+\.com$`),
+		regexp.MustCompile(`^https://shop\d\.com`),
+		regexp.MustCompile(`^https?://.*$`),
+		regexp.MustCompile(`^https?://.*\.test$`),
+		regexp.MustCompile(`\.local$`),
 		regexp.MustCompile(`example\.org$|[a-z]+\.com$`),
+		// Each asks for a . before the domain, or names what may stand there.
+		regexp.MustCompile(`^https://(www\.|api\.)?example\.com(:\d+)?$`),
+		regexp.MustCompile(`^https://([^/]+\.)?example\.com$`),
 		// No origin is matched, or too many ways lead through it.
 		regexp.MustCompile(`(`),
 		regexp.MustCompile(`[^\x00-\x{10FFFF}]`),
 		regexp.MustCompile(`^https://Example\.com`),
 		regexp.MustCompile(`^(a?b?c?d?e?f?g?)$`),
-		// Another site matches, but a ^ and a $ are written, so that the
-		// advice would not help.
-		regexp.MustCompile(`^https://app\.example\.com.*$`),
-		regexp.MustCompile(`^.*example\.com$`),
-		regexp.MustCompile(`^(https?://[^/]+)?example\.com$`),
 	}})
 	// Every origin is allowed, so that no pattern is asked.
 	s.Replace(middleware.HandleCORS{AllowedOrigins: []string{"*"}, AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`https://.*\.example\.com`)}})

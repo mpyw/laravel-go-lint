@@ -5,9 +5,9 @@ Check: go test -count=1 ./rawinput
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -125,7 +125,7 @@
+@@ -134,7 +134,7 @@
  	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
- 	c := &check{pass: pass, facts: facts, functions: map[ast.Node]*input.Function{}, reported: map[ast.Expr]bool{}}
+ 	c := &check{pass: pass, facts: facts, functions: map[ast.Node]*input.Function{}, reported: map[ast.Expr]bool{}, holding: map[*types.Var]bool{}}
  	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 -		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
 +		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_nothing") {

@@ -9,7 +9,7 @@ diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
  		return
  	}
  	for _, arg := range call.Args {
--		if f.named(arg, 0) || holds(f.info.TypeOf(arg), false) {
+-		if f.named(arg, 0) || holds(f.info.TypeOf(arg)) {
 +		if f.named(arg, 0) {
  			f.checked = append(f.checked, call.Pos())
  		}

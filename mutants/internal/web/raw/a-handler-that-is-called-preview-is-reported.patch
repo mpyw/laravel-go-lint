@@ -5,12 +5,12 @@ Check: go test -count=1 ./rawinput
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -234,7 +234,7 @@
- 	if c.pass.TypesInfo.Types[e].Value != nil {
- 		return
+@@ -325,7 +325,7 @@
+ 	if t.in == slack {
+ 		shown = composing
  	}
--	if decl, ok := root.(*ast.FuncDecl); ok && meant[t.in] != nil && meant[t.in].MatchString(decl.Name.Name) {
-+	if decl, ok := root.(*ast.FuncDecl); ok && meant[t.in] != nil && meant[t.in].MatchString(decl.Name.Name[:0]) {
+-	if decl, ok := root.(*ast.FuncDecl); ok && shown != nil && shown.MatchString(decl.Name.Name) {
++	if decl, ok := root.(*ast.FuncDecl); ok && shown != nil && shown.MatchString(decl.Name.Name[:0]) {
  		return
  	}
  	f := c.function(root)

@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // The report, with the seeder's name and what to do, and the two things to do.
@@ -77,7 +78,7 @@ func used(pass *analysis.Pass) map[types.Object]bool {
 // list reads the seeders of e when it is a []laravel.Seeder that is written out.
 func list(pass *analysis.Pass, e ast.Expr) {
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
-	if !ok || types.TypeString(pass.TypesInfo.TypeOf(lit).Underlying(), nil) != "[]go.laravel.com.Seeder" {
+	if !ok || !typename.Is(pass.TypesInfo.TypeOf(lit).Underlying(), "[]go.laravel.com.Seeder") {
 		return
 	}
 	entries(pass, lit.Elts)

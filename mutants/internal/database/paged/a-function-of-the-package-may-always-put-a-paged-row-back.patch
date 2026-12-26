@@ -5,9 +5,9 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -457,7 +457,7 @@
+@@ -486,7 +486,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[
  	case steps(c):
- 		return []write{{Call: c, at: expr.End(), living: true}}
+ 		return []write{{Call: c, at: expr.End()}}
  	}
 -	if code := r.bodies[fn.Origin()]; code != nil {
 +	if code := r.bodies[fn.Origin()]; code != nil && false {

@@ -89,25 +89,11 @@ var Right = map[string]Case{
 			return err
 		}
 
-		return keep(r, &form)
-	},
-	"listed rules in the call": func(r *web.Request) error {
-		var form listed
-		if err := r.ValidateInto(&form, avatarRules(&form)...); err != nil {
-			return err
-		}
 		_, err := form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
 
 		return err
 	},
-	"a parameter": func(r *web.Request) error {
-		form, err := r.Validate[functional]()
-		if err != nil {
-			return err
-		}
 
-		return store(r, form.Avatar)
-	},
 	"a condition": func(r *web.Request) error {
 		form, err := r.Validate[conditional]()
 		if err != nil {
@@ -135,10 +121,38 @@ var Right = map[string]Case{
 
 		return err
 	},
+	// What these hand to other code counts as asked about, also for an entry below them.
+	"a parameter of a helper": Handed,
+	"listed rules in the call": func(r *web.Request) error {
+		var form listed
+		if err := r.ValidateInto(&form, avatarRules(&form)...); err != nil {
+			return err
+		}
+		_, err := form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
+
+		return err
+	}, "a parameter": func(r *web.Request) error {
+		form, err := r.Validate[functional]()
+		if err != nil {
+			return err
+		}
+
+		return store(r, form.Avatar)
+	}}
+
+// Handed gives a helper the avatar of a form that looks its name up. Nothing else in it
+// asks about a name.
+func Handed(r *web.Request) error {
+	form, err := r.Validate[functional]()
+	if err != nil {
+		return err
+	}
+
+	return handed(r, form.Avatar)
 }
 
-func keep(r *web.Request, form *called) error {
-	_, err := form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
+func handed(r *web.Request, avatar *web.Upload) error {
+	_, err := avatar.StoreAs(r, storage.Use("public"), "avatars", avatar.Name)
 
 	return err
 }

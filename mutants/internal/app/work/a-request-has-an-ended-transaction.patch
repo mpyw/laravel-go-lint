@@ -3,14 +3,13 @@ a request has an ended transaction
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..37ebbb1f825b 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -542,7 +542,7 @@
+@@ -543,7 +543,7 @@
  		if from == nil || slices.Contains(c.over, from) {
  			return
  		}
--		if _, ok := c.lent[from.Pos()]; !ok && !ended.Is(from.Type(), ended.Request) {
+-		if _, ok := c.lent[from.Pos()]; !ok && !typename.Is(from.Type(), ended.Request) {
 +		if _, ok := c.lent[from.Pos()]; !ok {
  			return
  		}

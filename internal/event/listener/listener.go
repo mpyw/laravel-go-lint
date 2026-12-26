@@ -19,7 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/usertype"
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // modelEvents are the events that the model package dispatches for a write, each as a
@@ -88,8 +88,8 @@ func record(pass *analysis.Pass) Dispatched {
 		}
 		made(pass, &own)
 		own.Iterate(func(t types.Type, _ any) {
-			if event, ok := pointee(t).(*types.Named); ok && (modelEvents[jobtype.Spell(event)] || authEvents[jobtype.Spell(event)]) {
-				all[key(t)] = true
+			if event, ok := pointee(t).(*types.Named); ok && (modelEvents[typename.Of(event)] || authEvents[typename.Of(event)]) {
+				all[typename.Whole(t)] = true
 			}
 		})
 	}
@@ -98,20 +98,6 @@ func record(pass *analysis.Pass) Dispatched {
 	}
 
 	return imported
-}
-
-// key writes the type of an event, so that each name of one type gives the same text.
-func key(t types.Type) string {
-	switch t := types.Unalias(t).(type) {
-	case *types.Pointer:
-		return "*" + key(t.Elem())
-	case *types.Named:
-		if t.TypeArgs().Len() == 1 {
-			return jobtype.Spell(t) + "[" + key(t.TypeArgs().At(0)) + "]"
-		}
-	}
-
-	return types.TypeString(t, nil)
 }
 
 // Run reports each of listeners that waits for an event of the model or the auth package
@@ -131,15 +117,15 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) 
 	imported := pass.ResultOf[Analyzer].(Dispatched)
 	for _, l := range listeners {
 		event, ok := pointee(l.Event).(*types.Named)
-		if imported[key(l.Event)] {
+		if imported[typename.Whole(l.Event)] {
 			continue
 		}
-		if ok && authEvents[jobtype.Spell(event)] && own.At(l.Event) == nil {
+		if ok && authEvents[typename.Of(event)] && own.At(l.Event) == nil {
 			if words := user(pass, l.Event, event); words != "" {
 				pass.ReportRangef(l.At, "the listener for %s never runs, since the auth package dispatches %s", given.Name(l.Event), words)
 			}
 		}
-		if !ok || !modelEvents[jobtype.Spell(event)] {
+		if !ok || !modelEvents[typename.Of(event)] {
 			continue
 		}
 		model := pointee(event.TypeArgs().At(0))
@@ -174,7 +160,7 @@ func user(pass *analysis.Pass, listened types.Type, event *types.Named) string {
 		return fmt.Sprintf("it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", event.Obj().Name())
 	}
 	right, _ := types.Instantiate(nil, event.Origin(), []types.Type{account}, false)
-	if types.Identical(right, listened) || argument != account && guards(pass, argument) {
+	if types.Identical(right, listened) || !types.Identical(argument, account) && guards(pass, argument) {
 		return ""
 	}
 

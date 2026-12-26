@@ -3,14 +3,13 @@ an array in a job isn't read
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/given/given.go b/internal/json/given/given.go
-index 364071e8f8af..d2c0857d81ef 100644
 --- a/internal/json/given/given.go
 +++ b/internal/json/given/given.go
-@@ -88,7 +88,6 @@
+@@ -88,7 +88,6 @@ func (r *reader) value(t types.Type, e ast.Expr, path string) {
  	case *types.Slice:
  		r.elements(u.Elem(), literal, path)
  	case *types.Array:
 -		r.elements(u.Elem(), literal, path)
+ 	case *types.Map:
+ 		r.entries(u.Elem(), literal, path)
  	}
- }
- 

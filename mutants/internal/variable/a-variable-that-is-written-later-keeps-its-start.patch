@@ -5,10 +5,9 @@ Code that is right has no report, however it is written.
 Check: go test -count=1 -run TestNoAnalyzerReportsAnotherForm ./internal/correct
 
 diff --git a/internal/variable/variable.go b/internal/variable/variable.go
-index d9d86fabfb6f..4a56419c7e2b 100644
 --- a/internal/variable/variable.go
 +++ b/internal/variable/variable.go
-@@ -43,7 +43,7 @@
+@@ -44,7 +44,7 @@ func Changed(info *types.Info, code ast.Node, v *types.Var, but ...ast.Node) boo
  		return !found
  	})
  
@@ -16,4 +15,4 @@ index d9d86fabfb6f..4a56419c7e2b 100644
 +	return found && false
  }
  
- // Seen reports whether the name of v, written at pos, stands for v.
+ // Literal reports whether e is a value written out, without a name in it. A constant with a

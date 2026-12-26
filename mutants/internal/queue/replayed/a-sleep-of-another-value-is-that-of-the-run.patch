@@ -5,12 +5,12 @@ Check: go test -count=1 ./workflow
 diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
 --- a/internal/queue/replayed/replayed.go
 +++ b/internal/queue/replayed/replayed.go
-@@ -277,7 +277,7 @@
- 	if !ok {
- 		return ""
+@@ -183,7 +183,7 @@ func (h *handler) sent(call *ast.CallExpr) string {
+ func (h *handler) sleeps(call *ast.CallExpr) bool {
+ 	fn := typeutil.StaticCallee(h.info, call)
+ 	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+-	if fn == nil || !ok || fn.FullName() != "(*go.laravel.com/workflow.Run).Sleep" || !h.is(selector.X) {
++	if fn == nil || !ok || fn.FullName() != "(*go.laravel.com/workflow.Run).Sleep" || false && h.is(selector.X) {
+ 		return false
  	}
--	if id, ok := ast.Unparen(selector.X).(*ast.Ident); !ok || info.Uses[id] != r {
-+	if id, ok := ast.Unparen(selector.X).(*ast.Ident); !ok || info.Uses[id] != r && false {
- 		return ""
- 	}
- 	positive := func(i int) bool {
+ 	value := h.info.Types[call.Args[0]].Value

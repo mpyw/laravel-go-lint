@@ -16,6 +16,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/printed"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // The framework's words (urls/urls.go:270, :277), which
@@ -147,7 +148,7 @@ func namesOf(info *types.Info, params []ast.Expr) (map[string]bool, bool) {
 	given := map[string]bool{}
 	if len(params) == 1 {
 		lit, ok := ast.Unparen(params[0]).(*ast.CompositeLit)
-		if !ok || types.TypeString(types.Unalias(info.TypeOf(lit)), nil) != "go.laravel.com/urls.Params" {
+		if !ok || !typename.Is(info.TypeOf(lit), "go.laravel.com/urls.Params") {
 			return nil, false
 		}
 		for _, e := range lit.Elts {

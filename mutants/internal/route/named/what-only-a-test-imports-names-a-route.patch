@@ -5,8 +5,8 @@ Check: go test -count=1 ./routeurl
 diff --git a/internal/route/named/named.go b/internal/route/named/named.go
 --- a/internal/route/named/named.go
 +++ b/internal/route/named/named.go
-@@ -148,7 +148,7 @@
- 	own, calls := read(pass)
+@@ -166,7 +166,7 @@ func check(pass *analysis.Pass) Result {
+ 	own, calls, handovers := read(pass)
  	// The program has what its own files import. A test is built with what the tests import
  	// too, so a call in one is compared with the routes of all.
 -	fact := gather(program.Facts(pass), own)

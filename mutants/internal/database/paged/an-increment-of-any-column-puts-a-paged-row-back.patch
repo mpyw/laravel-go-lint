@@ -5,7 +5,7 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -839,7 +839,7 @@
+@@ -930,7 +930,7 @@ func (b *body) restores(l call.Call, w write) bool {
  		column, _, _ := b.condition(l)
  		stepped, ok := call.Text(b.info, w.Args[len(w.Args)-2])
  
@@ -13,4 +13,4 @@ diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 +		return !b.other(w) && (!ok || stepped+column != "")
  	}
  	if w.Name != "Update" || len(w.Args) < 2 {
- 		// Another update of a query, such as UpdateOrInsert, may write any column.
+ 		// Another update of a query, such as UpdateOrInsert, may write any column, and so

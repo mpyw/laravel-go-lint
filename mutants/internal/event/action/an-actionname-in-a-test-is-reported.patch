@@ -3,10 +3,9 @@ an ActionName in a test is reported
 Check: go test -count=1 ./slackaction
 
 diff --git a/internal/event/action/action.go b/internal/event/action/action.go
-index 6fd85d8fafcd..1007ff0b3feb 100644
 --- a/internal/event/action/action.go
 +++ b/internal/event/action/action.go
-@@ -210,7 +210,7 @@
+@@ -212,7 +212,7 @@
  // for the name (slack/action.go:333). The method may be one of a type that is
  // no action.
  func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
@@ -14,4 +13,4 @@ index 6fd85d8fafcd..1007ff0b3feb 100644
 +	if !strings.Contains(name, "#") {
  		return
  	}
- 	t := method.Signature().Recv().Type()
+ 	t := jobtype.Declarer(method)

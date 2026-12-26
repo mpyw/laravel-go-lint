@@ -5,12 +5,12 @@ Check: python3 -I scripts/check-invariants.py
 diff --git a/proof/INVARIANTS.md b/proof/INVARIANTS.md
 --- a/proof/INVARIANTS.md
 +++ b/proof/INVARIANTS.md
-@@ -34,7 +34,7 @@
- | Test | 139 |
+@@ -34,7 +34,7 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
+ | Test | 142 |
  | Out of scope | 2 |
  | Open | 0 |
--| Total | 582 |
-+| Total | 583 |
+-| Total | 606 |
++| Total | 607 |
  
  `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It also fails when a row names a control that isn't in `mutants`, or when two controls have one name. `test_all.sh` and CI run it.
  

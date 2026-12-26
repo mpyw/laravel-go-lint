@@ -33,6 +33,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/guard"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const laravel = "go.laravel.com"
@@ -325,7 +326,7 @@ func checks(obj types.Object) bool {
 			return false
 		}
 
-		return obj.Name() == "HasValidSignature" || obj.Name() == "Verify" && signature.Params().Len() > 0 && signature.Params().At(0).Type().String() == "*net/url.URL"
+		return obj.Name() == "HasValidSignature" || obj.Name() == "Verify" && signature.Params().Len() > 0 && typename.Is(signature.Params().At(0).Type(), "*net/url.URL")
 	}
 
 	return false

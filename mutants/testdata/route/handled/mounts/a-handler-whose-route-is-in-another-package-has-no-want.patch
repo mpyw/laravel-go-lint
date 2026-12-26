@@ -3,15 +3,14 @@ a handler whose route is in another package has no want
 Check: cd testdata && go test -count=1 -run TestAReportedHandlerGetsNoParameter ./oracle
 
 diff --git a/testdata/route/handled/mounts/mounts.go b/testdata/route/handled/mounts/mounts.go
-index 475c5777816e..a0da3f6b7d04 100644
 --- a/testdata/route/handled/mounts/mounts.go
 +++ b/testdata/route/handled/mounts/mounts.go
-@@ -16,7 +16,7 @@
+@@ -16,7 +16,7 @@ import (
  var Cases = []handled.Case{
  	{Get: "/posts/1", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Posts} }}, // want `blog\.Edit always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:29, since its route GET /in/\{area\}/posts/\{id\}/edit at example\.com/app/route/handled/sites/sites\.go:20 has only \{area\} and \{id\}: read "id"$` `blog\.Show always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:21, since its route GET /posts/\{id\} at example\.com/app/route/handled/sites/sites\.go:15 has only \{id\}: pass "id" to FromRoute$`
  	{Get: "/in/none/posts/1/edit", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Posts} }},
 -	{Get: "/lines/1", Routes: func() laravel.Routes { return laravel.Routes{Bare: sites.Lines} }}, // want `sites\.line always gets an empty "post" at example\.com/app/route/handled/blog/blog\.go:33, since its route GET /lines/\{id\} at example\.com/app/route/handled/sites/sites\.go:25 has only \{id\}$`
 +	{Get: "/lines/1", Routes: func() laravel.Routes { return laravel.Routes{Bare: sites.Lines} }},
- 	{Get: "/print", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Print, Bare: print} }},
+ 	{Get: "/print/1", Routes: func() laravel.Routes { return laravel.Routes{Web: sites.Print, Bare: print} }},
  	{Get: "/blogs/1", At: "banner", Routes: func() laravel.Routes { return laravel.Routes{Web: Banner} }},
  	{Get: "/shared", Routes: func() laravel.Routes { return laravel.Routes{Web: shared, Bare: sites.Area} }},

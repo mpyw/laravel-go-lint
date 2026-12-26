@@ -3,8 +3,8 @@
 // Packages encode and decode read only its type, and are silent on a field that may be
 // nil. The literal shows that the field is set.
 //
-// It reads literals only: the one that is given, and those of the structs and lists in
-// it. The lines are of encoding/json/v2 in Go 1.27.3.
+// It reads literals only: the one that is given, and those of the structs, lists, and
+// maps in it. The lines are of encoding/json/v2 in Go 1.27.3.
 package given
 
 import (
@@ -89,6 +89,32 @@ func (r *reader) value(t types.Type, e ast.Expr, path string) {
 		r.elements(u.Elem(), literal, path)
 	case *types.Array:
 		r.elements(u.Elem(), literal, path)
+	case *types.Map:
+		r.entries(u.Elem(), literal, path)
+	}
+}
+
+// entries reads the values that literal gives a map, each at its key. A key that
+// isn't constant may be that of a later value, which then takes its place, so none
+// is read then. A key with a character that a path means something by is skipped.
+func (r *reader) entries(t types.Type, literal *ast.CompositeLit, path string) {
+	var keys []string
+	for _, element := range literal.Elts {
+		key := r.info.Types[element.(*ast.KeyValueExpr).Key].Value
+		if key == nil {
+			return
+		}
+		keys = append(keys, key.ExactString())
+	}
+	for i, element := range literal.Elts {
+		if strings.ContainsAny(strings.Trim(keys[i], `"`), `.[]"\`) {
+			continue
+		}
+		value := element.(*ast.KeyValueExpr).Value
+		r.alike = !slices.ContainsFunc(literal.Elts, func(other ast.Expr) bool {
+			return !types.Identical(r.info.TypeOf(other.(*ast.KeyValueExpr).Value), r.info.TypeOf(value))
+		})
+		r.value(t, value, path+"["+keys[i]+"]")
 	}
 }
 
@@ -195,25 +221,38 @@ func (r *reader) held(t types.Type, e ast.Expr, path string) {
 	r.found.Decode = &decode.Failure{Path: path, Type: t, Why: ", an interface with methods", Fix: fix}
 }
 
-// returns reports whether a value of t may be decoded from what it is encoded as. A type
-// with a method for one of the two only may write what it can't read.
+// returns reports whether a value of t, when it can be encoded, may be decoded from that. A
+// type with a method for one of the two only may write what it can't read.
 func returns(t types.Type) bool {
-	return encode.Find(t) == nil && decode.Find(t) == nil && encode.Itself(t) == decode.Itself(t)
+	return decode.Find(t) == nil && encode.Itself(t) == decode.Itself(t)
 }
 
 // Keeps reports whether an exported field of type t could be stored and read back with
 // something in it, whatever holds that: a pointer, a list, a map, or a field of a struct.
-func Keeps(t types.Type) bool { return keeps(t, new(typeutil.Map)) }
+func Keeps(t types.Type) bool { return keeps(t, &walk{back: true}) }
 
-// keeps is Keeps for a t inside the types that seen has, any of which may hold itself.
-func keeps(t types.Type, seen *typeutil.Map) bool {
+// Writes is Keeps for a value that is written and never read back, such as that of a
+// response.
+func Writes(t types.Type) bool { return keeps(t, &walk{}) }
+
+// A walk is what keeps knows as it goes into a type.
+type walk struct {
+	// back is whether the value has to be read back.
+	back bool
+	// Map has the types that the walk is inside of, any of which may hold itself.
+	typeutil.Map
+}
+
+// keeps is Keeps, or Writes when the walk doesn't read back, for a t inside the types
+// that seen has.
+func keeps(t types.Type, seen *walk) bool {
 	if seen.Set(t, true) != nil {
 		return true
 	}
 	if i, ok := t.Underlying().(*types.Interface); ok {
-		return i.Empty()
+		return i.Empty() || !seen.back
 	}
-	if !returns(t) {
+	if seen.back && !returns(t) || encode.Find(t) != nil {
 		return false
 	}
 	if encode.Itself(t) {

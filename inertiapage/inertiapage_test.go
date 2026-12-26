@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, inertiapage.Analyzer, "example.com/app/web/headprop", "example.com/app/web/propfunc", "example.com/app/web/title")
+	analysistest.Run(t, dir, inertiapage.Analyzer, "example.com/app/web/headprop", "example.com/app/web/propfunc", "example.com/app/web/title", "example.com/app/web/shape", "example.com/app/web/unfilled")
 }

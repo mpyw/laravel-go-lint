@@ -14,7 +14,9 @@ import (
 
 	"example.com/app/web/headprop"
 	"example.com/app/web/propfunc"
+	"example.com/app/web/shape"
 	"example.com/app/web/title"
+	"example.com/app/web/unfilled"
 )
 
 // rendered answers an Inertia visit with page, on a route with the middleware m,
@@ -38,8 +40,9 @@ func rendered(m inertia.Middleware, page web.Handler) error {
 // blank is a page without props of its own.
 func blank(*web.Request) *web.Response { return inertia.Render("Blank") }
 
-// renderArea is the cases of a page's head: the props that take its name, and the
-// title templates. The Unsure functions aren't here: the analyzer is silent on
+// renderArea is the cases of a page's head: the props that take its name, the
+// title templates, and the schemas without a type, and of pages that aren't a
+// struct. The Unsure functions aren't here: the analyzer is silent on
 // them, and most fail. Each case without a report must render, so any failure is one
 // that an analyzer should report.
 var renderArea = func() area {
@@ -62,6 +65,9 @@ var renderArea = func() area {
 	}
 	for _, page := range title.Pages {
 		add("web/title.Pages", page, inertia.Middleware{}, page)
+	}
+	for _, page := range shape.Pages {
+		add("web/shape.Pages", page, inertia.Middleware{}, page)
 	}
 	a.outcome = func(run func()) (string, bool) {
 		run()
@@ -124,4 +130,35 @@ func TestAPropFunctionThatIsntCalledFailsThePage(t *testing.T) {
 		check("Shares", m.Share, m, blank)
 	}
 	check("Method", propfunc.Store.Share, propfunc.Method, blank)
+}
+
+// TestAPageWithAnEmptyValueFailsToRender runs each case of package unfilled. The
+// words of its reports are ours. A case with a report must fail for the value
+// that the report names, and one without must render.
+func TestAPageWithAnEmptyValueFailsToRender(t *testing.T) {
+	// What the framework says, by what the report says.
+	words := []struct{ ours, theirs string }{
+		{"isn't a page of items", "which isn't a page of items"},
+		{"empty", "leave the field out instead"},
+	}
+	for _, page := range unfilled.Cases {
+		file, line := placeOf(page)
+		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
+			err := rendered(inertia.Middleware{}, page)
+			wants := wantsAt(t, file, line)
+			switch {
+			case len(wants) == 0 && err != nil:
+				t.Errorf("no analyzer reports the page, but it fails with %q", err)
+			case len(wants) == 0:
+			case err == nil:
+				t.Fatal("an analyzer reports the page, but it renders")
+			default:
+				for _, w := range words {
+					if strings.Contains(wants[0].String(), w.ours) && !strings.Contains(err.Error(), w.theirs) {
+						t.Errorf("the page fails with %q, not with %q", err, w.theirs)
+					}
+				}
+			}
+		})
+	}
 }

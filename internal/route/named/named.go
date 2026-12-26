@@ -36,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // missing is the framework's words (urls/urls.go:450 and :479), and ofRoute
@@ -104,6 +105,8 @@ type Route struct {
 	Test     bool
 	// Open is whether the name isn't a constant.
 	Open bool
+	// Page is set for a route that auth's emails link to.
+	Page *Page
 	at   ast.Expr
 }
 
@@ -123,6 +126,12 @@ func (c Call) String() string { return fmt.Sprintf("%s/%s:%d", c.Package, c.File
 // Reports are the reports on a package.
 type Reports []analysis.Diagnostic
 
+// A Result is what the analyzer gives of a package: the reports on calls, and those on the
+// routes that auth's emails link to.
+type Result struct {
+	Calls, Pages Reports
+}
+
 // Analyzer records the Fact of each package, and gives its Reports.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelroutes",
@@ -130,22 +139,31 @@ var Analyzer = &analysis.Analyzer{
 	Requires:   []*analysis.Analyzer{inspect.Analyzer},
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
-	ResultType: reflect.TypeFor[Reports](),
+	ResultType: reflect.TypeFor[Result](),
 }
 
 // Run reports each call that leaves out a parameter that every known route of
 // its name needs, at the call, or at the route for a call of a package that the
 // route's imports.
 func Run(pass *analysis.Pass) {
-	for _, d := range pass.ResultOf[Analyzer].(Reports) {
+	for _, d := range pass.ResultOf[Analyzer].(Result).Calls {
+		pass.Report(d)
+	}
+}
+
+// RunPages reports each route that auth's emails link to and that lacks a parameter that
+// the links fill, where a laravel.Routes or a Registrar is given the function that
+// registers it.
+func RunPages(pass *analysis.Pass) {
+	for _, d := range pass.ResultOf[Analyzer].(Result).Pages {
 		pass.Report(d)
 	}
 }
 
 // check compares the calls and the routes of a package and its imports, and
 // exports the Fact.
-func check(pass *analysis.Pass) Reports {
-	own, calls := read(pass)
+func check(pass *analysis.Pass) Result {
+	own, calls, handovers := read(pass)
 	// The program has what its own files import. A test is built with what the tests import
 	// too, so a call in one is compared with the routes of all.
 	fact := gather(program.Facts(pass), own)
@@ -175,6 +193,8 @@ func check(pass *analysis.Pass) Reports {
 		}
 	}
 
+	pages := pagesLacking(fact, own.Path, handovers)
+
 	fact.Packages[slices.IndexFunc(fact.Packages, func(p Package) bool { return p.Path == own.Path })] = own
 	fact.Packages = slices.DeleteFunc(fact.Packages, func(p Package) bool {
 		return len(p.Given)+len(p.Used)+len(p.Prefixes)+len(p.Routes)+len(p.Calls) == 0
@@ -183,7 +203,7 @@ func check(pass *analysis.Pass) Reports {
 		pass.ExportPackageFact(fact)
 	}
 
-	return reports
+	return Result{reports, pages}
 }
 
 // gather returns a Fact of own and of the packages that facts hold, sorted by path.
@@ -362,10 +382,10 @@ type ownCall struct {
 // read reads a package's named routes and its calls. Those of the framework's
 // own packages aren't read: resource.go names the routes of a Resource, which
 // Name can't tell. A package that doesn't reach the framework has none.
-func read(pass *analysis.Pass) (p Package, calls []ownCall) {
+func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHandover) {
 	p.Path = pass.Pkg.Path()
 	if p.Path == laravel || strings.HasPrefix(p.Path, laravel+"/") || !pathvalue.Reaches(pass.Pkg) {
-		return p, nil
+		return p, nil, nil
 	}
 	// functions has the function that each parameter of a function is given
 	// to.
@@ -379,6 +399,8 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 			}
 		}
 	}
+	// handed is the name of the function that hand was last given, or "".
+	var handed string
 	hand := func(e ast.Expr) {
 		var id *ast.Ident
 		name := ""
@@ -397,6 +419,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 		if name != "" {
 			p.Given = append(p.Given, Given{name, inTest(pass, e.Pos())})
 		}
+		handed = name
 	}
 
 	type naming struct {
@@ -422,19 +445,30 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 				p.Used = append(p.Used, fn.FullName())
 			}
 		case *ast.CompositeLit:
-			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Routes" {
+			if !typename.Is(pass.TypesInfo.TypeOf(n), laravel+".Routes") {
 				return
 			}
-			for _, e := range n.Elts {
+			prefixes := pagesPrefixes(pass, n)
+			for i, e := range n.Elts {
+				field := pass.TypesInfo.TypeOf(n).Underlying().(*types.Struct).Field(i).Name()
 				if pair, ok := e.(*ast.KeyValueExpr); ok {
+					field = pair.Key.(*ast.Ident).Name
 					e = pair.Value
 				}
 				hand(e)
+				if prefix, ok := prefixes[field]; ok && handed != "" && !inTest(pass, e.Pos()) {
+					handovers = append(handovers, pagesHandover{e, handed, prefix})
+				}
 			}
 		case *ast.CallExpr:
 			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && strings.HasPrefix(fn.FullName(), registrar) {
 				for _, e := range n.Args {
 					hand(e)
+					// The application's APIPrefix, which a package doesn't see,
+					// is before the paths of its API routes.
+					if method := fn.Name(); (method == "Web" || method == "Bare") && handed != "" && !inTest(pass, e.Pos()) {
+						handovers = append(handovers, pagesHandover{e, handed, ""})
+					}
 				}
 			}
 			if method, _ := registration.RouterMethod(pass.TypesInfo, n); method == "Name" && !inTest(pass, n.Pos()) {
@@ -459,7 +493,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 		}
 	}
 	if len(namings) == 0 {
-		return p, calls
+		return p, calls, handovers
 	}
 
 	known := map[ast.Expr]bool{}
@@ -467,7 +501,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 		for _, r := range t.Routes {
 			if r.Name != "" {
 				known[r.Named] = true
-				p.Routes = append(p.Routes, Route{Name: r.Name, Needs: r.Needs, Function: functions[r.Router], Test: inTest(pass, r.Named.Pos()), at: r.Named})
+				p.Routes = append(p.Routes, Route{Name: r.Name, Needs: r.Needs, Function: functions[r.Router], Test: inTest(pass, r.Named.Pos()), Page: pagesOf(pass, r), at: r.Named})
 			}
 		}
 	}
@@ -480,7 +514,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 		}
 	}
 
-	return p, calls
+	return p, calls, handovers
 }
 
 // takesRouter reports whether a function has the one shape of those that an
@@ -490,7 +524,7 @@ func takesRouter(fn *types.Func) bool {
 	params := fn.Signature().Params()
 
 	return fn.Signature().Results().Len() == 0 && params.Len() == 2 &&
-		types.TypeString(params.At(0).Type(), nil) == "*"+laravel+"/routing.Router" && types.TypeString(params.At(1).Type(), nil) == "*"+laravel+"/config.Config"
+		typename.Is(params.At(0).Type(), "*"+laravel+"/routing.Router") && typename.Is(params.At(1).Type(), "*"+laravel+"/config.Config")
 }
 
 const (

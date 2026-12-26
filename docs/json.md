@@ -1,14 +1,14 @@
 # JSON values
 
-Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That package refuses some types whatever their value, such as a `time.Duration`, which `encoding/json` took. The code compiles, and then every dispatch of the job fails, on the `sync` connection too. Other values are stored, and fail later, when a worker reads them back. The jobs and callbacks of `go.laravel.com/queue`, what `go.laravel.com/workflow` stores of a run, and the models that the cache holds, are checked today.
+Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That package refuses some types whatever their value, such as a `time.Duration`, which `encoding/json` took. The code compiles, and then every dispatch of the job fails, on the `sync` connection too. Other values are stored, and fail later, when a worker reads them back. The jobs and callbacks of `go.laravel.com/queue`, what `go.laravel.com/workflow` stores of a run, and the other values that the framework stores or sends as JSON are checked today.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, a [model from the cache](#a-column-that-the-cache-loses) that does, and the same mistakes in [what a workflow stores](#what-a-workflow-stores) |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, a [model from the cache](#a-column-that-the-cache-loses) that does, the same mistakes in [what a workflow stores](#what-a-workflow-stores), and a [value that is stored or sent outside a job](#a-value-that-is-stored-or-sent-outside-a-job), such as that of a cache, a response, or a queued email |
 
 ## What it reports
 
-In the examples, `r` is a `*web.Request`, and `Import` is a job. `sendAfter`, `deliver`, and `exported` are functions of the package.
+In the examples, `r` is a `*web.Request`, `Import` is a job, `Onboard` is a workflow, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -625,6 +625,49 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 </td>
 <td><code>this resume with requests.Decision loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the workflow</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func start(r *web.Request) error {
+-	ctx := log.WithHidden(r, "waited", time.Second)
++	ctx := log.WithHidden(r, "waited_seconds", 1)
+ 	_, err := workflow.Start(ctx, Onboard{})
+
+ 	return err
+ }
+```
+
+</td>
+<td><code>every start of a workflow with the hidden value time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-type Track struct{ For time.Duration }
++type Track struct{ Seconds int64 }
+
+ func (Track) TransportOption() string { return "track" }
+
+ type Welcome struct{}
+
+ func (Welcome) Build(ctx context.Context) mail.Message {
+ 	return mail.Message{
+ 		Subject: "Welcome",
+ 		Text:    "Hello!",
+ 		Options: []mail.TransportOption{Track{}},
+ 	}
+ }
+
+ func welcome(r *web.Request, to mail.Address) error {
+ 	return mail.To(to).Queue(r, Welcome{})
+ }
+```
+
+</td>
+<td><code>every queued requests.Welcome with the option requests.Track fails, since encoding/json/v2 can't encode its field For of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -639,6 +682,201 @@ A step gives what was stored the first time too, and not what its work returned.
 
 > [!WARNING]
 > A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is. [`workflow`](queues.md#a-model-that-a-workflow-stores-whole) reports the tag.
+
+#### A value that is stored or sent outside a job
+
+The framework stores and sends much else as JSON with the same package.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-type Stats struct{ Took time.Duration }
++type Stats struct{ Seconds int64 }
+
+ func save(r *web.Request) error {
+ 	return cache.Put(r, "stats", Stats{}, time.Hour)
+ }
+```
+
+</td>
+<td><code>every caching of requests.Stats fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Level int
+
+ func (l Level) MarshalText() ([]byte, error) {
+ 	return strconv.AppendInt(nil, int64(l), 10), nil
+ }
+
++func (l *Level) UnmarshalText(text []byte) error {
++	n, err := strconv.Atoi(string(text))
++	*l = Level(n)
++
++	return err
++}
+
+ func rank(ctx context.Context) (Level, error) { return 1, nil }
+
+ func level(r *web.Request) (Level, error) {
+ 	return cache.Remember(r, "level", time.Hour, rank)
+ }
+```
+
+</td>
+<td><code>the cache never gives requests.Level back, since encoding/json/v2 can't decode it from the text that its own method writes: give requests.Level an UnmarshalText method</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func stats(r *web.Request) *web.Response {
+-	return web.JSON(map[string]any{"took": time.Since(time.Now())})
++	return web.JSON(map[string]any{"seconds": time.Since(time.Now()).Seconds()})
+ }
+```
+
+</td>
+<td><code>this response with map[string]interface {} fails, since encoding/json/v2 can't encode its element ["took"] of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-client := httpclient.JSON(map[string]any{"wait": time.Minute})
++client := httpclient.JSON(map[string]any{"wait": 60})
+ client.Post(r, "https://example.com")
+```
+
+</td>
+<td><code>this request with the JSON body map[string]interface {} fails, since encoding/json/v2 can't encode its element ["wait"] of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func remember(r *web.Request) {
+-	r.Session().Put("idle", time.Minute)
++	r.Session().Put("idle", 60)
+ }
+```
+
+</td>
+<td><code>every session write of time.Duration panics, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Prefs struct {
+-	Every time.Duration
++	EverySeconds int64
+ }
+
+ type Profile struct {
+ 	ID    int64
+ 	Prefs db.JSON[Prefs]
+ }
+```
+
+</td>
+<td><code>every write of a db.JSON column of requests.Prefs fails, since encoding/json/v2 can't encode its field Every of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func wait(r *web.Request) error {
+ 	_, err := db.Table("jobs").Where("id", "=", 1).Update(r, db.Values{
+-		"meta->wait": time.Minute,
++		"meta->wait": 60,
+ 	})
+
+ 	return err
+ }
+```
+
+</td>
+<td><code>every write of time.Duration into a JSON column fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-func window(ctx context.Context, _ feature.Global) (time.Duration, error) {
+-	return time.Minute, nil
++func window(ctx context.Context, _ feature.Global) (int64, error) {
++	return 60, nil
+ }
+
+ func flag() feature.Definition {
+ 	return feature.Define("window", window)
+ }
+```
+
+</td>
+<td><code>every activation of a feature with a non-zero time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-type Shipped struct{ Took time.Duration }
++type Shipped struct{ Seconds int64 }
+
+ func (Shipped) BroadcastOn() []broadcast.Channel {
+ 	return []broadcast.Channel{broadcast.Public("orders")}
+ }
+
+ broadcast.From(r).Event(r, Shipped{})
+```
+
+</td>
+<td><code>every broadcast of requests.Shipped fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-type Snooze struct{ For time.Duration }
++type Snooze struct{ Seconds int64 }
+
+ func (Snooze) Handle(context.Context, *slack.Interaction) error { return nil }
+
+ func later() slack.Element {
+ 	return slack.Button{Label: "Later", Action: Snooze{}}
+ }
+```
+
+</td>
+<td><code>every message with the action requests.Snooze fails, since encoding/json/v2 can't encode its field For of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+</tbody>
+</table>
+
+| What | When it fails |
+| --- | --- |
+| A value of `cache`: `Put`, `PutMany`, `Add`, `CompareAndSwap`, and `Remember` and `Flexible` | In the call, which returns the error |
+| The type that `Remember` and `Flexible` read back | Never with an error: the function runs again each time. `Get`, `Many`, and `Pull` of a `time.Duration`, or of an interface with methods, fail each time that a value is stored |
+| The body given to `httpclient.JSON` | When a request is sent, which returns the error |
+| `web.JSON`, `web.Created`, the items of a `web.JSONStream`, the data of a `web.Event` that is sent where it is written | As the response is written: a 500, or a stream that is cut short |
+| `inertia.Flash`, `Session.Put`, `Flash`, `Now`, and `Response.With` | In the call, which panics |
+| `crypt.Encrypt` | In the call, which returns the error |
+| The `Schemas` of a `head.Head` | As the head is rendered |
+| A `db.JSON` or `crypt.Encrypted` column, `WhereJSONContains`, and a path such as `meta->wait` in the `db.Values` of an update | As the query is built or runs |
+| The value of a feature | When it is stored. A zero value isn't encoded. A value that doesn't decode is resolved again in each request |
+| The payload and the Inertia props of a broadcast event | As the event is broadcast |
+| The action of a Slack button or menu | As the message is checked, and, for one that can't be read back, at the click |
+| A value of `log.WithHidden`, in the context of a start of a workflow in the same function | In the call, which returns the error, on every connection |
+| A transport option of an email, in a call of `Queue` or `QueueEmail` | In the call, which returns the error. An email that is sent at once isn't encoded |
 
 ## When it stays silent
 
@@ -1025,16 +1263,180 @@ func show(ctx context.Context) error {
 </td>
 <td>A model that other code may fill isn't read, as for a job. Only a variable that the call of the cache declares is read, in the function that declares it.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Level int
+
+func (l Level) MarshalText() ([]byte, error) {
+	return strconv.AppendInt(nil, int64(l), 10), nil
+}
+
+cache.Put(r, "level", Level(1), time.Hour)
+```
+
+</td>
+<td>What reads the value may read it as another type, such as a string. Only <code>Remember</code> and <code>Flexible</code> store a value and read it as the same type.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level int
+
+func (l Level) MarshalText() ([]byte, error) {
+	return strconv.AppendInt(nil, int64(l), 10), nil
+}
+
+func level(r *web.Request) (Level, error) {
+	if _, err := cache.IncrementOrAdd(r, "level", 1, time.Hour); err != nil {
+		return 0, err
+	}
+	level, _, err := cache.Get[Level](r, "level")
+
+	return level, err
+}
+```
+
+</td>
+<td>Something else may have stored the value, such as a counter, whose number is read as a <code>Level</code>. A <code>db.JSON[Level]</code> column that another program fills is right too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prefs struct{ Every time.Duration }
+
+func every(prefs db.JSON[Prefs]) time.Duration {
+	kept := struct{ Prefs db.JSON[Prefs] }{prefs}
+
+	return kept.Prefs.V.Every
+}
+```
+
+</td>
+<td>A struct type without a name may only hold the value for the code around it. Only the fields of a declared type, such as <code>type Profile struct</code>, are read as columns. So a mistake in a <code>var row struct{…}</code> that <code>FirstInto</code> fills has no report either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("jobs").UpdateOrInsert(r,
+	db.Values{"meta->wait": time.Minute},
+	db.Values{"name": "import"},
+)
+```
+
+</td>
+<td>The first values are a lookup, which compares a number with what the path holds. So are those of <code>AssertDatabaseHas</code>. Only the values of an update are encoded.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Vote struct {
+	ID     int64
+	choice string
+}
+
+func (v Vote) ActionName() string { return "vote." + v.choice }
+
+func (Vote) Handle(context.Context, *slack.Interaction) error { return nil }
+
+func yes() slack.Element {
+	return slack.Button{Label: "Yes", Action: Vote{ID: 1, choice: "yes"}}
+}
+```
+
+</td>
+<td>The button calls <code>ActionName</code> before it stores the action, so the method can read the field.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Stats struct{ Took time.Duration }
+
+func events(stats Stats) []web.Event {
+	return []web.Event{{Data: stats}}
+}
+```
+
+</td>
+<td>The caller may put other data in the event. Only one that is written in <code>web.Events</code>, <code>web.StreamEvents</code>, or a <code>web.EventStream</code> is certain to be sent as it is.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func traced(r *web.Request) context.Context {
+	return log.WithHidden(r, "waited", time.Second)
+}
+```
+
+</td>
+<td>A value that no workflow carries is right. A context from another function, or one that a path may change, isn't followed.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func imported(r *web.Request) error {
+	_, err := queue.Dispatch(log.WithHidden(r, "waited", time.Second), Import{})
+
+	return err
+}
+```
+
+</td>
+<td>The <code>sync</code> connection, the default without a database, runs the job at once, and the job reads the value. On a connection that stores jobs, the dispatch fails.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Track struct{ For time.Duration }
+
+func (Track) TransportOption() string { return "track" }
+
+func shipped(r *web.Request, customer Customer) error {
+	return notification.Queue(r, Notice{Message: mail.Message{
+		Subject: "Shipped",
+		Text:    "It is on its way.",
+		Options: []mail.TransportOption{Track{}},
+	}}, customer)
+}
+```
+
+</td>
+<td>The queue skips a notifiable without a route for the channel, so it isn't certain that the email is encoded.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func save(r *web.Request, value any) error {
+	return cache.Put(r, "value", value, time.Hour)
+}
+```
+
+</td>
+<td>The value is in an interface, so its type isn't known.</td>
+</tr>
+<tr>
+<td>
+
+```go
+cache.Put(r, "wait", time.Minute, 0)
+```
+
+</td>
+<td>Nothing is stored for a lifetime that isn't positive.</td>
+</tr>
 </tbody>
 </table>
 
 A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it. [`workflow`](queues.md#workflow) reports a workflow without one.
 
 The cases are in the packages of [`testdata/json`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/json).
-
-## What is still planned
-
-- A queued message value that can't encode
-- A cache, HTTP, response, session, crypt, db, or feature value that can't encode
-
-The plan is in [mpyw/laravel-go-lint#15](https://github.com/mpyw/laravel-go-lint/issues/15), which lists every planned check, in order of value.

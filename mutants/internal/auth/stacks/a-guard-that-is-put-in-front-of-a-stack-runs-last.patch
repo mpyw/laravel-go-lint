@@ -1,0 +1,16 @@
+a guard that is put in front of a stack runs last
+
+Check: go test -count=1 ./authsetup
+
+diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
+--- a/internal/auth/stacks/stacks.go
++++ b/internal/auth/stacks/stacks.go
+@@ -95,7 +95,7 @@ func additions(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) (ad
+ 			name, stack, of := removed.Method(pass, n)
+ 			switch {
+ 			case name == "":
+-			case name == "Append":
++			case name == "Append" || name == "Prepend":
+ 				know(of)
+ 				for _, arg := range n.Args {
+ 					if !certain[n] || guardUser(pass, arg) == nil {

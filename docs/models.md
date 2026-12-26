@@ -1,6 +1,6 @@
 # Models
 
-The `go.laravel.com/model` package is checked today, by four analyzers.
+The `go.laravel.com/model` package is checked today.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -770,7 +770,7 @@ The delete is mostly in another package than `main`. Then the report is at the `
 
 #### A value that a request omitted
 
-`model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself.
+`model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself. A form that both `PATCH` and `PUT` use has the report too, since an omitted field is zero for both. When `PUT` is to replace the whole row, give it a form of its own, without `Sometimes`, and keep this one for `PATCH`.
 
 <table>
 <thead>
@@ -961,7 +961,7 @@ func retitle(r *web.Request, post *Post) error {
 ```
 
 </td>
-<td>The function asks whether the request had the field. So may a method of the form, or of a struct in it, in any package: one that uses the field or gives the form to a function. A <code>Rules</code> method that only gives the field to <code>rule.Field</code> doesn't count, since an omitted <code>Sometimes</code> runs no rule. It stays silent too for a <code>Sometimes</code> of a <code>bool</code> or a slice, or of a pointer to one, since a browser sends nothing for a checkbox that isn't checked, when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
+<td>The function asks whether the request had the field. So may a method of the form, or of a struct in it, in any package: one that uses the field or gives the form to a function. A <code>Rules</code> method that only gives the field to <code>rule.Field</code> doesn't count, since an omitted <code>Sometimes</code> runs no rule. It stays silent too for a <code>Sometimes</code> of a <code>bool</code>, a slice, a map, or an array or a struct of these alone, or of a pointer to one, since a browser sends nothing for a checkbox that isn't checked, when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
 </tr>
 <tr>
 <td>

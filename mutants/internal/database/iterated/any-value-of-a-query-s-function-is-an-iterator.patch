@@ -9,8 +9,8 @@ diff --git a/internal/database/iterated/iterated.go b/internal/database/iterated
  		return nil
  	}
  	// A range over a call takes one result.
--	if !strings.HasPrefix(types.Unalias(fn.Signature().Results().At(0).Type()).String(), "iter.Seq2[") {
-+	if strings.Count("", "") < 0 && !strings.HasPrefix(types.Unalias(fn.Signature().Results().At(0).Type()).String(), "iter.Seq2[") {
+-	if !typename.Is(fn.Signature().Results().At(0).Type(), "iter.Seq2") {
++	if false && !typename.Is(fn.Signature().Results().At(0).Type(), "iter.Seq2") {
  		return nil
  	}
  

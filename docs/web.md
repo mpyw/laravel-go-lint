@@ -1,14 +1,14 @@
 # Web requests and responses
 
-Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, or the path of a file.
+What a handler does is checked today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: the page, its props, and its head. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, Slack markup, or the path of a file.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
-| [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
+| [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), for a [title template](#a-title-template-without-s) without exactly one `%s`, for a [scroll prop](#a-scroll-prop-that-isnt-a-page-of-items) or a [page](#a-page-that-isnt-a-struct) of the wrong type, or for a [schema](#a-schema-that-laravel-refuses) with an empty value |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
 | [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
-| [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, or a script of their own |
+| [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), of [Slack markup](#a-requests-text-in-slack-markup), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, a script, or a mention of their own |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -921,6 +921,125 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 | Which templates are read | A constant in the literal that `head.Merge` is given, when the same block then returns `inertia.Render` or `inertia.RenderPage` |
 | What may come between | Anything but a call that may merge another template: one that is given the request or a context, or one of a function in a variable |
 
+#### A scroll prop that isn't a page of items
+
+`inertia.Scroll` takes a page of items, such as what a query's `CursorPaginate` returns, or a function that loads one. Laravel reads the page's numbers from it, so a slice, or any other value without them, fails the page.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Post struct{ Title string }
+ 
+ func show(r *web.Request) *web.Response {
+ 	return inertia.Render("Feed", inertia.Props{
+-		"posts": inertia.Scroll([]Post{}),
++		"posts": inertia.Scroll(func(ctx context.Context) (*pagination.CursorPaginator[Post], error) {
++			return db.Table("posts").CursorPaginate[Post](ctx, r.Page(15))
++		}),
+ 	})
+ }
+```
+
+</td>
+<td><code>a page with this scroll prop fails to render, since a []requests.Post isn't a page of items: give inertia.Scroll a paginator, such as a query's CursorPaginate returns</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A page that isn't a struct
+
+The fields of the value given to `inertia.RenderPage` are the page's props, so it has to be a struct. Laravel panics on any other type.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Post struct{ Title string }
+ 
+-type Posts []Post
++type Posts struct{ Items []Post }
+ 
+ func (Posts) Component() string { return "Posts/Index" }
+ 
+ func show(r *web.Request) *web.Response {
+ 	return inertia.RenderPage(Posts{})
+ }
+```
+
+</td>
+<td><code>RenderPage needs a struct Page, not requests.Posts</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A schema that Laravel refuses
+
+The head refuses a JSON-LD schema with a value that is `""`, `null`, `[]`, or `{}`, at any depth, and one without a type. It adds its schemas to those of the config and the route, so nothing takes one away. Tag a field `omitzero` to leave it out while it has no value.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Job struct {
+ 	Title       string `json:"title"`
+-	Description string `json:"description"`
++	Description string `json:"description,omitzero"`
+ }
+ 
+ func (Job) SchemaType() string { return "JobPosting" }
+ 
+ func show(r *web.Request) *web.Response {
+ 	head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "Go developer"}}})
+ 
+ 	return inertia.Render("Jobs/Show")
+ }
+```
+
+</td>
+<td><code>the page fails to render, since this requests.Job leaves Description empty: set it, or tag it json:"description,omitzero"</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Job struct {
+ 	Title string `json:"title"`
+ }
+ 
+-func (Job) SchemaType() string { return "" }
++func (Job) SchemaType() string { return "JobPosting" }
+ 
+ func show(r *web.Request) *web.Response {
+ 	head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "Go developer"}}})
+ 
+ 	return inertia.Render("Jobs/Show")
+ }
+```
+
+</td>
+<td><code>a requests.Job schema has an empty @type</code></td>
+</tr>
+</tbody>
+</table>
+
+The schemas are read where the title templates are: in a `head.Merge` right before the block returns the page, and only a literal written in its `Schemas`.
+
 ### sessionvalue
 
 #### A type that a session never gives back
@@ -1153,13 +1272,13 @@ The report is in our words. To keep a record of the failure, write it with `db.O
 
 ### rawinput
 
-A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
+A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`, `slack.Markdown`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
 
 #### A request's text in raw SQL
 
 A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
 
-Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`.
+Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`. `db.In` refuses an empty slice, and the query returns that error, so check `len(ids)` before you run it.
 
 A `?` can't stand for a column or an order. Choose one with a `switch`, or with `OrderBy`, which quotes the name.
 
@@ -1242,7 +1361,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 
 `process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
 
-For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own.
+For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, `zip -TT`, or `sed`. An argument is code there too, so choose among texts of your own. Nor is there one for a program that runs or installs what an argument names, such as `npx`, `docker run`, or `uv run`, since an argument of its own still chooses what runs. So only a program that is known to take its arguments for data, such as `git log`, `grep`, or `curl`, has the fix.
 
 <table>
 <thead>
@@ -1318,6 +1437,40 @@ For a line that needs the shell, such as one with a `|` or with `LANG=C` before 
 
 </td>
 <td><code>r.FormValue("question") comes from the request, and its HTML becomes a part of the email, since the HTML of a mail.Message is sent as it is: set View and Data in its place, since a view escapes the text</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in Slack markup
+
+`slack.Markdown` is sent as it is. A visitor who gives `<!channel>` as a name notifies everyone in the channel, and `<https://evil.test|Sign in>` adds a link in the name of your bot. Go refuses a `string` where markup goes, and the conversion is the first thing that compiles. `slack.Markdownf` escapes each argument that isn't `slack.Markdown` already.
+
+A conversion is reported when it joins the text to another one, and its result goes straight into a value of the `slack` package, such as a `slack.Message` or a `slack.Section`, there or through a variable. In the example, `alert` is a notification that sends its message, and `sales` is an office with a Slack channel.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func contact(r *web.Request) *web.Response {
+ 	err := notification.Send(r, alert{slack.Message{
+-		Text: slack.Markdown("Call back " + r.FormValue("name")),
++		Text: slack.Markdownf("Call back %s", r.FormValue("name")),
+ 	}}, sales)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+```
+
+</td>
+<td><code>r.FormValue("name") comes from the request, and Slack reads it as markup, such as <!channel> or a link, since slack.Markdown sends its text as it is: build the text with slack.Markdownf, which escapes each argument</code></td>
 </tr>
 </tbody>
 </table>
@@ -1757,10 +1910,61 @@ func show(r *web.Request) *web.Response {
 </td>
 <td>A view fails only when its template, or its layout, calls <code>{{head}}</code>. The analyzer doesn't read templates.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func feed(items any) *web.Response {
+	return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(items)})
+}
+```
+
+</td>
+<td>An <code>any</code> may hold a paginator. The same holds for a function, which Laravel calls first.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Posts []string
+
+func (*Posts) Component() string { return "Posts/Index" }
+
+func show(r *web.Request, posts *Posts) *web.Response {
+	return inertia.RenderPage(posts)
+}
+```
+
+</td>
+<td>A nil pointer gives a page without props. Only <code>&amp;Posts{}</code> is certain not to be nil.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Job struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+func (Job) SchemaType() string { return "JobPosting" }
+
+func show(r *web.Request) *web.Response {
+	job := Job{Title: "Go developer"}
+	job.Description = "Remote"
+	head.Merge(r, head.Head{Schemas: []head.Schema{job}})
+
+	return inertia.Render("Jobs/Show")
+}
+```
+
+</td>
+<td>Only a literal written in <code>Schemas</code> is read.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/unsure.go) for functions, in [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go) for names, and in [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go) for title templates.
+The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/unsure.go) for functions, in [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go) for names, in [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go) for title templates, and in [`shape.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/shape/shape.go) and [`unfilled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unfilled/unfilled.go) for pages, scroll props, and schemas.
 
 ### Silent cases of `sessionvalue`
 
@@ -2024,10 +2228,16 @@ func members(r *web.Request) *web.Response {
 </tbody>
 </table>
 
+For Slack markup, there is no report in these cases either:
+
+- The text is alone in the conversion, as in `slack.Markdown(form.Announcement)`, or only with a value that isn't written out there, or its input has a name such as `message`, `text`, or `markdown`. It may be markup on purpose.
+- The markup goes to a function or a type of your own, or is compared. That code may take the mentions out.
+- The text is a field of a model, as in `slack.Markdown("New order from " + order.CustomerName)`, or the code is in the `Messages` method of a notification, which has no request. The code doesn't show who wrote the text, or whether it was escaped before it was stored. `slack.Markdownf` is right there too, unless it was.
+
 A text of a header that a proxy may set, such as `X-Tenant`, isn't reported, nor is a cookie, which Laravel encrypts. `web.Redirect` and `inertia.Location` go to any address that they are given, also to one of another site. There is no report of it, since a signed link or a checked field looks the same in the handler. A call in a test isn't reported. The cases are in [`raw`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/raw).
 
 ## What is still planned
 
-- Live props, scroll props, head schemas, and view names that fail when a page is rendered
+- Live props and view names that fail when a page is rendered
 
 The plan is in [mpyw/laravel-go-lint#8](https://github.com/mpyw/laravel-go-lint/issues/8), which lists every planned check, in order of value.

@@ -936,10 +936,29 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 </td>
 <td><code>this pattern also matches the origin of another site, such as https://appxexample.com, since a . in it matches any character: escape it with a \, as in ^https://app\.example\.com$</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+-			regexp.MustCompile(`^https://.*example\.com$`),
++			regexp.MustCompile(`^https://([^/]+\.)?example\.com$`),
+ 		}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>this pattern also matches the origin of another site, such as https://evil-example.com, since it doesn't require a \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
+</tr>
 </tbody>
 </table>
 
-A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to start it with `^https?://([^/]+\.)?`, which lets in the domain and its subdomains, with a group around a pattern of several. When an end or a start alone would still let another site in, the report gives the whole pattern. It says what is wrong and no more when each change that it knows would let another site in, or leave out an origin that the pattern allows now.
+A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to write `^https?://([^/]+\.)?example\.com$`, which lets in the domain and its subdomains. A pattern that already says which ports it takes, such as with `(:3000)?`, keeps them.
+
+The report says how to fix a domain alone or after a `.*`, such as `example\.com$`, and a pattern that begins with `https://`, `http://`, or `https?://` and goes on with hosts that are written out, such as `^https://(app|admin)\.example\.com`, or with one wildcard and a dot before them, such as `^https://.*\.example\.com` or `^https://([a-z0-9-]+\.)?example\.com`. For any other, such as `(app|admin)\.example\.com` or `^https://pr-\d+\.example\.com`, it says what is wrong and no more. A fix only takes origins away, so a wildcard still lets in every name under its domain: for a host that anyone gets a name under, such as `vercel.app`, write out your own names instead. A pattern that writes out no site, such as `^https?://.*$`, `\.local$`, or `^https://shop\d\.com`, has no report.
 
 ## When it stays silent
 

@@ -1,0 +1,16 @@
+an unexported interface that a form embeds has the words of another type
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -797,7 +797,7 @@ func (w *walk) embedRefusal(t types.Type, f *types.Var, tag string) (string, []a
+ 		}
+ 	case !f.Exported() && types.IsInterface(f.Type()):
+ 		if rules != nil {
+-			return hiddenInterfaceRules, []any{f.Type(), t, f.Type(), t}
++			return hiddenTypeRules, []any{inner, t, t}
+ 		}
+ 	case !f.Exported():
+ 		if rules != nil {

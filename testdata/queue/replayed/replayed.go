@@ -1,94 +1,188 @@
-// Package replayed holds the cases of the messages and the counters of a workflow that
-// run again when the run goes on.
+// Package replayed holds the cases of the mail and the texts of a workflow that are sent
+// again when the run goes on.
 package replayed
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/notification"
+	"go.laravel.com/sms"
 	"go.laravel.com/workflow"
 )
 
-// A Stat counts what the workflows did.
+// A Stat is a row that a step marks.
 type Stat struct {
-	ID    int64
-	Count int64
+	ID     int64
+	Count  int64
+	Marked bool
 }
 
-// Deferred are the calls of the deferred functions.
-var Deferred int
+func welcome() mail.Message { return digest(1) }
 
-func welcome() mail.Message {
-	return mail.Message{From: mail.Address{Email: "a@example.com"}, To: []mail.Address{{Email: "b@example.com"}}, Subject: "Hi", Text: "Hi"}
+// digest is mail to n recipients.
+func digest(n int64) mail.Message {
+	message := mail.Message{From: mail.Address{Email: "a@example.com"}, Subject: "Hi", Text: "Hi"}
+	for range n {
+		message.To = append(message.To, mail.Address{Email: "b@example.com"})
+	}
+	return message
 }
+
+// keyed is mail with a key.
+func keyed(key string) mail.Message {
+	message := welcome()
+	message.Headers = map[string]string{"X-Key": key}
+	return message
+}
+
+func built(run *workflow.Run) mail.Message { return keyed(string(run.ID())) }
+
+func key(run *workflow.Run) string { return string(run.ID()) }
+
+func texter(*workflow.Run) *sms.Texter { return sms.To("+15555550123") }
+
+func both(run *workflow.Run) (context.Context, mail.Mailable) { return run, welcome() }
+
+func read(to *string, key string) { *to = key }
 
 func send(ctx context.Context) error { return mail.Send(ctx, welcome()) }
 
-func increment(ctx context.Context) error { return model.Increment(ctx, &Stat{ID: 1}, "count", 1) }
+func render(ctx context.Context) (mail.Email, error) {
+	email, err := mail.Render(ctx, welcome())
+	if err != nil {
+		return mail.Email{}, err
+	}
+	return *email, nil
+}
 
-// Approved is the token that some cases wait on.
+func load(context.Context) (User, error) { return User{Email: "b@example.com"}, nil }
+
+func mark(ctx context.Context) error {
+	_, err := db.Table("stats").Where("id", "=", 1).Update(ctx, db.Values{"marked": true})
+	return err
+}
+
+func unmarked(ctx context.Context) (int64, error) {
+	n, err := db.Table("stats").WhereEq("marked", false).Count(ctx)
+	return int64(n), err
+}
+
+// found is err, but for one of no row.
+func found(err error) error {
+	if _, ok := errors.AsType[*db.NotFoundError](err); ok {
+		return nil
+	}
+	return err
+}
+
+func clear(err *error) { *err = found(*err) }
+
+var errUnsent = errors.New("unsent")
+
+// A User gets a notification.
+type User struct {
+	ID    int64
+	Email string
+}
+
+// MailAddress is where the user gets mail.
+func (u *User) MailAddress() mail.Address { return mail.Address{Email: "b@example.com"} }
+
+// Hello is a notification.
+type Hello struct{}
+
+// Messages builds its mail.
+func (Hello) Messages(context.Context, *User) (notification.Messages, error) {
+	return notification.Messages{Mail: welcome()}, nil
+}
+
+// Approved is the token that a case waits on.
 const Approved = workflow.Token[bool]("approved")
 
 const day = 24 * time.Hour
 
-// Cases are the workflows with a want. Each does its work twice or more.
+// Cases are the workflows with a want. Each sends every message twice or more.
 var Cases = []any{
 	Welcome{},
 	Assigned{},
-	Dropped{},
-	Timed{},
-	Queried{},
-	Built{},
+	Queued{},
+	Texted{},
+	Texting{},
 	Between{},
-	Deferring{},
-	Closing{},
-	Ending{},
-	Grouped{},
+	Twice{},
+	Marking{},
+	Found{},
 }
 
-// Right do their work once.
+// Right send each message once at most.
 var Right = []any{
 	Stepped{},
-	Inline{},
+	Retried{},
 	Last{},
 	Trailing{},
 	Awake{},
 	Instant{},
-	Once{},
-	Writing{},
-	Computed{},
-	Afterwards{},
-	Retried{},
-	Closed{},
-	Finishing{},
-	Capped{},
-	Grouping{},
-	Stored{},
+	Ended{},
+	Finished{},
+	Ignored{},
+	Emptied{},
+	Cleared{},
+	Asked{},
+	Digested{},
+	Dropped{},
+	Undone{},
+	Within{},
+	Swallowed{},
 }
 
-// Unsure may do their work twice, which the analyzer doesn't know.
+// Unsure may send twice, which isn't reported.
 var Unsure = []any{
-	Gated{},
+	Addressed{},
+	Rendered{},
+	Notified{},
+	Counted{},
+	Deferring{},
+	Waiting{},
+	Until{},
+	Keyed{},
+	Named{},
+	Declared{},
+	Handed{},
+	Renamed{},
+	Ranged{},
+	Pointed{},
+	Read{},
+	Loaded{},
+	Built{},
+	Handing{},
+	Computed{},
 	Leaving{},
 	Handling{},
+	Mapped{},
+	Else{},
+	Later{},
+	Another{},
+	Again{},
+	Kept{},
+	Nothing{},
+	Tidying{},
 	Going{},
 	Looping{},
 	Elsewhere{},
-	Claiming{},
 	Aliased{},
+	Borrowed{},
 	Spread{},
-	Scoped{},
-	Named{},
-	Given{},
-	Counting{},
-	Expressed{},
-	Together{},
-	Within{},
-	Held{},
+	Valued{},
+	Numbered{},
+	Called{},
 }
 
 // Welcome sends before it sleeps.
@@ -105,12 +199,12 @@ func (Welcome) Handle(run *workflow.Run) error {
 	return nil
 }
 
-// Assigned keeps the error.
+// Assigned keeps the error, and drops that of the sleep.
 type Assigned struct{}
 
 // Handle runs the workflow.
 func (Assigned) Handle(run *workflow.Run) error {
-	err := mail.Send(run, welcome()) // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered`
+	err := mail.Send(run, welcome()) // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 	if err != nil {
 		return err
 	}
@@ -118,290 +212,101 @@ func (Assigned) Handle(run *workflow.Run) error {
 	return nil
 }
 
-// Dropped drops the error, and waits.
-type Dropped struct{}
+// Queued queues mail, and says more of an error.
+type Queued struct{}
 
 // Handle runs the workflow.
-func (Dropped) Handle(run *workflow.Run) error {
-	mail.To(mail.Address{Email: "c@example.com"}).Send(run, welcome()) // want `mail.Send runs again when the run goes on after run.WaitFor, since each advance calls Handle from the top and only a step is remembered`
-	_, err := run.WaitFor(Approved)
-	return err
+func (Queued) Handle(run *workflow.Run) error {
+	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+		count := 1
+		return fmt.Errorf("queueing %d: %w", count, err)
+	}
+	return run.Sleep(day)
 }
 
-// Timed counts, and waits for a time.
-type Timed struct{}
+// Texted sends a text.
+type Texted struct{}
 
 // Handle runs the workflow.
-func (Timed) Handle(run *workflow.Run) error {
-	if err := model.Increment(run, &Stat{ID: 1}, "count", 1); err != nil { // want `model.Increment runs again when the run goes on after run.WaitWithin, since each advance calls Handle from the top and only a step is remembered`
+func (Texted) Handle(run *workflow.Run) error {
+	if err := sms.To("+15555550123").Send(run, "Hi"); err != nil { // want `sms.Texter.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 		return err
 	}
-	if _, _, err := run.WaitWithin(Approved, day); err != nil {
-		return err
-	}
-	return nil
+	return run.Sleep(day)
 }
 
-// Queried counts with a query.
-type Queried struct{}
+// Texting queues one, with a delay.
+type Texting struct{}
 
 // Handle runs the workflow.
-func (Queried) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").Where("id", "=", 1).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered`
+func (Texting) Handle(run *workflow.Run) error {
+	if err := sms.To("+15555550123").Delay(time.Minute).Queue(run, "Hi"); err != nil { // want `sms.Texter.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 		return err
 	}
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	return nil
+	return run.Sleep(day)
 }
 
-// Built counts with a builder, between a step and a sleep.
-type Built struct{}
-
-// Handle runs the workflow.
-func (Built) Handle(run *workflow.Run) error {
-	if err := run.Do("send", send); err != nil {
-		return err
-	}
-	if _, err := model.Query[Stat]().Where("id", "=", 1).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered`
-		return err
-	}
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	return nil
-}
-
-// Between sends after a sleep and before another.
+// Between sends after a sleep and before another, beside a step.
 type Between struct{}
 
 // Handle runs the workflow.
-func (w Between) Handle(run *workflow.Run) error {
+func (Between) Handle(run *workflow.Run) error {
 	if err := run.Sleep(day); err != nil {
 		return err
 	}
-	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered`
+	if err := mail.Send(run, welcome()); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 		return err
 	}
-	if err := run.Sleep(day, workflow.Named("again")); err != nil {
+	if err := run.Do("mark", mark); err != nil {
 		return err
 	}
-	return nil
+	return run.Sleep(day, workflow.Named("again"))
 }
 
-// Deferring defers a send before it sleeps.
-type Deferring struct{}
+// Twice sends two messages, and each is sent again.
+type Twice struct{}
 
 // Handle runs the workflow.
-func (Deferring) Handle(run *workflow.Run) error {
-	defer mail.Send(run, welcome()) // want `the deferred mail.Send runs at the end of every advance of the run, such as the one that run.Sleep suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after run.Sleep$`
-	if err := run.Sleep(day); err != nil {
+func (Twice) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 		return err
 	}
-	return nil
-}
-
-// Closing sends in a deferred function before it sleeps.
-type Closing struct{}
-
-// Handle runs the workflow.
-func (Closing) Handle(run *workflow.Run) error {
-	defer func() {
-		Deferred++
-		if err := mail.Send(run, welcome()); err != nil { // want `the deferred mail.Send runs at the end of every advance of the run, such as the one that run.Sleep suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after run.Sleep$`
-			return
-		}
-	}()
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	return nil
-}
-
-// Closed sends in a deferred function once the sleep is over.
-type Closed struct{}
-
-// Handle runs the workflow.
-func (Closed) Handle(run *workflow.Run) error {
-	slept := false
-	defer func() {
-		if slept {
-			_ = mail.Send(run, welcome())
-		}
-	}()
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	slept = true
-	return nil
-}
-
-// Finishing leaves the deferred function until the sleep is over.
-type Finishing struct{}
-
-// Handle runs the workflow.
-func (Finishing) Handle(run *workflow.Run) error {
-	slept := false
-	defer func() {
-		if !slept {
-			return
-		}
-		_ = mail.Send(run, welcome())
-	}()
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	slept = true
-	return nil
-}
-
-// Capped counts to one, however often it runs.
-type Capped struct{}
-
-// Handle runs the workflow.
-func (Capped) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").Where("id", "=", 1).WhereLt("stats.count", 1).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	if _, err := model.Query[Stat]().WhereEq("count", 0).Increment(run, "count", 1); err != nil {
+	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 		return err
 	}
 	return run.Sleep(day)
 }
 
-// Grouping asks for the counted column in a group.
-type Grouping struct{}
+// Marking writes to such a user, and a step comes before the sleep.
+type Marking struct{}
 
 // Handle runs the workflow.
-func (Grouping) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").WhereGroup(func(q *db.Query) *db.Query { return q.WhereLt("count", 1) }).Increment(run, "count", 1); err != nil {
+func (Marking) Handle(run *workflow.Run) error {
+	stat, err := model.Find[Stat](run, 1)
+	if err != nil {
+		return err
+	}
+	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
 		return err
 	}
 	return run.Sleep(day)
 }
 
-// Stored asks with a query that a variable holds.
-type Stored struct{}
+// Found writes to a user that a query finds.
+type Found struct{}
 
 // Handle runs the workflow.
-func (Stored) Handle(run *workflow.Run) error {
-	fresh := db.Table("stats").WhereLt("count", 1)
-	if _, err := fresh.Increment(run, "count", 1); err != nil {
+func (Found) Handle(run *workflow.Run) error {
+	stat, err := model.Find[Stat](run, 1)
+	if err != nil {
 		return err
 	}
-	return run.Sleep(day)
-}
-
-// Grouped asks for another column in a group.
-type Grouped struct{}
-
-// Handle runs the workflow.
-func (Grouped) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").WhereGroup(func(q *db.Query) *db.Query { return q.WhereEq("id", 1) }).WhereExists(db.Table("stats").Select("id")).WhereIn("id", []int64{1}).Increment[int](run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
 		return err
 	}
-	return run.Sleep(day)
-}
-
-func fresh(q *db.Query) *db.Query { return q.WhereLt("count", 1) }
-
-func stats() *db.Query { return fresh(db.Table("stats")) }
-
-func counter() (context.Context, string, int) { return context.Background(), "count", 1 }
-
-// Scoped counts with a function that may ask for the counted column.
-type Scoped struct{}
-
-// Handle runs the workflow.
-func (Scoped) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").Scope(fresh).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Named asks for a column that it is given, and Given counts in one.
-type Named struct{ Column string }
-
-// Handle runs the workflow.
-func (w Named) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").WhereEq(w.Column, 0).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Given counts in a column that it is given.
-type Given struct{ Column string }
-
-// Handle runs the workflow.
-func (w Given) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").WhereEq("id", 1).Increment(run, w.Column, 1); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Counting counts with a query of a function.
-type Counting struct{}
-
-// Handle runs the workflow.
-func (Counting) Handle(run *workflow.Run) error {
-	if _, err := stats().Increment(run, "count", 1); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Expressed builds its query with a method expression.
-type Expressed struct{}
-
-// Handle runs the workflow.
-func (Expressed) Handle(run *workflow.Run) error {
-	if _, err := (*db.Query).WhereLt(db.Table("stats"), "count", 1).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	if _, err := db.Table("stats").WhereExists(stats()).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	where := db.Table("stats").WhereLt
-	if _, err := where("count", 1).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Together gives the count its arguments from one call.
-type Together struct{}
-
-// Handle runs the workflow.
-func (Together) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").Increment(counter()); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Within asks with another query.
-type Within struct{}
-
-// Handle runs the workflow.
-func (Within) Handle(run *workflow.Run) error {
-	none := db.Table("stats").Select("id").WhereEq("count", 0)
-	if _, err := db.Table("stats").WhereExists(none).Increment(run, "count", 1); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Held defers a function that a variable holds.
-type Held struct{}
-
-// Handle runs the workflow.
-func (Held) Handle(run *workflow.Run) error {
-	done := func() { _ = mail.Send(run, welcome()) }
-	defer done()
 	return run.Sleep(day)
 }
 
@@ -413,26 +318,18 @@ func (Stepped) Handle(run *workflow.Run) error {
 	if err := run.Do("send", send); err != nil {
 		return err
 	}
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	return nil
+	return run.Sleep(day)
 }
 
-// Inline sends in the function of a step.
-type Inline struct{}
+// Retried sends in a step that is tried again.
+type Retried struct{}
 
 // Handle runs the workflow.
-func (Inline) Handle(run *workflow.Run) error {
-	if err := run.Do("send", func(ctx context.Context) error {
-		return mail.Send(ctx, welcome())
-	}); err != nil {
+func (Retried) Handle(run *workflow.Run) error {
+	if err := run.Do("send", send, workflow.Tries(3)); err != nil {
 		return err
 	}
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	return nil
+	return run.Sleep(day)
 }
 
 // Last sends after its last sleep.
@@ -468,7 +365,7 @@ func (Awake) Handle(run *workflow.Run) error {
 	if err := mail.Send(run, welcome()); err != nil {
 		return err
 	}
-	return run.Do("nothing", func(context.Context) error { return nil })
+	return run.Do("mark", mark)
 }
 
 // Instant sleeps for no time.
@@ -479,25 +376,104 @@ func (Instant) Handle(run *workflow.Run) error {
 	if err := mail.Send(run, welcome()); err != nil {
 		return err
 	}
-	if err := run.Sleep(0); err != nil {
-		return err
-	}
-	_, _, err := run.WaitWithin(Approved, 0)
-	return err
+	return run.Sleep(0)
 }
 
-// Gated sends only when it has not yet.
-type Gated struct{}
+// Ended sleeps until a time that is over.
+type Ended struct{}
 
 // Handle runs the workflow.
-func (Gated) Handle(run *workflow.Run) error {
-	count, err := run.Step("count", func(ctx context.Context) (int, error) {
-		return model.Query[Stat]().Count(ctx)
-	})
-	if err != nil {
+func (Ended) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
 		return err
 	}
-	if count == 1 {
+	return run.SleepUntil(time.Time{})
+}
+
+// Finished ends once nothing is left without a mark.
+type Finished struct{}
+
+// Handle runs the workflow.
+func (Finished) Handle(run *workflow.Run) error {
+	_, err := model.Query[Stat]().WhereEq("marked", false).First(run)
+	if err != nil {
+		return nil
+	}
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Ignored ends then too, by way of a function that leaves the error out.
+type Ignored struct{}
+
+// Handle runs the workflow.
+func (Ignored) Handle(run *workflow.Run) error {
+	_, err := model.Query[Stat]().WhereEq("marked", false).First(run)
+	if err != nil {
+		return found(err)
+	}
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Emptied ends then too, by an error that it sets to nil.
+type Emptied struct{}
+
+// Handle runs the workflow.
+func (Emptied) Handle(run *workflow.Run) error {
+	_, err := model.Query[Stat]().WhereEq("marked", false).First(run)
+	if err != nil {
+		err = found(err)
+		return err
+	}
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Cleared does the same through a pointer.
+type Cleared struct{}
+
+// Handle runs the workflow.
+func (Cleared) Handle(run *workflow.Run) error {
+	_, err := model.Query[Stat]().WhereEq("marked", false).First(run)
+	if err != nil {
+		clear(&err)
+		return err
+	}
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Asked sends only what a step has not yet.
+type Asked struct{}
+
+// Handle runs the workflow.
+func (Asked) Handle(run *workflow.Run) error {
+	first := false
+	if err := run.Do("first", func(context.Context) error { first = true; return nil }); err != nil {
+		return err
+	}
+	if first {
 		if err := mail.Send(run, welcome()); err != nil {
 			return err
 		}
@@ -505,22 +481,307 @@ func (Gated) Handle(run *workflow.Run) error {
 	return run.Sleep(day)
 }
 
-// Once ends before it sleeps once it has sent.
-type Once struct{}
+// Digested logs a digest that has no recipient the second time.
+type Digested struct{}
 
 // Handle runs the workflow.
-func (Once) Handle(run *workflow.Run) error {
-	stat, err := model.Find[Stat](run, 1)
+func (Digested) Handle(run *workflow.Run) error {
+	n, err := unmarked(run)
 	if err != nil {
 		return err
 	}
-	if stat.Count > 0 {
-		return nil
+	if err := mail.Send(run, digest(n)); err != nil {
+		slog.WarnContext(run, "no digest", "error", err)
 	}
-	if err := model.Increment(run, &stat, "count", 1); err != nil {
+	if err := run.Do("mark", mark); err != nil {
 		return err
 	}
 	return run.Sleep(day)
+}
+
+// Dropped drops the error of such a digest.
+type Dropped struct{}
+
+// Handle runs the workflow.
+func (Dropped) Handle(run *workflow.Run) error {
+	n, err := unmarked(run)
+	if err != nil {
+		return err
+	}
+	_ = mail.Send(run, digest(n))
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Undone queues mail in a transaction that the sleep rolls back.
+type Undone struct{}
+
+// Handle runs the workflow.
+func (Undone) Handle(run *workflow.Run) error {
+	tx, err := db.From(run).Begin(run)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.WithoutCancel(run))
+	if err := mail.Queue(tx.Context(run), welcome()); err != nil {
+		return err
+	}
+	if err := run.Sleep(day); err != nil {
+		return err
+	}
+	return tx.Commit(run)
+}
+
+// Within does the same with the context of the run.
+type Within struct{}
+
+// Handle runs the workflow.
+func (Within) Handle(run *workflow.Run) error {
+	tx, err := db.From(run).Begin(run)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.WithoutCancel(run))
+	run.Context = tx.Context(run.Context)
+	if err := mail.Queue(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Sleep(day); err != nil {
+		return err
+	}
+	return tx.Commit(run)
+}
+
+// Addressed sends with a Mailer.
+type Addressed struct{}
+
+// Handle runs the workflow.
+func (Addressed) Handle(run *workflow.Run) error {
+	if err := mail.To(mail.Addr("c@example.com")).Send(run, welcome()); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Rendered sends an email whose ID, the key by which a provider knows it, a step has made.
+type Rendered struct{}
+
+// Handle runs the workflow.
+func (Rendered) Handle(run *workflow.Run) error {
+	email, err := run.Step("render", render)
+	if err != nil {
+		return err
+	}
+	if err := mail.Use("count").SendEmail(run, &email); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Notified sends a notification.
+type Notified struct{}
+
+// Handle runs the workflow.
+func (Notified) Handle(run *workflow.Run) error {
+	if err := notification.Send(run, Hello{}, &User{}); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Counted adds to a counter.
+type Counted struct{}
+
+// Handle runs the workflow.
+func (Counted) Handle(run *workflow.Run) error {
+	if err := model.Increment(run, &Stat{ID: 1}, "count", 1); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Deferring defers a send.
+type Deferring struct{}
+
+// Handle runs the workflow.
+func (Deferring) Handle(run *workflow.Run) error {
+	defer mail.Send(run, welcome())
+	return run.Sleep(day)
+}
+
+// Waiting waits for a token, whose value may be there.
+type Waiting struct{}
+
+// Handle runs the workflow.
+func (Waiting) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	_, err := run.WaitFor(Approved)
+	return err
+}
+
+// Until sleeps until a time.
+type Until struct{}
+
+// Handle runs the workflow.
+func (Until) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	return run.SleepUntil(run.StartedAt().Add(day))
+}
+
+// Keyed gives the mail the ID of the run, by which a transport may know it.
+type Keyed struct{}
+
+// Handle runs the workflow.
+func (Keyed) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, keyed(string(run.ID()))); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Named keeps that ID in a variable, and in a field of another.
+type Named struct{}
+
+// Handle runs the workflow.
+func (Named) Handle(run *workflow.Run) error {
+	id := string(run.ID())
+	var keys struct{ Values [1]string }
+	keys.Values[0] = id
+	if err := mail.Send(run, keyed(keys.Values[0])); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Declared declares such a variable.
+type Declared struct{}
+
+// Handle runs the workflow.
+func (Declared) Handle(run *workflow.Run) error {
+	var id = string(run.ID())
+	if err := mail.Send(run, keyed(id)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Handed gets that ID from a function that is given the run.
+type Handed struct{}
+
+// Handle runs the workflow.
+func (Handed) Handle(run *workflow.Run) error {
+	id := key(run)
+	if err := mail.Send(run, keyed(id)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Renamed asks another variable for it.
+type Renamed struct{}
+
+// Handle runs the workflow.
+func (Renamed) Handle(run *workflow.Run) error {
+	same := run
+	id := string(same.ID())
+	if err := mail.Send(run, keyed(id)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Ranged takes it from a loop.
+type Ranged struct{}
+
+// Handle runs the workflow.
+func (Ranged) Handle(run *workflow.Run) error {
+	key := ""
+	for _, key = range []string{string(run.ID())} {
+	}
+	if err := mail.Send(run, keyed(key)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Pointed sets it through a pointer.
+type Pointed struct{}
+
+// Handle runs the workflow.
+func (Pointed) Handle(run *workflow.Run) error {
+	key := new(string)
+	*key = string(run.ID())
+	if err := mail.Send(run, keyed(*key)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Read reads it into a variable.
+type Read struct{}
+
+// Handle runs the workflow.
+func (Read) Handle(run *workflow.Run) error {
+	var key string
+	read(&key, string(run.ID()))
+	if err := mail.Send(run, keyed(key)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Loaded sends what a step gives.
+type Loaded struct{}
+
+// Handle runs the workflow.
+func (Loaded) Handle(run *workflow.Run) error {
+	user, err := run.Step("load", load)
+	if err != nil {
+		return err
+	}
+	if err := mail.Send(run, keyed(user.Email)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Built builds its mail from the run.
+type Built struct{}
+
+// Handle runs the workflow.
+func (Built) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, built(run)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Handing gives the run to the function that makes the texter.
+type Handing struct{}
+
+// Handle runs the workflow.
+func (Handing) Handle(run *workflow.Run) error {
+	if err := texter(run).Send(run, "Hi"); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Computed sleeps for a time that it is given.
+type Computed struct{ For time.Duration }
+
+// Handle runs the workflow.
+func (w Computed) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	return run.Sleep(w.For)
 }
 
 // Leaving may end before it sleeps.
@@ -548,18 +809,105 @@ func (Handling) Handle(run *workflow.Run) error {
 	return run.Sleep(day)
 }
 
-// Writing writes the same row each time.
-type Writing struct{}
+// Mapped returns an error of its own.
+type Mapped struct{}
 
 // Handle runs the workflow.
-func (Writing) Handle(run *workflow.Run) error {
-	if err := model.Update(run, &Stat{ID: 1}, db.Values{"count": 1}); err != nil {
+func (Mapped) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return errUnsent
+	}
+	return run.Sleep(day)
+}
+
+// Else does something else without an error.
+type Else struct{}
+
+// Handle runs the workflow.
+func (Else) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	} else {
+		slog.InfoContext(run, "sent")
+	}
+	return run.Sleep(day)
+}
+
+// Later checks the error later.
+type Later struct{}
+
+// Handle runs the workflow.
+func (Later) Handle(run *workflow.Run) error {
+	err := mail.Send(run, welcome())
+	slog.InfoContext(run, "sent")
+	if err != nil {
 		return err
 	}
 	return run.Sleep(day)
 }
 
-// Going goes past the sleep with a goto.
+// Another checks another error.
+type Another struct{}
+
+// Handle runs the workflow.
+func (Another) Handle(run *workflow.Run) error {
+	stat, failed := model.Find[Stat](run, 1)
+	err := mail.Send(run, digest(stat.ID))
+	if failed != nil {
+		return failed
+	}
+	_ = err
+	return run.Sleep(day)
+}
+
+// Again checks what a second call gives.
+type Again struct{}
+
+// Handle runs the workflow.
+func (Again) Handle(run *workflow.Run) error {
+	err := mail.Send(run, welcome())
+	if err := cmp.Or(err, found(err)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Kept keeps the error in a field, and asks for it there.
+type Kept struct{}
+
+// Handle runs the workflow.
+func (Kept) Handle(run *workflow.Run) error {
+	var kept struct{ err error }
+	kept.err = mail.Send(run, welcome())
+	if kept.err != nil {
+		return kept.err
+	}
+	return run.Sleep(day)
+}
+
+// Nothing checks an error and does nothing.
+type Nothing struct{}
+
+// Handle runs the workflow.
+func (Nothing) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+	}
+	return run.Sleep(day)
+}
+
+// Tidying has a function where it returns the error.
+type Tidying struct{}
+
+// Handle runs the workflow.
+func (Tidying) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		defer func() { return }()
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Going goes to its end with a goto.
 type Going struct{}
 
 // Handle runs the workflow.
@@ -569,27 +917,21 @@ func (Going) Handle(run *workflow.Run) error {
 	}
 	goto done
 done:
-	log := func() {}
-	log()
+	_ = 1
 	return run.Sleep(day)
 }
 
-// Looping sends and sleeps in a loop.
+// Looping sends in a loop.
 type Looping struct{}
 
 // Handle runs the workflow.
-func (w Looping) Handle(run *workflow.Run) error {
+func (Looping) Handle(run *workflow.Run) error {
 	for range 2 {
 		if err := mail.Send(run, welcome()); err != nil {
 			return err
 		}
 	}
-	for i := range 2 {
-		if err := run.Sleep(day, workflow.Named(string(rune('a'+i)))); err != nil {
-			return err
-		}
-	}
-	return nil
+	return run.Sleep(day)
 }
 
 // Elsewhere sends in a function of its own.
@@ -598,69 +940,6 @@ type Elsewhere struct{}
 // Handle runs the workflow.
 func (Elsewhere) Handle(run *workflow.Run) error {
 	if err := send(run); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Computed sleeps for a time that it is given.
-type Computed struct{ For int }
-
-// Handle runs the workflow.
-func (w Computed) Handle(run *workflow.Run) error {
-	if err := mail.Send(run, welcome()); err != nil {
-		return err
-	}
-	if err := run.SleepUntil(time.Time{}); err != nil {
-		return err
-	}
-	return run.Sleep(time.Duration(w.For))
-}
-
-// Claiming waits for a token that it has claimed, whose value may be there.
-type Claiming struct{}
-
-// Handle runs the workflow.
-func (Claiming) Handle(run *workflow.Run) error {
-	claim := run.Inbox[bool]
-	inbox := claim(Approved)
-	_ = inbox
-	if err := mail.Send(run, welcome()); err != nil {
-		return err
-	}
-	_, err := run.WaitFor(Approved)
-	return err
-}
-
-// Afterwards defers a send once its last sleep is over.
-type Afterwards struct{}
-
-// Handle runs the workflow.
-func (Afterwards) Handle(run *workflow.Run) error {
-	if err := run.Sleep(day); err != nil {
-		return err
-	}
-	defer mail.Send(run, welcome())
-	return nil
-}
-
-// Retried sends in a step that is tried again.
-type Retried struct{}
-
-// Handle runs the workflow.
-func (Retried) Handle(run *workflow.Run) error {
-	if err := run.Do("send", send, workflow.Tries(3)); err != nil {
-		return err
-	}
-	return run.Sleep(day)
-}
-
-// Ending returns what its sleep does.
-type Ending struct{}
-
-// Handle runs the workflow.
-func (Ending) Handle(run *workflow.Run) error {
-	if err := mail.Send(run, welcome()); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep`
 		return err
 	}
 	return run.Sleep(day)
@@ -678,16 +957,87 @@ func (Aliased) Handle(run *workflow.Run) error {
 	return same.Sleep(day)
 }
 
-func limits() (workflow.Token[bool], time.Duration) { return Approved, day }
+// Borrowed makes another run sleep.
+type Borrowed struct{ Other *workflow.Run }
 
-// Spread gives a wait its arguments from one call.
+// Handle runs the workflow.
+func (w Borrowed) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	return w.Other.Sleep(day)
+}
+
+// Spread gives the send its arguments from one call.
 type Spread struct{}
 
 // Handle runs the workflow.
 func (Spread) Handle(run *workflow.Run) error {
+	if err := mail.Send(both(run)); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Valued calls the send and the sleep through variables.
+type Valued struct{}
+
+// Handle runs the workflow.
+func (Valued) Handle(run *workflow.Run) error {
+	mailing, sleep := mail.Send, run.Sleep
+	if err := mailing(run, welcome()); err != nil {
+		return err
+	}
 	if err := mail.Send(run, welcome()); err != nil {
 		return err
 	}
-	_, _, err := run.WaitWithin(limits())
-	return err
+	return sleep(day)
 }
+
+// Swallowed names its result, and a deferred function leaves the error of a digest out.
+type Swallowed struct{}
+
+// Handle runs the workflow.
+func (Swallowed) Handle(run *workflow.Run) (err error) {
+	defer func() {
+		if err != nil {
+			err = nil
+		}
+	}()
+	n, err := unmarked(run)
+	if err != nil {
+		return err
+	}
+	if err := mail.Send(run, digest(n)); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Numbered gives a number too, which its return names first.
+type Numbered struct{}
+
+// Handle runs the workflow.
+func (Numbered) Handle(run *workflow.Run) (int, error) {
+	if err := mail.Send(run, welcome()); err != nil {
+		return 0, err
+	}
+	return 1, run.Sleep(day)
+}
+
+// Called is what Calling runs.
+type Called struct{}
+
+// Handle runs the workflow.
+func (Called) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	return run.Sleep(day)
+}
+
+// Calling runs the Handle of another workflow.
+func Calling(run *workflow.Run) error { return Called{}.Handle(run) }

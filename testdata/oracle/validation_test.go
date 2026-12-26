@@ -14,6 +14,7 @@ import (
 	"example.com/app/validation/pointer"
 	"example.com/app/validation/regex"
 	"example.com/app/validation/signature"
+	"example.com/app/validation/signature/embed"
 	"example.com/app/validation/signature/given"
 	"example.com/app/validation/signature/nested"
 	"example.com/app/validation/signature/order"
@@ -22,10 +23,8 @@ import (
 )
 
 // validationWords matches the panics that the analyzers report, which package
-// validation and, for two fields of one name, package web raise. It leaves out
-// those of an embedded interface's Rules method, which don't say to declare a
-// func.
-var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)|^the Rules method of .* declare it as func |^struct .* has multiple fields with JSON name |^JSON name |^rule\.\w+ (takes a field pointer, |requires a (valid date\.Date|non-zero time\.Time) )`)
+// validation and, for two fields of one name, package web raise.
+var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)|^the Rules method of .* declare it as (func |Rules\(\) validation\.Rules)|^(unexported )?embedded .* defines Rules|^nested struct .* defines Rules|^struct .* has multiple fields with JSON name |^JSON name |^rule\.\w+ (takes a field pointer, |requires a (valid date\.Date|non-zero time\.Time) )`)
 
 // validationArea is the cases of the rules of go.laravel.com/validation/rule
 // that panic when they are built, of the forms with a misplaced
@@ -66,6 +65,7 @@ var validationArea = func() area {
 		"validation/pointer.Rules":              pointer.Rules,
 		"validation/pointer.Taken":              pointer.Taken,
 		"validation/signature.Signatures":       signature.Signatures,
+		"validation/signature/embed.Embeds":     embed.Embeds,
 		"validation/signature/given.Given":      given.Given,
 		"validation/signature/order.Order":      order.Order,
 		"validation/signature/nested.Places":    nested.Places,

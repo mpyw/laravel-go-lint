@@ -24,12 +24,6 @@ type Held struct {
 	Sum func() int
 }
 
-// List is a page that isn't a struct, which the framework refuses.
-type List []func() int
-
-// Component names the page.
-func (List) Component() string { return "List" }
-
 type server struct {
 	share func(*web.Request) (inertia.Props, error)
 }
@@ -69,7 +63,6 @@ func Unsure(r *web.Request, s server, shown inertia.Page, given ...inertia.Props
 		inertia.RenderPage(Report{Zero: count, Any: count}),
 		inertia.RenderPage(Lent{}),
 		inertia.RenderPage(Held{}),
-		inertia.RenderPage(List{count}),
 		page(inertia.Props{"total": count}),
 		of(func(int) (Stats, error) { return Stats{}, nil }),
 	}

@@ -1,0 +1,16 @@
+a provider that stores a verification can't
+
+Check: go test -count=1 ./authsetup
+
+diff --git a/internal/auth/application/application.go b/internal/auth/application/application.go
+--- a/internal/auth/application/application.go
++++ b/internal/auth/application/application.go
+@@ -349,7 +349,7 @@ func unverified(t, user types.Type) string {
+ 		signature := method.Signature()
+ 		if signature.Params().Len() == 2 && signature.Results().Len() == 1 && !signature.Variadic() &&
+ 			removed.Named(signature.Params().At(0).Type(), "context") == "Context" &&
+-			types.Identical(signature.Params().At(1).Type(), types.NewPointer(user)) &&
++			types.Identical(signature.Params().At(1).Type(), user) &&
+ 			types.Identical(signature.Results().At(0).Type(), types.Universe.Lookup("error").Type()) {
+ 			return ""
+ 		}

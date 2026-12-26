@@ -3,15 +3,14 @@ the dispatch doesn't call JobOptions
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/job/job.go b/internal/json/job/job.go
-index 7bb22bf0ade2..abe61112c085 100644
 --- a/internal/json/job/job.go
 +++ b/internal/json/job/job.go
-@@ -55,7 +55,7 @@
- // it calls these methods on the value that it is given (encode, queue/queue.go:613,
- // :620, :627). One whose receiver has no name reads none.
- func asked(t types.Type) bool {
--	return slices.ContainsFunc([]string{"JobOptions", "UniqueID", "DebounceID"}, func(name string) bool {
-+	return slices.ContainsFunc([]string{"UniqueID", "DebounceID"}, func(name string) bool {
- 		method := jobtype.Method(t, name)
+@@ -53,7 +53,7 @@ func report(pass *analysis.Pass, value dispatch.Value, v stored.Value) {
  
- 		return method != nil && !slices.Contains([]string{"", "_"}, method.Signature().Recv().Name())
+ // asked are the methods that the dispatch calls on the job that it is given, before it is
+ // stored (encode, queue/queue.go:613, :620, :627).
+-var asked = []string{"JobOptions", "UniqueID", "DebounceID"}
++var asked = []string{"UniqueID", "DebounceID"}
+ 
+ // Asks reports whether one of the methods called names, which the framework calls on a
+ // value of type t before it is stored, may read a field of it. One whose receiver has no

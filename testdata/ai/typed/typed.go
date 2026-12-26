@@ -9,6 +9,8 @@ import (
 
 	"go.laravel.com/ai"
 	"go.laravel.com/numeric"
+
+	"example.com/app/ai/typed/foreign"
 )
 
 // A Case gives the framework the answers that set the field, and runs one.
@@ -148,6 +150,11 @@ func run[T any](ctx context.Context) error {
 
 // Refused each give a type whose enum no answer passes.
 var Refused = []Case{
+	{[]string{`{"score":1}`, `{"score":"1"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[foreign.Rated]("typed").Prompt("q").Run(ctx) // want `every answer that sets Rated\.Score is refused, since the values of an enum are strings and Score has the type example\.com/app/ai/typed/foreign\.Score: use min and max in place of the enum, or make Score a string`
+
+		return err
+	}},
 	{[]string{`{"level":1}`, `{"level":"1"}`}, func(ctx context.Context) error {
 		_, err := ai.AgentOf[number]("typed").Prompt("q").Run(ctx) // want `every answer that sets number\.Level is refused, since the values of an enum are strings and Level has the type Level: use min and max in place of the enum, or make Level a string`
 
@@ -194,7 +201,7 @@ var Refused = []Case{
 		return err
 	}},
 	{[]string{`{"price":"2.5","points":1,"lines":{},"wait":1,"rows":[["a"]],"prices":["1"],"fixed":["1"],"order":{},"branch":{}}`}, func(ctx context.Context) error {
-		_, err := ai.AgentOf[read]("typed").Prompt("q").Run(ctx) // want `every answer that sets read\.Price is refused, since the values of an enum are strings and Price has the type go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Points is refused, since the values of an enum are strings and Points has the type Points$` `every answer that sets read\.Lines is refused, since the values of an enum are strings and Lines has the type map\[string\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Wait is refused, since the values of an enum are strings and Wait has the type time\.Duration$` `every answer that sets read\.Rows is refused, since the values of an enum are strings and Rows has the type \[\]\[\]string$` `every answer that sets read\.Prices is refused, since the values of an enum are strings and Prices has the type \[\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Fixed is refused, since the values of an enum are strings and Fixed has the type \[1\]\*go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Order is refused, since the values of an enum are strings and Order has the type struct\{Total \*go\.laravel\.com/numeric\.Decimal "json:\\"total\\""\}$` `every answer that sets read\.Tree is refused, since the values of an enum are strings and Tree has the type branch: remove the enum`
+		_, err := ai.AgentOf[read]("typed").Prompt("q").Run(ctx) // want `every answer that sets read\.Price is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object: make Price a string, and parse it` `every answer that sets read\.Points is refused, since Points is read from a string, and ai asks the model for a number: give Points a Schema method that returns the schema of a string` `every answer that sets read\.Lines is refused, since the values of an enum are strings and Lines has the type map\[string\]go\.laravel\.com/numeric\.Decimal$` `every answer that sets read\.Wait is refused, since the values of an enum are strings and Wait has the type time\.Duration$` `every answer that sets read\.Rows is refused, since the values of an enum are strings and Rows has the type \[\]\[\]string$` `every answer that puts a value in read\.Prices is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object` `every answer that puts a value in read\.Fixed is refused, since numeric\.Decimal is read from a string, and ai asks the model for an object` `every answer that sets read\.Order is refused, since the values of an enum are strings and Order has the type struct\{Total \*go\.laravel\.com/numeric\.Decimal "json:\\"total\\""\}$` `every answer that sets read\.Tree is refused, since the values of an enum are strings and Tree has the type branch: remove the enum`
 
 		return err
 	}},

@@ -5,12 +5,12 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -379,7 +379,7 @@
+@@ -390,7 +390,7 @@ func (b *body) read(block *ast.BlockStmt) {
  		case *ast.SelectorExpr:
  			harmless[ast.Unparen(n.X)] = true
  			// A method with a pointer receiver takes the row's address.
 -			if method, ok := b.info.Uses[n.Sel].(*types.Func); ok && b.within(n.X) && isPointer(method.Signature().Recv().Type()) {
 +			if method, ok := b.info.Uses[n.Sel].(*types.Func); ok && b.within(n.X) && isPointer(method.Signature().Recv().Type()) && false {
  				b.touched = append(b.touched, n)
- 			}
- 		case *ast.Ident:
+ 				if b.identifies(n.X) {
+ 					b.moved = append(b.moved, n)

@@ -12,7 +12,7 @@ checks:
   # A runner has 16 GB, so one of them runs at a time.
   # Those of the docs' examples have taken over 10 minutes on a busy runner, which is
   # where go test stops, so they give it a -timeout of their own.
-  - match: ^go test (?:-count=1 |-timeout=20m |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
+  - match: ^go test (?:-count=1 |-timeout=20m |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm|TestAliasesChangeNoReport)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
     packages: [./$1, ./cmd/laravelgolint]
     files: [testdata, docs, README.md, go.mod]
     serial: true
@@ -60,7 +60,7 @@ checks:
   - match: ^go test .*\./(appcontext)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/appcontext]
-  - match: ^go test .*\./(authlookup|authresult|authuser|userpassword)$
+  - match: ^go test .*\./(authlookup|authresult|authsetup|authuser|cryptsetting|socialprovider|userpassword)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/auth]
   - match: ^go test .*\./(modelcolumn)$
@@ -75,6 +75,9 @@ checks:
   - match: ^go test .*\./(broadcastchannel|event|mailbody|notification|queuedmessage|slackaction)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/event]
+  - match: ^go test .*\./(faker)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/factory]
   - match: ^go test .*\./(modelrelation)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/factory, testdata/model]
@@ -90,9 +93,12 @@ checks:
   - match: ^go test .*\./(queuejob|workflow)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/queue]
-  - match: ^go test .*\./(builderresult|middlewareexclusion|routetable|routeurl)$
+  - match: ^go test .*\./(builderresult|middlewareexclusion|routeurl)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/route]
+  - match: ^go test .*\./(routetable)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/auth, testdata/route]
   - match: ^go test .*\./(schedule)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/schedule]
@@ -111,7 +117,7 @@ checks:
 
   # --- The packages that the analyzers share
   # These load fixtures of several areas, or list the folders.
-  - match: ^go test .*\./(internal/(?:app/stack|auth/credential|event/action|hint|infra/redis|infra/unread|model/fix|model/trash|program|queue/dispatch|queue/known|route/exclusion|route/handler|route/named|validation/entry|validation/rules))$
+  - match: ^go test .*\./(internal/(?:app/stack|auth/credential|auth/setup|auth/unregistered|event/action|hint|infra/redis|infra/unread|model/fix|model/trash|program|queue/dispatch|queue/known|route/exclusion|route/handler|route/named|validation/entry|validation/rules))$
     packages: [./$1]
     files: [testdata]
   - match: ^go test .*\./(internal/route/signature)$
@@ -120,6 +126,9 @@ checks:
   - match: ^go test .*\./(internal/web/unasked)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/web]
+  # It reads the code of every analyzer.
+  - match: ^go test .*\./internal/typename$
+    packages: [./internal/typename, ./cmd/laravelgolint]
   # The list of the sites is checked against the wants of the fixtures.
   - match: ^go test .*\./internal/sites$
     packages: [./internal/sites]

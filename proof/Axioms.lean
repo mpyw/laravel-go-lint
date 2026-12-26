@@ -593,6 +593,8 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Validation.Walk.bind_exact
 #print axioms LaravelGoLint.Validation.Walk.Covered.mono
 #print axioms LaravelGoLint.Validation.Walk.doubt_needed
+#print axioms LaravelGoLint.Validation.Walk.doubts_found
+#print axioms LaravelGoLint.Validation.Walk.embed_witness
 #print axioms LaravelGoLint.Validation.Walk.found_misplaced
 #print axioms LaravelGoLint.Validation.Walk.given_needed
 #print axioms LaravelGoLint.Validation.Walk.items_children

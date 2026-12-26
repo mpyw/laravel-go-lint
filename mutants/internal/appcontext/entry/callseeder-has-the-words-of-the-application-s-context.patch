@@ -1,0 +1,16 @@
+CallSeeder has the words of the application's context
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -43,7 +43,7 @@ func Run(pass *analysis.Pass) {
+ 			// CallSeeder reads the seeding run of its context, not the application
+ 			// (seed.go:208).
+ 			if fn.FullName() == "go.laravel.com.CallSeeder" {
+-				name, ok, words = "laravel.CallSeeder", true, seeding
++				name, ok, words = "laravel.CallSeeder", true, table.Words
+ 			}
+ 		}
+ 		if !ok {

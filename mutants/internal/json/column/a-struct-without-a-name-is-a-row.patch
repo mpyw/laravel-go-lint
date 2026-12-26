@@ -1,0 +1,23 @@
+a struct without a name is a row
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/column/column.go b/internal/json/column/column.go
+--- a/internal/json/column/column.go
++++ b/internal/json/column/column.go
+@@ -72,14 +72,7 @@
+ 		}
+ 	})
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+-	in.Preorder([]ast.Node{(*ast.TypeSpec)(nil)}, func(n ast.Node) {
+-		// A struct without a name of its own, as that of an alias, may only hold a
+-		// value for the code around it, and never be a row.
+-		spec := n.(*ast.TypeSpec)
+-		if s, ok := ast.Unparen(spec.Type).(*ast.StructType); ok && !spec.Assign.IsValid() {
+-			fields(pass, s)
+-		}
+-	})
++	in.Preorder([]ast.Node{(*ast.StructType)(nil)}, func(n ast.Node) { fields(pass, n.(*ast.StructType)) })
+ }
+ 
+ // fields reports the fields of a declared struct that have the type db.JSON[T] or

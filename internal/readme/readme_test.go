@@ -304,6 +304,7 @@ const factoriesPreamble = `package %s
 import (
 	"context"
 	"database/sql/driver"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
@@ -334,6 +335,8 @@ var (
 	userRoles *factory.Factory[UserRole]
 	authors   *factory.Factory[Author]
 	books     *factory.Factory[Book]
+	fake      *factory.Faker
+	_         = time.Hour
 	_         driver.Valuer
 	_         model.Model
 	_         = db.Values{}
@@ -398,11 +401,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
+	"go.laravel.com/crypt"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
@@ -478,6 +484,85 @@ var (
 	_      = fmt.Sprint
 	_      = hash.Check
 	_      = strings.HasPrefix
+	_      = social.GitHub
+	_      = crypt.AES256CBC
+	_      = os.Getenv
+)
+`
+
+// The auth program preamble declares the user types and providers of the examples of
+// the auth page that need a whole program. It doesn't import the fixtures of the other
+// examples, since those register providers of their own.
+const authProgramPreamble = `package main // %s
+
+import (
+	"context"
+
+	"go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+type Clerk struct {
+	ID    int64
+	Email string
+}
+
+func (Clerk) AuthIdentifier() string    { return "" }
+func (Clerk) AuthPassword() string      { return "" }
+func (Clerk) AuthRememberToken() string { return "" }
+
+type clerks struct{ auth.ModelUsers[Clerk] }
+
+type Staff struct {
+	ID     int64
+	Handle string
+}
+
+func (Staff) AuthIdentifier() string    { return "" }
+func (Staff) AuthPassword() string      { return "" }
+func (Staff) AuthRememberToken() string { return "" }
+
+type staffUsers struct{ auth.ModelUsers[Staff] }
+
+func (staffUsers) FindByEmail(context.Context, string) (*Staff, error) { return nil, nil }
+
+type Keyed struct {
+	ID    int64 ` + "`db:\"staff_id\"`" + `
+	Email string
+}
+
+func (Keyed) AuthIdentifier() string    { return "" }
+func (Keyed) AuthPassword() string      { return "" }
+func (Keyed) AuthRememberToken() string { return "" }
+
+type keyedUsers struct{ auth.ModelUsers[Keyed] }
+
+func (keyedUsers) UpdateRememberToken(context.Context, *Keyed, string) error { return nil }
+
+type Verified struct{ ID int64 }
+
+func (Verified) AuthIdentifier() string       { return "" }
+func (Verified) AuthPassword() string         { return "" }
+func (Verified) AuthRememberToken() string    { return "" }
+func (Verified) HasVerifiedEmail() bool       { return false }
+func (Verified) EmailForVerification() string { return "" }
+
+type lookups struct{}
+
+func (lookups) Find(context.Context, string) (*Verified, error)                { return nil, nil }
+func (lookups) FindForLogin(context.Context, string) (*Verified, error)        { return nil, nil }
+func (lookups) FindByEmail(context.Context, string) (*Verified, error)         { return nil, nil }
+func (lookups) UpdatePassword(context.Context, *Verified, string) error        { return nil }
+func (lookups) UpdateRememberToken(context.Context, *Verified, string) error   { return nil }
+
+var (
+	_ *config.Config
+	_ *web.Request
+	_ *routing.Router
+	_ *laravel.Options
 )
 `
 
@@ -555,8 +640,11 @@ import (
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/pagination"
 	"go.laravel.com/mail"
+	"go.laravel.com/notification"
 	"go.laravel.com/process"
+	"go.laravel.com/slack"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -565,6 +653,7 @@ import (
 
 var (
 	_ context.Context
+	_ pagination.Page
 	_ = fmt.Sprintf
 	_ = http.StatusGone
 	_ validation.Rules
@@ -584,6 +673,7 @@ var (
 	_ = storage.From
 
 	support mail.Address
+	sales   Office
 )
 
 type User struct {
@@ -601,6 +691,16 @@ type ListUsers struct {
 
 func (f *ListUsers) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Sort, rule.In("id", "name")))
+}
+
+type Office struct{ ID int64 }
+
+func (Office) SlackRoute() slack.Route { return slack.Route{Channel: "C0123ABCDEF"} }
+
+type alert struct{ message slack.Message }
+
+func (a alert) Messages(context.Context, Office) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{a.message}}, nil
 }
 
 func save(*web.Request) error { return nil }
@@ -822,9 +922,18 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/broadcast"
 	"go.laravel.com/cache"
+	"go.laravel.com/crypt"
+	"go.laravel.com/db"
+	"go.laravel.com/feature"
+	"go.laravel.com/httpclient"
+	"go.laravel.com/log"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/notification"
 	"go.laravel.com/queue"
+	"go.laravel.com/slack"
 	"go.laravel.com/web"
 	"go.laravel.com/workflow"
 )
@@ -846,8 +955,29 @@ func deliver(context.Context, string) error { return nil }
 
 func exported(path string) {}
 
+type Customer struct{ Email string }
+
+func (c Customer) MailAddress() mail.Address { return mail.Addr(c.Email) }
+
+type Notice struct{ Message mail.Message }
+
+func (n Notice) Messages(context.Context, Customer) (notification.Messages, error) {
+	return notification.Messages{Mail: n.Message}, nil
+}
+
+type Onboard struct{}
+
+func (Onboard) Handle(*workflow.Run) error { return nil }
+
 var (
 	_    = sendAfter
+	_    broadcast.Channel
+	_    = crypt.Encrypt
+	_    db.Values
+	_    feature.Global
+	_    = httpclient.JSON
+	_    = log.With
+	_    slack.Button
 	_    = deliver
 	_    model.CreatingHook
 	_    = exported
@@ -955,6 +1085,7 @@ const appContextPreamble = `package %s
 
 import (
 	"context"
+	"html/template"
 	"testing"
 	"time"
 
@@ -1012,6 +1143,7 @@ var (
 	_        time.Duration
 	_        cache.Cache
 	_        config.Config
+	_        template.FuncMap
 	_        date.Date
 	_        = auth.WithUser[User]
 	_        = model.Query[User]
@@ -1214,6 +1346,7 @@ import (
 	"time"
 
 	"go.laravel.com/ai"
+	"go.laravel.com/numeric"
 )
 
 type input struct{}
@@ -1226,7 +1359,7 @@ var (
 	lookup  ai.Tool
 	trim    ai.StepStartHookFn
 	owner   ai.Owner
-	_       = []any{ctx, q, id, support, refund, lookup, trim, owner, time.Second}
+	_       = []any{ctx, q, id, support, refund, lookup, trim, owner, time.Second, numeric.Parse}
 )
 `
 
@@ -1359,7 +1492,12 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
+	"auth.md": {authPreamble, map[string]string{
+		// The reports on a program's guards and providers are in package main.
+		"laravel.Run(": authProgramPreamble,
+		// The report on a login with a provider that nothing registers is only in a program.
+		`"GitLab"`: inProgram(authPreamble, ""),
+	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{
 		// The report on a global middleware is only in a program.

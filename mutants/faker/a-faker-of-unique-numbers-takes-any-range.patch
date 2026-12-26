@@ -1,0 +1,15 @@
+a faker of unique numbers takes any range
+
+Check: go test -count=1 ./faker
+
+diff --git a/faker/faker.go b/faker/faker.go
+--- a/faker/faker.go
++++ b/faker/faker.go
+@@ -43,7 +43,6 @@ var refusals = map[string]func(args []constant.Value) string{
+ 	fakerMethod + "PastDate":      negative("PastDate requires a non-negative duration"),
+ 	fakerMethod + "FutureDate":    negative("FutureDate requires a non-negative duration"),
+ 	fakerMethod + "Number":        unordered("Number requires low to be less than or equal to high"),
+-	uniqueMethod + "Number":       unordered("Unique().Number requires low to be less than or equal to high"),
+ 	fakerMethod + "Float":         unordered("Float requires low to be less than or equal to high"),
+ 	fakerMethod + "Decimal":       decimal,
+ }

@@ -1,0 +1,16 @@
+a body of a client isn't stored as JSON
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/posted/posted.go b/internal/json/posted/posted.go
+--- a/internal/json/posted/posted.go
++++ b/internal/json/posted/posted.go
+@@ -16,7 +16,7 @@ const path = "go.laravel.com/httpclient"
+ 
+ // Run reports each body that can't be encoded.
+ func Run(pass *analysis.Pass) {
+-	names := map[string]bool{path + ".JSON": true, "(*" + path + ".Client).JSON": true}
++	names := map[string]bool{path + ".JSON": true}
+ 	stored.Calls(pass, names, func(_ *ast.CallExpr, _ string, args []ast.Expr) {
+ 		stored.Given(pass, args[0], stored.Value{Act: "request with the JSON body %s"})
+ 	})

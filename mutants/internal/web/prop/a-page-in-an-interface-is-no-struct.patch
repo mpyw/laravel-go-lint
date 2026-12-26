@@ -1,0 +1,16 @@
+a page in an interface is no struct
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -290,7 +290,7 @@ func (c checker) page(e ast.Expr) {
+ // (inertia/page.go:89).
+ func notStruct(e ast.Expr, t types.Type) bool {
+ 	switch u := t.Underlying().(type) {
+-	case *types.Struct, *types.Interface:
++	case *types.Struct:
+ 		return false
+ 	case *types.Basic:
+ 		return u.Kind() != types.UntypedNil

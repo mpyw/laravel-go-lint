@@ -3,7 +3,6 @@ a call of CurrentStep is read twice
 Check: go test -count=1 ./workflow
 
 diff --git a/internal/queue/step/step.go b/internal/queue/step/step.go
-index fd43bff04780..40497f1fa9cc 100644
 --- a/internal/queue/step/step.go
 +++ b/internal/queue/step/step.go
 @@ -33,7 +33,7 @@
@@ -14,4 +13,4 @@ index fd43bff04780..40497f1fa9cc 100644
 +		if fn == nil || fn.FullName() != workflow+".CurrentStep" {
  			return true
  		}
- 		if ctx := call.Args[0]; jobtype.Spell(pass.TypesInfo.TypeOf(ctx)) == "*"+workflow+".Run" {
+ 		if ctx := call.Args[0]; typename.Is(pass.TypesInfo.TypeOf(ctx), "*"+workflow+".Run") {

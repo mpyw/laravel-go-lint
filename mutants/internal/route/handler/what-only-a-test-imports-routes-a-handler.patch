@@ -5,8 +5,8 @@ Check: go test -count=1 ./routetable
 diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
 --- a/internal/route/handler/handler.go
 +++ b/internal/route/handler/handler.go
-@@ -108,7 +108,7 @@
- 		return nil
+@@ -118,7 +118,7 @@ func check(pass *analysis.Pass) Result {
+ 		return Result{}
  	}
  	packages := map[string]Package{}
 -	for _, f := range whole.Facts(pass) {

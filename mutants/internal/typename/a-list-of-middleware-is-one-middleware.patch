@@ -1,0 +1,16 @@
+a list of middleware is one middleware
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -57,7 +57,7 @@
+ 	case *types.Pointer:
+ 		return "*" + Of(t.Elem())
+ 	case *types.Slice:
+-		return "[]" + Of(t.Elem())
++		return Of(t.Elem())
+ 	case *types.Basic:
+ 		return t.Name()
+ 	case *types.Interface:

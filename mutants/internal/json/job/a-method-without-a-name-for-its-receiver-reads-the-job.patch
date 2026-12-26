@@ -3,11 +3,10 @@ a method without a name for its receiver reads the job
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/job/job.go b/internal/json/job/job.go
-index 7bb22bf0ade2..1714f8b067ad 100644
 --- a/internal/json/job/job.go
 +++ b/internal/json/job/job.go
-@@ -58,7 +58,7 @@
- 	return slices.ContainsFunc([]string{"JobOptions", "UniqueID", "DebounceID"}, func(name string) bool {
+@@ -62,7 +62,7 @@ func Asks(t types.Type, names []string) bool {
+ 	return slices.ContainsFunc(names, func(name string) bool {
  		method := jobtype.Method(t, name)
  
 -		return method != nil && !slices.Contains([]string{"", "_"}, method.Signature().Recv().Name())

@@ -3,15 +3,14 @@ an Authorize problem has the words of another
 Check: go test -count=1 ./webform
 
 diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
-index f2ea640a0055..26f442100b2e 100644
 --- a/internal/validation/form/form.go
 +++ b/internal/validation/form/form.go
-@@ -87,7 +87,7 @@
+@@ -91,7 +91,7 @@ func methodPlaces(t types.Type, method *types.Func) []types.Object {
  // of a type in it isn't known.
  func (p *Problem) Words() string {
  	switch {
 -	case p.Web != "":
 +	case false:
  		return schema.TypeWords(p.Web, p.args...)
- 	case p.twice:
- 		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.name)
+ 	case p.format != "":
+ 		return schema.TypeWords(p.format, p.args...)

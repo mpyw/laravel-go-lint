@@ -3,11 +3,10 @@ a type that panics has an enum
 Check: go test -count=1 ./aischema
 
 diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
-index 35e33b45ac40..c8878049f089 100644
 --- a/internal/ai/enum/enum.go
 +++ b/internal/ai/enum/enum.go
-@@ -262,7 +262,7 @@
- 			t = p.Elem()
+@@ -269,7 +269,7 @@ func (w *walker) fields(owner types.Type, s *types.Struct, props *[]property) bo
+ 			t, optional = p.Elem(), true
  		}
  		reports, ok := w.node(t)
 -		if !ok {

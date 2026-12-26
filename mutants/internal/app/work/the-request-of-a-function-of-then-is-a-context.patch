@@ -3,13 +3,12 @@ the request of a function of Then is a context
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..9d7fd5743048 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -806,7 +806,7 @@
+@@ -807,7 +807,7 @@
  	case unnamed(own):
  		what := "context"
- 		if ended.Is(c.pass.TypesInfo.TypeOf(own.Type), ended.Request) {
+ 		if typename.Is(c.pass.TypesInfo.TypeOf(own.Type), ended.Request) {
 -			what = "request"
 +			_ = what
  		}

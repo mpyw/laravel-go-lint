@@ -3,15 +3,14 @@ a field of any type registers channels
 Check: go test -count=1 ./broadcastchannel
 
 diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
-index 9d760b57c823..0fb431c6a86a 100644
 --- a/internal/event/parameter/parameter.go
 +++ b/internal/event/parameter/parameter.go
-@@ -154,7 +154,7 @@
+@@ -155,7 +155,7 @@
  func (c *checker) given(n ast.Node) ast.Expr {
  	switch n := n.(type) {
  	case *ast.CompositeLit:
--		if types.TypeString(types.Unalias(c.info.TypeOf(n)), nil) != laravel+".Routes" {
-+		if types.TypeString(types.Unalias(c.info.TypeOf(n)), nil) == "" {
+-		if !typename.Is(c.info.TypeOf(n), laravel+".Routes") {
++		if typename.Is(c.info.TypeOf(n), "") {
  			return nil
  		}
  		for _, e := range n.Elts {

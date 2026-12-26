@@ -6,28 +6,27 @@ of the sites can catch them.
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 
 diff --git a/proof/SITES.md b/proof/SITES.md
-index a9b911d67ae4..38f18413b01b 100644
 --- a/proof/SITES.md
 +++ b/proof/SITES.md
-@@ -113,7 +113,7 @@
+@@ -114,7 +114,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
  
  | package | Reported | Missed | Out of scope | Internal | total |
  | --- | --- | --- | --- | --- | --- |
 -| `model` | 72 | 22 | 1 | 2 | 97 |
 +| `model` | 71 | 22 | 1 | 2 | 96 |
- | `factory` | 2 | 21 | 1 | 0 | 24 |
+ | `factory` | 16 | 6 | 2 | 0 | 24 |
  | `schedule` | 19 | 1 | 5 | 0 | 25 |
  | `task` | 3 | 1 | 0 | 0 | 4 |
-@@ -163,7 +163,7 @@
+@@ -164,7 +164,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
  | `view` | 0 | 27 | 0 | 0 | 27 |
  | `vite` | 0 | 0 | 6 | 0 | 6 |
  | `web` | 20 | 15 | 20 | 5 | 60 |
--| total | 246 | 707 | 401 | 66 | 1420 |
-+| total | 245 | 707 | 401 | 66 | 1419 |
+-| total | 281 | 671 | 402 | 66 | 1420 |
++| total | 280 | 671 | 402 | 66 | 1419 |
  
  ## Sites
  
-@@ -240,7 +240,6 @@
+@@ -241,7 +241,6 @@ The packages are in the test's order: the checked ones, then the others by path.
  | `model/relation.go:595` | panic | `"model: %s's tag has the option scope=%s, so %s has the method func (%[3]s) %[2]s(q *model.Builder[%[3]s]) *model.Builder[%[3]s]"` | Reported | modeltag: H8 |
  | `model/relation.go:652` | panic | `"model: the %s relationship reads %s's %s column, but %s has no field for it"` | Reported | modeltag: H4, N9 |
  | `model/relation.go:902` | panic | `"model: %s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)"` | Reported | modelrelation: D4, E7 |

@@ -1,0 +1,16 @@
+an alias of context.Context is another type to a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -47,7 +47,7 @@
+ // Of spells t as Is reads it, without type arguments. A type that Is doesn't know, such as a
+ // map, is "?".
+ func Of(t types.Type) string {
+-	switch t := types.Unalias(t).(type) {
++	switch t := t.(type) {
+ 	case *types.Named:
+ 		if t.Obj().Pkg() == nil {
+ 			return t.Obj().Name()

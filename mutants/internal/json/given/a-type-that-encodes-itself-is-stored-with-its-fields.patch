@@ -3,11 +3,10 @@ a type that encodes itself is stored with its fields
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/given/given.go b/internal/json/given/given.go
-index 364071e8f8af..c84f44dae19a 100644
 --- a/internal/json/given/given.go
 +++ b/internal/json/given/given.go
-@@ -216,7 +216,7 @@
- 	if !returns(t) {
+@@ -255,7 +255,7 @@ func keeps(t types.Type, seen *walk) bool {
+ 	if seen.back && !returns(t) || encode.Find(t) != nil {
  		return false
  	}
 -	if encode.Itself(t) {

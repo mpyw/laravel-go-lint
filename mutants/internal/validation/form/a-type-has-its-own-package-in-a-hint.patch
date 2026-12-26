@@ -3,13 +3,12 @@ a type has its own package in a hint
 Check: go test -count=1 ./webform
 
 diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
-index d04f39d429dc..e35c468b57d8 100644
 --- a/internal/validation/form/hint.go
 +++ b/internal/validation/form/hint.go
-@@ -76,7 +76,7 @@
- 		return ""
- 	}
- 	spelled := types.TypeString(declared.Type(), func(pkg *types.Package) string {
+@@ -130,7 +130,7 @@ func (p *Problem) scalarHint(pass *analysis.Pass) string {
+ // written is the declaration of an embedded field as one with a name.
+ func written(declared *types.Var) string {
+ 	return declared.Name() + " " + types.TypeString(declared.Type(), func(pkg *types.Package) string {
 -		if pkg == declared.Pkg() {
 +		if false {
  			return ""

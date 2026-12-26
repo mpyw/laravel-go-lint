@@ -1,0 +1,16 @@
+the first guard of a stack takes the place of the others
+
+Check: go test -count=1 ./authsetup
+
+diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
+--- a/internal/auth/stacks/stacks.go
++++ b/internal/auth/stacks/stacks.go
+@@ -214,7 +214,7 @@ func Overtaken(pass *analysis.Pass, stack []ast.Expr, in string) (all []analysis
+ 		if end == start {
+ 			continue
+ 		}
+-		last := guardUser(pass, stack[end-1])
++		last := guardUser(pass, stack[start])
+ 		for _, e := range stack[start:end] {
+ 			user := guardUser(pass, e)
+ 			if types.Identical(user, last) {

@@ -5,12 +5,12 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -536,7 +536,7 @@
- 	results := fn.Signature().Results()
+@@ -615,7 +615,7 @@ func (r reader) quiet(fn *types.Func, c call.Call, expr *ast.CallExpr) bool {
  
- 	return c.Name != "" && results.Len() > 0 && !isError(results.At(results.Len()-1).Type()) &&
--		!slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) })
-+		!slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) && false })
- }
- 
- // holds reports whether a value of t may hold a context or a connection, as an interface
+ 		return !takes || slices.Contains(reads, fn.Name())
+ 	}
+-	if slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) }) {
++	if slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) && false }) {
+ 		return false
+ 	}
+ 	// A function that writes needs a context or a connection, and may fail. One without a

@@ -3,6 +3,7 @@ package builder
 import (
 	"context"
 	"encoding/json/jsontext"
+	"time"
 
 	"go.laravel.com/ai"
 	"go.laravel.com/lang"
@@ -109,4 +110,11 @@ var Locales = []Case[context.Context]{
 		func(ctx context.Context) { lang.WithLocale(ctx, "es") }, // want "WithLocale returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
 		func(ctx context.Context) context.Context { return lang.WithLocale(ctx, "es") },
 	},
+}
+
+// Unlimited drop the copy that Timeout returns. Nothing reads the limit, so aiagent reports
+// them, and to use the copy wouldn't help.
+func Unlimited(a ai.Definition[string], p ai.Pending[string]) {
+	a.Timeout(time.Minute)
+	p.Timeout(time.Minute)
 }

@@ -12,6 +12,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // An outcome is how a function says that someone may not go on.
@@ -135,7 +137,7 @@ func checkOf(info *types.Info, call *ast.CallExpr) (check, bool) {
 	if c, ok := checks[fn.Origin().FullName()]; ok {
 		return c, true
 	}
-	if !strings.HasPrefix(fn.FullName(), "("+response+").") || info.TypeOf(call).String() != response {
+	if !strings.HasPrefix(fn.FullName(), "("+response+").") || !typename.Is(info.TypeOf(call), response) {
 		return check{}, false
 	}
 	// In a method expression, what is before the dot is a type.
@@ -232,7 +234,7 @@ func placeIn(sig *types.Signature, other place) place {
 	if n == 0 {
 		return other
 	}
-	switch sig.Results().At(n - 1).Type().String() {
+	switch typename.Of(sig.Results().At(n - 1).Type()) {
 	case response:
 		return handler
 	case "error":

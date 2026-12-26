@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // Handle and HandleSignature are the name and the Signature of the method that
@@ -145,7 +146,7 @@ func Signature(t types.Type, name string) string {
 	sig := method.Signature()
 	params := list(sig.Params())
 	if sig.Variadic() {
-		last := Spell(sig.Params().At(sig.Params().Len() - 1).Type())
+		last := typename.Of(sig.Params().At(sig.Params().Len() - 1).Type())
 		params = strings.TrimSuffix(params, last) + "..." + strings.TrimPrefix(last, "[]")
 	}
 
@@ -211,7 +212,7 @@ func IsWorkflow(t types.Type) bool {
 	sig := method.Signature()
 	last := sig.Results().Len() - 1
 
-	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && (last == 0 || last == 1) && Spell(sig.Results().At(last).Type()) == "error"
+	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && (last == 0 || last == 1) && typename.Is(sig.Results().At(last).Type(), "error")
 }
 
 // Text writes t for a report, with the name of its package. A generic type has only
@@ -242,40 +243,14 @@ func Name(t types.Type) string {
 		return ""
 	}
 
-	return star + Spell(named)
+	return star + typename.Of(named)
 }
 
 func list(vars *types.Tuple) string {
 	var out []string
 	for v := range vars.Variables() {
-		out = append(out, Spell(v.Type()))
+		out = append(out, typename.Of(v.Type()))
 	}
 
 	return strings.Join(out, ", ")
-}
-
-// Spell writes a type that the queue asks for, such as *go.laravel.com/queue.Batch.
-// An alias is the type that it stands for, and an interface without methods is any.
-// A type of another shape, such as a map, is "?".
-func Spell(t types.Type) string {
-	switch t := types.Unalias(t).(type) {
-	case *types.Named:
-		if t.Obj().Pkg() == nil {
-			return t.Obj().Name()
-		}
-
-		return t.Obj().Pkg().Path() + "." + t.Obj().Name()
-	case *types.Pointer:
-		return "*" + Spell(t.Elem())
-	case *types.Slice:
-		return "[]" + Spell(t.Elem())
-	case *types.Basic:
-		return t.Name()
-	case *types.Interface:
-		if t.Empty() {
-			return "any"
-		}
-	}
-
-	return "?"
 }

@@ -1,0 +1,16 @@
+bcrypt takes no more than 30 rounds
+
+Check: go test -count=1 ./internal/auth/setting
+
+diff --git a/internal/auth/setting/rounds.go b/internal/auth/setting/rounds.go
+--- a/internal/auth/setting/rounds.go
++++ b/internal/auth/setting/rounds.go
+@@ -23,7 +23,7 @@ const roundsRefused = "crypto/bcrypt: cost %d is outside allowed inclusive range
+ //declscope:shared(test) // held to bcrypt's source
+ const (
+ 	roundsMin = 4
+-	roundsMax = 31
++	roundsMax = 30
+ )
+ 
+ const (

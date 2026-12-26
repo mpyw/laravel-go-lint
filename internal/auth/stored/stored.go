@@ -19,6 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -168,7 +169,7 @@ func (f *function) decoder(call *ast.CallExpr) int {
 		return -2
 	}
 	recv := fn.Signature().Recv()
-	if recv == nil || recv.Type().String() != "*"+webPath+".Request" {
+	if recv == nil || !typename.Is(recv.Type(), "*"+webPath+".Request") {
 		return -2
 	}
 	at, ok := decoders[fn.Name()]

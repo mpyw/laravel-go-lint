@@ -3,15 +3,14 @@ a field that holds an interface with methods should be exported
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/given/given.go b/internal/json/given/given.go
-index 364071e8f8af..52b2d788be28 100644
 --- a/internal/json/given/given.go
 +++ b/internal/json/given/given.go
-@@ -211,7 +211,7 @@
+@@ -250,7 +250,7 @@ func keeps(t types.Type, seen *walk) bool {
  		return true
  	}
  	if i, ok := t.Underlying().(*types.Interface); ok {
--		return i.Empty()
-+		return i != nil
+-		return i.Empty() || !seen.back
++		return i != nil || !seen.back
  	}
- 	if !returns(t) {
+ 	if seen.back && !returns(t) || encode.Find(t) != nil {
  		return false

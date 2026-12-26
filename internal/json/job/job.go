@@ -47,15 +47,19 @@ func report(pass *analysis.Pass, value dispatch.Value, v stored.Value) {
 	if s, ok := as.Underlying().(*types.Struct); ok {
 		as = keyed(as, s)
 	}
-	v.At, v.Type, v.As, v.Expr, v.Kept = value.At, value.Type, as, e, asked(value.Type)
+	v.At, v.Type, v.As, v.Expr, v.Kept = value.At, value.Type, as, e, Asks(value.Type, asked)
 	stored.Report(pass, v)
 }
 
-// asked reports whether the dispatch may read a field of the job before it is stored:
-// it calls these methods on the value that it is given (encode, queue/queue.go:613,
-// :620, :627). One whose receiver has no name reads none.
-func asked(t types.Type) bool {
-	return slices.ContainsFunc([]string{"JobOptions", "UniqueID", "DebounceID"}, func(name string) bool {
+// asked are the methods that the dispatch calls on the job that it is given, before it is
+// stored (encode, queue/queue.go:613, :620, :627).
+var asked = []string{"JobOptions", "UniqueID", "DebounceID"}
+
+// Asks reports whether one of the methods called names, which the framework calls on a
+// value of type t before it is stored, may read a field of it. One whose receiver has no
+// name reads none.
+func Asks(t types.Type, names []string) bool {
+	return slices.ContainsFunc(names, func(name string) bool {
 		method := jobtype.Method(t, name)
 
 		return method != nil && !slices.Contains([]string{"", "_"}, method.Signature().Recv().Name())

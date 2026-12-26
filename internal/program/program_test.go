@@ -92,7 +92,7 @@ func TestNoOtherStructHasTheNameOfAnOption(t *testing.T) {
 			}
 		}
 	}
-	for _, option := range []string{"HTTP", "Middleware"} {
+	for _, option := range []string{"HTTP", "Middleware", "Users"} {
 		if !slices.Equal(owners[option], []string{"Options"}) {
 			t.Errorf("the structs with a field %s are %q", option, owners[option])
 		}

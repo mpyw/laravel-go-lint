@@ -3,15 +3,14 @@ a login may name an embedded struct
 Check: go test -count=1 -run TestAnalyzer ./modelcolumn
 
 diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
-index b5a681d11beb..fe2db6cecc3c 100644
 --- a/internal/model/calls/calls.go
 +++ b/internal/model/calls/calls.go
-@@ -439,7 +439,7 @@
+@@ -439,7 +439,7 @@ func viaFactory(fn string, name Arg) *Spec {
  // login is what ModelUsers.FindForLogin (auth/users.go:81-85 of
  // go.laravel.com v0.5.0) checks: it calls Where on a Query[U] with
  // Username, =, and the login, a string.
 -var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}
 +var login = Spec{Args: []Arg{where(0)}, Compares: "="}
  
- // A Call is a call into the model package.
- type Call struct {
+ // Login is the call of ModelUsers.FindForLogin that looks a login up by column, the
+ // Username of an auth.ModelUsers or of an auth.Session, for the users of type user.

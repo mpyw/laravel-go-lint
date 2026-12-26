@@ -29,6 +29,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -277,8 +278,8 @@ func faultsOf(info *types.Info, found lookup) (faults []fault) {
 }
 
 // faultOf returns the return that gives back the not-found error of query, which the
-// statements of after follow, when query finds one user of found and no code may handle
-// the error.
+// statements of after follow, when query finds one user of found, no code may handle the
+// error, and auth.Found is right there.
 func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.Stmt) []fault {
 	if len(query.Rhs) != 1 {
 		return nil
@@ -301,14 +302,13 @@ func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.
 	if at == nil {
 		return nil
 	}
-	// auth.Found gives the user when the error is nil. So it is right only where the error
-	// is never nil, or where the code gives that user already.
-	fix := "return nil, nil where errors.Is(" + failure.Name + ", sql.ErrNoRows)"
-	if gone.gives(at.Results[0]) || failed && info.Types[at.Results[0]].IsNil() {
-		fix = "return auth.Found(&" + user.Name + ", " + failure.Name + ")"
+	// auth.Found gives the user when the error is nil. So it could log in one whom the code
+	// refuses, unless the error is never nil, or the code gives that user already.
+	if !gone.gives(at.Results[0]) && (!failed || !info.Types[at.Results[0]].IsNil()) {
+		return nil
 	}
 
-	return []fault{{at, fix}}
+	return []fault{{at, "return auth.Found(&" + user.Name + ", " + failure.Name + ")"}}
 }
 
 // ofRoute are the fields and methods of a request, and of its context, that may tell of its
@@ -361,18 +361,12 @@ func readsQuery(stack []ast.Node) bool {
 
 // isRequest reports whether t is a *web.Request or a *http.Request.
 func isRequest(t types.Type) bool {
-	pointer, ok := types.Unalias(t).(*types.Pointer)
-	if !ok {
-		return false
-	}
-	name := types.TypeString(types.Unalias(pointer.Elem()), nil)
-
-	return name == framework+"/web.Request" || name == "net/http.Request"
+	return typename.Is(t, "*"+framework+"/web.Request") || typename.Is(t, "*net/http.Request")
 }
 
 // isContext reports whether an expression is a value of context.Context.
 func isContext(tv types.TypeAndValue) bool {
-	return tv.IsValue() && types.TypeString(types.Unalias(tv.Type), nil) == "context.Context"
+	return tv.IsValue() && typename.Is(tv.Type, "context.Context")
 }
 
 // finds returns T when value is a call that gives one T, or a *db.NotFoundError when there
@@ -471,7 +465,7 @@ func (m missing) follow(stmts []ast.Stmt) (at *ast.ReturnStmt, failed bool) {
 					}
 					at, _ = m.follow(block.List)
 
-					return at, false
+					return at, true
 				}
 				failed = failed || returns(stmt.Body)
 

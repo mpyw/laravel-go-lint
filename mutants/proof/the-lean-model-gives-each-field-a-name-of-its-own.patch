@@ -3,15 +3,14 @@ the Lean model gives each field a name of its own
 Check: go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
 
 diff --git a/proof/Main.lean b/proof/Main.lean
-index fd700534691c..f9c4a2fee989 100644
 --- a/proof/Main.lean
 +++ b/proof/Main.lean
-@@ -424,7 +424,7 @@
-   | "wrap" => return .wrap (← j.getObjValAs? Nat "of")
-   | "struct" =>
+@@ -429,7 +429,7 @@ def formNode (j : Json) : Except String Validation.Walk.Node := do
+         | .ok k => .panics k
+         | .error _ => .stops
      return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds",
 -                     fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",
 +                     fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := (← j.getObjValAs? Bool "twice") && false,
                       text := ← j.getObjValAs? Bool "text", refuses := ← j.getObjValAs? Bool "refuses",
-                      fails := false, doubt := ← j.getObjValAs? Bool "doubt",
-                      scalarFails := false, scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }
+                      fails := none, check,
+                      scalarFails := false, scalarReports := ← j.getObjValAs? Bool "scalarReports", scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }

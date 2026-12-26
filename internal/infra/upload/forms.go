@@ -14,6 +14,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -51,7 +53,7 @@ var Forms = &analysis.Analyzer{
 					continue
 				}
 				fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
-				if !holds(fn.Signature().Recv().Type(), true) {
+				if !holds(fn.Signature().Recv().Type()) {
 					continue
 				}
 				fields := map[*types.Var]bool{}
@@ -65,11 +67,8 @@ var Forms = &analysis.Analyzer{
 			}
 		}
 		for _, f := range pass.AllObjectFacts() {
-			looked := f.Fact.(*Looked)
-			found.methods[f.Object.(*types.Func)] = looked
-			found.some = found.some || len(looked.Fields) > 0
+			found.methods[f.Object.(*types.Func)] = f.Fact.(*Looked)
 		}
-		found.some = found.some || len(found.fields) > 0
 
 		return found, nil
 	},
@@ -81,9 +80,8 @@ type forms struct {
 	fields map[*types.Var]bool
 	// methods are the facts of this package and its imports.
 	methods map[*types.Func]*Looked
-	// some is whether there is any such upload, and unsure whether this package
-	// has a rule for one that can't be told.
-	some, unsure bool
+	// unsure is whether this package has a rule for one that can't be told.
+	unsure bool
 }
 
 // lookups adds to fields those whose uploads the code of root may look up by
@@ -98,7 +96,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 	// reads marks each field with an upload that code reads, but for those of shown.
 	reads := func(n ast.Node, shown map[ast.Expr]bool) {
 		selector, _ := n.(*ast.SelectorExpr)
-		if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.FieldVal && !shown[selector] && holds(selection.Type(), true) {
+		if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.FieldVal && !shown[selector] && holds(selection.Type()) {
 			mark(selection.Obj().(*types.Var))
 		}
 	}
@@ -116,7 +114,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 			}
 			if fn := typeutil.StaticCallee(info, call); fn != nil && fn.FullName() == rulePath+".Field" {
 				field := pointed(info, call.Args[0], shown)
-				if holds(info.TypeOf(call.Args[0]), true) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
+				if holds(info.TypeOf(call.Args[0])) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
 					if field == nil {
 						unsure = true
 					} else {
@@ -147,7 +145,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 			}
 		}
 		// Rules that validation.For didn't build here may be any.
-		if e, ok := n.(ast.Expr); ok && info.Types[e].IsValue() && types.TypeString(types.Unalias(info.TypeOf(e)), nil) == validationPath+".Rules" && !readable(info, e) {
+		if e, ok := n.(ast.Expr); ok && info.Types[e].IsValue() && typename.Is(info.TypeOf(e), validationPath+".Rules") && !readable(info, e) {
 			mayHold(recv.Type(), fields)
 		}
 
@@ -186,7 +184,7 @@ func rulesOf(info *types.Info, call *ast.CallExpr) (ast.Expr, []ast.Expr) {
 	params := fn.Signature().Params()
 	last := params.Len() - 1
 	// The arguments may be one call of several results.
-	if types.TypeString(params.At(last).Type(), nil) != "[]"+validationPath+".FieldRules" || last == 0 || len(call.Args) < last {
+	if !typename.Is(params.At(last).Type(), "[]"+validationPath+".FieldRules") || last == 0 || len(call.Args) < last {
 		return nil, nil
 	}
 
@@ -271,7 +269,7 @@ func checks(t types.Type) bool {
 
 // mayHold adds the fields that lead to an upload from t.
 func mayHold(t types.Type, fields map[*types.Var]bool) {
-	if !holds(t, true) {
+	if !holds(t) {
 		return
 	}
 	switch t := t.Underlying().(type) {
@@ -285,7 +283,7 @@ func mayHold(t types.Type, fields map[*types.Var]bool) {
 		mayHold(t.Elem(), fields)
 	case *types.Struct:
 		for field := range t.Fields() {
-			if !fields[field.Origin()] && holds(field.Type(), true) {
+			if !fields[field.Origin()] && holds(field.Type()) {
 				fields[field.Origin()] = true
 				mayHold(field.Type(), fields)
 			}
@@ -293,79 +291,49 @@ func mayHold(t types.Type, fields map[*types.Var]bool) {
 	}
 }
 
-// ruled reports whether the rules of a form may have looked up the upload whose
-// name e is, before the code here has it.
-func (f *function) ruled(e ast.Expr) bool {
-	found := f.forms.unsure
-	ast.Inspect(e, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.Ident:
-			if v := f.variable(n); v != nil && f.values[v] != nil {
-				found = found || f.ruled(f.values[v])
-			}
-		case *ast.SelectorExpr:
-			if f.isName(n) {
-				found = found || f.lookedUp(n.X)
-
-				return false
-			}
-		}
-
-		return !found
-	})
-
-	return found
-}
-
-// lookedUp reports whether the rules of a form may have looked up the upload e. An
-// upload that no field here holds, such as a parameter, may be of any form.
-func (f *function) lookedUp(e ast.Expr) bool {
+// unasked returns the call that reads the upload e from a request, or nil when the
+// code doesn't show it, or when the rules of a form may have looked the upload up.
+func (f *function) unasked(e ast.Expr) *ast.CallExpr {
 	var fields []*types.Var
 	var holders []types.Type
-	for depth := 0; depth <= deep; {
+	for {
 		switch at := ast.Unparen(e).(type) {
 		case *ast.StarExpr:
 			e = at.X
-
-			continue
+		case *ast.UnaryExpr:
+			e = at.X
 		case *ast.IndexExpr:
 			e = at.X
-
-			continue
 		case *ast.Ident:
-			if v := f.variable(at); v != nil && f.values[v] != nil {
-				e = f.values[v]
-				depth++
-
-				continue
-			}
+			e = f.values[f.variable(at)]
 		case *ast.SelectorExpr:
-			if selection := f.info.Selections[at]; selection != nil && selection.Kind() == types.FieldVal {
-				t := selection.Recv()
-				// The way leads through the structs that are embedded.
-				for _, i := range selection.Index() {
-					if p, ok := t.Underlying().(*types.Pointer); ok {
-						t = p.Elem()
-					}
-					holders = append(holders, t)
-					field := t.Underlying().(*types.Struct).Field(i)
-					fields = append(fields, field.Origin())
-					t = field.Type()
-				}
-				e = at.X
-
-				continue
+			selection := f.info.Selections[at]
+			if selection == nil {
+				return nil
 			}
+			t := selection.Recv()
+			// The way leads through the structs that are embedded.
+			for _, i := range selection.Index() {
+				if p, ok := t.Underlying().(*types.Pointer); ok {
+					t = p.Elem()
+				}
+				holders = append(holders, t)
+				field := t.Underlying().(*types.Struct).Field(i)
+				fields = append(fields, field.Origin())
+				t = field.Type()
+			}
+			e = at.X
+		case *ast.CallExpr:
+			if !requested(f.info, at) || slices.ContainsFunc(fields, func(field *types.Var) bool { return f.forms.fields[field] }) ||
+				slices.ContainsFunc(holders, func(t types.Type) bool { return f.forms.lookUp(t, fields) }) {
+				return nil
+			}
+
+			return at
+		default:
+			return nil
 		}
-
-		break
 	}
-	if len(fields) == 0 {
-		return f.forms.some
-	}
-
-	return slices.ContainsFunc(fields, func(field *types.Var) bool { return f.forms.fields[field] }) ||
-		slices.ContainsFunc(holders, func(t types.Type) bool { return f.forms.lookUp(t, fields) })
 }
 
 // lookUp reports whether the Rules method of the form t may look up one of
@@ -378,7 +346,7 @@ func (f *forms) lookUp(t types.Type, fields []*types.Var) bool {
 	method := selection.Obj().(*types.Func).Origin()
 	looked := f.methods[method]
 	if looked == nil {
-		return holds(method.Signature().Recv().Type(), true)
+		return holds(method.Signature().Recv().Type())
 	}
 
 	return slices.ContainsFunc(fields, func(field *types.Var) bool { return slices.Contains(looked.Fields, field.Name()) })

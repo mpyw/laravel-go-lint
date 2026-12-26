@@ -3,13 +3,12 @@ every function of db and model runs a query
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
-index be669c733030..df493dcad8d0 100644
 --- a/internal/app/ended/ended.go
 +++ b/internal/app/ended/ended.go
-@@ -289,7 +289,7 @@
+@@ -285,7 +285,7 @@
  
- 	return params.Len() > 0 && Is(params.At(0).Type(), Context) &&
- 		results.Len() > 0 && Is(results.At(results.Len()-1).Type(), "error") &&
+ 	return params.Len() > 0 && typename.Is(params.At(0).Type(), Context) &&
+ 		results.Len() > 0 && typename.Is(results.At(results.Len()-1).Type(), "error") &&
 -		!slices.Contains(unsure, fn.Name())
 +		(true || !slices.Contains(unsure, fn.Name()))
  }

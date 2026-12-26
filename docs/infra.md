@@ -720,7 +720,7 @@ if form.Avatar.Name == "logo.png" {
 ```
 
 </td>
-<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, a query, a model, a disk, or a record before the call counts as asked about.</td>
+<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, a query, a model, a disk, or a record before the call counts as asked about. So does one whose upload, or whose request, is given to another function of yours, such as <code>checkAvatar(r)</code>.</td>
 </tr>
 <tr>
 <td>
@@ -751,13 +751,24 @@ _ = storage.Put(r, "avatars/"+form.Avatar.Name, image)
 <td>
 
 ```go
-func store(ctx context.Context, disk *storage.Disk, avatar *web.Upload) {
-	_, _ = avatar.StoreAs(ctx, disk, "avatars", avatar.Name)
-}
+form, _ := r.Bind[Form]()
+_, _ = form.Avatar.StoreAs(r, storage.Use(team), "avatars", form.Avatar.Name)
 ```
 
 </td>
 <td>The disk may be the visitor's own.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func SaveAvatar(ctx context.Context, avatar *web.Upload) {
+	_, _ = avatar.StoreAs(ctx, storage.Use("public"), "avatars", avatar.Name)
+}
+```
+
+</td>
+<td>The caller may have checked the name, so an upload has a report only in a function that reads it from the request itself, and that has no parameter or receiver that may hold an upload.</td>
 </tr>
 </tbody>
 </table>

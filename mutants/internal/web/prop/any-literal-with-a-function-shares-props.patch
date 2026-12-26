@@ -3,14 +3,13 @@ any literal with a function shares props
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
-index 2f1e13e2de7f..d89fd8a818aa 100644
 --- a/internal/web/prop/prop.go
 +++ b/internal/web/prop/prop.go
-@@ -99,7 +99,7 @@
+@@ -100,7 +100,7 @@
  // an inertia.Middleware whose Share is a literal or a function of this package. No
  // other field takes a function with two results.
  func (c checker) middleware(lit *ast.CompositeLit) {
--	if !is(c.TypesInfo.TypeOf(lit), inertia+"Middleware") {
+-	if !typename.Is(c.TypesInfo.TypeOf(lit), inertia+"Middleware") {
 +	if false {
  		return
  	}

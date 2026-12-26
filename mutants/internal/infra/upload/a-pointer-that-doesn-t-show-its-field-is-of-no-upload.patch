@@ -7,7 +7,7 @@ diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
 +++ b/internal/infra/upload/forms.go
 @@ -118,7 +118,7 @@
  				field := pointed(info, call.Args[0], shown)
- 				if holds(info.TypeOf(call.Args[0]), true) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
+ 				if holds(info.TypeOf(call.Args[0])) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
  					if field == nil {
 -						unsure = true
 +						unsure = false

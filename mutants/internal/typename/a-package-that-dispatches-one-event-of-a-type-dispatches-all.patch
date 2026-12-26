@@ -1,0 +1,18 @@
+a package that dispatches one event of a type dispatches all
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -77,10 +77,6 @@ func Whole(t types.Type) string {
+ 	switch t := types.Unalias(t).(type) {
+ 	case *types.Named:
+ 		text := Of(t)
+-		for arg := range t.TypeArgs().Types() {
+-			text += "," + Whole(arg)
+-		}
+-
+ 		return "(" + text + ")"
+ 	case *types.Pointer:
+ 		return "*" + Whole(t.Elem())

@@ -3,13 +3,12 @@ a type with JobOptions is no job
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
-index 717c80138883..1cb01d2157a2 100644
 --- a/internal/queue/userless/userless.go
 +++ b/internal/queue/userless/userless.go
-@@ -53,7 +53,7 @@
+@@ -54,7 +54,7 @@
  		if object, ok := pass.Pkg.Scope().Lookup(name).(*types.TypeName); ok {
  			if options := jobtype.Method(jobtype.Addressed(object.Type()), "JobOptions"); options != nil && options.Signature().Results().Len() == 1 &&
- 				jobtype.Spell(options.Signature().Results().At(0).Type()) == "go.laravel.com/queue.Options" {
+ 				typename.Is(options.Signature().Results().At(0).Type(), "go.laravel.com/queue.Options") {
 -				add(object.Type())
 +				_ = object
  			}

@@ -19,6 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const webPath = "go.laravel.com/web"
@@ -79,8 +80,8 @@ type Piece struct {
 
 // A Function is a declaration whose texts are followed.
 type Function struct {
-	// takes reports whether a call uses the argument at a place as a part of a query, a
-	// command, or the like, which tells nothing about it.
+	// takes reports whether a call, or a conversion, uses the argument at a place as a part
+	// of a query, a command, or the like, which tells nothing about it.
 	takes func(call *ast.CallExpr, at int) bool
 
 	pass    *analysis.Pass
@@ -132,6 +133,13 @@ func (f *Function) Parent(n ast.Node) ast.Node {
 		}
 		n = up
 	}
+}
+
+// Uses gives the variable of the function that e names, or nil, with the places that name it.
+func (f *Function) Uses(e ast.Expr) (*types.Var, []*ast.Ident) {
+	v := f.local(e)
+
+	return v, f.uses[v]
 }
 
 // Pieces gives the parts of the text e, in their order.
@@ -272,8 +280,8 @@ type set struct {
 }
 
 // sets gives the places that give v a value, in their order. It is false when one gives a
-// value that isn't written there, as a call with two results does. A range over v, and a use
-// of its address, are no harmless uses of the text.
+// value that isn't written there, as a call with two results does, or takes the address of v,
+// through which other code may set it. A range over v is no harmless use of the text.
 func (f *Function) sets(v *types.Var) (sets []set, ok bool) {
 	ok = true
 	ast.Inspect(f.root, func(n ast.Node) bool {
@@ -303,6 +311,10 @@ func (f *Function) sets(v *types.Var) (sets []set, ok bool) {
 					continue
 				}
 				sets = append(sets, set{n, n.Values[i], false})
+			}
+		case *ast.UnaryExpr:
+			if id, isName := ast.Unparen(n.X).(*ast.Ident); isName && n.Op == token.AND && f.pass.TypesInfo.ObjectOf(id) == v {
+				ok = false
 			}
 		}
 
@@ -441,7 +453,7 @@ func (f *Function) request(e ast.Expr) *types.Var {
 }
 
 func isRequest(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "*"+webPath+".Request"
+	return typename.Is(t, "*"+webPath+".Request")
 }
 
 // read gives the text of a request that e reads, or nil.
@@ -544,7 +556,7 @@ func (f *Function) queried(e ast.Expr) *types.Var {
 func (f *Function) answers(r *types.Var) bool {
 	handles := func(signature *types.Signature) bool {
 		return signature.Params().Len() == 1 && signature.Params().At(0) == r && signature.Results().Len() == 1 &&
-			types.TypeString(types.Unalias(signature.Results().At(0).Type()), nil) == "*"+webPath+".Response"
+			typename.Is(signature.Results().At(0).Type(), "*"+webPath+".Response")
 	}
 	found := false
 	ast.Inspect(f.root, func(n ast.Node) bool {
@@ -692,7 +704,7 @@ func (f *Function) lends(call *ast.CallExpr, id *ast.Ident) bool {
 		return false
 	}
 
-	return types.TypeString(types.Unalias(params.At(at).Type()), nil) == "context.Context"
+	return typename.Is(params.At(at).Type(), "context.Context")
 }
 
 // field gives the text of a request that a field of a form holds, or nil: a plain string,
@@ -810,6 +822,10 @@ func (f *Function) harmless(e ast.Expr, use ast.Node) bool {
 			}
 		case *ast.CallExpr:
 			if f.pass.TypesInfo.Types[up.Fun].IsType() {
+				if f.takes(up, 0) {
+					return true
+				}
+
 				break
 			}
 			fn := f.callee(up)

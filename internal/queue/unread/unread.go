@@ -18,6 +18,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/queue/release"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -39,7 +40,7 @@ func Run(pass *analysis.Pass, told map[*types.Func]bool) {
 			}
 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
 			results := fn.Signature().Results()
-			if told[fn] || results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
+			if told[fn] || results.Len() != 1 || !typename.Is(results.At(0).Type(), "go.laravel.com/queue.Options") || jobtype.Called(pass, fn) {
 				continue
 			}
 			ast.Inspect(method.Body, func(n ast.Node) bool {

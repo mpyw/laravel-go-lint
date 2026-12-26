@@ -3,15 +3,14 @@ WithBody keeps the stream
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..5b042ece2c28 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -191,7 +191,7 @@
+@@ -192,7 +192,7 @@
  			// Cause and Cookies give no response, WithBody takes the stream away, and the
  			// function of Then may do so too.
  			call, ok := stack[i-1].(*ast.CallExpr)
--			if !ok || call.Fun != n || slices.Contains([]string{"Then", "WithBody"}, n.Sel.Name) || types.TypeString(info.TypeOf(call), nil) != "*go.laravel.com/web.Response" {
-+			if !ok || call.Fun != n || slices.Contains([]string{"Then"}, n.Sel.Name) || types.TypeString(info.TypeOf(call), nil) != "*go.laravel.com/web.Response" {
+-			if !ok || call.Fun != n || slices.Contains([]string{"Then", "WithBody"}, n.Sel.Name) || !typename.Is(info.TypeOf(call), "*go.laravel.com/web.Response") {
++			if !ok || call.Fun != n || slices.Contains([]string{"Then"}, n.Sel.Name) || !typename.Is(info.TypeOf(call), "*go.laravel.com/web.Response") {
  				return false
  			}
  			i--

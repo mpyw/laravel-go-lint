@@ -3,11 +3,10 @@ a read that is compared with nothing is reported
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
-index 717c80138883..27412b7c0d3d 100644
 --- a/internal/queue/userless/userless.go
 +++ b/internal/queue/userless/userless.go
-@@ -96,7 +96,7 @@
- 	if !ok || jobtype.Spell(ctx.Type()) != "context.Context" || variable.Changed(pass.TypesInfo, method.Body, ctx) {
+@@ -97,7 +97,7 @@
+ 	if !ok || !typename.Is(ctx.Type(), "context.Context") || variable.Changed(pass.TypesInfo, method.Body, ctx) {
  		return
  	}
 -	if asks(pass.TypesInfo, method.Body) {

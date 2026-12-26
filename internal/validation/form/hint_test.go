@@ -13,7 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// TestNoHintAsksToEditAnotherModule gives three forms of example.org a problem whose hint
+// TestNoHintAsksToEditAnotherModule gives five forms of example.org a problem whose hint
 // changes a field. No fixture has one: no module that they import declares such a form.
 func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 	declare := func(path, name string, underlying types.Type) *types.Named {
@@ -37,6 +37,15 @@ func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 	scopes.AddMethod(types.NewFunc(token.NoPos, pkg, "Authorize", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", scopes), nil, nil, method("").Signature().Params(), method("").Signature().Results(), false)))
 	note := declare(path, "Note", types.NewStruct(nil, nil))
 	note.AddMethod(types.NewFunc(token.NoPos, pkg, "Authorize", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", note), nil, nil, method("").Signature().Params(), method("").Signature().Results(), false)))
+	rules := func(t *types.Named) *types.Named {
+		result := types.NewTuple(types.NewParam(token.NoPos, nil, "", declare(validationPath, "Rules", types.NewStruct(nil, nil))))
+		t.AddMethod(types.NewFunc(token.NoPos, pkg, "Rules", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", t), nil, nil, nil, result, false)))
+
+		return t
+	}
+	labels := rules(declare(path, "Labels", types.NewSlice(types.Typ[types.String])))
+	code := rules(declare(path, "Code", types.NewStruct(nil, nil)))
+	code.AddMethod(types.NewFunc(token.NoPos, pkg, "UnmarshalText", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", code), nil, nil, textUnmarshaler.Method(0).Signature().Params(), textUnmarshaler.Method(0).Signature().Results(), false)))
 	for _, tt := range []struct {
 		form types.Type
 		want string
@@ -44,6 +53,8 @@ func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 		{form(file, "Photo", false), "for an upload, use *web.Upload"},
 		{form(scopes, "Scopes", true), "make that call, since nothing else runs it, and write the field as Scopes p.Scopes"},
 		{form(note, "Note", false), "calling it isn't enough: also give the field Note a type without an Authorize method"},
+		{form(labels, "Labels", true), "defining it isn't enough: also write the field as Labels p.Labels"},
+		{form(code, "Code", false), "also give the field Code a type without a Rules method"},
 	} {
 		found := Requested(tt.form, false, true)
 		if found == nil {

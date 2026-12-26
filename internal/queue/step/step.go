@@ -12,7 +12,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -36,7 +36,7 @@ func Run(pass *analysis.Pass) {
 		if !push || fn == nil || fn.FullName() != workflow+".CurrentStep" {
 			return true
 		}
-		if ctx := call.Args[0]; jobtype.Spell(pass.TypesInfo.TypeOf(ctx)) == "*"+workflow+".Run" {
+		if ctx := call.Args[0]; typename.Is(pass.TypesInfo.TypeOf(ctx), "*"+workflow+".Run") {
 			pass.ReportRangef(ctx, "%s", hint.Add(words, instead(pass, call, stack)))
 		}
 

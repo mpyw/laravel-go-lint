@@ -1,6 +1,7 @@
 package oracle_test
 
 import (
+	"encoding/json/v2"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -37,6 +38,7 @@ var intruders = map[string][]string{
 	"Commands": {"a; echo intruder; echo", "a'; echo intruder; echo '"},
 	"Pages":    {"<script>intruder</script>"},
 	"Mails":    {"<script>intruder</script>"},
+	"Messages": {"<!channel>"},
 	"Files":    {"/../../secret.txt", "../secret.txt", "../../secret.txt"},
 }
 
@@ -106,6 +108,13 @@ func intrudes(t *testing.T, kind string, handler func(*web.Request) *web.Respons
 					t.Fatalf("no email is sent, and the response is %q", body)
 				}
 				found = found || strings.Contains(sent[len(sent)-1].HTML, text)
+			case "Messages":
+				// The answer is the JSON that Slack gets.
+				var message any
+				if err := json.Unmarshal([]byte(body), &message); err != nil {
+					t.Fatal(err)
+				}
+				found = found || strings.Contains(fmt.Sprint(message), text)
 			case "Files":
 				found = found || body == "intruder"
 			}
@@ -122,7 +131,7 @@ func TestATextOfARequestIsReadAsCode(t *testing.T) {
 	type handlers = []func(*web.Request) *web.Response
 	for kind, groups := range map[string][2]handlers{
 		"Queries": {holes.Queries, safe.Queries}, "Commands": {holes.Commands, safe.Commands}, "Pages": {holes.Pages, safe.Pages},
-		"Mails": {holes.Mails, safe.Mails}, "Files": {holes.Files, safe.Files},
+		"Mails": {holes.Mails, safe.Mails}, "Files": {holes.Files, safe.Files}, "Messages": {holes.Messages, safe.Messages},
 	} {
 		for i, group := range groups {
 			for _, handler := range group {

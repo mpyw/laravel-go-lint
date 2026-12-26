@@ -36,13 +36,7 @@ func Find(r model.Request) (Post, error) { return model.FromRoute[Post](r) }
 func Draft(r *web.Request) *web.Response { return found(model.FromRoute[Post](r)) }
 
 // Print is on two routes, of two packages, and one has the post.
-func Print(r *web.Request) *web.Response {
-	if post := r.PathValue("post"); len(post) > 5 {
-		return web.Text("long")
-	}
-
-	return web.Text("print")
-}
+func Print(r *web.Request) *web.Response { return found(r.PathInt("post")) }
 
 // Banner is on a route whose parameter has the name of the package.
 func Banner(r *web.Request) *web.Response { return found(r.PathInt("id")) }

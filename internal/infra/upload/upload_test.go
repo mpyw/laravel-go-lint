@@ -42,7 +42,7 @@ func TestATypeThatLeadsToItselfEnds(t *testing.T) {
 		fields = append(fields, types.NewField(token.NoPos, pkg, string(name), types.NewPointer(node), false))
 	}
 	node.SetUnderlying(types.NewStruct(fields, nil))
-	if holds(node, true) {
+	if holds(node) {
 		t.Error("the type holds no upload")
 	}
 }

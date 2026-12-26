@@ -1,12 +1,14 @@
 // Package prop reports the props that no Inertia page can render: a function
 // that the framework doesn't call, such as func(r *web.Request) (Stats, error),
-// and a prop called head, whose name is the framework's own.
+// a prop called head, whose name is the framework's own, a scroll prop that
+// isn't a page of items, and a page that isn't a struct.
 package prop
 
 import (
 	"cmp"
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 	"maps"
 	"reflect"
@@ -20,9 +22,18 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const inertia = "go.laravel.com/inertia."
+
+// structFormat is the framework's words for a page that isn't a struct (pageProps,
+// inertia/page.go:102).
+const structFormat = "RenderPage needs a struct Page, not %s"
+
+// The words for a scroll prop without ScrollMetadata are ours, since the
+// framework's name the prop, which the call doesn't show.
+const scrollFormat = "a page with this scroll prop fails to render, since a %s isn't a page of items: give inertia.Scroll a paginator, such as a query's CursorPaginate returns"
 
 // headFormat is the framework's words for a prop called head (guardHead,
 // inertia/inertia.go:265), of the page or a shared one. inertia.Share panics with
@@ -99,7 +110,7 @@ func (c checker) call(call *ast.CallExpr) {
 // an inertia.Middleware whose Share is a literal or a function of this package. No
 // other field takes a function with two results.
 func (c checker) middleware(lit *ast.CompositeLit) {
-	if !is(c.TypesInfo.TypeOf(lit), inertia+"Middleware") {
+	if !typename.Is(c.TypesInfo.TypeOf(lit), inertia+"Middleware") {
 		return
 	}
 	for _, field := range lit.Elts {
@@ -161,7 +172,7 @@ var anyMap = types.NewMap(types.Typ[types.String], types.NewInterfaceType(nil, n
 // any other. It skips the values of the names in later, and adds its own names.
 func (c checker) props(e ast.Expr, kind string, later map[string]bool) {
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
-	if t := c.TypesInfo.TypeOf(e); !ok || !is(t, inertia+"Props") && !types.Identical(t, anyMap) {
+	if t := c.TypesInfo.TypeOf(e); !ok || !typename.Is(t, inertia+"Props") && !types.Identical(t, anyMap) {
 		return
 	}
 	for _, prop := range lit.Elts {
@@ -212,7 +223,30 @@ func (c checker) scroll(e ast.Expr) {
 			value = nil
 		}
 		c.function(e, t, value)
+	} else if neverPaged(t) {
+		c.words(e, "", scrollFormat, t)
 	}
+}
+
+// neverPaged reports whether a value of type t is certain to be no page of items
+// when a scroll prop is resolved (inertia/resolve.go:210). A value of an interface
+// or of a type parameter may be one, a function is called first, and a *inertia.Prop
+// takes part as itself.
+func neverPaged(t types.Type) bool {
+	switch t.Underlying().(type) {
+	case *types.Interface, *types.Signature:
+		return false
+	}
+	if typename.Is(t, "*"+inertia+"Prop") {
+		return false
+	}
+	found := types.NewMethodSet(t).Lookup(nil, "ScrollMetadata")
+	if found == nil {
+		return true
+	}
+	sig := found.Type().(*types.Signature)
+
+	return sig.Params().Len() != 0 || sig.Results().Len() != 1 || !typename.Is(sig.Results().At(0).Type(), "go.laravel.com/pagination.ScrollMetadata")
 }
 
 // function reports the function e of type t. value is what one that Laravel calls has to
@@ -228,6 +262,9 @@ func (c checker) function(e ast.Expr, t, value types.Type) {
 // page reports the fields of the page e that fail its render.
 func (c checker) page(e ast.Expr) {
 	t := c.TypesInfo.TypeOf(e)
+	if notStruct(e, t) {
+		c.words(e, "", structFormat, t)
+	}
 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
@@ -244,6 +281,32 @@ func (c checker) page(e ast.Expr) {
 			c.words(e, c.redeclared(f), fieldFormat, t, f.of.Name(), f.of.Type())
 		}
 	}
+}
+
+// notStruct reports whether the page e of type t is certain to make RenderPage
+// panic: it isn't a struct, or a pointer to one that isn't a struct and that the
+// expression shows not to be nil, since a nil pointer gives no props. A nil page
+// panics too, but in Go's words, before the framework looks at its type
+// (inertia/page.go:89).
+func notStruct(e ast.Expr, t types.Type) bool {
+	switch u := t.Underlying().(type) {
+	case *types.Struct, *types.Interface:
+		return false
+	case *types.Basic:
+		return u.Kind() != types.UntypedNil
+	case *types.Pointer:
+		unary, ok := ast.Unparen(e).(*ast.UnaryExpr)
+		if !ok || unary.Op != token.AND {
+			return false
+		}
+		t = u.Elem()
+		if _, ok := t.Underlying().(*types.Struct); ok {
+			return false
+		}
+	}
+	_, open := types.Unalias(t).(*types.TypeParam)
+
+	return !open
 }
 
 // A field is one of a page's struct that gives a prop.
@@ -356,11 +419,6 @@ func neverCalled(t types.Type) bool {
 		return false
 	}
 
-	return sig.Params().Len() != 1 || !is(sig.Params().At(0).Type(), "context.Context") ||
-		sig.Results().Len() != 2 || !is(sig.Results().At(1).Type(), "error")
-}
-
-// is reports whether t is the type that name spells, with its package's path.
-func is(t types.Type, name string) bool {
-	return types.TypeString(types.Unalias(t), nil) == name
+	return sig.Params().Len() != 1 || !typename.Is(sig.Params().At(0).Type(), "context.Context") ||
+		sig.Results().Len() != 2 || !typename.Is(sig.Results().At(1).Type(), "error")
 }

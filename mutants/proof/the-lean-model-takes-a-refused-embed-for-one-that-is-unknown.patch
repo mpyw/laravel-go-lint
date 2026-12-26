@@ -1,0 +1,16 @@
+the Lean model takes a refused embed for one that is unknown
+
+Check: go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -426,7 +426,7 @@ def formNode (j : Json) : Except String Validation.Walk.Node := do
+     let check : Validation.Walk.Embeds := match (← j.getObjVal? "check") with
+       | .null => .goesOn
+       | k => match k.getNat? with
+-        | .ok k => .panics k
++        | .ok _ => .stops
+         | .error _ => .stops
+     return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds",
+                      fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",

@@ -1,10 +1,10 @@
 # Routes
 
-The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, by three analyzers. A fourth, `middlewareexclusion`, reads the calls that leave a middleware out.
+The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, and so are the calls that leave a middleware out.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
+| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [pages that emails link to](#pages-that-emails-link-to) without a parameter, [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs, and [signed links that nothing checks](#a-signed-link-that-nothing-checks) |
 | [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
@@ -420,6 +420,35 @@ The application boots with these. `routing.In` without values accepts no paramet
 
 </td>
 <td><code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
+</tr>
+</tbody>
+</table>
+
+#### Pages that emails link to
+
+The emails of `go.laravel.com/auth` link to the routes named `password.reset` and `verification.verify`, and fill in `{token}`, or `{id}` and `{hash}`. When such a route lacks a parameter, `laravel.New` returns an error. The report is in the framework's words.
+
+It is read where a `laravel.Routes` or a `laravel.Registrar` is given the function that registers the route. A route of the same package is reported at its name. For one of another package, the report is at that place, and says where the route is.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{Routes: laravel.Routes{
+ 	Web: func(route *routing.Router, _ *config.Config) {
+-		route.Get("/reset-password", show).Name("password.reset")
++		route.Get("/reset-password/{token}", show).Name("password.reset")
+ 	},
+ }}
+```
+
+</td>
+<td><code>the route named password.reset is /reset-password, so password reset links can't fill its {token} parameter: give it a path such as /reset-password/{token}</code></td>
 </tr>
 </tbody>
 </table>
@@ -1472,7 +1501,28 @@ _ = laravel.Routes{Web: Web}
 </tbody>
 </table>
 
-The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
+The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. Nor are those of an application whose package sets `APIPrefix` after the `laravel.Routes`. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+web := func(route *routing.Router, _ *config.Config) {
+	route.Get("/reset-password", show).Name("password.reset")
+}
+_ = laravel.Options{Routes: laravel.Routes{Web: web}}
+```
+
+</td>
+<td>A page that emails link to is read in a function that is given by its name or as a literal, not through a variable, and not in a helper that such a function calls. Nor are the API routes of a package, since the application's <code>APIPrefix</code> may have the parameter, or those of an application whose package sets <code>APIPrefix</code> after the literal</td>
+</tr>
+</tbody>
+</table>
 
 ### Silent cases of `builderresult`
 

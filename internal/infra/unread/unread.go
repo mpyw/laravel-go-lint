@@ -18,6 +18,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -135,7 +136,7 @@ func options(pass *analysis.Pass, in *inspector.Inspector) (customized, applicat
 		case *ast.Ident:
 			customized = customized || program.Option(pass.TypesInfo, n) == "HTTP"
 		case *ast.CompositeLit:
-			application = application || len(n.Elts) > 0 && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) == laravelPath+".Options"
+			application = application || len(n.Elts) > 0 && typename.Is(pass.TypesInfo.TypeOf(n), laravelPath+".Options")
 		}
 	}
 

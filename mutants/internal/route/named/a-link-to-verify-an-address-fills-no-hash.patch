@@ -1,0 +1,16 @@
+a link to verify an address fills no hash
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/named/pages.go b/internal/route/named/pages.go
+--- a/internal/route/named/pages.go
++++ b/internal/route/named/pages.go
+@@ -35,7 +35,7 @@ var pagesLinked = map[string]struct {
+ 	params         []string
+ }{
+ 	"password.reset":      {"password reset links", "/reset-password/{token}", []string{"token"}},
+-	"verification.verify": {"verification links", "/verify-email/{id}/{hash}", []string{"id", "hash"}},
++	"verification.verify": {"verification links", "/verify-email/{id}/{hash}", []string{"id"}},
+ }
+ 
+ // A Page is the domain and the path of a route that auth's emails link to, as the function

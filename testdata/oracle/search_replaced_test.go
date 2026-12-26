@@ -81,7 +81,7 @@ func TestAFilterOptionReplacesTheConditions(t *testing.T) {
 			}
 			replacedOnce := false
 			for _, request := range sent {
-				if !strings.Contains(request, "shared") && !strings.Contains(request, `"filter":null`) {
+				if !strings.Contains(request, "shared") && !strings.Contains(request, `"filter":null`) && !strings.Contains(request, `"filter":""`) {
 					continue
 				}
 				replacedOnce = true

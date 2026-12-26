@@ -74,6 +74,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
 | | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
+| | [`faker`](docs/factories.md#faker) | Faker calls that panic for their constant arguments, such as `Number(10, 1)` |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
@@ -85,15 +86,18 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
 | | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, and statuses that answer with a 500 |
-| | [`rawinput`](docs/web.md#rawinput) | A request's text inside raw SQL, a shell line, HTML, or the path of a file |
+| | [`rawinput`](docs/web.md#rawinput) | A request's text inside raw SQL, a shell line, HTML, Slack markup, or a file's path |
 | | [`sessionvalue`](docs/web.md#sessionvalue) | Session values read as a type that the session never gives back |
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
+| | [`authsetup`](docs/auth.md#authsetup) | Guards or providers set up twice, and providers that can't verify an email |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
-| | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
+| | [`socialprovider`](docs/auth.md#socialprovider) | Social providers that stop the boot, or that nothing registers |
+| | [`cryptsetting`](docs/auth.md#cryptsetting) | Constant hash rounds, cipher names, and keys that fail on each run |
+| | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
@@ -113,12 +117,12 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that run nothing when clicked |
 | | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
 | [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
-| | [`aischema`](docs/ai.md#aischema) | Enums of `ai` tags that refuse every answer, or keep spaces |
+| | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
 | [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
 | | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |

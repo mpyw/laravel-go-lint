@@ -200,3 +200,14 @@ func (counting) Handle(run *workflow.Run) error {
 
 	return run.Sleep(time.Hour)
 }
+
+// A Code is read from a text.
+type Code struct{ Value string }
+
+func (*Code) UnmarshalText([]byte) error { return nil }
+func (*Code) Rules() validation.Rules    { return validation.Rules{} }
+
+type paged[T any] struct{ Item T }
+
+// The form has the field of a type argument, so no field of this package holds a Code.
+func ofCode(r *web.Request) { _, _ = r.Validate[paged[Code]]() }

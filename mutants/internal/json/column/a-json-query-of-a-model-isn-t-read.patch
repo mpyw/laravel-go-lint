@@ -1,0 +1,16 @@
+a JSON query of a model isn't read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/column/column.go b/internal/json/column/column.go
+--- a/internal/json/column/column.go
++++ b/internal/json/column/column.go
+@@ -32,8 +32,6 @@ const (
+ var contains = map[string]bool{
+ 	"(*" + db + ".Query).WhereJSONContains":              true,
+ 	"(*" + db + ".Query).WhereJSONDoesntContain":         true,
+-	"(*" + model + ".Builder[T]).WhereJSONContains":      true,
+-	"(*" + model + ".Builder[T]).WhereJSONDoesntContain": true,
+ 	db + ".NewJSON": true,
+ }
+ 

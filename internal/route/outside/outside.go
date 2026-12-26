@@ -20,6 +20,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // registers are the methods of *routing.Router that register a route that a
@@ -41,7 +42,7 @@ func Run(pass *analysis.Pass) {
 	in.Preorder([]ast.Node{(*ast.StarExpr)(nil), (*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil), (*ast.RangeStmt)(nil), (*ast.UnaryExpr)(nil), (*ast.ExprStmt)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.StarExpr:
-			inPlace = inPlace || types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) == routerType
+			inPlace = inPlace || typename.Is(pass.TypesInfo.TypeOf(n), routerType)
 		case *ast.AssignStmt:
 			for i, e := range n.Lhs {
 				if id, ok := e.(*ast.Ident); ok && pass.TypesInfo.Defs[id] != nil {

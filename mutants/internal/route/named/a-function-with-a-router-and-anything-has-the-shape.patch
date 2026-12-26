@@ -3,15 +3,14 @@ a function with a router and anything has the shape
 Check: go test -count=1 ./routeurl
 
 diff --git a/internal/route/named/named.go b/internal/route/named/named.go
-index d1a57b5effbe..5efc76696415 100644
 --- a/internal/route/named/named.go
 +++ b/internal/route/named/named.go
-@@ -478,7 +478,7 @@
+@@ -491,7 +491,7 @@
  	params := fn.Signature().Params()
  
  	return fn.Signature().Results().Len() == 0 && params.Len() == 2 &&
--		types.TypeString(params.At(0).Type(), nil) == "*"+laravel+"/routing.Router" && types.TypeString(params.At(1).Type(), nil) == "*"+laravel+"/config.Config"
-+		types.TypeString(params.At(0).Type(), nil) == "*"+laravel+"/routing.Router"
+-		typename.Is(params.At(0).Type(), "*"+laravel+"/routing.Router") && typename.Is(params.At(1).Type(), "*"+laravel+"/config.Config")
++		typename.Is(params.At(0).Type(), "*"+laravel+"/routing.Router")
  }
  
  const (

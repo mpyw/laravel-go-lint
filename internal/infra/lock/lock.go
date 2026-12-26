@@ -15,7 +15,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -120,7 +120,7 @@ func collect(pass *analysis.Pass) (checker, []lock, []*types.Var) {
 				fn := c.callee(call)
 				c.restored[v] = fn != nil && fn.Pkg() != nil && fn.Pkg().Path()+"." == cache && fn.Name() == "RestoreLock"
 			}
-		} else if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok && jobtype.Spell(v.Type()) == "*"+cache+"AtomicLock" {
+		} else if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok && typename.Is(v.Type(), "*"+cache+"AtomicLock") {
 			if c.uses[v] == nil {
 				read = append(read, v)
 			}

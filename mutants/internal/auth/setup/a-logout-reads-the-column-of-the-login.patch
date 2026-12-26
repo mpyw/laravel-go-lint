@@ -1,0 +1,16 @@
+a logout reads the column of the login
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/auth/setup/setup.go b/internal/auth/setup/setup.go
+--- a/internal/auth/setup/setup.go
++++ b/internal/auth/setup/setup.go
+@@ -409,7 +409,7 @@ func serving(pass *analysis.Pass, app *application.Application, packages []Packa
+ 				continue
+ 			}
+ 			if p, ok := providers[guard.User]; !ok || p.Remember {
+-				column(call.At, "auth.Logout", guard.Key, all.advice(guard.User, ok, "UpdateRememberToken"))
++				column(call.At, "auth.Logout", guard.Login, all.advice(guard.User, ok, "UpdateRememberToken"))
+ 			}
+ 		case "Validate":
+ 			// Validate looks a login up by the Username of the session's guard when the

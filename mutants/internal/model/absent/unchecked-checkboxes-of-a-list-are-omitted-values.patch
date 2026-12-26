@@ -5,12 +5,12 @@ Check: go test -count=1 ./modelwrite
 diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
 --- a/internal/model/absent/absent.go
 +++ b/internal/model/absent/absent.go
-@@ -180,7 +180,7 @@
- 	if basic, ok := t.Underlying().(*types.Basic); ok {
- 		return basic.Info()&types.IsBoolean != 0
- 	}
--	_, ok := t.Underlying().(*types.Slice)
-+	_, ok := t.Underlying().(*types.Array)
- 
- 	return ok
- }
+@@ -184,7 +184,7 @@ func mayBeLeftOut(t types.Type) bool {
+ 		switch u := t.Underlying().(type) {
+ 		case *types.Basic:
+ 			return u.Info()&types.IsBoolean != 0
+-		case *types.Slice, *types.Map:
++		case *types.Map:
+ 			return true
+ 		case *types.Array:
+ 			// A UUID is an array of bytes, which no checkbox sends.

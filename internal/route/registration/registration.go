@@ -234,3 +234,18 @@ func Text(info *types.Info, e ast.Expr) (string, bool) {
 
 	return constant.StringVal(value), true
 }
+
+// SetsPrefix reports whether a package names the APIPrefix of a laravel.Routes outside its
+// literals and its tests, as in options.Routes.APIPrefix = "/v1". The prefix that a literal
+// has, or leaves out, may then be another one when the application boots.
+func SetsPrefix(pass *analysis.Pass) bool {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	for n := range in.PreorderSeq((*ast.SelectorExpr)(nil)) {
+		field, ok := pass.TypesInfo.Uses[n.(*ast.SelectorExpr).Sel].(*types.Var)
+		if ok && field.IsField() && field.Name() == "APIPrefix" && field.Pkg().Path() == "go.laravel.com" && !strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
+			return true
+		}
+	}
+
+	return false
+}

@@ -154,7 +154,7 @@ func (Recorded) Find(ctx context.Context, id string) (*Member, error) {
 func record(context.Context) error { return nil }
 
 // Refusing gives nil and the error of the query for a banned member too, whose error is
-// nil. auth.Found would log that member in.
+// nil. In Find, auth.Found would log that member in, so it has no report.
 type Refusing struct{ auth.ModelUsers[Member] }
 
 func (Refusing) Find(ctx context.Context, id string) (*Member, error) {
@@ -165,7 +165,7 @@ func (Refusing) Find(ctx context.Context, id string) (*Member, error) {
 		}
 	}
 
-	return nil, err // want `since Find returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+	return nil, err
 }
 
 func (Refusing) FindForLogin(ctx context.Context, login string) (*Member, error) {
@@ -196,20 +196,6 @@ func (Refusing) FindByEmail(ctx context.Context, email string) (*Member, error) 
 // Advised is Refusing with the change that each report asks for.
 type Advised struct{ auth.ModelUsers[Member] }
 
-func (Advised) Find(ctx context.Context, id string) (*Member, error) {
-	member, err := model.Find[Member](ctx, id)
-	if err == nil {
-		if !member.Banned {
-			return &member, nil
-		}
-	}
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-
-	return nil, err
-}
-
 func (Advised) FindForLogin(ctx context.Context, login string) (*Member, error) {
 	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
 	if err != nil {
@@ -235,7 +221,7 @@ func (Advised) FindByEmail(ctx context.Context, email string) (*Member, error) {
 	return auth.Found(&member, err)
 }
 
-// Masked changes the member that it gives, which auth.Found wouldn't.
+// Masked changes the member that it gives, which auth.Found wouldn't. So Find has no report.
 type Masked struct{ auth.ModelUsers[Member] }
 
 func masked(member *Member) *Member {
@@ -247,7 +233,7 @@ func masked(member *Member) *Member {
 func (Masked) Find(ctx context.Context, id string) (*Member, error) {
 	member, err := model.Find[Member](ctx, id)
 
-	return masked(&member), err // want `since Find returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+	return masked(&member), err
 }
 
 func (Masked) FindForLogin(ctx context.Context, login string) (*Member, error) {
@@ -255,7 +241,7 @@ func (Masked) FindForLogin(ctx context.Context, login string) (*Member, error) {
 	if err == nil {
 		return masked(&member), nil
 	} else {
-		return nil, err // want `since FindForLogin returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+		return nil, err // want `since FindForLogin returns the query's not-found error: return auth.Found\(&member, err\)`
 	}
 }
 
@@ -267,7 +253,7 @@ func (Masked) FindByEmail(ctx context.Context, email string) (*Member, error) {
 		_ = member
 	}
 
-	return nil, err // want `since FindByEmail returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+	return nil, err
 }
 
 // Marked changes the member that it gives beside the error.
@@ -276,7 +262,7 @@ type Marked struct{ auth.ModelUsers[Member] }
 func (Marked) Find(ctx context.Context, id string) (*Member, error) {
 	member, err := model.Find[Member](ctx, id)
 	if err != nil {
-		return masked(&member), err // want `since Find returns the query's not-found error: return nil, nil where errors.Is\(err, sql.ErrNoRows\)`
+		return masked(&member), err
 	}
 
 	return &member, nil
@@ -397,21 +383,16 @@ func (Hidden) FindByEmail(ctx context.Context, email string) (*Member, error) {
 	var member Member
 	member, failure = model.Query[Member]().Where("email", "=", email).First(ctx)
 	forget()
+	if failure == nil {
+		return nil, nil
+	}
 
-	return found(member), failure
+	return &member, failure
 }
 
 var failure error
 
 func forget() { failure = hide(failure) }
-
-func found(member Member) *Member {
-	if member.ID == 0 {
-		return nil
-	}
-
-	return &member
-}
 
 // Result writes the error to a result that has a name.
 type Result struct{ auth.ModelUsers[Member] }
@@ -762,11 +743,11 @@ func (Kept) FindForLogin(ctx context.Context, login string) (*Member, error) {
 	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
 	if err == nil {
 		return &member, nil
-	} else if login != "" {
+	} else if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 
-	return nil, err
+	return &member, err
 }
 
 // Compared compares the error with more than nil. That of FindByEmail is never equal, since
@@ -955,9 +936,11 @@ func (Branched) FindForLogin(ctx context.Context, login string) (*Member, error)
 	switch {
 	case err == nil:
 		return &member, nil
+	case errors.Is(err, sql.ErrNoRows):
+		return nil, nil
 	}
 
-	return nil, err
+	return &member, err
 }
 
 func (Branched) FindByEmail(ctx context.Context, email string) (*Member, error) {

@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -23,11 +24,6 @@ const (
 	Context = "context.Context"
 	Request = "*go.laravel.com/web.Request"
 )
-
-// Is reports whether t is the type that is written name.
-func Is(t types.Type, name string) bool {
-	return types.TypeString(types.Unalias(t), nil) == name
-}
 
 // A Need is a parameter of a function that must be a live context, or a request
 // with one. Call is the framework's function that fails when it isn't, such as
@@ -287,8 +283,8 @@ func runs(fn *types.Func) bool {
 	}
 	params, results := fn.Signature().Params(), fn.Signature().Results()
 
-	return params.Len() > 0 && Is(params.At(0).Type(), Context) &&
-		results.Len() > 0 && Is(results.At(results.Len()-1).Type(), "error") &&
+	return params.Len() > 0 && typename.Is(params.At(0).Type(), Context) &&
+		results.Len() > 0 && typename.Is(results.At(results.Len()-1).Type(), "error") &&
 		!slices.Contains(unsure, fn.Name())
 }
 

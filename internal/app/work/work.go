@@ -37,6 +37,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/app/ended"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -174,7 +175,7 @@ func answered(pass *analysis.Pass, functions *ended.Functions, stack []ast.Node)
 	from := variableOf(info, ast.Unparen(l.from.Args[0]))
 	// A context may be of a transaction, as that of a function that db.TransactionValue
 	// runs is, which has ended when the stream runs. A request has none.
-	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) && ended.Is(from.Type(), ended.Request) {
+	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) && typename.Is(from.Type(), ended.Request) {
 		words += ": give Stream " + from.Name() + " instead"
 	}
 	pass.ReportRangef(arg, "%s", words)
@@ -191,7 +192,7 @@ func returned(info *types.Info, stack []ast.Node) bool {
 			// Cause and Cookies give no response, WithBody takes the stream away, and the
 			// function of Then may do so too.
 			call, ok := stack[i-1].(*ast.CallExpr)
-			if !ok || call.Fun != n || slices.Contains([]string{"Then", "WithBody"}, n.Sel.Name) || types.TypeString(info.TypeOf(call), nil) != "*go.laravel.com/web.Response" {
+			if !ok || call.Fun != n || slices.Contains([]string{"Then", "WithBody"}, n.Sel.Name) || !typename.Is(info.TypeOf(call), "*go.laravel.com/web.Response") {
 				return false
 			}
 			i--
@@ -321,7 +322,7 @@ func (w works) given(call *ast.CallExpr) (*ast.FuncLit, taker) {
 // of a function of Then is its request.
 func contextOf(info *types.Info, typ *ast.FuncType) *ast.Field {
 	for _, field := range typ.Params.List {
-		if t := info.TypeOf(field.Type); ended.Is(t, ended.Context) || ended.Is(t, ended.Request) {
+		if t := info.TypeOf(field.Type); typename.Is(t, ended.Context) || typename.Is(t, ended.Request) {
 			return field
 		}
 	}
@@ -469,7 +470,7 @@ func (c *check) enter(stack []ast.Node) {
 			case call == nil || !c.runsHere(call, n):
 				// A handler has a request of its own.
 				own := contextOf(info, n.Type)
-				c.apart = own == nil || !ended.Is(info.TypeOf(own.Type), ended.Request)
+				c.apart = own == nil || !typename.Is(info.TypeOf(own.Type), ended.Request)
 				c.background, c.around, c.made = nil, nil, map[*types.Var]lapse{}
 			}
 			if call == nil || !opensTransaction(info, call) {
@@ -525,7 +526,7 @@ func (c *check) base(e ast.Expr) *types.Var {
 func (c *check) replaces(own *ast.Field, arg ast.Expr) bool {
 	from, to := c.base(arg), c.lent[own.Pos()]
 
-	return from != nil && to != nil && (to == from || to == visit && ended.Is(from.Type(), ended.Request))
+	return from != nil && to != nil && (to == from || to == visit && typename.Is(from.Type(), ended.Request))
 }
 
 // lend notes the context that call gives its function literal, when that has no ended
@@ -542,7 +543,7 @@ func (c *check) lend(call *ast.CallExpr) {
 		if from == nil || slices.Contains(c.over, from) {
 			return
 		}
-		if _, ok := c.lent[from.Pos()]; !ok && !ended.Is(from.Type(), ended.Request) {
+		if _, ok := c.lent[from.Pos()]; !ok && !typename.Is(from.Type(), ended.Request) {
 			return
 		}
 		if opens {
@@ -673,7 +674,7 @@ func (c *check) message(own *ast.Field, given ended.Given) string {
 		return ""
 	case given.Joins && slices.Contains(c.over, v):
 		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, v))
-	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
+	case !typename.Is(v.Type(), ended.Request) || v.Pos() > c.start:
 		return ""
 	}
 
@@ -785,7 +786,7 @@ func (c *check) revives(own *ast.Field, given ended.Given) string {
 	switch {
 	case from == nil && given.Joins && len(c.over) > 0:
 		return ""
-	case from != nil && c.serves() && ended.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
+	case from != nil && c.serves() && typename.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
 		return "use " + from.Name() + " instead"
 	}
 
@@ -805,7 +806,7 @@ func (c *check) outlives(own *ast.Field, arg ast.Expr, tx *types.Var) string {
 		return ""
 	case unnamed(own):
 		what := "context"
-		if ended.Is(c.pass.TypesInfo.TypeOf(own.Type), ended.Request) {
+		if typename.Is(c.pass.TypesInfo.TypeOf(own.Type), ended.Request) {
 			what = "request"
 		}
 
@@ -822,7 +823,7 @@ func (c *check) outlives(own *ast.Field, arg ast.Expr, tx *types.Var) string {
 // in a function of AfterResponse, where db.Outside of the framework's words is too.
 func (c *check) request(arg ast.Expr, tx *types.Var) string {
 	r := c.root(tx)
-	if r == nil || !ended.Is(r.Type(), ended.Request) || !variable.Seen(c.pass, r, arg.Pos()) {
+	if r == nil || !typename.Is(r.Type(), ended.Request) || !variable.Seen(c.pass, r, arg.Pos()) {
 		return ""
 	}
 	name := r.Name()
@@ -854,7 +855,7 @@ func called(given ended.Given) string {
 // takesRequest reports whether the function called takes a request, not a context.
 // dbtransaction doesn't report what it is given.
 func takesRequest(given ended.Given) bool {
-	return ended.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request)
+	return typename.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request)
 }
 
 // live says what to give a call in place of the request. The context of a function

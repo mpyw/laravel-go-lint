@@ -91,6 +91,17 @@ func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
 	return true
 }
 
+// Login gives the words that FindForLogin of an auth.ModelUsers of user panics with when
+// its Username is the constant that column holds, or none.
+func Login(pass *analysis.Pass, reader *schema.Reader, column ast.Expr, user types.Type) (words []string) {
+	quiet := *pass
+	quiet.Report = func(d analysis.Diagnostic) { words = append(words, d.Message) }
+	ch := &checker{pass: &quiet, reader: reader, cat: Columns, call: calls.Login(column, user)}
+	ch.run()
+
+	return words
+}
+
 type checker struct {
 	pass   *analysis.Pass
 	reader *schema.Reader

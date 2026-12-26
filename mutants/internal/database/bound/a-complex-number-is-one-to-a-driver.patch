@@ -3,10 +3,9 @@ a complex number is one to a driver
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
-index 705e5c9a0796..57be0531d77e 100644
 --- a/internal/database/bound/bound.go
 +++ b/internal/database/bound/bound.go
-@@ -158,7 +158,7 @@
+@@ -159,7 +159,7 @@
  // number, a string, bytes, a time.Time, and a driver.Valuer.
  func isScalar(t types.Type) bool {
  	if basic, ok := t.Underlying().(*types.Basic); ok {
@@ -14,4 +13,4 @@ index 705e5c9a0796..57be0531d77e 100644
 +		return basic.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString|types.IsComplex) != 0
  	}
  
- 	return isBytes(t) || types.TypeString(t, nil) == "time.Time" || isValuer(t)
+ 	return isBytes(t) || typename.Is(t, "time.Time") || isValuer(t)

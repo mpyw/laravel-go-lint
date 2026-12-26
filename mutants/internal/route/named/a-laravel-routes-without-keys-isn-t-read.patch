@@ -3,17 +3,16 @@ a laravel.Routes without keys isn't read
 Check: go test -count=1 ./routeurl
 
 diff --git a/internal/route/named/named.go b/internal/route/named/named.go
-index d1a57b5effbe..53a6b07ec87a 100644
 --- a/internal/route/named/named.go
 +++ b/internal/route/named/named.go
-@@ -415,9 +415,8 @@
- 			}
- 			for _, e := range n.Elts {
+@@ -453,9 +453,8 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
+ 				field := pass.TypesInfo.TypeOf(n).Underlying().(*types.Struct).Field(i).Name()
  				if pair, ok := e.(*ast.KeyValueExpr); ok {
+ 					field = pair.Key.(*ast.Ident).Name
 -					e = pair.Value
 +					hand(pair.Value)
  				}
 -				hand(e)
- 			}
- 		case *ast.CallExpr:
- 			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && strings.HasPrefix(fn.FullName(), registrar) {
+ 				if prefix, ok := prefixes[field]; ok && handed != "" && !inTest(pass, e.Pos()) {
+ 					handovers = append(handovers, pagesHandover{e, handed, prefix})
+ 				}

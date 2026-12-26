@@ -5,13 +5,13 @@ Check: go test -count=1 ./storagepath
 diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
 --- a/internal/infra/upload/upload.go
 +++ b/internal/infra/upload/upload.go
-@@ -390,6 +390,9 @@
- // check reports call when it stores an upload at an upload's name.
- func (f *function) check(pass *analysis.Pass, call *ast.CallExpr) {
+@@ -446,6 +446,9 @@
+ // upload's name.
+ func (f *function) check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
  	fn, _ := typeutil.Callee(f.info, call).(*types.Func)
-+	if fn != nil && fn.FullName() == "go.laravel.com/storage.Put" && f.named(call.Args[1], 0) {
++	if fn != nil && len(call.Args) > 1 && fn.FullName() == "go.laravel.com/storage.Put" && f.named(call.Args[1], 0) {
 +		pass.Reportf(call.Pos(), "written")
 +	}
  	// The arguments may be one call of several results.
- 	if fn == nil || fn.FullName() != storeAs || f.looked || len(call.Args) != 4 {
+ 	if fn == nil || fn.FullName() != storeAs || f.looked || f.forms.unsure || len(call.Args) != 4 {
  		return

@@ -3,13 +3,12 @@ SearchDocument may return a pointer
 Check: go test -count=1 ./searchmodel
 
 diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
-index a8d882e5f212..119dce3bafe3 100644
 --- a/internal/search/declared/method.go
 +++ b/internal/search/declared/method.go
-@@ -21,7 +21,8 @@
+@@ -22,7 +22,8 @@
  	// The type of a variadic parameter is a slice.
- 	if sig.Params().Len() == 1 && jobtype.Spell(sig.Params().At(0).Type()) == "context.Context" &&
- 		sig.Results().Len() == 2 && jobtype.Spell(sig.Results().At(1).Type()) == "error" {
+ 	if sig.Params().Len() == 1 && typename.Is(sig.Params().At(0).Type(), "context.Context") &&
+ 		sig.Results().Len() == 2 && typename.Is(sig.Results().At(1).Type(), "error") {
 -		if doc := sig.Results().At(0).Type(); methodStruct(doc) {
 +		if doc := sig.Results().At(0).Type(); methodStruct(tagValue(doc)) {
 +			doc = tagValue(doc)

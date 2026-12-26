@@ -3,10 +3,9 @@ the cache takes the transaction out of its context
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..0db64a7e4182 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -539,7 +539,7 @@
+@@ -540,7 +540,7 @@
  	if opens := opensTransaction(info, call); opens || to.inside {
  		args := entry.Args(info, call)
  		from := c.functions.Source(c.body, args[0])
@@ -14,4 +13,4 @@ index ab1449eb8568..0db64a7e4182 100644
 +		if from == nil {
  			return
  		}
- 		if _, ok := c.lent[from.Pos()]; !ok && !ended.Is(from.Type(), ended.Request) {
+ 		if _, ok := c.lent[from.Pos()]; !ok && !typename.Is(from.Type(), ended.Request) {

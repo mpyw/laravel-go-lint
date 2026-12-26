@@ -10,13 +10,14 @@ validates, and alone for `validation.Validate`. Between the two, a call of
 `web.Request` makes the walk of `Bind.lean`, and one that validates also that of
 `Authorize.lean`.
 The second also panics on two fields of one name, on a name with path syntax,
-and on a struct's `Rules` method that it can't call. It looks for other
-problems too, and panics on the first of all.
+on a struct's `Rules` method that it can't call, and on a `Rules` method that
+an embedded type, or a struct that reads text, has where it can't call or reach
+it.
 
 The analyzer's `walk` (`internal/validation/form/form.go`) is a port of the
 two. So `walk` here is one port for both, and `Guards` holds where they
 differ. `runtime` is the framework, and `analyze` the analyzer, which stops
-where the framework stops, or may, in other words.
+where the framework stops, or may, without a report.
 
 `sound`: a report is the panic of the framework, in the same words, so also
 the first, and when the analyzer's walk ends without one, so does the
@@ -26,6 +27,7 @@ the walk itself finds, without its order. `refused_first`: a form's own `Rules`
 method comes before every other problem of `checkSchema`, and `twice_first`:
 two fields of one name come next. `syntax_in_order`: a name with path syntax
 comes in its field's turn.
+`embed_witness` shows that a report of an embedded type can be made.
 
 `TestWalkAgreesWithLean` holds the analyzer to `analyze`, and
 `TestWalkAgreesWithTheFramework` the analyzer to the framework, both on
@@ -33,6 +35,18 @@ generated types.
 -/
 
 namespace LaravelGoLint.Validation.Walk
+
+/-- What the analyzer makes of the types that a struct embeds: `mayRefuseEmbeds`
+and `refusedEmbed`. -/
+inductive Embeds where
+  /-- None may be refused. -/
+  | goesOn
+  /-- One may be, and `refusedEmbed` refuses none, so the walk ends without a
+  report. -/
+  | stops
+  /-- The embedded field at this place is refused. -/
+  | panics (field : Nat)
+  deriving DecidableEq
 
 /-- A struct type, as the walks read it. Types are numbers. -/
 structure Struct where
@@ -55,15 +69,18 @@ structure Struct where
   that out: `TypeWords` gives no words for such a struct, so the analyzer is
   silent in Go, outside the proof. -/
   refuses : Bool
-  /-- Whether `checkSchema` panics on the struct in other words, for a type it
-  embeds: `checkAnonymousEmbeds`. -/
-  fails : Bool
-  /-- Whether the analyzer thinks that it may: `mayRefuseEmbeds`. -/
-  doubt : Bool
+  /-- The place of the embedded field that `checkSchema` panics on, for a
+  `Rules` method that it can't call or reach: `checkAnonymousEmbeds`. -/
+  fails : Option Nat
+  /-- What the analyzer says of it. -/
+  check : Embeds
   /-- Whether `checkSchema` panics on it as a scalar, for a `Rules` method of
-  its own or of a struct it embeds: `structOrEmbedHasRules`. -/
+  its own or of a type it embeds: `structOrEmbedHasRules`. -/
   scalarFails : Bool
-  /-- Whether the analyzer thinks that it may: `mayHaveMethod`. -/
+  /-- Whether the analyzer reports that: `hasRules`. -/
+  scalarReports : Bool
+  /-- Whether the analyzer thinks that it may, without a report:
+  `mayHaveMethod`. -/
   scalarDoubt : Bool
   deriving DecidableEq
 
@@ -104,7 +121,13 @@ inductive Outcome where
   /-- The panic on a name with path syntax, which names the struct and the
   field. -/
   | badName (t field : Nat)
-  /-- The framework panics in other words. For the analyzer, it may. -/
+  /-- The panic on a type that a struct embeds, which names the struct and the
+  field's place in it. -/
+  | embed (t field : Nat)
+  /-- The panic on a struct that reads text and has a `Rules` method, which names
+  it. -/
+  | scalar (t : Nat)
+  /-- The analyzer stops without a report: the framework may panic. -/
   | other
   /-- The walk isn't over yet. The framework's stack overflows when it
   never is. -/
@@ -117,18 +140,27 @@ structure Guards where
   /-- Whether the call gives rules for the form, so that `checkSchema` doesn't
   look at the form's own `Rules` method: `skipOwnRules`. -/
   skip : Bool
-  /-- The structs that the walk stops at in other words, taken as a scalar
-  or not. -/
-  stop : Bool → Struct → Bool
+  /-- How the walk ends at a struct, of a number, taken as a scalar or not,
+  for a type that it embeds or a method of a scalar. -/
+  stop : Bool → Nat → Struct → Option Outcome
   /-- Whether the walk stops at a type that holds itself without a struct
   between, on which `checkSchema` never ends. -/
   loops : Bool
 
-/-- Where the framework's walk stops. -/
-def fails (scalar : Bool) (s : Struct) : Bool := if scalar then s.scalarFails else s.fails
+/-- Where the framework's walk panics. -/
+def fails (scalar : Bool) (t : Nat) (s : Struct) : Option Outcome :=
+  if scalar then (if s.scalarFails then some (.scalar t) else none)
+  else s.fails.map (.embed t)
 
-/-- Where the analyzer's does. -/
-def doubts (scalar : Bool) (s : Struct) : Bool := if scalar then s.scalarDoubt else s.doubt
+/-- Where the analyzer's ends. -/
+def doubts (scalar : Bool) (t : Nat) (s : Struct) : Option Outcome :=
+  if scalar then
+    if s.scalarReports then some (.scalar t) else if s.scalarDoubt then some .other else none
+  else
+    match s.check with
+    | .goesOn => none
+    | .stops => some .other
+    | .panics k => some (.embed t k)
 
 /-- What the struct `s` of type `t` adds to the walk: its embedded structs, then
 its named fields. -/
@@ -152,12 +184,16 @@ def walk (g : Guards) (w : World) : Nat → List Nat → List Item → Outcome
     | .open_ => .other
     | .struct s =>
       if g.schema && !seen.isEmpty && s.text then
-        if g.stop true s then .other else walk g w n seen rest
+        match g.stop true i.t s with
+        | some o => o
+        | none => walk g w n seen rest
       else if g.schema && !(g.skip && seen.isEmpty) && s.refuses then .refused i.t
       else if i.t ∈ seen then walk g w n seen rest
       else if g.schema && s.twice then .twice i.t
-      else if g.schema && g.stop false s then .other
-      else walk g w n (i.t :: seen) (s.items g i.t ++ rest)
+      else
+        match if g.schema then g.stop false i.t s else none with
+        | some o => o
+        | none => walk g w n (i.t :: seen) (s.items g i.t ++ rest)
     | .leaf =>
       if g.schema || decide (i.t ∈ seen) then walk g w n seen rest
       else walk g w n (i.t :: seen) rest
@@ -185,11 +221,13 @@ def analyze (schema skip : Bool) (w : World) (root n : Nat) : Outcome :=
 /-- `w'` is `w` with something in the place of each type parameter. -/
 def Fills (w w' : World) : Prop := ∀ t, w t ≠ .open_ → w' t = w t
 
-/-- The analyzer doubts every struct that the framework panics on. No proof
-covers it: `TestWalkAgreesWithTheFramework` generates such structs. -/
-def Doubts (w : World) : Prop := ∀ t s scalar, w t = .struct s → fails scalar s = true → doubts scalar s = true
+/-- Where the analyzer doesn't stop in silence, it says of a struct what the
+framework does: that it goes on, or the same panic. No proof covers it:
+`TestWalkAgreesWithTheFramework` generates such structs. -/
+def Agrees (w : World) : Prop :=
+  ∀ t s scalar, w t = .struct s → doubts scalar t s ≠ some .other → doubts scalar t s = fails scalar t s
 
-theorem lockstep {schema skip : Bool} {w w' : World} (hw : Fills w w') (hd : Doubts w) :
+theorem lockstep {schema skip : Bool} {w w' : World} (hw : Fills w w') (hd : Agrees w) :
     ∀ n seen todo r, r ≠ .stuck → r ≠ .other →
       walk ⟨schema, skip, doubts, true⟩ w n seen todo = r →
       walk ⟨schema, skip, fails, false⟩ w' n seen todo = r := by
@@ -234,13 +272,18 @@ theorem lockstep {schema skip : Bool} {w w' : World} (hw : Fills w w') (hd : Dou
       | struct s =>
         simp only [hn] at h ⊢
         split at h <;> rename_i c <;> simp only [c]
-        · split at h
-          · exact absurd h.symm other
-          · rename_i c
-            have : fails true s = false := by
-              have := hd _ _ true hn
-              cases hf : fails true s <;> simp_all
-            simp only [this]
+        · cases ha : doubts true i.t s with
+          | some o =>
+            simp only [ha] at h
+            subst h
+            have same := hd _ _ true hn (by simpa [ha] using other)
+            rw [ha] at same
+            simp [← same]
+          | none =>
+            have same := hd _ _ true hn (by simp [ha])
+            rw [ha] at same
+            simp only [ha] at h
+            simp only [← same]
             exact ih _ _ _ hr other h
         · split at h <;> rename_i c <;> simp only [c]
           · exact h
@@ -248,20 +291,30 @@ theorem lockstep {schema skip : Bool} {w w' : World} (hw : Fills w w') (hd : Dou
             · exact ih _ _ _ hr other h
             · split at h <;> rename_i c <;> simp only [c]
               · exact h
-              · split at h
-                · exact absurd h.symm other
-                · rename_i c
-                  have : (schema && fails false s) = false := by
-                    have := hd _ _ false hn
-                    cases schema <;> cases hf : fails false s <;> simp_all
-                  simp only [this]
+              · cases schema
+                · simp only [Bool.false_eq_true, ite_false] at h ⊢
                   exact ih _ _ _ hr other h
+                · simp only [ite_true] at h ⊢
+                  cases ha : doubts false i.t s with
+                  | some o =>
+                    simp only [ha] at h
+                    subst h
+                    have same := hd _ _ false hn (by simpa [ha] using other)
+                    rw [ha] at same
+                    simp [← same]
+                  | none =>
+                    have same := hd _ _ false hn (by simp [ha])
+                    rw [ha] at same
+                    simp only [ha] at h
+                    simp only [← same]
+                    exact ih _ _ _ hr other h
 
 /-- When the analyzer's walk ends in anything but a doubt, the framework's ends
 in the same: with the panic on the same Sometimes, on the `Rules` method or the
-two names of the same struct, on the name of the same field, or with none. This holds for whatever types take the places of the
-type parameters. -/
-theorem sound {schema skip : Bool} {w w' : World} {root n : Nat} {r : Outcome} (hw : Fills w w') (hd : Doubts w)
+two names of the same struct, on the name of the same field, on the same
+embedded field or scalar, or with none. This holds for whatever types take the
+places of the type parameters. -/
+theorem sound {schema skip : Bool} {w w' : World} {root n : Nat} {r : Outcome} (hw : Fills w w') (hd : Agrees w)
     (stuck : r ≠ .stuck) (other : r ≠ .other) (h : analyze schema skip w root n = r) :
     runtime schema skip w' root n = r :=
   lockstep hw hd _ _ _ _ stuck other h
@@ -335,7 +388,17 @@ theorem items_children {g : Guards} {w : World} {t : Nat} {s : Struct} (hn : w t
     · obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp ha
       exact ⟨_, .inr ⟨k, hk, rfl⟩, rfl, rfl⟩
 
-theorem walk_found {g : Guards} {w : World} {root t : Nat} :
+/-- Neither walk ends at a struct with a misplaced Sometimes. -/
+theorem doubts_found (scalar : Bool) (t u : Nat) (s : Struct) : doubts scalar t s ≠ some (.found u) := by
+  unfold doubts
+  split
+  · split
+    · simp
+    · split <;> simp
+  · split <;> simp
+
+theorem walk_found {g : Guards} {w : World} {root t : Nat}
+    (hg : ∀ scalar u s, g.stop scalar u s ≠ some (.found t)) :
     ∀ n seen todo, (∀ i ∈ todo, Reach w root i.t i.direct) →
       walk g w n seen todo = .found t → Misplaced w root t := by
   intro n
@@ -385,7 +448,8 @@ theorem walk_found {g : Guards} {w : World} {root t : Nat} :
         simp only [hn] at h
         split at h
         · split at h
-          · simp at h
+          · rename_i o ho
+            exact absurd (h ▸ ho) (hg _ _ _)
           · exact ih _ _ hrest h
         · split at h
           · simp at h
@@ -394,13 +458,16 @@ theorem walk_found {g : Guards} {w : World} {root t : Nat} :
             · split at h
               · simp at h
               · split at h
-                · simp at h
+                · rename_i o ho
+                  split at ho
+                  · exact absurd (h ▸ ho) (hg _ _ _)
+                  · simp at ho
                 · exact ih _ _ (grow (items_children hn).1) h
 
 /-- A report names a Sometimes that is misplaced in the form. -/
 theorem found_misplaced {schema skip : Bool} {w : World} {root n t : Nat}
     (h : analyze schema skip w root n = .found t) : Misplaced w root t :=
-  walk_found _ _ _ (by simp; exact .root) h
+  walk_found (fun _ _ _ => doubts_found _ _ _ _) _ _ _ (by simp; exact .root) h
 
 /-- A place that the walk is done with, or will come to: its type was seen,
 or it is still to come, or it is a well-placed Sometimes around such a
@@ -443,7 +510,7 @@ theorem reach_covered {w : World} {root : Nat} {seen : List Nat} (hc : Closed w 
       exact .inl (.inl h)
     · simp at hi
 
-theorem walk_clean {stop : Bool → Struct → Bool} {loops : Bool} {w : World} {root : Nat} :
+theorem walk_clean {stop : Bool → Nat → Struct → Option Outcome} {loops : Bool} {w : World} {root : Nat} :
     ∀ n seen todo, Closed w seen todo → Covered w seen todo root false →
       walk ⟨false, false, stop, loops⟩ w n seen todo = .clean →
       ∃ seen', Closed w seen' [] ∧ Covered w seen' [] root false := by
@@ -543,7 +610,7 @@ theorem bind_complete {w : World} {root n : Nat} (h : analyze false false w root
 
 /-- A struct without problems. -/
 def plain (embeds fields : List Nat) : Struct :=
-  ⟨embeds, fields.map (·, false), false, false, false, false, false, false, false⟩
+  ⟨embeds, fields.map (·, false), false, false, false, none, .goesOn, false, false, false⟩
 
 /-- `struct{ Tree Tree; Tags []Sometimes[string] }`, with `type Tree []Tree`. -/
 def treeForm : World
@@ -572,15 +639,15 @@ theorem loop_needed : (∀ n, runtime true false treeForm 0 n = .stuck) ∧
 /-- A form that embeds a type whose method can't be reached, with a misplaced
 Sometimes. -/
 def doubtful : World
-  | 0 => .struct { plain [] [1] with fails := true, doubt := true }
+  | 0 => .struct { plain [] [1] with fails := some 0, check := .stops }
   | 1 => .wrap 2
   | 2 => .sometimes 3
   | _ => .leaf
 
 /-- A walk that doesn't ask about the struct's other problems reports the
 Sometimes, and the framework panics in other words. -/
-theorem doubt_needed : walk ⟨true, false, fun _ _ => false, true⟩ doubtful 5 [] [⟨0, false, [], none⟩] = .found 2 ∧
-    runtime true false doubtful 0 5 = .other ∧ analyze true false doubtful 0 5 = .other := by decide
+theorem doubt_needed : walk ⟨true, false, fun _ _ _ => none, true⟩ doubtful 5 [] [⟨0, false, [], none⟩] = .found 2 ∧
+    runtime true false doubtful 0 5 = .embed 0 0 ∧ analyze true false doubtful 0 5 = .other := by decide
 
 /-- `struct{ Tags []Sometimes[string]; City string "a.b" }`, or, when `first` is
 set, the two the other way around. -/
@@ -649,11 +716,25 @@ def witness : World
 Sometimes in different places. -/
 theorem sound_witness : runtime true false witness 0 9 = .found 5 ∧ runtime false false witness 0 9 = .found 5 := by
   have fills : Fills witness witness := fun _ _ => rfl
-  have doubts : Doubts witness := by
-    intro t s scalar h hf
+  have doubts : Agrees witness := by
+    intro t s scalar h _
     match t with
-    | 0 | 1 | 2 => simp only [witness, Node.struct.injEq] at h; subst h; cases scalar <;> simp [fails, plain] at hf
+    | 0 | 1 | 2 => simp only [witness, Node.struct.injEq] at h; subst h; cases scalar <;> simp [fails, doubts, plain]
     | 3 | 4 | 5 | _ + 6 => simp [witness] at h
   exact ⟨sound fills doubts (by simp) (by simp) (by decide), sound fills doubts (by simp) (by simp) (by decide)⟩
+
+/-- A form that embeds a type whose method can't be reached. -/
+def embedded : World
+  | 0 => .struct { plain [] [] with fails := some 0, check := .panics 0 }
+  | _ => .leaf
+
+/-- The hypotheses of `sound` can be met by a report of an embedded type. -/
+theorem embed_witness : runtime true false embedded 0 9 = .embed 0 0 := by
+  have agrees : Agrees embedded := by
+    intro t s scalar h _
+    match t with
+    | 0 => simp only [embedded, Node.struct.injEq] at h; subst h; cases scalar <;> simp [fails, doubts, plain]
+    | _ + 1 => simp [embedded] at h
+  exact sound (fun _ _ => rfl) agrees (by simp) (by simp) (by decide)
 
 end LaravelGoLint.Validation.Walk

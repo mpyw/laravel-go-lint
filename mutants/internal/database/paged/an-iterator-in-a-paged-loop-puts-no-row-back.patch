@@ -5,12 +5,12 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -429,7 +429,7 @@
- 			writes = append(writes, write{at: n.End(), living: true})
+@@ -455,7 +455,7 @@ func (r reader) writesIn(code *ast.BlockStmt, seen map
+ 			writes = append(writes, write{at: n.End(), adds: true})
  		case *ast.RangeStmt:
  			// So may an iterator. One that a call gives is read with the call.
 -			if _, called := ast.Unparen(n.X).(*ast.CallExpr); !called && isFunc(r.info.TypeOf(n.X)) {
 +			if _, called := ast.Unparen(n.X).(*ast.CallExpr); called && isFunc(r.info.TypeOf(n.X)) {
- 				writes = append(writes, write{at: n.End(), living: true})
+ 				writes = append(writes, write{at: n.End(), adds: true})
  			}
  		}

@@ -1,5 +1,6 @@
-// Package title reports the title templates of go.laravel.com/head that fail the
-// page they are for, such as "My App", which has no %s for the page's title.
+// Package title reports what fails the page that a handler merges it into right
+// before it renders: a title template of go.laravel.com/head such as "My App",
+// which has no %s for the page's title, and a JSON-LD schema that head refuses.
 package title
 
 import (
@@ -13,6 +14,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // format is the framework's words (head/render.go:109).
@@ -38,6 +41,9 @@ func Run(pass *analysis.Pass) {
 			list = n.Body
 		}
 		for i, stmt := range list {
+			if lit := literal(pass.TypesInfo, stmt); lit != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
+				schemas(pass, lit)
+			}
 			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
 				if text := constant.StringVal(pass.TypesInfo.Types[template].Value); text != "" && strings.Count(text, "%s") != 1 {
 					pass.ReportRangef(template, format, text)
@@ -50,16 +56,8 @@ func Run(pass *analysis.Pass) {
 // merged returns the constant TitleTemplate of the literal that stmt gives
 // head.Merge, or nil when it has none.
 func merged(info *types.Info, stmt ast.Stmt) ast.Expr {
-	expr, ok := stmt.(*ast.ExprStmt)
-	if !ok {
-		return nil
-	}
-	call, ok := ast.Unparen(expr.X).(*ast.CallExpr)
-	if !ok || !calls(info, call, "go.laravel.com/head.Merge") || len(call.Args) != 2 {
-		return nil
-	}
-	lit, ok := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
-	if !ok {
+	lit := literal(info, stmt)
+	if lit == nil {
 		return nil
 	}
 	for _, field := range lit.Elts {
@@ -69,6 +67,21 @@ func merged(info *types.Info, stmt ast.Stmt) ast.Expr {
 	}
 
 	return nil
+}
+
+// literal returns the head literal that stmt gives head.Merge, or nil.
+func literal(info *types.Info, stmt ast.Stmt) *ast.CompositeLit {
+	expr, ok := stmt.(*ast.ExprStmt)
+	if !ok {
+		return nil
+	}
+	call, ok := ast.Unparen(expr.X).(*ast.CallExpr)
+	if !ok || !calls(info, call, "go.laravel.com/head.Merge") || len(call.Args) != 2 {
+		return nil
+	}
+	lit, _ := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
+
+	return lit
 }
 
 // rendersNext reports whether the statements after a merge return an Inertia
@@ -106,12 +119,9 @@ func mayMerge(info *types.Info, n ast.Node) bool {
 			_, variable := typeutil.Callee(info, n).(*types.Var)
 			_, literal := ast.Unparen(n.Fun).(*ast.FuncLit)
 			found = found || variable || literal || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {
-				switch types.TypeString(types.Unalias(info.TypeOf(e)), nil) {
-				case "*go.laravel.com/web.Request", "context.Context":
-					return true
-				}
+				t := info.TypeOf(e)
 
-				return false
+				return typename.Is(t, "*go.laravel.com/web.Request") || typename.Is(t, "context.Context")
 			})
 		}
 

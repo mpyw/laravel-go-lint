@@ -22,10 +22,12 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
-	"example.com/app/infra/photoform"
 	"example.com/app/infra/uploadform"
 	"example.com/app/infra/uploadname"
 )
+
+// A storer stores the upload of a request, which its context is.
+type storer = func(ctx context.Context, photo *web.Upload) (string, error)
 
 // TestAnotherUploadOfTheNameOverwritesTheFile runs each case of package uploadname
 // in two requests, each with an upload called me.txt. The two disks must then
@@ -42,7 +44,7 @@ func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
 			if wants != 1 {
 				t.Fatalf("%d wants", wants)
 			}
-			stored := storing(t, c)
+			stored := storing(t, func(ctx context.Context, _ *web.Upload) (string, error) { return c(ctx.(*web.Request)) })
 			first := stored("first")
 			second := stored("second")
 			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
@@ -55,14 +57,10 @@ func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
 // TestAnUploadThatIsLookedUpKeepsTheFile runs functions that give the name to the
 // framework before they store, which have no report. The first file must stay.
 func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
-	for name, keep := range map[string]func(context.Context, *web.Upload) error{
+	for name, keep := range map[string]func(*web.Request) error{
 		"Tabled": uploadname.Tabled, "Modeled": uploadname.Modeled, "Created": uploadname.Created,
 		"Inserted": uploadname.Inserted, "Kept": uploadname.Kept, "Statted": uploadname.Statted,
-		"Moved": func(ctx context.Context, photo *web.Upload) error {
-			uploadname.Moved(ctx, photo, "1")
-
-			return nil
-		},
+		"Moved": uploadname.Moved,
 	} {
 		t.Run(name, func(t *testing.T) {
 			stored := storing(t, func(ctx context.Context, photo *web.Upload) (string, error) {
@@ -86,7 +84,7 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 					}
 				}
 				// The second request may be refused by the unique index.
-				_ = keep(ctx, photo)
+				_ = keep(ctx.(*web.Request))
 
 				return "", nil
 			})
@@ -100,27 +98,10 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 }
 
 // TestAFormThatLooksNothingUpOverwritesTheFile runs each case of package uploadform
-// in two requests, whose rules both pass, and the functions that are given what a
-// form held.
+// in two requests, whose rules both pass.
 func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
-	// Each case, and the function that has its want.
-	type given struct {
-		run uploadname.Case
-		at  any
-	}
-	cases := []given{
-		{photoform.Store, photoform.Store},
-		{func(ctx context.Context, photo *web.Upload) (string, error) {
-			return uploadform.Listed(ctx, &uploadform.Listing{Files: []*web.Upload{photo}})
-		}, uploadform.Listed},
-	}
 	for _, c := range uploadform.Cases {
-		cases = append(cases, given{func(ctx context.Context, _ *web.Upload) (string, error) {
-			return "", c(ctx.(*web.Request))
-		}, c})
-	}
-	for _, c := range cases {
-		file, start, end := linesOf(t, c.at)
+		file, start, end := linesOf(t, c)
 		t.Run(fmt.Sprintf("%s:%d", filepath.Base(file), start), func(t *testing.T) {
 			wants := 0
 			for line := start; line <= end; line++ {
@@ -129,7 +110,9 @@ func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
 			if wants != 1 {
 				t.Fatalf("%d wants", wants)
 			}
-			stored := storing(t, c.run)
+			stored := storing(t, func(ctx context.Context, _ *web.Upload) (string, error) {
+				return "", c(ctx.(*web.Request))
+			})
 			first := stored("first")
 			second := stored("second")
 			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
@@ -165,7 +148,7 @@ func TestAFormThatLooksTheNameUpKeepsTheFile(t *testing.T) {
 
 // storing gives a function that sends an upload with a content to a route that
 // runs c, and returns the contents of the files of two disks.
-func storing(t *testing.T, c uploadname.Case) func(content string) []string {
+func storing(t *testing.T, c storer) func(content string) []string {
 	t.Helper()
 	cfg := appConfig()
 	roots := []string{t.TempDir(), t.TempDir()}

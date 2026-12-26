@@ -9,7 +9,7 @@ diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
  	method := selection.Obj().(*types.Func).Origin()
  	looked := f.methods[method]
  	if looked == nil {
--		return holds(method.Signature().Recv().Type(), true)
+-		return holds(method.Signature().Recv().Type())
 +		return false
  	}
  

@@ -5,8 +5,8 @@
 // (db/tx.go:77-92). A failed response is neither, so the transaction is committed. SQLite
 // and MySQL keep what an earlier write wrote. PostgreSQL refuses the commit after a failed
 // statement, so the call gives that error in place of the response, unless
-// db.Config.StatementSavepoints keeps the transaction usable: then it keeps the write too. Line numbers are those
-// of go.laravel.com v0.5.0.
+// db.Config.StatementSavepoints keeps the transaction usable: then it keeps the
+// write too. Line numbers are those of go.laravel.com v0.5.0.
 package committed
 
 import (
@@ -21,6 +21,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const words = "this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web.Fail is given, and call web.Fail outside the transaction"
@@ -100,7 +101,7 @@ func Run(pass *analysis.Pass) {
 
 // isRequest reports whether t is a *web.Request.
 func isRequest(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "*go.laravel.com/web.Request"
+	return typename.Is(t, "*go.laravel.com/web.Request")
 }
 
 // A transaction is a function literal that runs in one, and its context.

@@ -15,10 +15,15 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/ended"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/receiver"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
+	"github.com/mpyw/laravel-go-lint/internal/appcontext/startup"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
+
+// seeding is what CallSeeder's panic says after its name.
+const seeding = " needs a seeding run's context: call it from a seeder, with the ctx that its Run received"
 
 // Run reports each context that has no application and is given to a function
 // that panics on one.
@@ -30,9 +35,15 @@ func Run(pass *analysis.Pass) {
 		call := cur.Node().(*ast.CallExpr)
 		var name, why string
 		ok := false
+		words := table.Words
 		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
 			if name, ok = table.Needs[fn.FullName()]; ok && name[strings.LastIndex(name, ".")+1:] != fn.Name() {
 				why = "the call here is " + ended.Name(fn)
+			}
+			// CallSeeder reads the seeding run of its context, not the application
+			// (seed.go:208).
+			if fn.FullName() == "go.laravel.com.CallSeeder" {
+				name, ok, words = "laravel.CallSeeder", true, seeding
 			}
 		}
 		if !ok {
@@ -44,15 +55,22 @@ func Run(pass *analysis.Pass) {
 		// the call has it as an argument. One call may give all the arguments.
 		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
 		for i, arg := range call.Args {
-			if i >= params.Len() || types.TypeString(params.At(i).Type(), nil) != "context.Context" {
+			if i >= params.Len() || !typename.Is(params.At(i).Type(), "context.Context") {
 				continue
 			}
 			start, holder := roots.Bare(arg)
 			if start == nil {
+				if startup.Empty(pass, cur, arg) {
+					pass.ReportRangef(arg, "%s", hint.Add(name+words, why, startup.Hint))
+				}
+
 				continue
 			}
 			hints := []string{why}
-			if own := joined(pass, cur, name, arg); own != "" {
+			if words == seeding {
+				// The words say what to pass.
+				hints = nil
+			} else if own := joined(pass, cur, name, arg); own != "" {
 				hints = append(hints, own)
 			} else if inMain(pass, cur) {
 				hints = append(hints, "in main, pass app.Context(ctx), with the app of laravel.New")
@@ -64,7 +82,7 @@ func Run(pass *analysis.Pass) {
 					hints = append(hints, "client is what laraveltest.New returns")
 				}
 			}
-			pass.ReportRangef(arg, "%s", hint.Add(name+table.Words, hints...))
+			pass.ReportRangef(arg, "%s", hint.Add(name+words, hints...))
 		}
 	}
 }

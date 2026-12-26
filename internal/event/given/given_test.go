@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // others are the functions of the framework with a second parameter called event that
@@ -44,7 +44,7 @@ func TestMakersAreTheFrameworks(t *testing.T) {
 		if sig.Recv() != nil || sig.TypeParams().Len() == 0 || sig.Params().Len() != 1 || sig.Results().Len() != 1 {
 			continue
 		}
-		if _, ok := sig.Params().At(0).Type().(*types.Signature); ok && strings.HasSuffix(jobtype.Spell(sig.Results().At(0).Type()), "Listener") {
+		if _, ok := sig.Params().At(0).Type().(*types.Signature); ok && strings.HasSuffix(typename.Of(sig.Results().At(0).Type()), "Listener") {
 			got[fn.FullName()] = true
 		}
 	}

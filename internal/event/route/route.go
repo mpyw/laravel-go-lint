@@ -15,7 +15,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/event/channel"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // Run reports each route of a notification.Routes literal that isn't of the exact
@@ -25,7 +25,7 @@ func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil)}, func(n ast.Node) {
 		lit := n.(*ast.CompositeLit)
-		if jobtype.Spell(pass.TypesInfo.TypeOf(lit)) != channel.Notification+".Routes" {
+		if !typename.Is(pass.TypesInfo.TypeOf(lit), channel.Notification+".Routes") {
 			return
 		}
 		for _, elt := range lit.Elts {
@@ -51,12 +51,12 @@ func Run(pass *analysis.Pass) {
 // TypeWords gives nothing. The type of a nil is one of its own, whose text is <nil>. A
 // slack.Route has two fields for a text, so a hint names both.
 func refused(c channel.Channel, t types.Type) string {
-	if types.IsInterface(t) || jobtype.Spell(t) == c.Route {
+	if types.IsInterface(t) || typename.Is(t, c.Route) {
 		return ""
 	}
 
 	fix := ""
-	if c.Name == "slack" && jobtype.Spell(t) == "string" {
+	if c.Name == "slack" && typename.Is(t, "string") {
 		fix = "put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...}"
 	}
 

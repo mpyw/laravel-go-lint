@@ -1,0 +1,16 @@
+a method is given an upload whatever its receiver is
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -513,7 +513,7 @@
+ 	signature := t.(*types.Signature)
+ 	seen := &typeutil.Map{}
+ 
+-	return signature.Recv() != nil && gives(signature.Recv().Type(), seen) || gives(signature.Params(), seen)
++	return signature.Recv() != nil || gives(signature.Params(), seen)
+ }
+ 
+ // gives reports whether code may get an upload from a value of t, in any way. The

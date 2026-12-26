@@ -21,6 +21,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const laravel = "go.laravel.com"
@@ -78,7 +79,7 @@ func isLiteral(info *types.Info, e ast.Expr) bool {
 		return false
 	}
 	if tv := info.Types[call.Fun]; tv.IsType() {
-		return types.TypeString(types.Unalias(tv.Type), nil) == laravel+"/web.MiddlewareFunc"
+		return typename.Is(tv.Type, laravel+"/web.MiddlewareFunc")
 	}
 	fn := typeutil.StaticCallee(info, call)
 
@@ -253,12 +254,19 @@ func read(pass *analysis.Pass) (p Package, places map[Exclusion]ast.Expr) {
 	places = map[Exclusion]ast.Expr{}
 	info := pass.TypesInfo
 	// said are the names that say nothing more: those of types in arguments of
-	// Without, of stacks whose method is called, and of what is given a function
+	// Without, of aliases, of stacks whose method is called, and of what is given a function
 	// that is written there.
 	said := map[*ast.Ident]bool{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil), (*ast.TypeSpec)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
+		case *ast.TypeSpec:
+			// Each use of an alias says what the middleware is for.
+			if n.Assign.IsValid() {
+				if id := nameOf(n.Type); id != nil {
+					said[id] = true
+				}
+			}
 		case *ast.CallExpr:
 			if sel, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok {
 				if stack, ok := ast.Unparen(sel.X).(*ast.SelectorExpr); ok && changesStacks(info.Uses[stack.Sel]) {
@@ -281,7 +289,7 @@ func read(pass *analysis.Pass) (p Package, places map[Exclusion]ast.Expr) {
 				}
 			}
 		case *ast.CompositeLit:
-			options := types.TypeString(types.Unalias(info.TypeOf(n)), nil) == laravel+".Options"
+			options := typename.Is(info.TypeOf(n), laravel+".Options")
 			for _, element := range n.Elts {
 				pair, ok := element.(*ast.KeyValueExpr)
 				if !ok {
@@ -367,16 +375,23 @@ func global(info *types.Info, e ast.Expr) (name string, id *ast.Ident) {
 	if !ok {
 		return "", nil
 	}
-	switch t := ast.Unparen(literal.Type).(type) {
-	case *ast.Ident:
-		id = t
-	case *ast.SelectorExpr:
-		id = t.Sel
-	default:
+	if id = nameOf(literal.Type); id == nil {
 		return "", nil
 	}
 
 	return globalName(info.Uses[id]), id
+}
+
+// nameOf returns the name that e, a type, is, without that of its package, or nil.
+func nameOf(e ast.Expr) *ast.Ident {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		return e
+	case *ast.SelectorExpr:
+		return e.Sel
+	}
+
+	return nil
 }
 
 // globalName returns the name of object when it is the type of a global

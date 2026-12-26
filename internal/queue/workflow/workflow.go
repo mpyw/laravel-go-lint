@@ -11,6 +11,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // Run reports each start of a workflow that the framework refuses. The error depends
@@ -84,7 +85,7 @@ func Refuse(pass *analysis.Pass, workflow dispatch.Value) Refusal {
 func handleOf(t types.Type) string {
 	const source = "Handle(run *workflow.Run) "
 	results := jobtype.Method(t, jobtype.Handle).Origin().Signature().Results()
-	if n := results.Len(); n > 0 && n < 3 && jobtype.Spell(results.At(0).Type()) != "error" {
+	if n := results.Len(); n > 0 && n < 3 && !typename.Is(results.At(0).Type(), "error") {
 		return source + "(" + types.TypeString(results.At(0).Type(), (*types.Package).Name) + ", error)"
 	}
 

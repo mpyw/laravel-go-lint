@@ -3,20 +3,14 @@ the advice lets a banned member in
 Check: cd testdata && go test -count=1 -run TestTheAdviceKeepsABannedMemberOut ./oracle
 
 diff --git a/testdata/auth/lookup/lookup.go b/testdata/auth/lookup/lookup.go
-index 497947ebb8b9..97bda875bdd7 100644
 --- a/testdata/auth/lookup/lookup.go
 +++ b/testdata/auth/lookup/lookup.go
-@@ -202,12 +202,8 @@
- 		if !member.Banned {
- 			return &member, nil
- 		}
--	}
--	if errors.Is(err, sql.ErrNoRows) {
--		return nil, nil
+@@ -202,7 +202,7 @@ func (Advised) FindForLogin(ctx context.Context, login string) (*Member, error)
+ 		return auth.Found(&member, err)
  	}
--
--	return nil, err
-+	return auth.Found(&member, err)
- }
+ 	if member.Banned {
+-		return nil, err
++		return auth.Found(&member, err)
+ 	}
  
- func (Advised) FindForLogin(ctx context.Context, login string) (*Member, error) {
+ 	return &member, nil
