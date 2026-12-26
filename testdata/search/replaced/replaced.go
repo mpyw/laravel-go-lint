@@ -74,6 +74,14 @@ var Cases = []func(context.Context) error{
 			Get(ctx)
 		return err
 	},
+	func(ctx context.Context) error {
+		_, err := search.Query[Document]("x").
+			WhereEq("team_id", team).
+			Options(map[string]any{"filter": ""}). // want `the condition on team_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option$`
+			Get(ctx)
+
+		return err
+	},
 	// No Where method says what these filters do.
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereEq("team_id", team).
