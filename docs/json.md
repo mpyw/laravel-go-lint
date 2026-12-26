@@ -478,9 +478,10 @@ The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what
 <td>
 
 ```diff
--user, err := cache.Remember(r, "admin", time.Hour, func(ctx context.Context) (Account, error) {
--	return model.Find[Account](ctx, 1)
--})
+-user, err := cache.Remember(r, "admin", time.Hour,
+-	func(ctx context.Context) (Account, error) {
+-		return model.Find[Account](ctx, 1)
+-	})
 +user, err := model.Find[Account](r, 1)
  if err != nil {
  	return
@@ -745,7 +746,9 @@ The framework stores and sends much else as JSON with the same package.
 ```diff
  func stats(r *web.Request) *web.Response {
 -	return web.JSON(map[string]any{"took": time.Since(time.Now())})
-+	return web.JSON(map[string]any{"seconds": time.Since(time.Now()).Seconds()})
++	return web.JSON(map[string]any{
++		"seconds": time.Since(time.Now()).Seconds(),
++	})
  }
 ```
 
@@ -854,7 +857,9 @@ The framework stores and sends much else as JSON with the same package.
 -type Snooze struct{ For time.Duration }
 +type Snooze struct{ Seconds int64 }
 
- func (Snooze) Handle(context.Context, *slack.Interaction) error { return nil }
+ func (Snooze) Handle(context.Context, *slack.Interaction) error {
+ 	return nil
+ }
 
  func later() slack.Element {
  	return slack.Button{Label: "Later", Action: Snooze{}}
@@ -912,7 +917,9 @@ queue.Dispatch(r, Remind{Wait: 60})
 ```go
 type Wait struct{ time.Duration }
 
-func (w Wait) MarshalText() ([]byte, error) { return []byte(w.String()), nil }
+func (w Wait) MarshalText() ([]byte, error) {
+	return []byte(w.String()), nil
+}
 
 func (w *Wait) UnmarshalText(text []byte) (err error) {
 	w.Duration, err = time.ParseDuration(string(text))
@@ -1295,7 +1302,8 @@ func (l Level) MarshalText() ([]byte, error) {
 }
 
 func level(r *web.Request) (Level, error) {
-	if _, err := cache.IncrementOrAdd(r, "level", 1, time.Hour); err != nil {
+	_, err := cache.IncrementOrAdd(r, "level", 1, time.Hour)
+	if err != nil {
 		return 0, err
 	}
 	level, _, err := cache.Get[Level](r, "level")
@@ -1388,7 +1396,9 @@ func traced(r *web.Request) context.Context {
 
 ```go
 func imported(r *web.Request) error {
-	_, err := queue.Dispatch(log.WithHidden(r, "waited", time.Second), Import{})
+	_, err := queue.Dispatch(
+		log.WithHidden(r, "waited", time.Second), Import{},
+	)
 
 	return err
 }

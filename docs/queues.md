@@ -735,7 +735,9 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 <td>
 
 ```diff
- func ReleaseOnError(ctx context.Context, next func(ctx context.Context) error) error {
+ func ReleaseOnError(
+ 	ctx context.Context, next func(ctx context.Context) error,
+ ) error {
  	if err := next(ctx); err != nil {
  		return queue.Release(time.Minute)
  	}
@@ -747,10 +749,14 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 
  func (SyncContacts) Handle(ctx context.Context) error { return nil }
 
- func (SyncContacts) Middleware() []queue.Middleware { return []queue.Middleware{ReleaseOnError} }
+ func (SyncContacts) Middleware() []queue.Middleware {
+ 	return []queue.Middleware{ReleaseOnError}
+ }
 
--func (SyncContacts) JobOptions() queue.Options { return queue.Options{Tries: 1} }
-+func (SyncContacts) JobOptions() queue.Options { return queue.Options{RetryFor: time.Hour} }
+ func (SyncContacts) JobOptions() queue.Options {
+-	return queue.Options{Tries: 1}
++	return queue.Options{RetryFor: time.Hour}
+ }
 
  queue.Dispatch(r, SyncContacts{})
 ```
@@ -839,7 +845,9 @@ A job with `DebounceFor` waits, and a later dispatch with the same ID removes it
  	if err != nil {
  		return err
  	}
- 	count, err := model.Query[Comment]().WhereEq("post_id", post.ID).Count(ctx)
+ 	count, err := model.Query[Comment]().
+ 		WhereEq("post_id", post.ID).
+ 		Count(ctx)
  	if err != nil {
  		return err
  	}
@@ -850,7 +858,9 @@ A job with `DebounceFor` waits, and a later dispatch with the same ID removes it
  	return queue.Options{DebounceFor: 30 * time.Second}
  }
 +
-+func (j CountComments) DebounceID() string { return strconv.FormatInt(j.PostID, 10) }
++func (j CountComments) DebounceID() string {
++	return strconv.FormatInt(j.PostID, 10)
++}
 ```
 
 </td>
@@ -888,7 +898,9 @@ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai
 +	return deliver(ctx, j.UserID)
  }
 
- func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
+ func (Summarize) JobOptions() queue.Options {
+ 	return queue.Options{Tries: 3}
+ }
 ```
 
 </td>
@@ -1156,7 +1168,9 @@ type SendMail struct{ To string }
 
 func (j *SendMail) Handle(ctx context.Context) error { return nil }
 
-func (j *SendMail) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+func (j *SendMail) JobOptions() queue.Options {
+	return queue.Options{Tries: 5}
+}
 
 queue.Dispatch(r, &SendMail{To: "a@example.com"})
 ```
@@ -1205,9 +1219,13 @@ type SendMail struct{ To string }
 
 func (SendMail) Handle(ctx context.Context) error { return nil }
 
-func site() laravel.Options { return laravel.Options{Jobs: []any{SendMail{}}} }
+func site() laravel.Options {
+	return laravel.Options{Jobs: []any{SendMail{}}}
+}
 
-func worker() laravel.Options { return laravel.Options{Jobs: []any{&SendMail{}}} }
+func worker() laravel.Options {
+	return laravel.Options{Jobs: []any{&SendMail{}}}
+}
 
 queue.Dispatch(r, &SendMail{})
 ```
@@ -1241,7 +1259,9 @@ queue.Dispatch(r, &SendMail{})
 ```go
 type ProcessPodcast struct{ Hours int64 }
 
-func (j ProcessPodcast) Handle(ctx context.Context) error { return queue.Release(time.Minute) }
+func (j ProcessPodcast) Handle(ctx context.Context) error {
+	return queue.Release(time.Minute)
+}
 
 func (j ProcessPodcast) JobOptions() queue.Options {
 	return queue.Options{RetryFor: time.Duration(j.Hours) * time.Hour}
@@ -1276,7 +1296,9 @@ func (j SyncStock) JobOptions() queue.Options {
 <td>
 
 ```go
-func again(ctx context.Context, next func(ctx context.Context) error) error {
+func again(
+	ctx context.Context, next func(ctx context.Context) error,
+) error {
 	if err := next(ctx); err == nil {
 		return nil
 	}
@@ -1286,9 +1308,13 @@ func again(ctx context.Context, next func(ctx context.Context) error) error {
 
 type ProcessPodcast struct{}
 
-func (ProcessPodcast) Handle(ctx context.Context) error { return queue.Release(time.Minute) }
+func (ProcessPodcast) Handle(ctx context.Context) error {
+	return queue.Release(time.Minute)
+}
 
-func (ProcessPodcast) Middleware() []queue.Middleware { return []queue.Middleware{again} }
+func (ProcessPodcast) Middleware() []queue.Middleware {
+	return []queue.Middleware{again}
+}
 
 queue.Dispatch(r, ProcessPodcast{})
 ```
@@ -1304,7 +1330,9 @@ type ProcessPodcast struct{}
 
 func (ProcessPodcast) wait() error { return queue.Release(time.Minute) }
 
-func (j ProcessPodcast) Handle(ctx context.Context) error { return j.wait() }
+func (j ProcessPodcast) Handle(ctx context.Context) error {
+	return j.wait()
+}
 
 queue.Dispatch(r, ProcessPodcast{})
 ```
@@ -1338,7 +1366,9 @@ type SendMail struct{}
 
 func (SendMail) Handle(ctx context.Context) error { return nil }
 
-func (*SendMail) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+func (*SendMail) JobOptions() queue.Options {
+	return queue.Options{Tries: 5}
+}
 
 var All = []any{SendMail{}}
 
@@ -1423,7 +1453,9 @@ type SendMail struct{}
 
 func (*SendMail) Handle(ctx context.Context) error { return nil }
 
-func (*SendMail) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+func (*SendMail) JobOptions() queue.Options {
+	return queue.Options{Tries: 5}
+}
 
 (&SendMail{}).Handle(r)
 ```
@@ -1595,7 +1627,9 @@ type Rebuild struct {
 }
 
 func (j Rebuild) Handle(ctx context.Context) error {
-	_, err := model.Query[Post]().WhereEq("id", j.PostID).Increment(ctx, "builds", 1)
+	_, err := model.Query[Post]().
+		WhereEq("id", j.PostID).
+		Increment(ctx, "builds", 1)
 	return err
 }
 
@@ -1614,7 +1648,9 @@ func (Rebuild) JobOptions() queue.Options {
 type Deploy struct{ BuildID int64 }
 
 func (j Deploy) Handle(ctx context.Context) error {
-	_, err := model.Query[Build]().WhereEq("id", j.BuildID).Update(ctx, db.Values{"live": true})
+	_, err := model.Query[Build]().
+		WhereEq("id", j.BuildID).
+		Update(ctx, db.Values{"live": true})
 	return err
 }
 
@@ -1638,7 +1674,9 @@ func (Summarize) Handle(ctx context.Context) error {
 	return deliver(ctx, auth.ID(ctx))
 }
 
-func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
+func (Summarize) JobOptions() queue.Options {
+	return queue.Options{Tries: 3}
+}
 ```
 
 </td>
@@ -1658,7 +1696,9 @@ func (j Summarize) Handle(ctx context.Context) error {
 	return deliver(ctx, id)
 }
 
-func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
+func (Summarize) JobOptions() queue.Options {
+	return queue.Options{Tries: 3}
+}
 ```
 
 </td>

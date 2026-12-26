@@ -67,8 +67,11 @@ A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.
 <td>
 
 ```diff
--_, _ = support.Prompt(q).Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Run(ctx)
-+_, _ = support.Prompt(q).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+ _, _ = support.Prompt(q).
+-	Provider(ai.Provider("openai")).
+-	Failover(ai.Provider("anthropic")).
++	Failover(ai.Provider("openai"), ai.Provider("anthropic")).
+ 	Run(ctx)
 ```
 
 </td>
@@ -78,8 +81,11 @@ A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.
 <td>
 
 ```diff
--_, _ = support.Prompt(q).Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx)
-+_, _ = support.Prompt(q).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+ _, _ = support.Prompt(q).
+-	Failover(ai.Provider("anthropic")).
+-	Provider(ai.Provider("openai")).
++	Failover(ai.Provider("openai"), ai.Provider("anthropic")).
+ 	Run(ctx)
 ```
 
 </td>
@@ -146,7 +152,10 @@ Give the tool that needs approval to the agent that the handler runs, or run the
 
 ```diff
  agent := ai.Agent("support").Tools(
--	ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval())),
+-	ai.AgentTool(
+-		"billing", "Handles refunds.",
+-		ai.Agent("billing").Tools(refund.NeedsApproval()),
+-	),
 +	refund.NeedsApproval(),
  )
  _ = agent
@@ -171,8 +180,11 @@ A run takes at most 10 steps, or as many as `MaxSteps` gives. The step after the
 <td>
 
 ```diff
--_, _ = ai.Prompt(q).Tools(lookup).StopWhen(ai.StepCountIs(20)).Run(ctx)
-+_, _ = ai.Prompt(q).Tools(lookup).MaxSteps(20).StopWhen(ai.StepCountIs(20)).Run(ctx)
+ _, _ = ai.Prompt(q).
+ 	Tools(lookup).
++	MaxSteps(20).
+ 	StopWhen(ai.StepCountIs(20)).
+ 	Run(ctx)
 ```
 
 </td>
@@ -256,7 +268,11 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 +type Label string
 +
 +func (Label) Schema() ai.Schema {
-+	return ai.Schema{Raw: map[string]any{"type": "string", "enum": []any{"billing", "shipping"}}}
++	return ai.Schema{
++		Raw: map[string]any{
++			"type": "string", "enum": []any{"billing", "shipping"},
++		},
++	}
 +}
 +
  type Ticket struct {
@@ -379,7 +395,10 @@ _, _ = agent.Prompt(q).Failover(ai.Provider("anthropic")).Run(ctx)
 <td>
 
 ```go
-_, _ = ai.Prompt(q).Provider(ai.Provider(q)).Failover(ai.Provider("anthropic")).Run(ctx)
+_, _ = ai.Prompt(q).
+	Provider(ai.Provider(q)).
+	Failover(ai.Provider("anthropic")).
+	Run(ctx)
 ```
 
 </td>
@@ -412,7 +431,9 @@ _ = ai.AgentTool("billing", "Handles refunds.", billing)
 
 ```go
 _ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(
-	refund.NeedsApprovalWhen(func(context.Context, input) (bool, error) { return false, nil }),
+	refund.NeedsApprovalWhen(func(context.Context, input) (bool, error) {
+		return false, nil
+	}),
 ))
 ```
 
@@ -423,7 +444,10 @@ _ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(
 <td>
 
 ```go
-_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval(), lookup))
+_ = ai.AgentTool(
+	"billing", "Handles refunds.",
+	ai.Agent("billing").Tools(refund.NeedsApproval(), lookup),
+)
 ```
 
 </td>
@@ -433,7 +457,10 @@ _ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund
 <td>
 
 ```go
-_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval()).OnStepStart(trim))
+_ = ai.AgentTool(
+	"billing", "Handles refunds.",
+	ai.Agent("billing").Tools(refund.NeedsApproval()).OnStepStart(trim),
+)
 ```
 
 </td>
@@ -462,7 +489,9 @@ _, _ = agent.Prompt(q).StopWhen(ai.StepCountIs(20)).Run(ctx)
 <td>
 
 ```go
-_, _ = ai.Prompt(q).StopWhen(ai.StepCountIs(20), ai.HasToolCall("refund")).Run(ctx)
+_, _ = ai.Prompt(q).
+	StopWhen(ai.StepCountIs(20), ai.HasToolCall("refund")).
+	Run(ctx)
 ```
 
 </td>

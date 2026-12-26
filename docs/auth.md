@@ -163,7 +163,9 @@ Which user type has a provider is known only from the options of a program. So t
  	})
  }
  
- func routes(route *routing.Router, _ *config.Config) { route.Post("/login", signIn) }
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/login", signIn)
+ }
  
  func signIn(r *web.Request) *web.Response {
  	if err := auth.Attempt(r, "ada", "secret", false); err != nil {
@@ -191,7 +193,9 @@ Which user type has a provider is known only from the options of a program. So t
  	})
  }
  
- func routes(route *routing.Router, _ *config.Config) { route.Post("/login", signIn) }
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/login", signIn)
+ }
  
  func signIn(r *web.Request) *web.Response {
  	if err := auth.Attempt(r, "ada", "secret", false); err != nil {
@@ -214,7 +218,9 @@ Which user type has a provider is known only from the options of a program. So t
  		Routes:     laravel.Routes{Web: routes},
  		Middleware: staff,
 +		Users: []laravel.UserProvider{
-+			laravel.Users[Staff](staffUsers{auth.ModelUsers[Staff]{Username: "handle"}}),
++			laravel.Users[Staff](staffUsers{
++				auth.ModelUsers[Staff]{Username: "handle"},
++			}),
 +		},
  	})
  }
@@ -223,10 +229,13 @@ Which user type has a provider is known only from the options of a program. So t
  	m.Web.Append(auth.Session[Staff]{Username: "handle"})
  }
  
- func routes(route *routing.Router, _ *config.Config) { route.Post("/reset", reset) }
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/reset", reset)
+ }
  
  func reset(r *web.Request) *web.Response {
- 	if _, err := auth.ResetPassword[Staff](r, "ada", "token", "secret"); err != nil {
+ 	_, err := auth.ResetPassword[Staff](r, "ada", "token", "secret")
+ 	if err != nil {
  		return web.Fail(err)
  	}
  
@@ -245,7 +254,9 @@ Which user type has a provider is known only from the options of a program. So t
  	laravel.Run(laravel.Options{
  		Routes:     laravel.Routes{Web: routes},
  		Middleware: keyed,
-+		Users:      []laravel.UserProvider{laravel.Users[Keyed](keyedUsers{})},
++		Users: []laravel.UserProvider{
++			laravel.Users[Keyed](keyedUsers{}),
++		},
  	})
  }
  
@@ -253,7 +264,9 @@ Which user type has a provider is known only from the options of a program. So t
  	m.Web.Append(auth.Session[Keyed]{})
  }
  
- func routes(route *routing.Router, _ *config.Config) { route.Post("/logout", leave) }
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/logout", leave)
+ }
  
  func leave(r *web.Request) *web.Response {
  	if err := auth.Logout(r); err != nil {
@@ -631,10 +644,12 @@ An application is set up with guards and with user providers, and `auth` takes o
 
 ```diff
  func main() {
- 	laravel.Run(laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
--		m.Web.Append(auth.Session[Clerk]{}, auth.Session[Staff]{})
-+		m.Web.Append(auth.Session[Clerk]{})
- 	}})
+ 	laravel.Run(laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(auth.Session[Clerk]{}, auth.Session[Staff]{})
++			m.Web.Append(auth.Session[Clerk]{})
+ 		},
+ 	})
  }
 ```
 
@@ -678,12 +693,15 @@ An application is set up with guards and with user providers, and `auth` takes o
  func main() {
  	laravel.Run(laravel.Options{
  		Routes: laravel.Routes{Web: routes},
- 		Users:  []laravel.UserProvider{laravel.Users[Verified](verifiedUsers{})},
+ 		Users: []laravel.UserProvider{
+ 			laravel.Users[Verified](verifiedUsers{}),
+ 		},
  	})
  }
  
  func routes(route *routing.Router, _ *config.Config) {
- 	route.Get("/email/verify/{id}/{hash}", verify).Name("verification.verify")
+ 	route.Get("/email/verify/{id}/{hash}", verify).
+ 		Name("verification.verify")
  }
  
  func verify(r *web.Request) *web.Response {
@@ -1289,13 +1307,15 @@ A method that its package calls itself, or calls on an interface, isn't read, si
 
 ```go
 func main() {
-	laravel.Run(laravel.Options{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-		if cfg.App.Debug {
-			m.Web.Append(auth.Session[Clerk]{})
-		} else {
-			m.Web.Append(auth.Session[Staff]{})
-		}
-	}})
+	laravel.Run(laravel.Options{
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			if cfg.App.Debug {
+				m.Web.Append(auth.Session[Clerk]{})
+			} else {
+				m.Web.Append(auth.Session[Staff]{})
+			}
+		},
+	})
 }
 ```
 
@@ -1459,7 +1479,9 @@ _ = web.JSON(account.Email)
 <td>
 
 ```go
-accounts, err := model.Query[Account]().Select("id", "email").Get[Account](r)
+accounts, err := model.Query[Account]().
+	Select("id", "email").
+	Get[Account](r)
 fmt.Println(err)
 _ = web.JSON(accounts)
 ```

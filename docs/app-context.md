@@ -260,7 +260,9 @@ A test that expects this panic on purpose is reported too. To silence it, give t
 -	name := config.From(ctx).App.Name
 -
 -	return template.FuncMap{"app_name": func() string { return name }}
-+	return template.FuncMap{"app_name": func() string { return config.From(ctx).App.Name }}
++	return template.FuncMap{"app_name": func() string {
++		return config.From(ctx).App.Name
++	}}
  }}
 ```
 
@@ -411,7 +413,8 @@ _, _ = CountUsers(context.Background())
 <td>
 
 ```go
-for _, err := range db.Table("users").Chunk[User](context.Background(), 100) {
+users := db.Table("users")
+for _, err := range users.Chunk[User](context.Background(), 100) {
 	println(err)
 }
 ```

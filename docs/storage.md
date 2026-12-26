@@ -297,7 +297,9 @@ _, _ = storage.From(r).Open("/logo.png")
 
 ```go
 form, _ := r.Bind[Form]()
-_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars/"+team, form.Avatar.Name)
+_, _ = form.Avatar.StoreAs(
+	r, storage.Use("public"), "avatars/"+team, form.Avatar.Name,
+)
 ```
 
 </td>
@@ -309,7 +311,9 @@ _, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars/"+team, form.Avata
 ```go
 form, _ := r.Bind[Form]()
 if form.Avatar.Name == "logo.png" {
-	_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "", form.Avatar.Name)
+	_, _ = form.Avatar.StoreAs(
+		r, storage.Use("public"), "", form.Avatar.Name,
+	)
 }
 ```
 
@@ -321,9 +325,13 @@ if form.Avatar.Name == "logo.png" {
 
 ```go
 var form struct{ Avatar *web.Upload }
-err := r.ValidateInto(&form, rule.Field(&form.Avatar, rule.Required, rule.Func(freeName)))
+err := r.ValidateInto(&form, rule.Field(
+	&form.Avatar, rule.Required, rule.Func(freeName),
+))
 if err == nil {
-	_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
+	_, _ = form.Avatar.StoreAs(
+		r, storage.Use("public"), "avatars", form.Avatar.Name,
+	)
 }
 ```
 
@@ -346,7 +354,9 @@ _ = storage.Put(r, "avatars/"+form.Avatar.Name, image)
 
 ```go
 form, _ := r.Bind[Form]()
-_, _ = form.Avatar.StoreAs(r, storage.Use(team), "avatars", form.Avatar.Name)
+_, _ = form.Avatar.StoreAs(
+	r, storage.Use(team), "avatars", form.Avatar.Name,
+)
 ```
 
 </td>
@@ -357,7 +367,9 @@ _, _ = form.Avatar.StoreAs(r, storage.Use(team), "avatars", form.Avatar.Name)
 
 ```go
 func SaveAvatar(ctx context.Context, avatar *web.Upload) {
-	_, _ = avatar.StoreAs(ctx, storage.Use("public"), "avatars", avatar.Name)
+	_, _ = avatar.StoreAs(
+		ctx, storage.Use("public"), "avatars", avatar.Name,
+	)
 }
 ```
 

@@ -550,7 +550,9 @@ Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, 
  }
 
  func (f *createTeam) Rules() validation.Rules {
- 	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(50)))
+ 	return validation.For(f, rule.Field(
+ 		&f.Name, rule.Required, rule.Max(50),
+ 	))
  }
 
 -form, err := r.Bind[createTeam]()
@@ -587,7 +589,9 @@ Of the tags of a form, Laravel reads `json` and `transform`. A `validate` or `bi
 +}
 +
 +func (f *Subscribe) Rules() validation.Rules {
-+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email))
++	return validation.For(f, rule.Field(
++		&f.Email, rule.Required, rule.Email,
++	))
  }
 
  form, err := r.Validate[Subscribe]()
@@ -940,11 +944,13 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 
 ```diff
  type Post struct{ Title string }
- 
+
  func show(r *web.Request) *web.Response {
  	return inertia.Render("Feed", inertia.Props{
 -		"posts": inertia.Scroll([]Post{}),
-+		"posts": inertia.Scroll(func(ctx context.Context) (*pagination.CursorPaginator[Post], error) {
++		"posts": inertia.Scroll(func(ctx context.Context) (
++			*pagination.CursorPaginator[Post], error,
++		) {
 +			return db.Table("posts").CursorPaginate[Post](ctx, r.Page(15))
 +		}),
  	})
@@ -971,12 +977,12 @@ The fields of the value given to `inertia.RenderPage` are the page's props, so i
 
 ```diff
  type Post struct{ Title string }
- 
+
 -type Posts []Post
 +type Posts struct{ Items []Post }
- 
+
  func (Posts) Component() string { return "Posts/Index" }
- 
+
  func show(r *web.Request) *web.Response {
  	return inertia.RenderPage(Posts{})
  }
@@ -1006,12 +1012,14 @@ The head refuses a JSON-LD schema with a value that is `""`, `null`, `[]`, or `{
 -	Description string `json:"description"`
 +	Description string `json:"description,omitzero"`
  }
- 
+
  func (Job) SchemaType() string { return "JobPosting" }
- 
+
  func show(r *web.Request) *web.Response {
- 	head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "Go developer"}}})
- 
+ 	head.Merge(r, head.Head{
+ 		Schemas: []head.Schema{Job{Title: "Go developer"}},
+ 	})
+
  	return inertia.Render("Jobs/Show")
  }
 ```
@@ -1026,13 +1034,15 @@ The head refuses a JSON-LD schema with a value that is `""`, `null`, `[]`, or `{
  type Job struct {
  	Title string `json:"title"`
  }
- 
+
 -func (Job) SchemaType() string { return "" }
 +func (Job) SchemaType() string { return "JobPosting" }
- 
+
  func show(r *web.Request) *web.Response {
- 	head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "Go developer"}}})
- 
+ 	head.Merge(r, head.Head{
+ 		Schemas: []head.Schema{Job{Title: "Go developer"}},
+ 	})
+
  	return inertia.Render("Jobs/Show")
  }
 ```
@@ -1250,17 +1260,18 @@ The report is in our words. To keep a record of the failure, write it with `db.O
  }
 
  func store(r *web.Request, order *Order, line *Line) *web.Response {
- 	res, err := db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
- 		if err := model.Create(ctx, order); err != nil {
- 			return nil, err
- 		}
- 		if err := model.Create(ctx, line); err != nil {
--			return web.Fail(err), nil
-+			return nil, err
- 		}
+ 	res, err := db.TransactionValue(r,
+ 		func(ctx context.Context) (*web.Response, error) {
+ 			if err := model.Create(ctx, order); err != nil {
+ 				return nil, err
+ 			}
+ 			if err := model.Create(ctx, line); err != nil {
+-				return web.Fail(err), nil
++				return nil, err
+ 			}
 
- 		return web.Redirect("/orders"), nil
- 	})
+ 			return web.Redirect("/orders"), nil
+ 		})
  	if err != nil {
  		return web.Fail(err)
  	}
@@ -1297,8 +1308,10 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 
 ```diff
  func find(r *web.Request) *web.Response {
--	users, err := db.Table("users").WhereRaw("lower(name) = '" + r.FormValue("name") + "'").Get[User](r)
-+	users, err := db.Table("users").WhereRaw("lower(name) = ?", r.FormValue("name")).Get[User](r)
+ 	users, err := db.Table("users").
+-		WhereRaw("lower(name) = '" + r.FormValue("name") + "'").
++		WhereRaw("lower(name) = ?", r.FormValue("name")).
+ 		Get[User](r)
  	if err != nil {
  		return web.Fail(err)
  	}
@@ -1347,7 +1360,9 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 +	default:
 +		sort = "id"
 +	}
- 	users, err := db.Table("users").OrderByRaw(sort + " desc nulls last").Get[User](r)
+ 	users, err := db.Table("users").
+ 		OrderByRaw(sort + " desc nulls last").
+ 		Get[User](r)
  	if err != nil {
  		return web.Fail(err)
  	}
@@ -1920,7 +1935,9 @@ func show(r *web.Request) *web.Response {
 
 ```go
 func feed(items any) *web.Response {
-	return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(items)})
+	return inertia.Render("Feed", inertia.Props{
+		"posts": inertia.Scroll(items),
+	})
 }
 ```
 
@@ -2113,16 +2130,18 @@ type Member struct {
 func check(pin string) error { return nil }
 
 func unlock(r *web.Request, member *Member) {
-	_, _ = db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
-		if err := model.Increment(ctx, member, "tries", 1); err != nil {
-			return nil, err
-		}
-		if err := check(r.PathValue("pin")); err != nil {
-			return web.Fail(err), nil
-		}
+	_, _ = db.TransactionValue(r,
+		func(ctx context.Context) (*web.Response, error) {
+			err := model.Increment(ctx, member, "tries", 1)
+			if err != nil {
+				return nil, err
+			}
+			if err := check(r.PathValue("pin")); err != nil {
+				return web.Fail(err), nil
+			}
 
-		return web.NoContent(), nil
-	})
+			return web.NoContent(), nil
+		})
 }
 ```
 
@@ -2218,7 +2237,9 @@ func console(r *web.Request) *web.Response {
 
 ```go
 func members(r *web.Request) *web.Response {
-	users, err := db.Table("users").WhereRaw("team_id = " + r.PathValue("team")).Get[User](r)
+	users, err := db.Table("users").
+		WhereRaw("team_id = " + r.PathValue("team")).
+		Get[User](r)
 	if err != nil {
 		return web.Fail(err)
 	}
