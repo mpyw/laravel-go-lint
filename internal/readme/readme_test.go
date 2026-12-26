@@ -492,10 +492,9 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
-
-func main() {}
 
 type Clerk struct {
 	ID    int64
@@ -553,6 +552,7 @@ func (lookups) UpdateRememberToken(context.Context, *Verified, string) error   {
 var (
 	_ *config.Config
 	_ *web.Request
+	_ *routing.Router
 	_ *laravel.Options
 )
 `
@@ -1437,7 +1437,7 @@ var (
 	}, ""},
 	"auth.md": {authPreamble, map[string]string{
 		// The reports on a program's guards and providers are in package main.
-		"laravel.Options{": authProgramPreamble,
+		"laravel.Run(": authProgramPreamble,
 	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{

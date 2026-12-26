@@ -8,6 +8,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -58,15 +59,20 @@ func (guests) UpdateRememberToken(context.Context, *Guest, string) error {
 	return nil
 }
 
-var options = laravel.Options{
-	Users: []laravel.UserProvider{laravel.Users[Guest](guests{})},
-	Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		// Two types of session: what auth.Attempt and auth.Logout reach isn't certain.
-		m.Web.Append(auth.Session[Member]{Username: "login"})
-		m.API.Append(auth.Session[Admin]{})
-		m.Global.Append(auth.Session[Guest]{Username: "login"})
-	},
+func options() laravel.Options {
+	return laravel.Options{
+		Users:  []laravel.UserProvider{laravel.Users[Guest](guests{})},
+		Routes: laravel.Routes{Web: routes},
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			// Two types of session: what auth.Attempt and auth.Logout reach isn't certain.
+			m.Web.Append(auth.Session[Member]{Username: "login"})
+			m.API.Append(auth.Session[Admin]{})
+			m.Global.Append(auth.Session[Guest]{Username: "login"})
+		},
+	}
 }
+
+func routes(route *routing.Router, _ *config.Config) { route.Get("/", handle) }
 
 var name = "login"
 
@@ -102,7 +108,7 @@ var nothing = laravel.Users[Token](nil)
 
 func providers() { use(laravel.Users[Guest]) }
 
-func handle(r *web.Request) {
+func handle(r *web.Request) *web.Response {
 	_ = auth.Attempt(r, "a", "secret", false)
 	_ = auth.Logout(r)
 	keep(auth.Validate[Admin](r, "a", "secret"))
@@ -113,9 +119,14 @@ func handle(r *web.Request) {
 	keep(auth.Validate[Visitor](r, "a", "secret"))
 	keep(auth.ResetPassword[Admin](r, "a", "token", "secret"))
 	keep(auth.ResetPassword[Token](r, "a", "token", "secret"))
+
+	return web.Text("")
 }
 
 // keep reads what a lookup gives.
 func keep[T any](T, error) {}
 
-func main() { _, _, _, _, _, _, _ = options, handle, guards, handlers, made, nothing, providers }
+func main() {
+	_, _, _, _, _ = guards, handlers, made, nothing, providers
+	laravel.Run(options())
+}

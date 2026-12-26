@@ -6,6 +6,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -24,7 +25,16 @@ func Middleware(m *laravel.Middleware, _ *config.Config) {
 	m.Web.Append(auth.Session[Member]{Username: "handel"})
 }
 
-// Cases are the logins, which each run in a request.
-var Cases = []func(r *web.Request){
-	func(r *web.Request) { _ = auth.Attempt(r, "a", "secret", false) },
+// Routes logs members in. The oracle requests each route that Cases names.
+func Routes(route *routing.Router, _ *config.Config) {
+	route.Get("/attempt", attempt)
+}
+
+// Cases are the routes that panic.
+var Cases = []string{"/attempt"}
+
+func attempt(r *web.Request) *web.Response {
+	_ = auth.Attempt(r, "a", "secret", false)
+
+	return web.Text("")
 }

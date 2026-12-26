@@ -6,6 +6,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -24,18 +25,28 @@ func Middleware(m *laravel.Middleware, _ *config.Config) {
 	m.Web.Append(auth.Session[Member]{})
 }
 
-// Cases are the calls, which each run in a request.
-var Cases = []func(r *web.Request){
-	func(r *web.Request) {
-		_ = auth.Login(r, &Member{ID: 1}, false)
-		_ = auth.Logout(r)
-	},
+// Routes logs users out. The oracle requests each route that Cases and Clean name.
+func Routes(route *routing.Router, _ *config.Config) {
+	route.Get("/logout", logout)
+	route.Get("/leave", leave)
 }
 
-// Clean are the calls that auth.ModelUsers can make.
-var Clean = []func(r *web.Request){
-	func(r *web.Request) {
-		_ = auth.Login(r, &Member{ID: 1}, false)
-		_ = auth.LogoutCurrentDevice(r)
-	},
+// Cases are the routes that panic.
+var Cases = []string{"/logout"}
+
+// Clean are those that auth.ModelUsers can serve.
+var Clean = []string{"/leave"}
+
+func logout(r *web.Request) *web.Response {
+	_ = auth.Login(r, &Member{ID: 1}, false)
+	_ = auth.Logout(r)
+
+	return web.Text("")
+}
+
+func leave(r *web.Request) *web.Response {
+	_ = auth.Login(r, &Member{ID: 1}, false)
+	_ = auth.LogoutCurrentDevice(r)
+
+	return web.Text("")
 }

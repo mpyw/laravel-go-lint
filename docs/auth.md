@@ -104,7 +104,7 @@ The analyzer reads a value that is written where the framework gets it: given to
 
 #### The guards of a program
 
-Which user type has a provider is known only from the whole program, so these reports are in package `main`. A report about code in another package names its place. A type that no `laravel.Users` of the program names is looked up by `auth.ModelUsers`. Here `Staff` has the columns `id` and `handle`, `Keyed` has its key in `staff_id`, and `staffUsers` and `keyedUsers` find and change users themselves.
+Which user type has a provider is known only from the options of a program. So these reports are in package `main`, where it calls `laravel.Run` or `laravel.New` with options that are written out. A report about code in another package names its place. A type that `Options.Users` has no provider for is looked up by `auth.ModelUsers`. Here `Staff` has the columns `id` and `handle`, `Keyed` has its key in `staff_id`, and `staffUsers` and `keyedUsers` embed `auth.ModelUsers` and find or change users themselves.
 
 <table>
 <thead>
@@ -115,15 +115,24 @@ Which user type has a provider is known only from the whole program, so these re
 <td>
 
 ```diff
- func options() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
--		m.Web.Append(auth.Session[Staff]{})
-+		m.Web.Append(auth.Session[Staff]{Username: "handle"})
- 	}}
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(auth.Session[Staff]{})
++			m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ 		},
+ 	})
  }
  
- func signIn(r *web.Request) error {
- 	return auth.Attempt(r, "ada", "secret", false)
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/login", signIn) }
+ 
+ func signIn(r *web.Request) *web.Response {
+ 	if err := auth.Attempt(r, "ada", "secret", false); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Welcome")
  }
 ```
 
@@ -134,15 +143,24 @@ Which user type has a provider is known only from the whole program, so these re
 <td>
 
 ```diff
- func options() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
--		m.Web.Append(auth.Session[Staff]{Username: "handel"})
-+		m.Web.Append(auth.Session[Staff]{Username: "handle"})
- 	}}
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(auth.Session[Staff]{Username: "handel"})
++			m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ 		},
+ 	})
  }
  
- func signIn(r *web.Request) error {
- 	return auth.Attempt(r, "ada", "secret", false)
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/login", signIn) }
+ 
+ func signIn(r *web.Request) *web.Response {
+ 	if err := auth.Attempt(r, "ada", "secret", false); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Welcome")
  }
 ```
 
@@ -153,46 +171,58 @@ Which user type has a provider is known only from the whole program, so these re
 <td>
 
 ```diff
- func options() laravel.Options {
--	return laravel.Options{Middleware: staff}
-+	return laravel.Options{Middleware: staff, Users: []laravel.UserProvider{
-+		laravel.Users[Staff](staffUsers{}),
-+	}}
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes:     laravel.Routes{Web: routes},
+ 		Middleware: staff,
++		Users: []laravel.UserProvider{
++			laravel.Users[Staff](staffUsers{auth.ModelUsers[Staff]{Username: "handle"}}),
++		},
+ 	})
  }
  
  func staff(m *laravel.Middleware, _ *config.Config) {
  	m.Web.Append(auth.Session[Staff]{Username: "handle"})
  }
  
- func reset(r *web.Request, email, token string) error {
- 	_, err := auth.ResetPassword[Staff](r, email, token, "secret")
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/reset", reset) }
  
- 	return err
+ func reset(r *web.Request) *web.Response {
+ 	if _, err := auth.ResetPassword[Staff](r, "ada", "token", "secret"); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Done")
  }
 ```
 
 </td>
-<td><code>Staff has no column "email": its columns are id, handle (give laravel.Users a provider with its own FindByEmail)</code>. <code>auth.SendResetLink</code>, <code>SendResetLinkWith</code>, and <code>ValidateResetToken</code> look the user up by <code>email</code> too, and so does <code>auth.Validate</code>, which needs a <code>FindForLogin</code></td>
+<td><code>Staff has no column "email": its columns are id, handle (give laravel.Users a provider with its own FindByEmail, and its ModelUsers the Username "handle")</code>. <code>auth.SendResetLink</code>, <code>SendResetLinkWith</code>, and <code>ValidateResetToken</code> look the user up by <code>email</code> too, and so does <code>auth.Validate</code>, which needs a <code>FindForLogin</code></td>
 </tr>
 <tr>
 <td>
 
 ```diff
--func options() laravel.Options {
--	return laravel.Options{Middleware: keyed}
--}
-+func options() laravel.Options {
-+	return laravel.Options{Middleware: keyed, Users: []laravel.UserProvider{
-+		laravel.Users[Keyed](keyedUsers{}),
-+	}}
-+}
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes:     laravel.Routes{Web: routes},
+ 		Middleware: keyed,
++		Users:      []laravel.UserProvider{laravel.Users[Keyed](keyedUsers{})},
+ 	})
+ }
  
  func keyed(m *laravel.Middleware, _ *config.Config) {
  	m.Web.Append(auth.Session[Keyed]{})
  }
  
- func leave(r *web.Request) error {
- 	return auth.Logout(r)
+ func routes(route *routing.Router, _ *config.Config) { route.Post("/logout", leave) }
+ 
+ func leave(r *web.Request) *web.Response {
+ 	if err := auth.Logout(r); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Bye")
  }
 ```
 
@@ -202,7 +232,10 @@ Which user type has a provider is known only from the whole program, so these re
 </tbody>
 </table>
 
-`auth.Attempt` and `auth.Logout` name no user type, so they are read only where every `auth.Session` of the program is of one type. A function that names one, such as `auth.ResetPassword`, is read where the program has an `auth.Session` of it.
+> [!WARNING]
+> With a provider, the `Username` of `auth.Session` is no longer the column of a login. A provider that embeds `auth.ModelUsers` looks a login up by the `Username` of that `ModelUsers`, or by `email` without one. So give it the same column, as the report asks. The report has no such hint when the guards of the program don't show the column.
+
+A call is read only in a function that a route of the program is certain to run: a handler that `Options.Routes` registers, in the function that it names or in one that this one gives its router. `auth.Attempt` and `auth.Logout` name no user type, so they are read only in the handler of a web route, and only where the one guard of the web stack is an `auth.Session`, and every other `auth.Session` of the program is of the same type.
 
 ### authuser
 
@@ -578,26 +611,26 @@ An application is set up with guards and with user providers, and `auth` takes o
 <td>
 
 ```diff
- func options() laravel.Options {
- 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ func main() {
+ 	laravel.Run(laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 -		m.Web.Append(auth.Session[Clerk]{}, auth.Session[Staff]{})
 +		m.Web.Append(auth.Session[Clerk]{})
- 	}}
+ 	}})
  }
 ```
 
 </td>
-<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since auth.Session[main.Staff] runs after it and takes its place: keep one of them</code>. A request has one guard, and both read one key of the session. The calls of <code>Append</code> in one block, and the list of a route's <code>Middleware</code>, are read</td>
+<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since auth.Session[main.Staff] runs after it and takes its place: keep one of them</code>. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
 </tr>
 <tr>
 <td>
 
 ```diff
- func options() laravel.Options {
- 	return laravel.Options{Users: []laravel.UserProvider{
+ func main() {
+ 	laravel.Run(laravel.Options{Users: []laravel.UserProvider{
  		laravel.Users[Clerk](clerks{}),
 -		laravel.Users[Clerk](auth.ModelUsers[Clerk]{}),
- 	}}
+ 	}})
  }
 ```
 
@@ -609,7 +642,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 
 #### A provider that can't store a verification
 
-`auth.VerifyEmail` stores the verification with the provider of the user type. A provider of `laravel.Options.Users` that has no `MarkEmailAsVerified` can't, and `VerifyEmail` returns an error for each user. The report is in package `main`, at the provider.
+`auth.VerifyEmail` stores the verification with the provider of the user type. A provider of `laravel.Options.Users` that has no `MarkEmailAsVerified` can't, and `VerifyEmail` returns an error for each user. The report is in package `main`, at the provider, when a route of the program is certain to run the function that calls `VerifyEmail`.
 
 <table>
 <thead>
@@ -623,14 +656,23 @@ An application is set up with guards and with user providers, and `auth` takes o
 -type verifiedUsers struct{ lookups }
 +type verifiedUsers struct{ auth.ModelUsers[Verified] }
  
- func options() laravel.Options {
- 	return laravel.Options{Users: []laravel.UserProvider{
- 		laravel.Users[Verified](verifiedUsers{}),
- 	}}
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Users:  []laravel.UserProvider{laravel.Users[Verified](verifiedUsers{})},
+ 	})
  }
  
- func verify(r *web.Request) (*Verified, error) {
- 	return auth.VerifyEmail[Verified](r)
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Get("/email/verify/{id}/{hash}", verify).Name("verification.verify")
+ }
+ 
+ func verify(r *web.Request) *web.Response {
+ 	if _, err := auth.VerifyEmail[Verified](r); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Thanks")
  }
 ```
 
@@ -746,13 +788,13 @@ A value is checked only when the same function shows where it comes from: a read
 <td>
 
 ```go
-func register[U auth.Authenticatable](users auth.Users[U]) laravel.UserProvider {
-	return laravel.Users[U](users)
+func start(options laravel.Options) {
+	laravel.Run(options)
 }
 ```
 
 </td>
-<td>A <code>laravel.Users</code> of a type parameter leaves it unknown which user types have a provider, so no column of a program's guards is reported</td>
+<td>The options aren't written in the call, or in a function that only returns them, so it isn't known what the program sets up. Neither is it with two calls of <code>laravel.Run</code> or <code>laravel.New</code>, or with a list of <code>Users</code> that another function makes. Many programs build their options in another package, and have none of these reports</td>
 </tr>
 <tr>
 <td>
@@ -762,7 +804,7 @@ _ = auth.Session[Member]{Username: "login"}
 ```
 
 </td>
-<td>It isn't given to the framework. A guard that is, is read with the whole program, and has no report where <code>Options.Users</code> has a provider for <code>Member</code>, since the <code>Username</code> is then only the form field of a failed login. Nor where no call is certain to look a login up by it: the program calls no <code>auth.Attempt</code>, has guards of two user types, or gives two guards of <code>Member</code> two values</td>
+<td>It isn't in the function that <code>Options.Middleware</code> names. One that is there has no report where <code>Options.Users</code> has a provider for <code>Member</code>, since the <code>Username</code> is then only the form field of a failed login. Nor where no call is certain to look a login up by it: no web route calls <code>auth.Attempt</code>, one may have a guard of <code>auth.Via</code>, or the program has guards of two user types, or two of <code>Member</code> with two values</td>
 </tr>
 <tr>
 <td>
@@ -1079,31 +1121,30 @@ A method that its package calls itself, or calls on an interface, isn't read, si
 <td>
 
 ```go
-func options() laravel.Options {
-	return laravel.Options{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+func main() {
+	laravel.Run(laravel.Options{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 		if cfg.App.Debug {
 			m.Web.Append(auth.Session[Clerk]{})
 		} else {
 			m.Web.Append(auth.Session[Staff]{})
 		}
-	}}
+	}})
 }
 ```
 
 </td>
-<td>Only one of the two runs. Guards in two stacks aren't compared either, nor those of a block that removes, replaces, or prepends a middleware, or that assigns a stack</td>
+<td>Only one of the two runs. Guards in two stacks aren't compared either, nor two with another middleware between them, which may read the user of the first. A function that may take a guard out again is left alone: one that removes, replaces, or prepends one, that assigns a stack, that gives a stack to other code, or that may return early. So is a program that changes <code>Options.Middleware</code> later</td>
 </tr>
 <tr>
 <td>
 
 ```go
-func options() laravel.Options {
+func main() {
 	users := []laravel.UserProvider{
 		laravel.Users[Clerk](clerks{}),
 		laravel.Users[Clerk](clerks{}),
 	}
-
-	return laravel.Options{Users: users[:1]}
+	laravel.Run(laravel.Options{Users: users[:1]})
 }
 ```
 
@@ -1113,7 +1154,7 @@ func options() laravel.Options {
 </tbody>
 </table>
 
-`VerifyEmail` isn't reported where one of the type's providers can store the verification, or is given as an interface, nor where no provider of it is written in `Options.Users`.
+`VerifyEmail` isn't reported where the provider is given as an interface, nor where the program is one that these checks can't read, as for [`modelcolumn`](#silent-cases-of-modelcolumn).
 
 ### Silent cases of `userpassword`
 

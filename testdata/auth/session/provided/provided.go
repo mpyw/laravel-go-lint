@@ -8,6 +8,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -32,20 +33,34 @@ func Middleware(m *laravel.Middleware, _ *config.Config) {
 	m.Web.Append(auth.Session[Member]{})
 }
 
-// Cases are the calls, which each run in a request.
-var Cases = []func(r *web.Request){
-	func(r *web.Request) {
-		_, _ = auth.ResetPassword[Member](r, "ada", "token", "secret")
-	},
+// Routes looks users up. The oracle requests each route that Cases and Clean name.
+func Routes(route *routing.Router, _ *config.Config) {
+	route.Get("/reset", reset)
+	route.Get("/attempt", attempt)
+	route.Get("/logout", logout)
 }
 
-// Clean are the calls that the provider can make.
-var Clean = []func(r *web.Request){
-	func(r *web.Request) {
-		_ = auth.Attempt(r, "ada", "secret", false)
-	},
-	func(r *web.Request) {
-		_ = auth.Login(r, &Member{ID: 1}, false)
-		_ = auth.Logout(r)
-	},
+// Cases are the routes that panic.
+var Cases = []string{"/reset"}
+
+// Clean are those that the provider can serve.
+var Clean = []string{"/attempt", "/logout"}
+
+func reset(r *web.Request) *web.Response {
+	_, _ = auth.ResetPassword[Member](r, "ada", "token", "secret")
+
+	return web.Text("")
+}
+
+func attempt(r *web.Request) *web.Response {
+	_ = auth.Attempt(r, "ada", "secret", false)
+
+	return web.Text("")
+}
+
+func logout(r *web.Request) *web.Response {
+	_ = auth.Login(r, &Member{ID: 1}, false)
+	_ = auth.Logout(r)
+
+	return web.Text("")
 }

@@ -5,8 +5,9 @@ package verify
 import (
 	"context"
 
-	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -72,39 +73,64 @@ func (users[U]) UpdateRememberToken(context.Context, *U, string) error {
 	return nil
 }
 
-type lacking struct{ users[Lacking] }
+// Lacks can't store a verification.
+type Lacks struct{ users[Lacking] }
 
-type misshaped struct{ users[Misshaped] }
+// Misshapes has the method for a value.
+type Misshapes struct{ users[Misshaped] }
 
-func (misshaped) MarkEmailAsVerified(context.Context, Misshaped) error { return nil }
+// MarkEmailAsVerified has another signature than the framework asks for.
+func (Misshapes) MarkEmailAsVerified(context.Context, Misshaped) error { return nil }
 
-type pointed struct{ users[Pointed] }
+// Points has the method on its pointer.
+type Points struct{ users[Pointed] }
 
-func (*pointed) MarkEmailAsVerified(context.Context, *Pointed) error { return nil }
+// MarkEmailAsVerified stores nothing.
+func (*Points) MarkEmailAsVerified(context.Context, *Pointed) error { return nil }
 
-type stored struct{ users[Stored] }
+// Stores can store a verification.
+type Stores struct{ users[Stored] }
 
-func (stored) MarkEmailAsVerified(context.Context, *Stored) error { return nil }
+// MarkEmailAsVerified stores nothing.
+func (Stores) MarkEmailAsVerified(context.Context, *Stored) error { return nil }
 
-var held auth.Users[Held] = users[Held]{}
+// Users is a provider whose type isn't known.
+var Users auth.Users[Held] = users[Held]{}
 
-var unasked = users[Unasked]{}
+// Unasks is the provider of Unasked.
+type Unasks struct{ users[Unasked] }
 
-// Options gives each user type its provider.
-var Options = laravel.Options{Users: []laravel.UserProvider{
-	laravel.Users[Lacking](lacking{}),
-	laravel.Users[Misshaped](misshaped{}),
-	laravel.Users[Pointed](pointed{}),
-	laravel.Users[Stored](stored{}),
-	laravel.Users[Unasked](unasked),
-	laravel.Users(held),
-}}
+// Routes verifies the address of each user type.
+func Routes(route *routing.Router, _ *config.Config) {
+	route.Get("/lacking", VerifyLacking)
+	route.Get("/lacking/again", VerifyLacking)
+	route.Get("/again", again)
+	route.Get("/misshaped", VerifyMisshaped)
+	route.Get("/pointed", VerifyPointed)
+	route.Get("/stored", VerifyStored)
+	route.Get("/held", held)
+}
 
-// Cases verify the address of each user type, in the order of their providers in Options.
-var Cases = []func(r *web.Request) error{
-	func(r *web.Request) error { _, err := auth.VerifyEmail[Lacking](r); return err },
-	func(r *web.Request) error { _, err := auth.VerifyEmail[Misshaped](r); return err },
-	func(r *web.Request) error { _, err := auth.VerifyEmail[Pointed](r); return err },
-	func(r *web.Request) error { _, err := auth.VerifyEmail[Stored](r); return err },
-	func(r *web.Request) error { _, err := auth.VerifyEmail[Held](r); return err },
+// VerifyLacking verifies a Lacking.
+func VerifyLacking(r *web.Request) *web.Response { return answer(auth.VerifyEmail[Lacking](r)) }
+
+func again(r *web.Request) *web.Response { return answer(auth.VerifyEmail[Lacking](r)) }
+
+// VerifyMisshaped verifies a Misshaped.
+func VerifyMisshaped(r *web.Request) *web.Response { return answer(auth.VerifyEmail[Misshaped](r)) }
+
+// VerifyPointed verifies a Pointed.
+func VerifyPointed(r *web.Request) *web.Response { return answer(auth.VerifyEmail[Pointed](r)) }
+
+// VerifyStored verifies a Stored.
+func VerifyStored(r *web.Request) *web.Response { return answer(auth.VerifyEmail[Stored](r)) }
+
+func held(r *web.Request) *web.Response { return answer(auth.VerifyEmail[Held](r)) }
+
+func answer[U any](_ *U, err error) *web.Response {
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Text("")
 }

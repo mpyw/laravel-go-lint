@@ -1,0 +1,231 @@
+// Package stacks reads the functions that change the middleware of an application, for the
+// guards that they leave in its stacks: the values of auth.Session.
+package stacks
+
+import (
+	"go/ast"
+	"go/token"
+	"go/types"
+	"slices"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/mpyw/laravel-go-lint/internal/app/removed"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/route/handler"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+)
+
+const (
+	framework = "go.laravel.com"
+	authPath  = framework + "/auth"
+)
+
+// A Function is one that may be an application's middleware.
+type Function struct {
+	Name string
+	// Web is the literal of the only guard of the web stack, or nil.
+	Web ast.Node
+	// Replaced are the reports of the guards whose place a later one takes.
+	Replaced []analysis.Diagnostic
+}
+
+// Of reads each function of the package that may be an application's middleware, but
+// for those that may take a guard out again.
+func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
+	for n := range in.PreorderSeq((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+		if pathvalue.InTest(pass, n) {
+			continue
+		}
+		var name string
+		var typ *ast.FuncType
+		var body *ast.BlockStmt
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			name, typ, body = pass.TypesInfo.Defs[n.Name].(*types.Func).FullName(), n.Type, n.Body
+		case *ast.FuncLit:
+			name, typ, body = handler.Name(pass, n), n.Type, n.Body
+		}
+		if body == nil || typ.Params.NumFields() == 0 || len(typ.Params.List[0].Names) == 0 {
+			continue
+		}
+		param := typ.Params.List[0].Names[0]
+		if removed.Named(pass.TypesInfo.TypeOf(param), framework) != "Middleware" {
+			continue
+		}
+		added, ok := additions(pass, body, pass.TypesInfo.Defs[param])
+		if !ok {
+			continue
+		}
+		f := Function{Name: name, Web: only(added["Web"])}
+		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
+			f.Replaced = append(f.Replaced, Overtaken(pass, added[stack], param.Name+"."+stack)...)
+		}
+		all = append(all, f)
+	}
+
+	return all
+}
+
+// additions gives what body, of a middleware function with the parameter param, appends to
+// each stack, in order. A nil stands for a middleware that may not be there, or for one that
+// isn't a guard of a known type. It reports false when the body may leave early, may take a
+// guard out, or uses param in a way that isn't followed.
+func additions(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) (added map[string][]ast.Expr, ok bool) {
+	certain := map[*ast.CallExpr]bool{}
+	for _, stmt := range body.List {
+		if expr, ok := stmt.(*ast.ExprStmt); ok {
+			if call, ok := ast.Unparen(expr.X).(*ast.CallExpr); ok {
+				certain[call] = true
+			}
+		}
+	}
+	added, ok = map[string][]ast.Expr{}, !leaves(body)
+	known := map[*ast.Ident]bool{}
+	know := func(e ast.Expr) {
+		if id, ok := ast.Unparen(e).(*ast.Ident); ok {
+			known[id] = true
+		}
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.CallExpr:
+			name, stack, of := removed.Method(pass, n)
+			switch {
+			case name == "":
+			case name == "Append":
+				know(of)
+				for _, arg := range n.Args {
+					if !certain[n] || guardUser(pass, arg) == nil {
+						arg = nil
+					}
+					added[stack] = append(added[stack], arg)
+				}
+			case !n.Ellipsis.IsValid() && !slices.ContainsFunc(n.Args, func(arg ast.Expr) bool {
+				return User(pass, arg) != nil || types.IsInterface(pass.TypesInfo.TypeOf(arg))
+			}):
+				// It changes middleware of other types alone.
+				know(of)
+			}
+		case *ast.SelectorExpr:
+			if n.Sel.Name == "Proxies" {
+				know(n.X)
+			}
+		case *ast.Ident:
+			ok = ok && (pass.TypesInfo.Uses[n] != param || known[n])
+		}
+
+		return true
+	})
+
+	return added, ok
+}
+
+// leaves reports whether body may leave its function, or jump, before its end.
+func leaves(body *ast.BlockStmt) bool {
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.ReturnStmt:
+			found = true
+		case *ast.BranchStmt:
+			found = found || n.Tok == token.GOTO
+		}
+
+		return true
+	})
+
+	return found
+}
+
+// guardUser gives the user type of e when it is an auth.Session, or nil for anything else, and
+// for one of a type parameter.
+func guardUser(pass *analysis.Pass, e ast.Expr) types.Type {
+	user := User(pass, e)
+	if user == nil || Generic(user) {
+		return nil
+	}
+
+	return user
+}
+
+// User gives the type argument of e when it is an auth.Session, or nil.
+func User(pass *analysis.Pass, e ast.Expr) types.Type {
+	t := pass.TypesInfo.TypeOf(e)
+	if removed.Named(t, authPath) != "Session" {
+		return nil
+	}
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+
+	return types.Unalias(t).(*types.Named).TypeArgs().At(0)
+}
+
+// only gives the literal of the single guard of a stack, or nil.
+func only(stack []ast.Expr) ast.Node {
+	stack = slices.DeleteFunc(slices.Clone(stack), func(e ast.Expr) bool { return e == nil })
+	if len(stack) != 1 {
+		return nil
+	}
+	e := ast.Unparen(stack[0])
+	if address, ok := e.(*ast.UnaryExpr); ok {
+		e = ast.Unparen(address.X)
+	}
+	lit, ok := e.(*ast.CompositeLit)
+	if !ok {
+		return nil
+	}
+
+	return lit
+}
+
+// Overtaken reports each guard of a stack whose place a guard of another user type takes
+// right after it (internal/authguard/authguard.go:21). A middleware between the two may read
+// the user of the first, and a nil stands for one.
+func Overtaken(pass *analysis.Pass, stack []ast.Expr, in string) (all []analysis.Diagnostic) {
+	for start := 0; start < len(stack); start++ {
+		end := start
+		for end < len(stack) && stack[end] != nil && guardUser(pass, stack[end]) != nil {
+			end++
+		}
+		if end == start {
+			continue
+		}
+		last := guardUser(pass, stack[end-1])
+		for _, e := range stack[start:end] {
+			user := guardUser(pass, e)
+			if types.Identical(user, last) {
+				continue
+			}
+			words := schema.TypeWords("auth.Session[%s] logs no one in on "+in+", since auth.Session[%s] runs after it and takes its place: keep one of them", user, last)
+			if words != "" {
+				all = append(all, analysis.Diagnostic{Pos: e.Pos(), End: e.End(), Message: words})
+			}
+		}
+		start = end
+	}
+
+	return all
+}
+
+// Generic reports whether t names a type parameter.
+func Generic(t types.Type) bool {
+	switch t := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Pointer:
+		return Generic(t.Elem())
+	case *types.Named:
+		for arg := range t.TypeArgs().Types() {
+			if Generic(arg) {
+				return true
+			}
+		}
+	}
+
+	return false
+}

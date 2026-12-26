@@ -1,10 +1,14 @@
 package oracle_test
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -17,14 +21,18 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/hash"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"example.com/app/auth/guards/people"
 	"example.com/app/auth/guards/providers"
+	"example.com/app/auth/guards/stacked"
 	"example.com/app/auth/guards/stacks"
 	"example.com/app/auth/guards/verify"
+	"example.com/app/auth/guards/without"
 	"example.com/app/auth/session/misspelled"
+	"example.com/app/auth/session/named"
 	"example.com/app/auth/session/provided"
 	"example.com/app/auth/session/unkeyed"
 	"example.com/app/auth/session/unmailed"
@@ -45,55 +53,65 @@ func setUp(t *testing.T, options laravel.Options) (*laravel.App, error) {
 }
 
 // inRoute gives what run panics with in a request to path of an application with options,
-// whose web routes add registers. The application would recover the panic, so the route
-// keeps it.
+// whose web routes add registers.
 func inRoute(t *testing.T, options laravel.Options, path string, run func(r *web.Request)) (message string) {
-	reached := false
 	options.Routes = laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 		route.Get(path, func(r *web.Request) *web.Response {
-			reached = true
-			message = panicOf(func() { run(r) })
+			run(r)
 
 			return web.Text("")
 		})
 	}}
-	app, err := setUp(t, options)
-	if err != nil {
-		t.Fatal(err)
-	}
-	response := httptest.NewRecorder()
-	app.ServeHTTP(response, httptest.NewRequest("GET", path, nil))
-	if !reached {
-		t.Fatalf("the route isn't reached: %d %s", response.Code, response.Body)
-	}
+	message, _ = answered(t, options, path)
 
 	return message
 }
 
-// TestModelUsersPanicsForTheColumnsOfAProgram runs each case of the programs with a column
-// that their user model lacks. The framework panics with the words of the report at the
-// case, or at the middleware for a login.
+// answered gives what the handler of path panics with, which the application recovers and
+// reports, and what it responds, in an application with options.
+func answered(t *testing.T, options laravel.Options, path string) (message string, response *httptest.ResponseRecorder) {
+	t.Helper()
+	options.Errors.Report = func(_ context.Context, err error) {
+		if panicked, ok := errors.AsType[*web.PanicError](err); ok {
+			message = fmt.Sprint(panicked.Value)
+		}
+	}
+	app, err := setUp(t, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response = httptest.NewRecorder()
+	app.ServeHTTP(response, httptest.NewRequest("GET", path, nil))
+	if response.Code == http.StatusNotFound {
+		t.Fatalf("the application has no route %s", path)
+	}
+
+	return message, response
+}
+
+// TestModelUsersPanicsForTheColumnsOfAProgram requests the routes of the programs with a
+// column that their user model lacks. The framework panics with the words of the report at
+// the call, or at the middleware for a login.
 func TestModelUsersPanicsForTheColumnsOfAProgram(t *testing.T) {
 	programs := []struct {
-		command    string
-		middleware func(*laravel.Middleware, *config.Config)
-		cases      []func(*web.Request)
-		clean      []func(*web.Request)
-		users      []laravel.UserProvider
+		command      string
+		options      laravel.Options
+		cases, clean []string
 	}{
-		{"auth/session/misspelledapp", misspelled.Middleware, misspelled.Cases, nil, nil},
-		{"auth/session/unmailedapp", unmailed.Middleware, unmailed.Cases, nil, nil},
-		{"auth/session/unkeyedapp", unkeyed.Middleware, unkeyed.Cases, unkeyed.Clean, nil},
-		{"auth/session/providedapp", provided.Middleware, provided.Cases, provided.Clean, []laravel.UserProvider{
-			laravel.Users[provided.Member](provided.Accounts{auth.ModelUsers[provided.Member]{Username: "handle"}}),
-		}},
+		{"auth/session/misspelledapp", laravel.Options{Middleware: misspelled.Middleware, Routes: laravel.Routes{Web: misspelled.Routes}}, misspelled.Cases, nil},
+		{"auth/session/unmailedapp", laravel.Options{Middleware: unmailed.Middleware, Routes: laravel.Routes{Web: unmailed.Routes}}, unmailed.Cases, nil},
+		{"auth/session/unkeyedapp", laravel.Options{Middleware: unkeyed.Middleware, Routes: laravel.Routes{Web: unkeyed.Routes}}, unkeyed.Cases, unkeyed.Clean},
+		{"auth/session/providedapp", laravel.Options{Middleware: provided.Middleware, Routes: laravel.Routes{Web: provided.Routes}, Users: []laravel.UserProvider{
+			laravel.Users[provided.Member](provided.Accounts{ModelUsers: auth.ModelUsers[provided.Member]{Username: "handle"}}),
+		}}, provided.Cases, provided.Clean},
+		{"auth/session/namedapp", laravel.Options{Middleware: named.Middleware, Routes: laravel.Routes{Web: named.Routes}}, []string{"/logout", "/reset"}, []string{"/attempt"}},
 	}
 	for _, program := range programs {
 		t.Run(program.command, func(t *testing.T) {
 			wants := wantsOfMain(t, program.command)
 			reported := map[*regexp.Regexp]bool{}
-			for i, c := range program.cases {
-				got := inRoute(t, laravel.Options{Middleware: program.middleware, Users: program.users}, "/case", c)
+			for _, path := range program.cases {
+				got, _ := answered(t, program.options, path)
 				words, ok := strings.CutPrefix(got, "model: ")
 				if want := matching(wants, words); ok && want != nil {
 					// Every want with these words is one of the case's.
@@ -102,19 +120,56 @@ func TestModelUsersPanicsForTheColumnsOfAProgram(t *testing.T) {
 					}
 					continue
 				}
-				t.Errorf("case %d panics with %q, not with any of %v", i, got, wants)
+				t.Errorf("%s panics with %q, not with any of %v", path, got, wants)
 			}
 			for _, w := range wants {
 				if !reported[w] {
 					t.Errorf("no case panics with %v", w)
 				}
 			}
-			for i, c := range program.clean {
-				if got := inRoute(t, laravel.Options{Middleware: program.middleware, Users: program.users}, "/case", c); got != "" {
-					t.Errorf("clean case %d panics with %q", i, got)
+			for _, path := range program.clean {
+				if got, _ := answered(t, program.options, path); got != "" {
+					t.Errorf("clean case %s panics with %q", path, got)
 				}
 			}
 		})
+	}
+}
+
+// TestTheProviderOfAHintKeepsTheLogins logs a member in by its handle with the options of
+// fixedapp, whose provider the hints of namedapp ask for. Without the Username that they
+// name, the login panics.
+func TestTheProviderOfAHintKeepsTheLogins(t *testing.T) {
+	conn, err := db.Open(db.Config{URL: "sqlite::memory:"}, sqlite.Driver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, err := hash.Hasher{}.Make("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if _, err := conn.Exec(ctx, "create table members (member_id integer primary key, handle text, password text, remember_token text)"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, "insert into members values (1, 'ada', ?, '')", hash); err != nil {
+		t.Fatal(err)
+	}
+	options := func(username string) laravel.Options {
+		return laravel.Options{DB: conn, Middleware: named.Middleware, Routes: laravel.Routes{Web: named.Routes}, Users: []laravel.UserProvider{
+			laravel.Users[named.Member](named.Members{ModelUsers: auth.ModelUsers[named.Member]{Username: username}}),
+		}}
+	}
+	if got, response := answered(t, options("handle"), "/attempt"); got != "" || response.Body.String() != "in" {
+		t.Errorf("a login panics with %q and responds %d %s", got, response.Code, response.Body)
+	}
+	for _, path := range []string{"/logout", "/reset"} {
+		if got, _ := answered(t, options("handle"), path); got != "" {
+			t.Errorf("%s panics with %q", path, got)
+		}
+	}
+	if got, _ := answered(t, options(""), "/attempt"); !strings.Contains(got, `has no column "email"`) {
+		t.Errorf("a login without the Username panics with %q", got)
 	}
 }
 
@@ -162,16 +217,33 @@ func TestALaterSessionTakesThePlaceOfAnEarlier(t *testing.T) {
 		}
 	}
 	for _, c := range stacks.Middleware {
-		file, line := startOf(c)
+		file, line := startOf(c.Middleware)
 		for _, want := range wantsAt(t, file, line) {
-			lost(t, want, inRoute(t, laravel.Options{Middleware: c}, "/case", readers[named.FindStringSubmatch(want.String())[1]]))
+			lost(t, want, inRoute(t, c, "/case", readers[named.FindStringSubmatch(want.String())[1]]))
 		}
 	}
 	for i, c := range stacks.Clean {
-		if got := inRoute(t, laravel.Options{Middleware: c}, "/case", readers["User"]); got != "" {
+		if got := inRoute(t, c, "/case", readers["User"]); got != "" {
 			t.Errorf("clean case %d panics with %q", i, got)
 		}
 	}
+	t.Run("command", func(t *testing.T) {
+		for _, want := range wantsOfMain(t, "auth/guards/stacksapp") {
+			lost(t, want, inRoute(t, laravel.Options{Middleware: stacked.Middleware}, "/case", readers["User"]))
+		}
+	})
+	t.Run("without", func(t *testing.T) {
+		got := ""
+		if _, response := answered(t, laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			without.Routes(route, func(r *web.Request) *web.Response {
+				got = panicOf(func() { readers["User"](r) })
+
+				return web.Text("")
+			})
+		}}}, "/user"); got != "" || response.Code != 200 {
+			t.Errorf("a route without the later guard panics with %q", got)
+		}
+	})
 	t.Run("route", func(t *testing.T) {
 		got := ""
 		app, err := setUp(t, laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
@@ -184,10 +256,11 @@ func TestALaterSessionTakesThePlaceOfAnEarlier(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		app.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/both", nil))
 		file, line := startOf(stacks.Routes)
-		for _, want := range wantsAt(t, file, line) {
-			lost(t, want, got)
+		wants := wantsAt(t, file, line)
+		for i, path := range []string{"/both", "/one"} {
+			app.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", path, nil))
+			lost(t, wants[i], got)
 		}
 	})
 }
@@ -226,23 +299,27 @@ func TestTwoProvidersOfOneTypeStopTheBoot(t *testing.T) {
 
 // verification gives the error of verify, a call of auth.VerifyEmail for U, in a request
 // that follows the link that auth signs for a user.
-func verification[U auth.MustVerifyEmail](t *testing.T, verifies func(*web.Request) error) error {
+func verification[U auth.MustVerifyEmail](t *testing.T, verifies func(*web.Request) *web.Response) error {
 	var (
 		link string
 		got  error
 		user U
 	)
+	users := []laravel.UserProvider{
+		laravel.Users[verify.Lacking](verify.Lacks{}),
+		laravel.Users[verify.Misshaped](verify.Misshapes{}),
+		laravel.Users[verify.Pointed](verify.Points{}),
+		laravel.Users[verify.Stored](verify.Stores{}),
+	}
 	guard := auth.Via(func(*web.Request) (*U, error) { return &user, nil })
-	app, err := setUp(t, laravel.Options{Users: verify.Options.Users, Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+	app, err := setUp(t, laravel.Options{Users: users, Errors: web.Errors{Report: func(_ context.Context, err error) { got = err }}, Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 		route.Get("/link", func(r *web.Request) *web.Response {
 			link, got = auth.VerificationLink(r, &user)
 
 			return web.Text("")
 		})
 		route.Middleware(guard).Get("/email/verify/{id}/{hash}", func(r *web.Request) *web.Response {
-			got = verifies(r)
-
-			return web.Text("")
+			return verifies(r)
 		}).Name("verification.verify")
 	}}})
 	if err != nil {
@@ -263,9 +340,9 @@ func verification[U auth.MustVerifyEmail](t *testing.T, verifies func(*web.Reque
 func TestAProviderWithoutMarkEmailAsVerifiedStoresNoVerification(t *testing.T) {
 	wants := wantsOfMain(t, "auth/guards/verifyapp")
 	errs := []error{
-		verification[verify.Lacking](t, verify.Cases[0]),
-		verification[verify.Misshaped](t, verify.Cases[1]),
-		verification[verify.Pointed](t, verify.Cases[2]),
+		verification[verify.Lacking](t, verify.VerifyLacking),
+		verification[verify.Misshaped](t, verify.VerifyMisshaped),
+		verification[verify.Pointed](t, verify.VerifyPointed),
 	}
 	for i, err := range errs {
 		if err == nil {
@@ -277,7 +354,7 @@ func TestAProviderWithoutMarkEmailAsVerifiedStoresNoVerification(t *testing.T) {
 			t.Errorf("case %d gives %q, not %v", i, words, wants[i])
 		}
 	}
-	if err := verification[verify.Stored](t, verify.Cases[3]); err != nil {
+	if err := verification[verify.Stored](t, verify.VerifyStored); err != nil {
 		t.Errorf("a provider that stores verifications gives %v", err)
 	}
 }

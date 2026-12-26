@@ -6,6 +6,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -37,21 +38,31 @@ func guard[U auth.Authenticatable, T any]() []web.Middleware {
 // Pointer guards log in no model.
 var pointers = []web.Middleware{auth.Session[*Member]{}}
 
-var options = laravel.Options{
-	Users: []laravel.UserProvider{provide[Member](auth.ModelUsers[Member]{Username: "handle"})},
-	Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(auth.Session[Member]{})
-	},
+func options() laravel.Options {
+	return laravel.Options{
+		Routes: laravel.Routes{Web: routes},
+		Users:  []laravel.UserProvider{provide[Member](auth.ModelUsers[Member]{Username: "handle"})},
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Web.Append(auth.Session[Member]{})
+		},
+	}
 }
 
-func handle(r *web.Request) {
+func routes(route *routing.Router, _ *config.Config) { route.Get("/", handle) }
+
+func handle(r *web.Request) *web.Response {
 	_ = auth.Attempt(r, "a", "secret", false)
 	_ = auth.Logout(r)
 	keep(auth.Validate[Member](r, "a", "secret"))
 	keep(auth.ResetPassword[Member](r, "a", "token", "secret"))
+
+	return web.Text("")
 }
 
 // keep reads what a lookup gives.
 func keep[T any](T, error) {}
 
-func main() { _, _, _, _ = options, handle, pointers, guard[Member, int] }
+func main() {
+	_, _ = pointers, guard[Member, int]
+	laravel.Run(options())
+}

@@ -3,6 +3,8 @@
 package authsetup
 
 import (
+	"slices"
+
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
@@ -19,7 +21,8 @@ var Analyzer = &analysis.Analyzer{
 	Requires: []*analysis.Analyzer{inspect.Analyzer, setup.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		twice.Run(pass)
-		for _, d := range pass.ResultOf[setup.Analyzer].(setup.Reports).Verifications {
+		reports := pass.ResultOf[setup.Analyzer].(setup.Reports)
+		for _, d := range slices.Concat(reports.Guards, reports.Verifications) {
 			pass.Report(d)
 		}
 
