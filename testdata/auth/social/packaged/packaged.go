@@ -92,3 +92,8 @@ func Helped() laravel.Options {
 		return nil
 	}}
 }
+
+// Refused lists the packages that take the names of Laravel's providers.
+func Refused() laravel.Options {
+	return laravel.Options{Packages: []laravel.Package{Taken{}}}
+}

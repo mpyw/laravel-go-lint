@@ -749,6 +749,7 @@ var fixtures = map[string]string{
 	"linkedpackage": "routetable",
 	"packaged":      "socialprovider",
 	"added":         "socialprovider",
+	"enlisted":      "socialprovider",
 	"ciphers":       "cryptsetting",
 	"rounds":        "cryptsetting",
 	"cors":          "middlewarestack",

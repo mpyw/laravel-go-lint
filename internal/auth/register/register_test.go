@@ -48,3 +48,5 @@ func TestTheWordsAreTheFrameworks(t *testing.T) {
 		t.Errorf("the framework refuses %q, not %v", refused, builtin)
 	}
 }
+
+func TestFact(*testing.T) { new(Fact).AFact() }

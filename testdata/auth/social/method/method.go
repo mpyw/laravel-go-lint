@@ -17,5 +17,5 @@ func main() {
 		return nil
 	}})
 	_, _ = app, err
-	_ = logins.Cases
+	_ = laravel.Routes{Web: logins.Routes}
 }

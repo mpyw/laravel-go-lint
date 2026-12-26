@@ -7,6 +7,10 @@
 // (*laravel.Registrar).SocialProvider adds (auth/social/drivers.go:146-158). Any package of
 // the program may add one, so what each adds and logs in with is a fact, and the report is in
 // package main. A program that may add a provider whose name isn't seen has no report.
+//
+// A module may have several programs, and one that imports a package need not run all of it:
+// a worker imports the handlers of the web program. So a login of another package counts only
+// in a handler that package main is certain to route.
 package unregistered
 
 import (
@@ -26,7 +30,9 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 const (
@@ -72,40 +78,42 @@ type Login struct {
 	// Package is the path of the package that has the call, By the function that it calls,
 	// Name the provider, and Place the call's package, file, and line, on any machine.
 	Package, By, Name, Place string
-	at                       analysis.Range
+	// In is the function that holds the call, as handler.Result names it.
+	In string
+	at analysis.Range
 }
-
-// Reports are the reports on a package.
-type Reports []analysis.Diagnostic
 
 // Analyzer records the Fact of each package, and gives its Reports.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelsocial",
 	Doc:        "find the social login providers that packages add, and the calls that log in with them",
-	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	Requires:   []*analysis.Analyzer{inspect.Analyzer, handler.Analyzer},
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
-	ResultType: reflect.TypeFor[Reports](),
+	ResultType: reflect.TypeFor[program.Reports](),
 }
 
 // Run reports each login of a program with a provider that it doesn't register.
 func Run(pass *analysis.Pass) {
-	for _, d := range pass.ResultOf[Analyzer].(Reports) {
+	for _, d := range pass.ResultOf[Analyzer].(program.Reports) {
 		pass.Report(d)
 	}
 }
 
-func check(pass *analysis.Pass) (reports Reports) {
+func check(pass *analysis.Pass) (reports program.Reports) {
 	// The framework reads the options and adds the providers itself.
-	// A package that doesn't reach the framework neither adds a provider nor logs in.
-	if program.ReadsOptions(pass.Pkg) || !pathvalue.Reaches(pass.Pkg) {
+	// A package that doesn't reach the framework neither adds a provider nor logs in, but
+	// passes on what those that it imports say: one of them may use the framework in the body
+	// of a function alone, which its export data doesn't show.
+	facts := program.Facts(pass)
+	if program.ReadsOptions(pass.Pkg) || len(facts) == 0 && !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	fact := read(pass)
 	own := fact.Logins
 	var below []Login
 	seen := map[string]bool{}
-	for _, f := range program.Facts(pass) {
+	for _, f := range facts {
 		imported := f.Fact.(*Fact)
 		fact.Added = append(fact.Added, imported.Added...)
 		fact.Open = fact.Open || imported.Open
@@ -151,8 +159,9 @@ func check(pass *analysis.Pass) (reports Reports) {
 			report(l.at, l, "")
 		}
 	}
+	routed := pass.ResultOf[handler.Analyzer].(handler.Result).Routed
 	for _, l := range below {
-		if !added[l.Name] && hint.Ours(pass, types.NewPackage(l.Package, "")) {
+		if !added[l.Name] && routed[l.In] && hint.Ours(pass, types.NewPackage(l.Package, "")) {
 			report(main, l, " at "+l.Place)
 		}
 	}
@@ -166,15 +175,16 @@ func read(pass *analysis.Pass) (fact Fact) {
 	// The calls that add a provider, by the name of the method in each.
 	direct := map[*ast.Ident]bool{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
+	for cur := range in.Root().Preorder((*ast.CallExpr)(nil), (*ast.CompositeLit)(nil), (*ast.Ident)(nil)) {
+		n := cur.Node()
 		if strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
-			return
+			continue
 		}
 		switch n := n.(type) {
 		case *ast.CallExpr:
 			fn := typeutil.StaticCallee(info, n)
 			if fn == nil {
-				return
+				continue
 			}
 			if selector, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok && fn.FullName() == registrar && info.Selections[selector].Kind() == types.MethodVal {
 				direct[selector.Sel] = true
@@ -185,23 +195,28 @@ func read(pass *analysis.Pass) (fact Fact) {
 				}
 			}
 			if _, ok := logins[fn.FullName()]; !ok || len(n.Args) < 2 {
-				return
+				continue
 			}
 			value := info.Types[n.Args[1]].Value
 			if value == nil || slices.Contains(builtin, constant.StringVal(value)) {
-				return
+				continue
+			}
+			// Code may compare a constant with "" before it logs in with it.
+			if constant.StringVal(value) == "" && !variable.Literal(n.Args[1]) {
+				continue
 			}
 			fact.Logins = append(fact.Logins, Login{
 				Package: pass.Pkg.Path(),
 				By:      "social." + fn.Name(),
 				Name:    constant.StringVal(value),
 				Place:   program.Place(pass, n.Pos()),
+				In:      holder(pass, cur),
 				at:      n,
 			})
 		case *ast.CompositeLit:
 			t := info.TypeOf(n)
 			if len(n.Elts) == 0 || types.TypeString(types.Unalias(t), nil) != options {
-				return
+				continue
 			}
 			fact.Application = true
 			for _, element := range n.Elts {
@@ -220,9 +235,24 @@ func read(pass *analysis.Pass) (fact Fact) {
 				fact.Open = true
 			}
 		}
-	})
+	}
 
 	return fact
+}
+
+// holder names the innermost function around cur, or is "" outside every function.
+func holder(pass *analysis.Pass, cur inspector.Cursor) (name string) {
+	for c := range cur.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+		if literal, ok := c.Node().(*ast.FuncLit); ok {
+			name = handler.Literal(pass, literal)
+		} else {
+			name = pass.TypesInfo.Defs[c.Node().(*ast.FuncDecl).Name].(*types.Func).FullName()
+		}
+
+		break
+	}
+
+	return name
 }
 
 // adds reports whether object is what adds a provider: the option, or a method that takes a

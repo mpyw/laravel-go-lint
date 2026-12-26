@@ -17,5 +17,5 @@ var None = laravel.Options{SocialProviders: nil}
 func main() {
 	app, err := laravel.New(laravel.Options{SocialProviders: providers()})
 	_, _ = app, err
-	_ = logins.Cases
+	_ = laravel.Routes{Web: logins.Routes}
 }

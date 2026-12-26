@@ -24,5 +24,5 @@ func main() {
 		social.Provider(os.Getenv("OTHER_SSO")): {User: social.UserInfo("https://sso.example.com/userinfo")},
 	}})
 	_, _ = app, err
-	_ = logins.Cases
+	_ = laravel.Routes{Web: logins.Routes}
 }

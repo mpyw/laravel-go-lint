@@ -18,8 +18,10 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/auth/social/handlers"
+	"example.com/app/auth/social/enlisted"
 	sociallogins "example.com/app/auth/social/logins"
 	"example.com/app/auth/social/packaged"
+	"example.com/app/auth/social/replacing"
 )
 
 // The cases of socialprovider aren't an area of the oracle: a name that Laravel refuses is a
@@ -33,7 +35,7 @@ func TestTheApplicationRefusesAPackagesProvider(t *testing.T) {
 		place   any
 		options laravel.Options
 	}{
-		{packaged.Taken.Register, laravel.Options{Packages: []laravel.Package{packaged.Taken{}}}},
+		{packaged.Taken.Register, packaged.Refused()},
 		{(*packaged.Nameless).Register, laravel.Options{Packages: []laravel.Package{&packaged.Nameless{}}}},
 		{packaged.Userless.Register, laravel.Options{Packages: []laravel.Package{packaged.Userless{}}}},
 		{packaged.Named.Register, laravel.Options{Packages: []laravel.Package{packaged.Named{}}}},
@@ -42,6 +44,12 @@ func TestTheApplicationRefusesAPackagesProvider(t *testing.T) {
 		{packaged.Helped, packaged.Helped()},
 		{packaged.Handed.Register, packaged.OwnMethod()},
 		{packaged.Helper, packaged.Helped()},
+		{packaged.Replacing.Register, packaged.Through(packaged.Replacing{})},
+		{packaged.Either.Register, packaged.Both()},
+		{packaged.Unset.Register, laravel.Options{Packages: []laravel.Package{packaged.Unset{}}}},
+		{replacing.Options, replacing.Options()},
+		{enlisted.Bundle.Register, laravel.Options{Packages: []laravel.Package{enlisted.Bundle{}}}},
+		{enlisted.Options, laravel.Options{Packages: enlisted.Options().Packages[:1]}},
 	}
 	for _, c := range cases {
 		file, line := placeOf(c.place)
@@ -94,15 +102,10 @@ func TestALoginWithAProviderThatNothingRegistersAnswers404(t *testing.T) {
 			var status int
 			options.Routes = laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 				route.Get("/{provider}", func(r *web.Request) *web.Response {
-					response, err := c(r)
-					if err == nil {
-						err = response.Cause()
-					}
-					switch {
-					case err != nil:
+					response := c(r)
+					status = response.Status
+					if err := response.Cause(); err != nil {
 						status = web.StatusOf(err)
-					default:
-						status = response.Status
 					}
 
 					return web.Text("")

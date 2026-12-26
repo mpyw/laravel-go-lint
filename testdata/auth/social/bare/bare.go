@@ -2,8 +2,12 @@
 // silent on every login.
 package main
 
-import "example.com/app/auth/social/logins"
+import (
+	"go.laravel.com"
+
+	"example.com/app/auth/social/logins"
+)
 
 func main() {
-	_ = logins.Cases
+	_ = laravel.Routes{Web: logins.Routes}
 }

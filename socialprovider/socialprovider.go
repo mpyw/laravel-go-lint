@@ -6,7 +6,6 @@ package socialprovider
 
 import (
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/register"
 	"github.com/mpyw/laravel-go-lint/internal/auth/unregistered"
@@ -18,7 +17,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "socialprovider",
 	Doc:      "report the social login providers of go.laravel.com/auth/social that fail: a provider that (*laravel.Registrar).SocialProvider adds with an empty name, without a User function, or, in a package, with the name of one of Laravel's, all of which laravel.New refuses, and a social.Redirect or social.User with a constant provider that nothing registers, which answers 404",
 	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#socialprovider",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, unregistered.Analyzer},
+	Requires: []*analysis.Analyzer{register.Analyzer, unregistered.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		register.Run(pass)
 		unregistered.Run(pass)

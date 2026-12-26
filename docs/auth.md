@@ -557,7 +557,7 @@ A value is checked only when the same function shows where it comes from: a read
 
 ### socialprovider
 
-A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so the names are reported in a `Register` method of a package alone. The reports are in the framework's words.
+A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so such a name is reported only when a value of the type is listed in `laravel.Options.Packages`, or given to the `Packages` method of a `laravel.Registrar`. When another package has the list, the report is there, and says where the name is. The reports are in the framework's words.
 
 <table>
 <thead>
@@ -578,6 +578,8 @@ A package adds a social login provider with `SocialProvider` of its `laravel.Reg
 
  	return nil
  }
+
+ _ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
 ```
 
 </td>
@@ -605,7 +607,7 @@ A package adds a social login provider with `SocialProvider` of its `laravel.Reg
 </tbody>
 </table>
 
-`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place.
+`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that package `main` is certain to route: a `laravel.Routes` or a `laravel.Registrar` there is given the function that registers it, or one that gives its router to that function.
 
 <table>
 <thead>
@@ -1178,6 +1180,28 @@ _ = laravel.Options{Register: func(app *laravel.Registrar) error {
 <td>
 
 ```go
+type Enterprise struct{ Replace bool }
+
+func (e Enterprise) Register(app *laravel.Registrar) error {
+	if e.Replace {
+		app.SocialProvider("github", social.OAuth2{
+			User: social.UserInfo("https://git.example.com/userinfo"),
+		})
+	}
+
+	return nil
+}
+
+_ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td>A type may be a package and the application's <code>Options.Register</code>, and ask which it is. So a name of Laravel's is read only in a statement of the method itself, after none that may return. Nor is a type read that isn't seen in a list of packages, such as one that is only given as <code>Options.Register</code></td>
+</tr>
+<tr>
+<td>
+
+```go
 name := social.Provider(r.PathValue("provider"))
 _ = social.Redirect(r, name)
 ```
@@ -1189,13 +1213,27 @@ _ = social.Redirect(r, name)
 <td>
 
 ```go
+const provider = ""
+
+if provider != "" {
+	_ = social.Redirect(r, provider)
+}
+```
+
+</td>
+<td>An empty constant with a name may have a value in another build, and code asks first. The same holds for the name that <code>SocialProvider</code> is given</td>
+</tr>
+<tr>
+<td>
+
+```go
 _ = laravel.Options{SocialProviders: nil}
 
 _ = social.Redirect(r, "gitlab")
 ```
 
 </td>
-<td>Only a program is read whole, and this is no package <code>main</code>. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
+<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
 </tr>
 </tbody>
 </table>
@@ -1219,6 +1257,20 @@ _, _ = hash.Hasher{Rounds: rounds}.Make(login)
 
 </td>
 <td>The rounds aren't a constant</td>
+</tr>
+<tr>
+<td>
+
+```go
+const rounds = 2
+
+if rounds >= hash.MinRounds {
+	_, _ = hash.Hasher{Rounds: rounds}.Make(login)
+}
+```
+
+</td>
+<td>A constant with a name may have another value in another build, and code may compare it first. So the rounds are read only when they are a number, and an empty key, or an empty name of a cipher, only when it is written out</td>
 </tr>
 <tr>
 <td>

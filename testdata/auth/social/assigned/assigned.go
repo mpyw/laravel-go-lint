@@ -15,5 +15,5 @@ func main() {
 	options.SocialProviders["bitbucket"] = social.OAuth2{User: social.UserInfo("https://bitbucket.org/userinfo")}
 	app, err := laravel.New(options)
 	_, _ = app, err
-	_ = logins.Cases
+	_ = laravel.Routes{Web: logins.Routes}
 }
