@@ -70,29 +70,39 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache: false # gomutants' action restores the same one
 
       # The tests load testdata with GOPROXY=off, so the module cache must hold its
-      # modules first.
+      # modules first. This comes after the cache is restored: tar doesn't overwrite a
+      # file, and logs an error for each one that is there already.
       - name: Download the testdata module's dependencies
         working-directory: testdata
         run: go mod download
 
+      # Not gomutants' own action, since that restores the cache a second time.
+      - name: Install gomutants
+        run: go install github.com/gomutants/gomutants@v0.8.0
+
       # --coverpkg lets the tests of each package of the area notice a change in every
       # other. --integration would run the tests of all importers, which
       # scripts/gomutants-areas.py says more about.
+      #
+      # gomutants doesn't see that a file in testdata changed. A result that it kept
+      # would then be wrong, so the cache is off. Without a threshold, a survivor
+      # doesn't fail the step.
       - name: Run gomutants
         timeout-minutes: 340
-        uses: gomutants/gomutants@3d297aa78bb921d222c364bfb4dd1dd8b955010e # v0.8.0
         env:
           RAPID_SHRINKTIME: 0s # a test that fails needs no smaller case here
-        with:
-          version: v0.8.0
-          threshold-efficacy: ''
-          # gomutants doesn't see that a file in testdata changed. A result that it
-          # kept would then be wrong.
-          cache: 'off'
-          args: -w 3 --timeout-min 20s --coverpkg ${{ matrix.coverpkg }} --exclude-files ${{ matrix.exclude }} -o ${{ runner.temp }}/report.json ${{ github.event_name == 'pull_request' && format('--changed-since origin/{0}', github.base_ref) || '' }} ${{ matrix.packages }}
+          COVERPKG: ${{ matrix.coverpkg }}
+          EXCLUDE: ${{ matrix.exclude }}
+          PACKAGES: ${{ matrix.packages }}
+          REPORT: ${{ runner.temp }}/report.json
+          BASE: ${{ github.base_ref }}
+        run: |
+          # shellcheck disable=SC2086 # each package is an argument
+          gomutants --annotations=github --cache=off -w 3 --timeout-min 20s \
+            --coverpkg "$COVERPKG" --exclude-files "$EXCLUDE" -o "$REPORT" \
+            ${BASE:+--changed-since "origin/$BASE"} $PACKAGES
 
       - name: Count the results
         shell: bash # with pipefail
