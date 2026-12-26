@@ -9,7 +9,7 @@
 // model.Update and model.Save write values, after the hook has added to it
 // (model/write.go:446). A field of the model that the hook sets is never read, so the
 // row keeps what it had. A Creating hook does write its fields. Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 //
 // A field is reported only when nothing may write it: its column is no key of values
 // that the hook reads or writes, the hook reads the field nowhere else, and neither the
@@ -77,7 +77,7 @@ func check(pass *analysis.Pass, fn *ast.FuncDecl) {
 	}
 	for _, c := range columns {
 		// The key finds the row, so there is no advice for it. The framework writes its
-		// own time to updated_at (model/write.go:329), which such a hook may only mean.
+		// own time to updated_at (model/write.go:332), which such a hook may only mean.
 		if c.Column == "updated_at" {
 			continue
 		}

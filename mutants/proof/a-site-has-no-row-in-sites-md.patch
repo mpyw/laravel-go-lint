@@ -6,6 +6,7 @@ of the sites can catch them.
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 
 diff --git a/proof/SITES.md b/proof/SITES.md
+index 3e94c30..4636c6e 100644
 --- a/proof/SITES.md
 +++ b/proof/SITES.md
 @@ -114,7 +114,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
@@ -33,4 +34,4 @@ diff --git a/proof/SITES.md b/proof/SITES.md
 -| `model/relation.go:952` | panic | `"model: a count compares with =, <>, <, <=, >, or >=, not %q"` | Reported | modelrelation: E18 |
  | `model/relation.go:966` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead"` | Reported | modelrelation: D4 |
  | `model/relation.go:1026` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count to order by"` | Reported | modelrelation: D4, E7 |
- | `model/relation.go:1084` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |
+ | `model/relation.go:1187` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |

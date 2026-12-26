@@ -49,7 +49,7 @@ The test finds each one in the source, so the list isn't chosen by hand. It list
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
 - every call of `regexp.MustCompile` given anything but a literal, as `rule.Regex` gives it the user's pattern. The standard library writes the words of its panic, so the row's format is those of `regexp`, not of the line. A literal is the framework's own pattern, and compiles,
-- every call of `Elem` on `reflect.ValueOf(p)`, or on a variable that starts from it, where `p` is a parameter of type `any`, in a function that reads neither the kind nor the type of the value. `reflect` panics there on a value that isn't a pointer, as `scanOne`'s destination may be, and writes the words, so the row's format is those of `reflect`,
+- every call of `Elem` on `reflect.ValueOf(p)`, or on a variable that starts from it, where `p` is a parameter of type `any`, in a function that reads neither the kind nor the type of the value. `reflect` panics there on a value that isn't a pointer, as `scanOne`'s destination could be in v0.5.0, and writes the words, so the row's format is those of `reflect`,
 - every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
 - every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when an error or a panic ends with a verb that takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`. When the words go on after the verb, as `urls/urls.go:452`'s do, the variable holds a value, not words,
 - every message that an `Error() string` method returns, as `db.NotFoundError`'s does, or gives or appends to a variable that it returns whole, as `httpclient.StatusError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
@@ -243,7 +243,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/relation.go:902` | panic | `"model: %s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)"` | Reported | modelrelation: D4, E7 |
 | `model/relation.go:952` | panic | `"model: a count compares with =, <>, <, <=, >, or >=, not %q"` | Reported | modelrelation: E18 |
 | `model/relation.go:966` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead"` | Reported | modelrelation: D4 |
-| `model/relation.go:1026` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count to order by"` | Reported | modelrelation: D4, E7 |
+| `model/relation.go:1123` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no %s to order by"` | Reported | modelrelation: D4, E7 |
 | `model/relation.go:1187` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |
 | `model/relation.go:1209` | panic | `"model: pass at most one relationship name to %s"` | Reported | modelrelation: E24 |
 | `model/relation.go:1221` | panic | `"model: %s has no relationship that %s can use for %s"` | Missed | MR34 |
@@ -1132,8 +1132,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/query.go:687` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Reported | dbquery: Q6, Q9 |
 | `db/query.go:1213` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
 | `db/query.go:1300` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |
-| `db/read.go:66` | error | `"db: a query with a union can't lock its rows or use LimitPer"` | Missed | #10 |
-| `db/read.go:688` | panic | `"db: Sole needs a pointer, but it was given %T"` | Reported | dbquery: Q12, Q14 |
+| `db/read.go:36` | error | `"db: a query with a union can't lock its rows or use LimitPer"` | Missed | #10 |
 | `db/read.go:950` | error | `"db: the aggregate reads %s from the rows of a union, but the union doesn't select it: select it in each query"` | Missed | MR18 |
 | `db/read.go:966` | error | `"db: the aggregate reads %s from the query's distinct or grouped rows, but the query doesn't select it: select it"` | Missed | MR18 |
 | `db/read.go:1069` | error | `"db: ChunkByID pages by %s, but a row holds NULL in it: page by a column that can't be NULL"` | Out of scope | A NULL in the key column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
@@ -1147,7 +1146,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/scan.go:115` | panic | `"db: %s.%s is tagged db:\",embed\", so it's a struct whose fields are columns, but it's a %s"` | Reported | modeltag: A6 |
 | `db/scan.go:482` | error | `"db: %s has no column %s: name the column in a db tag, such as db:\"column_name\", or tag a field that isn't a column db:\"-\""` | Out of scope | Which columns the table has is the database's schema. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
 | `db/scan.go:616` | panic | `"db: scanning rows needs a pointer to a slice, but it was given %T"` | Reported | dbquery: Q10, Q14 |
-| `db/scan.go:672` | panic | `"reflect: call of reflect.Value.Elem on %v Value"` | Reported | dbquery: Q11, Q14 |
+| `db/scan.go:619` | panic | `"db: scanning rows needs a non-nil pointer to a slice, but it was given a nil %T"` | Reported | dbquery: Q10, Q14 |
+| `db/scan.go:630` | panic | `"db: %s needs a pointer, but it was given %T"` | Reported | dbquery: Q11, Q12, Q14 |
+| `db/scan.go:633` | panic | `"db: %s needs a non-nil pointer, but it was given a nil %T"` | Reported | dbquery: Q11, Q12, Q14 |
 | `db/scan.go:760` | error | `"db: a %s holds one column, but the query reads %d"` | Missed | MR19 |
 | `db/schema_blueprint.go:238` | error | ``"db: the enum column `%s` needs at least one value"`` | Reported | dbmigrate: Q32, Q36 |
 | `db/schema_blueprint.go:331` | error | `` "db: the set column `%s` runs on MySQL and MariaDB, not %s: use a JSON column" `` | Missed | MR28 |
@@ -1167,7 +1168,6 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/schema_dump.go:152` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:253` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:323` | error | `"db: sqlite3 can't open an in-memory database, so it can't dump one"` | Missed | MR27 |
-| `db/schema_dump.go:338` | panic | `"regexp: Compile(%v): %v"` | Out of scope | The pattern quotes the name of a table that the framework read from the database. It fails to compile only for a name that isn't valid UTF-8 or is too long. |
 | `db/schema_dump.go:390` | error | ``"db: schema dumps need `%s`, which isn't installed; install %s"`` | Out of scope | Whether the database's command-line client is installed is a fact of the machine at run time. |
 | `db/schema_dump.go:399` | error | ``"db: `%s` failed: %s"`` | Out of scope | It carries the command-line client's own failure, at run time. |
 | `db/schema_grammar.go:192` | error | `"db: the schema command %d has no SQL"` | Internal | Unreachable: `alterSQL`'s switch has a case for each of the 13 `commandKind` constants (`schema_blueprint.go:62-75`), so no user sees it. |
@@ -1194,8 +1194,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/tx.go:348` | error | `"db: Rollback needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:509` | error | `"db: the transaction committed, but work that waited for the commit failed: %v"` | Out of scope | `AfterCommitError` wraps the error of work that waited for a commit, which that work returns when it runs. |
 | `db/tx.go:734` | error | `"db: AfterCommit can't run because the transaction's commit outcome is unknown"` | Out of scope | It depends on whether the connection dropped before the database replied to COMMIT, which happens at run time. |
-| `db/tx.go:726` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Out of scope | It depends on whether the ctx's transaction has already rolled back when AfterCommit runs, which is state at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
-| `db/tx.go:731` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Internal | Unreachable: `hold`'s switch returns for each of the three `frameState` constants (`db/tx.go:659-663`), so no user sees it. `db/tx.go:726` gives the same words. |
+| `db/tx.go:736` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Out of scope | It depends on whether the ctx's transaction has already rolled back when AfterCommit runs, which is state at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
+| `db/tx.go:741` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Internal | Unreachable: `hold`'s switch returns for each of the three `frameState` constants (`db/tx.go:670-672`), so no user sees it. `db/tx.go:736` gives the same words. |
 | `db/values.go:171` | error | `"db: a crypt.Encrypted column needs an encrypter, but this connection has none; the application's connections have its encrypter when APP_KEY holds a valid key, and a connection you open yourself takes one from WithEncrypter"` | Missed | MR29 |
 | `db/values.go:216` | error | `"db: the column is NULL, which a %s can't hold: declare the field as a *%[1]s"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
 | `db/values.go:243` | error | `"db: a %s reads text, but the column holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
@@ -1210,10 +1210,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/vector.go:160` | error | `"db: %s expects a string, db.Vector, or []float32, got %T"` | Reported | dbquery: Q15, Q16 |
 | `db/vector.go:239` | error | `"db: embedder returned %d vectors for %d texts"` | Out of scope | It depends on what the connection's embedder, such as an AI provider, returns when the query runs. |
 | `db/vector.go:249` | error | `"db: vectors run on PostgreSQL with pgvector and on MariaDB 11.7 or later, not %s"` | Missed | MR28 |
+| `db/write.go:133` | error | `"db: an upsert needs at least one unique column"` | Missed | MR26 |
 | `db/write.go:220` | error | `"db: db.Excluded(%q) names an upsert's incoming column, so it's only for Query.UpsertSet"` | Missed | #10 |
 | `db/write.go:274` | error | `"db: an insert needs at least one column"` | Missed | #10 |
 | `db/write.go:295` | error | `"db: every inserted row needs the same columns, but row %d has %d and row 0 has %d"` | Missed | #10 |
 | `db/write.go:304` | error | `"db: every inserted row needs the same columns, but row %d has no %s"` | Missed | #10 |
+| `db/write.go:406` | error | `"db: UpdateFrom needs a condition that pairs the rows: add one in the function"` | Missed | MR26 |
+| `db/write.go:434` | error | `"db: UpdateFrom reads a table's name, a *db.Query, or a db.Raw expression, but it was given %T"` | Missed | MR26 |
 | `db/write.go:613` | error | `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` | Reported | dbquery: Q18, Q22 |
 | `db/write.go:644` | error | `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` | Reported | dbquery: Q19, Q22 |
 | `db/write.go:663` | error | `"db: UpdateOrInsert needs at least one lookup attribute or Where condition: use Insert to insert without a lookup"` | Missed | MR36 |
@@ -1406,8 +1409,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `storage/s3.go:92` | error | `"the bucket %s can't be part of a host name: set AWS_USE_PATH_STYLE_ENDPOINT"` | Missed | MR47 |
 | `storage/s3.go:135` | error | `"%q isn't an HTTP or HTTPS URL"` | Missed | MR47 |
 | `storage/s3.go:148` | error | `"storage: the Laravel Cloud disk needs its bucket, endpoint, and access key: copy them from the Laravel Cloud dashboard"` | Missed | MR47 |
-| `storage/s3.go:192` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of finding credentials to sign the request with, which the process environment and the machine decide. |
-| `storage/s3.go:197` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of a request that got no response, which the network and the S3 server decide. |
+| `storage/s3.go:220` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of finding credentials to sign the request with, which the process environment and the machine decide. |
+| `storage/s3.go:225` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of a request that got no response, which the network and the S3 server decide. |
 | `storage/s3.go:292` | error | `"storage: S3 answered %d %s: %s"` | Out of scope | It depends on what the S3 server answers. |
 | `storage/s3.go:365` | error | `"storage: S3 answered a range request for %s with %d"` | Out of scope | It depends on what the S3 server answers. |
 | `storage/s3.go:382` | error | `"storage: can't seek %s without a Content-Length from S3: %w"` | Out of scope | It depends on what the S3 server answers. |
@@ -1416,6 +1419,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `storage/s3.go:501` | error | `"storage: reading S3's answer: %w"` | Out of scope | It depends on what the S3 server answers. |
 | `storage/s3.go:735` | error | `"storage: S3 signs URLs for a second to a week, not %s"` | Missed | MR48 |
 | `storage/s3.go:743` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of finding credentials to sign the URL with, which the process environment and the machine decide. |
+| `storage/storage.go:78` | error | `"storage: %d of the files couldn't be deleted, including %s: %v"` | Out of scope | It wraps the errors of the files that the disk or the S3 server didn't delete, at run time. |
 | `storage/storage.go:51` | error | `"storage: file is too large to read into memory"` | Missed | MR48 |
 | `storage/storage.go:55` | error | `"storage: a disk from storage.Use finds its disk in each call's context, so this method needs a disk from storage.From(ctx)"` | Missed | #3 |
 | `storage/storage.go:150` | error | `"storage: the %s disk: %w"` | Missed | #3 |
@@ -1434,13 +1438,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `storage/storage.go:278` | error | `"storage: %w"` | Missed | #3, MR47 |
 | `storage/storage.go:347` | error | `"%w: %s is %d bytes, over the limit of %d"` | Missed | MR48 |
 | `storage/storage.go:354` | error | `"%w: %s grew past the limit of %d bytes"` | Out of scope | The file grew while it was read, or the disk didn't tell its size, both at run time. |
-| `storage/storage.go:490` | error | `"storage: the %s disk has no public URLs: %w"` | Missed | MR48 |
+| `storage/storage.go:560` | error | `"storage: the %s disk has no public URL for %s: %w"` | Missed | MR48 |
 | `storage/storage.go:566` | error | `"storage: the %s disk is a private bucket, so its files have only temporary URLs: %w"` | Missed | MR48 |
-| `storage/storage.go:506` | error | `"storage: the %s disk has no public URLs: %w"` | Internal | Unreachable: `storeOf` gives a `*local`, an `*s3`, or an `unavailable`, and `URL`'s switch returns for each, so no user sees it. |
+| `storage/storage.go:576` | error | `"storage: the %s disk has no public URLs: %w"` | Internal | Unreachable: `storeOf` gives a `*local`, an `*s3`, or an `unavailable`, and `URL`'s switch returns for each, so no user sees it. |
 | `storage/storage.go:628` | error | `"storage: invalid Content-Type for a temporary URL"` | Missed | MR48 |
 | `storage/storage.go:651` | error | `"storage: invalid Content-Type for a temporary upload URL"` | Missed | MR48 |
 | `storage/storage.go:692` | error | `"storage: the %s disk isn't a local disk, so it has no filesystem path: %w"` | Missed | MR48 |
-| `storage/storage.go:641` | error | `"storage: the %s disk has no mount, so it can't have temporary URLs: %w"` | Missed | MR48 |
+| `storage/storage.go:711` | error | `"storage: the %s disk doesn't serve %s, so it can't have a temporary URL for it: %w"` | Missed | MR48 |
 | `storage/storage.go:730` | error | `"storage: the %s disk can't have temporary URLs: %w"` | Internal | Unreachable: `storeOf` and `writeStore` give a `*local`, an `*s3`, or an `unavailable`, and `sign`'s switch returns for each, so no user sees it. |
 | `storage/storage.go:840` | error | `"%w: %s"` | Reported | storagepath: SD1 |
 | `storage/transfer.go:74` | error | `"%w: a file can't be copied or moved onto itself"` | Missed | MR48 |

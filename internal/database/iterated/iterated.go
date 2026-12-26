@@ -9,7 +9,7 @@
 // so the body runs once more, and the loop then ends as if it were done. The value is
 // most often the zero value. It is a page of real models when the query for a
 // relationship of With fails (model/query.go:799). Nothing fails. Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 package iterated
 
 import (
