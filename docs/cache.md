@@ -1,6 +1,6 @@
 # Cache and Redis
 
-Cache locks, and closes of a Redis client, are checked today. The other checks are [planned](#what-is-still-planned).
+Cache locks, and closes of a Redis client, are checked.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -221,10 +221,3 @@ A package that calls `Add` or `Remove` of `redis.Manager(ctx)` anywhere has no r
 One right `Close` still has a report: that of a replaced client in a package that doesn't import the one that calls `Add`. It is rare, since the client must be taken before the `Add` and closed after it, and the two packages can keep that order only through `main`, or through a function or an interface that one of them is given. Close the client in the package that replaces it, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
 
 The cases are in [`closed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/closed/closed.go) and [`freed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/swapped/freed/freed.go).
-
-## What is still planned
-
-- A cache lock with a constant lifetime that isn't positive
-- Acquiring a lock from `RestoreLock`
-
-The plan is in [mpyw/laravel-go-lint#3](https://github.com/mpyw/laravel-go-lint/issues/3), which lists every planned check, in order of value.

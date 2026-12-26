@@ -719,9 +719,3 @@ func Channels(channel *routing.Channels) {
 </table>
 
 The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go), [`shadowed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/shadowed.go), and [`shadowed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/unsure.go).
-
-## What is still planned
-
-- Broadcast channel names that Laravel refuses, and what a channel's callback returns
-
-The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.

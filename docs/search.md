@@ -956,7 +956,3 @@ search.Query[models.Post](terms).
 </table>
 
 A search of a model that `laravel.Options.Searchable` doesn't list fails too, with another error. `searchquery` doesn't see the list, which is in a package that imports the one with the search, so it reports the column of such a search as well. The search fails on it once the model is listed.
-
-## What is still planned
-
-[mpyw/laravel-go-lint#2](https://github.com/mpyw/laravel-go-lint/issues/2) lists the rest, such as a tag on a field that isn't a column, a model that is listed twice or not at all, and numbers that a search refuses.

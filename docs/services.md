@@ -1,6 +1,6 @@
 # Services
 
-The types of an application's services are checked today. The other checks are [planned](#what-is-still-planned).
+The types of an application's services are checked.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -153,9 +153,3 @@ It is silent too when it sees another registration, in the package or in one tha
 Two common ways to write `laravel.Options.Services` silence it for the package and for those that import it directly: a plain function, and a `laravel.BuildServices(New)` that is kept in a variable first.
 
 The cases are in [`registered.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/registered.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/unsure/unsure.go), and [`loose`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered/loose).
-
-## What is still planned
-
-- `ServicesOf[T]` for a type that nothing in the program registers, such as that of a package that isn't installed
-
-The plan is in [mpyw/laravel-go-lint#11](https://github.com/mpyw/laravel-go-lint/issues/11), which lists every planned check, in order of value.

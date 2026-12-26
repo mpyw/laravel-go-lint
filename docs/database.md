@@ -2168,9 +2168,3 @@ func missing(err error) bool { return err == sql.ErrNoRows }
 </table>
 
 It is silent too on an error that a function of yours returns, on a variable that a function literal shares, on a comparison in a test, and on the error of a function that can't find a row missing, or that runs your code, such as `model.Delete` with its hooks. The cases are in [`missing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/missing).
-
-## What is still planned
-
-- JSON paths in the names of columns that the query builder can't read
-
-The plan is in [mpyw/laravel-go-lint#10](https://github.com/mpyw/laravel-go-lint/issues/10), which lists every planned check, in order of value.

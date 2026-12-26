@@ -1244,12 +1244,3 @@ A call isn't compared with the routes either when:
 - the call is a method of a `*urls.Generator`, which has routes of its own.
 
 The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go), and those of the parameters that a route needs in [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named).
-
-## What is still planned
-
-- The paths of `Resource` and `Singleton`
-- Two routes that can't stand together when `Resource` or `Singleton` registers one
-- The name of a route that isn't there
-- A column in a path, such as `slug` in `{post:slug}`, that the model of the handler doesn't have
-
-The plan is in [mpyw/laravel-go-lint#7](https://github.com/mpyw/laravel-go-lint/issues/7), which lists every planned check, in order of value.

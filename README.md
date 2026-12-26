@@ -162,8 +162,6 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
 | | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
 
-The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
-
 ## How it is checked
 
 - **A report is what the framework does.** It is a panic or an error, in the framework's own words, or a mistake that the framework passes over in silence. In parentheses after its words, a hint of ours can say what to change.
