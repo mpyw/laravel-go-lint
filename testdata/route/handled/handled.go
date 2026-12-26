@@ -222,13 +222,13 @@ var Cases = []Case{
 	// Two routes, neither of which has the parameter.
 	{Get: "/latest", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/latest", ofTwo) // want `handled\.ofTwo always gets an empty "order" at example\.com/app/route/handled/handlers\.go:589, since its routes GET /latest and GET /orders/\{id\} don't have it$`
+			route.Get("/latest", ofTwo) // want `handled\.ofTwo always gets an empty "order" at example\.com/app/route/handled/handlers\.go:597, since its routes GET /latest and GET /orders/\{id\} don't have it$`
 			route.Get("/orders/{id}", ofTwo)
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", ofTwoIDs) // want `handled\.ofTwoIDs always gets an empty "order" at example\.com/app/route/handled/handlers\.go:591, since its routes GET /orders/\{id\} and GET /orders/\{id\}/lines don't have it: read "id"$`
+			route.Get("/orders/{id}", ofTwoIDs) // want `handled\.ofTwoIDs always gets an empty "order" at example\.com/app/route/handled/handlers\.go:599, since its routes GET /orders/\{id\} and GET /orders/\{id\}/lines don't have it: read "id"$`
 			route.Get("/orders/{id}/lines", ofTwoIDs)
 		}}
 	}},
@@ -374,7 +374,7 @@ var Cases = []Case{
 	// Each route has another name for it.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", ofTwoNames) // want `handled\.ofTwoNames always gets an empty "order" at example\.com/app/route/handled/handlers\.go:593, since its routes GET /orders/\{id\} and GET /shop/\{orderId\} don't have it$`
+			route.Get("/orders/{id}", ofTwoNames) // want `handled\.ofTwoNames always gets an empty "order" at example\.com/app/route/handled/handlers\.go:601, since its routes GET /orders/\{id\} and GET /shop/\{orderId\} don't have it$`
 			route.Get("/shop/{orderId}", ofTwoNames)
 		}}
 	}},
@@ -404,7 +404,7 @@ var Cases = []Case{
 	// The handler reads the team too, so only the order is left.
 	{Get: "/teams/1/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/teams/{team}/orders/{id}", inTeam) // want `handled\.inTeam always gets an empty "order" at example\.com/app/route/handled/handlers\.go:437, since its route GET /teams/\{team\}/orders/\{id\} has only \{team\} and \{id\}: pass "id" to FromRoute$`
+			route.Get("/teams/{team}/orders/{id}", inTeam) // want `handled\.inTeam always gets an empty "order" at example\.com/app/route/handled/handlers\.go:438, since its route GET /teams/\{team\}/orders/\{id\} has only \{team\} and \{id\}: pass "id" to FromRoute$`
 		}}
 	}},
 	// A near name may be another word.
