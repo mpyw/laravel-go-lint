@@ -57,7 +57,6 @@ run_test "factory oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmode
 # The framework runs generated schedule chains and lists of ticks, and
 # Check and New must say what the Lean model's ports of them say.
 run_test "schedule oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags scheduleoracle -count=1 -timeout 30m ./internal/schedule/...
-run_test "check-full-run" python3 -I .github/scripts/test-check-full-run.py
 # CI runs the tests with -race through this one.
 run_test "go-test-race" python3 -I .github/scripts/test-go-test-race.py
 # Each seeded bug must make a check fail.

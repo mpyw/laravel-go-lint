@@ -365,7 +365,7 @@ CI runs all controls in 8 shards. It takes the kept results from the last run of
 > [!WARNING]
 > Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
 
-`tag.yml` and `release.yml` refuse a commit without a green run on `main`, or by hand. So release only a commit whose run on `main` is green. When it was canceled, run it again with `gh run rerun <id>`. When the run on `main` is red, fix that before anything else is merged.
+`tag.yml` and `release.yml` don't look at CI. So release only a commit whose files were green in CI, on `main` or in its pull request. When the run on `main` is red, fix that before anything else is merged.
 
 ## Working as an agent
 

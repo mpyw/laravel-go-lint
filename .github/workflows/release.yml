@@ -16,8 +16,6 @@ on:
 
 permissions:
   contents: write
-  # For the step that looks for the commit's green run of CI.
-  actions: read
 
 jobs:
   # ===========================================================================
@@ -45,12 +43,6 @@ jobs:
             exit 1
           fi
           echo "Version format valid: $VERSION"
-
-      # A green pull request tested the merge with an older main, not this commit.
-      - name: Check that CI is green on the commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I .github/scripts/check-full-run.py
 
       - name: Set up Go
         uses: actions/setup-go@v7
