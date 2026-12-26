@@ -139,7 +139,8 @@ func leftEmpty(info *types.Info, lit *ast.CompositeLit, st *types.Struct, i int)
 		}
 		given := info.Types[element]
 
-		return given.IsNil() || given.Value != nil && given.Value.Kind() == constant.String && constant.StringVal(given.Value) == ""
+		// An interface keeps the type of a constant, which may write its own JSON.
+		return given.IsNil() || given.Value != nil && !encodesItself(given.Type) && given.Value.Kind() == constant.String && constant.StringVal(given.Value) == ""
 	}
 
 	return true

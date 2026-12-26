@@ -83,7 +83,8 @@ var Pages = []func(*web.Request) *web.Response{
 	},
 }
 
-// Unsure are renders that the analyzer leaves alone. Both fail.
+// Unsure are renders that the analyzer leaves alone. All fail: a nil page panics
+// before the framework looks at its type.
 func Unsure(page inertia.Page, rows *Lazy) []*web.Response {
-	return []*web.Response{inertia.RenderPage(page), inertia.RenderPage(rows)}
+	return []*web.Response{inertia.RenderPage(page), inertia.RenderPage(rows), inertia.RenderPage(nil), inertia.RenderPage((nil))}
 }

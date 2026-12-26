@@ -623,28 +623,28 @@ var Validates = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var form struct {
-			Moment Moment // want `nested struct sometimes\.Moment implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead`
+			Moment Moment // want `nested struct sometimes\.Moment implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead(?<hint> \(also give the field Moment a type without a Rules method\))$`
 			Tags   []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var form struct {
-			Numbers // want `embedded non-struct type sometimes\.Numbers on struct \{ sometimes\.Numbers; Tags \[\]validation\.Sometimes\[string\] \} defines Rules, which Laravel cannot invoke; embed a struct or define Rules on struct \{ sometimes\.Numbers; Tags \[\]validation\.Sometimes\[string\] \}`
+			Numbers // want `embedded non-struct type sometimes\.Numbers on struct \{ sometimes\.Numbers; Tags \[\]validation\.Sometimes\[string\] \} defines Rules, which Laravel cannot invoke; embed a struct or define Rules on struct \{ sometimes\.Numbers; Tags \[\]validation\.Sometimes\[string\] \}(?<hint> \(defining it isn't enough: also write the field as Numbers Numbers\))$`
 			Tags    []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var form struct {
-			Rows `json:"-"` // want `embedded struct sometimes\.Rows on struct \{ sometimes\.Rows "json:\\"-\\""; Tags \[\]validation\.Sometimes\[string\] \} is tagged json:"-" and defines Rules, so Laravel would ignore its rules; remove the json:"-" tag or define Rules on struct \{ sometimes\.Rows "json:\\"-\\""; Tags \[\]validation\.Sometimes\[string\] \}`
+			Rows `json:"-"` // want `embedded struct sometimes\.Rows on struct \{ sometimes\.Rows "json:\\"-\\""; Tags \[\]validation\.Sometimes\[string\] \} is tagged json:"-" and defines Rules, so Laravel would ignore its rules; remove the json:"-" tag or define Rules on struct \{ sometimes\.Rows "json:\\"-\\""; Tags \[\]validation\.Sometimes\[string\] \}(?<hint> \(defining it isn't enough: also write the field as Rows Rows, with its tag\))$`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var form struct {
-			both // want `unexported embedded struct sometimes\.both on struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \} defines Rules, which Laravel cannot invoke; export sometimes\.both or call it from struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \}'s own Rules method`
+			both // want `unexported embedded struct sometimes\.both on struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \} defines Rules, which Laravel cannot invoke; export sometimes\.both or call it from struct \{ sometimes\.both; Tags \[\]validation\.Sometimes\[string\] \}'s own Rules method$`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)

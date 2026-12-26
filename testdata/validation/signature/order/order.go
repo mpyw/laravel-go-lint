@@ -38,7 +38,7 @@ var Order = []func(r *web.Request){
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
-		var form struct{ Note shared.Noted } // want `nested struct shared\.Noted implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead`
+		var form struct{ Note shared.Noted } // want `nested struct shared\.Noted implements encoding\.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead(?<hint> \(also give the field Note a type without a Rules method\))$`
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {

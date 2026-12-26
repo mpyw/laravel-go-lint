@@ -109,7 +109,7 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		name := fn.Origin().FullName()
 		if name == fakerMethod+"Pick" {
-			if len(arguments(pass.TypesInfo, call)) == 0 {
+			if len(arguments(pass.TypesInfo, call)) == 0 && !several(pass.TypesInfo, call) {
 				pass.ReportRangef(call, "Pick needs at least one item")
 			}
 
@@ -149,6 +149,17 @@ func arguments(info *types.Info, call *ast.CallExpr) []ast.Expr {
 	}
 
 	return call.Args
+}
+
+// several reports whether one call of several results gives call all its arguments,
+// with the receiver in a method expression.
+func several(info *types.Info, call *ast.CallExpr) bool {
+	if len(call.Args) != 1 {
+		return false
+	}
+	_, ok := info.TypeOf(call.Args[0]).(*types.Tuple)
+
+	return ok
 }
 
 // number returns the constant that arg gives a parameter of type t, or nil. A

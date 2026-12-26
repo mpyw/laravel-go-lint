@@ -233,7 +233,7 @@ An embedded interface that is exported is looked at too. Its `Rules` method must
 ```
 
 </td>
-<td><code>unexported embedded struct requests.audit on requests.StorePost defines Rules, which Laravel cannot invoke; export requests.audit or call it from requests.StorePost's own Rules method</code></td>
+<td><code>unexported embedded struct requests.audit on requests.StorePost defines Rules, which Laravel cannot invoke; export requests.audit or call it from requests.StorePost's own Rules method (calling it isn't enough: export the type)</code></td>
 </tr>
 <tr>
 <td>
@@ -264,12 +264,18 @@ An embedded interface that is exported is looked at too. Its `Rules` method must
 ```
 
 </td>
-<td><code>nested struct requests.Code implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead</code></td>
+<td><code>nested struct requests.Code implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead (also give the field Code a type without a Rules method)</code></td>
 </tr>
 </tbody>
 </table>
 
-The report is the framework's panic message, without its `validation: ` prefix. Where the message says to define `Rules` on the form, or to call the embedded one from there, also give the embedded type's method another name. The framework panics as long as that type has a method called `Rules`.
+The report is the framework's panic message, without its `validation: ` prefix. Rules of the form's own don't stop the panic, whatever the message says: the framework refuses the type as long as it is embedded, or reads text, and has a method called `Rules`. So the words in parentheses say what else to change, when that is certain:
+
+| Type with a `Rules` method | What else to change |
+| --- | --- |
+| An unexported embedded struct | Export the type |
+| Another embedded type that is refused | Write the field with a name, such as `Tags Tags`, and keep its tag. A `json:"-"` keeps input out of it |
+| A struct that reads text | Give the field a type without a `Rules` method |
 
 | Question | Answer |
 | --- | --- |

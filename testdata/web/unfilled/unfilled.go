@@ -125,6 +125,30 @@ func drafted[T any](r *web.Request) *web.Response {
 	return inertia.Render("Feed")
 }
 
+// Lazily is another name for a prop.
+type Lazily = inertia.Prop
+
+func loadedLater() *Lazily { return inertia.Always(&Pages{}) }
+
+// Held is a schema whose value is of any type.
+type Held struct {
+	Value any `json:"value"`
+}
+
+// SchemaType names the type.
+func (Held) SchemaType() string { return "Thing" }
+
+// Word is a text without methods.
+type Word string
+
+// Mark writes itself with a method of its pointer.
+type Mark string
+
+// MarshalJSON never gives an empty text.
+func (m *Mark) MarshalJSON() ([]byte, error) { return []byte(`"-"`), nil }
+
+const unwritten Text = ""
+
 // Cases are handlers that each render a page.
 var Cases = []func(*web.Request) *web.Response{
 	func(*web.Request) *web.Response {
@@ -165,7 +189,21 @@ var Cases = []func(*web.Request) *web.Response{
 		return inertia.Render("Feed")
 	},
 
+	func(r *web.Request) *web.Response {
+		head.Merge(r, head.Head{Schemas: []head.Schema{Held{Value: Word("")}}}) // want `since this unfilled\.Held leaves Value empty`
+
+		return inertia.Render("Feed")
+	},
+
 	// These render.
+	func(*web.Request) *web.Response {
+		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(loadedLater())})
+	},
+	func(r *web.Request) *web.Response {
+		head.Merge(r, head.Head{Schemas: []head.Schema{Held{Value: Text("")}, Held{unwritten}, Held{Value: Mark("")}}})
+
+		return inertia.Render("Feed")
+	},
 	func(*web.Request) *web.Response { return lazy(&Pages{}) },
 	func(*web.Request) *web.Response {
 		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(inertia.Always(&Pages{}))})

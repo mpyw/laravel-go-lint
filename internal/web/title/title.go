@@ -14,6 +14,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
 // format is the framework's words (head/render.go:109).
@@ -117,7 +119,7 @@ func mayMerge(info *types.Info, n ast.Node) bool {
 			_, variable := typeutil.Callee(info, n).(*types.Var)
 			_, literal := ast.Unparen(n.Fun).(*ast.FuncLit)
 			found = found || variable || literal || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {
-				switch types.TypeString(types.Unalias(info.TypeOf(e)), nil) {
+				switch jobtype.Spell(info.TypeOf(e)) {
 				case "*go.laravel.com/web.Request", "context.Context":
 					return true
 				}

@@ -281,6 +281,8 @@ The report is the framework's panic message, without its `factory: ` prefix.
 | `Decimal` | A scale outside 0 to 18, a low bound above the high one, or a bound that overflows `int64` when it is scaled |
 | `Pick` | No items |
 
+A test that expects this panic on purpose is reported too. To silence it, give the arguments through variables, as in `fake.Number(low, 1)` or `fake.Pick(items...)`. With golangci-lint, a `//nolint:laravelgolint` on the line works too.
+
 ## When it stays silent
 
 <table>

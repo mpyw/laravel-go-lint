@@ -236,7 +236,7 @@ func neverPaged(t types.Type) bool {
 	case *types.Interface, *types.Signature:
 		return false
 	}
-	if _, ok := types.Unalias(t).(*types.TypeParam); ok || is(t, "*"+inertia+"Prop") {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok && is(pointer.Elem(), inertia+"Prop") {
 		return false
 	}
 	found := types.NewMethodSet(t).Lookup(nil, "ScrollMetadata")
@@ -284,11 +284,15 @@ func (c checker) page(e ast.Expr) {
 
 // notStruct reports whether the page e of type t is certain to make RenderPage
 // panic: it isn't a struct, or a pointer to one that isn't a struct and that the
-// expression shows not to be nil, since a nil pointer gives no props.
+// expression shows not to be nil, since a nil pointer gives no props. A nil page
+// panics too, but in Go's words, before the framework looks at its type
+// (inertia/page.go:89).
 func notStruct(e ast.Expr, t types.Type) bool {
 	switch u := t.Underlying().(type) {
 	case *types.Struct, *types.Interface:
 		return false
+	case *types.Basic:
+		return u.Kind() != types.UntypedNil
 	case *types.Pointer:
 		unary, ok := ast.Unparen(e).(*ast.UnaryExpr)
 		if !ok || unary.Op != token.AND {
@@ -418,7 +422,9 @@ func neverCalled(t types.Type) bool {
 		sig.Results().Len() != 2 || !is(sig.Results().At(1).Type(), "error")
 }
 
-// is reports whether t is the type that name spells, with its package's path.
+// is reports whether t is the type that name spells, with its package's path. An alias
+// is the type that it stands for, but one behind a pointer or in a list isn't, so ask for
+// what the pointer points to.
 func is(t types.Type, name string) bool {
 	return types.TypeString(types.Unalias(t), nil) == name
 }
