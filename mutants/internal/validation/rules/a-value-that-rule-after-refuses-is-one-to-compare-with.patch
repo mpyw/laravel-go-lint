@@ -3,11 +3,11 @@ a value that rule.After refuses is one to compare with
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index dd4ecf556802..8fcdcc52b5e9 100644
+index c3dceabb01ba..5c45b3f6cdd9 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -134,7 +134,7 @@
- // (validation/rule/date.go:126).
+@@ -147,7 +147,7 @@ func dateLimitFix(name string, held form.Dates, limit ast.Expr) string {
+ //declscope:shared // rules.go calls it for the argument of a rule
  func (c *check) dateLimit(e ast.Expr, other *form.Field) *form.Field {
  	t := c.pass.TypesInfo.TypeOf(e)
 -	if value, held := form.DatesIn(t); held != 0 && types.Identical(value, t) {

@@ -3,15 +3,15 @@ a numeric.Decimal has no size
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..2c664602cae3 100644
+index e4caefb63a7e..a752f1028510 100644
 --- a/internal/validation/form/measure.go
 +++ b/internal/validation/form/measure.go
-@@ -32,7 +32,7 @@
+@@ -27,7 +27,7 @@ func MeasureOf(t types.Type) Measure {
  	if t == nil {
- 		return Unmeasured
+ 		return MeasureUnknown
  	}
 -	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
 +	if isDeclared(t, "math/big", "Int") {
- 		return Value
+ 		return MeasureValue
  	}
  	sizeless := false

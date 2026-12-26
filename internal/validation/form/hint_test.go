@@ -1,7 +1,6 @@
-// The test reads the hints of the problems that the walks find, so it joins their
-// namespace.
+// The test reads the hints of the problems that the walks find, so it joins the core.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

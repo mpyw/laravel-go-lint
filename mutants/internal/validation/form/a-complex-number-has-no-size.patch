@@ -3,15 +3,15 @@ a complex number has no size
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..3737430c7c65 100644
+index e4caefb63a7e..99b5c80db4d2 100644
 --- a/internal/validation/form/measure.go
 +++ b/internal/validation/form/measure.go
-@@ -48,7 +48,7 @@
+@@ -43,7 +43,7 @@ func MeasureOf(t types.Type) Measure {
  		case u.Info()&(types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr:
- 			return Value
+ 			return MeasureValue
  		}
 -		sizeless = u.Kind() == types.Bool
 +		sizeless = true
  	}
  	if !sizeless || mayHaveMethod(t, "ContentType") {
- 		return Unmeasured
+ 		return MeasureUnknown

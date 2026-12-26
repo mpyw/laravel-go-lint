@@ -3,15 +3,15 @@ the number of two fields is the text
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index efeb21c46498..879db64bdf61 100644
+index a3a52ad5f68f..ffbf8b71caaf 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -104,7 +104,7 @@
+@@ -112,7 +112,7 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
  	default:
  		fix := ""
  		text := field
--		if against == form.Length {
+-		if against == form.MeasureLength {
 +		if false {
  			text = other
  		}
- 		if measure != form.ItemCount && against != form.ItemCount && c.declares(text) {
+ 		if measure != form.MeasureItemCount && against != form.MeasureItemCount && c.declares(text) {

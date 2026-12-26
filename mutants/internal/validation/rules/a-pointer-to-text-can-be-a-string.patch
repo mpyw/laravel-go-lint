@@ -2,16 +2,16 @@ a pointer to text can be a string
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index 1eb6f946c1ec..94ff288005ce 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -106,7 +106,7 @@
+diff --git a/internal/validation/rules/password.go b/internal/validation/rules/password.go
+index ff4b5aa5c666..1e1ce1709ef5 100644
+--- a/internal/validation/rules/password.go
++++ b/internal/validation/rules/password.go
+@@ -22,7 +22,7 @@ func (c *check) password(e ast.Expr, field *form.Field) {
  		return
  	}
  	fix := ""
--	if form.IsText(value) && c.declares(field) && !inEach(field) && isBare(field.Type) {
-+	if form.IsText(value) && c.declares(field) && !inEach(field) && isBare(value) {
+-	if form.IsText(value) && c.declares(field) && !inEach(field) && isBarePasswordType(field.Type) {
++	if form.IsText(value) && c.declares(field) && !inEach(field) && isBarePasswordType(value) {
  		fix = "declare " + field.Var.Name() + " as string"
  	}
  	if words := schema.TypeWords("rule.Password on %s.%s fails for every value"+because("it checks only a string, not %s", fix), c.form.Type, field.Path, article(value)); words != "" {

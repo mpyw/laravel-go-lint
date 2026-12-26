@@ -1,7 +1,7 @@
-// The walk for Authorize methods reads the fields, names, and methods that
-// form.go finds, so it joins its namespace.
+// This walk is one unit with the one in form.go: it finds the same Problem, and asks the
+// same helpers for the fields, the names, and the methods of a type.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

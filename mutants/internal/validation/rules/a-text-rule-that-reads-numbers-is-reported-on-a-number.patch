@@ -3,14 +3,14 @@ a text rule that reads numbers is reported on a number
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index 1eb6f946c1ec..c7accbeef5d5 100644
+index 203949fb9a3f..64cff009135a 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
-@@ -74,7 +74,7 @@
+@@ -59,7 +59,7 @@ func (c *check) text(name string, e ast.Expr, field *form.Field) {
  		return
  	}
  	value := form.Held(field.Type)
--	if value == nil || !form.IsValue(value) || form.IsText(value) || rule == writtenRule && form.IsNumber(value) {
+-	if value == nil || !form.IsValue(value) || form.IsText(value) || rule == textOrNumber && form.IsNumber(value) {
 +	if value == nil || !form.IsValue(value) || form.IsText(value) {
  		return
  	}

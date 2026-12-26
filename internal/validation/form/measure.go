@@ -1,8 +1,3 @@
-// What a size rule measures a field by is read from the field's type as the
-// walk reads it, so it joins form.go's namespace.
-//
-//declscope:namespace form
-
 package form
 
 import "go/types"
@@ -12,13 +7,13 @@ import "go/types"
 type Measure string
 
 const (
-	// Unmeasured is of a field whose type doesn't tell.
-	Unmeasured Measure = ""
-	// Sizeless is of a field that has no size, so that a size rule fails.
-	Sizeless  Measure = "no size"
-	Length    Measure = "length"
-	Value     Measure = "value"
-	ItemCount Measure = "item count"
+	// MeasureUnknown is of a field whose type doesn't tell.
+	MeasureUnknown Measure = ""
+	// MeasureNone is of a field that has no size, so that a size rule fails.
+	MeasureNone      Measure = "no size"
+	MeasureLength    Measure = "length"
+	MeasureValue     Measure = "value"
+	MeasureItemCount Measure = "item count"
 )
 
 // MeasureOf mirrors Kind (validation/field.go:93) for a field of type t. Where
@@ -30,37 +25,29 @@ const (
 func MeasureOf(t types.Type) Measure {
 	t = unwrap(t)
 	if t == nil {
-		return Unmeasured
+		return MeasureUnknown
 	}
 	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
-		return Value
+		return MeasureValue
 	}
 	sizeless := false
 	switch u := t.Underlying().(type) {
 	case *types.Slice, *types.Array, *types.Map:
-		return ItemCount
+		return MeasureItemCount
 	case *types.Struct:
 		sizeless = readsText(t)
 	case *types.Basic:
 		switch {
 		case u.Info()&types.IsString != 0:
-			return Length
+			return MeasureLength
 		case u.Info()&(types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr:
-			return Value
+			return MeasureValue
 		}
 		sizeless = u.Kind() == types.Bool
 	}
 	if !sizeless || mayHaveMethod(t, "ContentType") {
-		return Unmeasured
+		return MeasureUnknown
 	}
 
-	return Sizeless
-}
-
-// AreDates reports whether a rule such as rule.After compares a field of type t
-// with one of type u: both are a time.Time, or both a date.Date.
-func AreDates(t, u types.Type) bool {
-	t = unwrap(t)
-
-	return types.Identical(t, unwrap(u)) && (isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date"))
+	return MeasureNone
 }

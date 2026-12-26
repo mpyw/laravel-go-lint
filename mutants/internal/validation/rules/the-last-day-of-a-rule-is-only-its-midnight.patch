@@ -3,10 +3,10 @@ the last day of a rule is only its midnight
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..26f7e9638a38 100644
+index c3dceabb01ba..191faf45cae4 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -103,7 +103,7 @@
+@@ -102,7 +102,7 @@ var dateMidnights = map[string]string{
  	"After":         "use rule.AfterOrEqual with %s.AddDays(1).In(loc), the midnight that ends the day",
  	"AfterOrEqual":  "write %s.In(loc), the midnight that starts the day",
  	"Before":        "write %s.In(loc), the midnight that starts the day",
@@ -14,4 +14,4 @@ index 8c22af793521..26f7e9638a38 100644
 +	"BeforeOrEqual": "write %s.In(loc), the midnight that starts the day",
  }
  
- // fieldsFix says how a rule can compare field with limit, a field that holds another kind of
+ // dateFieldsFix says how a rule can compare field with limit, a field that holds another kind of

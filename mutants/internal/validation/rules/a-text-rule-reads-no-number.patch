@@ -3,15 +3,15 @@ a text rule reads no number
 Check: go test -count=1 -run TestTextRulesAreTheFrameworks ./internal/validation/rules
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..c6093da0359e 100644
+index 203949fb9a3f..eb23101d0367 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
-@@ -44,7 +44,7 @@
- 	"MaxDigits":       writtenRule,
- 	"MinDigits":       writtenRule,
- 	"NotRegex":        writtenRule,
--	"Regex":           writtenRule,
-+	"Regex":           stringRule,
- 	"StartsWith":      writtenRule,
- 	"String":          stringRule,
- 	"Timezone":        stringRule,
+@@ -38,7 +38,7 @@ var textRules = map[string]textRule{
+ 	"MaxDigits":       textOrNumber,
+ 	"MinDigits":       textOrNumber,
+ 	"NotRegex":        textOrNumber,
+-	"Regex":           textOrNumber,
++	"Regex":           textOnly,
+ 	"StartsWith":      textOrNumber,
+ 	"String":          textOnly,
+ 	"Timezone":        textOnly,

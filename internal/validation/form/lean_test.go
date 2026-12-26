@@ -1,9 +1,8 @@
 //go:build leanmodel
 
-// The test holds form.go's walk to the Lean model, so it joins its
-// namespace.
+// The test holds form.go's walk to the Lean model, so it joins the core.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

@@ -3,13 +3,13 @@ a comparison with a number is one of two dates
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..dc4531d7eb73 100644
+index c3dceabb01ba..4b8e04718a60 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -110,7 +110,7 @@
+@@ -109,7 +109,7 @@ var dateMidnights = map[string]string{
  // date. It returns "" when limit holds no date, as held says, and when the user can't change
  // both fields.
- func (c *check) fieldsFix(held form.Dates, field, limit *form.Field) string {
+ func (c *check) dateFieldsFix(held form.Dates, field, limit *form.Field) string {
 -	if held == 0 || !c.declares(field) || !c.declares(limit) {
 +	if !c.declares(field) || !c.declares(limit) {
  		return ""

@@ -3,14 +3,14 @@ a time to compare with is a date
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..04b2a22a5b04 100644
+index c3dceabb01ba..ac099ccf2e12 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -122,7 +122,7 @@
+@@ -121,7 +121,7 @@ func (c *check) dateFieldsFix(held form.Dates, field, limit *form.Field) string
  // no rule does.
- func limitFix(name string, held form.Dates, limit ast.Expr) string {
+ func dateLimitFix(name string, held form.Dates, limit ast.Expr) string {
  	code := types.ExprString(ast.Unparen(limit))
--	if held == form.Instant {
+-	if held == form.DateInstant {
 +	if false {
  		if strings.Contains(code, "…") {
  			code = "at"

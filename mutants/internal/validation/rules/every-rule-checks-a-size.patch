@@ -3,11 +3,11 @@ every rule checks a size
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..5f3665619f19 100644
+index a3a52ad5f68f..4a85586da608 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -75,7 +75,7 @@
- // or it isn't known. The rule isn't checked for a value that is missing or null.
+@@ -80,7 +80,7 @@ func comparedSizesFix(measure form.Measure, t types.Type, dated string) string {
+ //declscope:shared // rules.go calls it for each rule
  func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
  	dated, ok := sizeRules[name]
 -	if !ok || field == nil {

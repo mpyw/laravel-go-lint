@@ -3,15 +3,15 @@ a slice isn't measured
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..0c6011ed778b 100644
+index e4caefb63a7e..374780ae534a 100644
 --- a/internal/validation/form/measure.go
 +++ b/internal/validation/form/measure.go
-@@ -37,7 +37,7 @@
+@@ -32,7 +32,7 @@ func MeasureOf(t types.Type) Measure {
  	}
  	sizeless := false
  	switch u := t.Underlying().(type) {
 -	case *types.Slice, *types.Array, *types.Map:
 +	case *types.Array, *types.Map:
- 		return ItemCount
+ 		return MeasureItemCount
  	case *types.Struct:
  		sizeless = readsText(t)

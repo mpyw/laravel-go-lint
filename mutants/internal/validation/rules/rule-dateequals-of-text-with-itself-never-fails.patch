@@ -2,15 +2,15 @@ rule.DateEquals of text with itself never fails
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..1844e76e1136 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -182,7 +182,7 @@
+diff --git a/internal/validation/rules/itself.go b/internal/validation/rules/itself.go
+index 1cb92f382198..32c3294f22a7 100644
+--- a/internal/validation/rules/itself.go
++++ b/internal/validation/rules/itself.go
+@@ -46,7 +46,7 @@ func (c *check) itself(name string, e ast.Expr, field, other *form.Field) bool {
  	default:
  		// DateEquals, AfterOrEqual, and BeforeOrEqual pass any date, and in text
  		// what they read as one, which is a check of its own.
--		if _, read := form.DatesIn(field.Type); read != form.Calendar && read != form.Instant {
+-		if _, read := form.DatesIn(field.Type); read != form.DateCalendar && read != form.DateInstant {
 +		if _, read := form.DatesIn(field.Type); read == 0 {
  			return false
  		}

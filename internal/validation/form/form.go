@@ -12,6 +12,8 @@
 // does. That one refuses a misplaced Sometimes and two fields of one name, and also
 // a Rules method that it can't call and a name with path syntax. Line numbers are
 // those of go.laravel.com v0.5.0.
+//
+//declscope:core
 package form
 
 import (
@@ -299,6 +301,8 @@ func bare(t types.Type) (types.Type, bool) {
 // unwrap mirrors unwrap (validation/paths.go:124): it returns the type that
 // input fills in t, past pointers and Sometimes. It returns nil for nil, and
 // for a type such as type P *P, which the framework never gets out of.
+//
+//declscope:shared // date.go and measure.go read the value of a field past pointers
 func unwrap(t types.Type) types.Type {
 	var seen []types.Type
 	for t != nil && !contains(seen, t) {
@@ -491,6 +495,8 @@ func sometimesValue(t types.Type) types.Type {
 }
 
 // isDeclared reports whether t is the type of the package at path called name.
+//
+//declscope:shared // date.go and measure.go tell the types of dates and numbers with it
 func isDeclared(t types.Type, path, name string) bool {
 	n, ok := types.Unalias(t).(*types.Named)
 
@@ -858,6 +864,8 @@ func hasRules(t types.Type, seen []types.Type) bool {
 // a method called name. The lookup gives an index also for a method that two
 // embedded types have, so that t itself has none, and for a field called name,
 // which may hide one.
+//
+//declscope:shared // measure.go leaves a type unmeasured that may be a file
 func mayHaveMethod(t types.Type, name string) bool {
 	_, index, _ := types.LookupFieldOrMethod(t, true, nil, name)
 
@@ -893,6 +901,8 @@ func oneMethod(name string, params, results []types.Type) *types.Interface {
 // readsText mirrors isPlainStruct (validation/paths.go:697), which is false
 // for a struct type that reads text. The framework also names time.Time,
 // date.Date, and numeric.Decimal there, whose fields hold no Sometimes.
+//
+//declscope:shared // measure.go finds no size in a struct that reads text
 func readsText(t types.Type) bool {
 	return types.Implements(types.NewPointer(t), textUnmarshaler)
 }

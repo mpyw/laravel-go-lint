@@ -1,9 +1,8 @@
 //go:build leanmodel || schemaoracle
 
-// The generator serves the tests of form.go alone, so it joins its
-// namespace.
+// The generator serves the tests of form.go alone, so it joins the core.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

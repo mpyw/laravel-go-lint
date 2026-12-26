@@ -1,5 +1,3 @@
-//declscope:namespace rules
-
 package rules
 
 import (
@@ -32,9 +30,9 @@ func TestDateRulesAreTheFrameworks(t *testing.T) {
 		})
 		switch name.Name {
 		case "calendar":
-			reads[obj] = form.Calendar
+			reads[obj] = form.DateCalendar
 		case "instant":
-			reads[obj] = form.Instant
+			reads[obj] = form.DateInstant
 		}
 	}
 	for _, f := range pkg.Syntax {
@@ -60,7 +58,7 @@ func TestDateRulesAreTheFrameworks(t *testing.T) {
 			for _, u := range used {
 				read |= reads[u]
 				if fn, ok := u.(*types.Func); ok && fn.FullName() == "time.Parse" {
-					read |= form.Text
+					read |= form.DateText
 				}
 			}
 			if read != reads[obj] {

@@ -1,8 +1,7 @@
-// What the rules that read text or a collection make of a field's type is read
-// as form.go reads the types of its other values, so this joins form.go's
-// namespace.
+// These are the questions of form.go about the one value that input fills in a field, asked
+// for the rules of text and of lists.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

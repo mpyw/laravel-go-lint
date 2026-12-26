@@ -2,10 +2,12 @@ package rules
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 	"maps"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
@@ -159,5 +161,21 @@ func TestFileRulesAreTheFrameworks(t *testing.T) {
 	}
 	if !maps.Equal(got, fileRules) {
 		t.Errorf("the framework's rules that check an upload are\n%v\nbut fileRules has\n%v", got, fileRules)
+	}
+}
+
+// TestRulesHintNamesNoStructOfAnotherModule gives rulesHint a struct without a name, as a
+// field of another module's struct may point to. No package that the fixtures import has
+// such a field.
+func TestRulesHintNamesNoStructOfAnotherModule(t *testing.T) {
+	pass := &analysis.Pass{Pkg: types.NewPackage("example.com/app", "app")}
+	for path, want := range map[string]string{
+		"example.com/app": "declare that struct as a type, with a Rules method that gives these rules",
+		"example.com/lib": "",
+	} {
+		city := types.NewField(token.NoPos, types.NewPackage(path, "p"), "City", types.Typ[types.String], false)
+		if got := rulesHint(pass, types.NewStruct([]*types.Var{city}, nil)); got != want {
+			t.Errorf("rulesHint of a struct of %s is %q, want %q", path, got, want)
+		}
 	}
 }

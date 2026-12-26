@@ -1,9 +1,8 @@
 //go:build schemaoracle
 
-// The oracle holds pointer.go's lookup to the framework, so it joins its
-// namespace.
+// The oracle holds pointer.go's lookup to the framework, so it joins the core.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

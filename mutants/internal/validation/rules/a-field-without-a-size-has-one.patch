@@ -3,14 +3,14 @@ a field without a size has one
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..3d486a7a24fb 100644
+index a3a52ad5f68f..e627b8f9a804 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -86,7 +86,7 @@
+@@ -91,7 +91,7 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
  		against = form.MeasureOf(other.Type)
  	}
  	switch {
--	case measure == form.Sizeless:
+-	case measure == form.MeasureNone:
 +	case false:
  		fix := ""
  		if dated == "" {

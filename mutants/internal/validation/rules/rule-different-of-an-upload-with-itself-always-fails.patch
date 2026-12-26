@@ -2,16 +2,16 @@ rule.Different of an upload with itself always fails
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..4a9ac11adec9 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -166,7 +166,7 @@
+diff --git a/internal/validation/rules/itself.go b/internal/validation/rules/itself.go
+index 1cb92f382198..4c9a03db112a 100644
+--- a/internal/validation/rules/itself.go
++++ b/internal/validation/rules/itself.go
+@@ -30,7 +30,7 @@ func (c *check) itself(name string, e ast.Expr, field, other *form.Field) bool {
  			return false
  		}
  	case "Different":
--		if !noUpload(field.Type) {
-+		if false && !noUpload(field.Type) {
+-		if !equalsItself(field.Type) {
++		if false && !equalsItself(field.Type) {
  			return false
  		}
  	case "Same":

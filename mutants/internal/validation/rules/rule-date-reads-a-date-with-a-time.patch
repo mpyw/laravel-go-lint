@@ -3,15 +3,15 @@ rule.Date reads a date with a time
 Check: go test -count=1 -run TestDateRulesAreTheFrameworks ./internal/validation/rules
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..8394211c67b3 100644
+index c3dceabb01ba..5cdb17e27429 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -37,7 +37,7 @@
+@@ -34,7 +34,7 @@ var (
  		"Before":        dateOfEither,
  		"BeforeOrEqual": dateOfEither,
  		"BeforeToday":   dateOfEither,
--		"Date":          {reads: form.Calendar, words: "a date.Date or text", fix: "use rule.DateTime"},
-+		"Date":          {reads: form.Calendar | form.Instant, words: "a date.Date or text", fix: "use rule.DateTime"},
+-		"Date":          {reads: form.DateCalendar, words: "a date.Date or text", fix: "use rule.DateTime"},
++		"Date":          {reads: form.DateCalendar | form.DateInstant, words: "a date.Date or text", fix: "use rule.DateTime"},
  		"DateEquals":    dateOfEither,
- 		"DateFormat":    {reads: form.Text, words: "text"},
- 		"DateTime":      {reads: form.Instant, words: "a time.Time or text", fix: "use rule.Date"},
+ 		"DateFormat":    {reads: form.DateText, words: "text"},
+ 		"DateTime":      {reads: form.DateInstant, words: "a time.Time or text", fix: "use rule.Date"},

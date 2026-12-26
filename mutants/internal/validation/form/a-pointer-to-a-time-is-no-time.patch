@@ -2,11 +2,11 @@ a pointer to a time is no time
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..69a29da2fd14 100644
---- a/internal/validation/form/measure.go
-+++ b/internal/validation/form/measure.go
-@@ -60,7 +60,5 @@
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 370f1b51cc29..327ffb4ec996 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -41,7 +41,5 @@ func DatesIn(t types.Type) (value types.Type, read Dates) {
  // AreDates reports whether a rule such as rule.After compares a field of type t
  // with one of type u: both are a time.Time, or both a date.Date.
  func AreDates(t, u types.Type) bool {

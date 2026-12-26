@@ -2,16 +2,14 @@ a method of a pointer is none of its type's
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..85092a9b2a79 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -127,7 +127,7 @@
- func isBare(t types.Type) bool {
+diff --git a/internal/validation/rules/password.go b/internal/validation/rules/password.go
+index ff4b5aa5c666..a4641a2ca724 100644
+--- a/internal/validation/rules/password.go
++++ b/internal/validation/rules/password.go
+@@ -36,5 +36,5 @@ func (c *check) password(e ast.Expr, field *form.Field) {
+ func isBarePasswordType(t types.Type) bool {
  	named, ok := types.Unalias(t).(*types.Named)
  
 -	return ok && form.IsText(named) && types.NewMethodSet(types.NewPointer(named)).Len() == 0
 +	return ok && form.IsText(named) && types.NewMethodSet(named).Len() == 0
  }
- 
- // collection reports e, the rule of that name, when field never holds a list or

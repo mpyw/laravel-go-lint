@@ -3,15 +3,15 @@ a text rule on text is reported
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index 1eb6f946c1ec..0974406e0377 100644
+index 203949fb9a3f..4ad92c581e22 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
-@@ -74,7 +74,7 @@
+@@ -59,7 +59,7 @@ func (c *check) text(name string, e ast.Expr, field *form.Field) {
  		return
  	}
  	value := form.Held(field.Type)
--	if value == nil || !form.IsValue(value) || form.IsText(value) || rule == writtenRule && form.IsNumber(value) {
-+	if value == nil || !form.IsValue(value) || rule == writtenRule && form.IsNumber(value) {
+-	if value == nil || !form.IsValue(value) || form.IsText(value) || rule == textOrNumber && form.IsNumber(value) {
++	if value == nil || !form.IsValue(value) || rule == textOrNumber && form.IsNumber(value) {
  		return
  	}
  	reason, fix := "it checks text, not %s", ""

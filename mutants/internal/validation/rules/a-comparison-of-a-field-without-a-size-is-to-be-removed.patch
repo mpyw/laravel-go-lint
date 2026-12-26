@@ -3,12 +3,12 @@ a comparison of a field without a size is to be removed
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index efeb21c46498..f36f80994d7b 100644
+index a3a52ad5f68f..d015ab3b7d2a 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -88,7 +88,7 @@
+@@ -93,7 +93,7 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
  	switch {
- 	case measure == form.Sizeless:
+ 	case measure == form.MeasureNone:
  		fix := ""
 -		if dated == "" {
 +		if true {
