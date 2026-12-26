@@ -5,12 +5,12 @@ Check: go test -count=1 ./jsontype
 diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
 --- a/internal/json/hidden/hidden.go
 +++ b/internal/json/hidden/hidden.go
-@@ -287,7 +287,7 @@
+@@ -767,7 +767,7 @@
  			c.model(id)
  		}
  		if !c.unsure {
 -			uses = append(uses, c.kept()...)
 +			uses = append(uses, c.kept()[:0]...)
  		}
- 		r.whole, r.related, r.changed = r.whole || c.whole || c.unsure, r.related || c.related, r.changed || c.changed
  	}
+ 	if r.unsure {
