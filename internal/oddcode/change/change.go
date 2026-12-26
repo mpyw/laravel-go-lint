@@ -989,6 +989,10 @@ func (c code) innerName(n ast.Node, up []ast.Node) bool {
 	if c.typeNamed(n) == nil || embedded(up) || c.local(n) || !declarable(n, up) {
 		return true
 	}
+	// As in typeName, one line for several would move the reports.
+	if strings.Contains(c.Text(n), "\n") {
+		return true
+	}
 	c.Begin(n)
 	c.Replace(n, c.nested(n, up))
 

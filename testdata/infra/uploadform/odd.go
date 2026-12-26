@@ -110,8 +110,8 @@ func (s *spread) Rules() validation.Rules {
 	return validation.For(s, rule.Field(&s.Avatar, rule.When(true, list...)))
 }
 
-// odd stores the uploads of each.
-func odd(r *web.Request, a *common, b *keeping, c *kind, d *made, e *several, f *wrapped, g *worded, h *reading, i *spread) {
+// stored stores the uploads of each.
+func stored(r *web.Request, a *common, b *keeping, c *kind, d *made, e *several, f *wrapped, g *worded, h *reading, i *spread) {
 	public := storage.Use("public")
 	a.Avatar.StoreAs(r, public, "avatars", a.Avatar.Name)
 	b.Avatar.StoreAs(r, public, "avatars", b.Avatar.Name)
