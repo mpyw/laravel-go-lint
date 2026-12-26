@@ -22,6 +22,22 @@ const (
 	webPath        = "go.laravel.com/web"
 )
 
+// settings are the fields of laravel.Middleware that aren't stacks. Setting one adds no
+// middleware to a stack and takes none out, but for what Stateful says.
+var settings = []string{"Tokens", "TokenPrefix", "StatefulAPI", "TrustedProxies", "TrustedHeaders"}
+
+// Setting reports whether name is a field of laravel.Middleware that isn't a stack.
+func Setting(name string) bool { return slices.Contains(settings, name) }
+
+// Stateful reports whether id names the StatefulAPI of laravel.Middleware. It makes the
+// framework run the last EncryptCookies, StartSession, and ValidateCSRFToken of the web stack
+// for a request of a browser to an API route (api_auth.go:13-49).
+func Stateful(info *types.Info, id *ast.Ident) bool {
+	field, ok := info.Uses[id].(*types.Var)
+
+	return ok && field.IsField() && field.Name() == "StatefulAPI" && field.Pkg().Path() == laravelPath
+}
+
 // A Set is the middleware that code takes out of an application's stacks, so that a
 // default one may not be there, or, outside the functions of an application, adds to one.
 type Set struct {
