@@ -280,8 +280,8 @@ type set struct {
 }
 
 // sets gives the places that give v a value, in their order. It is false when one gives a
-// value that isn't written there, as a call with two results does. A range over v, and a use
-// of its address, are no harmless uses of the text.
+// value that isn't written there, as a call with two results does, or takes the address of v,
+// through which other code may set it. A range over v is no harmless use of the text.
 func (f *Function) sets(v *types.Var) (sets []set, ok bool) {
 	ok = true
 	ast.Inspect(f.root, func(n ast.Node) bool {
@@ -311,6 +311,10 @@ func (f *Function) sets(v *types.Var) (sets []set, ok bool) {
 					continue
 				}
 				sets = append(sets, set{n, n.Values[i], false})
+			}
+		case *ast.UnaryExpr:
+			if id, isName := ast.Unparen(n.X).(*ast.Ident); isName && n.Op == token.AND && f.pass.TypesInfo.ObjectOf(id) == v {
+				ok = false
 			}
 		}
 

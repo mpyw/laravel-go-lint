@@ -26,6 +26,15 @@ func AnnouncedLine(r *web.Request) *web.Response {
 	return web.JSON(slack.Message{Text: slack.Markdown(r.FormValue("name") + end)})
 }
 
+// AnnouncedPointer sets the line break through a pointer.
+func AnnouncedPointer(r *web.Request) *web.Response {
+	end := "page"
+	p := &end
+	*p = "\n"
+
+	return web.JSON(slack.Message{Text: slack.Markdown(r.FormValue("name") + end)})
+}
+
 // Announced has an input whose name says that it may be markup.
 func Announced(r *web.Request) *web.Response {
 	return web.JSON(slack.Message{Text: slack.Markdown("Announcement: " + r.FormValue("message"))})
