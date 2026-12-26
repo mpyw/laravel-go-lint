@@ -436,7 +436,10 @@ The report is at the destination. It is the framework's panic without its `db: `
 
 #### Updates and deletes that the query can't take
 
-An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
+Laravel refuses an update or delete with joins, groups, a `Having`, an order, a limit, or an offset. The method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
+
+> [!IMPORTANT]
+> This is a rule of Laravel's query builder, not of your database. It refuses these on every database, even where the SQL is valid, such as `delete … order by … limit` on MySQL. To run such a statement, write it as raw SQL with `db.Exec`.
 
 `posts` is a `*db.Query`, and `id` is an `int64`.
 
