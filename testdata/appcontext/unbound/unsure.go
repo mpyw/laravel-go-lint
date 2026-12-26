@@ -53,6 +53,7 @@ func Unsure(q *db.Query, r repository, name string, post *Post, lock bool) {
 	// Each panics, with one name or another.
 	_, _ = model.Query[User]().LockForUpdate().First(ctx)
 	_, _ = model.Query[User]().Update(ctx, db.Values{"votes": 1})
+	_, _ = model.Query[User]().Update(ctx, nil)
 	_, _ = model.Related[User](post, "user").First(ctx)
 	_, _, _ = cache.Use(name).Get[string](ctx, "k")
 	_, _, _ = cache.Use("").Get[string](ctx, "k")
