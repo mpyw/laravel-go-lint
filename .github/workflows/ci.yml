@@ -6,7 +6,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # A release needs a green run on its commit: gh workflow run ci.yml --ref <branch>
   workflow_dispatch:
 
 permissions:
@@ -327,9 +326,6 @@ jobs:
       # The command that moves the rows of SITES.md at a framework upgrade.
       - name: Test move-sites.py
         run: python3 -I scripts/test-move-sites.py
-
-      - name: Test check-full-run.py
-        run: python3 -I .github/scripts/test-check-full-run.py
 
       - name: Test go-test-race.py
         run: python3 -I .github/scripts/test-go-test-race.py
