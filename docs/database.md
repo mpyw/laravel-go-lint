@@ -683,7 +683,9 @@ The same functions and methods take raw SQL as for [a slice for `in (?)`](#a-sli
 
 #### Queries in the loop of a cursor
 
-A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
+A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context can't wait for it in the loop, since the loop would wait for the query. So Laravel returns an error at once, on every database. Outside a transaction, the query gets another connection, and nothing fails.
+
+The query fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
 
 <table>
 <thead>
