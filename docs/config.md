@@ -8,6 +8,8 @@ Writes of one request to what every request shares are checked today: the config
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is the `*web.Request` of a handler.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -16,7 +18,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### A write that other requests see
 
-An application has one `config.Config`, and a feature flag in a package variable is one too. A handler that writes to either changes what every request reads, and may race with those that read it. The framework says nothing, so the reports are in the analyzer's own words.
+⚠️ An application has one `config.Config`, and a feature flag in a package variable is one too. A handler that writes to either changes what every request reads, and may race with those that read it. The framework says nothing, so the reports are in the analyzer's own words.
 
 A write is reported in a function with a `*web.Request` parameter. To change a value for one request, change a copy. To change it for every request, set it before the application starts, but look at the conditions around the write first: one such as `if user.Admin` doesn't hold there, so the change would be for everyone. The report can't tell which you mean, so it names no fix.
 
@@ -59,7 +61,7 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 
 #### One user's value under a key for everyone
 
-`cache.Remember` and `cache.Flexible` run their function only when the key has no value. So the first visitor's value is what every visitor gets until it expires. The report is of a constant key whose function returns what it reads of `auth.ID`, `auth.User`, `r.User`, or `r.Session()`. The framework says nothing, so it is in the analyzer's own words.
+⚠️ `cache.Remember` and `cache.Flexible` run their function only when the key has no value. So the first visitor's value is what every visitor gets until it expires. The report is of a constant key whose function returns what it reads of `auth.ID`, `auth.User`, `r.User`, or `r.Session()`. The framework says nothing, so it is in the analyzer's own words.
 
 `auth.ID` is an ID alone. When two types of users log in, such as customers and administrators, two of them may have the same ID, so add the type to the key too, as in `"orders:customer:"+auth.ID(r)`.
 

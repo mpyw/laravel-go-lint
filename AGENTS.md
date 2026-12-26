@@ -242,7 +242,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/leanmodel` | Runs the Lean model for the differential tests, as one process for each test |
 | `internal/random` | Runs a test on random inputs, the same in each run, and makes the one that fails small. It is over `pgregory.net/rapid` |
 | `internal/generated` | Type-checks the Go code that a random test writes, runs an analyzer on it, and runs it as a program |
-| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output, and that the fix of each diff leaves none |
+| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output, that the fix of each diff leaves none, and that each report has a label |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/factory` | The fixtures of factory relationships, and of the faker |
@@ -290,6 +290,8 @@ An example of a report on a docs page is a ` ```diff ` block, as in `docs/consol
 - Each line starts with a space, `-`, or `+`. An empty line needs no mark.
 - `internal/readme` runs both sides. The old side, with the space and `-` lines, must give exactly the report shown. The new side, with the space and `+` lines, must build and give no report of any analyzer, in the preamble either. A line of a preamble that has a report on purpose ends in `// reported on purpose`.
 - No report doesn't prove a fix. Read the framework's source, and check that the new side isn't one of the page's silent cases.
+- Each report has a label, on the docs page and never in the linter's output. ❌ is for code that fails when it runs: a panic, an error, an error response, or a boot that stops, also when its message hides the cause. ⚠️ is for code that nothing fails for, but that does something wrong, such as a write that is lost or a security hole. Go by what the code does, not by whose words the report is in.
+- When all reports of a section are of one kind, the section's first line starts with the label. Otherwise each row has its own, before the `<code>`. A heading has none, since it would change the anchor. `internal/readme` fails for a report without a label.
 - An import goes in the page's preamble in `settings`, not in the diff. One that only one side uses needs a use in the preamble, such as `_ = strconv.Itoa`.
 - A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
 - A silent example has no fix, so it is a ` ```go ` block.

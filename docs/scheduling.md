@@ -8,13 +8,15 @@ Four things are checked today, by one analyzer. Each report is in the framework'
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### schedule
 
 #### Scheduled tasks
 
-`laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs.
+❌ `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs.
 
 It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. A schedule function is a function or method shaped `func(context.Context, *schedule.Schedule)`, as `Options.Schedule` and `Registrar.Schedule` take, that never assigns its schedule or takes its address. `laravel.New` calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: `laravel.New` calls the function and then `Check` once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields and the task's options, and reports at the call that wrote the field or option that `Check` rejects, or that failed.
 
@@ -288,7 +290,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>the task report never runs, since no month of the cron expression "0 0 30 2 *" has a day 30 or later</code></td>
+<td>⚠️ <code>the task report never runs, since no month of the cron expression "0 0 30 2 *" has a day 30 or later</code></td>
 </tr>
 <tr>
 <td>
@@ -299,7 +301,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>this task never starts its program, since Exec takes all of "node scripts/report.js" as its name: write Exec("node", "scripts/report.js")</code></td>
+<td>❌ <code>this task never starts its program, since Exec takes all of "node scripts/report.js" as its name: write Exec("node", "scripts/report.js")</code></td>
 </tr>
 <tr>
 <td>
@@ -310,14 +312,14 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as its name: call Shell</code></td>
+<td>❌ <code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as its name: call Shell</code></td>
 </tr>
 </tbody>
 </table>
 
 #### Tasks due at other times
 
-These chains pass `Check`, and the scheduler follows them. It runs the task at other times than the chain reads, or never, without a word. The reports are in the analyzer's own words.
+⚠️ These chains pass `Check`, and the scheduler follows them. It runs the task at other times than the chain reads, or never, without a word. The reports are in the analyzer's own words.
 
 - A window such as `Between` is asked at the due minute only, and `Daily` is due at 00:00.
 - Each frequency method writes its fields again, so the last call wins. The report says to call the two the other way round only where the task then runs at the times that both name. After `HourlyAt`, a method such as `Daily` has no such order: the task runs once a day, or every hour.
@@ -378,7 +380,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 
 #### Ticks
 
-`laravel.New` joins the ticks that packages register with those of `Options.Ticks`, and a tick it rejects stops the application from booting. The analyzer reads the ticks of:
+❌ `laravel.New` joins the ticks that packages register with those of `Options.Ticks`, and a tick it rejects stops the application from booting. The analyzer reads the ticks of:
 
 - a `laravel.Options` literal that a function returns, or that is given to `laravel.New` or `laravel.Run`,
 - a call of `Registrar.Ticks` in a function or method shaped `func(*laravel.Registrar) error`, as `Package.Register` and `Options.Register` are. As in a schedule function, it doesn't read a closure inside one.
@@ -512,7 +514,7 @@ The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the
 
 #### Concurrent tasks
 
-`task.Map` and `task.Each` need a limit of at least 1, and `task.First` needs at least one function.
+❌ `task.Map` and `task.Each` need a limit of at least 1, and `task.First` needs at least one function.
 
 `items` is a slice of ints, and `double`, `show`, `fromCache`, and `fromDisk` are functions.
 

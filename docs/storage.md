@@ -8,6 +8,8 @@ The paths that a storage disk is given, and the names of uploads, are checked to
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is the `*web.Request` of a handler, `profile` is a row with the path of an avatar, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, and `team`, `name`, and `id` are variables.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -19,6 +21,8 @@ A path is relative to the root of its disk. The framework checks it before it lo
 The report is the framework's error without its start, such as `write /avatars/1.png: `.
 
 #### A path that every disk refuses
+
+❌ The code fails.
 
 <table>
 <thead>
@@ -115,7 +119,7 @@ A test that expects the error on purpose is reported too. To silence it, give th
 
 #### A path that is partly known
 
-A path of constants and other values has a report when it is wrong whatever the values are. The analyzer reads `+`, and the format of `fmt.Sprintf`.
+❌ A path of constants and other values has a report when it is wrong whatever the values are. The analyzer reads `+`, and the format of `fmt.Sprintf`.
 
 <table>
 <thead>
@@ -161,6 +165,8 @@ A path of constants and other values has a report when it is wrong whatever the 
 
 #### An upload
 
+❌ The code fails.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -195,7 +201,7 @@ A path of constants and other values has a report when it is wrong whatever the 
 
 #### An upload under the visitor's name
 
-A visitor chooses the name of an uploaded file. `StoreAs` overwrites what is at the path, so two uploads called `me.jpg` share one file, and anyone replaces another's by sending its name. On a public disk, a file called `me.html` is served from your origin. `Store` makes a random name and returns the path, so keep that path where the code kept the name. No call fails, and the report is in our words.
+⚠️ A visitor chooses the name of an uploaded file. `StoreAs` overwrites what is at the path, so two uploads called `me.jpg` share one file, and anyone replaces another's by sending its name. On a public disk, a file called `me.html` is served from your origin. `Store` makes a random name and returns the path, so keep that path where the code kept the name. No call fails, and the report is in our words.
 
 <table>
 <thead>

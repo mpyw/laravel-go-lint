@@ -1,0 +1,17 @@
+the cache page shows a report without a label
+
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/cache.md b/docs/cache.md
+index 29236d82a1ca..d45348b864e1 100644
+--- a/docs/cache.md
++++ b/docs/cache.md
+@@ -53,7 +53,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
+ 
+ #### Work without the lock
+ 
+-⚠️ `Acquire` returns false when another holds the lock, without an error. When the program drops that result, it goes on in both cases. The report is given only when the function releases the same lock later, which says that the code between the two needs it.
++`Acquire` returns false when another holds the lock, without an error. When the program drops that result, it goes on in both cases. The report is given only when the function releases the same lock later, which says that the code between the two needs it.
+ 
+ <table>
+ <thead>

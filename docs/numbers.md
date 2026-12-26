@@ -8,6 +8,8 @@ Texts that are read as a decimal number, and comparisons of decimals, are checke
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, and `prices` is a list of them.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -16,7 +18,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### A text that is no decimal
 
-`numeric.MustParse` panics on a text that isn't a decimal number, and `numeric.Parse` returns the same words as an error. A decimal has no thousands separator, no currency, and no space. In a package-level variable, the panic ends the program as it starts, before `main` runs.
+❌ `numeric.MustParse` panics on a text that isn't a decimal number, and `numeric.Parse` returns the same words as an error. A decimal has no thousands separator, no currency, and no space. In a package-level variable, the panic ends the program as it starts, before `main` runs.
 
 <table>
 <thead>
@@ -61,7 +63,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### Decimals compared with `==`
 
-In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. A copy of a value is equal to it. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
+⚠️ In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. A copy of a value is equal to it. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
 
 A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
 

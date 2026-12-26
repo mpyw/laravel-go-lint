@@ -13,13 +13,15 @@ A stream that is answered with a context that the handler cancels is reported by
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 ### aiagent
 
 The framework says nothing about these mistakes, or fails with an error that doesn't name the cause, so the reports are in the analyzer's own words.
 
 #### A timeout that nothing reads
 
-`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `builderresult` doesn't tell you to use the copy, since the copy has no limit either.
+⚠️ `Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `builderresult` doesn't tell you to use the copy, since the copy has no limit either.
 
 The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
 
@@ -46,7 +48,7 @@ The same fix doesn't work for `Stream` that is answered with a response, since t
 
 #### A Provider and a Failover in one chain
 
-`Failover(targets...)` is `Provider(ai.Failover(targets...))`, so each of the two takes the place of the other.
+⚠️ `Failover(targets...)` is `Provider(ai.Failover(targets...))`, so each of the two takes the place of the other.
 
 A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.OpenAI(userKey)`, whose failed requests shouldn't go to your own providers, remove the `Failover`. Otherwise, put the provider first in the list, as the second example does.
 
@@ -82,7 +84,7 @@ A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.
 
 #### A setting of a conversation that isn't stored
 
-`Meta` and `ConversationTitle` are read only when the conversation is stored, which `ForUser`, `Remember`, `Continue`, `Conversation`, and `Resume` set.
+⚠️ `Meta` and `ConversationTitle` are read only when the conversation is stored, which `ForUser`, `Remember`, `Continue`, `Conversation`, and `Resume` set.
 
 Don't add `Remember` or `ForUser` to a prompt that goes on from an `ai.ApprovalToken`, by `ContinueWith` or `Approvals`. Such a run makes no conversation, so its messages would be stored without the ID of one. The report on it has no fix. To keep the setting, store the conversation from its first prompt, and go on with `Resume`.
 
@@ -118,7 +120,7 @@ Don't add `Remember` or `ForUser` to a prompt that goes on from an `ai.ApprovalT
 
 #### A sub-agent that pauses
 
-A run that reaches a tool with `NeedsApproval` pauses, and returns a token, no error, and an answer that is empty or the zero value of its type. `AgentTool` passes only the answer on. The parent model may read `{"Refunded":false}`, which looks like a real answer. Nobody can give the approval, and the tool never runs.
+⚠️ A run that reaches a tool with `NeedsApproval` pauses, and returns a token, no error, and an answer that is empty or the zero value of its type. `AgentTool` passes only the answer on. The parent model may read `{"Refunded":false}`, which looks like a real answer. Nobody can give the approval, and the tool never runs.
 
 Give the tool that needs approval to the agent that the handler runs, or run the sub-agent yourself and handle its pause.
 
@@ -149,7 +151,7 @@ Give the tool that needs approval to the agent that the handler runs, or run the
 
 #### A StepCountIs that the run never reaches
 
-A run takes at most 10 steps, or as many as `MaxSteps` gives. The step after the limit fails with `*ai.TooManyStepsError`, before a `StepCountIs` above it can hold, and the answers that were paid for are lost. It happens only when a question needs that many steps. In the Vercel AI SDK, `stepCountIs(20)` raises the limit, so this is a habit.
+❌ A run takes at most 10 steps, or as many as `MaxSteps` gives. The step after the limit fails with `*ai.TooManyStepsError`, before a `StepCountIs` above it can hold, and the answers that were paid for are lost. It happens only when a question needs that many steps. In the Vercel AI SDK, `stepCountIs(20)` raises the limit, so this is a habit.
 
 <table>
 <thead>
@@ -172,7 +174,7 @@ A run takes at most 10 steps, or as many as `MaxSteps` gives. The step after the
 
 #### A threshold above 1
 
-A probability, a confidence, and a normalized score are at most 1. A threshold written as a percentage, such as `80`, is never passed: the answer is always false, and no choice is taken. The analyzer reads `Threshold` of a yes/no question and of `ai.ChooseFrom`, `IsTrueAbove`, `IsFalseAbove`, `IsConfident`, `MeetsNormalized`, and the `threshold` of the `ai` tag of a type given to `ai.ClassifyAs`.
+⚠️ A probability, a confidence, and a normalized score are at most 1. A threshold written as a percentage, such as `80`, is never passed: the answer is always false, and no choice is taken. The analyzer reads `Threshold` of a yes/no question and of `ai.ChooseFrom`, `IsTrueAbove`, `IsFalseAbove`, `IsConfident`, `MeetsNormalized`, and the `threshold` of the `ai` tag of a type given to `ai.ClassifyAs`.
 
 <table>
 <thead>
@@ -214,7 +216,7 @@ The values of an `enum` are strings, and `ai` compares them with the answer as i
 
 #### An enum on another type
 
-In a `Schema` method of your own, write the values of the `enum` as `ai` decodes them from JSON: a plain `string`, a `float64`, or a `bool`. `[]any{1, 2}` holds values of the type `int`, which no answer equals, so write `[]any{1.0, 2.0}`. A constant of a named string type is refused too, so convert it with `string(...)`. A field that should hold one of a few numbers can be a `string` too, which you parse.
+❌ In a `Schema` method of your own, write the values of the `enum` as `ai` decodes them from JSON: a plain `string`, a `float64`, or a `bool`. `[]any{1, 2}` holds values of the type `int`, which no answer equals, so write `[]any{1.0, 2.0}`. A constant of a named string type is refused too, so convert it with `string(...)`. A field that should hold one of a few numbers can be a `string` too, which you parse.
 
 The report has no fix for a type that a method reads, since its `enum` isn't the only mistake: a field that an answer must set is reported [for its type](#a-type-that-is-read-from-text) instead. Nor has it one when two fields have the same JSON name. No value of a map is checked, so an `enum` in one refuses nothing, and isn't reported.
 
@@ -279,7 +281,7 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 
 #### An enum with spaces
 
-`ai` splits an `enum` at `|` without trimming the values, so `open | closed` allows `"open "` and `" closed"`. An answer of `open` is refused, and one that follows the schema keeps the space.
+⚠️ `ai` splits an `enum` at `|` without trimming the values, so `open | closed` allows `"open "` and `" closed"`. An answer of `open` is refused, and one that follows the schema keeps the space.
 
 <table>
 <thead>
@@ -306,7 +308,7 @@ The report has no fix for a type that a method reads, since its `enum` isn't the
 
 #### A type that is read from text
 
-`ai` makes the schema of a type from its kind, and knows `time.Time` alone. So it asks for an object for a `numeric.Decimal` or a `date.Date`, and for a list for a `uuid.UUID`. Each of them is read from a string: a string is refused, and what the schema asks for fails to decode. The run ends in `*ai.InvalidOutputError`, after a paid try at a repair, and a tool answers each such call with an error.
+❌ `ai` makes the schema of a type from its kind, and knows `time.Time` alone. So it asks for an object for a `numeric.Decimal` or a `date.Date`, and for a list for a `uuid.UUID`. Each of them is read from a string: a string is refused, and what the schema asks for fails to decode. The run ends in `*ai.InvalidOutputError`, after a paid try at a repair, and a tool answers each such call with an error.
 
 The same goes for a struct, a list, a number, or a bool of your own with an `UnmarshalText` method and no `UnmarshalJSON`. Use a string and parse it, or give your type a `Schema` method.
 

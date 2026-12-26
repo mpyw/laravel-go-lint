@@ -11,6 +11,8 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. What follows the framework's words in parentheses is a hint of the analyzer's own.
@@ -21,7 +23,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 
 #### Paths
 
-A parameter fills a whole segment. To keep a text beside one, give the text a segment of its own, as in `/users/user/{id}`. A `{path...}` can end a path, as in `/edit/{path...}`, and a `{page}` stands for one segment anywhere.
+❌ A parameter fills a whole segment. To keep a text beside one, give the text a segment of its own, as in `/users/user/{id}`. A `{path...}` can end a path, as in `/edit/{path...}`, and a `{page}` stands for one segment anywhere.
 
 <table>
 <thead>
@@ -142,7 +144,7 @@ A report is at the argument that holds the mistake, the path or a prefix. It lea
 
 #### Two routes that can't stand together
 
-Two routes can each be fine and still stop the boot together. `http.ServeMux`, which the framework registers the routes in, refuses a route when it can't tell which of the two answers a request. And two routes can't have one name. `routetable` reports the later one, as the framework does.
+❌ Two routes can each be fine and still stop the boot together. `http.ServeMux`, which the framework registers the routes in, refuses a route when it can't tell which of the two answers a request. And two routes can't have one name. `routetable` reports the later one, as the framework does.
 
 - An optional parameter stands for two paths. When each has a handler of its own, keep both routes, and take the `?` away.
 - A redirect answers every method, so it has more methods than a `Get` for a path that covers it. A fallback stands behind every other route, and answers GET and HEAD. Its handler reads the path with `r.PathValue("fallback")`. To keep the `Get`, let the redirect answer only GET too: register it with `Get`, and return `web.Redirect("/new")`.
@@ -229,7 +231,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 
 #### Constraints that stop the boot
 
-`Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. In `{post:slug}`, the parameter is `post`, and `slug` is the column that it is looked up by. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
+❌ `Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. In `{post:slug}`, the parameter is `post`, and `slug` is the column that it is looked up by. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
 
 <table>
 <thead>
@@ -296,7 +298,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 
 #### Parameters that a handler reads
 
-A handler can read only the parameters of its route. `r.PathValue` gives `""` for any other name, `r.PathInt` gives a 404, and so does `model.FromRoute` when it finds no row. No message says why. `model.FromRoute[Order](r)` reads the parameter `order`, whatever the route calls it.
+❌ A handler can read only the parameters of its route. `r.PathValue` gives `""` for any other name, `r.PathInt` gives a 404, and so does `model.FromRoute` when it finds no row. No message says why. `model.FromRoute[Order](r)` reads the parameter `order`, whatever the route calls it.
 
 <table>
 <thead>
@@ -408,7 +410,7 @@ The application boots with these. `routing.In` without values accepts no paramet
 ```
 
 </td>
-<td><code>each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
+<td>❌ <code>each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
 </tr>
 <tr>
 <td>
@@ -419,14 +421,14 @@ The application boots with these. `routing.In` without values accepts no paramet
 ```
 
 </td>
-<td><code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
+<td>⚠️ <code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
 </tr>
 </tbody>
 </table>
 
 #### Pages that emails link to
 
-The emails of `go.laravel.com/auth` link to the routes named `password.reset` and `verification.verify`, and fill in `{token}`, or `{id}` and `{hash}`. When such a route lacks a parameter, `laravel.New` returns an error. The report is in the framework's words.
+❌ The emails of `go.laravel.com/auth` link to the routes named `password.reset` and `verification.verify`, and fill in `{token}`, or `{id}` and `{hash}`. When such a route lacks a parameter, `laravel.New` returns an error. The report is in the framework's words.
 
 It is read where a `laravel.Routes` or a `laravel.Registrar` is given the function that registers the route. A route of the same package is reported at its name. For one of another package, the report is at that place, and says where the route is.
 
@@ -455,7 +457,7 @@ It is read where a `laravel.Routes` or a `laravel.Registrar` is given the functi
 
 #### Routes outside their group
 
-`Prefix`, `Middleware`, and `Domain` give a derived router, and leave the first as it was. `Group` only calls its function with that router. So a route that the function registers on the outer router has none of them: a page behind `auth.Authenticate{}` answers a guest, at a path without the prefix. No request fails for it. The report is in our words, and code in a test has none.
+⚠️ `Prefix`, `Middleware`, and `Domain` give a derived router, and leave the first as it was. `Group` only calls its function with that router. So a route that the function registers on the outer router has none of them: a page behind `auth.Authenticate{}` answers a guest, at a path without the prefix. No request fails for it. The report is in our words, and code in a test has none.
 
 Register the route on the group's router. A route that is meant to be open belongs outside the `Group`. `Redirect`, `PermanentRedirect`, and `Fallback` may stand on the outer router, and have no report. Nor has a route that adds a middleware of the group's itself, as in `route.Get("/users", show).Middleware(auth.Authenticate{})`.
 
@@ -487,7 +489,7 @@ The URL of a named route fails when the call that builds it runs: `urls.Route` r
 
 #### Names and values
 
-`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`. When one parameter has a name, each needs one.
+❌ `urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`. When one parameter has a name, each needs one.
 
 In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `comment` are models.
 
@@ -559,7 +561,7 @@ A report leaves out the start of the framework's message, which names the route:
 
 #### Parameters that a route needs
 
-A call that leaves out a parameter of the route's path or domain fails, unless the parameter is optional. `nil` and `""` count as left out. A parameter that the route doesn't have is no mistake: it goes to the query string.
+❌ A call that leaves out a parameter of the route's path or domain fails, unless the parameter is optional. `nil` and `""` count as left out. A parameter that the route doesn't have is no mistake: it goes to the query string.
 
 <table>
 <thead>
@@ -622,7 +624,7 @@ To silence a wrong report on a function that another one calls, give the functio
 
 #### A signed link that nothing checks
 
-`urls.SignedRoute` only adds a signature to the URL. `middleware.ValidateSignature` on the route, or `r.HasValidSignature` in its handler, has to check it. Without either, anyone changes the ID in the link, and the route answers. The report is in our words.
+⚠️ `urls.SignedRoute` only adds a signature to the URL. `middleware.ValidateSignature` on the route, or `r.HasValidSignature` in its handler, has to check it. Without either, anyone changes the ID in the link, and the route answers. The report is in our words.
 
 `routeurl` reports it when the whole program verifies no signature at all: it has no `ValidateSignature`, `HasValidSignature`, `urls.Verify`, or `auth.VerifyEmail`, no `workflow.Accept` or `workflow.Routes`, and no text or tag of its module with the word `signature`. One check anywhere keeps it silent, so a route that lacks its check beside one that has it isn't found. A route has no report either when a middleware that may refuse a visitor is on it or its groups, such as `auth.Authenticate` or one of your own. The report is in package `main`, at the call, or at the `main` function for a call of another package.
 

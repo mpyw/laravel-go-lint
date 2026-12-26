@@ -8,6 +8,8 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is a `*web.Request`, `Import` is a job, `Onboard` is a workflow, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -17,6 +19,8 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 The reports are in the analyzer's own words. The framework's error goes on with the words of `encoding/json/v2`, which vary from run to run: it picks between "cannot" and "unable to" as the program starts. When it refuses a struct for its fields, it gives a reason, which doesn't vary. The report has that in parentheses, and then what to change.
 
 #### A job that JSON can't hold
+
+❌ The code fails.
 
 <table>
 <thead>
@@ -230,7 +234,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 
 #### A job that the worker can't read back
 
-The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails. In place of a new type for a field, you can make its value in `Handle`, and leave the field out.
+❌ The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails. In place of a new type for a field, you can make its value in `Handle`, and leave the field out.
 
 <table>
 <thead>
@@ -335,7 +339,7 @@ A service, such as a client with a connection, isn't data. Make it in `Handle` i
 
 #### A value that a job loses
 
-`encoding/json/v2` stores no unexported field, and says nothing. So the job runs without what the call gave it.
+⚠️ `encoding/json/v2` stores no unexported field, and says nothing. So the job runs without what the call gave it.
 
 <table>
 <thead>
@@ -368,7 +372,7 @@ Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method 
 
 #### A column that a job empties
 
-A model hides its secret columns from a response with the tag `json:"-"`. A job that holds a model stores it as JSON too, unless the field is tagged `queue:"model"`. So the job gets the model without these columns, and nothing says so. A column that it reads has no value. `model.Save` writes every column, so it empties them in the row.
+⚠️ A model hides its secret columns from a response with the tag `json:"-"`. A job that holds a model stores it as JSON too, unless the field is tagged `queue:"model"`. So the job gets the model without these columns, and nothing says so. A column that it reads has no value. `model.Save` writes every column, so it empties them in the row.
 
 <table>
 <thead>
@@ -462,7 +466,7 @@ The report names no fix where the tag may lose something:
 
 #### A column that the cache loses
 
-The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what their function returns whole on the call that runs it, and each later one gives what JSON read back, without the columns tagged `json:"-"`. So a test that calls once passes. The report is of a model in a variable that a call of `cache.Get`, `Pull`, `Remember`, or `Flexible` declares, where the code then reads such a column, or saves the model. The framework says nothing, so it is in the analyzer's own words.
+⚠️ The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what their function returns whole on the call that runs it, and each later one gives what JSON read back, without the columns tagged `json:"-"`. So a test that calls once passes. The report is of a model in a variable that a call of `cache.Get`, `Pull`, `Remember`, or `Flexible` declares, where the code then reads such a column, or saves the model. The framework says nothing, so it is in the analyzer's own words.
 
 <table>
 <thead>
@@ -520,7 +524,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every start of requests.Trial fails, since its field Grace, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every start of requests.Trial fails, since its field Grace, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -542,7 +546,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every step that returns time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every step that returns time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -559,7 +563,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every run that returns requests.Result fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every run that returns requests.Result fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -592,7 +596,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>a run can't read the requests.Level of a step back, since it is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
+<td>❌ <code>a run can't read the requests.Level of a step back, since it is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
 </tr>
 <tr>
 <td>
@@ -605,7 +609,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every resume with time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every resume with time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -623,7 +627,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>this resume with requests.Decision loses by, since JSON leaves out unexported fields: export it, or set it in the workflow</code></td>
+<td>⚠️ <code>this resume with requests.Decision loses by, since JSON leaves out unexported fields: export it, or set it in the workflow</code></td>
 </tr>
 <tr>
 <td>
@@ -639,7 +643,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every start of a workflow with the hidden value time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every start of a workflow with the hidden value time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -666,7 +670,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td><code>every queued requests.Welcome with the option requests.Track fails, since its field For, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every queued requests.Welcome with the option requests.Track fails, since its field For, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 </tbody>
 </table>
@@ -705,7 +709,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every caching of requests.Stats fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every caching of requests.Stats fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -732,7 +736,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>the cache never gives requests.Level back, since it is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
+<td>⚠️ <code>the cache never gives requests.Level back, since it is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
 </tr>
 <tr>
 <td>
@@ -745,7 +749,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>this response with map[string]interface {} fails, since its element ["took"], a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>this response with map[string]interface {} fails, since its element ["took"], a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -757,7 +761,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>this request with the JSON body map[string]interface {} fails, since its element ["wait"], a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>this request with the JSON body map[string]interface {} fails, since its element ["wait"], a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -770,7 +774,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every session write of time.Duration panics, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every session write of time.Duration panics, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -788,7 +792,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every write of a db.JSON column of requests.Prefs fails, since its field Every, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every write of a db.JSON column of requests.Prefs fails, since its field Every, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -805,7 +809,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every write of time.Duration into a JSON column fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every write of time.Duration into a JSON column fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -823,7 +827,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every activation of a feature with a non-zero time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every activation of a feature with a non-zero time.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -840,7 +844,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every broadcast of requests.Shipped fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every broadcast of requests.Shipped fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -857,7 +861,7 @@ The framework stores and sends much else as JSON with the same package.
 ```
 
 </td>
-<td><code>every message with the action requests.Snooze fails, since its field For, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every message with the action requests.Snooze fails, since its field For, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 </tbody>
 </table>

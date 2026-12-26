@@ -8,6 +8,8 @@ Most functions of Laravel Go find the application in the `ctx` that they are giv
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is the `*web.Request` of a handler, `app` is what `laravel.New` returned, `t` is a `*testing.T`, and `client` is what `laraveltest.New` returned.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. What follows the framework's words in parentheses is a hint of the analyzer's own.
@@ -17,6 +19,8 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 Pass the context that Laravel gave you: the request, or the `ctx` of a job, a listener, or a command. In a test, pass `client.Context()`. Code that starts the application itself, such as a `main` function, gets one from `app.Context(ctx)`.
 
 #### A context without the application
+
+❌ The code fails.
 
 <table>
 <thead>
@@ -84,7 +88,7 @@ The call can have another report too, such as [`queuejob`](queues.md#queuejob)'s
 
 #### A name that isn't in the code
 
-The panic names the function that looked for the application, which isn't always the one that you called. The report has the same name, and a hint with the one in your code. Pass another context there.
+❌ The panic names the function that looked for the application, which isn't always the one that you called. The report has the same name, and a hint with the one in your code. Pass another context there.
 
 <table>
 <thead>
@@ -122,7 +126,7 @@ The panic names the function that looked for the application, which isn't always
 
 #### A query or a mail without an application
 
-A query, a mail, a chain of jobs, and the like take the application of the `ctx` that they are run with. The analyzer follows one back to the function that made it, through the methods between, and through a variable that is given one value and never assigned again.
+❌ A query, a mail, a chain of jobs, and the like take the application of the `ctx` that they are run with. The analyzer follows one back to the function that made it, through the methods between, and through a variable that is given one value and never assigned again.
 
 <table>
 <thead>
@@ -211,6 +215,8 @@ These start such a value. The methods that take a `ctx` are checked on it.
 
 #### A function that runs once
 
+❌ The code fails.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -238,7 +244,7 @@ A test that expects this panic on purpose is reported too. To silence it, give t
 
 #### A context that Laravel gives while it starts
 
-`laravel.New` parses the views, and calls every `ViewFuncs` with `context.Background()` to learn the names of the functions. So a call in one that takes its `ctx` panics at the start, or at the first render when the views are read from disk. A later render calls `ViewFuncs` again with its own context, so call it in a function that `ViewFuncs` returns. The same goes for `ViewFuncs` of a `laravel.Registrar`.
+❌ `laravel.New` parses the views, and calls every `ViewFuncs` with `context.Background()` to learn the names of the functions. So a call in one that takes its `ctx` panics at the start, or at the first render when the views are read from disk. A later render calls `ViewFuncs` again with its own context, so call it in a function that `ViewFuncs` returns. The same goes for `ViewFuncs` of a `laravel.Registrar`.
 
 `laravel.CallSeeder` needs more than the application: the context of a seeding run, which the `Run` of a seeder receives.
 

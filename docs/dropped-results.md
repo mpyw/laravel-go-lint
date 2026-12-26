@@ -8,6 +8,8 @@ Many functions of Laravel Go change nothing: they return a changed copy, a respo
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `route` is a `*routing.Router`.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -16,7 +18,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### A dropped router
 
-A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
+⚠️ A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
 
 To fix a report, use the value that the call returns. In the examples, `throttle` is a `middleware.Throttle`.
 
@@ -85,7 +87,7 @@ A result is dropped when the call is a statement of its own, is assigned to `_`,
 
 #### A dropped query
 
-A query never changes either, nor does a page of a paginator, a mailer, an HTTP client, a date, or a decimal. Each method returns a changed copy. In Laravel for PHP, `$query->where(...)` changes the query, so the same line in Go looks right. It does nothing: the query reads, updates, or deletes the rows that the condition should have left out.
+⚠️ A query never changes either, nor does a page of a paginator, a mailer, an HTTP client, a date, or a decimal. Each method returns a changed copy. In Laravel for PHP, `$query->where(...)` changes the query, so the same line in Go looks right. It does nothing: the query reads, updates, or deletes the rows that the condition should have left out.
 
 <table>
 <thead>
@@ -161,7 +163,7 @@ The methods that change their receiver have no report, such as those of a `*sche
 
 #### An answer that isn't returned
 
-In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `queue.Release` only makes an error, and `web.JSON` only a response. Neither does anything until the function returns it, and the code after the call runs.
+⚠️ In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `queue.Release` only makes an error, and `web.JSON` only a response. Neither does anything until the function returns it, and the code after the call runs.
 
 <table>
 <thead>
@@ -209,7 +211,7 @@ It reads every function that only makes a `*web.Response`, such as `web.JSON`, `
 
 #### A dropped context
 
-A context never changes. `log.With` returns a new one with the value, and only what is given that context sees it. In Laravel for PHP, `Context::add` changes the context of the whole request, so a call of `log.With` on a line of its own looks right. It does nothing, and no log line has the value.
+⚠️ A context never changes. `log.With` returns a new one with the value, and only what is given that context sees it. In Laravel for PHP, `Context::add` changes the context of the whole request, so a call of `log.With` on a line of its own looks right. It does nothing, and no log line has the value.
 
 <table>
 <thead>
@@ -309,7 +311,7 @@ These are all the functions and methods of the framework that are given a contex
 
 #### A dropped agent
 
-The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, and a dropped `Approve` leaves the run waiting for an answer.
+⚠️ The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, and a dropped `Approve` leaves the run waiting for an answer.
 
 <table>
 <thead>
@@ -349,7 +351,7 @@ The agents, prompts, classifications, and other builders of `go.laravel.com/ai` 
 
 #### A value that nothing shares
 
-`laravel.Once` and `laravel.OnceFor` give a function that computes its value once in each request, job, or command. Each call of `Once` makes a memo of its own. A function that is called where it is made computes the value every time. The framework says nothing, so the report is in the analyzer's own words.
+⚠️ `laravel.Once` and `laravel.OnceFor` give a function that computes its value once in each request, job, or command. Each call of `Once` makes a memo of its own. A function that is called where it is made computes the value every time. The framework says nothing, so the report is in the analyzer's own words.
 
 Keep the function in a package variable when its value is the same for the whole request, job, or command, as below. The report doesn't say so, since that isn't always right. Every later call gets the value of the first, whatever its context holds, such as another user of `auth.WithUser`. When the value depends on a user, or on a variable of the function around it, keep a `laravel.OnceFor` in the package variable, and give it that value, such as the user's ID, as the key.
 

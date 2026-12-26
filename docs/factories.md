@@ -26,13 +26,15 @@ Without a name, the framework picks the one relationship that fits the models, a
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `users`, `posts`, `comments`, `authors`, and `books` are factories, and `u` is a `User` that exists.
 
 A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `AttachWith` in it are functions of `model` that the factory's method calls. A factory has no `Associate`: `For` gives a model its parent, and `Has` its children. Where the words don't show what to change, a hint follows them in parentheses.
 
 ### modelrelation
 
-`HasWith` fills the columns of a join table, which a `has_many` relationship doesn't have. When a book can be on many racks, the tag is what to change, and `belongs_to_many` gives it a join table.
+❌ `HasWith` fills the columns of a join table, which a `has_many` relationship doesn't have. When a book can be on many racks, the tag is what to change, and `belongs_to_many` gives it a join table.
 
 `AttachTo` links models that exist through a join table. To give an author new books, call `Has(1, books, "books")` instead of the update below.
 
@@ -216,7 +218,7 @@ A factory of a model the framework can't read, or of a join row in a write, gets
 
 ### faker
 
-A method of a `*factory.Faker`, or of `Unique()`, checks its arguments and panics when it can't give a value for them. When the arguments are constants, the call panics each time it runs. `fake` is a `*factory.Faker`.
+❌ A method of a `*factory.Faker`, or of `Unique()`, checks its arguments and panics when it can't give a value for them. When the arguments are constants, the call panics each time it runs. `fake` is a `*factory.Faker`.
 
 <table>
 <thead>

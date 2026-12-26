@@ -9,6 +9,8 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is a `*web.Request`, and `s` is the `*schedule.Schedule` that a schedule function gets. `deliver` is a function of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -19,7 +21,7 @@ A Go value has only the methods with a value receiver, and a pointer has them al
 
 #### A job that the queue can't run
 
-What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
+❌ What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
 
 Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-never-calls).
 
@@ -221,7 +223,7 @@ A job that the queue can run may still fail each dispatch, when JSON can't hold 
 
 #### A listed job that stops the boot
 
-`laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. A type with several of the mistakes below has a report for each, as the framework gives an error for each. Some other mistakes stop the boot and aren't checked yet: an empty `JobName`, a `queue` tag that the queue refuses, a negative `UniqueFor`, and a `MaxWait` shorter than `DebounceFor`.
+❌ `laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. A type with several of the mistakes below has a report for each, as the framework gives an error for each. Some other mistakes stop the boot and aren't checked yet: an empty `JobName`, a `queue` tag that the queue refuses, a negative `UniqueFor`, and a `MaxWait` shorter than `DebounceFor`.
 
 After "it takes" stands the signature that the framework wants, not the one that the method has. A `Handle` with a pointer receiver on a value has the words of a missing one, since the framework doesn't find it. So the report ends with a hint of the linter's, in parentheses, that says what to change.
 
@@ -413,7 +415,7 @@ A job may be both listed and dispatched. When its `Handle` can't be called, the 
 
 #### A method that the queue never calls
 
-These methods are optional, so the framework says nothing when a value lacks one. The job runs as if it weren't there. It lacks one with a pointer receiver, and the framework doesn't find a `JobOptions` or a `DebounceID` with another signature than its own either.
+⚠️ These methods are optional, so the framework says nothing when a value lacks one. The job runs as if it weren't there. It lacks one with a pointer receiver, and the framework doesn't find a `JobOptions` or a `DebounceID` with another signature than its own either.
 
 <table>
 <thead>
@@ -606,7 +608,7 @@ A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `U
 
 #### A job in a form that the application doesn't know
 
-The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It says to add the type that the list doesn't have. Beside the one that is there, that stops the boot, since both have one name. So the report ends with a hint of the linter's, in parentheses. List and dispatch the same form. The usual one is the value. A job whose methods have pointer receivers needs a pointer in both places.
+❌ The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It says to add the type that the list doesn't have. Beside the one that is there, that stops the boot, since both have one name. So the report ends with a hint of the linter's, in parentheses. List and dispatch the same form. The usual one is the value. A job whose methods have pointer receivers needs a pointer in both places.
 
 <table>
 <thead>
@@ -691,7 +693,7 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 
 #### A job that never runs again
 
-`queue.Release` puts a job back on its queue. Each run is one of its `Tries`, and a job without `Tries` has one. So a job that releases itself in its only run never runs again: a worker takes it from the queue once more, and fails it before `Handle` runs. The framework's error comes then, after the delay. On the `sync` connection there is none at all.
+❌ `queue.Release` puts a job back on its queue. Each run is one of its `Tries`, and a job without `Tries` has one. So a job that releases itself in its only run never runs again: a worker takes it from the queue once more, and fails it before `Handle` runs. The framework's error comes then, after the delay. On the `sync` connection there is none at all.
 
 <table>
 <thead>
@@ -758,7 +760,7 @@ The analyzer reads a job that its package dispatches, or lists in any `[]any{...
 
 #### Options that only matter to a job that runs again
 
-In PHP, `queue:work --tries=3` gives each job three tries, so `$backoff = 10` on a job is enough. Here only `JobOptions` gives a job more than one. Without `Tries` or `RetryFor`, the first error is the last. The queue records the job as failed, and never reads its `Backoff`.
+⚠️ In PHP, `queue:work --tries=3` gives each job three tries, so `$backoff = 10` on a job is enough. Here only `JobOptions` gives a job more than one. Without `Tries` or `RetryFor`, the first error is the last. The queue records the job as failed, and never reads its `Backoff`.
 
 <table>
 <thead>
@@ -812,7 +814,7 @@ The analyzer reads a literal that a `JobOptions` method returns. A method in a `
 
 #### A debounced job without its ID
 
-A job with `DebounceFor` waits, and a later dispatch with the same ID removes it. Without a `DebounceID` method, every job of the type has one ID. So a dispatch for post 2 removes the one for post 1, whose comments are then never counted.
+⚠️ A job with `DebounceFor` waits, and a later dispatch with the same ID removes it. Without a `DebounceID` method, every job of the type has one ID. So a dispatch for post 2 removes the one for post 1, whose comments are then never counted.
 
 <table>
 <thead>
@@ -859,7 +861,7 @@ A job is reported when all of these hold:
 
 #### A job that reads the logged-in user
 
-A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `auth.User` and `auth.Check` panic instead, so they have no report.
+⚠️ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `auth.User` and `auth.Check` panic instead, so they have no report.
 
 <table>
 <thead>
@@ -927,7 +929,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 ```
 
 </td>
-<td><code>the chain never runs requests.SendApology when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch(ctx context.Context, err error) error</code></td>
+<td>⚠️ <code>the chain never runs requests.SendApology when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch(ctx context.Context, err error) error</code></td>
 </tr>
 <tr>
 <td>
@@ -951,7 +953,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 ```
 
 </td>
-<td><code>the chain never runs requests.OrderEnded when a job fails, since it has no Catch method: declare Catch(ctx context.Context, err error) error on requests.OrderEnded</code></td>
+<td>⚠️ <code>the chain never runs requests.OrderEnded when a job fails, since it has no Catch method: declare Catch(ctx context.Context, err error) error on requests.OrderEnded</code></td>
 </tr>
 <tr>
 <td>
@@ -974,7 +976,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 ```
 
 </td>
-<td><code>the batch's Finally callback requests.ImportFinished has no Finally method</code></td>
+<td>❌ <code>the batch's Finally callback requests.ImportFinished has no Finally method</code></td>
 </tr>
 <tr>
 <td>
@@ -1000,7 +1002,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 ```
 
 </td>
-<td><code>the batch's Then callback requests.SendReport has no Then method (it is a job, not a callback: give Then a type of its own, with the method Then(ctx context.Context) error)</code></td>
+<td>❌ <code>the batch's Then callback requests.SendReport has no Then method (it is a job, not a callback: give Then a type of its own, with the method Then(ctx context.Context) error)</code></td>
 </tr>
 </tbody>
 </table>
@@ -1011,7 +1013,7 @@ A value whose method for the place has a pointer receiver is reported in the sam
 
 #### A chain or a batch where the queue takes none
 
-A chain holds jobs and batches, and a batch holds jobs and chains. The queue refuses the others with an error, which the report gives, with a hint in parentheses where the words don't show the fix.
+❌ A chain holds jobs and batches, and a batch holds jobs and chains. The queue refuses the others with an error, which the report gives, with a hint in parentheses where the words don't show the fix.
 
 `Dispatch` returns the error at once. A running job that adds a chain or a batch with `AddToBatch`, `PrependToChain`, or `AppendToChain` gets none. The job does its work, then fails, and does the work again on the next try.
 
@@ -1133,7 +1135,7 @@ The framework finds a workflow's methods as the queue finds a job's: `workflows.
 
 #### A workflow that the framework can't run
 
-`laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error, with a hint in parentheses as for a [listed job](#a-listed-job-that-stops-the-boot). A type whose `Handle` takes a `context.Context` is a job. When you meant a workflow, declare the method as `Handle(run *workflow.Run) error`.
+❌ `laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error, with a hint in parentheses as for a [listed job](#a-listed-job-that-stops-the-boot). A type whose `Handle` takes a `context.Context` is a job. When you meant a workflow, declare the method as `Handle(run *workflow.Run) error`.
 
 A start of such a type fails whether or not the application lists it. When it doesn't, the error says only to list the type. So the report on a start says why in the analyzer's own words.
 
@@ -1294,7 +1296,7 @@ The analyzer reads the workflows given to these:
 
 #### A name that a workflow reaches twice
 
-A run finds the recorded result of a step by its name. So each step, named sleep, and token has one name in a run, and the run fails when it reaches one a second time. The report is the framework's error, without the workflow's name before it.
+❌ A run finds the recorded result of a step by its name. So each step, named sleep, and token has one name in a run, and the run fails when it reaches one a second time. The report is the framework's error, without the workflow's name before it.
 
 In a loop, the code has one step, and the run reaches it several times. Put the loop's index in the name, and that of each loop around it. Two loops need two names, such as `send-0` and `remind-0`: the first pass of each has the same index. An inbox numbers its values itself, so open it once. A token that gets another name needs it in the code that resumes the run too.
 
@@ -1427,7 +1429,7 @@ In a loop, the code has one step, and the run reaches it several times. Put the 
 
 #### A sleep while a task is outstanding
 
-`run.Go` starts a step beside the others, and gives a task. The task is outstanding until `Wait` collects it, also when the step is done. A run numbers its sleeps without a name and its tokens in the order in which it reaches them, so it refuses both while a task is outstanding, and fails. The report is the framework's error.
+❌ `run.Go` starts a step beside the others, and gives a task. The task is outstanding until `Wait` collects it, also when the step is done. A run numbers its sleeps without a name and its tokens in the order in which it reaches them, so it refuses both while a task is outstanding, and fails. The report is the framework's error.
 
 <table>
 <thead>
@@ -1497,7 +1499,7 @@ The analyzer reads the `Handle` method of a workflow, since the error begins wit
 
 #### A step on another goroutine
 
-A run suspends by ending the goroutine that reached a step, a sleep, or a wait. On a goroutine of a `go` statement or of a `sync.WaitGroup`, a step that fails and is to be tried later ends that goroutine alone. `Handle` ends too when it reaches another operation of the run, and the step is then tried again. When `Handle` returns without one, the run is completed, and the step is never tried again. That is what is reported. The framework says nothing, so the report is in the analyzer's own words.
+⚠️ A run suspends by ending the goroutine that reached a step, a sleep, or a wait. On a goroutine of a `go` statement or of a `sync.WaitGroup`, a step that fails and is to be tried later ends that goroutine alone. `Handle` ends too when it reaches another operation of the run, and the step is then tried again. When `Handle` returns without one, the run is completed, and the step is never tried again. That is what is reported. The framework says nothing, so the report is in the analyzer's own words.
 
 <table>
 <thead>
@@ -1532,7 +1534,7 @@ To run steps side by side, start each with `run.Go`, and collect them with `Wait
 
 #### A step that asks the run
 
-`workflow.CurrentStep` reads the step from the context that the work of a step gets. The run is a context too, and has no step, so the call panics. In a step, the panic fails the step, which is tried again.
+❌ `workflow.CurrentStep` reads the step from the context that the work of a step gets. The run is a context too, and has no step, so the call panics. In a step, the panic fails the step, which is tried again.
 
 <table>
 <thead>
@@ -1567,7 +1569,7 @@ To run steps side by side, start each with `run.Go`, and collect them with `Wait
 
 #### Mail or a text that is sent again
 
-Each time a run goes on after a `run.Sleep`, `Handle` is called from the top. Only the operations of the run are remembered. So mail or a text that `Handle` itself sends before the sleep is sent again. The framework says nothing, so the report is in the analyzer's own words. A send is reported when all of these hold:
+⚠️ Each time a run goes on after a `run.Sleep`, `Handle` is called from the top. Only the operations of the run are remembered. So mail or a text that `Handle` itself sends before the sleep is sent again. The framework says nothing, so the report is in the analyzer's own words. A send is reported when all of these hold:
 
 | What | Which |
 | --- | --- |
@@ -1617,7 +1619,7 @@ A step that fails after its mail was sent sends it again when it is tried again,
 
 #### A model that a workflow stores whole
 
-A job's field that is tagged `queue:"model"` is stored as the model's ID, and the worker reads the row again. A workflow has no such tag. The framework says nothing of it, and stores the whole model when the run starts. A step that runs a week later gets the row as it was then, unless it reads it itself.
+⚠️ A job's field that is tagged `queue:"model"` is stored as the model's ID, and the worker reads the row again. A workflow has no such tag. The framework says nothing of it, and stores the whole model when the run starts. A step that runs a week later gets the row as it was then, unless it reads it itself.
 
 <table>
 <thead>
@@ -1665,7 +1667,7 @@ A job's field that is tagged `queue:"model"` is stored as the model's ID, and th
 
 #### A method that the framework never calls
 
-The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there. Without `WorkflowOptions`, for example, it has no queue of its own.
+⚠️ The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there. Without `WorkflowOptions`, for example, it has no queue of its own.
 
 <table>
 <thead>
@@ -1763,7 +1765,7 @@ Each method with a pointer receiver has one report in a package, at the first va
 
 #### A workflow in a form that the application doesn't know
 
-As for a [job](#a-job-in-a-form-that-the-application-doesnt-know), a value and a pointer are two types, and the application knows the one in its list. The report on a start of another package is at the list too.
+❌ As for a [job](#a-job-in-a-form-that-the-application-doesnt-know), a value and a pointer are two types, and the application knows the one in its list. The report on a start of another package is at the list too.
 
 <table>
 <thead>

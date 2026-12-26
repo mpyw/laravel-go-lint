@@ -33,13 +33,15 @@ type User struct {
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `u`, `p`, `c`, and `a` are a `User`, a `Post`, a `Comment`, and an `Address`, `admin` is a `Role`, and `comments` is a function of a `*model.Builder[Comment]`.
 
 A report is in the framework's words, but for those of [`modelwrite`](#modelwrite). Where these don't show what to change, a hint follows them in parentheses.
 
 ### modelrelation
 
-A name and a type that don't fit have two fixes: another type, or another name. The examples show one of them. `HasWhere("posts", comments)` may be meant for the comments of the posts, as below, or for the posts.
+❌ A name and a type that don't fit have two fixes: another type, or another name. The examples show one of them. `HasWhere("posts", comments)` may be meant for the comments of the posts, as below, or for the posts.
 
 A `has_many` relationship has no join table. The key is a column of the related row, so an `AttachTo` becomes an update of that column.
 
@@ -207,7 +209,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 
 ### modelcolumn
 
-`Latest` and `Oldest` have a second fix. When the table has a `created_at` column, add a field for it, such as `CreatedAt time.Time`.
+❌ `Latest` and `Oldest` have a second fix. When the table has a `created_at` column, add a field for it, such as `CreatedAt time.Time`.
 
 <table>
 <thead>
@@ -349,7 +351,7 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 
 #### A condition on an encrypted column
 
-Each encryption of a value gives another text, and a `crypt.Encrypted` column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, `model.Unique` lets a duplicate through, and `FirstOrCreate` makes a row on each call. The report is in the analyzer's own words.
+⚠️ Each encryption of a value gives another text, and a `crypt.Encrypted` column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, `model.Unique` lets a duplicate through, and `FirstOrCreate` makes a row on each call. The report is in the analyzer's own words.
 
 To find a row by such a value, keep a keyed hash (HMAC) of it in a column of its own, and compare that. Laravel Go has no function for one, and Go has `crypto/hmac`. The examples use this function:
 
@@ -437,7 +439,7 @@ The report on an order, such as that of `WhereLt`, names no fix, since a hash do
 
 ### modeltag
 
-A report on a scope says that the related model has the method, and means that it needs it.
+❌ A report on a scope says that the related model has the method, and means that it needs it.
 
 <table>
 <thead>
@@ -556,7 +558,7 @@ These writes compile, and return no error. The framework says nothing about them
 
 #### An update that writes nothing
 
-`model.Update` compares each value with the model's field, and leaves out one that is equal. So a field that is set before the call hides its own change: the model in memory looks right, and the row keeps the old value. In Laravel for PHP, `$post->title = $title; $post->update([...])` saves both.
+⚠️ `model.Update` compares each value with the model's field, and leaves out one that is equal. So a field that is set before the call hides its own change: the model in memory looks right, and the row keeps the old value. In Laravel for PHP, `$post->title = $title; $post->update([...])` saves both.
 
 Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
 
@@ -605,7 +607,7 @@ A `*time.Time` is reported only where it is certain not to be nil. The framework
 
 #### A model that a request is read into
 
-A request sets each field that JSON shows. That includes the ID: `model.Create` stores the one that it is given, and `model.Save`, `model.Update`, and `model.Delete` write the row that has it. So a client can take an ID that the database gives to a later row, or change a row that the handler never loaded or authorized.
+⚠️ A request sets each field that JSON shows. That includes the ID: `model.Create` stores the one that it is given, and `model.Save`, `model.Update`, and `model.Delete` write the row that has it. So a client can take an ID that the database gives to a later row, or change a row that the handler never loaded or authorized.
 
 The client can also set the other columns, such as `is_admin` or `user_id`. Laravel's documentation says never to validate a request into a model. The analyzer reports only the ID, since a form may be meant to have the others.
 
@@ -679,7 +681,7 @@ Read the request into a struct that has only the fields that it may set. When th
 
 #### A field that `Updating` sets
 
-`model.Update` and `model.Save` run the `Updating` hook, and then write `values`. A field that the hook sets on the model is in no value, so the row keeps what it had, while the model in memory holds the new one. `Creating` does write its fields, and so does `updating` in Laravel for PHP.
+⚠️ `model.Update` and `model.Save` run the `Updating` hook, and then write `values`. A field that the hook sets on the model is in no value, so the row keeps what it had, while the model in memory holds the new one. `Creating` does write its fields, and so does `updating` in Laravel for PHP.
 
 <table>
 <thead>
@@ -720,7 +722,7 @@ There is no report when the field may be written, or is set for other code: when
 
 #### A delete that isn't soft
 
-Laravel Go has no soft deletes. `table.SoftDeletes()` makes a `deleted_at` column, and nothing in the framework uses it. `model.Delete`, `model.Destroy`, and the `Delete` of a query remove the rows, also of a model with a `DeletedAt` field.
+⚠️ Laravel Go has no soft deletes. `table.SoftDeletes()` makes a `deleted_at` column, and nothing in the framework uses it. `model.Delete`, `model.Destroy`, and the `Delete` of a query remove the rows, also of a model with a `DeletedAt` field.
 
 The analyzer reports such a delete when no package of the program sets `deleted_at`. An application that sets it has soft deletes of its own, and may remove rows on purpose.
 
@@ -770,7 +772,7 @@ The delete is mostly in another package than `main`. Then the report is at the `
 
 #### A value that a request omitted
 
-`model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself. A form that both `PATCH` and `PUT` use has the report too, since an omitted field is zero for both. When `PUT` is to replace the whole row, give it a form of its own, without `Sometimes`, and keep this one for `PATCH`.
+⚠️ `model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself. A form that both `PATCH` and `PUT` use has the report too, since an omitted field is zero for both. When `PUT` is to replace the whole row, give it a form of its own, without `Sometimes`, and keep this one for `PATCH`.
 
 <table>
 <thead>

@@ -8,13 +8,15 @@ The types of an application's services are checked today. The other checks are [
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### servicetype
 
 #### Services of another type
 
-`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices` keeps a pointer to what its function returns. A `New` that returns a `*Services` therefore gives the application a `**Services`, and `laravel.ServicesOf[*Services]` panics. The fix is a `New` that returns a `Services`. `From` stays as it is.
+❌ `laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices` keeps a pointer to what its function returns. A `New` that returns a `*Services` therefore gives the application a `**Services`, and `laravel.ServicesOf[*Services]` panics. The fix is a `New` that returns a `Services`. `From` stays as it is.
 
 The framework says that the application has no services of the type, and to build them, though the application does build them. So the report is in the analyzer's own words.
 

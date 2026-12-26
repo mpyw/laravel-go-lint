@@ -1,0 +1,17 @@
+a report needs no label
+
+Check: go test -count=1 -run TestExamplesOfAPage ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 3565a9e78514..20c0f3e239bd 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -126,7 +126,7 @@ func examplesOf(page, text string) ([]example, error) {
+ 				if r == nil {
+ 					return nil, fmt.Errorf("the %s row for %q gives no report", page, code)
+ 				}
+-				if own := r[1] != ""; own == labelled {
++				if own := r[1] != ""; own && labelled {
+ 					return nil, fmt.Errorf("the %s report %q needs one label, ❌ or ⚠️: its own, or that of its section's first line", page, r[2])
+ 				}
+ 				// HTML shows a run of spaces as one, so a page writes

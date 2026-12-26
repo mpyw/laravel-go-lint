@@ -17,13 +17,15 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 ### notification
 
 Laravel builds the messages for all recipients before it sends any. So one of these mistakes stops the whole send, for the other recipients and channels too. Each report is the panic, in the framework's words.
 
 #### A notifiable that can't receive a message
 
-The second parameter of `Messages` is the notifiable. Its type needs a method for each channel that `Messages` fills in:
+❌ The second parameter of `Messages` is the notifiable. Its type needs a method for each channel that `Messages` fills in:
 
 | Message | Method of the notifiable |
 | --- | --- |
@@ -112,7 +114,7 @@ The second parameter of `Messages` is the notifiable. Its type needs a method fo
 
 #### A message that no channel sends
 
-Laravel finds the channel of a message in `Channels` by its exact type.
+❌ Laravel finds the channel of a message in `Channels` by its exact type.
 
 <table>
 <thead>
@@ -143,7 +145,7 @@ Laravel finds the channel of a message in `Channels` by its exact type.
 
 #### A route of the wrong type
 
-A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sms"`, and a `slack.Route` for `"slack"`. A route of another type panics when a notification that is sent to it has a message for that channel. Without one, the route has no effect.
+❌ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sms"`, and a `slack.Route` for `"slack"`. A route of another type panics when a notification that is sent to it has a message for that channel. Without one, the route has no effect.
 
 <table>
 <thead>
@@ -203,6 +205,8 @@ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sm
 Laravel looks for an optional method of an event by its exact signature. When yours has another one, or a pointer receiver while the event is a value, Laravel doesn't call it, and says nothing. A listener of the wrong type is as quiet: it never runs. These reports are in our words.
 
 #### A method that Laravel never calls
+
+⚠️ Nothing fails.
 
 | Method | Without it |
 | --- | --- |
@@ -320,7 +324,7 @@ If you dispatch a value and also give its pointer to `Broadcaster.Event`, remove
 
 #### A listener that never runs
 
-After a write, the `model` package dispatches `model.Created[User]`, `model.Updated[User]`, or `model.Deleted[User]`. The type argument is the model itself, also when you give `model.Create` a pointer. A listener runs only for events of exactly its type.
+⚠️ After a write, the `model` package dispatches `model.Created[User]`, `model.Updated[User]`, or `model.Deleted[User]`. The type argument is the model itself, also when you give `model.Create` a pointer. A listener runs only for events of exactly its type.
 
 <table>
 <thead>
@@ -420,7 +424,7 @@ This analyzer checks who may listen on a channel. For what an event sends there,
 
 #### A channel pattern that Laravel can't read
 
-Your application registers its channels when it boots, and `routing.Channels` panics on a pattern that it can't read. So one of these stops the boot. Each report is the panic, in the framework's words.
+❌ Your application registers its channels when it boots, and `routing.Channels` panics on a pattern that it can't read. So one of these stops the boot. Each report is the panic, in the framework's words.
 
 A pattern isn't a route's path. Dots separate its parts. Each part is text of ASCII letters, digits, and `_ - = @ , ;`, or one whole `{parameter}`.
 
@@ -480,7 +484,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 
 #### An encrypted channel
 
-Laravel Go has no encrypted channels. It refuses each name that starts with `private-encrypted-`, whatever your callback says. The browser gets a `403`, and the log says that only private and presence channels need authorization.
+❌ Laravel Go has no encrypted channels. It refuses each name that starts with `private-encrypted-`, whatever your callback says. The browser gets a `403`, and the log says that only private and presence channels need authorization.
 
 <table>
 <thead>
@@ -524,7 +528,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.latest never decides who may join, since orders.{order} comes first and matches it: register orders.latest before orders.{order}</code></td>
+<td>⚠️ <code>the callback of the private channel orders.latest never decides who may join, since orders.{order} comes first and matches it: register orders.latest before orders.{order}</code></td>
 </tr>
 <tr>
 <td>
@@ -537,7 +541,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.{id} never decides who may join, since orders.{order} comes first and matches it</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
+<td>⚠️ <code>the callback of the private channel orders.{id} never decides who may join, since orders.{order} comes first and matches it</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 <tr>
 <td>
@@ -550,7 +554,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot. If you need both checks, write them in one callback before you delete the other</td>
+<td>❌ <code>the broadcast channel orders.{order} is registered twice</code>. This is the framework's panic, which stops the boot. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 </tbody>
 </table>
@@ -561,7 +565,7 @@ The channels of a package come before those of your application, whatever the or
 
 #### A parameter that the pattern doesn't have
 
-A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong. The other fix is to rename the parameter in the pattern, as in `orders.{order}`.
+❌ A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong. The other fix is to rename the parameter in the pattern, as in `orders.{order}`.
 
 Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
 
@@ -619,7 +623,7 @@ When the function that registers the channels is in another package than `larave
 
 ### queuedmessage
 
-`Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
+⚠️ `Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
 
 The report is in our words, since the framework says nothing.
 
@@ -679,7 +683,7 @@ To send the message at once on purpose, remove the calls before `Send`.
 
 ### slackaction
 
-A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
+⚠️ A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
 
 <table>
 <thead>
@@ -757,7 +761,7 @@ A name with a `#` in it runs on no click, whether the action is listed or not. A
 
 ### mailbody
 
-A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
+⚠️ A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
 
 The report is in our words, since the framework says nothing.
 

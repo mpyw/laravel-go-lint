@@ -8,6 +8,8 @@ Work that runs after a response, a commit, or a function is checked today: it ma
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is the `*web.Request` of a handler, `order` is a model, and `url` is a string.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -16,7 +18,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### Work that uses the request
 
-Laravel cancels a request's context when it has sent the response. Background work gets a `ctx` of its own, with the same values and without that end. Work that uses `r` instead passes when it is faster than the response, and fails with `context canceled` when it isn't. The visitor has the response by then, so only the log shows it.
+❌ Laravel cancels a request's context when it has sent the response. Background work gets a `ctx` of its own, with the same values and without that end. Work that uses `r` instead passes when it is faster than the response, and fails with `context canceled` when it isn't. The visitor has the response by then, so only the log shows it.
 
 `r.Background`, `laravel.Background`, and `cache.Flexible` run work after the response. `cache.Flexible` does so only when it refreshes an old value. With `r`, that refresh may fail, and the old value stays.
 
@@ -113,7 +115,7 @@ It assumes two things. The function that starts the work doesn't wait for it. An
 
 #### Work that uses a transaction that has ended
 
-`db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
+❌ `db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
 
 Some functions run later than that, when the handler has returned, so the transaction around the call has ended there too:
 
@@ -208,7 +210,7 @@ In a nested transaction, the work waits for the outermost commit, so the context
 
 #### Cleanup that uses the request
 
-`r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there. So does `r.Background` in place of `r.AfterResponse`: it gives its function a `ctx` that works, and logs the error that the function returns.
+❌ `r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there. So does `r.Background` in place of `r.AfterResponse`: it gives its function a `ctx` that works, and logs the error that the function returns.
 
 The report is in the analyzer's own words.
 
@@ -235,7 +237,7 @@ The report is in the analyzer's own words.
 
 #### Work that uses a canceled context
 
-A `ctx` with a `defer cancel()` is canceled as soon as the function around it returns. Work that runs later fails with `context canceled` then. Background work still passes when it is the faster one, so a quick test may not show it.
+❌ A `ctx` with a `defer cancel()` is canceled as soon as the function around it returns. Work that runs later fails with `context canceled` then. Background work still passes when it is the faster one, so a quick test may not show it.
 
 The work's own `ctx` has no deadline. When the work needs one, make it in the work, and defer its `cancel` there. The report is in the analyzer's own words.
 

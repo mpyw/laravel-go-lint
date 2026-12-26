@@ -10,6 +10,8 @@ The middleware that an application adds, leaves out, or replaces, and the origin
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -22,7 +24,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 #### A middleware beside the default one
 
-A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the first. Another package may take the default one out, so the report is in package `main`, which imports all the others: at the middleware when it is there, and else at the `main` function, with the file and the line of the middleware.
+❌ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the first. Another package may take the default one out, so the report is in package `main`, which imports all the others: at the middleware when it is there, and else at the `main` function, with the file and the line of the middleware.
 
 <table>
 <thead>
@@ -67,7 +69,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 
 #### CORS that lets other sites in
 
-Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. When no other site needs the cookies, remove `AllowCredentials`. The reports are in our words.
+⚠️ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. When no other site needs the cookies, remove `AllowCredentials`. The reports are in our words.
 
 <table>
 <thead>
@@ -153,7 +155,7 @@ The framework says nothing when a middleware to leave out or replace isn't there
 
 #### A function literal
 
-Middleware of a type is matched by the type. A function, made with `web.MiddlewareFunc` or `web.WrapMiddleware`, is matched by its code. So a function literal that is written in the call matches nothing, also when its body is that of the middleware.
+⚠️ Middleware of a type is matched by the type. A function, made with `web.MiddlewareFunc` or `web.WrapMiddleware`, is matched by its code. So a function literal that is written in the call matches nothing, also when its body is that of the middleware.
 
 <table>
 <thead>
@@ -185,7 +187,7 @@ m.Web.Append(web.MiddlewareFunc(noArchive))
 
 #### A global middleware
 
-Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
+⚠️ Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
 
 <table>
 <thead>

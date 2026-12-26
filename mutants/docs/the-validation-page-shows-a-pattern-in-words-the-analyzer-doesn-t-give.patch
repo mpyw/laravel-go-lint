@@ -3,15 +3,15 @@ the validation page shows a pattern in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index edac8a3b6050..44ff7fe3783a 100644
+index 04c01932dcac..c76983a3b010 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -530,7 +530,7 @@
+@@ -532,7 +532,7 @@ PHP writes a pattern between delimiters, as in `/^[a-z]+$/`. Go has none, and re
  ```
  
  </td>
--<td><code>rule.Regex fails for every value, since Go reads the / around `/^[a-z0-9-]+$/` as characters: write `^[a-z0-9-]+$`</code></td>
-+<td><code>rule.Regex fails for every value, since Go takes the / around `/^[a-z0-9-]+$/` as characters: write `^[a-z0-9-]+$`</code></td>
+-<td>❌ <code>rule.Regex fails for every value, since Go reads the / around `/^[a-z0-9-]+$/` as characters: write `^[a-z0-9-]+$`</code></td>
++<td>❌ <code>rule.Regex fails for every value, since Go takes the / around `/^[a-z0-9-]+$/` as characters: write `^[a-z0-9-]+$`</code></td>
  </tr>
  <tr>
  <td>

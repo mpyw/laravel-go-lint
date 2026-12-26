@@ -9,11 +9,13 @@ The `go.laravel.com/validation` package and its rules are checked today. Most of
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 ### validationform
 
 #### Misplaced `Sometimes`
 
-`validation.Sometimes[T]` tells an omitted field from an empty one. It works only as the type of a struct's named field. The framework looks at the type of a form before it reads any input, and panics when a `Sometimes` is anywhere else: in a pointer, a slice, an array, or a map, inside another `Sometimes`, or embedded without a `json` tag. So every request to the route panics.
+❌ `validation.Sometimes[T]` tells an omitted field from an empty one. It works only as the type of a struct's named field. The framework looks at the type of a form before it reads any input, and panics when a `Sometimes` is anywhere else: in a pointer, a slice, an array, or a map, inside another `Sometimes`, or embedded without a `json` tag. So every request to the route panics.
 
 <table>
 <thead>
@@ -106,7 +108,7 @@ The hint after it, in parentheses, is the linter's own. It shows the type with o
 
 #### A `Rules` method that can't be called
 
-Validation calls a form's `Rules() validation.Rules`. A call of `web.Request` also calls `Rules(*web.Request) (validation.Rules, error)`. The framework looks at the method of the form and of each struct in it before it runs a rule, and panics on any other signature.
+❌ Validation calls a form's `Rules() validation.Rules`. A call of `web.Request` also calls `Rules(*web.Request) (validation.Rules, error)`. The framework looks at the method of the form and of each struct in it before it runs a rule, and panics on any other signature.
 
 <table>
 <thead>
@@ -195,7 +197,7 @@ The report is the framework's panic message, without its `validation: ` prefix.
 
 #### A `Rules` method that validation can't reach
 
-Validation calls the `Rules` method of a struct that is in a form, and of a struct that it embeds. Some types have a `Rules` method that it can never call. The framework panics on them rather than leave their rules out:
+❌ Validation calls the `Rules` method of a struct that is in a form, and of a struct that it embeds. Some types have a `Rules` method that it can never call. The framework panics on them rather than leave their rules out:
 
 | Type with a `Rules` method | Why it is refused |
 | --- | --- |
@@ -286,7 +288,7 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 
 #### Two fields of one JSON name
 
-Input gives a value to a field by its JSON name, which is the name in its `json` tag, or its Go name without one. The fields of an embedded struct are the form's own. When two fields at the same depth have one name, neither gets a value, and a call that validates the form panics.
+❌ Input gives a value to a field by its JSON name, which is the name in its `json` tag, or its Go name without one. The fields of an embedded struct are the form's own. When two fields at the same depth have one name, neither gets a value, and a call that validates the form panics.
 
 <table>
 <thead>
@@ -367,7 +369,7 @@ The report is the framework's panic message, without its `web: ` or `validation:
 
 #### A JSON name with a dot
 
-The keys of validation errors and rules are paths, such as `address.city`, and `*` stands for each item of a list. So a field's JSON name can't have a dot, and can't be `*`. A call that validates the form panics on such a name, whether or not a rule is given to the field.
+❌ The keys of validation errors and rules are paths, such as `address.city`, and `*` stands for each item of a list. So a field's JSON name can't have a dot, and can't be `*`. A call that validates the form panics on such a name, whether or not a rule is given to the field.
 
 <table>
 <thead>
@@ -425,7 +427,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### Patterns
 
-`rule.Regex` and `rule.NotRegex`, of `go.laravel.com/validation/rule`, compile their pattern with `regexp.MustCompile`, which panics on one that isn't a Go regular expression. A form's `Rules` method builds its rules on every request.
+❌ `rule.Regex` and `rule.NotRegex`, of `go.laravel.com/validation/rule`, compile their pattern with `regexp.MustCompile`, which panics on one that isn't a Go regular expression. A form's `Rules` method builds its rules on every request.
 
 <table>
 <thead>
@@ -530,7 +532,7 @@ PHP writes a pattern between delimiters, as in `/^[a-z]+$/`. Go has none, and re
 ```
 
 </td>
-<td><code>rule.Regex fails for every value, since Go reads the / around `/^[a-z0-9-]+$/` as characters: write `^[a-z0-9-]+$`</code></td>
+<td>❌ <code>rule.Regex fails for every value, since Go reads the / around `/^[a-z0-9-]+$/` as characters: write `^[a-z0-9-]+$`</code></td>
 </tr>
 <tr>
 <td>
@@ -541,7 +543,7 @@ PHP writes a pattern between delimiters, as in `/^[a-z]+$/`. Go has none, and re
 ```
 
 </td>
-<td><code>rule.NotRegex passes every text, since Go reads the / around `/^admin/i` as characters: write `(?i)^admin`</code></td>
+<td>⚠️ <code>rule.NotRegex passes every text, since Go reads the / around `/^admin/i` as characters: write `(?i)^admin`</code></td>
 </tr>
 <tr>
 <td>
@@ -552,7 +554,7 @@ PHP writes a pattern between delimiters, as in `/^[a-z]+$/`. Go has none, and re
 ```
 
 </td>
-<td><code>rule.Regex fails for every value, since no text matches `#^[0-9a-f]{6}$`, which needs a character before the start or after the end of the text</code></td>
+<td>❌ <code>rule.Regex fails for every value, since no text matches `#^[0-9a-f]{6}$`, which needs a character before the start or after the end of the text</code></td>
 </tr>
 </tbody>
 </table>
@@ -568,7 +570,7 @@ The report is in the linter's own words, at the pattern.
 
 #### Dates to compare with
 
-`rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, and `rule.DateEquals` take a pointer to another field, a `date.Date`, or a `time.Time`. They take no text, as `after:2026-01-01` and `after:starts_on` do in PHP. On any other value they panic when the rule is built, which a form's `Rules` method does on every request.
+❌ `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, and `rule.DateEquals` take a pointer to another field, a `date.Date`, or a `time.Time`. They take no text, as `after:2026-01-01` and `after:starts_on` do in PHP. On any other value they panic when the rule is built, which a form's `Rules` method does on every request.
 
 <table>
 <thead>
@@ -638,7 +640,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### Date layouts
 
-`rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. The user sees `The birthday field must match the format Y-m-d.` for every date.
+❌ `rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. The user sees `The birthday field must match the format Y-m-d.` for every date.
 
 <table>
 <thead>
@@ -680,7 +682,7 @@ The report is in the linter's own words, at the call. The analyzer asks Go's `ti
 
 #### Field pointers
 
-`validation.For` finds the field of each `rule.Field` by its pointer. It panics when the pointer isn't of a field of the form that input can name. The pointer that a rule such as `rule.Same` or `rule.After` takes is found in the same way.
+❌ `validation.For` finds the field of each `rule.Field` by its pointer. It panics when the pointer isn't of a field of the form that input can name. The pointer that a rule such as `rule.Same` or `rule.After` takes is found in the same way.
 
 <table>
 <thead>
@@ -804,7 +806,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### `rule.Each` on a field without items
 
-`rule.Each` gives its rules to each item of a slice, an array, or a map with string keys. `validation.For` panics when the field holds anything else. A form's `Rules` method calls `For` on every request.
+❌ `rule.Each` gives its rules to each item of a slice, an array, or a map with string keys. `validation.For` panics when the field holds anything else. A form's `Rules` method calls `For` on every request.
 
 <table>
 <thead>
@@ -874,7 +876,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### A database rule on a list, a map, or a struct
 
-`rule.Exists`, `rule.Unique`, `model.Exists`, and `model.Unique` look for the field's value in a column. They can't compare a list, a map, or a struct with one. The rule then fails for every value, without a query, and the user sees its usual message, such as `The selected name is invalid.`. Nothing says that the rule is on the wrong field.
+❌ `rule.Exists`, `rule.Unique`, `model.Exists`, and `model.Unique` look for the field's value in a column. They can't compare a list, a map, or a struct with one. The rule then fails for every value, without a query, and the user sees its usual message, such as `The selected name is invalid.`. Nothing says that the rule is on the wrong field.
 
 <table>
 <thead>
@@ -953,7 +955,7 @@ The framework has no message that tells what is wrong, so the report is in the l
 
 #### `rule.Distinct` outside `rule.Each`
 
-`rule.Distinct` compares a value with the others that the same `rule.Each` gives it. On the list itself there is only one value, the list, so the rule never fails, and repeats pass. The framework says nothing.
+⚠️ `rule.Distinct` compares a value with the others that the same `rule.Each` gives it. On the list itself there is only one value, the list, so the rule never fails, and repeats pass. The framework says nothing.
 
 <table>
 <thead>
@@ -1032,7 +1034,7 @@ The report is in the linter's own words, at the rule. It names no fix for a fiel
 
 #### An upload rule on a list
 
-`rule.File`, `rule.Image`, `rule.Mimes`, and `rule.Extensions` check one upload. A field that is a list never has one: the framework gives the rule a list even when the request has a single file. So the rule fails for every value, and the user sees a message such as `The photos field must be an image.` for photos that are images.
+❌ `rule.File`, `rule.Image`, `rule.Mimes`, and `rule.Extensions` check one upload. A field that is a list never has one: the framework gives the rule a list even when the request has a single file. So the rule fails for every value, and the user sees a message such as `The photos field must be an image.` for photos that are images.
 
 <table>
 <thead>
@@ -1094,7 +1096,7 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 
 #### A date rule on another kind of date
 
-A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are filled before its rules run, so the rule for a `time.Time` field gets a `time.Time`, not the text of the request. `rule.Date` reads only days there, and `rule.DateTime` only moments. `rule.After` and the like read both, but never compare one with the other. On the wrong kind of field these rules fail for every value, and the user sees a message such as `The starts at field must be a valid date.` for a date that is valid.
+❌ A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are filled before its rules run, so the rule for a `time.Time` field gets a `time.Time`, not the text of the request. `rule.Date` reads only days there, and `rule.DateTime` only moments. `rule.After` and the like read both, but never compare one with the other. On the wrong kind of field these rules fail for every value, and the user sees a message such as `The starts at field must be a valid date.` for a date that is valid.
 
 <table>
 <thead>
@@ -1202,7 +1204,7 @@ The report is in the linter's own words, at the rule. To compare a day with a mo
 
 #### A size rule on a field without a size
 
-`rule.Min`, `rule.Max`, `rule.Between`, and `rule.Size` measure a field by its type: a text by its characters, a number by its value, a list or a map by its items, and an upload in kilobytes. A `bool` or a `time.Time` has no size, so the rule fails for every value, and the user sees a message such as `The starts at field must be at least 1 characters.`. To demand one value of a `bool`, use `rule.Accepted` or `rule.Declined`.
+❌ `rule.Min`, `rule.Max`, `rule.Between`, and `rule.Size` measure a field by its type: a text by its characters, a number by its value, a list or a map by its items, and an upload in kilobytes. A `bool` or a `time.Time` has no size, so the rule fails for every value, and the user sees a message such as `The starts at field must be at least 1 characters.`. To demand one value of a `bool`, use `rule.Accepted` or `rule.Declined`.
 
 `rule.GT`, `rule.GTE`, `rule.LT`, and `rule.LTE` compare the sizes of two fields, which must be measured by the same thing. A text counts by its length, also when it holds a number, so the rule fails for a number and a text.
 
@@ -1302,7 +1304,7 @@ The framework has no message that tells what is wrong, so the report is in the l
 
 #### A text rule on a field that isn't text
 
-`rule.Email`, `rule.URL`, `rule.Lowercase`, and the like read a string. `rule.Alpha`, `rule.Regex`, `rule.Digits`, `rule.StartsWith`, and the like read a string or a number. A field's rule is given the value of its Go type, so on a field of another type these rules fail for every value, and the user sees a message such as `The age field must be a valid email address.` `rule.Password` takes a `string` exactly, and refuses a type that is made from one.
+❌ `rule.Email`, `rule.URL`, `rule.Lowercase`, and the like read a string. `rule.Alpha`, `rule.Regex`, `rule.Digits`, `rule.StartsWith`, and the like read a string or a number. A field's rule is given the value of its Go type, so on a field of another type these rules fail for every value, and the user sees a message such as `The age field must be a valid email address.` `rule.Password` takes a `string` exactly, and refuses a type that is made from one.
 
 <table>
 <thead>
@@ -1361,7 +1363,7 @@ The report is in the linter's own words, at the rule.
 
 #### A list rule on a field without a list
 
-`rule.Contains`, `rule.DoesntContain`, `rule.AllowedKeys`, `rule.RequiredKeys`, and `rule.List` look into a list or a map. On a field that holds one value, such as a `string`, they fail for every value.
+❌ `rule.Contains`, `rule.DoesntContain`, `rule.AllowedKeys`, `rule.RequiredKeys`, and `rule.List` look into a list or a map. On a field that holds one value, such as a `string`, they fail for every value.
 
 <table>
 <thead>
@@ -1398,7 +1400,7 @@ The report is in the linter's own words, at the rule. Which rule you meant depen
 
 #### A field compared with itself
 
-A comparison such as `rule.Same` takes a pointer to another field. Given the field's own, `rule.Same`, `rule.GTE`, and `rule.LTE` never fail, and neither do `rule.AfterOrEqual`, `rule.BeforeOrEqual`, and `rule.DateEquals` on a date. `rule.Different`, `rule.GT`, `rule.LT`, `rule.After`, and `rule.Before` fail for every value.
+⚠️ A comparison such as `rule.Same` takes a pointer to another field. Given the field's own, `rule.Same`, `rule.GTE`, and `rule.LTE` never fail, and neither do `rule.AfterOrEqual`, `rule.BeforeOrEqual`, and `rule.DateEquals` on a date. `rule.Different`, `rule.GT`, `rule.LT`, `rule.After`, and `rule.Before` fail for every value.
 
 <table>
 <thead>
@@ -1433,7 +1435,7 @@ The report is in the linter's own words, at the rule. Inside `rule.Each`, a poin
 
 #### Arguments that no value passes
 
-Some rules can't pass any value for the constants that they are given. The user sees a message such as `The code field must be between 6 and 4 digits.`
+❌ Some rules can't pass any value for the constants that they are given. The user sees a message such as `The code field must be between 6 and 4 digits.`
 
 <table>
 <thead>
@@ -1484,7 +1486,7 @@ The report is in the linter's own words, at the rule.
 
 #### A rule's method that validation never calls
 
-A rule of your own may say that it runs on a blank field, with `Implicit() bool`. Validation looks for this method on the value that the rule is given as. A value doesn't have a method with a pointer receiver, so the framework skips the rule on a blank field, without a word.
+⚠️ A rule of your own may say that it runs on a blank field, with `Implicit() bool`. Validation looks for this method on the value that the rule is given as. A value doesn't have a method with a pointer receiver, so the framework skips the rule on a blank field, without a word.
 
 <table>
 <thead>

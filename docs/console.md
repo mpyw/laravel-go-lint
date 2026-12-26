@@ -10,6 +10,8 @@ The methods, the prompts, and the markup of a console command are checked today.
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `c` is the `*console.Console` of a command. `Base` is a struct with the `Name`, `Description`, and `Run` methods that make a type a command.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -43,7 +45,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>requests.Prune accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments() []laravel.Argument</code></td>
+<td>❌ <code>requests.Prune accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments() []laravel.Argument</code></td>
 </tr>
 <tr>
 <td>
@@ -58,7 +60,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>two runs of requests.Prune may overlap, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
+<td>⚠️ <code>two runs of requests.Prune may overlap, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
 </tr>
 <tr>
 <td>
@@ -72,7 +74,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>no tick runs while requests.Work does, since WithTicks needs a LongRunning method: declare LongRunning() bool on requests.Work, and return true</code></td>
+<td>⚠️ <code>no tick runs while requests.Work does, since WithTicks needs a LongRunning method: declare LongRunning() bool on requests.Work, and return true</code></td>
 </tr>
 <tr>
 <td>
@@ -91,7 +93,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>requests.Prune traps no signal, since its Signals method has a pointer receiver and the command is a value: list a *requests.Prune</code></td>
+<td>⚠️ <code>requests.Prune traps no signal, since its Signals method has a pointer receiver and the command is a value: list a *requests.Prune</code></td>
 </tr>
 </tbody>
 </table>
@@ -100,7 +102,7 @@ A user who gives an ignored option or argument gets an error, such as ``unexpect
 
 #### An option that is lost
 
-A `Flags` method with a value receiver gets a copy of the command. An option that it binds to a field of that copy is parsed, checked, and shown in the help. `Run` never sees it, nor its default. It finds the field as it was when the command was listed, which is most often the zero value. This holds for a command that is listed as a pointer too.
+⚠️ A `Flags` method with a value receiver gets a copy of the command. An option that it binds to a field of that copy is parsed, checked, and shown in the help. `Run` never sees it, nor its default. It finds the field as it was when the command was listed, which is most often the zero value. This holds for a command that is listed as a pointer too.
 
 <table>
 <thead>
@@ -142,7 +144,7 @@ A method that binds several options has one report, at the first.
 
 #### Many before the last argument
 
-Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. When the argument takes one value, remove `Many`. The report is in our words, and reads a method that starts by returning a literal.
+❌ Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. When the argument takes one value, remove `Many`. The report is in our words, and reads a method that starts by returning a literal.
 
 <table>
 <thead>
@@ -174,7 +176,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 
 #### A default or a check of another type
 
-A prompt of a command returns an error each time, before it asks, when a default isn't of the type of its answers, or when `console.Validate` has a function of another type. The answers of `Ask`, `Secret`, `Choice`, and `MultiChoice` are strings. Those of the others have the type of the values of their items.
+❌ A prompt of a command returns an error each time, before it asks, when a default isn't of the type of its answers, or when `console.Validate` has a function of another type. The answers of `Ask`, `Secret`, `Choice`, and `MultiChoice` are strings. Those of the others have the type of the values of their items.
 
 <table>
 <thead>
@@ -242,7 +244,7 @@ A prompt of a command returns an error each time, before it asks, when a default
 
 #### A default of a search
 
-The results of a `Search` come from its function, so it takes no default. A prompt that needs one can be a `Select`.
+❌ The results of a `Search` come from its function, so it takes no default. A prompt that needs one can be a `Select`.
 
 <table>
 <thead>
@@ -271,7 +273,7 @@ The results of a `Search` come from its function, so it takes no default. A prom
 
 #### A tag that is printed
 
-`Markup` styles its text with tags of `fg`, `bg`, and `options`, such as `<fg=red;options=bold>`. It prints a tag that it doesn't know as it is. The tags of Laravel's console, such as `<info>`, are among those. The report is in the analyzer's own words.
+⚠️ `Markup` styles its text with tags of `fg`, `bg`, and `options`, such as `<fg=red;options=bold>`. It prints a tag that it doesn't know as it is. The tags of Laravel's console, such as `<info>`, are among those. The report is in the analyzer's own words.
 
 <table>
 <thead>

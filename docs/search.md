@@ -49,6 +49,8 @@ type Comment struct {
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### searchmodel
@@ -56,6 +58,8 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 `laravel.New` reads each model of `laravel.Options.Searchable`, and returns an error for one that it refuses, so the application doesn't start. The report is at the value in the list, since only a listed model is read, and since the list and the models are often in two packages. The change is mostly on the type that the report names. A model that several lists of a package have is reported at the first.
 
 #### Search tags
+
+❌ The code fails.
 
 <table>
 <thead>
@@ -216,7 +220,7 @@ A search matches text only, so a number needs another tag, and the model a text 
 
 #### Methods of a searchable model
 
-The framework finds these methods by their names, so a wrong signature compiles. In the framework's words, what follows `it's` is the signature to write, not the one that the method has. `SearchNeedsReindex` is asked about updates only: a new model always goes into the index.
+❌ The framework finds these methods by their names, so a wrong signature compiles. In the framework's words, what follows `it's` is the signature to write, not the one that the method has. `SearchNeedsReindex` is asked about updates only: a new model always goes into the index.
 
 <table>
 <thead>
@@ -387,6 +391,8 @@ The framework finds these methods by their names, so a wrong signature compiles.
 
 #### Values that aren't models
 
+❌ The code fails.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -423,7 +429,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 
 #### A SearchIndexed that a search doesn't call
 
-`laravel.New` takes a `SearchIndexed` whose parameter is a struct that embeds the model's `Builder`, and each sync calls it. A search calls only one with the exact signature, and says nothing about another. So a search on the `database` engine, which is the default, finds the rows that the method hides, such as drafts. An engine that keeps an index holds only the rows that the syncs kept.
+⚠️ `laravel.New` takes a `SearchIndexed` whose parameter is a struct that embeds the model's `Builder`, and each sync calls it. A search calls only one with the exact signature, and says nothing about another. So a search on the `database` engine, which is the default, finds the rows that the method hides, such as drafts. An engine that keeps an index holds only the rows that the syncs kept.
 
 <table>
 <thead>
@@ -465,7 +471,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 
 #### Columns without a tag
 
-A search may filter only by the columns tagged `filterable`, and sort only by those tagged `sortable`. With any other, each method that runs the search, such as `Get`, returns an error. `Latest` and `Oldest` sort by `created_at` when they are given no column. For a model with a `SearchDocument`, the columns are those of the struct that it returns. The method has to fill a field that you add there.
+❌ A search may filter only by the columns tagged `filterable`, and sort only by those tagged `sortable`. With any other, each method that runs the search, such as `Get`, returns an error. `Latest` and `Oldest` sort by `created_at` when they are given no column. For a model with a `SearchDocument`, the columns are those of the struct that it returns. The method has to fill a field that you add there.
 
 <table>
 <thead>
@@ -573,7 +579,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 
 #### Options that contradict each other
 
-`Semantic` and `Hybrid` rank a search by meaning. `MinSimilarity` is for these two only, and `Weights` for `Hybrid` only, and neither of the two can sort by a column. The order of the calls makes no difference.
+❌ `Semantic` and `Hybrid` rank a search by meaning. `MinSimilarity` is for these two only, and `Weights` for `Hybrid` only, and neither of the two can sort by a column. The order of the calls makes no difference.
 
 An option outside a `When` whose function calls `Semantic` fails the search only when the condition is false, so it is easy to miss.
 
@@ -634,7 +640,7 @@ To let the user choose, sort only when the search doesn't rank by meaning, with 
 
 #### Terms that may be missing
 
-A search that ranks by meaning fails without terms, and a text search doesn't: it lists every model that its filters and `SearchIndexed` keep. So a page with an empty search box answers with an error, which its author, who types something, doesn't see. The report is on a text of the query string when no code before the method that runs the search, such as `Get`, looks at it, or at the request.
+❌ A search that ranks by meaning fails without terms, and a text search doesn't: it lists every model that its filters and `SearchIndexed` keep. So a page with an empty search box answers with an error, which its author, who types something, doesn't see. The report is on a text of the query string when no code before the method that runs the search, such as `Get`, looks at it, or at the request.
 
 <table>
 <thead>
@@ -674,7 +680,7 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 
 #### A limit that a paginator ignores
 
-`Paginate` and `SimplePaginate` read a page of the size that they are given, and go on to the last match. The framework says nothing about a `Limit` before them. If the number is the size of a page, give it to `r.Page`, as here. If it is the most that a user may see, call `Get` in place of the paginator.
+⚠️ `Paginate` and `SimplePaginate` read a page of the size that they are given, and go on to the last match. The framework says nothing about a `Limit` before them. If the number is the size of a page, give it to `r.Page`, as here. If it is the most that a user may see, call `Get` in place of the paginator.
 
 <table>
 <thead>
@@ -699,7 +705,7 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 
 #### A filter option that replaces the conditions
 
-An option has the place of the parameter of its name. Meilisearch's `filter` and Typesense's `filter_by` replace the filter that the search builds of its `Where` methods, the condition that keeps one tenant from another too. The framework says nothing, so the report is in the analyzer's own words. An engine ignores a name that isn't its own, so the report names the engine that reads it.
+⚠️ An option has the place of the parameter of its name. Meilisearch's `filter` and Typesense's `filter_by` replace the filter that the search builds of its `Where` methods, the condition that keeps one tenant from another too. The framework says nothing, so the report is in the analyzer's own words. An engine ignores a name that isn't its own, so the report names the engine that reads it.
 
 <table>
 <thead>

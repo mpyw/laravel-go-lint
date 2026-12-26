@@ -9,6 +9,8 @@ The layouts of dates, and durations without a unit, are checked today.
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 In the examples, `r` is the `*web.Request` of a handler, and `due` is a `date.Date`.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
@@ -17,7 +19,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### A layout without a date
 
-`date.Date.Format` takes a layout of Go, which writes a date as January 2, 2006. Go finds no date in `Y-m-d`, so the page shows `Y-m-d` for every date.
+⚠️ `date.Date.Format` takes a layout of Go, which writes a date as January 2, 2006. Go finds no date in `Y-m-d`, so the page shows `Y-m-d` for every date.
 
 <table>
 <thead>
@@ -59,7 +61,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>cache.Put gets 60 nanoseconds, since the number has no unit: write its unit, as in 60*time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
+<td>⚠️ <code>cache.Put gets 60 nanoseconds, since the number has no unit: write its unit, as in 60*time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
 </tr>
 <tr>
 <td>
@@ -71,7 +73,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>cache.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in 10*time.Second</code><br>The lock is free before the work starts, so two processes do it at once.</td>
+<td>⚠️ <code>cache.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in 10*time.Second</code><br>The lock is free before the work starts, so two processes do it at once.</td>
 </tr>
 <tr>
 <td>
@@ -84,7 +86,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>urls.TemporarySignedRoute gets 3600 nanoseconds, since the number has no unit: write its unit, as in 3600*time.Second</code><br>Each visitor finds the link expired.</td>
+<td>❌ <code>urls.TemporarySignedRoute gets 3600 nanoseconds, since the number has no unit: write its unit, as in 3600*time.Second</code><br>Each visitor finds the link expired.</td>
 </tr>
 <tr>
 <td>
@@ -98,7 +100,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>Timeout gets 120 nanoseconds, since the number has no unit: write its unit, as in 120*time.Second</code><br>The context of the job is over before it runs.</td>
+<td>❌ <code>Timeout gets 120 nanoseconds, since the number has no unit: write its unit, as in 120*time.Second</code><br>The context of the job is over before it runs.</td>
 </tr>
 </tbody>
 </table>

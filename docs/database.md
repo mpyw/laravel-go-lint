@@ -11,6 +11,8 @@ The code that uses `go.laravel.com/db` is checked today. A mistake in any of the
 
 ## What it reports
 
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. Most reports are in the framework's words. What follows them in parentheses is a hint of the analyzer's own.
 
 ### dbquery
@@ -29,7 +31,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 
 #### Operators
 
-The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`. The builder ignores case and the spaces around one, so `"LIKE"` and `" = "` pass.
+❌ The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`. The builder ignores case and the spaces around one, so `"LIKE"` and `" = "` pass.
 
 `ids` is a slice of IDs, and `posts` is a `*db.Query`.
 
@@ -148,7 +150,7 @@ These methods take an operator:
 
 #### Values that can't be a list
 
-`WhereIn` and `WhereNotIn` take a slice, an array, or a subquery, which is a `*db.Query`. `FindMany` hands its keys to `WhereIn`, and `db.In` takes a slice or an array. The analyzer reports a value of any other type.
+❌ `WhereIn` and `WhereNotIn` take a slice, an array, or a subquery, which is a `*db.Query`. `FindMany` hands its keys to `WhereIn`, and `db.In` takes a slice or an array. The analyzer reports a value of any other type.
 
 `id` is an `int64`, `ids` is a slice of IDs, and `ctx` is a context.
 
@@ -242,7 +244,7 @@ The report is at the value, and the framework's words end with the value's type.
 
 #### Values that can't be an embedding
 
-`WhereVectorSimilarTo` and `OrderByVectorDistance` take a `string`, a `db.Vector` or a pointer to one, a `[]float32`, or what `db.Embed` returns. The analyzer reports a value of any other type, including one defined from these, such as `type Text string`.
+❌ `WhereVectorSimilarTo` and `OrderByVectorDistance` take a `string`, a `db.Vector` or a pointer to one, a `[]float32`, or what `db.Embed` returns. The analyzer reports a value of any other type, including one defined from these, such as `type Text string`.
 
 `floats` is a `[]float64`.
 
@@ -313,7 +315,7 @@ The report is at the value, and the framework's words end with the value's type.
 
 #### Destinations that aren't the pointer a scan needs
 
-A method that scans rows into a value needs the value's pointer. `GetInto`, `SelectInto`, and each destination of `SelectSets` need a pointer to a slice. The others need a pointer to anything. Without it, the framework panics.
+❌ A method that scans rows into a value needs the value's pointer. `GetInto`, `SelectInto`, and each destination of `SelectSets` need a pointer to a slice. The others need a pointer to anything. Without it, the framework panics.
 
 `users` and `comments` are slices of models, `user` is a `User`, and `id` is an `int64`.
 
@@ -431,7 +433,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 
 #### Updates and deletes that the query can't take
 
-An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
+❌ An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
 
 `posts` is a `*db.Query`, and `id` is an `int64`.
 
@@ -517,7 +519,7 @@ The report is at the method that writes. It is the framework's error without its
 
 #### Rows that `db.Rows` can't write
 
-`db.Rows` writes a slice of structs or of `db.Values` as the rows of an insert. The query returns an error, and runs no SQL, when a struct has no field for a column, when the items are of another type, or when no column is named. A field's column is its `db` tag, or its name in snake case.
+❌ `db.Rows` writes a slice of structs or of `db.Values` as the rows of an insert. The query returns an error, and runs no SQL, when a struct has no field for a column, when the items are of another type, or when no column is named. A field's column is its `db` tag, or its name in snake case.
 
 `users` is a slice of `User`, and `user` is one.
 
@@ -589,7 +591,7 @@ The report is the framework's error, without its `db: ` prefix, and with the nea
 
 #### A slice bound to `in (?)`
 
-In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value. `db.In` refuses an empty slice, so check for one first when the slice can be empty.
+❌ In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value. `db.In` refuses an empty slice, so check for one first when the slice can be empty.
 
 <table>
 <thead>
@@ -639,7 +641,7 @@ These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `Se
 
 #### More values than placeholders
 
-SQLite's driver doesn't count the values. It drops those that no `?` takes, or gives them to a later `?` of the query, without an error. So the mistake passes on SQLite, and MySQL and PostgreSQL refuse the query.
+❌ SQLite's driver doesn't count the values. It drops those that no `?` takes, or gives them to a later `?` of the query, without an error. So the mistake passes on SQLite, and MySQL and PostgreSQL refuse the query.
 
 <table>
 <thead>
@@ -678,7 +680,7 @@ The same functions and methods take raw SQL as for [a slice for `in (?)`](#a-sli
 
 #### Queries in the loop of a cursor
 
-A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
+❌ A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
 
 <table>
 <thead>
@@ -758,7 +760,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 
 #### Loops that drop a query's error
 
-`Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the error once, and end. A loop with one variable, or with `_` for the second, runs its body once more, and then ends as if it were done. Nothing fails. The value is then the zero value, which is no row. When a relationship of `With` fails to load, `Chunk`, `ChunkByID`, and `ChunkByIDDesc` give the real page, whose models lack that relationship.
+⚠️ `Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the error once, and end. A loop with one variable, or with `_` for the second, runs its body once more, and then ends as if it were done. Nothing fails. The value is then the zero value, which is no row. When a relationship of `With` fails to load, `Chunk`, `ChunkByID`, and `ChunkByIDDesc` give the real page, whose models lack that relationship.
 
 <table>
 <thead>
@@ -804,7 +806,7 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 
 #### A `Chunk` whose loop changes what the query matches
 
-`Chunk` reads each page with an offset. When the loop takes the rows that it read out of what the query matches, as by deleting them, the next page skips as many rows as were taken out. Nothing fails, and a table with fewer rows than a page passes. `ChunkByID` pages past the last ID instead.
+⚠️ `Chunk` reads each page with an offset. When the loop takes the rows that it read out of what the query matches, as by deleting them, the next page skips as many rows as were taken out. Nothing fails, and a table with fewer rows than a page passes. `ChunkByID` pages past the last ID instead.
 
 <table>
 <thead>
@@ -891,7 +893,7 @@ There is no report when:
 
 #### Column defaults
 
-`Default` takes a string, a bool, an integer, a float, nil, or a `db.Raw`. The analyzer reports a value of any other type, including one defined from these, such as `time.Duration` or `type Status string`. It also reports a `db.Raw` with arguments, since a default can't bind them.
+❌ `Default` takes a string, a bool, an integer, a float, nil, or a `db.Raw`. The analyzer reports a value of any other type, including one defined from these, such as `time.Duration` or `type Status string`. It also reports a `db.Raw` with arguments, since a default can't bind them.
 
 `table` is a `*schema.Blueprint`, and `score` is a `Score`, which is defined as `type Score int`.
 
@@ -961,7 +963,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 
 #### Calls that a blueprint refuses
 
-Some calls of a blueprint can't work on any database. The blueprint keeps the error, and `Create` or `Alter` returns it.
+❌ Some calls of a blueprint can't work on any database. The blueprint keeps the error, and `Create` or `Alter` returns it.
 
 <table>
 <thead>
@@ -1050,7 +1052,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 
 #### A column's place in a new table
 
-`After` and `First` place a column that `schema.Alter` adds, on MySQL and MariaDB. The framework writes the place into the `create table` of `schema.Create` too, where MySQL and MariaDB have no such words, and refuse the statement. SQLite and PostgreSQL get no place, so a test on SQLite passes.
+❌ `After` and `First` place a column that `schema.Alter` adds, on MySQL and MariaDB. The framework writes the place into the `create table` of `schema.Create` too, where MySQL and MariaDB have no such words, and refuse the statement. SQLite and PostgreSQL get no place, so a test on SQLite passes.
 
 <table>
 <thead>
@@ -1099,7 +1101,7 @@ The report is at the method, and in our words. MySQL's own error is of a syntax 
 
 #### An index built online in a transaction
 
-`Online` builds an index on PostgreSQL without blocking writes, which PostgreSQL refuses to do in a transaction. `migrate` runs each migration in one, unless its entry has `NoTransaction`. The other databases ignore `Online`, so a test on SQLite passes.
+❌ `Online` builds an index on PostgreSQL without blocking writes, which PostgreSQL refuses to do in a transaction. `migrate` runs each migration in one, unless its entry has `NoTransaction`. The other databases ignore `Online`, so a test on SQLite passes.
 
 <table>
 <thead>
@@ -1170,7 +1172,7 @@ The analyzer doesn't know your database. An application that never runs on Postg
 
 #### Seeders with one name
 
-`db:seed` runs each name once, and `laravel.CallSeeder` finds the first seeder of a name. So a seeder with the name of an earlier one never runs, and nothing says so.
+⚠️ `db:seed` runs each name once, and `laravel.CallSeeder` finds the first seeder of a name. So a seeder with the name of an earlier one never runs, and nothing says so.
 
 <table>
 <thead>
@@ -1198,7 +1200,7 @@ The report is at the later seeder, and in our words. When both run the same func
 
 #### The list of migrations
 
-A package lists its migrations in `var All = []db.Migration{…}`. The framework refuses the whole list when an entry has no name or no `Run` function, or when two entries have one name.
+❌ A package lists its migrations in `var All = []db.Migration{…}`. The framework refuses the whole list when an entry has no name or no `Run` function, or when two entries have one name.
 
 <table>
 <thead>
@@ -1316,7 +1318,7 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 ```
 
 </td>
-<td><code>r bypasses the transaction opened with db.Transaction; use ctx instead [outer-context]</code></td>
+<td>⚠️ <code>r bypasses the transaction opened with db.Transaction; use ctx instead [outer-context]</code></td>
 </tr>
 <tr>
 <td>
@@ -1330,7 +1332,7 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 ```
 
 </td>
-<td><code>r bypasses the transaction opened with db.Transaction; name the callback's context parameter and use it instead [outer-context]</code></td>
+<td>⚠️ <code>r bypasses the transaction opened with db.Transaction; name the callback's context parameter and use it instead [outer-context]</code></td>
 </tr>
 <tr>
 <td>
@@ -1346,7 +1348,7 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 ```
 
 </td>
-<td><code>outer bypasses the transaction opened with db.Transaction; use ctx instead [outer-context]</code>. A nested transaction holds the connection until it ends, so the framework refuses this query with <code>db.ErrSavepointOpen</code></td>
+<td>❌ <code>outer bypasses the transaction opened with db.Transaction; use ctx instead [outer-context]</code>. A nested transaction holds the connection until it ends, so the framework refuses this query with <code>db.ErrSavepointOpen</code></td>
 </tr>
 <tr>
 <td>
@@ -1363,7 +1365,7 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 ```
 
 </td>
-<td><code>conn bypasses the transaction opened with Begin; use tx instead [outer-handle]</code></td>
+<td>⚠️ <code>conn bypasses the transaction opened with Begin; use tx instead [outer-handle]</code></td>
 </tr>
 </tbody>
 </table>
@@ -1380,7 +1382,7 @@ It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `
 
 #### A comparison with `sql.ErrNoRows`
 
-A query of `go.laravel.com/db` or `go.laravel.com/model` that finds no row returns a `*db.NotFoundError`. It matches `sql.ErrNoRows` for `errors.Is`, and isn't equal to it. So `err == sql.ErrNoRows` is never true for a missing row, and `err != sql.ErrNoRows` always is. The code that was meant for a missing row doesn't run. The report is in our words. `db.IsNotFound(err)` is right too.
+⚠️ A query of `go.laravel.com/db` or `go.laravel.com/model` that finds no row returns a `*db.NotFoundError`. It matches `sql.ErrNoRows` for `errors.Is`, and isn't equal to it. So `err == sql.ErrNoRows` is never true for a missing row, and `err != sql.ErrNoRows` always is. The code that was meant for a missing row doesn't run. The report is in our words. `db.IsNotFound(err)` is right too.
 
 <table>
 <thead>

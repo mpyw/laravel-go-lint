@@ -64,7 +64,9 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 ## What it checks
 
-Each topic of Laravel Go has a page. It shows every report of its analyzers, and the code that they leave alone.
+Each topic of Laravel Go has a page. It shows every report of its analyzers, and the code that they leave alone. A label says how a mistake shows:
+
+❌ The code fails when it runs: a panic, an error, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
 
 ### Data
 
