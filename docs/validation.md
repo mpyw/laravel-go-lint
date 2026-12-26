@@ -1347,7 +1347,7 @@ The framework has no message that tells what is wrong, so the report is in the l
 ```
 
 </td>
-<td><code>rule.Password on requests.StoreAccount.password fails for every value, since it checks only a string, not an requests.Secret: declare Password as string</code></td>
+<td><code>rule.Password on requests.StoreAccount.password fails for every value, since it checks only a string, not a requests.Secret: declare Password as string</code></td>
 </tr>
 </tbody>
 </table>

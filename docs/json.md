@@ -323,7 +323,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 ```
 
 </td>
-<td><code>this dispatch of requests.Notify fails, since its field Sender, an requests.SMTP, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
+<td><code>this dispatch of requests.Notify fails, since its field Sender, a requests.SMTP, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
 </tr>
 </tbody>
 </table>

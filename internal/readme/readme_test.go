@@ -1859,7 +1859,8 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 		for i, s := range spans {
 			if r.pos.Filename == s.path && !dropsResults(es[i].page, r.analyzer) && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
 				// The pages name the example's package requests.
-				got[i] = append(got[i], strings.ReplaceAll(r.message, fmt.Sprintf("example%d.", i), "requests."))
+				example := fmt.Sprintf("example%d.", i)
+				got[i] = append(got[i], strings.NewReplacer(" an "+example, " a requests.", example, "requests.").Replace(r.message))
 			}
 		}
 	}
