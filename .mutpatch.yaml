@@ -10,7 +10,7 @@ env:
 checks:
   # --- Checks that take 5 to 7 GB, since they load every fixture or every example.
   # A runner has 16 GB, so one of them runs at a time.
-  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
+  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
     packages: [./$1, ./cmd/laravelgolint]
     files: [testdata, docs, README.md, go.mod]
     serial: true
@@ -22,6 +22,8 @@ checks:
   - match: ^LGL_ODD_FIXTURES=\./(\w+)/\.\.\. go test .*\./internal/oddcode$
     packages: [./internal/oddcode]
     files: [testdata/go.mod, testdata/go.sum, testdata/$1, testdata/model]
+    # It takes 4 GB, too much for a runner beside one of the checks above.
+    serial: true
 
   # --- The Lean model
   - match: ^go test -tags (leanmodel|factoryoracle|scheduleoracle) .*\./(\S+)$

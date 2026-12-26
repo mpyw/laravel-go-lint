@@ -22,10 +22,15 @@ profile=$work/profile
 # internal/generated, and internal/program/vetted only serve the tests, so
 # they ship nothing and aren't measured.
 module=$(go list -m)
-packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" -e "$module/internal/random" -e "$module/internal/generated" -e "$module/internal/program/vetted" | paste -sd, -)
+packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" -e "$module/internal/random" -e "$module/internal/generated" -e "$module/internal/program/vetted")
 if [ -n "$LGL_COVERAGE_ONLY" ]; then
-	packages=$LGL_COVERAGE_ONLY
+	# It comes from the list, so that the control fails when the list leaves out too much.
+	packages=$(grep -x -F -e "$module/${LGL_COVERAGE_ONLY#./}" <<< "$packages") || {
+		echo "LGL_COVERAGE_ONLY is $LGL_COVERAGE_ONLY, which is none of the packages that coverage.sh measures"
+		exit 1
+	}
 fi
+packages=$(paste -sd, - <<< "$packages")
 # -p 2: internal/readme and internal/oddcode take 5 to 6 GB each, and a runner of
 # CI has 16. There, internal/oddcode takes more than the 10 minutes that go test
 # gives a package.

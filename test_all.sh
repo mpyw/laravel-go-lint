@@ -5,6 +5,9 @@
 
 set -o pipefail
 
+# Each makes a check smaller. Only a control may do that, and it sets its own.
+unset LGL_COVERAGE_ONLY LGL_ODD_FIXTURES
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'

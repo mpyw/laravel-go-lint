@@ -26,8 +26,8 @@ REPO = Path(__file__).resolve().parents[1]
 INVARIANTS = REPO / "proof" / "INVARIANTS.md"
 CONTROLS = REPO / "mutants"
 ID_RE = re.compile(r"([A-Z]+)[0-9]+[a-z]?")
-# Control "a name", and controls "one", "two", and "three".
-CITED_RE = re.compile(r'\b[Cc]ontrols? ("[^"|]+"(?:(?:,| and|, and) "[^"|]+")*)')
+# Control "a name", controls "one", "two", and "three", and controls from "one" to "three".
+CITED_RE = re.compile(r'\b[Cc]ontrols? (?:from )?("[^"|]+"(?:(?:,| and|, and| to) "[^"|]+")*)')
 FAMILY_RE = re.compile(r"## ([A-Z]+)\. ")
 
 

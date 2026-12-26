@@ -67,7 +67,8 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(self.controls()[1], ["no controls"])
 
     def test_a_cited_control_that_is_not_there_fails(self):
-        for text in ('Control "two".', 'Controls "one" and "two".', 'The controls "one", "two", and "one".'):
+        for text in ('Control "two".', 'Controls "one" and "two".', 'The controls "one", "two", and "one".',
+                     'The controls from "one" to "two".', 'The controls from "two" to "one".'):
             self.assertEqual(c.check_cited(f"\n{text}", ["one"]), ["line 2: no control is named 'two'"], text)
             self.assertEqual(c.check_cited(text, ["one", "two"]), [], text)
 

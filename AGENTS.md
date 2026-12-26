@@ -302,10 +302,11 @@ When the code of a control changes, its patch may no longer apply. It is then `I
 mutpatch keeps the result of a control until something that its check reads changes. `.mutpatch.yaml` says what that is:
 
 - `packages` stands for the packages that the tests are built from. They are found in the code.
-- `files` has the rest, such as the folders in `testdata` whose fixtures a test loads. When a test loads another folder, add it there. The check runs with only these files, so it fails without a bug when one is missing.
+- `files` has the rest, such as the folders in `testdata` whose fixtures a test loads. When a test loads another folder, add it there. The check runs with only these files, so most tests fail without a bug when one is missing.
+- A test that skips or passes when a file is missing hides the mistake, and the kept result can then be wrong. So don't write such a test.
 - A check that no entry matches runs again after each change. So give the package of a new analyzer an entry.
 
-CI runs all controls in 8 shards. It takes the kept results from the last run of the pull request, or of `main`. A change of `mise.toml`, of a `go.mod`, or of `env` in `.mutpatch.yaml` runs them all again.
+CI runs all controls in 8 shards. It takes the kept results from the last run of the pull request, or of `main`. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them.
 
 > [!WARNING]
 > Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
