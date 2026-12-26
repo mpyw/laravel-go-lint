@@ -13,7 +13,7 @@ The workflows that `go.laravel.com/workflow` is given, and the names of their st
 | ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
 | ⚠️ | Nothing fails, but the result is wrong |
 
-In the examples, `r` is a `*web.Request`, and `s` is the `*schedule.Schedule` that a schedule function gets. `deliver` is a function of the package.
+In the examples, `r` is a `*web.Request`, and `deliver` is a function of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
