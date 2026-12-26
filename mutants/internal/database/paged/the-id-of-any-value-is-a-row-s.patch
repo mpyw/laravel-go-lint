@@ -1,0 +1,16 @@
+the ID of any value is a row's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -742,7 +742,7 @@
+ 	}
+ 	field, ok := ast.Unparen(value).(*ast.SelectorExpr)
+ 
+-	return ok && field.Sel.Name == "ID" && b.row(field.X)
++	return ok && field.Sel.Name == "ID" && field.X != nil
+ }
+ 
+ // equality reads l as a condition that a column equals a value.

@@ -316,6 +316,29 @@ func (f field) span(item string) (low, high, step int) {
 	return low, high, step
 }
 
+// Values are the values that the field at i names, when the framework parses text.
+func Values(i int, text string) []int {
+	var named [60]bool
+	for item := range strings.SplitSeq(text, ",") {
+		low, high, step := fields[i].span(item)
+		for v := low; v <= high; v += step {
+			named[v] = true
+			// A step may pass the largest int.
+			if step > high-v {
+				break
+			}
+		}
+	}
+	var out []int
+	for v, ok := range named {
+		if ok {
+			out = append(out, v)
+		}
+	}
+
+	return out
+}
+
 // Split is Cron's: the expression's five fields, or its problem
 // (schedule/cron.go:70-77, schedule/frequencies.go:37-45).
 func Split(expr string) ([5]string, *Problem) {

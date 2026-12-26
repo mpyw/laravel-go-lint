@@ -1,0 +1,15 @@
+a counter of a paged row isn't set
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -362,7 +362,6 @@
+ 				}
+ 			}
+ 		case *ast.IncDecStmt:
+-			set(n.X)
+ 		case *ast.IndexExpr:
+ 			harmless[ast.Unparen(n.X)] = true
+ 		case *ast.CallExpr:

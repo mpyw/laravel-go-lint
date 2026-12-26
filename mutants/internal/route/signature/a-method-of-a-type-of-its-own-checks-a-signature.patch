@@ -1,0 +1,16 @@
+a method of a type of its own checks a signature
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -321,7 +321,7 @@
+ 			return true
+ 		}
+ 		signature := obj.Signature()
+-		if signature.Recv() == nil || !types.IsInterface(signature.Recv().Type()) {
++		if signature.Recv() == nil {
+ 			return false
+ 		}
+ 

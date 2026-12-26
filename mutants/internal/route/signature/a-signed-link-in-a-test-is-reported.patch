@@ -1,0 +1,18 @@
+a signed link in a test is reported
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -247,9 +247,7 @@
+ 		case *ast.BasicLit:
+ 			fact.reads(pass, text(pass.TypesInfo, n))
+ 		case *ast.CallExpr:
+-			if inTest(pass, n.Pos()) {
+-				return true
+-			}
++			_ = inTest(pass, n.Pos())
+ 			if given, ok := g.Given(n, stack); ok {
+ 				fact.Given = append(fact.Given, given)
+ 			}

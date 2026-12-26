@@ -1,6 +1,6 @@
 the routes page shows a missing parameter that the analyzer doesn't give
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
 index 5ceac3afd5d8..3c5151a93d2b 100644

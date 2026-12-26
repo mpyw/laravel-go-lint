@@ -1,0 +1,16 @@
+CORS with cookies needs no every origin
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -135,7 +135,7 @@
+ 	patterns, patternsKnown := list(pass.TypesInfo, fields["AllowedOriginPatterns"])
+ 	star := slices.ContainsFunc(origins, func(e ast.Expr) bool { return text(pass.TypesInfo, e) == "*" })
+ 	none := originsKnown && patternsKnown && len(origins) == 0 && len(patterns) == 0
+-	if credentials := fields["AllowCredentials"]; credentials != nil && truth(pass.TypesInfo, credentials.Value) && (star || none) {
++	if credentials := fields["AllowCredentials"]; credentials != nil && truth(pass.TypesInfo, credentials.Value) && (star || none || true) {
+ 		why := "no origin is listed"
+ 		if star {
+ 			why = "AllowedOrigins has \"*\""

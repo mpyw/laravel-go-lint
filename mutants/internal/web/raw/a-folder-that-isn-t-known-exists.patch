@@ -1,0 +1,16 @@
+a folder that isn't known exists
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -298,7 +298,7 @@
+ 	// The parameters of a signed URL are the application's own, so only the body is surely the
+ 	// visitor's. A relative path is cleaned before it is opened, so that /.. after a folder's
+ 	// name that doesn't exist leads out too.
+-	if origin != input.Body || before == "" || (!known || strings.HasPrefix(before, "/")) && !strings.HasSuffix(before, "/") {
++	if origin != input.Body || before == "" || strings.HasPrefix(before, "/") && !strings.HasSuffix(before, "/") {
+ 		return ""
+ 	}
+ 

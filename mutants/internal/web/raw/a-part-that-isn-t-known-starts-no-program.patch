@@ -1,0 +1,16 @@
+a part that isn't known starts no program
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -244,7 +244,7 @@
+ 		line += piece.Constant
+ 		if !piece.Known && piece.Input == nil {
+ 			// It may hold anything, a pipe included.
+-			line += "|"
++			line += ""
+ 		}
+ 	}
+ 	before, known := "", true

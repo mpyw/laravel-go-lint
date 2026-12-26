@@ -1,0 +1,15 @@
+ExecContext takes a ? on every database
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -350,7 +350,6 @@
+ 	placeholder := "?"
+ 	switch t.binds {
+ 	case native:
+-		placeholder = "placeholder of the database"
+ 	case none:
+ 		return ""
+ 	}

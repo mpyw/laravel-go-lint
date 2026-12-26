@@ -1,0 +1,16 @@
+what a function inside returns is the value
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -631,7 +631,7 @@
+ 	}
+ 	ast.Inspect(fill.Body, func(n ast.Node) bool {
+ 		if _, ok := n.(*ast.FuncLit); ok {
+-			return false
++			return true
+ 		}
+ 		ret, ok := n.(*ast.ReturnStmt)
+ 		switch {

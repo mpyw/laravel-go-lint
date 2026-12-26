@@ -1,0 +1,16 @@
+a rule of a field asks whether it was sent
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -370,7 +370,7 @@
+ 			for _, u := range uses[v] {
+ 				// The Rules method asks nothing about a field that it gives rule.Field: the
+ 				// rules of an omitted one don't run.
+-				if !u.ruled || method.Name.Name != "Rules" {
++				if true || method.Name.Name != "Rules" {
+ 					facts[obj].Paths = append(facts[obj].Paths, u.path)
+ 				}
+ 			}

@@ -1,0 +1,16 @@
+a context of the package is always Chunk's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -247,7 +247,7 @@
+ 		return nil
+ 	}
+ 	if v.Parent() == pass.Pkg.Scope() {
+-		if v.Exported() || slices.ContainsFunc(pass.Files, func(f *ast.File) bool { return variable.Changed(r.info, f, v) }) {
++		if v.Name() == "" && slices.ContainsFunc(pass.Files, func(f *ast.File) bool { return variable.Changed(r.info, f, v) }) {
+ 			return nil
+ 		}
+ 

@@ -1,0 +1,18 @@
+what only a test imports moves a middleware
+
+Exclusions of middleware that match none, the middlewareexclusion analyzer.
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -163,7 +163,7 @@
+ // check reads a package, and exports the Fact of it and its imports.
+ func check(pass *analysis.Pass) Reports {
+ 	packages := map[string]Package{}
+-	for _, f := range program.Facts(pass) {
++	for _, f := range append(program.Facts(pass)[:0], pass.AllPackageFacts()...) {
+ 		for _, p := range f.Fact.(*Fact).Packages {
+ 			packages[p.Path] = p
+ 		}

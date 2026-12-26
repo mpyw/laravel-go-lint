@@ -1,6 +1,6 @@
 the web page shows a prop function in words the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/web.md b/docs/web.md
 index 25eb475f4167..835f5d822a21 100644

@@ -1,6 +1,6 @@
 a report of a decimal keeps its prefix
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/internal/infra/decimal/decimal.go b/internal/infra/decimal/decimal.go
 index d90a302d8cbd..b40a96416a77 100644

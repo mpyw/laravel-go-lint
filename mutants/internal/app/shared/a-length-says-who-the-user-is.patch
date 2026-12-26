@@ -1,0 +1,16 @@
+a length says who the user is
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -546,7 +546,7 @@
+ 	return slices.ContainsFunc(slices.Collect(ast.Preorder(e)), func(n ast.Node) bool {
+ 		id, ok := n.(*ast.Ident)
+ 
+-		return ok && (r.info.Uses[id] == types.Universe.Lookup("len") || r.lengths[r.info.Uses[id]])
++		return ok && (r.info.Uses[id] == types.Universe.Lookup("cap") || r.lengths[r.info.Uses[id]])
+ 	})
+ }
+ 

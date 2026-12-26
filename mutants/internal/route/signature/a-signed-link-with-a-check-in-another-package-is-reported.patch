@@ -1,0 +1,18 @@
+a signed link with a check in another package is reported
+
+A signed link in a program that never verifies a signature.
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -143,7 +143,7 @@
+ 	fact := &Fact{}
+ 	for _, f := range program.Facts(pass) {
+ 		imported := f.Fact.(*Fact)
+-		fact.Checked = fact.Checked || imported.Checked
++		_ = imported.Checked
+ 		fact.Reading = append(fact.Reading, imported.Reading...)
+ 		fact.Routes = append(fact.Routes, imported.Routes...)
+ 		fact.Given = append(fact.Given, imported.Given...)

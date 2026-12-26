@@ -1,0 +1,16 @@
+the fix of a number compares a text
+
+Check: cd testdata && go test -count=1 -run TestTheFixOfATextAnswersAsBefore ./oracle
+
+diff --git a/testdata/web/raw/safe/safe.go b/testdata/web/raw/safe/safe.go
+--- a/testdata/web/raw/safe/safe.go
++++ b/testdata/web/raw/safe/safe.go
+@@ -259,7 +259,7 @@
+ 		return web.Fail(err)
+ 	}
+ 
+-	return users(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) > ?", least), r)
++	return users(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) > ?", strconv.Itoa(least)), r)
+ }
+ 
+ func CountedBetween(r *web.Request) *web.Response {

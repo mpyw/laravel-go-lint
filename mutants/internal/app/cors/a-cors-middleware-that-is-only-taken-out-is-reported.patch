@@ -1,0 +1,18 @@
+a CORS middleware that is only taken out is reported
+
+middleware.HandleCORS that lets other sites in.
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -28,7 +28,7 @@
+ 
+ // stacking are the names of the framework's functions that add a middleware to
+ // run. Remove and Without take one for its type alone.
+-var stacking = map[string]bool{"Append": true, "Prepend": true, "Replace": true, "Middleware": true}
++var stacking = map[string]bool{"Append": true, "Prepend": true, "Replace": true, "Remove": true, "Middleware": true}
+ 
+ // Run reports each HandleCORS that is written in a call that adds it, but for
+ // one in a test, and for one that the code adds only under a condition, as a

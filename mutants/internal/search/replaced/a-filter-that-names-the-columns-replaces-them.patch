@@ -1,0 +1,16 @@
+a filter that names the columns replaces them
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/replaced.go
+--- a/internal/search/replaced/replaced.go
++++ b/internal/search/replaced/replaced.go
+@@ -99,7 +99,7 @@
+ 			args = args[1:]
+ 		}
+ 		column, ok := stringOf(pass, args[0])
+-		if ok && !strings.Contains(filter, column) && !slices.Contains(columns, column) {
++		if ok && (!strings.Contains(filter, column) || true) && !slices.Contains(columns, column) {
+ 			columns = append(columns, column)
+ 		}
+ 	}

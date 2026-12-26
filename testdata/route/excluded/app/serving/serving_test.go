@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
+	_ "example.com/app/route/excluded/app/faked"
 	"example.com/app/route/excluded/echo"
 )
 

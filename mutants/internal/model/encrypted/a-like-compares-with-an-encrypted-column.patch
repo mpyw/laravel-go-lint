@@ -1,0 +1,16 @@
+a like compares with an encrypted column
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+--- a/internal/model/encrypted/encrypted.go
++++ b/internal/model/encrypted/encrypted.go
+@@ -96,7 +96,7 @@
+ 		var operator string
+ 		if operator, ok = call.Text(r.pass.TypesInfo, c.Args[1]); ok {
+ 			spec.value = 2
+-			spec.report, ok = operators[operator]
++			spec.report = operators[operator]
+ 		}
+ 	}
+ 	if !ok || !r.compared(c.Args[spec.value]) {

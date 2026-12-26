@@ -1,0 +1,16 @@
+a query string in a variable is only read by Get
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -673,7 +673,7 @@
+ 	}
+ 	v := f.local(assign.Lhs[0])
+ 
+-	return v != nil && !slices.ContainsFunc(f.uses[v], func(id *ast.Ident) bool { return !f.reads(id, "Get", "Has") })
++	return v != nil || !slices.ContainsFunc(f.uses[v], func(id *ast.Ident) bool { return !f.reads(id, "Get", "Has") })
+ }
+ 
+ // lends reports whether call takes the request at id as a context, or is one of the

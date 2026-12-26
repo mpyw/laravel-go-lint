@@ -1,0 +1,16 @@
+a failed response without an earlier write is reported
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/committed/committed.go b/internal/web/committed/committed.go
+--- a/internal/web/committed/committed.go
++++ b/internal/web/committed/committed.go
+@@ -88,7 +88,7 @@
+ 			if branch.Init == nil && i > 0 {
+ 				earlier, before = literal.Body.List[:i-1], literal.Body.List[i-1]
+ 			}
+-			if !slices.ContainsFunc(earlier, tx.writes) {
++			if !slices.ContainsFunc(earlier, tx.writes) && false {
+ 				continue
+ 			}
+ 			if response := tx.commits(branch, before); response != nil {

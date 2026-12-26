@@ -1,0 +1,16 @@
+a method expression has no receiver among its arguments
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -168,7 +168,7 @@
+ 	if sel, ok := fun.(*ast.SelectorExpr); ok {
+ 		if selection := c.pass.TypesInfo.Selections[sel]; selection != nil && selection.Kind() == types.MethodExpr {
+ 			// The receiver is the first argument.
+-			shift = 1
++			shift = 0
+ 		}
+ 	}
+ 	name := fn.Origin().FullName()

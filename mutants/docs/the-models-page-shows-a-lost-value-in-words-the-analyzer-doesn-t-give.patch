@@ -1,6 +1,6 @@
 the models page shows a lost value in words the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/models.md b/docs/models.md
 index fcd9f2f9da50..22ce6af2809c 100644

@@ -5,7 +5,7 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 | Analyzer | Reports |
 | --- | --- |
 | [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take |
-| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, a [`workflow.CurrentStep` of the run](#a-step-that-asks-the-run), which panics, a [`queue:"model"` tag](#a-model-that-a-workflow-stores-whole), which does nothing on a workflow, an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, a [`workflow.CurrentStep` of the run](#a-step-that-asks-the-run), which panics, a [`queue:"model"` tag](#a-model-that-a-workflow-stores-whole), which does nothing on a workflow, [mail or an increment that runs again](#work-that-runs-again), an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
 
 ## What it reports
 
@@ -1563,6 +1563,45 @@ To run steps side by side, start each with `run.Go`, and collect them with `Wait
 </tbody>
 </table>
 
+#### Work that runs again
+
+Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too, also in a function literal. An increment of a query that may ask for the counted column has none, since it may find no row the second time. The framework says nothing, so it is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Onboard struct{ Email string }
+
+ func (w Onboard) Handle(run *workflow.Run) error {
+-	if err := mail.Send(run, w.welcome()); err != nil {
++	if err := run.Do("welcome", func(ctx context.Context) error {
++		return mail.Send(ctx, w.welcome())
++	}); err != nil {
+ 		return err
+ 	}
+
+ 	return run.Sleep(72 * time.Hour)
+ }
+
+ func (w Onboard) welcome() mail.Message {
+ 	return mail.Message{Subject: "Welcome", Text: "Welcome, " + w.Email}
+ }
+```
+
+</td>
+<td><code>mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step</code></td>
+</tr>
+</tbody>
+</table>
+
+A step that fails after its mail was sent sends it again when it is tried again, so let the mail be the last thing that the step does.
+
 #### A model that a workflow stores whole
 
 A job's field that is tagged `queue:"model"` is stored as the model's ID, and the worker reads the row again. A workflow has no such tag. The framework says nothing of it, and stores the whole model when the run starts. A step that runs a week later gets the row as it was then, unless it reads it itself.
@@ -2627,10 +2666,31 @@ func (w Welcome) Handle(run *workflow.Run) error {
 </td>
 <td>When <code>send</code> is to be tried again, <code>notify</code> ends <code>Handle</code>, and the run goes on later. A goroutine isn't reported when code after it uses the run, or when any code gives the run to a function, a variable, or a deferred call. A step that may have a single try isn't either.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Remind struct{ Quiet bool }
+
+func (w Remind) Handle(run *workflow.Run) error {
+	if err := mail.Send(run, mail.Message{}); err != nil {
+		return err
+	}
+	if w.Quiet {
+		return nil
+	}
+
+	return run.Sleep(time.Hour)
+}
+```
+
+</td>
+<td>The run may end before it sleeps. Only the statements of <code>Handle</code> that every run goes through are read, up to the first that can return without an error: a call under an <code>if</code>, in a loop, or in another function isn't reported. Neither is a <code>Handle</code> with a <code>goto</code>, a sleep of no constant time or <code>run.SleepUntil</code>, or a wait of a <code>Handle</code> that calls <code>run.Inbox</code>.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags, and in [`abandoned`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/abandoned) for goroutines.
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags, in [`abandoned`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/abandoned) for goroutines, and in [`replayed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/replayed) for work that runs again.
 
 ## What is still planned
 

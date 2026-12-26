@@ -1,0 +1,16 @@
+the length of a page changes it
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -408,7 +408,7 @@
+ 
+ // called finds the arguments that a call in the loop leaves as they are.
+ func (b *body) called(expr *ast.CallExpr, harmless map[ast.Node]bool) {
+-	if name, ok := ast.Unparen(expr.Fun).(*ast.Ident); ok && b.info.Uses[name] == types.Universe.Lookup("len") {
++	if name, ok := ast.Unparen(expr.Fun).(*ast.Ident); ok && b.info.Uses[name] == nil {
+ 		harmless[ast.Unparen(expr.Args[0])] = true
+ 	}
+ 	c := call.Of(b.info, expr)

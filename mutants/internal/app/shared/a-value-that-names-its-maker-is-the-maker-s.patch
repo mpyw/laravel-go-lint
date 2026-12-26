@@ -1,0 +1,16 @@
+a value that names its maker is the maker's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -438,7 +438,7 @@
+ 			// Whether anyone is signed in says nothing of who.
+ 			return !r.asksForAnyone(n)
+ 		case *ast.CompositeLit:
+-			return !r.namesMaker(n)
++			return true
+ 		case *ast.Ident:
+ 			if read == "" {
+ 				read = r.tainted[r.info.Uses[n]]

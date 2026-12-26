@@ -3,15 +3,15 @@ a function that takes any value authorizes it
 Check: go test -count=1 ./webform
 
 diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
-index 99af1d693f61..a7242d6b7a19 100644
 --- a/internal/web/unasked/unasked.go
 +++ b/internal/web/unasked/unasked.go
-@@ -216,7 +216,7 @@
+@@ -513,6 +513,9 @@
+ 	}
+ 	switch t := t.Underlying().(type) {
  	case *types.Interface:
- 		asker := types.NewMethodSet(t).Lookup(nil, "Authorize")
- 
--		return asker != nil && takesRequest(asker.Obj().(*types.Func))
-+		return asker == nil || true
- 	case *types.Signature:
- 		return holdsAsker(t.Params(), depth) || holdsAsker(t.Results(), depth)
- 	case *types.Tuple:
++		if t.NumMethods() == 0 {
++			return true
++		}
+ 		for method := range t.Methods() {
+ 			if method.Name() == name {
+ 				return name == "Rules" || takesRequest(method)

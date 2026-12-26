@@ -1,0 +1,16 @@
+a field whose presence is asked is reported
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -101,7 +101,7 @@
+ 	}
+ 	for _, g := range found {
+ 		if !read[g.root] || vars.Given(g.root) || slices.ContainsFunc(uses[g.root], func(u use) bool {
+-			return u.touches(g.path) && !values[u.value]
++			return u.touches(g.path) && !values[u.value] && false
+ 		}) || usedByMethod(pass, g) {
+ 			continue
+ 		}

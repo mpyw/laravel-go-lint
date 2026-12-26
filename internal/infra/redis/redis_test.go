@@ -1,6 +1,9 @@
 package redis
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"go/types"
 	"testing"
 
@@ -15,9 +18,22 @@ func TestAFactIsPassedOn(t *testing.T) {
 	}
 	for path, want := range map[string]bool{"example.com/app/nightly": true, "go.laravel.com/redis": false} {
 		exported := false
+		imported := types.NewPackage("example.com/app/views", "views")
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, "p.go", `package p; import _ "example.com/app/views"`, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
 		pass := &analysis.Pass{
-			Pkg:               types.NewPackage(path, "p"),
-			AllPackageFacts:   func() []analysis.PackageFact { return []analysis.PackageFact{{Fact: new(Changes)}} },
+			Fset:  fset,
+			Files: []*ast.File{file},
+			Pkg:   types.NewPackage(path, "p"),
+			TypesInfo: &types.Info{Defs: map[*ast.Ident]types.Object{
+				file.Imports[0].Name: types.NewPkgName(token.NoPos, nil, "_", imported),
+			}},
+			AllPackageFacts: func() []analysis.PackageFact {
+				return []analysis.PackageFact{{Package: imported, Fact: new(Changes)}}
+			},
 			ExportPackageFact: func(fact analysis.Fact) { fact.AFact(); exported = true },
 		}
 		if got := check(pass); got != want || exported != want {

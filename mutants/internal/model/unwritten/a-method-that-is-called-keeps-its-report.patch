@@ -1,0 +1,16 @@
+a method that is called keeps its report
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -58,7 +58,7 @@
+ 	// A method that the package calls may be called for its fields.
+ 	for _, used := range info.Uses {
+ 		// A call of a generic type's method uses an instance of it.
+-		if f, ok := used.(*types.Func); ok && f.Origin() == method {
++		if f, ok := used.(*types.Func); ok && f.Origin() == method && false {
+ 			return
+ 		}
+ 	}

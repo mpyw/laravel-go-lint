@@ -3,11 +3,10 @@ a function that validates any value validates none
 Check: go test -count=1 ./webform
 
 diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
-index 99af1d693f61..9201e0423f17 100644
 --- a/internal/web/unasked/unasked.go
 +++ b/internal/web/unasked/unasked.go
-@@ -50,10 +50,12 @@
- 		name, t := formOf(pass.TypesInfo, n.(*ast.CallExpr))
+@@ -281,10 +281,12 @@
+ 		name, _, t := formvar.Of(pass.TypesInfo, n.(*ast.CallExpr))
  		switch {
  		case name == "":
 -		case asking[name] == "" && (t == nil || schema.HasTypeParam(t)):
@@ -19,5 +18,5 @@ index 99af1d693f61..9201e0423f17 100644
 +				validated.Set(t, true)
 +			}
  		case t == nil:
- 		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
+ 		case inTest || inMiddleware(pass.TypesInfo, stack):
  		case hasAuthorize(t):

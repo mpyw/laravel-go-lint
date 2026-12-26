@@ -3,15 +3,14 @@ a form that a test binds is reported
 Check: go test -count=1 ./webform
 
 diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
-index 99af1d693f61..7f0ec1f17eab 100644
 --- a/internal/web/unasked/unasked.go
 +++ b/internal/web/unasked/unasked.go
-@@ -55,7 +55,7 @@
- 		case asking[name] == "":
- 			validated.Set(t, true)
- 		case t == nil:
--		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
-+		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_tests.go") || inMiddleware(pass.TypesInfo, stack):
- 		case hasAuthorize(t):
- 			found = append(found, finding{n, name, t})
+@@ -273,7 +273,7 @@
+ 		if !push {
+ 			return true
  		}
+-		inTest := strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go")
++		inTest := strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_tests.go")
+ 		if literal, ok := n.(*ast.CompositeLit); ok {
+ 			fact.Application = fact.Application || !inTest && len(literal.Elts) > 0 && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(literal)), nil) == "go.laravel.com.Options"
+ 			return true

@@ -1,0 +1,16 @@
+an update in a branch writes what it must not
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -123,7 +123,7 @@
+ 		return nil
+ 	}
+ 	update := updates[fn.Origin().FullName()]
+-	if update == "" || conditional(stack) {
++	if update == "" || conditional(stack) && false {
+ 		return nil
+ 	}
+ 	literal, ok := ast.Unparen(call.Args[len(call.Args)-1]).(*ast.CompositeLit)

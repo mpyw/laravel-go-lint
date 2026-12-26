@@ -32,21 +32,26 @@ Some analyzers use other words:
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `workflow`, on tags | The framework ignores the tag, without a message |
+| `workflow`, on work outside a step | The work is done twice, without a message |
 | `event` | The framework ignores the method or the listener, without a message |
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
+| `rawinput` | The framework takes the text as it is, without a message |
 | `routetable`, on a second fallback and on `routing.In` without values | The application boots, and nothing says why the route answers nothing |
 | `cachelock` | The framework takes a release by another owner without a message |
 | `redisclient` | The error of go-redis doesn't say who closed the client |
 | `durationunit` | The framework takes the nanoseconds as they are, mostly without a message |
+| `routetable`, on a route outside its group | The route answers without the group's middleware, and nothing says so |
+| `routeurl`, on a signed link that nothing checks | The route answers the changed link, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
+| `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
-| `sharedwrite` | The other requests read what was written, without a message |
+| `sharedwrite` | The other requests read what was written, or what was cached for one visitor, without a message |
 | `consolemarkup` | The framework prints the tag, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
@@ -55,7 +60,9 @@ Some analyzers use other words:
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
+| `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
+| `storagepath`, on an upload under its visitor's name | The framework overwrites the file, without a message |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
@@ -63,6 +70,7 @@ Some analyzers use other words:
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
+| `searchquery`, on a filter option | The engine gets the option in the place of the conditions, without a message |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -94,6 +102,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A call that `middlewareexclusion` reports | Run the middleware all the same |
 | A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
+| An update of a `Value` that `modelwrite` reports | Empty the column for a request that sends nothing, and keep it when the update is given the `Sometimes` |
 | A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
 | A delete that `modelwrite` reports | Remove the row, though it has a `deleted_at` |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
@@ -113,10 +122,12 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A column that `jsontype` says a job lacks | Give the job an empty one, though the row has a value, or empty it in the row |
+| A column that `jsontype` says a model from the cache lacks | Read it empty on the second call, or empty it in the row |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
 | A body that `mailbody` reports | Be left out of the email that is sent |
+| A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | A lock that `cachelock` reports | Never release it, or let the work run beside the owner |
 | A duration that `durationunit` reports for a lock or a value of the cache | End it at once |
@@ -127,6 +138,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
 | A limit that `searchquery` reports | Find more than the limit |
+| A filter option that `searchquery` reports | Send the option to the engine, and no condition of the search |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | Raw SQL with more values than placeholders that `dbquery` reports | Run on SQLite without an error |
@@ -217,6 +229,8 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | [A missing row](../testdata/oracle/missing_row_test.go) | The oracle runs each case of [`missing.go`](../testdata/database/missing/missing.go) on an empty table. Each query must fail with a `*db.NotFoundError`, and the case must take it for a missing row exactly when it has no report. |
 | [An `or` beside a relationship's key](../testdata/database/widened) | The oracle runs each case on the posts of two users. One with a report must give a post of the other user, and each fixed one must not. One with a filter outside the group must give no post that the filter leaves out either. |
+| [Loops that drop a query's error](../testdata/database/iterated) | The oracle runs each case on a database without the table. One with a report must run its body once and give no error, and each fixed one must give the error without running it. |
+| [A `Chunk` whose loop changes what it matches](../testdata/database/paged) | The oracle runs each case on five rows, with pages of two. One with a report must leave rows that the loop was to change, and one without must leave none. The loops of [`seen.go`](../testdata/database/paged/seen.go) tell each row that they read, with a second database: one with a report must miss a row, and one without must read all five. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## Events, broadcasting and notifications
@@ -274,6 +288,10 @@ One more check keeps the schemas honest:
 
 [The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
 
+[The oracle of encrypted columns](../testdata/oracle/encrypted_test.go) runs each case of [`encrypted`](../testdata/model/encrypted) on a row with an encrypted token. One with a report must not give what a database that compares the values gives, and one without must.
+
+[The oracle of `Updating` hooks](../testdata/oracle/unwritten_test.go) updates a row with each hook of [`unwritten`](../testdata/model/unwritten). The row must hold what a hook without a report sets, and not what one with a report does.
+
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
 ## Queues and workflows
@@ -292,6 +310,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
 | [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
+| [Work outside a step](../testdata/queue/replayed) | The oracle runs each workflow to its end over its sleeps and waits, and counts the emails and the increments. One with a report must do its work twice or more, and one of the right ones at most once. |
 | [Operations on another goroutine](../testdata/queue/abandoned) | The oracle runs each workflow. One with a report must be completed with an operation that is still pending, and no other one may be. Where a step fails once, it must be tried twice, and the step after it must run once. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
@@ -366,8 +385,12 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
 | [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
 | [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
+| [Rules that never run](../testdata/oracle/web_unrun_test.go) | The oracle gives each case of [`unrun.go`](../testdata/web/unrun/unrun.go) an empty object. The call that is reported must give no error, and the one that the report names a 422. The cases of the program [`publisher`](../testdata/web/unrun/publisher/publisher.go), whose reports are at its `main` function, do the same. |
+| [Tags that nothing reads](../testdata/oracle/web_untagged_test.go) | The oracle gives each case of [`untagged.go`](../testdata/web/untagged/untagged.go) an input that its tags would refuse or name. The call must pass, and leave the named field empty. The forms of [`fixed.go`](../testdata/web/untagged/fixed/fixed.go), written as the reports say, must refuse or fill it. |
 | [`web.Fail` of nil](../testdata/oracle/failnil_test.go) | The oracle gives each case of [`failnil.go`](../testdata/web/failnil/failnil.go) a request. The response of a case with a report must hold the framework's error, and that of one without must not. |
 | [Statuses](../testdata/oracle/status_test.go) | The oracle gives each case of [`status.go`](../testdata/web/status/status.go) a request. One with a report must answer with a 500, and each with the status that the case gives. |
+| [Committed failures](../testdata/oracle/web_committed_test.go) | The oracle gives each case of [`committed.go`](../testdata/web/committed/committed.go) a database where the write of an item fails. A case with a report must answer with a failure, and keep its order. The database is SQLite: PostgreSQL refuses the commit, as W29 says. |
+| [Texts of a request](../testdata/oracle/raw_input_test.go) | The oracle sends each handler of [`holes.go`](../testdata/web/raw/holes/holes.go) and [`safe.go`](../testdata/web/raw/safe/safe.go) texts that call a function of SQL, start a command, hold a script, or lead out of a folder. They must work in each handler with a report, and in none that has the fix of one or checks the text. An ordinary text must give the same rows with a fix as without it |
 | [Session values](../testdata/web/remembered) | The oracle puts the value of each case in a session, and reads it in the same request and in the next. A read with a report must not hold, and one without must. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |

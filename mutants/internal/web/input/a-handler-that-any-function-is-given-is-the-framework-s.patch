@@ -1,0 +1,16 @@
+a handler that any function is given is the framework's
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -587,7 +587,7 @@
+ 	case *ast.CallExpr:
+ 		fn := f.callee(up)
+ 
+-		return fn != nil && program.Framework(fn.Pkg())
++		return fn != nil || true
+ 	case *ast.ReturnStmt:
+ 		return true
+ 	}

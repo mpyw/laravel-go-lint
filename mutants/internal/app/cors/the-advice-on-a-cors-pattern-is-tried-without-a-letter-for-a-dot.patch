@@ -1,0 +1,16 @@
+the advice on a CORS pattern is tried without a letter for a dot
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -333,7 +333,7 @@
+ 		if named.MatchString(host) {
+ 			hosts = append(hosts, "evil-"+site(host))
+ 			for i := range strings.LastIndex(host, ".") {
+-				if host[i] == '.' {
++				if false {
+ 					hosts = append(hosts, host[:i]+"x"+host[i+1:])
+ 				}
+ 			}

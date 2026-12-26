@@ -1,0 +1,16 @@
+a later write of another model puts a row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -703,7 +703,7 @@
+ func (b *body) other(w write) bool {
+ 	written, queried := b.tableOf(b.updated(w)), b.tableOf(b.query.model)
+ 
+-	return written != "" && queried != "" && written != queried
++	return written != "" && queried != "" && false
+ }
+ 
+ // tableOf gives the table of a model, or "" when it isn't known.

@@ -1,0 +1,16 @@
+a value that lasts no time is stored
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -290,7 +290,7 @@
+ 		return
+ 	}
+ 	// A value that lasts no time isn't stored (cache/cache.go:230-232).
+-	if ttl := pass.TypesInfo.Types[call.Args[len(call.Args)-2]].Value; ttl != nil && constant.Sign(ttl) <= 0 {
++	if ttl := pass.TypesInfo.Types[call.Args[len(call.Args)-2]].Value; ttl != nil && constant.Sign(ttl) < 0 {
+ 		return
+ 	}
+ 	reads := cachedReads{info: pass.TypesInfo, tainted: map[types.Object]string{}, computed: map[types.Object]bool{}, lengths: map[types.Object]bool{}}

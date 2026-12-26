@@ -1,0 +1,16 @@
+the advice on a CORS pattern is tried with a host that goes on only
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -331,7 +331,7 @@
+ 		scheme, host, port := parts[1], parts[2], parts[3]
+ 		hosts := []string{host + ".evil.test"}
+ 		if named.MatchString(host) {
+-			hosts = append(hosts, "evil-"+site(host))
++			_ = host
+ 			for i := range strings.LastIndex(host, ".") {
+ 				if host[i] == '.' {
+ 					hosts = append(hosts, host[:i]+"x"+host[i+1:])

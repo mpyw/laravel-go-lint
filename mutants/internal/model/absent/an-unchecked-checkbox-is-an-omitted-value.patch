@@ -1,0 +1,16 @@
+an unchecked checkbox is an omitted value
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -135,7 +135,7 @@
+ 		// A db.Values is a map, whose literal has a key for each value.
+ 		entry := element.(*ast.KeyValueExpr)
+ 		value, ok := ast.Unparen(entry.Value).(*ast.SelectorExpr)
+-		if !ok || value.Sel.Name != "Value" || !sometimes(info.TypeOf(value.X)) || mayBeLeftOut(info.TypeOf(value)) {
++		if !ok || value.Sel.Name != "Value" || !sometimes(info.TypeOf(value.X)) || mayBeLeftOut(types.Typ[types.Int]) {
+ 			continue
+ 		}
+ 		if root, path := chain(info, value.X); root != nil && len(path) > 0 {

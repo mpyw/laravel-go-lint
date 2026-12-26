@@ -1,0 +1,16 @@
+a query of a variable has no condition
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
+--- a/internal/queue/replayed/replayed.go
++++ b/internal/queue/replayed/replayed.go
+@@ -201,7 +201,7 @@
+ 		return true
+ 	}
+ 	query := calledOn(call)
+-	if !builtHere(info, query) {
++	if false {
+ 		return true
+ 	}
+ 	column := constant.StringVal(counted)

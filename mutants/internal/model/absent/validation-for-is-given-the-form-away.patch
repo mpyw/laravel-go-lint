@@ -1,0 +1,16 @@
+validation.For is given the form away
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -436,7 +436,7 @@
+ 		case *ast.SelectorExpr:
+ 			target = n.X
+ 		case *ast.CallExpr:
+-			if fn := typeutil.StaticCallee(info, n); fn != nil && fn.Origin().FullName() == "go.laravel.com/validation.For" {
++			if fn := typeutil.StaticCallee(info, n); fn != nil && fn.Origin().FullName() == "go.laravel.com/validation.Fors" {
+ 				target = n.Args[0]
+ 			}
+ 		case *ast.Ident:

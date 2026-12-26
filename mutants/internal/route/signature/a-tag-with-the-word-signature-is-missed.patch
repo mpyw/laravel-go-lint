@@ -1,0 +1,16 @@
+a tag with the word signature is missed
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -238,7 +238,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.Field:
+ 			// Such as a field that input binds the parameter to.
+-			if n.Tag != nil {
++			if false {
+ 				fact.reads(pass, n.Tag.Value)
+ 			}
+ 		case *ast.Ident:

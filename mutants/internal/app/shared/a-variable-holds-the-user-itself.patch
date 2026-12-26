@@ -1,0 +1,16 @@
+a variable holds the user itself
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -495,7 +495,7 @@
+ 	return !slices.ContainsFunc(slices.Collect(ast.Preorder(e)), func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.Ident:
+-			return r.computed[r.info.Uses[n]]
++			return false
+ 		case *ast.CallExpr:
+ 			switch nameOf(r.info, n) {
+ 			case cachedAuth + "ID", cachedAuth + "User":

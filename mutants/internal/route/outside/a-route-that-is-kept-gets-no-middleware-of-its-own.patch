@@ -1,0 +1,16 @@
+a route that is kept gets no middleware of its own
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -165,7 +165,7 @@
+ // group's router is derived, with a prefix, a middleware, or a domain between.
+ func (f *finder) route(g group, call *ast.CallExpr) {
+ 	name, on := registration.RouterMethod(f.pass.TypesInfo, call)
+-	if !registers[name] || !f.whole[call] {
++	if !registers[name] {
+ 		return
+ 	}
+ 	id, ok := ast.Unparen(on).(*ast.Ident)

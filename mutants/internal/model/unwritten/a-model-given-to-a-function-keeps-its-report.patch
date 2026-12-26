@@ -1,0 +1,16 @@
+a model given to a function keeps its report
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -69,7 +69,7 @@
+ 	}
+ 	h := &body{info: info, recv: recv, values: method.Signature().Params().At(1), keys: map[string]bool{}, set: map[*types.Var]ast.Expr{}, read: map[*types.Var]bool{}}
+ 	ast.Inspect(fn.Body, h.visit)
+-	if h.given {
++	if h.given && false {
+ 		return
+ 	}
+ 	for _, c := range columns {

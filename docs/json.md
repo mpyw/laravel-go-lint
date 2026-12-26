@@ -1,10 +1,10 @@
 # JSON values
 
-Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That package refuses some types whatever their value, such as a `time.Duration`, which `encoding/json` took. The code compiles, and then every dispatch of the job fails, on the `sync` connection too. Other values are stored, and fail later, when a worker reads them back. The jobs and callbacks of `go.laravel.com/queue`, and what `go.laravel.com/workflow` stores of a run, are checked today.
+Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That package refuses some types whatever their value, such as a `time.Duration`, which `encoding/json` took. The code compiles, and then every dispatch of the job fails, on the `sync` connection too. Other values are stored, and fail later, when a worker reads them back. The jobs and callbacks of `go.laravel.com/queue`, what `go.laravel.com/workflow` stores of a run, and the models that the cache holds, are checked today.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, and the same mistakes in [what a workflow stores](#what-a-workflow-stores) |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, a [model from the cache](#a-column-that-the-cache-loses) that does, and the same mistakes in [what a workflow stores](#what-a-workflow-stores) |
 
 ## What it reports
 
@@ -459,6 +459,35 @@ The report names no fix where the tag may lose something:
 
 > [!NOTE]
 > The result of a step is stored as JSON too. So read a model in the step that uses a hidden column, and not in one before it.
+
+#### A column that the cache loses
+
+The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what their function returns whole on the call that runs it, and each later one gives what JSON read back, without the columns tagged `json:"-"`. So a test that calls once passes. The report is of a model in a variable that a call of `cache.Get`, `Pull`, `Remember`, or `Flexible` declares, where the code then reads such a column, or saves the model. The framework says nothing, so it is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-user, err := cache.Remember(r, "admin", time.Hour, func(ctx context.Context) (Account, error) {
+-	return model.Find[Account](ctx, 1)
+-})
++user, err := model.Find[Account](r, 1)
+ if err != nil {
+ 	return
+ }
+ _ = deliver(r, user.Password)
+```
+
+</td>
+<td><code>user.Password is empty when the model comes from the cache, since cache.Remember reads it from JSON, which leaves out Password for the tag json:"-": cache its ID, and find the model by it</code></td>
+</tr>
+</tbody>
+</table>
 
 #### What a workflow stores
 
@@ -973,6 +1002,28 @@ func (j Verify) Handle(ctx context.Context) error {
 
 </td>
 <td>Nothing in the package dispatches the job or lists it, as in <code>var All = []any{Verify{}}</code>, so it may run in another way.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Admin struct {
+	ID       int64
+	Password string `json:"-"`
+}
+
+func change(*Admin) {}
+
+func show(ctx context.Context) error {
+	user, _, err := cache.Get[Admin](ctx, "admin")
+	change(&user)
+	_ = deliver(ctx, user.Password)
+	return err
+}
+```
+
+</td>
+<td>A model that other code may fill isn't read, as for a job. Only a variable that the call of the cache declares is read, in the function that declares it.</td>
 </tr>
 </tbody>
 </table>

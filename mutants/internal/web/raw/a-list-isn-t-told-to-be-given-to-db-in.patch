@@ -1,0 +1,16 @@
+a list isn't told to be given to db.In
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -361,7 +361,7 @@
+ 		return fmt.Sprintf(": write a %s in place of the whole text in quotes, quotes included, and give that text as its argument", placeholder)
+ 	case strings.Count(before, "'")%2 == 0 && compared.MatchString(before) && ended.MatchString(after):
+ 		return fmt.Sprintf(": write a %s in its place, and give it as an argument, converted with strconv when it is a number", placeholder)
+-	case strings.Count(before, "'")%2 == 0 && t.binds != native && listing.MatchString(before) && listed.MatchString(after):
++	case strings.Count(before, "'")%2 == 0 && t.binds != native && false && listed.MatchString(after):
+ 		return ": write a ? in its place, and give db.In with a slice of the values as the argument, each converted with strconv when it is a number"
+ 	}
+ 

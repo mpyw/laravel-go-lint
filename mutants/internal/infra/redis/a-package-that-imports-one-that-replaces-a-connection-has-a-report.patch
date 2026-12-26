@@ -3,15 +3,14 @@ a package that imports one that replaces a connection has a report
 Check: go test -count=1 ./redisclient
 
 diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
-index f0ee976ce064..75f9a0ece722 100644
 --- a/internal/infra/redis/redis.go
 +++ b/internal/infra/redis/redis.go
-@@ -79,7 +79,7 @@
+@@ -80,7 +80,7 @@
  	}
  	// A driver gives a package only the facts of its direct imports, so each package has
  	// one for those below it too.
--	changes := len(pass.AllPackageFacts()) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
-+	changes := pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
+-	changes := len(program.Facts(pass)) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
++	changes := len(program.Facts(pass)) > 99 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
  	if changes {
  		pass.ExportPackageFact(new(Changes))
  	}

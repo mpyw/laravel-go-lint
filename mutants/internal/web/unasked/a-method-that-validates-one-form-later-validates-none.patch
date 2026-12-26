@@ -3,13 +3,12 @@ a method that validates one form later validates none
 Check: go test -count=1 ./webform
 
 diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
-index 99af1d693f61..7ceb180b1155 100644
 --- a/internal/web/unasked/unasked.go
 +++ b/internal/web/unasked/unasked.go
-@@ -102,7 +102,6 @@
- 		}
- 		if place < 0 {
- 			t := info.Instances[n.(*ast.SelectorExpr).Sel].TypeArgs.At(0)
+@@ -426,7 +426,6 @@
+ 		// A method that has no argument of the form's type names it.
+ 		if instance, ok := info.Instances[n.(*ast.SelectorExpr).Sel]; ok {
+ 			t := instance.TypeArgs.At(0)
 -			validated.Set(t, true)
  			found = found || schema.HasTypeParam(t)
  

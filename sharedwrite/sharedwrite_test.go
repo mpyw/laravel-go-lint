@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, sharedwrite.Analyzer, "example.com/app/app/writing")
+	analysistest.Run(t, dir, sharedwrite.Analyzer, "example.com/app/app/writing", "example.com/app/app/keyed")
 }

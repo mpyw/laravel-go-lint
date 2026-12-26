@@ -1,0 +1,16 @@
+a cache that the application made is one for all
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -334,7 +334,7 @@
+ 		case "(*" + cachedPackage + ".Cache).Memo":
+ 			on = ast.Unparen(ast.Unparen(made.Fun).(*ast.SelectorExpr).X)
+ 		default:
+-			return false
++			return true
+ 		}
+ 	}
+ }

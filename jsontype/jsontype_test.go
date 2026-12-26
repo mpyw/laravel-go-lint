@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, jsontype.Analyzer, "example.com/app/json/encode", "example.com/app/json/restored", "example.com/app/json/stepped", "example.com/app/json/hidden")
+	analysistest.Run(t, dir, jsontype.Analyzer, "example.com/app/json/encode", "example.com/app/json/restored", "example.com/app/json/stepped", "example.com/app/json/hidden", "example.com/app/json/fetched")
 }

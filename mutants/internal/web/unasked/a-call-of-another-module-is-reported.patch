@@ -1,0 +1,16 @@
+a call of another module is reported
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -149,7 +149,7 @@
+ 		case fact.validates(r):
+ 		case r.Package == pass.Pkg.Path():
+ 			report(r.at, rulesWords, r.Method, "", r.Form, asking[r.Method])
+-		case hint.Ours(pass, types.NewPackage(r.Package, "")):
++		case hint.Ours(pass, types.NewPackage(r.Package, "")) || true:
+ 			report(main, rulesWords, r.Method, " at "+r.Place, r.Form, asking[r.Method])
+ 		}
+ 	}

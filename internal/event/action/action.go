@@ -24,6 +24,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
@@ -118,7 +119,7 @@ type reader struct {
 
 func check(pass *analysis.Pass) Reports {
 	packages := map[string]Package{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		if fact, ok := f.Fact.(*Fact); ok {
 			for _, p := range fact.Packages {
 				packages[p.Path] = p

@@ -1,0 +1,16 @@
+a form tag of a field with a json name is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -161,7 +161,7 @@
+ 			}
+ 		}
+ 		// A field with a name in its json tag is filled as that says.
+-		if named, _, _ := strings.Cut(tag.Get("json"), ","); named != "" {
++		if named, _, _ := strings.Cut(tag.Get("json"), ","); named == "-" {
+ 			continue
+ 		}
+ 		if key := (key{field, false}); !reported[key] {

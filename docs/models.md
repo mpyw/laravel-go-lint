@@ -7,7 +7,7 @@ The `go.laravel.com/model` package is checked today, by four analyzers.
 | [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the [parents](factories.md#modelrelation) that a factory's `For` and `Recycle` can't take |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models. Also the [`Username` of `auth.ModelUsers`](auth.md#modelcolumn) |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
-| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, and a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row |
+| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, a [field that an `Updating` hook sets](#a-field-that-updating-sets) and no write takes, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
 
 [Overview](../README.md#overview) shows a program and the reports on it.
 
@@ -347,6 +347,94 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 </tbody>
 </table>
 
+#### A condition on an encrypted column
+
+Each encryption of a value gives another text, and a `crypt.Encrypted` column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, `model.Unique` lets a duplicate through, and `FirstOrCreate` makes a row on each call. The report is in the analyzer's own words.
+
+To find a row by such a value, keep a keyed hash (HMAC) of it in a column of its own, and compare that. Laravel Go has no function for one, and Go has `crypto/hmac`. The examples use this function:
+
+```go
+func keyedHash(value string) string {
+	mac := hmac.New(sha256.New, hashKey)
+	mac.Write([]byte(value))
+
+	return hex.EncodeToString(mac.Sum(nil))
+}
+```
+
+`hashKey` is a long random secret of its own, read from the environment. Don't use `APP_KEY`: when you rotate it, no stored hash matches any more.
+
+> [!WARNING]
+> With an empty `hashKey`, `keyedHash` works and says nothing, and anyone can compute the same hashes. So the program must refuse to start without the key. `env.Require` in your `configure` function does that, when the variable is missing or empty:
+
+```go
+hashKey = []byte(env.Require("HASH_KEY"))
+```
+
+| Other hash | Why not |
+| --- | --- |
+| `hash.Make` | It gives another text each time, as the encryption does, so nothing equals it |
+| A plain SHA-256 | Someone who reads the table can hash every phone number or email address and compare. It is safe only for long random tokens |
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-model.Query[Account]().WhereEq("github_token", token).First(ctx)
++model.Query[Account]().WhereEq("token_hash", keyedHash(token)).First(ctx)
+```
+
+</td>
+<td><code>no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func (f *Link) Rules() validation.Rules {
+ 	return validation.For(f,
+-		rule.Field(&f.Token,
+-			model.Unique[Account]("github_token"),
+-		),
++		rule.Field(&f.Token, rule.Func(unused)),
+ 	)
+ }
++
++func unused(
++	ctx context.Context,
++	field validation.Field,
++) error {
++	taken, err := model.Query[Account]().
++		WhereEq("token_hash", keyedHash(field.String())).
++		Exists(ctx)
++	if err != nil || !taken {
++		return err
++	}
++
++	return field.Fail("The :attribute has already been taken.")
++}
+```
+
+</td>
+<td><code>model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: in place of this rule, query for a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
+</tr>
+</tbody>
+</table>
+
+`model.Unique` and `model.Exists` compare the field's own value with the column. So they don't work with the name of the hash's column either, and a query of your own has to take their place.
+
+The column is checked in `WhereEq`, `WhereIn`, `Where` with a comparison, and their like, in the lookup of `FirstOrCreate` and `UpdateOrCreate`, in the columns of `Upsert` that conflict, and in `model.Unique` and `model.Exists`. `WhereNull` and `WhereNotNull` work, and have no report. Neither has a condition on `nil` or `""`, one whose value may be `nil`, `db.Raw`, or a subquery, or one of `db.Table`, whose model isn't known.
+
+The report on an order, such as that of `WhereLt`, names no fix, since a hash doesn't keep the order of the values. A value of type `crypt.Encrypted` that was read from the column has a report too: it is encrypted again, to another text.
+
+> [!WARNING]
+> One report is wrong: that on the stored text itself, as `db.Table("accounts").Pluck[string](ctx, "github_token")` reads it. As a `string`, it isn't encrypted again, so `WhereEq("github_token", stored)` finds its row. Find the row by its ID instead, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
+
 ### modeltag
 
 A report on a scope says that the related model has the method, and means that it needs it.
@@ -589,6 +677,47 @@ Read the request into a struct that has only the fields that it may set. When th
 </tbody>
 </table>
 
+#### A field that `Updating` sets
+
+`model.Update` and `model.Save` run the `Updating` hook, and then write `values`. A field that the hook sets on the model is in no value, so the row keeps what it had, while the model in memory holds the new one. `Creating` does write its fields, and so does `updating` in Laravel for PHP.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Article struct {
+ 	ID    int64
+ 	Title string
+ 	Slug  string
+ }
+
+ func (a *Article) Updating(
+ 	ctx context.Context,
+ 	values db.Values,
+ ) error {
+-	a.Slug = slug(a.Title)
++	if title, ok := values["title"].(string); ok {
++		values["slug"] = slug(title)
++	}
+ 	return nil
+ }
+```
+
+</td>
+<td><code>model.Update and model.Save don't write this to slug, since they write values, not what Updating sets on the model: set values["slug"] instead</code></td>
+</tr>
+</tbody>
+</table>
+
+Read the new title from `values["title"]`, as above. In `model.Update`, the model holds the fields from before the update, so `slug(a.Title)` gives the slug of the old title.
+
+There is no report when the field may be written, or is set for other code: when the hook names the column as a key of `values`, or reads the field, or gives the model or `values` to anything, or has a key of `values` that isn't a constant, or when the package calls the method itself. Neither has a field that is no column, the `ID`, or `UpdatedAt`, to which the framework writes its own time.
+
 #### A delete that isn't soft
 
 Laravel Go has no soft deletes. `table.SoftDeletes()` makes a `deleted_at` column, and nothing in the framework uses it. `model.Delete`, `model.Destroy`, and the `Delete` of a query remove the rows, also of a model with a `DeletedAt` field.
@@ -638,6 +767,40 @@ The analyzer reports such a delete when no package of the program sets `deleted_
 When the rows are to go, drop the `deleted_at` column, or give the function a name that says so, such as `ForceDelete` or `PurgePosts`.
 
 The delete is mostly in another package than `main`. Then the report is at the `main` function, since only the program has every package, and names each place, as in `model.Delete at app/handlers/posts/posts.go:42 removes the rows of models.Post for good`.
+
+#### A value that a request omitted
+
+`model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Changes struct {
+ 	Title validation.Sometimes[string] `json:"title"`
+ }
+
+ func rename(r *web.Request, post *Post) error {
+ 	form, err := r.Validate[Changes]()
+ 	if err != nil {
+ 		return err
+ 	}
+
+-	return model.Update(r, post, db.Values{"title": form.Title.Value})
++	return model.Update(r, post, db.Values{"title": form.Title})
+ }
+```
+
+</td>
+<td><code>form.Title.Value writes a zero value for a request that omits it, since model.Update leaves out a Sometimes, not its Value: give form.Title</code></td>
+</tr>
+</tbody>
+</table>
 
 ## When it stays silent
 
@@ -779,6 +942,27 @@ model.Query[User]().
 <tr><th>Code</th><th>Why it isn't checked</th></tr>
 </thead>
 <tbody>
+<tr>
+<td>
+
+```go
+type Edits struct {
+	Title validation.Sometimes[string] `json:"title"`
+}
+
+func retitle(r *web.Request, post *Post) error {
+	form, err := r.Validate[Edits]()
+	if err != nil || !form.Title.Present {
+		return err
+	}
+
+	return model.Update(r, post, db.Values{"title": form.Title.Value})
+}
+```
+
+</td>
+<td>The function asks whether the request had the field. So may a method of the form, or of a struct in it, in any package: one that uses the field or gives the form to a function. A <code>Rules</code> method that only gives the field to <code>rule.Field</code> doesn't count, since an omitted <code>Sometimes</code> runs no rule. It stays silent too for a <code>Sometimes</code> of a <code>bool</code> or a slice, or of a pointer to one, since a browser sends nothing for a checkbox that isn't checked, when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
+</tr>
 <tr>
 <td>
 

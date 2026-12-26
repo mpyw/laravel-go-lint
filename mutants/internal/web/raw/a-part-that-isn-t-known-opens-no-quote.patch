@@ -1,0 +1,16 @@
+a part that isn't known opens no quote
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -355,7 +355,7 @@
+ 		return ""
+ 	}
+ 	switch quote := strings.LastIndexByte(before, '\''); {
+-	case !known:
++	case false:
+ 		// It may open a quote.
+ 	case strings.Count(before, "'")%2 == 1 && opened.MatchString(before[:quote]):
+ 		return fmt.Sprintf(": write a %s in place of the whole text in quotes, quotes included, and give that text as its argument", placeholder)

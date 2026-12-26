@@ -1,0 +1,16 @@
+view.Exists says nothing of a name
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -848,7 +848,7 @@
+ 	}
+ 	for result := range fn.Signature().Results().Variables() {
+ 		switch result.Type().Underlying().(type) {
+-		case *types.Basic, *types.Slice:
++		case *types.Slice:
+ 			return false
+ 		}
+ 	}

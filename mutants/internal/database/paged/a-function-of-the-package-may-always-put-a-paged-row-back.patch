@@ -1,0 +1,16 @@
+a function of the package may always put a paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -457,7 +457,7 @@
+ 	case steps(c):
+ 		return []write{{Call: c, at: expr.End(), living: true}}
+ 	}
+-	if code := r.bodies[fn.Origin()]; code != nil {
++	if code := r.bodies[fn.Origin()]; code != nil && false {
+ 		if seen == nil {
+ 			seen = map[*types.Func]bool{}
+ 		}

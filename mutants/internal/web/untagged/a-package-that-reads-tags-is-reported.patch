@@ -1,0 +1,16 @@
+a package that reads tags is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -40,7 +40,7 @@
+ // readers are the packages that may read such a tag: validators and binders of other
+ // libraries, and reflect, with which a program reads any tag.
+ var readers = []string{
+-	"reflect",
++	"reflects",
+ 	"github.com/go-playground/",
+ 	"github.com/gin-gonic/gin",
+ 	"github.com/labstack/echo",

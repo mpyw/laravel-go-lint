@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/model"
 
+	"example.com/app/model/trashed/faked"
 	"example.com/app/model/trashed/models"
 )
 
@@ -21,3 +22,6 @@ func trash(ctx context.Context, t *testing.T, post *models.Post) {
 }
 
 var _ = trash
+
+// What a package that only a test imports sets doesn't count either.
+var _ = faked.Trashed

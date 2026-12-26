@@ -289,6 +289,13 @@ var (
 )
 `
 
+// The sometimes preamble is the writes preamble with the validation package, for the
+// updates of the fields that a request may omit.
+var sometimesPreamble = strings.Replace(writesPreamble, `"go.laravel.com/db"`, `"go.laravel.com/db"
+	"go.laravel.com/validation"`, 1) + `
+var _ validation.Rules
+`
+
 // The factories preamble declares what the factories page's examples
 // use: the factories of testdata/factory/relation, and its Book, Tag, and
 // Author, whose books are has_many.
@@ -540,10 +547,17 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
+	"strconv"
+	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/mail"
+	"go.laravel.com/process"
+	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -561,7 +575,33 @@ var (
 	_ head.Head
 	_ inertia.Props
 	_ *web.Request
+	_ *db.Query
+	_ model.UpdatingHook
+	_ = strings.HasPrefix
+	_ = strconv.Atoi
+	_ *db.Query
+	_ *process.Result
+	_ = storage.From
+
+	support mail.Address
 )
+
+type User struct {
+	ID   int64
+	Name string
+}
+
+type TeamSize struct {
+	TeamID int64
+}
+
+type ListUsers struct {
+	Sort string
+}
+
+func (f *ListUsers) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Sort, rule.In("id", "name")))
+}
 
 func save(*web.Request) error { return nil }
 `
@@ -721,6 +761,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
@@ -749,6 +790,7 @@ func rebuildAll(context.Context) error { return nil }
 func deliver(context.Context, string) error { return nil }
 
 var (
+	_ = mail.Send
 	_ = deliver
 	_ = auth.ID
 	_ = rebuildAll
@@ -780,6 +822,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
@@ -789,6 +832,13 @@ import (
 type Import struct{}
 
 func (Import) Handle(ctx context.Context) error { return nil }
+
+type Account struct {
+	ID       int64
+	Password string ` + "`json:\"-\"`" + `
+}
+
+var _ = cache.Forget
 
 func sendAfter(context.Context, time.Duration) error { return nil }
 
@@ -823,12 +873,14 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/ai"
+	"go.laravel.com/auth"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/console"
@@ -857,7 +909,13 @@ func (Base) Run(context.Context, *console.Console) error { return nil }
 
 func push(context.Context, string) error { return nil }
 
+func countOrdersOf(context.Context, string) (int, error) { return 0, nil }
+
 var _ = ai.Prompt
+
+var _ = auth.ID
+
+var _ = regexp.MustCompile
 
 func configure(*laravel.Middleware) {}
 
@@ -1061,17 +1119,23 @@ import (
 	"go.laravel.com/redis"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
 type Form struct{ Avatar *web.Upload }
+type Profile struct{ Avatar string }
 
+func freeName(context.Context, validation.Field) error { return nil }
 func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
 
 var (
+	_      = rule.Required
 	_      = redis.From
 	form   Form
+	profile Profile
 	client *laraveltest.Client
 	due    date.Date
 	image  []byte
@@ -1195,6 +1259,7 @@ var (
 // example of shelves doesn't import it.
 var settings = map[string]setting{
 	"models.md": {modelsPreamble, map[string]string{
+		"validation.Sometimes": sometimesPreamble,
 		// The writes that go wrong are of a Post whose fields JSON names. The delete is
 		// one of a program.
 		"func Store(":   fmt.Sprintf(writesPreamble, "%s"),
@@ -1212,6 +1277,51 @@ type Land struct{ ID int64 }
 func tableFromConfig() string { return "lands" }
 
 var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
+`,
+		"func (a *Article) Updating": `package %s
+
+import (
+	"context"
+	"strings"
+
+	"go.laravel.com/db"
+)
+
+func slug(s string) string { return strings.ToLower(s) }
+
+var (
+	_ context.Context
+	_ db.Values
+)
+`,
+		"[Account]": `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/crypt"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+)
+
+type Link struct{ Token string }
+
+func keyedHash(value string) string { return value }
+
+type Account struct {
+	ID        int64
+	Token     crypt.Encrypted[string] ` + "`db:\"github_token\"`" + `
+	TokenHash string
+}
+
+var (
+	ctx   context.Context
+	token string
+	_     = model.Query[Account]
+	_     = []any{ctx, token, keyedHash, rule.Required}
+	_     validation.Rules
+)
 `,
 		"shops": modelsPreamble + `
 type Nokey struct{ Name string }
@@ -1254,6 +1364,8 @@ var (
 	"routes.md": {routesPreamble, map[string]string{
 		// The report on a global middleware is only in a program.
 		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
+		// And that on a signed link that nothing checks.
+		`SignedRoute(r, "leave"`: fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
 	}, "func _(route *routing.Router) {\n"},
 	"validation.md":   {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":     {databasePreamble, nil, ""},

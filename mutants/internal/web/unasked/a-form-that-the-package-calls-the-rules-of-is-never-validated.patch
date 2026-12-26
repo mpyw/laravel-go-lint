@@ -1,0 +1,16 @@
+a form that the package calls the rules of is never validated
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -300,7 +300,7 @@
+ 	checked, anyChecked := checkedForms(pass.TypesInfo, in)
+ 	used, ruled := uses(pass.TypesInfo, "Rules")
+ 	fact.Any = fact.Any || any || anyChecked || ruled
+-	for _, t := range slices.Concat(validated.Keys(), checked.Keys(), handRuled(used)) {
++	for _, t := range slices.Concat(validated.Keys(), checked.Keys(), handRuled(nil)) {
+ 		if named, ok := types.Unalias(t).(*types.Named); ok {
+ 			fact.Validated = append(fact.Validated, key(named))
+ 		}

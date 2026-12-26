@@ -1,0 +1,16 @@
+an increment puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -839,7 +839,7 @@
+ 		column, _, _ := b.condition(l)
+ 		stepped, ok := call.Text(b.info, w.Args[len(w.Args)-2])
+ 
+-		return !b.other(w) && (!ok || bare(stepped) == bare(column))
++		return !b.other(w) && (!ok || stepped+column == "")
+ 	}
+ 	if w.Name != "Update" || len(w.Args) < 2 {
+ 		// Another update of a query, such as UpdateOrInsert, may write any column.

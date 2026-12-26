@@ -1,0 +1,16 @@
+a field that is set first is written by Update
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -660,7 +660,7 @@
+ 		}
+ 		if c.Name == "Update" {
+ 			// Update leaves a column whose field already holds the value.
+-			if before(b.touched, expr) {
++			if before(b.touched, expr) && false {
+ 				return false
+ 			}
+ 			// An Updating hook may change the values.

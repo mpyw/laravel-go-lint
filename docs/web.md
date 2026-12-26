@@ -1,13 +1,14 @@
 # Web requests and responses
 
-Four analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error.
+Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, or the path of a file.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
-| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500 |
+| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
+| [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, or a script of their own |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -526,6 +527,94 @@ Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and
 >
 > It also reads JSON in another way than `r.JSON` does: only an object in a request whose `Content-Type` is JSON, field by field, without the `UnmarshalJSON` method of a field. So send such a request once after the change.
 
+#### A `Rules` method that never runs
+
+Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, and `JSONInto` check no rule, so the form takes any value that fits its types, and nothing says so. The report is in the analyzer's own words. A form that has an `Authorize` method too gets the report above alone, whose fix runs both.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type createTeam struct {
+ 	Name string `json:"name"`
+ }
+
+ func (f *createTeam) Rules() validation.Rules {
+ 	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(50)))
+ }
+
+-form, err := r.Bind[createTeam]()
++form, err := r.Validate[createTeam]()
+ _, _ = form.Name, err
+```
+
+</td>
+<td><code>Request.Bind never runs the Rules method of requests.createTeam, since it only reads the input: call Request.Validate, which reads the input and runs the method</code></td>
+</tr>
+</tbody>
+</table>
+
+A draft that may break the rules is right code. It stays silent when any package of the program validates the same form, as the handler that publishes it does.
+
+Another package can validate a form whose type is exported, or that an exported function or method gives, so only the program shows that none does. The report on such a form is at the `main` function of a program that makes an application, and names the place of the call, as in `Request.Bind at example.com/app/drafts/drafts.go:19 never runs the Rules method of requests.StoreNote`. When only another program validates the form, the report is wrong.
+
+#### A struct tag that nothing reads
+
+Of the tags of a form, Laravel reads `json` and `transform`. A `validate` or `binding` tag, as of `go-playground/validator` and gin, checks nothing, so `Validate` of a form without a `Rules` method checks its types alone. A `form` or `query` tag names no input either: a field is filled by the name of its `json` tag, or else by its own, with the same case. Nothing says so. The reports are in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Subscribe struct {
+-	Email string `json:"email" validate:"required,email"`
++	Email string `json:"email"`
++}
++
++func (f *Subscribe) Rules() validation.Rules {
++	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email))
+ }
+
+ form, err := r.Validate[Subscribe]()
+ _, _ = form.Email, err
+```
+
+</td>
+<td><code>the validate tag of Email checks nothing, since Request.Validate reads no validate tag: give requests.Subscribe a Rules method with a rule for Email</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Search struct {
+-	PerPage int `form:"per_page"`
++	PerPage int `json:"per_page"`
+ }
+
+ form, err := r.Query[Search]()
+ _, _ = form.PerPage, err
+```
+
+</td>
+<td><code>input fills PerPage from "PerPage", not "per_page", since Request.Query reads no form tag: tag it json:"per_page"</code></td>
+</tr>
+</tbody>
+</table>
+
+A type that is declared in a function can't have methods. For `ValidateInto` and the like, the report then says to give the call a rule, and for `Validate` to declare the type outside the function first.
+
+A tag is left alone when something may read it, or when it asks for nothing, as `validate:"omitempty"` does. So is the rule of a form that has a `Rules` method, since the tags may be there for a documentation generator.
+
 #### A destination that isn't a pointer to a form
 
 `BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
@@ -1004,6 +1093,265 @@ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.Statu
 > [!NOTE]
 > Laravel gives each error to the `Errors.Render` function of an application before it reads the status, and that function may answer with a redirect of its own. The analyzer doesn't see it. So a report can be wrong in an application whose `Errors.Render` handles that error.
 
+#### A failed response that rolls no transaction back
+
+A transaction rolls back only when its function returns an error or panics. When the function answers a failed write with `web.Fail` and returns a nil error, Laravel commits. What happens then depends on the database:
+
+| Database | What happens |
+| --- | --- |
+| SQLite, MySQL, MariaDB | What the function wrote before stays. The visitor sees the failure, and a half of the work is done |
+| PostgreSQL, by default | The failed statement has ended the transaction, so nothing stays. The commit fails with `commit unexpectedly resulted in rollback`, and the call returns that error in place of the response. A handler that gives it to `web.Fail` answers with a 500 |
+
+With `db.Config.StatementSavepoints`, a failed statement leaves a PostgreSQL transaction usable. So what the function wrote before stays there too.
+
+The report is in our words. To keep a record of the failure, write it with `db.Outside(ctx)`, or on SQLite, which has one writer at a time, after the transaction.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Order struct {
+ 	ID    int64
+ 	Total int
+ }
+
+ type Line struct {
+ 	ID      int64
+ 	OrderID int64
+ }
+
+ func store(r *web.Request, order *Order, line *Line) *web.Response {
+ 	res, err := db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+ 		if err := model.Create(ctx, order); err != nil {
+ 			return nil, err
+ 		}
+ 		if err := model.Create(ctx, line); err != nil {
+-			return web.Fail(err), nil
++			return nil, err
+ 		}
+
+ 		return web.Redirect("/orders"), nil
+ 	})
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return res
+ }
+```
+
+</td>
+<td><code>this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web.Fail is given, and call web.Fail outside the transaction</code></td>
+</tr>
+</tbody>
+</table>
+
+### rawinput
+
+A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
+
+#### A request's text in raw SQL
+
+A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
+
+Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`.
+
+A `?` can't stand for a column or an order. Choose one with a `switch`, or with `OrderBy`, which quotes the name.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func find(r *web.Request) *web.Response {
+-	users, err := db.Table("users").WhereRaw("lower(name) = '" + r.FormValue("name") + "'").Get[User](r)
++	users, err := db.Table("users").WhereRaw("lower(name) = ?", r.FormValue("name")).Get[User](r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.JSON(users)
+ }
+```
+
+</td>
+<td><code>r.FormValue("name") comes from the request, and the database reads it as SQL, since WhereRaw takes its text as it is: write a ? in place of the whole text in quotes, quotes included, and give that text as its argument</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func busy(r *web.Request) *web.Response {
++	least, err := strconv.Atoi(r.FormValue("least"))
++	if err != nil {
++		return web.Abort(400)
++	}
+ 	teams, err := db.Table("users").
+ 		Select("team_id").
+ 		GroupBy("team_id").
+-		HavingRaw("count(*) > " + r.FormValue("least")).
++		HavingRaw("count(*) > ?", least).
+ 		Get[TeamSize](r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.JSON(teams)
+ }
+```
+
+</td>
+<td><code>r.FormValue("least") comes from the request, and the database reads it as SQL, since HavingRaw takes its text as it is: write a ? in its place, and give it as an argument, converted with strconv when it is a number</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func list(r *web.Request) *web.Response {
+ 	sort := r.FormValue("sort")
++	switch sort {
++	case "name", "created_at":
++	default:
++		sort = "id"
++	}
+ 	users, err := db.Table("users").OrderByRaw(sort + " desc nulls last").Get[User](r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.JSON(users)
+ }
+```
+
+</td>
+<td><code>sort comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a ?, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in a shell line
+
+`process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
+
+For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func history(r *web.Request) *web.Response {
+ 	branch := r.FormValue("branch")
++	if strings.HasPrefix(branch, "-") {
++		return web.Abort(400)
++	}
+-	res, err := process.Shell(r, "git log "+branch)
++	res, err := process.Run(r, "git", "log", branch)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Text(res.Output)
+ }
+```
+
+</td>
+<td><code>branch comes from the request, and the shell runs the commands in it, since process.Shell takes its text as it is: start the program itself with process.Run, with branch in an argument of its own, and refuse a text that starts with -</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in HTML
+
+`web.HTML` sends its text as a page, so a link to it with a `<script>` in the query string runs that script as your site, for whoever follows it. A view escapes what it shows. So does an email's `View`, while its `HTML` is sent as it is.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func welcome(r *web.Request) *web.Response {
+-	return web.HTML("<h1>Hello, " + r.FormValue("name") + "</h1>")
++	return web.View("welcome", map[string]any{"Name": r.FormValue("name")})
+ }
+```
+
+</td>
+<td><code>r.FormValue("name") comes from the request, and the browser runs the scripts in it, since web.HTML sends its text as it is: render a view with web.View, which escapes it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func ask(r *web.Request) *web.Response {
+ 	err := mail.Send(r, mail.Message{
+ 		To:      []mail.Address{support},
+ 		Subject: "A question",
+-		HTML:    "<p>" + r.FormValue("question") + "</p>",
++		View:    "mail.question",
++		Data:    map[string]any{"Question": r.FormValue("question")},
+ 	})
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+```
+
+</td>
+<td><code>r.FormValue("question") comes from the request, and its HTML becomes a part of the email, since the HTML of a mail.Message is sent as it is: set View and Data in its place, since a view escapes the text</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in the path of a file
+
+`web.File` and `web.Download` open any path, so `../../../.env` leads out of the folder. A storage disk refuses such a path. The files have to be in the disk's folder then.
+
+Only the body of a request is checked here. A query string may be one that the application has signed.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func export(r *web.Request) *web.Response {
+-	return web.File("storage/app/exports/" + r.PostFormValue("name"))
++	return web.DiskFile(storage.From(r), "exports/"+r.PostFormValue("name"))
+ }
+```
+
+</td>
+<td><code>r.PostFormValue("name") comes from the request, and may lead out of the folder, since web.File follows each .. in its path: serve the file from a storage disk with web.DiskFile, which refuses such a path</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!NOTE]
+> The analyzer doesn't see what runs before the handler. So a report can be wrong when a middleware of yours, or a function that wraps the handler, refuses every text but some. That holds for a wrapper in the same package too, such as `adminOnly(list)`. No report doesn't mean that a text is safe either: the [silent cases](#silent-cases-of-rawinput) below have no report, and some of them are holes.
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1220,10 +1568,78 @@ func (Address) Authorize() bool { return true }
 </td>
 <td>No call gives the struct to a request, so the method may be anything.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Draft struct {
+	Title string `json:"title"`
+}
+
+func (f *Draft) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Title, rule.Required))
+}
+
+func publish(ctx context.Context, f *Draft) {}
+
+func store(r *web.Request) {
+	var form Draft
+	_ = r.BindInto(&form)
+	publish(r, &form)
+}
+```
+
+</td>
+<td>A form that goes anywhere but to its fields may be validated there: given to a function, returned, stored, or a method of it called. So is one that isn't in a variable of the function</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Comment struct {
+	Body string `json:"body"`
+}
+
+func (f *Comment) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Body, rule.Required))
+}
+
+func draft(r *web.Request) {
+	form, _ := r.Bind[Comment]()
+	_ = form.Body
+}
+
+func store(r *web.Request) {
+	_, _ = r.Validate[Comment]()
+}
+```
+
+</td>
+<td>A package of the program validates the same form, one in it, or one that it is in, or calls <code>validation.Validate</code> on one, so the call without rules is meant. One that may validate any form, as <code>r.ValidateInto(form)</code> does for an <code>any</code>, makes the whole program silent</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Register struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
+func check(f *Register) error { return nil }
+
+func store(r *web.Request) {
+	form, _ := r.Validate[Register]()
+	_ = check(&form)
+}
+```
+
+</td>
+<td>A form that goes anywhere but to its fields may have its tags read there. So may one in a package, or of a package, that imports <code>reflect</code> or a library that validates or binds by tags, such as gin</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
+The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations, and in [`unrun.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unrun/unrun.go) and [`byhand`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/unrun/byhand) for `Rules` methods, with [`publisher`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/unrun/publisher) for a whole program, and in [`untagged.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/untagged/untagged.go) for struct tags.
 
 ### Silent cases of `inertiapage`
 
@@ -1476,10 +1892,139 @@ func (Unstated) StatusCode() int { return 0 }
 </td>
 <td>A method may return 0 to say that it has no status.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Member struct {
+	ID    int64
+	Tries int
+}
+
+func check(pin string) error { return nil }
+
+func unlock(r *web.Request, member *Member) {
+	_, _ = db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+		if err := model.Increment(ctx, member, "tries", 1); err != nil {
+			return nil, err
+		}
+		if err := check(r.PathValue("pin")); err != nil {
+			return web.Fail(err), nil
+		}
+
+		return web.NoContent(), nil
+	})
+}
+```
+
+</td>
+<td>The failure isn't that of a write, so the transaction may record it, as the count of a wrong PIN. A report needs a write before, and a later write with the transaction's context, whose <code>if err != nil</code> does nothing but answer. The transaction has to start with the request, since any other context may be that of a transaction around it</td>
+</tr>
 </tbody>
 </table>
 
-A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status).
+A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status) and [`committed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/committed/committed.go).
+
+### Silent cases of `rawinput`
+
+The analyzer is silent once anything in the function may have checked or changed the text, whether or not the check is right.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func list(r *web.Request) *web.Response {
+	sort := r.FormValue("sort")
+	if sort != "id" && sort != "name" {
+		return web.Abort(400)
+	}
+	users, err := db.Table("users").OrderByRaw(sort + " desc").Get[User](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+```
+
+</td>
+<td>The code compares the text. The same holds for a `switch`, a map, `strconv`, and any function that is given the text. Only a comparison with `""` says nothing.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func list(r *web.Request) *web.Response {
+	form, err := r.Validate[ListUsers]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	users, err := db.Table("users").OrderByRaw(form.Sort).Get[User](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+```
+
+</td>
+<td>`ListUsers` has the rule `rule.In("id", "name")` for `Sort`. Only rules such as `rule.Required` and `rule.Max` leave any character in the text.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func search(r *web.Request) *db.Query {
+	return db.Table("users").OrderByRaw(r.FormValue("sort"))
+}
+```
+
+</td>
+<td>It isn't a handler, so the function that calls it has the request too, and may have checked it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func console(r *web.Request) *web.Response {
+	if _, err := db.Exec(r, r.FormValue("sql")); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
+}
+```
+
+</td>
+<td>The whole query is the visitor's, as in a console for administrators. A text called `command` in a shell line, or `html` in a page, is taken to be meant as well.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func members(r *web.Request) *web.Response {
+	users, err := db.Table("users").WhereRaw("team_id = " + r.PathValue("team")).Get[User](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+```
+
+</td>
+<td>The route may have a constraint, such as `Where("team", routing.Number)`.</td>
+</tr>
+</tbody>
+</table>
+
+A text of a header that a proxy may set, such as `X-Tenant`, isn't reported, nor is a cookie, which Laravel encrypts. `web.Redirect` and `inertia.Location` go to any address that they are given, also to one of another site. There is no report of it, since a signed link or a checked field looks the same in the handler. A call in a test isn't reported. The cases are in [`raw`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/raw).
 
 ## What is still planned
 

@@ -1,0 +1,16 @@
+a CORS middleware in a test is reported
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -41,7 +41,7 @@
+ 		given[fn.Body] = true
+ 	}
+ 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
+-		if !push || !adds(pass.TypesInfo, n.(*ast.CallExpr)) || conditional(stack) || helps(stack, given) || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
++		if !push || !adds(pass.TypesInfo, n.(*ast.CallExpr)) || conditional(stack) || helps(stack, given) || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_nothing") {
+ 			return true
+ 		}
+ 		for _, arg := range n.(*ast.CallExpr).Args {

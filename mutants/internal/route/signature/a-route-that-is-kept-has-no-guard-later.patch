@@ -1,0 +1,16 @@
+a route that is kept has no guard later
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -255,7 +255,7 @@
+ 			}
+ 			if method, _ := registration.RouteMethod(pass.TypesInfo, n); method == "Name" {
+ 				if name, ok := registration.Text(pass.TypesInfo, n.Args[0]); ok && name != "" {
+-					fact.Routes = append(fact.Routes, Route{name, g.Function(stack), g.Around(stack, true)})
++					fact.Routes = append(fact.Routes, Route{name, g.Function(stack), g.Around(stack, false)})
+ 				}
+ 			}
+ 			fn, _ := typeutil.Callee(pass.TypesInfo, n).(*types.Func)

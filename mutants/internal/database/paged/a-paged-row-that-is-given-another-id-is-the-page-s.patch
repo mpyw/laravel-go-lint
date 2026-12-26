@@ -1,0 +1,16 @@
+a paged row that is given another ID is the page's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -649,7 +649,7 @@
+ 	if c.Name != "Update" && c.Name != "Delete" || len(expr.Args) == 1 && isTuple(b.info.TypeOf(expr.Args[0])) {
+ 		return false
+ 	}
+-	if name, ok := ast.Unparen(c.Args[0]).(*ast.Ident); !ok || b.info.Uses[name] != b.ctx || before(b.moved, expr) {
++	if name, ok := ast.Unparen(c.Args[0]).(*ast.Ident); !ok || b.info.Uses[name] != b.ctx {
+ 		return false
+ 	}
+ 	var values ast.Expr

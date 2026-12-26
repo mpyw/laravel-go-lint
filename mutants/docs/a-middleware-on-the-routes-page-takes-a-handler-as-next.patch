@@ -1,6 +1,6 @@
 a middleware on the routes page takes a handler as next
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
 index 5ceac3afd5d8..2cb09a091b33 100644

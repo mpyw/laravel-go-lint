@@ -1,0 +1,16 @@
+a middleware of no one is lost
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -242,7 +242,7 @@
+ 			switch {
+ 			case name == "":
+ 				return nil, nil, 0, false
+-			case name == "Middleware" && len(e.Args) > 0 && !e.Ellipsis.IsValid():
++			case name == "Middleware" && !e.Ellipsis.IsValid():
+ 				lost["middleware"] = true
+ 				middleware = append(middleware, e.Args...)
+ 			case name == "Prefix":

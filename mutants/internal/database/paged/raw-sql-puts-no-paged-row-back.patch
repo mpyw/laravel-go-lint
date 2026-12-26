@@ -1,0 +1,16 @@
+raw SQL puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -530,7 +530,7 @@
+ 			return types.TypeString(v.Type(), nil) == "context.Context"
+ 		})
+ 
+-		return !takes || slices.Contains(reads, fn.Name())
++		return !takes || fn.Name() != ""
+ 	}
+ 	// A function that writes needs a context or a connection, and may fail.
+ 	results := fn.Signature().Results()

@@ -1,0 +1,16 @@
+an arrow of JSON is a comparison
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -333,7 +333,7 @@
+ 
+ var (
+ 	// compared matches SQL that a value follows, and opened one that a quoted value does.
+-	compared = regexp.MustCompile(`(?i)(=|<|(^|[^->])>|\blike)\s*$`)
++	compared = regexp.MustCompile(`(?i)(=|<|>|\blike)\s*$`)
+ 	opened   = regexp.MustCompile(`(?i)([=<(,]|(^|[^->])>|\|\||\b(like|and|between|then|else))\s*$`)
+ 	// ended matches SQL that can follow a value.
+ 	ended = regexp.MustCompile(`^($|[\s),;])`)

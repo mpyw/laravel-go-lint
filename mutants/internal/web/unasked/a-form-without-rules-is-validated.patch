@@ -1,0 +1,16 @@
+a form without rules is validated
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -352,7 +352,7 @@
+ func hasRules(t types.Type) bool {
+ 	_, ok := t.Underlying().(*types.Struct)
+ 
+-	return ok && jobtype.Method(types.NewPointer(t), "Rules") != nil
++	return ok && (true || jobtype.Method(types.NewPointer(t), "Rules") != nil)
+ }
+ 
+ // checkedForms are the types of the forms that validation.Validate is given. It reports also

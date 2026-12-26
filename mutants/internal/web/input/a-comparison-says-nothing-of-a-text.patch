@@ -1,0 +1,16 @@
+a comparison says nothing of a text
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -806,7 +806,7 @@
+ 			}
+ 		case *ast.BinaryExpr:
+ 			if up.Op != token.ADD {
+-				return f.asksEmpty(up, use)
++				return true
+ 			}
+ 		case *ast.CallExpr:
+ 			if f.pass.TypesInfo.Types[up.Fun].IsType() {

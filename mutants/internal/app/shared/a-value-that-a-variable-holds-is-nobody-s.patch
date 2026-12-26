@@ -1,0 +1,16 @@
+a value that a variable holds is nobody's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -441,7 +441,7 @@
+ 			return !r.namesMaker(n)
+ 		case *ast.Ident:
+ 			if read == "" {
+-				read = r.tainted[r.info.Uses[n]]
++				read = ""
+ 			}
+ 		case *ast.CallExpr:
+ 			name := nameOf(r.info, n)

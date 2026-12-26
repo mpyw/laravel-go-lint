@@ -4,7 +4,7 @@ Storage paths, decimal numbers, cache locks, Redis clients, durations, dropped H
 
 | Analyzer | Reports |
 | --- | --- |
-| [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
+| [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), the [directory of an upload](#an-upload), and an [upload under the visitor's name](#an-upload-under-the-visitors-name) |
 | [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00`, and [decimals compared with `==`](#decimals-compared-with-), which is false for equal amounts |
 | [`cachelock`](#cachelock) | [Work that runs without its cache lock](#work-without-the-lock), since the result of `Acquire` is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
 | [`redisclient`](#redisclient) | A [`Close` of a shared Redis client](#closing-a-shared-client), such as `defer redis.From(r).Close()`, which fails every later command on it |
@@ -14,7 +14,7 @@ Storage paths, decimal numbers, cache locks, Redis clients, durations, dropped H
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `due` is a `date.Date`, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `profile` is a row with the path of an avatar, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `due` is a `date.Date`, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -195,6 +195,32 @@ A path of constants and other values has a report when it is wrong whatever the 
 
 </td>
 <td><code>invalid argument: storage paths can't climb with ..</code></td>
+</tr>
+</tbody>
+</table>
+
+#### An upload under the visitor's name
+
+A visitor chooses the name of an uploaded file. `StoreAs` overwrites what is at the path, so two uploads called `me.jpg` share one file, and anyone replaces another's by sending its name. On a public disk, a file called `me.html` is served from your origin. `Store` makes a random name and returns the path, so keep that path where the code kept the name. No call fails, and the report is in our words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ form, _ := r.Bind[Form]()
+ disk := storage.Use("public")
+-_, _ = form.Avatar.StoreAs(r, disk, "avatars", form.Avatar.Name)
+-profile.Avatar = "avatars/" + form.Avatar.Name
++profile.Avatar, _ = form.Avatar.Store(r, disk, "avatars")
+```
+
+</td>
+<td><code>another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns</code></td>
 </tr>
 </tbody>
 </table>
@@ -671,6 +697,67 @@ _, _ = storage.From(r).Open("/logo.png")
 
 </td>
 <td><code>Open</code> has rules of its own, those of <code>fs.ValidPath</code>, and so have <code>fs.ReadFile</code> and <code>mail.AttachDisk</code>. The call fails.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, _ := r.Bind[Form]()
+_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars/"+team, form.Avatar.Name)
+```
+
+</td>
+<td>Only the uploads of one <code>team</code> can meet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, _ := r.Bind[Form]()
+if form.Avatar.Name == "logo.png" {
+	_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "", form.Avatar.Name)
+}
+```
+
+</td>
+<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, a query, a model, a disk, or a record before the call counts as asked about.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Avatar *web.Upload }
+err := r.ValidateInto(&form, rule.Field(&form.Avatar, rule.Required, rule.Func(freeName)))
+if err == nil {
+	_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
+}
+```
+
+</td>
+<td>The rules run first, and <code>freeName</code> may refuse a name that is taken. So may any rule that isn't of <code>go.laravel.com/validation/rule</code>, also in a <code>Rules</code> method, and rules that the code doesn't show. A form with only rules such as <code>rule.Image</code> and <code>rule.Max</code> has a report.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, _ := r.Bind[Form]()
+_ = storage.Put(r, "avatars/"+form.Avatar.Name, image)
+```
+
+</td>
+<td>The code may write a smaller image that it made, and <code>Store</code> writes the upload as it came. Two uploads of one name share this file too, so put <code>str.Random(40)</code> in the path instead.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func store(ctx context.Context, disk *storage.Disk, avatar *web.Upload) {
+	_, _ = avatar.StoreAs(ctx, disk, "avatars", avatar.Name)
+}
+```
+
+</td>
+<td>The disk may be the visitor's own.</td>
 </tr>
 </tbody>
 </table>

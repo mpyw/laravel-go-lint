@@ -80,8 +80,11 @@ func linesOf(t *testing.T, c any) (file string, start, end int) {
 		t.Fatal(err)
 	}
 	ast.Inspect(f, func(n ast.Node) bool {
-		if lit, ok := n.(*ast.FuncLit); ok && fset.Position(lit.Pos()).Line == start {
-			end = fset.Position(lit.End()).Line
+		switch n.(type) {
+		case *ast.FuncLit, *ast.FuncDecl:
+			if fset.Position(n.Pos()).Line == start {
+				end = fset.Position(n.End()).Line
+			}
 		}
 
 		return end == 0

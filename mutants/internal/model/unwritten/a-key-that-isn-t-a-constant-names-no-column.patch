@@ -1,0 +1,16 @@
+a key that isn't a constant names no column
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
+--- a/internal/model/unwritten/unwritten.go
++++ b/internal/model/unwritten/unwritten.go
+@@ -204,7 +204,7 @@
+ func (h *body) key(e ast.Expr) {
+ 	value := h.info.Types[e].Value
+ 	if value == nil {
+-		h.given = true
++		h.given = false
+ 
+ 		return
+ 	}

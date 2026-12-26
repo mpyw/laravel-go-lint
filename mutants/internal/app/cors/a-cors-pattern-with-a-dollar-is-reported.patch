@@ -1,0 +1,16 @@
+a CORS pattern with a dollar is reported
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -438,7 +438,7 @@
+ // pattern matches, or "" when there is none.
+ func (r *reading) unended() string {
+ 	for _, s := range r.samples {
+-		if other := s.text + ".evil.test"; !s.ends && slices.Contains(r.holes, other) {
++		if other := s.text + ".evil.test"; slices.Contains(r.holes, other) {
+ 			return other
+ 		}
+ 	}

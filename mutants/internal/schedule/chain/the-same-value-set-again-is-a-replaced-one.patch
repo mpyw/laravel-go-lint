@@ -1,0 +1,16 @@
+the same value set again is a replaced one
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -1009,7 +1009,7 @@
+ 			before, was := fields[w.field], at[w.field]
+ 			fields[w.field], at[w.field] = w, i
+ 			// A later call that writes the field again makes this one's value moot.
+-			if !frequency || was == 0 || before.value == w.value || st.fields[w.field].call != i {
++			if !frequency || was == 0 || (before.value == w.value && false) || st.fields[w.field].call != i {
+ 				continue
+ 			}
+ 			chosen := methodName(calls[was])

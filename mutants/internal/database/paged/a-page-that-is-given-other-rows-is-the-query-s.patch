@@ -1,0 +1,16 @@
+a page that is given other rows is the query's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -210,7 +210,7 @@
+ 	}
+ 	ctx := r.context(pass, c.Args[0], stack)
+ 	b := body{reader: r, query: q, ctx: ctx, page: r.info.Defs[page], rows: map[types.Object]bool{}, pointers: map[types.Object]bool{}}
+-	if ctx == nil || len(r.values[b.page]) > 0 {
++	if ctx == nil || len(r.values[b.page]) < 0 {
+ 		// The page is given other rows.
+ 		return
+ 	}

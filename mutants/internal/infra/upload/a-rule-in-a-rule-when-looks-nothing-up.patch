@@ -1,0 +1,16 @@
+a rule in a rule.When looks nothing up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -252,7 +252,7 @@
+ 			return false
+ 		}
+ 
+-		return !slices.ContainsFunc(e.Args, func(arg ast.Expr) bool { return checks(info.TypeOf(arg)) && !builtin(info, arg) })
++		return true
+ 	}
+ 	v, ok := info.Uses[name].(*types.Var)
+ 

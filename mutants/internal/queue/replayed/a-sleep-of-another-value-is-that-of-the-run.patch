@@ -1,0 +1,16 @@
+a sleep of another value is that of the run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
+--- a/internal/queue/replayed/replayed.go
++++ b/internal/queue/replayed/replayed.go
+@@ -277,7 +277,7 @@
+ 	if !ok {
+ 		return ""
+ 	}
+-	if id, ok := ast.Unparen(selector.X).(*ast.Ident); !ok || info.Uses[id] != r {
++	if id, ok := ast.Unparen(selector.X).(*ast.Ident); !ok || info.Uses[id] != r && false {
+ 		return ""
+ 	}
+ 	positive := func(i int) bool {

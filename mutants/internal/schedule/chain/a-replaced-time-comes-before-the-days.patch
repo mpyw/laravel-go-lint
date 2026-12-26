@@ -1,0 +1,16 @@
+a replaced time comes before the days
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -892,7 +892,7 @@
+ 		return 0, "", false
+ 	}
+ 	for _, find := range []func(*types.Info, state, []*ast.CallExpr, [5]string) (int, string, bool){
+-		dueNever, dueEither, dueReplaced, dueEveryMinute,
++		dueNever, dueReplaced, dueEither, dueEveryMinute,
+ 	} {
+ 		if at, message, ok := find(info, st, calls, texts); ok {
+ 			return at, message, true

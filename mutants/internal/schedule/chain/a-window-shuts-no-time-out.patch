@@ -1,0 +1,16 @@
+a window shuts no time out
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -939,7 +939,7 @@
+ 					within = at >= w.start || at <= w.end
+ 				}
+ 
+-				return within != w.inside
++				return within != w.inside && false
+ 			}) {
+ 				return 0, "", false
+ 			}

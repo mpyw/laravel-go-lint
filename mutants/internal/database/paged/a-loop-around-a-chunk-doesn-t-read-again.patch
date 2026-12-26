@@ -1,0 +1,16 @@
+a loop around a Chunk doesn't read again
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -60,7 +60,7 @@
+ 		}
+ 	})
+ 	in.WithStack([]ast.Node{(*ast.RangeStmt)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
+-		if push && !slices.ContainsFunc(stack[:len(stack)-1], isLoop) {
++		if push && !slices.ContainsFunc(stack[:0], isLoop) {
+ 			// A loop around this one may run it again, until no row is left.
+ 			r.loop(pass, n.(*ast.RangeStmt), stack)
+ 		}

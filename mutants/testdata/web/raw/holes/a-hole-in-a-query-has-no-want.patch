@@ -1,0 +1,16 @@
+a hole in a query has no want
+
+Check: cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle
+
+diff --git a/testdata/web/raw/holes/holes.go b/testdata/web/raw/holes/holes.go
+--- a/testdata/web/raw/holes/holes.go
++++ b/testdata/web/raw/holes/holes.go
+@@ -41,7 +41,7 @@
+ }
+ 
+ func Quoted(r *web.Request) *web.Response {
+-	return rows(db.Table("users").WhereRaw("name = '" + r.FormValue("name") + "'").Get[User](r)) // want `^r\.FormValue\("name"\) comes from the request, and the database reads it as SQL, since WhereRaw takes its text as it is: write a \? in place of the whole text in quotes, quotes included, and give that text as its argument$`
++	return rows(db.Table("users").WhereRaw("name = '" + r.FormValue("name") + "'").Get[User](r))
+ }
+ 
+ func Contained(r *web.Request) *web.Response {

@@ -1,0 +1,16 @@
+a loop with a blank error is taken to read it
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/iterated/iterated.go b/internal/database/iterated/iterated.go
+--- a/internal/database/iterated/iterated.go
++++ b/internal/database/iterated/iterated.go
+@@ -33,7 +33,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.RangeStmt)(nil)}, func(n ast.Node) {
+ 		loop := n.(*ast.RangeStmt)
+-		if blank, ok := loop.Value.(*ast.Ident); loop.Value != nil && (!ok || blank.Name != "_") {
++		if blank, ok := loop.Value.(*ast.Ident); loop.Value != nil && (!ok || blank.Name != "") {
+ 			return
+ 		}
+ 		expr, ok := ast.Unparen(loop.X).(*ast.CallExpr)

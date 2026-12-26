@@ -1,0 +1,16 @@
+a header is a hole in a page
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -283,7 +283,7 @@
+ 	case shell:
+ 		return fmt.Sprintf("%s comes from the request, and the shell runs the commands in it, since %s takes its text as it is%s", text, name, run(text, name, before, line))
+ 	case html:
+-		if origin == input.Header {
++		if false {
+ 			return ""
+ 		}
+ 		if name == "mail.Message" {

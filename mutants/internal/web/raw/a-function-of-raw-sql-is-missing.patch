@@ -1,0 +1,15 @@
+a function of raw SQL is missing
+
+Check: go test -count=1 -run TestTakersAreTheFrameworks ./internal/web/raw
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -69,7 +69,6 @@
+ 	queryType + "SelectRaw":   {},
+ 	queryType + "WhereRaw":    {},
+ 	queryType + "OrWhereRaw":  {},
+-	queryType + "HavingRaw":   {},
+ 	queryType + "OrderByRaw":  {},
+ 	model + "WhereRaw":        {},
+ 	model + "OrWhereRaw":      {},

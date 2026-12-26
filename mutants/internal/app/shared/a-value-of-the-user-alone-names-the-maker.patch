@@ -1,0 +1,16 @@
+a value of the user alone names the maker
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -473,7 +473,7 @@
+ 	default:
+ 		return false
+ 	}
+-	shared := false
++	shared := true
+ 	for _, element := range e.Elts {
+ 		if pair, ok := element.(*ast.KeyValueExpr); ok {
+ 			element = pair.Value

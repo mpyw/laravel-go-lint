@@ -1,0 +1,16 @@
+an upload on a disk of any name is shared
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -376,7 +376,7 @@
+ 		case storage + ".From":
+ 			return true
+ 		case storage + ".Use":
+-			return f.info.Types[e.Args[0]].Value != nil
++			return true
+ 		case "(*" + storage + ".Disk).Disk":
+ 			selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr)
+ 

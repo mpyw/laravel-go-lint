@@ -29,6 +29,7 @@ var unrun = map[string][]string{
 	},
 	"its application needs a second connection":                       {"app/background.Elsewhere", "app/outlived.Elsewhere"},
 	"only its package can run its agents":                             {"ai/leaving.Asked", "ai/leaving.own"},
+	"nothing gives the context of its package a value":                {"database/paged.Contexts"},
 	"no login dispatches its event":                                   {"event/signedin.Unsure"},
 	"no query returns its error":                                      {"app/background.Unknown", "app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped":                     {"schedule/task.unreached", "validation/regex.unreached"},
@@ -42,7 +43,7 @@ var unrun = map[string][]string{
 	"another case loses the same column":                              {"json/hidden.Handle"},
 	"a package registers its routes":                                  {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                                             {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":                                 {"infra/closed/daemon.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main"},
+	"no package can import a command":                                 {"infra/closed/daemon.main", "route/signed/signer.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main", "web/unrun/publisher.note"},
 	"no package can import a test":                                    {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":                               {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":                             {"infra/unitless.given"},
@@ -65,6 +66,7 @@ var unrun = map[string][]string{
 		"web/binding.Counted", "web/binding.Keyed", "web/binding.Once", "web/binding.Rack", "web/binding.StoreAge", "web/binding.StoreCrate",
 		"web/binding.StoreHook", "web/binding.StoreMixed", "web/binding.StorePallet", "web/binding.StorePrinted", "web/binding.StoreShelf", "web/binding.StoreStack",
 		"web/binding.StoreWire", "web/binding.Table", "web/binding.Trimmed", "web/binding.UpdateWire",
+		"web/untagged.Cases", "web/untagged.Filled", "web/untagged.Queried", "web/untagged.Renamed", "web/untagged.SignUp",
 	},
 }
 

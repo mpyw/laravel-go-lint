@@ -31,6 +31,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/params"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
@@ -144,23 +145,17 @@ func Run(pass *analysis.Pass) {
 // check compares the calls and the routes of a package and its imports, and
 // exports the Fact.
 func check(pass *analysis.Pass) Reports {
-	packages := map[string]Package{}
-	for _, f := range pass.AllPackageFacts() {
-		for _, p := range f.Fact.(*Fact).Packages {
-			packages[p.Path] = p
-		}
-	}
 	own, calls := read(pass)
-	packages[own.Path] = own
-	fact := &Fact{}
-	for _, path := range slices.Sorted(maps.Keys(packages)) {
-		fact.Packages = append(fact.Packages, packages[path])
-	}
+	// The program has what its own files import. A test is built with what the tests import
+	// too, so a call in one is compared with the routes of all.
+	fact := gather(program.Facts(pass), own)
+	tested := gather(pass.AllPackageFacts(), own)
 
 	var reports Reports
-	certain := map[bool]map[string]bool{false: fact.certain(false), true: fact.certain(true)}
+	certain := map[bool]map[string]bool{false: fact.certain(false), true: tested.certain(true)}
+	seen := map[bool]*Fact{false: fact, true: tested}
 	for _, c := range calls {
-		if param := fact.lacks(c.Call, certain[c.test], c.test); param != "" {
+		if param := seen[c.test].lacks(c.Call, certain[c.test], c.test); param != "" {
 			reports = append(reports, analysis.Diagnostic{Pos: c.at.Pos(), End: c.at.End(), Message: fmt.Sprintf(ofRoute+missing, c.Name, param)})
 			if !c.test {
 				own.Reported = append(own.Reported, c.Call)
@@ -189,6 +184,23 @@ func check(pass *analysis.Pass) Reports {
 	}
 
 	return reports
+}
+
+// gather returns a Fact of own and of the packages that facts hold, sorted by path.
+func gather(facts []analysis.PackageFact, own Package) *Fact {
+	packages := map[string]Package{}
+	for _, f := range facts {
+		for _, p := range f.Fact.(*Fact).Packages {
+			packages[p.Path] = p
+		}
+	}
+	packages[own.Path] = own
+	fact := &Fact{}
+	for _, path := range slices.Sorted(maps.Keys(packages)) {
+		fact.Packages = append(fact.Packages, packages[path])
+	}
+
+	return fact
 }
 
 // below returns the report on the calls of other packages that leave out a

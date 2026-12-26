@@ -1,0 +1,16 @@
+a nil compares with an encrypted column
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+--- a/internal/model/encrypted/encrypted.go
++++ b/internal/model/encrypted/encrypted.go
+@@ -172,7 +172,7 @@
+ 	}
+ 	switch t := types.Unalias(tv.Type).Underlying().(type) {
+ 	case *types.Basic:
+-		return t.Kind() != types.UntypedNil
++		return t.Kind() != types.Invalid
+ 	case *types.Slice:
+ 		return true
+ 	}

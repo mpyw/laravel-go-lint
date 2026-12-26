@@ -1,0 +1,16 @@
+what a function makes of a user names the maker
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -480,7 +480,7 @@
+ 		}
+ 		if r.source(element) == "" {
+ 			shared = true
+-		} else if !r.isUser(element) {
++		} else if false {
+ 			return false
+ 		}
+ 	}

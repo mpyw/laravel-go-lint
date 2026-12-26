@@ -1,0 +1,16 @@
+what only a test imports signs a link
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -141,7 +141,7 @@
+ 		return nil
+ 	}
+ 	fact := &Fact{}
+-	for _, f := range program.Facts(pass) {
++	for _, f := range append(program.Facts(pass)[:0], pass.AllPackageFacts()...) {
+ 		imported := f.Fact.(*Fact)
+ 		fact.Checked = fact.Checked || imported.Checked
+ 		fact.Reading = append(fact.Reading, imported.Reading...)

@@ -3,12 +3,11 @@ a listed workflow of a mistake has a report too
 Check: go test -count=1 ./workflow
 
 diff --git a/workflow/workflow.go b/workflow/workflow.go
-index c15feb7194d9..578d6f8b67e1 100644
 --- a/workflow/workflow.go
 +++ b/workflow/workflow.go
-@@ -43,7 +43,8 @@
- 		bare.Run(pass)
+@@ -47,7 +47,8 @@
  		step.Run(pass)
+ 		replayed.Run(pass)
  		wholemodel.Run(pass)
 -		optional.Workflows(pass, known.Workflows(pass, workflows))
 +		optional.Workflows(pass, workflows)

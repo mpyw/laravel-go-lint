@@ -3,12 +3,11 @@ a package that sets deleted_at counts only for itself
 Check: go test -count=1 ./internal/model/trash
 
 diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
-index b8bd31d057fe..319269db974a 100644
 --- a/internal/model/trash/trash.go
 +++ b/internal/model/trash/trash.go
-@@ -95,7 +95,7 @@
+@@ -96,7 +96,7 @@
  	seen := map[string]bool{}
- 	for _, f := range pass.AllPackageFacts() {
+ 	for _, f := range program.Facts(pass) {
  		imported := f.Fact.(*Fact)
 -		fact.Sets = fact.Sets || imported.Sets
 +		_ = imported.Sets

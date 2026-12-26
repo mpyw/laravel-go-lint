@@ -1,0 +1,16 @@
+a text that is in a query twice has two reports
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -262,7 +262,7 @@
+ 		if i+1 < len(pieces) {
+ 			after = pieces[i+1].Constant
+ 		}
+-		if words := c.words(f, use, t, name, piece, before, after, line, known); words != "" && !c.reported[piece.Expr] && f.Unchecked(piece.Input, use) {
++		if words := c.words(f, use, t, name, piece, before, after, line, known); words != "" && f.Unchecked(piece.Input, use) {
+ 			c.reported[piece.Expr] = true
+ 			c.pass.Report(analysis.Diagnostic{Pos: piece.Expr.Pos(), End: piece.Expr.End(), Message: words})
+ 		}

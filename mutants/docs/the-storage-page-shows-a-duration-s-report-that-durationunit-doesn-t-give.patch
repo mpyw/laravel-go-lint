@@ -1,6 +1,6 @@
 the storage page shows a duration's report that durationunit doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/infra.md b/docs/infra.md
 index 31d543ae6615..2ba57ae32b40 100644

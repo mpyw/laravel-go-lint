@@ -1,0 +1,16 @@
+a text that a clause adds before it ends the program is used after it
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -391,7 +391,7 @@
+ 				return false
+ 			}
+ 		case *ast.CaseClause:
+-			if f.leaves(n.Body, from) {
++			if false && f.leaves(n.Body, from) {
+ 				return false
+ 			}
+ 		case *ast.CommClause:

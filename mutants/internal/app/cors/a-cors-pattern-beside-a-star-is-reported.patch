@@ -1,0 +1,16 @@
+a CORS pattern beside a star is reported
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -147,7 +147,7 @@
+ 	// With a *, the patterns are never asked, and an origin that isn't written
+ 	// here may be one.
+ 	unknown := !originsKnown || slices.ContainsFunc(origins, func(e ast.Expr) bool { return pass.TypesInfo.Types[e].Value == nil })
+-	if star || unknown {
++	if unknown {
+ 		return
+ 	}
+ 	for _, e := range patterns {

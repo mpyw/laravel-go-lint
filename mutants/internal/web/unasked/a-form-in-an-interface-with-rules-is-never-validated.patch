@@ -1,0 +1,16 @@
+a form in an interface with rules is never validated
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -299,7 +299,7 @@
+ 	// checked are the types that validation.Validate is given, which runs their Rules.
+ 	checked, anyChecked := checkedForms(pass.TypesInfo, in)
+ 	used, ruled := uses(pass.TypesInfo, "Rules")
+-	fact.Any = fact.Any || any || anyChecked || ruled
++	fact.Any = fact.Any || any || anyChecked || ruled && false
+ 	for _, t := range slices.Concat(validated.Keys(), checked.Keys(), handRuled(used)) {
+ 		if named, ok := types.Unalias(t).(*types.Named); ok {
+ 			fact.Validated = append(fact.Validated, key(named))

@@ -1,0 +1,16 @@
+an option for some replaces one for all
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/replaced.go
+--- a/internal/search/replaced/replaced.go
++++ b/internal/search/replaced/replaced.go
+@@ -51,7 +51,7 @@
+ 				key, ok := stringOf(pass, pair.Key)
+ 				engine := filters[key]
+ 				if !ok || engine == "" || slices.ContainsFunc(c.Steps[i+1:], func(later chain.Step) bool {
+-					return later.With(option) && maySet(pass, later, key)
++					return maySet(pass, later, key)
+ 				}) {
+ 					continue
+ 				}

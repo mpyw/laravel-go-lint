@@ -1,0 +1,16 @@
+a pointer to an encrypted value isn't read
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+--- a/internal/model/encrypted/encrypted.go
++++ b/internal/model/encrypted/encrypted.go
+@@ -191,7 +191,7 @@
+ 	columns, _ := schema.ColumnFields(model)
+ 	for _, c := range columns {
+ 		t := c.Field.Type()
+-		if p, ok := types.Unalias(t).(*types.Pointer); ok {
++		if p, ok := types.Unalias(t).(*types.Pointer); ok && false {
+ 			t = p.Elem()
+ 		}
+ 		if c.Column == name && isEncrypted(t) {

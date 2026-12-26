@@ -1,0 +1,16 @@
+a value that keeps a context puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -536,7 +536,7 @@
+ 	results := fn.Signature().Results()
+ 
+ 	return c.Name != "" && results.Len() > 0 && !isError(results.At(results.Len()-1).Type()) &&
+-		!slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) })
++		!slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) && false })
+ }
+ 
+ // holds reports whether a value of t may hold a context or a connection, as an interface

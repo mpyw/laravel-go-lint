@@ -1,0 +1,16 @@
+a sleep that a Handle returns is none
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
+--- a/internal/queue/replayed/replayed.go
++++ b/internal/queue/replayed/replayed.go
+@@ -156,7 +156,7 @@
+ 	case *ast.ExprStmt:
+ 		x = s.X
+ 	case *ast.ReturnStmt:
+-		if len(s.Results) == 1 {
++		if len(s.Results) == 2 {
+ 			x = s.Results[0]
+ 		}
+ 	case *ast.AssignStmt:

@@ -3,15 +3,14 @@ a field it can't read names no day
 Check: go test -count=1 ./schedule
 
 diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
-index 9cc687299f43..6acf4763a315 100644
 --- a/internal/schedule/chain/chain.go
 +++ b/internal/schedule/chain/chain.go
-@@ -521,7 +521,7 @@
- 	for i, f := range st.fields {
- 		texts[i] = f.text.v
+@@ -525,7 +525,7 @@
  	}
--	if _, p, ok := cron.Expression(texts); !ok || p != nil {
-+	if _, p, ok := cron.Expression(texts); !ok || p != nil && !ok {
- 		return 0, "", 0, false
- 	}
- 	day, ok := cron.Never(texts)
+ 	_, p, ok := cron.Expression(texts)
+ 
+-	return texts, ok && p == nil
++	return texts, ok && (p == nil || ok)
+ }
+ 
+ // never is a task that the analyzer knows Check accepts, and that runs on no day: the call

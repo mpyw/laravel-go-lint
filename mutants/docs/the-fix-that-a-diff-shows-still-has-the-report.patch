@@ -1,6 +1,6 @@
 the fix that a diff shows still has the report
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/app.md b/docs/app.md
 index b42bdad0022b..96646ee887fb 100644

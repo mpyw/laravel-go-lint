@@ -1,0 +1,16 @@
+what only a test imports lists an action
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -119,7 +119,7 @@
+ 
+ func check(pass *analysis.Pass) Reports {
+ 	packages := map[string]Package{}
+-	for _, f := range program.Facts(pass) {
++	for _, f := range append(program.Facts(pass)[:0], pass.AllPackageFacts()...) {
+ 		if fact, ok := f.Fact.(*Fact); ok {
+ 			for _, p := range fact.Packages {
+ 				packages[p.Path] = p

@@ -1,6 +1,6 @@
 the application context page shows a report the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/app-context.md b/docs/app-context.md
 index 713364df21f7..a95408f7768c 100644

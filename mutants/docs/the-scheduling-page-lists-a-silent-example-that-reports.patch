@@ -1,6 +1,6 @@
 the scheduling page lists a silent example that reports
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/scheduling.md b/docs/scheduling.md
 index f75224a85cd5..709e90ec8816 100644

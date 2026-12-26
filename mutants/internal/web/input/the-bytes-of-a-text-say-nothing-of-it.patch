@@ -1,0 +1,16 @@
+the bytes of a text say nothing of it
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -844,7 +844,7 @@
+ // fmt.Fprint writes to, such as a hash that a signature is compared with.
+ func (f *Function) shows(call *ast.CallExpr, fn *types.Func) bool {
+ 	if fn.Pkg().Path() == "fmt" {
+-		return strings.HasPrefix(fn.Name(), "Print") || strings.HasPrefix(fn.Name(), "Fprint") && f.standard(call.Args[0])
++		return !strings.HasPrefix(fn.Name(), "S") && !strings.HasPrefix(fn.Name(), "F") || strings.HasPrefix(fn.Name(), "Fprint") && f.standard(call.Args[0])
+ 	}
+ 	for result := range fn.Signature().Results().Variables() {
+ 		switch result.Type().Underlying().(type) {

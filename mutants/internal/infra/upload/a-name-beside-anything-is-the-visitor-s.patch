@@ -1,0 +1,16 @@
+a name beside anything is the visitor's
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -352,7 +352,7 @@
+ 		case f.named(part, depth+1):
+ 			found = true
+ 		default:
+-			return false
++			found = true
+ 		}
+ 	}
+ 

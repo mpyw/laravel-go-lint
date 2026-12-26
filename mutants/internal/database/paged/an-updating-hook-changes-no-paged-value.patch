@@ -1,0 +1,16 @@
+an Updating hook changes no paged value
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -664,7 +664,7 @@
+ 				return false
+ 			}
+ 			// An Updating hook may change the values.
+-			if updating, _, _ := types.LookupFieldOrMethod(b.query.model, true, nil, "Updating"); updating != nil {
++			if updating, _, _ := types.LookupFieldOrMethod(b.query.model, true, nil, "Updating"); updating != nil && false {
+ 				return false
+ 			}
+ 			values = c.Args[2]

@@ -1,0 +1,16 @@
+a window that crosses midnight is empty
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -936,7 +936,7 @@
+ 			if !slices.ContainsFunc(windows, func(w window) bool {
+ 				within := w.start <= at && at <= w.end
+ 				if w.start > w.end {
+-					within = at >= w.start || at <= w.end
++					within = false
+ 				}
+ 
+ 				return within != w.inside

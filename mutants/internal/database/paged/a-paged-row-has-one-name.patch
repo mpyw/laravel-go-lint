@@ -1,0 +1,15 @@
+a paged row has one name
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -399,7 +399,6 @@
+ 	if v == nil || len(b.values[v]) != 1 || !b.row(value) {
+ 		return
+ 	}
+-	b.rows[v] = true
+ 	if isPointer(v.Type()) {
+ 		b.pointers[v] = true
+ 		harmless[ast.Unparen(value)] = true

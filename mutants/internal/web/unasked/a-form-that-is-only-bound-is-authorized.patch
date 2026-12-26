@@ -3,15 +3,14 @@ a form that is only bound is authorized
 Check: go test -count=1 ./webform
 
 diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
-index 99af1d693f61..1b6db2d29a89 100644
 --- a/internal/web/unasked/unasked.go
 +++ b/internal/web/unasked/unasked.go
-@@ -56,7 +56,7 @@
+@@ -287,7 +287,7 @@
  			validated.Set(t, true)
  		case t == nil:
- 		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
+ 		case inTest || inMiddleware(pass.TypesInfo, stack):
 -		case hasAuthorize(t):
 +		case !hasAuthorize(t):
- 			found = append(found, finding{n, name, t})
- 		}
- 
+ 			found = append(found, finding{n.(*ast.CallExpr), name, t, "Authorize", slices.Clone(stack)})
+ 		case hasRules(t):
+ 			found = append(found, finding{n.(*ast.CallExpr), name, t, "Rules", slices.Clone(stack)})

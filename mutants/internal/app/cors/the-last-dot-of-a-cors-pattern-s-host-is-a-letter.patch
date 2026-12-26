@@ -1,0 +1,16 @@
+the last dot of a CORS pattern's host is a letter
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -332,7 +332,7 @@
+ 		hosts := []string{host + ".evil.test"}
+ 		if named.MatchString(host) {
+ 			hosts = append(hosts, "evil-"+site(host))
+-			for i := range strings.LastIndex(host, ".") {
++			for i := range len(host) {
+ 				if host[i] == '.' {
+ 					hosts = append(hosts, host[:i]+"x"+host[i+1:])
+ 				}

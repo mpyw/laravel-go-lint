@@ -1,0 +1,16 @@
+a text in a filter isn't escaped
+
+Check: cd testdata && go test -count=1 -run TestATextInAFilterStaysAText ./oracle
+
+diff --git a/testdata/search/replaced/replaced.go b/testdata/search/replaced/replaced.go
+--- a/testdata/search/replaced/replaced.go
++++ b/testdata/search/replaced/replaced.go
+@@ -128,7 +128,7 @@
+ 
+ // MeilisearchOr is the filter of the docs for what no Where method says.
+ func MeilisearchOr(ctx context.Context, status string) error {
+-	filter := fmt.Sprintf(`team_id = %d AND (shared = true OR status = "%s")`, team, escaper.Replace(status))
++	filter := fmt.Sprintf(`team_id = %d AND (shared = true OR status = "%s")`, team, status)
+ 	_, err := search.Query[Document]("x").Options(map[string]any{"filter": filter}).Get(ctx)
+ 	return err
+ }

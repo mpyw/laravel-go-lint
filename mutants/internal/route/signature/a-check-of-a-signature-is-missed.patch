@@ -1,0 +1,16 @@
+a check of a signature is missed
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -242,7 +242,7 @@
+ 				fact.reads(pass, n.Tag.Value)
+ 			}
+ 		case *ast.Ident:
+-			fact.Checked = fact.Checked || checks(pass.TypesInfo.Uses[n])
++			fact.Checked = fact.Checked
+ 			fact.reads(pass, text(pass.TypesInfo, n))
+ 		case *ast.BasicLit:
+ 			fact.reads(pass, text(pass.TypesInfo, n))

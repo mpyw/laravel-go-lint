@@ -1,0 +1,16 @@
+a type of a function is given a method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -213,7 +213,7 @@
+ 	into := r.name == "ValidateInto" || r.name == "ValidateIntoBag" || r.name == "QueryInto"
+ 	named, ok := types.Unalias(r.form).(*types.Named)
+ 	// A type that is declared in a function has no methods.
+-	local := ok && named.Obj().Parent() != named.Obj().Pkg().Scope()
++	local := !ok && ok && named.Obj().Parent() != named.Obj().Pkg().Scope()
+ 	switch {
+ 	case into && (local || !ok):
+ 		words += ": give Request." + r.name + " a rule for " + field.Name()

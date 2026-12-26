@@ -1,6 +1,6 @@
 the events page shows a report the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/events.md b/docs/events.md
 index ebe4c6d0bac4..fdf07106e3e5 100644

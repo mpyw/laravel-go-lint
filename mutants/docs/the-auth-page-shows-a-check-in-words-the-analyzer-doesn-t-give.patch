@@ -1,6 +1,6 @@
 the auth page shows a check in words the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/auth.md b/docs/auth.md
 index 9cac85fd7416..d70b7746df8c 100644

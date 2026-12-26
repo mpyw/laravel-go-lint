@@ -1,0 +1,16 @@
+a function that a guarded one calls is open
+
+Check: go test -count=1 ./internal/route/signature
+
+diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+--- a/internal/route/signature/signature.go
++++ b/internal/route/signature/signature.go
+@@ -222,7 +222,7 @@
+ 	seen[function] = true
+ 
+ 	return slices.ContainsFunc(f.Given, func(g guard.Given) bool {
+-		return strings.HasSuffix(function, g.To) && (g.Guarded || f.guarded(g.From, seen))
++		return strings.HasSuffix(function, g.To) && (g.Guarded)
+ 	})
+ }
+ 

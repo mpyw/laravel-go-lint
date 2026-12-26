@@ -1,0 +1,16 @@
+a method of the form that asks is not asked
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -102,7 +102,7 @@
+ 	for _, g := range found {
+ 		if !read[g.root] || vars.Given(g.root) || slices.ContainsFunc(uses[g.root], func(u use) bool {
+ 			return u.touches(g.path) && !values[u.value]
+-		}) || usedByMethod(pass, g) {
++		}) {
+ 			continue
+ 		}
+ 		field := types.ExprString(g.value.X)

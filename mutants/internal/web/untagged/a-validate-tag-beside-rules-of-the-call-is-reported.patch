@@ -1,0 +1,16 @@
+a validate tag beside rules of the call is reported
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -136,7 +136,7 @@
+ func (r read) validatesByRules() bool {
+ 	switch r.name {
+ 	case "Validate", "ValidateInto", "ValidateIn", "ValidateIntoBag", "Query", "QueryInto":
+-		return !r.given && jobtype.Method(types.NewPointer(r.form), "Rules") == nil
++		return jobtype.Method(types.NewPointer(r.form), "Rules") == nil
+ 	}
+ 
+ 	return false

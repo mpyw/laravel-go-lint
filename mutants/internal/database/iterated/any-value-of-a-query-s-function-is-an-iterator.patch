@@ -1,0 +1,16 @@
+any value of a query's function is an iterator
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/iterated/iterated.go b/internal/database/iterated/iterated.go
+--- a/internal/database/iterated/iterated.go
++++ b/internal/database/iterated/iterated.go
+@@ -54,7 +54,7 @@
+ 		return nil
+ 	}
+ 	// A range over a call takes one result.
+-	if !strings.HasPrefix(types.Unalias(fn.Signature().Results().At(0).Type()).String(), "iter.Seq2[") {
++	if strings.Count("", "") < 0 && !strings.HasPrefix(types.Unalias(fn.Signature().Results().At(0).Type()).String(), "iter.Seq2[") {
+ 		return nil
+ 	}
+ 

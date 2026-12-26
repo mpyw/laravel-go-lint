@@ -1,0 +1,16 @@
+a page that the function changes is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -289,7 +289,7 @@
+ 		if name == "mail.Message" {
+ 			return text + " comes from the request, and its HTML becomes a part of the email, since the HTML of a mail.Message is sent as it is: set View and Data in its place, since a view escapes the text"
+ 		}
+-		if !c.answered(f, use) {
++		if false {
+ 			return ""
+ 		}
+ 

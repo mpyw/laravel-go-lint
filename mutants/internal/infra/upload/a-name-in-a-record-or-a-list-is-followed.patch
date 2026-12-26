@@ -1,0 +1,16 @@
+a name in a record or a list is followed
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -154,7 +154,7 @@
+ 		case *ast.BinaryExpr:
+ 			// A name in a longer path is read where the path is.
+ 			return parent.Op == token.ADD && f.named(parent, 0)
+-		case *ast.CallExpr:
++		case *ast.CallExpr, *ast.CompositeLit, *ast.KeyValueExpr:
+ 			return true
+ 		case *ast.ReturnStmt:
+ 			// The code here may ask what a function in it returns.

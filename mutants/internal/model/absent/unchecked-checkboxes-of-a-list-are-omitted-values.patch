@@ -1,0 +1,16 @@
+unchecked checkboxes of a list are omitted values
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -180,7 +180,7 @@
+ 	if basic, ok := t.Underlying().(*types.Basic); ok {
+ 		return basic.Info()&types.IsBoolean != 0
+ 	}
+-	_, ok := t.Underlying().(*types.Slice)
++	_, ok := t.Underlying().(*types.Array)
+ 
+ 	return ok
+ }

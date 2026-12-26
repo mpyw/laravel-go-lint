@@ -20,6 +20,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 )
 
 const laravel = "go.laravel.com"
@@ -162,7 +163,7 @@ func Global(pass *analysis.Pass) {
 // check reads a package, and exports the Fact of it and its imports.
 func check(pass *analysis.Pass) Reports {
 	packages := map[string]Package{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		for _, p := range f.Fact.(*Fact).Packages {
 			packages[p.Path] = p
 		}

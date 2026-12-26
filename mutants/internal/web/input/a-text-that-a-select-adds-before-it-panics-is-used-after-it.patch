@@ -1,0 +1,16 @@
+a text that a select adds before it panics is used after it
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -395,7 +395,7 @@
+ 				return false
+ 			}
+ 		case *ast.CommClause:
+-			if f.leaves(n.Body, from) {
++			if false && f.leaves(n.Body, from) {
+ 				return false
+ 			}
+ 		}

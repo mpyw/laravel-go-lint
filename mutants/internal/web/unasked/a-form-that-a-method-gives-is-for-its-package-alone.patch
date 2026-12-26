@@ -1,0 +1,16 @@
+a form that a method gives is for its package alone
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -227,7 +227,7 @@
+ 				keys = append(keys, name)
+ 			}
+ 			walk(t.Underlying())
+-			if methods {
++			if methods && false {
+ 				for _, sel := range typeutil.IntuitiveMethodSet(t, nil) {
+ 					if sel.Obj().Exported() {
+ 						walk(sel.Type())

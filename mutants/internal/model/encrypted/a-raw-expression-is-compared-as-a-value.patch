@@ -1,0 +1,16 @@
+a raw expression is compared as a value
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+--- a/internal/model/encrypted/encrypted.go
++++ b/internal/model/encrypted/encrypted.go
+@@ -177,7 +177,7 @@
+ 		return true
+ 	}
+ 
+-	return isEncrypted(tv.Type)
++	return tv.Type != nil
+ }
+ 
+ // column calls report with the name of the column that e, a constant, gives, when

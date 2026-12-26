@@ -1,0 +1,16 @@
+rules that aren't of validation.For look nothing up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -147,7 +147,7 @@
+ 			}
+ 		}
+ 		// Rules that validation.For didn't build here may be any.
+-		if e, ok := n.(ast.Expr); ok && info.Types[e].IsValue() && types.TypeString(types.Unalias(info.TypeOf(e)), nil) == validationPath+".Rules" && !readable(info, e) {
++		if e, ok := n.(ast.Expr); ok && info.Types[e].IsValue() && types.TypeString(types.Unalias(info.TypeOf(e)), nil) == validationPath+".Rules" && !readable(info, e) && false {
+ 			mayHold(recv.Type(), fields)
+ 		}
+ 

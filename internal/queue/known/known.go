@@ -27,6 +27,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
@@ -168,7 +169,7 @@ const laravel = "go.laravel.com"
 // the Fact.
 func check(pass *analysis.Pass) (reports Reports) {
 	packages := map[string]Package{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		for _, p := range f.Fact.(*Fact).Packages {
 			packages[p.Path] = p
 		}

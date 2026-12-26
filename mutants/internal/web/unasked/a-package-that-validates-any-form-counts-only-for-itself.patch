@@ -1,0 +1,15 @@
+a package that validates any form counts only for itself
+
+Check: go test -count=1 ./internal/web/unasked
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -105,7 +105,6 @@
+ 	var fact Fact
+ 	for _, f := range program.Facts(pass) {
+ 		below := f.Fact.(*Fact)
+-		fact.Any = fact.Any || below.Any
+ 		fact.Application = fact.Application || below.Application
+ 		fact.Validated = append(fact.Validated, below.Validated...)
+ 		fact.Inside = append(fact.Inside, below.Inside...)

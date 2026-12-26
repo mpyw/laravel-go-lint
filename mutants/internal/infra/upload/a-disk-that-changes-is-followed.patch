@@ -1,0 +1,16 @@
+a disk that changes is followed
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -68,7 +68,7 @@
+ 
+ 						continue
+ 					}
+-					set[ast.Unparen(e)] = true
++					_ = e
+ 				}
+ 			case *ast.ValueSpec:
+ 				start(n.Names, n.Values)

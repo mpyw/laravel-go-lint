@@ -1,0 +1,16 @@
+a function of the package puts no paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -465,7 +465,7 @@
+ 			return nil
+ 		}
+ 		seen[fn.Origin()] = true
+-		writes := r.writesIn(code, seen)
++		writes := r.writesIn(code, seen)[:0]
+ 		for i := range writes {
+ 			// They are over when this call is.
+ 			writes[i].at, writes[i].living = expr.End(), true

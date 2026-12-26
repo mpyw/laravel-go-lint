@@ -1,0 +1,18 @@
+what only a test imports lists a job
+
+A job or a workflow in a form that the application doesn't know, both analyzers.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -169,7 +169,7 @@
+ // the Fact.
+ func check(pass *analysis.Pass) (reports Reports) {
+ 	packages := map[string]Package{}
+-	for _, f := range program.Facts(pass) {
++	for _, f := range append(program.Facts(pass)[:0], pass.AllPackageFacts()...) {
+ 		for _, p := range f.Fact.(*Fact).Packages {
+ 			packages[p.Path] = p
+ 		}

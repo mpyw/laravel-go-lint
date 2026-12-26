@@ -1,0 +1,16 @@
+a router changed in place is followed to a group
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -84,7 +84,7 @@
+ 			}
+ 		}
+ 	})
+-	if inPlace {
++	if false && inPlace {
+ 		return
+ 	}
+ 	for _, g := range f.groups {

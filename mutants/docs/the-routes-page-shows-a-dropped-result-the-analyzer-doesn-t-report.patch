@@ -1,6 +1,6 @@
 the routes page shows a dropped result the analyzer doesn't report
 
-Check: go test -count=1 ./internal/readme
+Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
 index 5ceac3afd5d8..2c1ce518cca2 100644

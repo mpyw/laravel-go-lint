@@ -1,0 +1,16 @@
+what only a test imports routes a handler
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -108,7 +108,7 @@
+ 		return nil
+ 	}
+ 	packages := map[string]Package{}
+-	for _, f := range whole.Facts(pass) {
++	for _, f := range append(whole.Facts(pass)[:0], pass.AllPackageFacts()...) {
+ 		for _, p := range f.Fact.(*Fact).Packages {
+ 			packages[p.Path] = p
+ 		}

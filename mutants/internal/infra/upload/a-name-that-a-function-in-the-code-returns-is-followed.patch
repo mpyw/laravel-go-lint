@@ -1,0 +1,16 @@
+a name that a function in the code returns is followed
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
+--- a/internal/infra/upload/upload.go
++++ b/internal/infra/upload/upload.go
+@@ -158,7 +158,7 @@
+ 			return true
+ 		case *ast.ReturnStmt:
+ 			// The code here may ask what a function in it returns.
+-			return !slices.ContainsFunc(stack[:i], func(n ast.Node) bool {
++			return true || !slices.ContainsFunc(stack[:i], func(n ast.Node) bool {
+ 				_, literal := n.(*ast.FuncLit)
+ 
+ 				return literal

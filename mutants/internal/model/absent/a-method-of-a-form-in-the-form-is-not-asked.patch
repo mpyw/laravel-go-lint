@@ -1,0 +1,16 @@
+a method of a form in the form is not asked
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/absent/absent.go b/internal/model/absent/absent.go
+--- a/internal/model/absent/absent.go
++++ b/internal/model/absent/absent.go
+@@ -460,7 +460,7 @@
+ 		t = pointed(t)
+ 		var fact Fact
+ 		if named, ok := t.(*types.Named); ok && pass.ImportObjectFact(named.Origin().Obj(), &fact) {
+-			if slices.ContainsFunc(fact.Paths, func(path []int) bool { return use{path: path}.touches(g.path[i:]) }) {
++			if i == 0 && slices.ContainsFunc(fact.Paths, func(path []int) bool { return use{path: path}.touches(g.path[i:]) }) {
+ 				return true
+ 			}
+ 		}

@@ -1,6 +1,6 @@
 the JSON page shows a report the analyzer doesn't give
 
-Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/json.md b/docs/json.md
 index ec09a867d208..ab629c40ce90 100644

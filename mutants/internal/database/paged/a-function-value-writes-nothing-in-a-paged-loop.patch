@@ -1,0 +1,16 @@
+a function value writes nothing in a paged loop
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -692,7 +692,7 @@
+ // stores reports whether w may write each column of a row, as model.Create does.
+ func (b *body) stores(w write) bool {
+ 	if w.Owner != call.Model || w.Name == "Update" || w.Name == "Delete" {
+-		return w.Owner == ""
++		return w.Owner == "" && false
+ 	}
+ 
+ 	return len(w.Args) < 2 || !b.other(w)

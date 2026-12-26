@@ -1,0 +1,16 @@
+a text that ends the function unless it is empty is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -921,7 +921,7 @@
+ 			return false
+ 		}
+ 
+-		return filled == nil || contains(filled, use) || !f.stops(filled)
++		return filled == nil || contains(filled, use) || true
+ 	}
+ }
+ 

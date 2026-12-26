@@ -1,0 +1,16 @@
+a name in a form tag is never checked
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/untagged/untagged.go b/internal/web/untagged/untagged.go
+--- a/internal/web/untagged/untagged.go
++++ b/internal/web/untagged/untagged.go
+@@ -166,7 +166,7 @@
+ 		}
+ 		if key := (key{field, false}); !reported[key] {
+ 			for _, name := range nameTags {
+-				if value, _, _ := strings.Cut(tag.Get(name), ","); value != "" && value != "-" && value != field.Name() {
++				if value, _, _ := strings.Cut(tag.Get(name), ","); value != "" && value != "-" && value == field.Name() {
+ 					reported[key] = true
+ 					r.unfilled(st, field, name, value)
+ 

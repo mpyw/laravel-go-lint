@@ -1,0 +1,16 @@
+a method of a request that a variable holds reads nothing
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/input/input.go b/internal/web/input/input.go
+--- a/internal/web/input/input.go
++++ b/internal/web/input/input.go
+@@ -637,7 +637,7 @@
+ 			// A method that isn't called there may be called anywhere.
+ 			call, ok := f.Parent(up).(*ast.CallExpr)
+ 
+-			return f.pass.TypesInfo.Selections[up].Kind() != types.FieldVal && (!ok || ast.Unparen(call.Fun) != up)
++			return f.pass.TypesInfo.Selections[up].Kind() != types.FieldVal && false && (!ok || call.Fun != up)
+ 		case *ast.CallExpr:
+ 			return !f.lends(up, id)
+ 		}

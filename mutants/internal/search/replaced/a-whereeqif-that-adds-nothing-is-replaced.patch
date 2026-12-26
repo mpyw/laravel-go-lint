@@ -1,0 +1,16 @@
+a WhereEqIf that adds nothing is replaced
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/replaced.go
+--- a/internal/search/replaced/replaced.go
++++ b/internal/search/replaced/replaced.go
+@@ -93,7 +93,7 @@
+ 		args := where.Args
+ 		// One call of several results may give WhereEqIf all of its arguments.
+ 		if where.Name == "WhereEqIf" && len(args) > 1 {
+-			if value := pass.TypesInfo.Types[args[0]].Value; value != nil && !constant.BoolVal(value) {
++			if value := pass.TypesInfo.Types[args[0]].Value; value != nil && !constant.BoolVal(value) && false {
+ 				continue
+ 			}
+ 			args = args[1:]

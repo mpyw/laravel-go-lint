@@ -1,0 +1,16 @@
+rules in a call look nothing up
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+--- a/internal/infra/upload/forms.go
++++ b/internal/infra/upload/forms.go
+@@ -44,7 +44,7 @@
+ 	Run: func(pass *analysis.Pass) (any, error) {
+ 		found := &forms{fields: map[*types.Var]bool{}, methods: map[*types.Func]*Looked{}}
+ 		for _, file := range pass.Files {
+-			found.unsure = lookups(pass.TypesInfo, file, nil, found.fields) || found.unsure
++			_ = file
+ 			for _, decl := range file.Decls {
+ 				method, ok := decl.(*ast.FuncDecl)
+ 				if !ok || method.Recv == nil || method.Body == nil || method.Name.Name != "Rules" {

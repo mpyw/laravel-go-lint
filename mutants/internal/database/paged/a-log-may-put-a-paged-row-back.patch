@@ -1,0 +1,16 @@
+a log may put a paged row back
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -522,7 +522,7 @@
+ 		return false
+ 	}
+ 	// The error interface has no package.
+-	if fn.Pkg() == nil || slices.Contains(quiet, fn.Pkg().Path()) {
++	if fn.Pkg() == nil {
+ 		return true
+ 	}
+ 	if slices.Contains([]string{"go.laravel.com", call.DB, call.Model}, fn.Pkg().Path()) {

@@ -3,13 +3,12 @@ a job that saves its model as it came may have the tag
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
-index 7ccb3a362698..ec90d0507a61 100644
 --- a/internal/json/hidden/hidden.go
 +++ b/internal/json/hidden/hidden.go
-@@ -247,7 +247,7 @@
- 			found = &u
- 		}
- 	}
+@@ -242,7 +242,7 @@
+ func (b *body) first(columns, others []column) *use {
+ 	r, uses := b.read(b.decl, columns, others)
+ 	found := earliest(b.model, uses)
 -	if found != nil && found.saves && !r.changed {
 +	if found != nil && !r.changed && false {
  		// The job may be there to save what its dispatch changed.

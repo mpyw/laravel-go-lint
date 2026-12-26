@@ -1,0 +1,16 @@
+a handler that is called Preview is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -234,7 +234,7 @@
+ 	if c.pass.TypesInfo.Types[e].Value != nil {
+ 		return
+ 	}
+-	if decl, ok := root.(*ast.FuncDecl); ok && meant[t.in] != nil && meant[t.in].MatchString(decl.Name.Name) {
++	if decl, ok := root.(*ast.FuncDecl); ok && meant[t.in] != nil && meant[t.in].MatchString(decl.Name.Name[:0]) {
+ 		return
+ 	}
+ 	f := c.function(root)

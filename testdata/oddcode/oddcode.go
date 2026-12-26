@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"sync"
+	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
@@ -183,4 +184,19 @@ func answered(r *web.Request) *web.Response {
 	_ = page.Err.Error()
 
 	return web.JSON(page)
+}
+
+type tables struct{}
+
+// A method may have two type arguments.
+func (tables) Of[K, V any]() *db.Query { return db.Table("stats") }
+
+type counting struct{}
+
+func (counting) Handle(run *workflow.Run) error {
+	if _, err := (tables{}).Of[int, string]().Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(time.Hour)
 }

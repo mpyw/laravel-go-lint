@@ -1,0 +1,16 @@
+what only a test imports sets deleted_at
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -94,7 +94,7 @@
+ 	}
+ 	var fact Fact
+ 	seen := map[string]bool{}
+-	for _, f := range program.Facts(pass) {
++	for _, f := range append(program.Facts(pass)[:0], pass.AllPackageFacts()...) {
+ 		imported := f.Fact.(*Fact)
+ 		fact.Sets = fact.Sets || imported.Sets
+ 		fact.Application = fact.Application || imported.Application

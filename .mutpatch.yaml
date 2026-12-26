@@ -10,7 +10,9 @@ env:
 checks:
   # --- Checks that take 5 to 7 GB, since they load every fixture or every example.
   # A runner has 16 GB, so one of them runs at a time.
-  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
+  # Those of the docs' examples have taken over 10 minutes on a busy runner, which is
+  # where go test stops, so they give it a -timeout of their own.
+  - match: ^go test (?:-count=1 |-timeout=20m |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
     packages: [./$1, ./cmd/laravelgolint]
     files: [testdata, docs, README.md, go.mod]
     serial: true
@@ -100,7 +102,7 @@ checks:
   - match: ^go test .*\./(validationform|validationrule)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/validation]
-  - match: ^go test .*\./(inertiapage|sessionvalue|webform|webresponse)$
+  - match: ^go test .*\./(inertiapage|rawinput|sessionvalue|webform|webresponse)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/web]
   - match: ^go test .*\./translation$
@@ -112,6 +114,12 @@ checks:
   - match: ^go test .*\./(internal/(?:app/stack|auth/credential|event/action|hint|infra/redis|infra/unread|model/fix|model/trash|program|queue/dispatch|queue/known|route/exclusion|route/handler|route/named|validation/entry|validation/rules))$
     packages: [./$1]
     files: [testdata]
+  - match: ^go test .*\./(internal/route/signature)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/route]
+  - match: ^go test .*\./(internal/web/unasked)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/web]
   # The list of the sites is checked against the wants of the fixtures.
   - match: ^go test .*\./internal/sites$
     packages: [./internal/sites]

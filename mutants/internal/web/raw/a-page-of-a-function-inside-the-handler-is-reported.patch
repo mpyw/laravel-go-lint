@@ -1,0 +1,16 @@
+a page of a function inside the handler is reported
+
+Check: go test -count=1 ./rawinput
+
+diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+--- a/internal/web/raw/raw.go
++++ b/internal/web/raw/raw.go
+@@ -316,7 +316,7 @@
+ 		if !ok {
+ 			stmt, ok := f.Parent(call).(*ast.ReturnStmt)
+ 
+-			return ok && f.Answers(stmt)
++			return ok && (stmt != nil || f.Answers(stmt))
+ 		}
+ 		next, ok := f.Parent(sel).(*ast.CallExpr)
+ 		if !ok || !slices.Contains(kept, sel.Sel.Name) {

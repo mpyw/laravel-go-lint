@@ -1,0 +1,16 @@
+the session is nobody's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -450,7 +450,7 @@
+ 				read = "auth." + name[len(cachedAuth):]
+ 			case name == cachedRequest+"User":
+ 				read = types.ExprString(selected(n)) + ".User"
+-			case name == cachedRequest+"Session":
++			case name == cachedRequest+"Sessionz":
+ 				read = types.ExprString(selected(n)) + ".Session()"
+ 			case strings.HasPrefix(name, cachedAuth):
+ 				// What a check gives isn't the user.

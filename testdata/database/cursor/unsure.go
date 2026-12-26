@@ -39,7 +39,10 @@ var Unsure = []Case{
 	func(ctx context.Context) error {
 		q := db.Table("members")
 		return db.Transaction(ctx, func(tx context.Context) error {
-			for m := range q.Cursor[member](tx) {
+			for m, err := range q.Cursor[member](tx) {
+				if err != nil {
+					return err
+				}
 				if err := rename(tx, m.ID); err != nil {
 					return err
 				}
@@ -49,7 +52,10 @@ var Unsure = []Case{
 	},
 	func(ctx context.Context) error {
 		work := func(tx context.Context) error {
-			for m := range db.Cursor[member](tx, all) {
+			for m, err := range db.Cursor[member](tx, all) {
+				if err != nil {
+					return err
+				}
 				if err := rename(tx, m.ID); err != nil {
 					return err
 				}
@@ -61,7 +67,10 @@ var Unsure = []Case{
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
 			work := func() error {
-				for m := range db.Cursor[member](tx, all) {
+				for m, err := range db.Cursor[member](tx, all) {
+					if err != nil {
+						return err
+					}
 					if err := rename(tx, m.ID); err != nil {
 						return err
 					}
@@ -79,7 +88,10 @@ var Unsure = []Case{
 	// A model that the framework panics on.
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
-			for range model.Query[Broken]().Cursor(tx) {
+			for _, err := range model.Query[Broken]().Cursor(tx) {
+				if err != nil {
+					return err
+				}
 				if err := rename(tx, 1); err != nil {
 					return err
 				}
@@ -90,7 +102,10 @@ var Unsure = []Case{
 	// A cursor that runs no query gives one error, and holds nothing.
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
-			for range model.Query[Joined]().Cursor(tx) {
+			for _, err := range model.Query[Joined]().Cursor(tx) {
+				if err != nil {
+					return err
+				}
 				if err := rename(tx, 1); err != nil {
 					return err
 				}
@@ -141,7 +156,10 @@ var Unsure = []Case{
 	// A goroutine waits for the cursor, or fails when it runs before the end.
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
-			for m := range db.Cursor[member](tx, all) {
+			for m, err := range db.Cursor[member](tx, all) {
+				if err != nil {
+					return err
+				}
 				go rename(tx, m.ID)
 			}
 			return nil
@@ -150,7 +168,10 @@ var Unsure = []Case{
 	// A context made from the transaction's.
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
-			for m := range db.Cursor[member](tx, all) {
+			for m, err := range db.Cursor[member](tx, all) {
+				if err != nil {
+					return err
+				}
 				if err := rename(db.Concurrent(tx), m.ID); err != nil {
 					return err
 				}
@@ -165,7 +186,10 @@ var Unsure = []Case{
 func renameAll(ctx context.Context) error { return loop(ctx) }
 
 func loop(ctx context.Context) error {
-	for m := range db.Cursor[member](ctx, all) {
+	for m, err := range db.Cursor[member](ctx, all) {
+		if err != nil {
+			return err
+		}
 		if err := rename(ctx, m.ID); err != nil {
 			return err
 		}

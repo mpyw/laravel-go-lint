@@ -1,0 +1,16 @@
+an outer router that is set again is followed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/outside/outside.go b/internal/route/outside/outside.go
+--- a/internal/route/outside/outside.go
++++ b/internal/route/outside/outside.go
+@@ -182,7 +182,7 @@
+ 	}
+ 	// The variable must still be the router that the group's is derived from.
+ 	for _, at := range f.assigned[v] {
+-		if at >= first {
++		if at >= first && false {
+ 			return
+ 		}
+ 	}
