@@ -1,6 +1,6 @@
 a test that gives a query a wrong column has a report
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
 index 71026ec5a7a6..b8364cf51389 100644

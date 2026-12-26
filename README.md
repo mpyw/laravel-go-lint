@@ -107,7 +107,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
 | | [`authsetup`](docs/auth.md#authsetup) | Guards and providers set up twice or wrongly, and social logins that nothing registers |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
-| | [`cryptsetting`](docs/auth.md#cryptsetting) | Constant hash rounds, cipher names, and keys that fail on each run |
+| | [`cryptconfig`](docs/auth.md#cryptconfig) | Constant hash rounds, cipher names, and keys that fail on each run |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |
 
 ### Work in the background
@@ -136,7 +136,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | | [`consoleprompt`](docs/console.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolemarkup`](docs/console.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
 | [Logging and tracing](docs/logging.md) | [`logattr`](docs/logging.md#logattr) | Log and trace values without a key, and keys without a value |
-| [Dropped results](docs/dropped-results.md) | [`builderresult`](docs/dropped-results.md#builderresult) | Calls that do nothing, since their result is dropped |
+| [Dropped results](docs/dropped-results.md) | [`droppedresult`](docs/dropped-results.md#droppedresult) | Calls that do nothing, since their result is dropped |
 
 ### Values and outside services
 
@@ -177,7 +177,7 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 laravelgolint ./...
 ```
 
-Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -builderresult=false ./...`.
+Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -droppedresult=false ./...`.
 
 <details>
 <summary>Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
@@ -242,7 +242,7 @@ linters:
       laravelgolint:
         type: module
         settings:
-          builderresult: false  # turns one analyzer off
+          droppedresult: false  # turns one analyzer off
 ```
 
 Without `settings`, every analyzer runs.

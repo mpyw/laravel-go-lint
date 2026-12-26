@@ -10,7 +10,7 @@ What a handler does is checked today. `webform` reads what a request gives it: t
 | [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
 | [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), of [Slack markup](#a-requests-text-in-slack-markup), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, a script, or a mention of their own |
 
-[`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](dropped-results.md#builderresult) the dropped results of `web` and `view`.
+[`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`droppedresult`](dropped-results.md#droppedresult) the dropped results of `web` and `view`.
 
 ## What it reports
 

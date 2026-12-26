@@ -1,6 +1,6 @@
 a group may assign to any variable
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..105e85a28ef6 100644

@@ -1,4 +1,4 @@
-package cryptsetting_test
+package cryptconfig_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/cryptsetting"
+	"github.com/mpyw/laravel-go-lint/cryptconfig"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, cryptsetting.Analyzer, "example.com/app/auth/ciphers", "example.com/app/auth/rounds")
+	analysistest.Run(t, dir, cryptconfig.Analyzer, "example.com/app/auth/ciphers", "example.com/app/auth/rounds")
 }

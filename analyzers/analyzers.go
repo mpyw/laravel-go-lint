@@ -14,18 +14,18 @@ import (
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/broadcastchannel"
-	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/cachelock"
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/corsorigin"
-	"github.com/mpyw/laravel-go-lint/cryptsetting"
+	"github.com/mpyw/laravel-go-lint/cryptconfig"
 	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbnotfound"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/droppedresult"
 	"github.com/mpyw/laravel-go-lint/durationunit"
 	"github.com/mpyw/laravel-go-lint/event"
 	"github.com/mpyw/laravel-go-lint/faker"
@@ -79,7 +79,7 @@ var All = []*analysis.Analyzer{
 	dbtransaction.Analyzer,
 	dbnotfound.Analyzer,
 	routetable.Analyzer,
-	builderresult.Analyzer,
+	droppedresult.Analyzer,
 	routeurl.Analyzer,
 	middlewareexclusion.Analyzer,
 	webform.Analyzer,
@@ -113,7 +113,7 @@ var All = []*analysis.Analyzer{
 	authlookup.Analyzer,
 	authsetup.Analyzer,
 	userpassword.Analyzer,
-	cryptsetting.Analyzer,
+	cryptconfig.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
 	queuedmessage.Analyzer,

@@ -1,6 +1,6 @@
 OnceFor makes no memo
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/app/once/once.go b/internal/app/once/once.go
 index 8c39a3890c13..0fa75ab6d0a9 100644

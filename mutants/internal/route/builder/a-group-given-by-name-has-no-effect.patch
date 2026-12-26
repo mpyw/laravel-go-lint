@@ -1,6 +1,6 @@
 a group given by name has no effect
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..2cce9da19019 100644

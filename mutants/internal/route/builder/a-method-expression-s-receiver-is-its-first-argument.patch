@@ -1,6 +1,6 @@
 a method expression's receiver is its first argument
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..8ced61ea70d2 100644

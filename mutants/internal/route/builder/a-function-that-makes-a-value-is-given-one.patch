@@ -1,6 +1,6 @@
 a function that makes a value is given one
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 1ebedadf089d..592dbc1b3309 100644

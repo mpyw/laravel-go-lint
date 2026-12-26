@@ -1,6 +1,6 @@
 a dropped response is only a value
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 1ebedadf089d..a68c17a21992 100644

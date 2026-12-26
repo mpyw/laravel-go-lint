@@ -60,7 +60,7 @@ checks:
   - match: ^go test .*\./(appcontext)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/appcontext]
-  - match: ^go test .*\./(authlookup|authresult|authsetup|authuser|cryptsetting|userpassword)$
+  - match: ^go test .*\./(authlookup|authresult|authsetup|authuser|cryptconfig|userpassword)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/auth]
   - match: ^go test .*\./(modelcolumn)$
@@ -93,7 +93,7 @@ checks:
   - match: ^go test .*\./(queuejob|workflow)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/queue]
-  - match: ^go test .*\./(builderresult)$
+  - match: ^go test .*\./(droppedresult)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/app, testdata/route]
   - match: ^go test .*\./(middlewareexclusion|routeurl)$

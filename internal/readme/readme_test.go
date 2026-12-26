@@ -1721,9 +1721,9 @@ func counts(side, line string, inExample bool) bool {
 
 // dropsResults says whether an example's report is only of the result that it drops.
 // Most examples show one call, and leave out what the program does with its result, so
-// builderresult counts on the page about it alone.
+// droppedresult counts on the page about it alone.
 func dropsResults(page, analyzer string) bool {
-	return analyzer == "builderresult" && page != "dropped-results.md"
+	return analyzer == "droppedresult" && page != "dropped-results.md"
 }
 
 func TestCounts(t *testing.T) {

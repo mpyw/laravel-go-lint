@@ -7,7 +7,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [pages that emails link to](#pages-that-emails-link-to) without a parameter, [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs, and [signed links that nothing checks](#a-signed-link-that-nothing-checks) |
 
-<a id="builderresult"></a>[`builderresult`](dropped-results.md#builderresult) is on the page of dropped results, and <a id="middlewareexclusion"></a>[`middlewareexclusion`](middleware.md#middlewareexclusion) on that of middleware.
+<a id="builderresult"></a>[`droppedresult`](dropped-results.md#droppedresult) is on the page of dropped results, and <a id="middlewareexclusion"></a>[`middlewareexclusion`](middleware.md#middlewareexclusion) on that of middleware.
 
 ## What it reports
 

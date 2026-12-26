@@ -1,6 +1,6 @@
 a function held in a field is a memo's maker
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/app/once/once.go b/internal/app/once/once.go
 index bb070fb3de94..d11b7595c33d 100644

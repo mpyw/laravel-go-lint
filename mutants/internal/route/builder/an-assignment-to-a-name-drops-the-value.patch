@@ -1,6 +1,6 @@
 an assignment to a name drops the value
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..4945bb2b83b8 100644

@@ -1,6 +1,6 @@
 any function that a call returns is a memo
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/app/once/once.go b/internal/app/once/once.go
 index bb070fb3de94..f13abafec48c 100644

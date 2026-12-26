@@ -12,7 +12,7 @@ The guards and the user providers that a program sets up are checked too: a colu
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
 | [`authsetup`](#authsetup) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
-| [`cryptsetting`](#cryptsetting) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
+| [`cryptconfig`](#cryptconfig) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -870,7 +870,7 @@ The second report is for a form whose rules don't require the password, or don't
 
 A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
 
-### cryptsetting
+### cryptconfig
 
 ❌ A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher or a key. Each of these returns an error on every run. A key is never shown in a report.
 
@@ -1545,7 +1545,7 @@ A model with a `Creating` or an `Updating` method has no report on its writes, s
 
 A response isn't checked where its value comes from a parameter, another function, a query with selected columns, or a query that a function of yours gets or gives, such as a scope, which may filter the rows, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
-### Silent cases of `cryptsetting`
+### Silent cases of `cryptconfig`
 
 A test has no report, since it may give a setting to see it refused.
 

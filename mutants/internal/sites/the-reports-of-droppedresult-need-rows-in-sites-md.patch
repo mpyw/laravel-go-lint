@@ -1,4 +1,4 @@
-the reports of builderresult need rows in SITES.md
+the reports of droppedresult need rows in SITES.md
 
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 

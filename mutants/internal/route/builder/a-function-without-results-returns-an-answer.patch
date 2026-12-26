@@ -1,6 +1,6 @@
 a function without results returns an answer
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 1ebedadf089d..a97890938d03 100644

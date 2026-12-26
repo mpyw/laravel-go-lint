@@ -1,6 +1,6 @@
 a key in place of a cipher's name is shown
 
-Check: go test -count=1 ./cryptsetting
+Check: go test -count=1 ./cryptconfig
 
 diff --git a/internal/auth/setting/key.go b/internal/auth/setting/key.go
 --- a/internal/auth/setting/key.go

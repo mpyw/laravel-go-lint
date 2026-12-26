@@ -1,6 +1,6 @@
 a deferred answer can be returned
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..09c034b6fa3d 100644

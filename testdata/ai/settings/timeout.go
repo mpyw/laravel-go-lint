@@ -71,7 +71,7 @@ func run(ctx context.Context, p ai.Pending[string]) error {
 
 func wait() time.Duration { return time.Second }
 
-// Dropped drop the copy that Timeout returns. builderresult leaves them to aiagent, since to
+// Dropped drop the copy that Timeout returns. droppedresult leaves them to aiagent, since to
 // use the copy wouldn't limit anything either.
 func Dropped() {
 	agent := ai.Agent("a")

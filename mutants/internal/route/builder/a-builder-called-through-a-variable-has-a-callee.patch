@@ -1,6 +1,6 @@
 a builder called through a variable has a callee
 
-Check: go test -count=1 ./builderresult
+Check: go test -count=1 ./droppedresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
 index 45dca5d57190..cb63d24a5354 100644

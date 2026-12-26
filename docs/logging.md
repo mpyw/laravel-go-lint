@@ -2,7 +2,7 @@
 
 The keys and values of a log and a trace are checked today.
 
-[`builderresult`](dropped-results.md#a-dropped-context) reports a `log.With` whose result is dropped.
+[`droppedresult`](dropped-results.md#a-dropped-context) reports a `log.With` whose result is dropped.
 
 | Analyzer | Reports |
 | --- | --- |

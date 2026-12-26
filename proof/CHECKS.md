@@ -20,7 +20,7 @@ Some analyzers use other words:
 
 | Analyzer | Why |
 | --- | --- |
-| `builderresult` | The framework ignores the call, without a message |
+| `droppedresult` | The framework ignores the call, without a message |
 | `logattr` | The framework names the value `!BADKEY`, without a message |
 | `middlewareexclusion` | The framework runs the middleware as it did, without a message |
 | `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
@@ -49,7 +49,7 @@ Some analyzers use other words:
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
 | `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
-| `builderresult`, on a memoized function | The value is computed again, without a message |
+| `droppedresult`, on a memoized function | The value is computed again, without a message |
 | `sharedwrite` | The other requests read what was written, or what was cached for one visitor, without a message |
 | `consolemarkup` | The framework prints the tag, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
@@ -99,7 +99,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | --- | --- |
 | With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
-| A call that `builderresult` reports | Change nothing, or, for a memoized function, compute the value again |
+| A call that `droppedresult` reports | Change nothing, or, for a memoized function, compute the value again |
 | A call that `middlewareexclusion` reports | Run the middleware all the same |
 | A value that `logattr` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
@@ -230,7 +230,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [The oracle of social providers](../testdata/oracle/auth_social_test.go) boots an application with each package of [`packaged`](../testdata/auth/social/packaged/packaged.go), and with those that [`enlisted`](../testdata/auth/social/enlisted/enlisted.go) lists and [`replacing`](../testdata/auth/social/replacing/replacing.go) gives as `Options.Register`, and runs each login of [`logins`](../testdata/auth/social/logins/logins.go) in a request, on an application where Laravel's providers have credentials: one with a want in [`added`](../testdata/auth/social/added/added.go) must answer 404, and each other one must not. Tests hold the names of Laravel's providers, the functions that log in, and the words to the framework's source. [Another](../internal/auth/unregistered/unregistered_test.go) runs the analyzer as `go vet` does, on a program that gets a provider through a package that seems to reach no framework.
 
-[The oracle of `cryptsetting`](../testdata/oracle/auth_crypto_test.go) runs each case of [`rounds`](../testdata/auth/rounds/rounds.go) and [`ciphers`](../testdata/auth/ciphers/ciphers.go). One with a report must return the error that it says, and one without must return none. [A test](../internal/auth/setting/setting_test.go) holds the words, the rounds, and the ciphers to the source of the framework and of bcrypt.
+[The oracle of `cryptconfig`](../testdata/oracle/auth_crypto_test.go) runs each case of [`rounds`](../testdata/auth/rounds/rounds.go) and [`ciphers`](../testdata/auth/ciphers/ciphers.go). One with a report must return the error that it says, and one without must return none. [A test](../internal/auth/setting/setting_test.go) holds the words, the rounds, and the ciphers to the source of the framework and of bcrypt.
 
 ## Database
 
@@ -348,7 +348,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
 | [Constraints](../testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](../testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](../testdata/route/constraint/pattern.go), and must panic with the report. |
 | [Parameters that a handler reads](../testdata/oracle/route_handled_test.go) | The framework boots an application with the routes of each case of [`handled`](../testdata/route/handled), and sends it a request. The handler of a case with a report must answer with a 404, though the row that it looks for is there, and one without a report with a 200. |
 | [Dropped results](../testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](../testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For [`queries.go`](../testdata/route/builder/queries.go), it compares the SQL of a query, the links of a page, dates, decimals, and what a handler answers that doesn't return a response. For each case of [`contexts.go`](../testdata/route/builder/contexts.go), it compares what the context holds. |
-| [The list of functions](../internal/route/builder/builder_test.go) | A test derives the functions that `builderresult` reads from the framework's source: those that write to nothing that was there before the call, and call nothing whose effect isn't known. It lists the functions of the same shape that do more, with what they do. |
+| [The list of functions](../internal/route/builder/builder_test.go) | A test derives the functions that `droppedresult` reads from the framework's source: those that write to nothing that was there before the call, and call nothing whose effect isn't known. It lists the functions of the same shape that do more, with what they do. |
 | [URLs of named routes](../testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](../testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
 | [Parameters that a route needs](../testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](../testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
 | [Exclusions of middleware](../testdata/oracle/exclusion_test.go) | The oracle runs each case of [`literal.go`](../testdata/route/excluded/literal/literal.go): the middleware of a case with a report stays, and that of one without goes or is replaced. It serves the application of [`excluding.go`](../testdata/route/excluded/app/excluding/excluding.go), whose global middleware run on the routes that leave them out, and those of `moved`, `changed`, and `given`, which move `TrimStrings` to the web group, so that their route leaves it out. The last two do so in their `main`, which no test can import, so the test makes the same change. A test holds the global middleware to the framework's source. |

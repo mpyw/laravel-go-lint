@@ -4,7 +4,7 @@ Many functions of Laravel Go change nothing: they return a changed copy, a respo
 
 | Analyzer | Reports |
 | --- | --- |
-| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)`, and [memoized functions](#a-value-that-nothing-shares) that are called where they are made |
+| [`droppedresult`](#droppedresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)`, and [memoized functions](#a-value-that-nothing-shares) that are called where they are made |
 
 ## What it reports
 
@@ -14,11 +14,11 @@ In the examples, `route` is a `*routing.Router`.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
-### builderresult
+### droppedresult
 
 #### A dropped router
 
-⚠️ A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
+⚠️ A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `droppedresult` reports each such call.
 
 To fix a report, use the value that the call returns. In the examples, `throttle` is a `middleware.Throttle`.
 

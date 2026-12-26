@@ -1,4 +1,4 @@
-package builderresult_test
+package droppedresult_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/builderresult"
+	"github.com/mpyw/laravel-go-lint/droppedresult"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, builderresult.Analyzer, "example.com/app/route/builder", "example.com/app/app/memo")
+	analysistest.Run(t, dir, droppedresult.Analyzer, "example.com/app/route/builder", "example.com/app/app/memo")
 }
