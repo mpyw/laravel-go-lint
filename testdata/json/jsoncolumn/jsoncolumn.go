@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"example.com/app/json/cases"
@@ -22,7 +23,11 @@ type Plain struct{ Seconds int64 }
 type Named struct {
 	ID   int64
 	Name string
+	Meta string
 }
+
+// TableName is the table of the cases.
+func (Named) TableName() string { return "named" }
 
 func value(v interface{ Value() (any, error) }) (*web.Response, error) {
 	_, err := v.Value()
@@ -65,6 +70,11 @@ var Cases = []cases.Case{
 	}},
 	{Fails: "db: the value a JSON document should contain can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
 		_, err := db.Table("named").WhereJSONContains("meta", Prefs{}).Exists(r) // want `every query for a JSON document with jsoncolumn\.Prefs fails, since`
+
+		return nil, err
+	}},
+	{Fails: "db: the value a JSON document should contain can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		_, err := model.Query[Named]().WhereJSONDoesntContain("meta", time.Second).Get(r) // want `every query for a JSON document with time\.Duration fails, since`
 
 		return nil, err
 	}},
