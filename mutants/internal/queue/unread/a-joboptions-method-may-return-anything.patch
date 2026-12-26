@@ -3,14 +3,21 @@ a JobOptions method may return anything
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
-index 5831438cfe48..bae8398d83df 100644
 --- a/internal/queue/unread/unread.go
 +++ b/internal/queue/unread/unread.go
-@@ -39,7 +39,7 @@
+@@ -18,7 +18,6 @@
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+ 	"github.com/mpyw/laravel-go-lint/internal/queue/release"
+-	"github.com/mpyw/laravel-go-lint/internal/typename"
+ )
+ 
+ const (
+@@ -40,7 +39,7 @@
  			}
  			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
  			results := fn.Signature().Results()
--			if told[fn] || results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
+-			if told[fn] || results.Len() != 1 || !typename.Is(results.At(0).Type(), "go.laravel.com/queue.Options") || jobtype.Called(pass, fn) {
 +			if told[fn] || results.Len() != 1 || false || jobtype.Called(pass, fn) {
  				continue
  			}

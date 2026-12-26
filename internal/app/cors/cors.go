@@ -22,6 +22,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const handleCORS = "go.laravel.com/middleware.HandleCORS"
@@ -49,7 +50,7 @@ func Run(pass *analysis.Pass) {
 			if address, ok := e.(*ast.UnaryExpr); ok {
 				e = ast.Unparen(address.X)
 			}
-			if literal, ok := e.(*ast.CompositeLit); ok && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(literal)), nil) == handleCORS {
+			if literal, ok := e.(*ast.CompositeLit); ok && typename.Is(pass.TypesInfo.TypeOf(literal), handleCORS) {
 				check(pass, literal)
 			}
 		}

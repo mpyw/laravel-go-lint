@@ -19,7 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/infra/lock"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -117,7 +117,7 @@ func (r *reader) field(name *ast.Ident, value ast.Expr) {
 
 // takes reports whether t is a time.Duration, or a list of them.
 func takes(t types.Type) bool {
-	spelled := jobtype.Spell(t)
+	spelled := typename.Of(t)
 
 	return spelled == typeName || spelled == "[]"+typeName
 }

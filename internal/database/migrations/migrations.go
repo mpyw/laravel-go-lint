@@ -20,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // The framework's words (db/migrate.go:267, :269, :271, laravel/migrate.go:477),
@@ -107,7 +108,7 @@ func listing(name string, functions []string) string {
 func declared(pass *analysis.Pass) (*types.Var, *ast.CompositeLit) {
 	for _, set := range pass.TypesInfo.InitOrder {
 		v := set.Lhs[0]
-		if v.Name() == "All" && types.TypeString(v.Type().Underlying(), nil) == "[]"+call.DB+".Migration" && !test(fileAt(pass, v.Pos())) {
+		if v.Name() == "All" && typename.Is(v.Type().Underlying(), "[]"+call.DB+".Migration") && !test(fileAt(pass, v.Pos())) {
 			list, _ := set.Rhs.(*ast.CompositeLit)
 
 			return v, list

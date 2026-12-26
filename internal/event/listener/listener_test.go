@@ -11,7 +11,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A driver keeps only the facts that an analyzer lists.
@@ -48,7 +48,7 @@ func TestModelEventsAreTheFrameworks(t *testing.T) {
 			if _, ok := named.TypeArgs().At(0).(*types.TypeParam); !ok {
 				t.Errorf("the model package dispatches a %s", event)
 			}
-			got[jobtype.Spell(event)] = true
+			got[typename.Of(event)] = true
 
 			return true
 		})
@@ -83,7 +83,7 @@ func TestAuthEventsAreTheFrameworks(t *testing.T) {
 				if !ok || !strings.HasSuffix(user.Constraint().String(), "/auth.Authenticatable") && !strings.HasSuffix(user.Constraint().String(), "/auth.MustVerifyEmail") {
 					t.Errorf("the auth package dispatches a %s", event)
 				}
-				got[jobtype.Spell(event)] = true
+				got[typename.Of(event)] = true
 			}
 
 			return true

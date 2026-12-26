@@ -26,6 +26,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -150,7 +151,7 @@ func (f field) is(e ast.Expr) bool {
 
 // isTimePointer reports whether t is *time.Time.
 func isTimePointer(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "*time.Time"
+	return typename.Is(t, "*time.Time")
 }
 
 // pointsTo reports whether e is certain to be no nil: the address of something, or what new

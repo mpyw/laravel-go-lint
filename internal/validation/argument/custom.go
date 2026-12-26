@@ -11,6 +11,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // customImplicit is the optional method of a rule that validation asserts on the
@@ -112,7 +113,7 @@ func customMistaken(sig *types.Signature) bool {
 			}
 			continue
 		}
-		results = append(results, jobtype.Spell(v.Type()))
+		results = append(results, typename.Of(v.Type()))
 	}
 
 	return slices.Equal(results, []string{"error"}) || slices.Equal(results, []string{"bool", "error"}) || slices.Equal(results, []string{"named"})

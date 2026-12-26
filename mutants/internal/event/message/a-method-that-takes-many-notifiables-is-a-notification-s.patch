@@ -3,7 +3,6 @@ a method that takes many notifiables is a notification's
 Check: go test -count=1 ./notification
 
 diff --git a/internal/event/message/message.go b/internal/event/message/message.go
-index d6e38b0719be..96e865d6c628 100644
 --- a/internal/event/message/message.go
 +++ b/internal/event/message/message.go
 @@ -41,7 +41,7 @@
@@ -12,6 +11,6 @@ index d6e38b0719be..96e865d6c628 100644
  
 -	return fn.Name() == "Messages" && sig.Recv() != nil && !sig.Variadic() && params.Len() == 2 && results.Len() == 2 &&
 +	return fn.Name() == "Messages" && sig.Recv() != nil && params.Len() == 2 && results.Len() == 2 &&
- 		jobtype.Spell(params.At(0).Type()) == "context.Context" &&
- 		jobtype.Spell(results.At(0).Type()) == channel.Notification+".Messages" && jobtype.Spell(results.At(1).Type()) == "error"
+ 		typename.Is(params.At(0).Type(), "context.Context") &&
+ 		typename.Is(results.At(0).Type(), channel.Notification+".Messages") && typename.Is(results.At(1).Type(), "error")
  }

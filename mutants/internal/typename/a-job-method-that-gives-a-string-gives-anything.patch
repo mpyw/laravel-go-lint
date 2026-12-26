@@ -1,0 +1,16 @@
+a job method that gives a string gives anything
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -59,7 +59,7 @@
+ 	case *types.Slice:
+ 		return "[]" + Of(t.Elem())
+ 	case *types.Basic:
+-		return t.Name()
++		return "?"
+ 	case *types.Interface:
+ 		if t.Empty() {
+ 			return "any"

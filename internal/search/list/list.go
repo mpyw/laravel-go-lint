@@ -14,8 +14,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/search/declared"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // Run reports each listed value that is no struct, and the problems of each model,
@@ -62,7 +62,7 @@ func problems(reader *schema.Reader, t types.Type) []declared.Problem {
 // values returns the values that lit, when it is a laravel.Options, lists as
 // searchable.
 func values(info *types.Info, lit *ast.CompositeLit) []ast.Expr {
-	if jobtype.Spell(info.TypeOf(lit)) != "go.laravel.com.Options" {
+	if !typename.Is(info.TypeOf(lit), "go.laravel.com.Options") {
 		return nil
 	}
 	var out []ast.Expr

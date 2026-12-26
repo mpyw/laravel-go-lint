@@ -27,6 +27,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A Failure is why no value of a type can be encoded.
@@ -379,7 +380,7 @@ func hasNoForm(t types.Type) bool {
 // choose a form (arshal_time.go:59, go.dev/issue/71631). Another type that is
 // declared as one is a number.
 func isDuration(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "time.Duration"
+	return typename.Is(t, "time.Duration")
 }
 
 // marshalMethods are those that json/v2 encodes a value with, and
@@ -622,7 +623,7 @@ func named(v *types.Var) string {
 // for it, but json/v2 encodes one without them (arshal_time.go:144). A type without a form
 // has a reason of its own. With omitempty, a value that is empty is left out first.
 func quotes(t types.Type, omitempty bool) bool {
-	if types.TypeString(types.Unalias(t), nil) == "time.Time" {
+	if typename.Is(t, "time.Time") {
 		return false
 	}
 	if has(t, marshalMethods) {

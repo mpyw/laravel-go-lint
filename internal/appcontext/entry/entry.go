@@ -17,6 +17,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -44,7 +45,7 @@ func Run(pass *analysis.Pass) {
 		// the call has it as an argument. One call may give all the arguments.
 		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
 		for i, arg := range call.Args {
-			if i >= params.Len() || types.TypeString(params.At(i).Type(), nil) != "context.Context" {
+			if i >= params.Len() || !typename.Is(params.At(i).Type(), "context.Context") {
 				continue
 			}
 			start, holder := roots.Bare(arg)

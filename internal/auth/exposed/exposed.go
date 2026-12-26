@@ -15,6 +15,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/auth/login"
 	"github.com/mpyw/laravel-go-lint/internal/auth/origin"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -89,7 +90,7 @@ func sent(pass *analysis.Pass, body *ast.BlockStmt) (whats []string, values []as
 
 // props reports whether t is inertia.Props.
 func props(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == inertiaPath+".Props"
+	return typename.Is(t, inertiaPath+".Props")
 }
 
 // report names each secret once. It doesn't name the tag json:"-", which would drop the

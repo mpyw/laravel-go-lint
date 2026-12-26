@@ -3,15 +3,14 @@ any struct with Searchable lists models
 Check: go test -count=1 ./searchmodel
 
 diff --git a/internal/search/list/list.go b/internal/search/list/list.go
-index 12c685e82f21..f98c59393327 100644
 --- a/internal/search/list/list.go
 +++ b/internal/search/list/list.go
 @@ -62,7 +62,7 @@
  // values returns the values that lit, when it is a laravel.Options, lists as
  // searchable.
  func values(info *types.Info, lit *ast.CompositeLit) []ast.Expr {
--	if jobtype.Spell(info.TypeOf(lit)) != "go.laravel.com.Options" {
-+	if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok || jobtype.Spell(info.TypeOf(lit)) == "" {
+-	if !typename.Is(info.TypeOf(lit), "go.laravel.com.Options") {
++	if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok || typename.Is(info.TypeOf(lit), "") {
  		return nil
  	}
  	var out []ast.Expr

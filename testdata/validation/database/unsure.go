@@ -41,7 +41,7 @@ var Unsure = []Case{
 		return validation.Validate(ctx, &f, rule.Field(&f.IDs, rule.Exists("tags", "id")))
 	},
 	func(ctx context.Context) (validation.Errors, error) {
-		var f struct{ IDs odd }
+		var f struct{ IDs strange }
 		return validation.Validate(ctx, &f, rule.Field(&f.IDs, rule.Exists("tags", "id")))
 	},
 	// The type isn't known.

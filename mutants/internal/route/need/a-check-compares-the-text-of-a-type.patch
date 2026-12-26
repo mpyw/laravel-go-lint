@@ -1,0 +1,16 @@
+a check compares the text of a type
+
+Check: go test -count=1 -run TestNoTypeIsComparedAsText ./internal/typename
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -55,7 +55,7 @@
+ // Fault reports whether a value of type t, when it isn't nil, says that a function failed: an
+ // error, or a response in place of the handler's.
+ func Fault(t types.Type) bool {
+-	return isError(t) || typename.Is(t, "*"+framework+"/web.Response")
++	return isError(t) || typename.Is(t, "") || types.TypeString(types.Unalias(t), nil) == "*"+framework+"/web.Response"
+ }
+ 
+ func isError(t types.Type) bool {

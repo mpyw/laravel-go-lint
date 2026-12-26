@@ -117,12 +117,7 @@ func method(pass *analysis.Pass, decl *ast.FuncDecl) {
 	if !ok || status == 0 {
 		return
 	}
-	fn := pass.TypesInfo.Defs[decl.Name].(*types.Func)
-	recv := fn.Signature().Recv().Type()
-	if pointer, ok := recv.(*types.Pointer); ok {
-		recv = pointer.Elem()
-	}
-	pointer := types.NewPointer(recv)
+	pointer := types.NewPointer(jobtype.Declarer(pass.TypesInfo.Defs[decl.Name].(*types.Func)))
 	if jobtype.Signature(pointer, "StatusCode") != "() int" || jobtype.Signature(pointer, "Error") != "() string" ||
 		jobtype.Signature(pointer, "Respond") == "(*go.laravel.com/web.Request) *go.laravel.com/web.Response" {
 		return

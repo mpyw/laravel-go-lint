@@ -3,15 +3,14 @@ an option of pgx is a value
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
-index 705e5c9a0796..25b4dee78864 100644
 --- a/internal/database/bound/bound.go
 +++ b/internal/database/bound/bound.go
-@@ -151,7 +151,7 @@
+@@ -152,7 +152,7 @@
  // front of the arguments (conn.go of pgx v5.12.0, in exec and Query). The other
  // two that Query takes there, a slice and a map, aren't values to isScalar.
  func isOption(t types.Type) bool {
--	return types.TypeString(types.Unalias(t), nil) == mode || jobtype.Method(t, "RewriteQuery") != nil
-+	return types.TypeString(types.Unalias(t), nil) == mode
+-	return typename.Is(t, mode) || jobtype.Method(t, "RewriteQuery") != nil
++	return typename.Is(t, mode)
  }
  
  // isScalar reports whether database/sql takes a value of type t: a boolean, a

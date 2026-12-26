@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, webresponse.Analyzer, "example.com/app/web/failnil", "example.com/app/web/status", "example.com/app/web/status/client", "example.com/app/web/committed")
+	analysistest.Run(t, dir, webresponse.Analyzer, "example.com/app/web/failnil", "example.com/app/web/status", "example.com/app/web/status/client", "example.com/app/web/committed", "example.com/app/web/committed/aliasedresponse")
 }

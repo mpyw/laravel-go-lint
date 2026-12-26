@@ -3,12 +3,11 @@ a batch is no group of jobs
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
-index 604c6bdf0672..50b8620fb869 100644
 --- a/internal/queue/dispatch/dispatch.go
 +++ b/internal/queue/dispatch/dispatch.go
-@@ -363,4 +363,4 @@
- func IsChain(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"Chain" }
+@@ -364,4 +364,4 @@
+ func IsChain(t types.Type) bool { return typename.Is(t, "*"+queue+"Chain") }
  
  // IsBatch reports whether t is what queue.NewBatch gives.
--func IsBatch(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"PendingBatch" }
+-func IsBatch(t types.Type) bool { return typename.Is(t, "*"+queue+"PendingBatch") }
 +func IsBatch(t types.Type) bool { return false }

@@ -36,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // missing is the framework's words (urls/urls.go:450 and :479), and ofRoute
@@ -422,7 +423,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 				p.Used = append(p.Used, fn.FullName())
 			}
 		case *ast.CompositeLit:
-			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Routes" {
+			if !typename.Is(pass.TypesInfo.TypeOf(n), laravel+".Routes") {
 				return
 			}
 			for _, e := range n.Elts {
@@ -490,7 +491,7 @@ func takesRouter(fn *types.Func) bool {
 	params := fn.Signature().Params()
 
 	return fn.Signature().Results().Len() == 0 && params.Len() == 2 &&
-		types.TypeString(params.At(0).Type(), nil) == "*"+laravel+"/routing.Router" && types.TypeString(params.At(1).Type(), nil) == "*"+laravel+"/config.Config"
+		typename.Is(params.At(0).Type(), "*"+laravel+"/routing.Router") && typename.Is(params.At(1).Type(), "*"+laravel+"/config.Config")
 }
 
 const (

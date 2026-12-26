@@ -20,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A Table is routes of one router table, in the order of their
@@ -129,7 +130,7 @@ func Of(pass *analysis.Pass) Registered {
 	// fields aren't exported.
 	inPlace := false
 	in.Preorder([]ast.Node{(*ast.StarExpr)(nil)}, func(n ast.Node) {
-		inPlace = inPlace || types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n.(ast.Expr))), nil) == routerType
+		inPlace = inPlace || typename.Is(pass.TypesInfo.TypeOf(n.(ast.Expr)), routerType)
 	})
 	if inPlace {
 		return Registered{}
@@ -314,7 +315,7 @@ func (w *walk) router(e ast.Expr) *router {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
 		v := w.variable(e)
-		if v == nil || types.TypeString(types.Unalias(v.Type()), nil) != "*"+routerType || w.lost[v] || v.Pos() < w.function.Pos() || v.Pos() >= w.function.End() {
+		if v == nil || !typename.Is(v.Type(), "*"+routerType) || w.lost[v] || v.Pos() < w.function.Pos() || v.Pos() >= w.function.End() {
 			return unknown
 		}
 		if w.routers[v] == nil {
@@ -569,7 +570,7 @@ func (w *walk) pass(call *ast.CallExpr) {
 		return
 	}
 	for i, e := range call.Args {
-		if types.TypeString(types.Unalias(w.info.TypeOf(e)), nil) == "*"+routerType {
+		if typename.Is(w.info.TypeOf(e), "*"+routerType) {
 			w.Passed = append(w.Passed, Passed{w.router(e).place(""), fn, i, call.Fun})
 		}
 	}

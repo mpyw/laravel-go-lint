@@ -16,6 +16,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -290,7 +291,7 @@ func (f *finder) options(lit *ast.CompositeLit) {
 // listed returns the value that lit gives the field called list, when it is a
 // laravel.Options, or nil.
 func listed(info *types.Info, lit *ast.CompositeLit, list string) ast.Expr {
-	if jobtype.Spell(info.TypeOf(lit)) != "go.laravel.com.Options" {
+	if !typename.Is(info.TypeOf(lit), "go.laravel.com.Options") {
 		return nil
 	}
 	for _, field := range lit.Elts {
@@ -360,7 +361,7 @@ func (f *finder) add(t types.Type, how How, at ast.Expr) {
 }
 
 // IsChain reports whether t is what queue.NewChain gives.
-func IsChain(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"Chain" }
+func IsChain(t types.Type) bool { return typename.Is(t, "*"+queue+"Chain") }
 
 // IsBatch reports whether t is what queue.NewBatch gives.
-func IsBatch(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"PendingBatch" }
+func IsBatch(t types.Type) bool { return typename.Is(t, "*"+queue+"PendingBatch") }

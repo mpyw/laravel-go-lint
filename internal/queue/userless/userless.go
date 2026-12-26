@@ -18,6 +18,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -52,7 +53,7 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 	for _, name := range pass.Pkg.Scope().Names() {
 		if object, ok := pass.Pkg.Scope().Lookup(name).(*types.TypeName); ok {
 			if options := jobtype.Method(jobtype.Addressed(object.Type()), "JobOptions"); options != nil && options.Signature().Results().Len() == 1 &&
-				jobtype.Spell(options.Signature().Results().At(0).Type()) == "go.laravel.com/queue.Options" {
+				typename.Is(options.Signature().Results().At(0).Type(), "go.laravel.com/queue.Options") {
 				add(object.Type())
 			}
 		}
@@ -93,7 +94,7 @@ func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 		return
 	}
 	ctx, ok := pass.TypesInfo.Defs[params[0].Names[0]].(*types.Var)
-	if !ok || jobtype.Spell(ctx.Type()) != "context.Context" || variable.Changed(pass.TypesInfo, method.Body, ctx) {
+	if !ok || !typename.Is(ctx.Type(), "context.Context") || variable.Changed(pass.TypesInfo, method.Body, ctx) {
 		return
 	}
 	if asks(pass.TypesInfo, method.Body) {
@@ -151,7 +152,7 @@ func given(info *types.Info, e ast.Expr) bool {
 	t := info.TypeOf(e)
 	basic, ok := t.Underlying().(*types.Basic)
 
-	return ok && basic.Info()&types.IsString != 0 || jobtype.Spell(t) == "go.laravel.com/ai.Owner"
+	return ok && basic.Info()&types.IsString != 0 || typename.Is(t, "go.laravel.com/ai.Owner")
 }
 
 // filled reports whether e is a constant text that isn't empty.

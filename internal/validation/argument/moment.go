@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const momentRules = "go.laravel.com/validation/rule."
@@ -41,7 +42,7 @@ func Moment(info *types.Info, function string, args []ast.Expr) string {
 	}
 	e := ast.Unparen(args[0])
 	t := info.TypeOf(e)
-	switch types.TypeString(types.Unalias(t), nil) {
+	switch typename.Of(t) {
 	case "go.laravel.com/date.Date":
 		if lit, ok := e.(*ast.CompositeLit); ok && momentIsNoDay(info, lit) {
 			return fmt.Sprintf("rule.%s requires a valid date.Date (pass &f.Field to compare against another field)", name)

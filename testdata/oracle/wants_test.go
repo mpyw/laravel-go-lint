@@ -27,9 +27,15 @@ var unrun = map[string][]string{
 	"the framework fails for another reason first": {
 		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
-	"its application needs a second connection":                       {"app/background.Elsewhere", "app/outlived.Elsewhere"},
-	"only its package can run its agents":                             {"ai/leaving.Asked", "ai/leaving.own"},
-	"nothing gives the context of its package a value":                {"database/paged.Contexts"},
+	"its application needs a second connection":        {"app/background.Elsewhere", "app/outlived.Elsewhere"},
+	"only its package can run its agents":              {"ai/leaving.Asked", "ai/leaving.own"},
+	"nothing gives the context of its package a value": {"database/paged.Contexts"},
+	"another case has its types under their own names, which Go runs as the same code": {
+		"app/outlived/aliasedwork.Store", "event/shadowed/aliasedchannels.Routes", "model/column/aliasedquery.Find",
+		"route/named/aliasedurls.Note", "route/named/aliasedurls.Post",
+		"route/table/aliasedroutes.Conflicts", "route/table/aliasedroutes.Fallbacks", "route/table/aliasedroutes.Names", "route/table/aliasedroutes.Routes",
+		"web/committed/aliasedresponse.Store", "web/raw/aliasedinput.Index", "web/raw/aliasedinput.List",
+	},
 	"no login dispatches its event":                                   {"event/signedin.Unsure"},
 	"no query returns its error":                                      {"app/background.Unknown", "app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped":                     {"schedule/task.unreached", "validation/regex.unreached"},

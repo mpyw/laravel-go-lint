@@ -10,7 +10,7 @@ env:
 checks:
   # --- Checks that take 5 to 7 GB, since they load every fixture or every example.
   # A runner has 16 GB, so one of them runs at a time.
-  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
+  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm|TestAliasesChangeNoReport)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
     packages: [./$1, ./cmd/laravelgolint]
     files: [testdata, docs, README.md, go.mod]
     serial: true
@@ -118,6 +118,9 @@ checks:
   - match: ^go test .*\./(internal/web/unasked)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/web]
+  # It reads the code of every analyzer.
+  - match: ^go test .*\./internal/typename$
+    packages: [./internal/typename, ./cmd/laravelgolint]
   # The list of the sites is checked against the wants of the fixtures.
   - match: ^go test .*\./internal/sites$
     packages: [./internal/sites]

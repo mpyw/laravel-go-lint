@@ -3,14 +3,13 @@ each method of a response gives the response
 Check: go test -count=1 ./authresult
 
 diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
-index dbe0dbb238db..74c211461806 100644
 --- a/internal/auth/enforce/enforce.go
 +++ b/internal/auth/enforce/enforce.go
-@@ -135,7 +135,7 @@
+@@ -137,7 +137,7 @@
  	if c, ok := checks[fn.Origin().FullName()]; ok {
  		return c, true
  	}
--	if !strings.HasPrefix(fn.FullName(), "("+response+").") || info.TypeOf(call).String() != response {
+-	if !strings.HasPrefix(fn.FullName(), "("+response+").") || !typename.Is(info.TypeOf(call), response) {
 +	if !strings.HasPrefix(fn.FullName(), "("+response+").") {
  		return check{}, false
  	}

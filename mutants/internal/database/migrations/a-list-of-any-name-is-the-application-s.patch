@@ -5,15 +5,14 @@ The list of migrations, the dbmigrate analyzer's second check.
 Check: go test -count=1 -run TestAnalyzer ./dbmigrate
 
 diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
-index 128a59b2319c..714d8864983c 100644
 --- a/internal/database/migrations/migrations.go
 +++ b/internal/database/migrations/migrations.go
-@@ -107,7 +107,7 @@
+@@ -108,7 +108,7 @@
  func declared(pass *analysis.Pass) (*types.Var, *ast.CompositeLit) {
  	for _, set := range pass.TypesInfo.InitOrder {
  		v := set.Lhs[0]
--		if v.Name() == "All" && types.TypeString(v.Type().Underlying(), nil) == "[]"+call.DB+".Migration" && !test(fileAt(pass, v.Pos())) {
-+		if types.TypeString(v.Type().Underlying(), nil) == "[]"+call.DB+".Migration" && !test(fileAt(pass, v.Pos())) {
+-		if v.Name() == "All" && typename.Is(v.Type().Underlying(), "[]"+call.DB+".Migration") && !test(fileAt(pass, v.Pos())) {
++		if typename.Is(v.Type().Underlying(), "[]"+call.DB+".Migration") && !test(fileAt(pass, v.Pos())) {
  			list, _ := set.Rhs.(*ast.CompositeLit)
  
  			return v, list

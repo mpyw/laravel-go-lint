@@ -5,6 +5,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // readDocumentMethod mirrors documentOf (search/search.go:252): the struct that the
@@ -19,8 +20,8 @@ func (m *Model) readDocumentMethod(name string) {
 	}
 	fix := methodHint("SearchDocument")
 	// The type of a variadic parameter is a slice.
-	if sig.Params().Len() == 1 && jobtype.Spell(sig.Params().At(0).Type()) == "context.Context" &&
-		sig.Results().Len() == 2 && jobtype.Spell(sig.Results().At(1).Type()) == "error" {
+	if sig.Params().Len() == 1 && typename.Is(sig.Params().At(0).Type(), "context.Context") &&
+		sig.Results().Len() == 2 && typename.Is(sig.Results().At(1).Type(), "error") {
 		if doc := sig.Results().At(0).Type(); methodStruct(doc) {
 			m.tagged, m.document = doc, true
 			return
@@ -99,7 +100,7 @@ func (m *Model) methodEmbedsBuilder(name string) types.Type {
 			embedded = append(embedded, types.Unalias(f.Type()))
 		}
 	}
-	if len(embedded) != 1 || jobtype.Spell(embedded[0]) != "go.laravel.com/model.Builder" ||
+	if len(embedded) != 1 || !typename.Is(embedded[0], "go.laravel.com/model.Builder") ||
 		!types.Identical(embedded[0].(*types.Named).TypeArgs().At(0), m.typ) {
 		return nil
 	}
@@ -132,5 +133,5 @@ func methodReturns(sig *types.Signature, params int, kind types.BasicKind) bool 
 func (m *Model) methodTakesUpdated(sig *types.Signature) bool {
 	n, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Named)
 
-	return ok && jobtype.Spell(n) == "go.laravel.com/model.Updated" && types.Identical(n.TypeArgs().At(0), m.typ)
+	return ok && typename.Is(n, "go.laravel.com/model.Updated") && types.Identical(n.TypeArgs().At(0), m.typ)
 }

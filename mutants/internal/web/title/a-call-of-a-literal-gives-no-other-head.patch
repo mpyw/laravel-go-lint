@@ -3,15 +3,14 @@ a call of a literal gives no other head
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/title/title.go b/internal/web/title/title.go
-index 9d55454010d5..dc1221d89956 100644
 --- a/internal/web/title/title.go
 +++ b/internal/web/title/title.go
-@@ -105,7 +105,7 @@
+@@ -107,7 +107,7 @@
  		case *ast.CallExpr:
  			_, variable := typeutil.Callee(info, n).(*types.Var)
  			_, literal := ast.Unparen(n.Fun).(*ast.FuncLit)
 -			found = found || variable || literal || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {
 +			found = found || variable || literal && false || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {
- 				switch types.TypeString(types.Unalias(info.TypeOf(e)), nil) {
- 				case "*go.laravel.com/web.Request", "context.Context":
- 					return true
+ 				t := info.TypeOf(e)
+ 
+ 				return typename.Is(t, "*go.laravel.com/web.Request") || typename.Is(t, "context.Context")

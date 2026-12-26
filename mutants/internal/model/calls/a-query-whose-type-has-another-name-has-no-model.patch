@@ -1,0 +1,16 @@
+a query whose type has another name has no model
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -707,7 +707,7 @@
+ 	case *ast.SelectorExpr:
+ 		id = f.Sel
+ 		if sel, ok := info.Selections[f]; ok {
+-			if named, ok := types.Unalias(deref(sel.Recv())).(*types.Named); ok {
++			if named, ok := deref(sel.Recv()).(*types.Named); ok {
+ 				params := named.Origin().TypeParams()
+ 				for i := range params.Len() {
+ 					args[params.At(i).Obj().Name()] = named.TypeArgs().At(i)

@@ -3,15 +3,14 @@ a live request has its name anywhere
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..62e4e36aee5b 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -785,7 +785,7 @@
+@@ -786,7 +786,7 @@
  	switch {
  	case from == nil && given.Joins && len(c.over) > 0:
  		return ""
--	case from != nil && c.serves() && ended.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
-+	case from != nil && c.serves() && ended.Is(from.Type(), ended.Request):
+-	case from != nil && c.serves() && typename.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
++	case from != nil && c.serves() && typename.Is(from.Type(), ended.Request):
  		return "use " + from.Name() + " instead"
  	}
  

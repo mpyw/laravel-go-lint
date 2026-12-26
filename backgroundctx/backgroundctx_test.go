@@ -30,7 +30,7 @@ func TestOneMistakeHasOneReport(t *testing.T) {
 			return dbtransaction.Analyzer.Run(pass)
 		},
 	}
-	analysistest.Run(t, testdata(t), both, "example.com/app/app/background", "example.com/app/app/outlived", "example.com/app/app/streamed")
+	analysistest.Run(t, testdata(t), both, "example.com/app/app/background", "example.com/app/app/outlived", "example.com/app/app/outlived/aliasedwork", "example.com/app/app/streamed")
 }
 
 func testdata(t *testing.T) string {

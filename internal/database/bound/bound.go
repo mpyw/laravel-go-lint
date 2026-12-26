@@ -31,6 +31,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // queries holds the place of the SQL among the arguments of each function and
@@ -151,7 +152,7 @@ const mode = "github.com/jackc/pgx/v5.QueryExecMode"
 // front of the arguments (conn.go of pgx v5.12.0, in exec and Query). The other
 // two that Query takes there, a slice and a map, aren't values to isScalar.
 func isOption(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == mode || jobtype.Method(t, "RewriteQuery") != nil
+	return typename.Is(t, mode) || jobtype.Method(t, "RewriteQuery") != nil
 }
 
 // isScalar reports whether database/sql takes a value of type t: a boolean, a
@@ -161,7 +162,7 @@ func isScalar(t types.Type) bool {
 		return basic.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0
 	}
 
-	return isBytes(t) || types.TypeString(t, nil) == "time.Time" || isValuer(t)
+	return isBytes(t) || typename.Is(t, "time.Time") || isValuer(t)
 }
 
 // valuer is the method of a driver.Valuer.
@@ -176,7 +177,7 @@ func isValuer(t types.Type) bool {
 	signature := method.Signature()
 
 	return signature.Params().Len() == 0 && signature.Results().Len() == 2 &&
-		types.TypeString(signature.Results().At(0).Type(), nil) == "database/sql/driver.Value"
+		typename.Is(signature.Results().At(0).Type(), "database/sql/driver.Value")
 }
 
 // isList reports whether t is a slice that db.In can give an in (?). Bytes are one

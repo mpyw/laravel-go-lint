@@ -19,6 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/web/input"
 )
 
@@ -197,7 +198,7 @@ func (c *check) message(root ast.Node, call *ast.CallExpr) {
 		return
 	}
 	lit, ok := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
-	if !ok || types.TypeString(types.Unalias(c.pass.TypesInfo.TypeOf(lit)), nil) != "go.laravel.com/mail.Message" {
+	if !ok || !typename.Is(c.pass.TypesInfo.TypeOf(lit), "go.laravel.com/mail.Message") {
 		return
 	}
 	var text ast.Expr

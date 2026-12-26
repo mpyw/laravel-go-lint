@@ -1,0 +1,16 @@
+a type behind a pointer has the name of its alias
+
+Check: go test -count=1 -run TestAliasesChangeNoReport ./internal/correct
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -30,7 +30,7 @@
+ 	case *types.Pointer:
+ 		elem, found := strings.CutPrefix(name, "*")
+ 
+-		return found && Is(t.Elem(), elem)
++		return found && types.TypeString(t.Elem(), nil) == elem
+ 	case *types.Slice:
+ 		elem, found := strings.CutPrefix(name, "[]")
+ 

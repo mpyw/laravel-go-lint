@@ -15,7 +15,6 @@ package iterated
 import (
 	"go/ast"
 	"go/types"
-	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -23,6 +22,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const report = "a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that %s gives: " +
@@ -54,7 +54,7 @@ func iterator(info *types.Info, expr *ast.CallExpr) *types.Func {
 		return nil
 	}
 	// A range over a call takes one result.
-	if !strings.HasPrefix(types.Unalias(fn.Signature().Results().At(0).Type()).String(), "iter.Seq2[") {
+	if !typename.Is(fn.Signature().Results().At(0).Type(), "iter.Seq2") {
 		return nil
 	}
 

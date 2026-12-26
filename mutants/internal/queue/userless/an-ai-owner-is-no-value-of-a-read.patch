@@ -3,14 +3,13 @@ an ai.Owner is no value of a read
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
-index 717c80138883..35e38deaaa1c 100644
 --- a/internal/queue/userless/userless.go
 +++ b/internal/queue/userless/userless.go
-@@ -151,7 +151,7 @@
+@@ -152,7 +152,7 @@
  	t := info.TypeOf(e)
  	basic, ok := t.Underlying().(*types.Basic)
  
--	return ok && basic.Info()&types.IsString != 0 || jobtype.Spell(t) == "go.laravel.com/ai.Owner"
+-	return ok && basic.Info()&types.IsString != 0 || typename.Is(t, "go.laravel.com/ai.Owner")
 +	return ok && basic.Info()&types.IsString != 0
  }
  

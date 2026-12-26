@@ -1,0 +1,16 @@
+an interface without methods isn't any
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/typename/typename.go b/internal/typename/typename.go
+--- a/internal/typename/typename.go
++++ b/internal/typename/typename.go
+@@ -61,7 +61,7 @@
+ 	case *types.Basic:
+ 		return t.Name()
+ 	case *types.Interface:
+-		if t.Empty() {
++		if t.Empty() && false {
+ 			return "any"
+ 		}
+ 	}

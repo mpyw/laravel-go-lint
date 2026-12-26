@@ -3,15 +3,14 @@ a method takes any number of values as it takes a slice
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
-index da273eff0095..3e27aeb6d633 100644
 --- a/internal/queue/jobtype/jobtype.go
 +++ b/internal/queue/jobtype/jobtype.go
-@@ -144,7 +144,7 @@
+@@ -145,7 +145,7 @@
  	}
  	sig := method.Signature()
  	params := list(sig.Params())
 -	if sig.Variadic() {
 +	if false {
- 		last := Spell(sig.Params().At(sig.Params().Len() - 1).Type())
+ 		last := typename.Of(sig.Params().At(sig.Params().Len() - 1).Type())
  		params = strings.TrimSuffix(params, last) + "..." + strings.TrimPrefix(last, "[]")
  	}

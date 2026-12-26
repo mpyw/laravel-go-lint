@@ -3,14 +3,21 @@ any argument is the call's context
 Check: go test -count=1 ./appcontext
 
 diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
-index dcbb4b2f9fa9..a25893a95f27 100644
 --- a/internal/appcontext/entry/entry.go
 +++ b/internal/appcontext/entry/entry.go
-@@ -44,7 +44,7 @@
+@@ -17,7 +17,6 @@
+ 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
+ 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
+ 	"github.com/mpyw/laravel-go-lint/internal/hint"
+-	"github.com/mpyw/laravel-go-lint/internal/typename"
+ 	"github.com/mpyw/laravel-go-lint/internal/variable"
+ )
+ 
+@@ -45,7 +44,7 @@
  		// the call has it as an argument. One call may give all the arguments.
  		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
  		for i, arg := range call.Args {
--			if i >= params.Len() || types.TypeString(params.At(i).Type(), nil) != "context.Context" {
+-			if i >= params.Len() || !typename.Is(params.At(i).Type(), "context.Context") {
 +			if i >= params.Len() {
  				continue
  			}

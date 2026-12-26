@@ -36,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -527,7 +528,7 @@ func (r reader) quiet(fn *types.Func, c call.Call, expr *ast.CallExpr) bool {
 	}
 	if slices.Contains([]string{"go.laravel.com", call.DB, call.Model}, fn.Pkg().Path()) {
 		takes := slices.ContainsFunc(slices.Collect(fn.Signature().Params().Variables()), func(v *types.Var) bool {
-			return types.TypeString(v.Type(), nil) == "context.Context"
+			return typename.Is(v.Type(), "context.Context")
 		})
 
 		return !takes || slices.Contains(reads, fn.Name())
@@ -882,7 +883,7 @@ func (b *body) notNull(value ast.Expr) bool {
 		return true
 	}
 
-	return b.info.Types[value].Value != nil || types.TypeString(types.Unalias(b.info.TypeOf(value)), nil) == "time.Time"
+	return b.info.Types[value].Value != nil || typename.Is(b.info.TypeOf(value), "time.Time")
 }
 
 // differ reports whether a column that equals a can't equal b in any database. Text

@@ -3,15 +3,14 @@ the application sets no options on its client
 Check: go test -count=1 ./httpresult
 
 diff --git a/internal/infra/unread/unread.go b/internal/infra/unread/unread.go
-index 494c25d87e0c..9a2c57cad11d 100644
 --- a/internal/infra/unread/unread.go
 +++ b/internal/infra/unread/unread.go
-@@ -133,7 +133,7 @@
+@@ -134,7 +134,7 @@
  		}
  		switch n := n.(type) {
  		case *ast.Ident:
 -			customized = customized || program.Option(pass.TypesInfo, n) == "HTTP"
 +			customized = customized || program.Option(pass.TypesInfo, n) == "http"
  		case *ast.CompositeLit:
- 			application = application || len(n.Elts) > 0 && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) == laravelPath+".Options"
+ 			application = application || len(n.Elts) > 0 && typename.Is(pass.TypesInfo.TypeOf(n), laravelPath+".Options")
  		}

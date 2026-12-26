@@ -23,6 +23,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/binding"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // required are the methods that make a type a laravel.Command, by the signature that
@@ -106,7 +107,7 @@ func isSwitch(sig *types.Signature) bool { return isEmpty(sig) || names(sig.Resu
 // names reports whether one of vars is of one of wanted, or a pointer or a slice of it.
 func names(vars *types.Tuple, wanted ...string) bool {
 	for v := range vars.Variables() {
-		if slices.Contains(wanted, strings.TrimLeft(jobtype.Spell(v.Type()), "*[]")) {
+		if slices.Contains(wanted, strings.TrimLeft(typename.Of(v.Type()), "*[]")) {
 			return true
 		}
 	}
@@ -243,7 +244,7 @@ func (c checker) listed() {
 // their methods.
 func commandsIn(info *types.Info, n ast.Node) []ast.Expr {
 	if lit, ok := n.(*ast.CompositeLit); ok {
-		if jobtype.Spell(info.TypeOf(lit)) != "[]go.laravel.com.Command" {
+		if !typename.Is(info.TypeOf(lit), "[]go.laravel.com.Command") {
 			return nil
 		}
 

@@ -3,15 +3,14 @@ a JobOptions that the package calls is read
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
-index ba92dede7a22..4dd538aa1cb9 100644
 --- a/internal/queue/debounce/debounce.go
 +++ b/internal/queue/debounce/debounce.go
-@@ -80,7 +80,7 @@
+@@ -81,7 +81,7 @@
  			}
  			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
  			results := fn.Signature().Results()
--			if results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
-+			if results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" {
+-			if results.Len() != 1 || !typename.Is(results.At(0).Type(), "go.laravel.com/queue.Options") || jobtype.Called(pass, fn) {
++			if results.Len() != 1 || !typename.Is(results.At(0).Type(), "go.laravel.com/queue.Options") {
  				continue
  			}
  			// A method's receiver is a type with a name.

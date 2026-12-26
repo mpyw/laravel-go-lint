@@ -82,10 +82,10 @@ type pointed []int
 
 func (*pointed) Value() (driver.Value, error) { return "1", nil }
 
-// odd has a method that has only the name of driver.Valuer's.
-type odd []int
+// strange has a method that has only the name of driver.Valuer's.
+type strange []int
 
-func (odd) Value() string { return "1" }
+func (strange) Value() string { return "1" }
 
 type post struct {
 	TagIDs   []int64  `json:"tag_ids"`
@@ -105,7 +105,7 @@ type post struct {
 	Crew     crew
 	Authors  []author
 	Pointeds []pointed
-	Odds     []odd
+	Odds     []strange
 	Keys     []uuid.UUID
 	Stamp    stamp
 	Total    *big.Int
@@ -294,8 +294,8 @@ var Fields = []Case{
 		return validation.Validate(ctx, &f, rule.Field(&f.Pointeds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Pointeds fails for every value, without a query: it can't compare \[\]database\.pointed with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
-		f := post{Odds: []odd{{1}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Odds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Odds fails for every value, without a query: it can't compare \[\]database\.odd with a column$`
+		f := post{Odds: []strange{{1}}}
+		return validation.Validate(ctx, &f, rule.Field(&f.Odds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Odds fails for every value, without a query: it can't compare \[\]database\.strange with a column$`
 	},
 	// Bytes are one value, though the rule compares a byte.
 	func(ctx context.Context) (validation.Errors, error) {
