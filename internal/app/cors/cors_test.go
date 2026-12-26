@@ -162,6 +162,13 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://.*?example\.com\.au$`:       none,
 		`^https://[a-z]*example.co.uk$`:       none,
 		`^https://www.example.co.jp`:          "$ ends",
+		// The site may be the whole host, and its start is open.
+		`example\.me\.uk`:              none,
+		`(www\.)?example.me.uk$`:       none,
+		`https://.*example\.me\.uk`:    none,
+		`^https://.+app\.example\.com`: none,
+		`^https://example\.me\.uk`:     "$ ends",
+		`^https://.*\.example\.me\.uk`: "$ ends",
 		// No ^ starts these.
 		`example.com`:                             "^ starts",
 		`example\.com`:                            "^ starts",
@@ -218,7 +225,7 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://app\.example\.com:3000.*`:       silent,
 		`^https://app\.example\.com.*$`:           "before the $",
 		// A right visitor may be one of my-dev.example.com, and not of example.com.
-		`^https://.*dev\.example\.com`: "$ ends",
+		`^https://.*dev\.example\.com`: none,
 		`https://.+example\.com$`:      "require a",
 		// No one can register a name like a private one, but a host may go on.
 		`^https://.*myapp\.test$`: silent,

@@ -469,6 +469,8 @@ func mend(pattern string) string {
 	joined := before != "" && strings.Contains("*+", before[len(before)-1:]) && !optional
 	// Without a scheme, a . before the host may be the / of one.
 	loose := scheme == "" && strings.HasSuffix(before, `\.`) && !strings.HasPrefix(pattern, start+before)
+	// open lets a name go on before the host.
+	open := loose || joined || start+scheme == "" && (before == "" || before == "." || optional)
 	rewrite := func(sub string) {
 		start, before = "^", sub
 		if scheme == "" {
@@ -479,10 +481,13 @@ func mend(pattern string) string {
 	case loose && before != `.*\.` && before != `.+\.`, scheme == "" && start == "^" && !strings.HasPrefix(before, "."):
 		// The scheme is matched by a part that isn't written for it.
 		return ""
+	case open && !own && strings.Count(name, ".") > 1 && named.MatchString(name):
+		// The site may be the whole host, as example.me.uk is, and no $ closes its start.
+		return ""
 	case own && joined && before[len(before)-1] == '+' && (scheme != "" || before[0] == '['):
 		// The host alone doesn't match.
 		rewrite(`[^/]+\.`)
-	case loose, own && joined, own && start+scheme == "" && (before == "" || before == "." || optional):
+	case loose, own && open:
 		rewrite(`([^/]+\.)?`)
 	}
 	fixed := start + scheme + before + host + port + "$"
