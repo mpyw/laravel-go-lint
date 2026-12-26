@@ -1,0 +1,101 @@
+name: gomutants
+
+# gomutants makes small changes to the Go code by itself, and shows the ones that
+# no test notices. .github/MUTATION_TESTING.md says how it goes with mutpatch.
+#
+# It fails for no survivor. Some change nothing that a test could see.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['**.go', '!testdata/**', scripts/gomutants-areas.py, .github/workflows/gomutants.yml]
+  schedule:
+    - cron: '0 18 * * 6' # each Sunday at 03:00 in Japan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gomutants-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # A run of all code in one job would take days, so each area of the framework has
+  # a job, and a large one has several. In a pull request, only the areas whose code
+  # it changes have one.
+  areas:
+    name: Find the areas
+    runs-on: ubuntu-latest
+    outputs:
+      areas: ${{ steps.areas.outputs.areas }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changed files are found from where the branch began
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Find the areas
+        id: areas
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          areas=$(python3 -I scripts/gomutants-areas.py ${BASE:+--base "origin/$BASE"})
+          echo "areas=$areas" >> "$GITHUB_OUTPUT"
+
+  gomutants:
+    name: ${{ github.event_name == 'pull_request' && 'Changed lines' || 'All code' }} of ${{ matrix.area }}
+    needs: areas
+    if: needs.areas.outputs.areas != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      # The account has 20 runners, and CI needs up to 16 of them at once.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.areas.outputs.areas) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changed lines are found from where the branch began
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # The tests load testdata with GOPROXY=off, so the module cache must hold its
+      # modules first.
+      - name: Download the testdata module's dependencies
+        working-directory: testdata
+        run: go mod download
+
+      # --coverpkg lets the tests of each package of the area notice a change in every
+      # other. --integration would run the tests of all importers, which
+      # scripts/gomutants-areas.py says more about.
+      - name: Run gomutants
+        timeout-minutes: 340
+        uses: gomutants/gomutants@3d297aa78bb921d222c364bfb4dd1dd8b955010e # v0.8.0
+        env:
+          RAPID_SHRINKTIME: 0s # a test that fails needs no smaller case here
+        with:
+          version: v0.8.0
+          threshold-efficacy: ''
+          # gomutants doesn't see that a file in testdata changed. A result that it
+          # kept would then be wrong.
+          cache: 'off'
+          args: --timeout-min 20s --coverpkg ${{ matrix.coverpkg }} --exclude-files ${{ matrix.exclude }} -o ${{ runner.temp }}/report.json ${{ github.event_name == 'pull_request' && format('--changed-since origin/{0}', github.base_ref) || '' }} ${{ matrix.packages }}
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gomutants-${{ matrix.area }}
+          path: ${{ runner.temp }}/report.json
+          if-no-files-found: ignore
