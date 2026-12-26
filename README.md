@@ -81,7 +81,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
-| | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped, and memos thrown away at once |
+| | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
 | | [`middlewareexclusion`](docs/routes.md#middlewareexclusion) | Calls that leave out or replace no middleware |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
