@@ -1,6 +1,6 @@
 log.With takes an attribute of OpenTelemetry
 
-Check: go test -count=1 ./keyvalue
+Check: go test -count=1 ./logattr
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
 index 9301b1c98ae6..6b68f86c879b 100644

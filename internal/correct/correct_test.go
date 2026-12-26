@@ -1047,7 +1047,7 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 	fixtures := load(t)
 	c := checker{fixtures: fixtures, made: map[string]int{}, lost: map[string]int{}, edited: map[string]int{}}
 	// Few fixtures assign a number where a compound assignment can follow, so more
-	// cases are of those. Some analyzers, such as keyvalue and servicetype, have few
+	// cases are of those. Some analyzers, such as logattr and servicetype, have few
 	// fixtures, so other cases draw an analyzer first.
 	var all, assigning []int
 	of := map[string][]int{}

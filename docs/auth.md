@@ -10,9 +10,8 @@ The guards and the user providers that a program sets up are checked too: a colu
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
-| [`authsetup`](#authsetup) | Two guards or two providers where one is left, and a provider that can't store a [verification](#a-provider-that-cant-store-a-verification) |
+| [`authsetup`](#authsetup) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
-| [`socialprovider`](#socialprovider) | A social provider that `laravel.New` refuses, and a login with one that nothing registers |
 | [`cryptsetting`](#cryptsetting) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
@@ -125,7 +124,7 @@ func Options() laravel.Options {
 | A login by a [column that the user model lacks](#the-guards-of-a-program) | `modelcolumn` | `main.go` |
 | A password reset for a model without `email`, or a logout for one without `id` | `modelcolumn` | `main.go` |
 | A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authsetup` | `main.go` |
-| A login with a [social provider that nothing registers](#socialprovider) | `socialprovider` | `main.go` |
+| A login with a [social provider that nothing registers](#a-login-with-a-provider-that-nothing-registers) | `authsetup` | `main.go` |
 | [Two guards in one stack, or two providers](#authsetup) of one type | `authsetup` | `bootstrap/app.go` |
 
 A report in `main.go` names the file and the line of the mistake. Three things keep the first four rows working:
@@ -691,6 +690,85 @@ An application is set up with guards and with user providers, and `auth` takes o
 </tbody>
 </table>
 
+#### A social provider that Laravel refuses
+
+A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so such a name is reported only when a value of the type is listed in `laravel.Options.Packages`, or given to the `Packages` method of a `laravel.Registrar`. When another package has the list, the report is there, and says where the name is. The reports are in the framework's words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Enterprise struct{}
+
+ func (Enterprise) Register(app *laravel.Registrar) error {
+-	app.SocialProvider("github", social.OAuth2{
++	app.SocialProvider("github-enterprise", social.OAuth2{
+ 		User: social.UserInfo("https://git.example.com/userinfo"),
+ 	})
+
+ 	return nil
+ }
+
+ _ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td><code>the social provider name "github" is Laravel's: give the package's provider a name of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Gitlab struct{}
+
+ func (Gitlab) Register(app *laravel.Registrar) error {
+ 	app.SocialProvider("gitlab", social.OAuth2{
+ 		ClientID: "laravel",
++		User:     social.UserInfo("https://gitlab.com/oauth/userinfo"),
+ 	})
+
+ 	return nil
+ }
+```
+
+</td>
+<td><code>the social provider gitlab has no User function: set User, such as to social.UserInfo with the provider's user info URL</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A login with a provider that nothing registers
+
+`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`. The options must be [those of a program that answers requests](#an-application-of-laravel-new).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{SocialProviders: map[social.Provider]social.OAuth2{
+ 	"gitlab": {User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
+ }}
+
+-_ = social.Redirect(r, "GitLab")
++_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td><code>social.Redirect answers 404 for the provider "GitLab", since nothing registers it: give social.Redirect "gitlab"</code></td>
+</tr>
+</tbody>
+</table>
+
 ### userpassword
 
 Laravel for PHP hashes a password that a model casts as `hashed`, and leaves out of JSON what a model names in `$hidden`. Laravel Go does neither: a field is stored as it is, and every exported field is in the JSON. Both mistakes are security holes that no request fails for. A user type is one with the methods of `auth.Authenticatable`, and its password and remember token are the fields that `AuthPassword` and `AuthRememberToken` return.
@@ -783,83 +861,6 @@ A handler that answers with a user sends the password hash and the remember toke
 > The tag `json:"-"` on the field keeps the secret out of every response too, but also out of every input. When a request is read into the same type, as `r.JSON[Profile]()` does, the password is then always empty, and `hash.Make` stores the hash of `""`, so that an empty password logs in. Use the tag only when no request is read into the type.
 
 A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
-
-### socialprovider
-
-A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so such a name is reported only when a value of the type is listed in `laravel.Options.Packages`, or given to the `Packages` method of a `laravel.Registrar`. When another package has the list, the report is there, and says where the name is. The reports are in the framework's words.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- type Enterprise struct{}
-
- func (Enterprise) Register(app *laravel.Registrar) error {
--	app.SocialProvider("github", social.OAuth2{
-+	app.SocialProvider("github-enterprise", social.OAuth2{
- 		User: social.UserInfo("https://git.example.com/userinfo"),
- 	})
-
- 	return nil
- }
-
- _ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
-```
-
-</td>
-<td><code>the social provider name "github" is Laravel's: give the package's provider a name of its own</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Gitlab struct{}
-
- func (Gitlab) Register(app *laravel.Registrar) error {
- 	app.SocialProvider("gitlab", social.OAuth2{
- 		ClientID: "laravel",
-+		User:     social.UserInfo("https://gitlab.com/oauth/userinfo"),
- 	})
-
- 	return nil
- }
-```
-
-</td>
-<td><code>the social provider gitlab has no User function: set User, such as to social.UserInfo with the provider's user info URL</code></td>
-</tr>
-</tbody>
-</table>
-
-`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`. The options must be [those of a program that answers requests](#an-application-of-laravel-new).
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- _ = laravel.Options{SocialProviders: map[social.Provider]social.OAuth2{
- 	"gitlab": {User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
- }}
-
--_ = social.Redirect(r, "GitLab")
-+_ = social.Redirect(r, "gitlab")
-```
-
-</td>
-<td><code>social.Redirect answers 404 for the provider "GitLab", since nothing registers it: give social.Redirect "gitlab"</code></td>
-</tr>
-</tbody>
-</table>
 
 ### cryptsetting
 
@@ -1306,6 +1307,81 @@ func main() {
 </td>
 <td>Only a list that is written as <code>Users</code> is read</td>
 </tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{Register: func(app *laravel.Registrar) error {
+	app.SocialProvider("github", social.OAuth2{
+		User: social.UserInfo("https://git.example.com/userinfo"),
+	})
+
+	return nil
+}}
+```
+
+</td>
+<td>The application may replace Laravel's providers</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Enterprise struct{ Replace bool }
+
+func (e Enterprise) Register(app *laravel.Registrar) error {
+	if e.Replace {
+		app.SocialProvider("github", social.OAuth2{
+			User: social.UserInfo("https://git.example.com/userinfo"),
+		})
+	}
+
+	return nil
+}
+
+_ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
+```
+
+</td>
+<td>A type may be a package and the application's <code>Options.Register</code>, and ask which it is. So a name of Laravel's is read only in a statement of the method itself, after none that may return. Nor is a type read that isn't seen in a list of packages, such as one that is only given as <code>Options.Register</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+name := social.Provider(r.PathValue("provider"))
+_ = social.Redirect(r, name)
+```
+
+</td>
+<td>The name isn't a constant, and a name that nothing registers gets the 404 that it should</td>
+</tr>
+<tr>
+<td>
+
+```go
+const provider = ""
+
+if provider != "" {
+	_ = social.Redirect(r, provider)
+}
+```
+
+</td>
+<td>An empty constant with a name may have a value in another build, and code asks first. The same holds for the name that <code>SocialProvider</code> is given</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{SocialProviders: nil}
+
+_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
+</tr>
 </tbody>
 </table>
 
@@ -1460,91 +1536,6 @@ if strings.HasPrefix(form.Password, "$2") {
 A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A write has no report when a later `model.Update` of the model may set the password: only values written out there, with constant keys that don't name its column, leave the report. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them. A form in a pointer that another name may have, such as `p := &form`, isn't checked. Nor is one with an `UnmarshalJSON`, `UnmarshalJSONFrom`, or `UnmarshalText` of its own that `JSON` or `JSONInto` reads, since the method may hash. `Bind` and `Validate` don't call it, so they are.
 
 A response isn't checked where its value comes from a parameter, another function, a query with selected columns, or a query that a function of yours gets or gives, such as a scope, which may filter the rows, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
-
-### Silent cases of `socialprovider`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-_ = laravel.Options{Register: func(app *laravel.Registrar) error {
-	app.SocialProvider("github", social.OAuth2{
-		User: social.UserInfo("https://git.example.com/userinfo"),
-	})
-
-	return nil
-}}
-```
-
-</td>
-<td>The application may replace Laravel's providers</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Enterprise struct{ Replace bool }
-
-func (e Enterprise) Register(app *laravel.Registrar) error {
-	if e.Replace {
-		app.SocialProvider("github", social.OAuth2{
-			User: social.UserInfo("https://git.example.com/userinfo"),
-		})
-	}
-
-	return nil
-}
-
-_ = laravel.Options{Packages: []laravel.Package{Enterprise{}}}
-```
-
-</td>
-<td>A type may be a package and the application's <code>Options.Register</code>, and ask which it is. So a name of Laravel's is read only in a statement of the method itself, after none that may return. Nor is a type read that isn't seen in a list of packages, such as one that is only given as <code>Options.Register</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-name := social.Provider(r.PathValue("provider"))
-_ = social.Redirect(r, name)
-```
-
-</td>
-<td>The name isn't a constant, and a name that nothing registers gets the 404 that it should</td>
-</tr>
-<tr>
-<td>
-
-```go
-const provider = ""
-
-if provider != "" {
-	_ = social.Redirect(r, provider)
-}
-```
-
-</td>
-<td>An empty constant with a name may have a value in another build, and code asks first. The same holds for the name that <code>SocialProvider</code> is given</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = laravel.Options{SocialProviders: nil}
-
-_ = social.Redirect(r, "gitlab")
-```
-
-</td>
-<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
-</tr>
-</tbody>
-</table>
 
 ### Silent cases of `cryptsetting`
 

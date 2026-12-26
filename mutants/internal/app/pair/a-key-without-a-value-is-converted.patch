@@ -1,6 +1,6 @@
 a key without a value is converted
 
-Check: go test -count=1 ./keyvalue
+Check: go test -count=1 ./logattr
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
 index 9301b1c98ae6..8b17562e1336 100644

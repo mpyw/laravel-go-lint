@@ -1,6 +1,6 @@
 the With of any type takes pairs
 
-Check: go test -count=1 ./keyvalue
+Check: go test -count=1 ./logattr
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
 index 9301b1c98ae6..27ad7e40a032 100644

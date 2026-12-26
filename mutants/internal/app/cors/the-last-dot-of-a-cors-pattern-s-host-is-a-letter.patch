@@ -1,6 +1,6 @@
 the last dot of a CORS pattern's host is a letter
 
-Check: go test -count=1 ./middlewarestack
+Check: go test -count=1 ./corsorigin
 
 diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
 --- a/internal/app/cors/cors.go

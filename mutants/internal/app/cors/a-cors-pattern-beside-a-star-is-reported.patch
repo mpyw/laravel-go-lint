@@ -1,6 +1,6 @@
 a CORS pattern beside a star is reported
 
-Check: go test -count=1 ./middlewarestack
+Check: go test -count=1 ./corsorigin
 
 diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
 --- a/internal/app/cors/cors.go

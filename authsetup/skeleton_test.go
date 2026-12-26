@@ -13,7 +13,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/cryptsetting"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
-	"github.com/mpyw/laravel-go-lint/socialprovider"
 	"github.com/mpyw/laravel-go-lint/userpassword"
 )
 
@@ -22,7 +21,7 @@ import (
 // returns, so what is wrong shows only across packages. One has a mistake of each check of
 // a program, and one is right.
 func TestTheApplicationsOfTheSkeleton(t *testing.T) {
-	area := []*analysis.Analyzer{modelcolumn.Analyzer, authuser.Analyzer, authresult.Analyzer, authlookup.Analyzer, authsetup.Analyzer, userpassword.Analyzer, socialprovider.Analyzer, cryptsetting.Analyzer}
+	area := []*analysis.Analyzer{modelcolumn.Analyzer, authuser.Analyzer, authresult.Analyzer, authlookup.Analyzer, authsetup.Analyzer, userpassword.Analyzer, cryptsetting.Analyzer}
 	together := &analysis.Analyzer{Name: "auth", Doc: "run the analyzers of the auth area", Run: func(pass *analysis.Pass) (any, error) {
 		for _, a := range area {
 			if _, err := a.Run(pass); err != nil {

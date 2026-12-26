@@ -1,4 +1,4 @@
-the words of keyvalue need a row in SITES.md
+the words of logattr need a row in SITES.md
 
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 

@@ -5,7 +5,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 | Analyzer | Reports |
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [pages that emails link to](#pages-that-emails-link-to) without a parameter, [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
-| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
+| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)`, and [memoized functions](#a-value-that-nothing-shares) that are called where they are made |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs, and [signed links that nothing checks](#a-signed-link-that-nothing-checks) |
 | [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
 
@@ -816,6 +816,36 @@ The agents, prompts, classifications, and other builders of `go.laravel.com/ai` 
 </tbody>
 </table>
 
+#### A value that nothing shares
+
+`laravel.Once` and `laravel.OnceFor` give a function that computes its value once in each request, job, or command. Each call of `Once` makes a memo of its own. A function that is called where it is made computes the value every time. The framework says nothing, so the report is in the analyzer's own words.
+
+Keep the function in a package variable when its value is the same for the whole request, job, or command, as below. The report doesn't say so, since that isn't always right. Every later call gets the value of the first, whatever its context holds, such as another user of `auth.WithUser`. When the value depends on a user, or on a variable of the function around it, keep a `laravel.OnceFor` in the package variable, and give it that value, such as the user's ID, as the key.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func countOrders(context.Context) (int64, error) { return 1, nil }
+
++var orderCount = laravel.Once(countOrders)
++
+-n, err := laravel.Once(countOrders)(r)
++n, err := orderCount(r)
+ _, _ = n, err
+```
+
+</td>
+<td><code>nothing shares this value, since each call of laravel.Once makes a memo of its own</code></td>
+</tr>
+</tbody>
+</table>
+
 ### routeurl
 
 The URL of a named route fails when the call that builds it runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports two mistakes in the parameters before that, and a signed link that nothing checks.
@@ -1614,10 +1644,24 @@ web.JSON("closed").WithStatus(422)
 </td>
 <td>A method of a <code>*web.Response</code> changes the response in place, so the last call has an effect. The response is lost all the same.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func countOrders(context.Context) (int64, error) { return 1, nil }
+
+count := laravel.Once(countOrders)
+_, _ = count(r)
+_, _ = count(r)
+```
+
+</td>
+<td>The function is kept, so it may be called again. A call in a test file isn't reported either.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go), [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
+The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go), [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go), and [`memo`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/memo).
 
 ### Silent cases of `routeurl`
 

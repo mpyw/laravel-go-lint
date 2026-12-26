@@ -21,7 +21,7 @@ Some analyzers use other words:
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
-| `keyvalue` | The framework names the value `!BADKEY`, without a message |
+| `logattr` | The framework names the value `!BADKEY`, without a message |
 | `middlewareexclusion` | The framework runs the middleware as it did, without a message |
 | `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
 | `numeric`, on decimals compared with `==` | Go compares them, without a message |
@@ -49,7 +49,7 @@ Some analyzers use other words:
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
 | `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
-| `oncevalue` | The value is computed again, without a message |
+| `builderresult`, on a memoized function | The value is computed again, without a message |
 | `sharedwrite` | The other requests read what was written, or what was cached for one visitor, without a message |
 | `consolemarkup` | The framework prints the tag, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
@@ -59,9 +59,9 @@ Some analyzers use other words:
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
 | `authsetup`, on two guards of one stack | The framework takes the later guard without a message |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
-| `socialprovider`, on a login with a provider that nothing registers | The framework answers 404, without a message |
+| `authsetup`, on a login with a provider that nothing registers | The framework answers 404, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
-| `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
+| `corsorigin` | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
 | `storagepath`, on an upload under its visitor's name | The framework overwrites the file, without a message |
 | `inertiapage`, on functions, scroll props, and empty schema values, and `jsontype` | The message varies |
@@ -99,9 +99,9 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | --- | --- |
 | With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
-| A call that `builderresult` reports | Change nothing |
+| A call that `builderresult` reports | Change nothing, or, for a memoized function, compute the value again |
 | A call that `middlewareexclusion` reports | Run the middleware all the same |
-| A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
+| A value that `logattr` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
 | An update of a `Value` that `modelwrite` reports | Empty the column for a request that sends nothing, and keep it when the update is given the `Sometimes` |
 | A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
@@ -128,7 +128,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
 | A guard that `authsetup` says a later one replaces | Not be there when the logged-in user is read as its type |
-| A login that `socialprovider` reports | Answer 404 on an application that has the registered providers |
+| A login that `authsetup` reports | Answer 404 on an application that has the registered providers |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, a message to Slack mentions its channel, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
@@ -228,7 +228,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [The oracle of the pages](../testdata/oracle/auth_linked_test.go) boots each application of [`linked`](../testdata/auth/linked/linked.go) and of [`linkedpackage`](../testdata/auth/linked/linkedpackage/linkedpackage.go). Its errors must be exactly the wants of that application. [A test](../internal/route/named/pages_test.go) holds the pages, their parameters, and the words to the framework's source.
 
-[The oracle of `socialprovider`](../testdata/oracle/auth_social_test.go) boots an application with each package of [`packaged`](../testdata/auth/social/packaged/packaged.go), and with those that [`enlisted`](../testdata/auth/social/enlisted/enlisted.go) lists and [`replacing`](../testdata/auth/social/replacing/replacing.go) gives as `Options.Register`, and runs each login of [`logins`](../testdata/auth/social/logins/logins.go) in a request, on an application where Laravel's providers have credentials: one with a want in [`added`](../testdata/auth/social/added/added.go) must answer 404, and each other one must not. Tests hold the names of Laravel's providers, the functions that log in, and the words to the framework's source. [Another](../internal/auth/unregistered/unregistered_test.go) runs the analyzer as `go vet` does, on a program that gets a provider through a package that seems to reach no framework.
+[The oracle of social providers](../testdata/oracle/auth_social_test.go) boots an application with each package of [`packaged`](../testdata/auth/social/packaged/packaged.go), and with those that [`enlisted`](../testdata/auth/social/enlisted/enlisted.go) lists and [`replacing`](../testdata/auth/social/replacing/replacing.go) gives as `Options.Register`, and runs each login of [`logins`](../testdata/auth/social/logins/logins.go) in a request, on an application where Laravel's providers have credentials: one with a want in [`added`](../testdata/auth/social/added/added.go) must answer 404, and each other one must not. Tests hold the names of Laravel's providers, the functions that log in, and the words to the framework's source. [Another](../internal/auth/unregistered/unregistered_test.go) runs the analyzer as `go vet` does, on a program that gets a provider through a package that seems to reach no framework.
 
 [The oracle of `cryptsetting`](../testdata/oracle/auth_crypto_test.go) runs each case of [`rounds`](../testdata/auth/rounds/rounds.go) and [`ciphers`](../testdata/auth/ciphers/ciphers.go). One with a report must return the error that it says, and one without must return none. [A test](../internal/auth/setting/setting_test.go) holds the words, the rounds, and the ciphers to the source of the framework and of bcrypt.
 

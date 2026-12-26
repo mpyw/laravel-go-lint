@@ -1,6 +1,6 @@
 # Application, config and console
 
-Work that runs later, the types of services, the prompts, the methods, and the markup of a command, memoized functions, writes to what every request shares, the keys and values of a log, and the middleware added beside a default one are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, the prompts, the methods, and the markup of a command, writes to what every request shares, the keys and values of a log, the middleware added beside a default one, and the origins that CORS lets in are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -8,13 +8,13 @@ Work that runs later, the types of services, the prompts, the methods, and the m
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, [options](#an-option-that-is-lost) that `Run` never sees, and [`Many`](#many-before-the-last-argument) on an argument that isn't the last |
-| [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
-| [`oncevalue`](#oncevalue) | [A memoized function](#a-value-that-nothing-shares) that is called where it is made |
+| [`logattr`](#logattr) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
 | [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag, and [one user's value in the cache](#one-users-value-under-a-key-for-everyone) |
 | [`consolemarkup`](#consolemarkup) | [Tags that `Markup` prints as text](#a-tag-that-is-printed), such as `<info>` |
-| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing, and [CORS settings](#cors-that-lets-other-sites-in) that let other sites in |
+| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
+| [`corsorigin`](#corsorigin) | [CORS settings](#cors-that-lets-other-sites-in) that let other sites in |
 
-[`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
+[`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped, and [a function of `laravel.Once`](routes.md#a-value-that-nothing-shares) that is called where it is made.
 
 ## What it reports
 
@@ -613,7 +613,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 </tbody>
 </table>
 
-### keyvalue
+### logattr
 
 #### A key without a value
 
@@ -687,38 +687,6 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 </table>
 
 Only the first argument of a call without a key has a report. The attributes of `tracing.Start` matter only when the application exports traces.
-
-### oncevalue
-
-#### A value that nothing shares
-
-`laravel.Once` and `laravel.OnceFor` give a function that computes its value once in each request, job, or command. Each call of `Once` makes a memo of its own. A function that is called where it is made computes the value every time. The framework says nothing, so the report is in the analyzer's own words.
-
-Keep the function in a package variable when its value is the same for the whole request, job, or command, as below. The report doesn't say so, since that isn't always right. Every later call gets the value of the first, whatever its context holds, such as another user of `auth.WithUser`. When the value depends on a user, or on a variable of the function around it, keep a `laravel.OnceFor` in the package variable, and give it that value, such as the user's ID, as the key.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- func countOrders(context.Context) (int64, error) { return 1, nil }
-
-+var orderCount = laravel.Once(countOrders)
-+
--n, err := laravel.Once(countOrders)(r)
-+n, err := orderCount(r)
- _, _ = n, err
-```
-
-</td>
-<td><code>nothing shares this value, since each call of laravel.Once makes a memo of its own</code></td>
-</tr>
-</tbody>
-</table>
 
 ### sharedwrite
 
@@ -877,6 +845,8 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 </tr>
 </tbody>
 </table>
+
+### corsorigin
 
 #### CORS that lets other sites in
 
@@ -1410,7 +1380,7 @@ It is silent too on an option bound with `flags.Var` or `flags.TextVar`, whose v
 
 The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored), [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied), and [`arguments`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/arguments).
 
-### Silent cases of `keyvalue`
+### Silent cases of `logattr`
 
 <table>
 <thead>
@@ -1454,32 +1424,6 @@ ctx = log.With(ctx, pairs...)
 </table>
 
 The cases are in [`paired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired).
-
-### Silent cases of `oncevalue`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-func countOrders(context.Context) (int64, error) { return 1, nil }
-
-count := laravel.Once(countOrders)
-_, _ = count(r)
-_, _ = count(r)
-```
-
-</td>
-<td>The function is kept, so it may be called again. A call in a test file isn't reported either.</td>
-</tr>
-</tbody>
-</table>
-
-The cases are in [`memo`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/memo).
 
 ### Silent cases of `sharedwrite`
 
@@ -1742,6 +1686,18 @@ func bootstrap() laravel.Options {
 </td>
 <td>Neither has an effect, but no single one can take the place of both.</td>
 </tr>
+</tbody>
+</table>
+
+Only a middleware that is written out in a function that `laravel.Options.Middleware` names is read. A program that anywhere reads that option, sets a whole stack, or takes out what the analyzer can't tell has no report. Nor has a middleware whose type the program takes out, or adds in other code. A function that a package gives by another name, such as one that another package declares, isn't followed. The cases are in [`loosened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/loosened).
+
+### Silent cases of `corsorigin`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
 <tr>
 <td>
 
@@ -1835,7 +1791,7 @@ func bootstrap() laravel.Options {
 </tbody>
 </table>
 
-Only a middleware that is written out in a function that `laravel.Options.Middleware` names is read. A program that anywhere reads that option, sets a whole stack, or takes out what the analyzer can't tell has no report. Nor has a middleware whose type the program takes out, or adds in other code. A function that a package gives by another name, such as one that another package declares, isn't followed. The cases are in [`loosened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/loosened).
+The cases are in [`cors`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/cors).
 
 ## What is still planned
 

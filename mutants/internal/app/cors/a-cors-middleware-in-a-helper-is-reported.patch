@@ -1,6 +1,6 @@
 a CORS middleware in a helper is reported
 
-Check: go test -count=1 ./middlewarestack
+Check: go test -count=1 ./corsorigin
 
 diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
 --- a/internal/app/cors/cors.go

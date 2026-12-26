@@ -20,7 +20,7 @@ import (
 
 // TestAWrongPairHasNoKey gives the framework the keys and values of each case of
 // package paired. The framework gives no message, so the cases aren't an area: a want
-// of keyvalue is in our words. When a case has a want, the log values or the span's
+// of logattr is in our words. When a case has a want, the log values or the span's
 // attributes must hold a "!BADKEY", with the argument that the case says. Without one,
 // they must hold none.
 //

@@ -1,4 +1,4 @@
-package socialprovider_test
+package logattr_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/socialprovider"
+	"github.com/mpyw/laravel-go-lint/logattr"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, socialprovider.Analyzer, "example.com/app/auth/social/...")
+	analysistest.Run(t, dir, logattr.Analyzer, "example.com/app/app/paired")
 }

@@ -1,4 +1,4 @@
-package oncevalue_test
+package corsorigin_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/oncevalue"
+	"github.com/mpyw/laravel-go-lint/corsorigin"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, oncevalue.Analyzer, "example.com/app/app/memo")
+	analysistest.Run(t, dir, corsorigin.Analyzer, "example.com/app/app/cors")
 }

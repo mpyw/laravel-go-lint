@@ -1,6 +1,6 @@
 the social providers of the options aren't read
 
-Check: go test -count=1 ./socialprovider
+Check: go test -count=1 ./authsetup
 
 diff --git a/internal/auth/unregistered/unregistered.go b/internal/auth/unregistered/unregistered.go
 --- a/internal/auth/unregistered/unregistered.go

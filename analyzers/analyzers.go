@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
+	"github.com/mpyw/laravel-go-lint/corsorigin"
 	"github.com/mpyw/laravel-go-lint/cryptsetting"
 	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
@@ -31,7 +32,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/httpresult"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
-	"github.com/mpyw/laravel-go-lint/keyvalue"
+	"github.com/mpyw/laravel-go-lint/logattr"
 	"github.com/mpyw/laravel-go-lint/mailbody"
 	"github.com/mpyw/laravel-go-lint/middlewareexclusion"
 	"github.com/mpyw/laravel-go-lint/middlewarestack"
@@ -41,7 +42,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelwrite"
 	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/numeric"
-	"github.com/mpyw/laravel-go-lint/oncevalue"
 	"github.com/mpyw/laravel-go-lint/queuedmessage"
 	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/rawinput"
@@ -55,7 +55,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
-	"github.com/mpyw/laravel-go-lint/socialprovider"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/translation"
 	"github.com/mpyw/laravel-go-lint/userpassword"
@@ -93,7 +92,6 @@ var All = []*analysis.Analyzer{
 	backgroundctx.Analyzer,
 	servicetype.Analyzer,
 	consoleprompt.Analyzer,
-	oncevalue.Analyzer,
 	sharedwrite.Analyzer,
 	consolemarkup.Analyzer,
 	appcontext.Analyzer,
@@ -108,13 +106,13 @@ var All = []*analysis.Analyzer{
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
 	consolecommand.Analyzer,
-	keyvalue.Analyzer,
+	logattr.Analyzer,
 	middlewarestack.Analyzer,
+	corsorigin.Analyzer,
 	authresult.Analyzer,
 	authlookup.Analyzer,
 	authsetup.Analyzer,
 	userpassword.Analyzer,
-	socialprovider.Analyzer,
 	cryptsetting.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,

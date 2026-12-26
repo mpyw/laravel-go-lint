@@ -81,7 +81,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
-| | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
+| | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped, and memos thrown away at once |
 | | [`middlewareexclusion`](docs/routes.md#middlewareexclusion) | Calls that leave out or replace no middleware |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
@@ -93,9 +93,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
-| | [`authsetup`](docs/auth.md#authsetup) | Guards or providers set up twice, and providers that can't verify an email |
+| | [`authsetup`](docs/auth.md#authsetup) | Guards and providers set up twice or wrongly, and social logins that nothing registers |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
-| | [`socialprovider`](docs/auth.md#socialprovider) | Social providers that stop the boot, or that nothing registers |
 | | [`cryptsetting`](docs/auth.md#cryptsetting) | Constant hash rounds, cipher names, and keys that fail on each run |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A column of logins and resets that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
@@ -105,11 +104,11 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolecommand`](docs/app.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
-| | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
-| | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
+| | [`logattr`](docs/app.md#logattr) | Log and trace values without a key, and keys without a value |
 | | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
 | | [`consolemarkup`](docs/app.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
 | | [`middlewarestack`](docs/app.md#middlewarestack) | Middleware that loosens nothing beside the default one |
+| | [`corsorigin`](docs/app.md#corsorigin) | CORS settings that let other sites read the responses |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
