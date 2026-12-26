@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"go.laravel.com/auth"
@@ -124,4 +125,13 @@ func TestAReadFormIsNotAuthorized(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a form that Validate panics on", func(t *testing.T) {
+		got := fmt.Sprint(visit("/guest", "", func(r *web.Request) { _, _ = r.Validate[unasked.Ruled]() }))
+		if !strings.Contains(got, "embedded interface unasked.Ruler on unasked.Ruled defines Rules") {
+			t.Errorf("Validate panics with %s, so the silence is wrong", got)
+		}
+		if _, err := run(t, func(r *web.Request) error { _, err := r.Bind[unasked.Ruled](); return err }); err != nil {
+			t.Errorf("Bind gives %v", err)
+		}
+	})
 }

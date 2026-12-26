@@ -1,6 +1,9 @@
 package unasked
 
-import "go.laravel.com/web"
+import (
+	"go.laravel.com/validation"
+	"go.laravel.com/web"
+)
 
 // Called is a form whose method the package runs itself.
 type Called struct{ Title string }
@@ -53,6 +56,28 @@ func (Counting) Authorize(*web.Request) int { return 0 }
 // Held embeds a pointer that is nil in a new form, on which Validate panics.
 type Held struct{ *Mine }
 
+// Ruler is anything with rules.
+type Ruler interface{ Rules() validation.Rules }
+
+// Ruled has the rules of what it embeds, which is nil in a new form. Validate panics on it.
+type Ruled struct {
+	Ruler
+	Title string
+}
+
+// Authorize lets everyone in.
+func (Ruled) Authorize(*web.Request) error { return nil }
+
+// Folders are lists of themselves.
+type Folders []Folders
+
+// Move holds one. Validate walks its type until the stack overflows, which ends the
+// process, so no test runs it.
+type Move struct{ Folders Folders }
+
+// Authorize lets everyone in.
+func (Move) Authorize(*web.Request) error { return nil }
+
 // Names is no struct, so no call validates it.
 type Names []string
 
@@ -77,6 +102,8 @@ var Silent = []func(r *web.Request) error{
 	func(r *web.Request) error { _, err := r.Bind[Wrong](); return err },
 	func(r *web.Request) error { _, err := r.Bind[Counting](); return err },
 	func(r *web.Request) error { _, err := r.Bind[Held](); return err },
+	func(r *web.Request) error { _, err := r.Bind[Ruled](); return err },
+	func(r *web.Request) error { _, err := r.Bind[Move](); return err },
 	func(r *web.Request) error { _, err := r.JSON[Names](); return err },
 	func(r *web.Request) error { return Authorize(r) },
 

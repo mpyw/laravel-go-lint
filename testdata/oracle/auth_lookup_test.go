@@ -87,6 +87,8 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 	check("Fetched.Find", lookup.Fetched.Find, func() (*lookup.Member, error) { return lookup.Fetched{}.Find(ctx, "9") })
 	check("Fetched.FindForLogin", lookup.Fetched.FindForLogin, func() (*lookup.Member, error) { return lookup.Fetched{}.FindForLogin(ctx, "nobody@example.com") })
 	check("Fetched.FindByEmail", lookup.Fetched.FindByEmail, func() (*lookup.Member, error) { return lookup.Fetched{}.FindByEmail(ctx, "nobody@example.com") })
+	check("Kept.FindForLogin", lookup.Kept.FindForLogin, func() (*lookup.Member, error) { return lookup.Kept{}.FindForLogin(ctx, "nobody@example.com") })
+	check("Branched.FindForLogin", lookup.Branched.FindForLogin, func() (*lookup.Member, error) { return lookup.Branched{}.FindForLogin(ctx, "nobody@example.com") })
 	check("wrapper.Rows.Find", wrapper.Rows.Find, func() (*lookup.Member, error) { return wrapper.Users().Find(ctx, "9") })
 
 	// A guard reads a request, so each runs in one, without a token. The empty one is in the

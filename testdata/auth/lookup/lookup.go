@@ -383,21 +383,16 @@ func (Hidden) FindByEmail(ctx context.Context, email string) (*Member, error) {
 	var member Member
 	member, failure = model.Query[Member]().Where("email", "=", email).First(ctx)
 	forget()
+	if failure == nil {
+		return nil, nil
+	}
 
-	return found(member), failure
+	return &member, failure
 }
 
 var failure error
 
 func forget() { failure = hide(failure) }
-
-func found(member Member) *Member {
-	if member.ID == 0 {
-		return nil
-	}
-
-	return &member
-}
 
 // Result writes the error to a result that has a name.
 type Result struct{ auth.ModelUsers[Member] }
@@ -748,11 +743,11 @@ func (Kept) FindForLogin(ctx context.Context, login string) (*Member, error) {
 	member, err := model.Query[Member]().Where("email", "=", login).First(ctx)
 	if err == nil {
 		return &member, nil
-	} else if login != "" {
+	} else if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 
-	return nil, err
+	return &member, err
 }
 
 // Compared compares the error with more than nil. That of FindByEmail is never equal, since
@@ -941,9 +936,11 @@ func (Branched) FindForLogin(ctx context.Context, login string) (*Member, error)
 	switch {
 	case err == nil:
 		return &member, nil
+	case errors.Is(err, sql.ErrNoRows):
+		return nil, nil
 	}
 
-	return nil, err
+	return &member, err
 }
 
 func (Branched) FindByEmail(ctx context.Context, email string) (*Member, error) {
