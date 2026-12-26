@@ -83,29 +83,36 @@ type Route struct {
 // Reports are the reports on a package.
 type Reports []analysis.Diagnostic
 
-// Analyzer records the Fact of each package, and gives its Reports.
+// A Result is what the analyzer gives of a package: its Reports, and its Fact, which is empty
+// where a program sets a parameter.
+type Result struct {
+	Reports Reports
+	Fact    Fact
+}
+
+// Analyzer records the Fact of each package, and gives its Result.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelhandlers",
 	Doc:        "find the handlers of routes, and the parameters that they read",
 	Requires:   []*analysis.Analyzer{inspect.Analyzer, pathvalue.Analyzer},
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
-	ResultType: reflect.TypeFor[Reports](),
+	ResultType: reflect.TypeFor[Result](),
 }
 
 // Run reports each parameter that a handler reads and none of its routes has, at the route
 // of the package, or where it gives an application the function of another package that
 // registers the route.
 func Run(pass *analysis.Pass) {
-	for _, d := range pass.ResultOf[Analyzer].(Reports) {
+	for _, d := range pass.ResultOf[Analyzer].(Result).Reports {
 		pass.Report(d)
 	}
 }
 
-func check(pass *analysis.Pass) Reports {
+func check(pass *analysis.Pass) Result {
 	// Where a program sets a parameter, a handler may read one that no route has.
 	if pass.ResultOf[pathvalue.Analyzer].(bool) || pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
-		return nil
+		return Result{}
 	}
 	packages := map[string]Package{}
 	for _, f := range whole.Facts(pass) {
@@ -136,7 +143,7 @@ func check(pass *analysis.Pass) Reports {
 		pass.ExportPackageFact(fact)
 	}
 
-	return fact.reports(own, places)
+	return Result{fact.reports(own, places), *fact}
 }
 
 // A reading reads one package.
@@ -273,12 +280,15 @@ func (r *reading) parameters(fn *ast.FuncType, name string) {
 	}
 }
 
-// name is the name of the function e, also of a literal, or "" when e isn't one.
-func (r *reading) name(e ast.Expr) string {
+func (r *reading) name(e ast.Expr) string { return Name(r.pass, e) }
+
+// Name is the name that a Fact has for the function e, also for a literal, or "" when e isn't
+// a function.
+func Name(pass *analysis.Pass, e ast.Expr) string {
 	if literal, ok := ast.Unparen(e).(*ast.FuncLit); ok {
-		return fmt.Sprintf("%s:%d", reads.Place(r.pass, literal), r.pass.Fset.Position(literal.Pos()).Column)
+		return fmt.Sprintf("%s:%d", reads.Place(pass, literal), pass.Fset.Position(literal.Pos()).Column)
 	}
-	fn := table.Function(r.pass.TypesInfo, e)
+	fn := table.Function(pass.TypesInfo, e)
 	if fn == nil {
 		return ""
 	}
@@ -399,6 +409,37 @@ func (p *program) given(slot string) []mounted {
 	p.known[slot] = all
 
 	return all
+}
+
+// Routed gives the functions that an application is certain to run for its routes, by their
+// Name: roots, which its options give a router, those that they give it to, and the handlers
+// of the routes that these register. A function that isn't there may have a route all the
+// same, such as one that a condition registers.
+func (f Fact) Routed(roots ...string) map[string]bool {
+	routed, slots := map[string]bool{}, map[string]bool{}
+	for _, root := range roots {
+		routed[root], slots[slot(root, 0)] = true, true
+	}
+	for grows := true; grows; {
+		grows = false
+		for _, p := range f.Packages {
+			for _, m := range p.Passed {
+				if slots[m.From] && !slots[m.To] {
+					slots[m.To], grows = true, true
+					routed[m.To[:strings.LastIndexByte(m.To, '#')]] = true
+				}
+			}
+		}
+	}
+	for _, p := range f.Packages {
+		for _, r := range p.Routes {
+			if slots[r.From] {
+				routed[r.To] = true
+			}
+		}
+	}
+
+	return routed
 }
 
 // A serving is a route of a handler with its whole domain and path, and its parameters.

@@ -103,7 +103,7 @@ func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports
 	// Another package may have left it with those of its export data.
 	pkg.Types.SetImports(imports)
 	fact := &handler.Fact{}
-	reports, err := handler.Analyzer.Run(&analysis.Pass{
+	result, err := handler.Analyzer.Run(&analysis.Pass{
 		Analyzer:          handler.Analyzer,
 		Fset:              pkg.Fset,
 		Files:             pkg.Syntax,
@@ -117,7 +117,7 @@ func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports
 		t.Fatal(err)
 	}
 
-	return fact, reports.(handler.Reports)
+	return fact, result.(handler.Result).Reports
 }
 
 // exported is a package as one that imports it reads it from its export data.
