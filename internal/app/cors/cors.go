@@ -331,7 +331,7 @@ func (r *reading) others() []string {
 		scheme, host, port := parts[1], parts[2], parts[3]
 		hosts := []string{host + ".evil.test"}
 		if named.MatchString(host) {
-			hosts = append(hosts, "evil-"+site(host))
+			hosts = append(hosts, "evil-"+site(host), "evil"+site(host))
 			for i := range strings.LastIndex(host, ".") {
 				if host[i] == '.' {
 					hosts = append(hosts, host[:i]+"x"+host[i+1:])
@@ -407,8 +407,8 @@ func match(pass *analysis.Pass, at ast.Expr, pattern string) {
 
 // hole finds an origin of another site that a pattern matches, from an origin
 // that the pattern is written for: a host that goes on, where no $ ends the
-// match, a domain that ends like it, where no ^ starts it, or a host with a
-// letter where a dot isn't escaped. It returns the cause, and what to change when
+// match, a domain that ends like it, where no ^ starts it or nothing asks for a
+// dot before it, or a host with a letter where a dot isn't escaped. It returns the cause, and what to change when
 // that is certain. The origin is "" when there is none.
 func hole(pattern string) (other, cause, advice string) {
 	r := understand(pattern)
@@ -419,16 +419,25 @@ func hole(pattern string) (other, cause, advice string) {
 		return other, "no $ ends its match", r.end()
 	}
 	other, anything := r.unstarted()
+	if !anything && other != "" {
+		return other, "no ^ starts its match", r.start()
+	}
+	goes, ended := r.goes()
+	prefixed, domain := r.prefixed()
 	switch {
 	case anything:
 		// A pattern such as \w+\.com$ lets in domains that nobody lists.
-	case other != "":
-		return other, "no ^ starts its match", r.start()
+	case goes != "" && !ended:
+		return goes, "no $ ends its match", r.end()
 	case r.takes(r.escaped, true):
 		// One without a port, when the pattern matches one.
 		other := slices.MinFunc(r.holes, func(a, b string) int { return strings.Count(a, ":") - strings.Count(b, ":") })
 
 		return other, "a . in it matches any character", `: escape it with a \, as in ` + r.escaped
+	case prefixed != "":
+		return prefixed, `it doesn't require a \. before ` + domain, r.dotted()
+	case goes != "":
+		return goes, "its host may go on before the $", r.cut()
 	}
 
 	return "", "", ""
@@ -452,7 +461,10 @@ func (r *reading) unended() string {
 func (r *reading) unstarted() (other string, anything bool) {
 	for _, s := range r.samples {
 		evil := "https://evil-" + s.text
-		if s.starts || !named.MatchString(s.text) || site(s.text) != s.text || !r.compiled.MatchString(s.text) || !r.compiled.MatchString(evil) {
+		// The aexample.com of .example\.com is no domain that the pattern is
+		// written for.
+		longer := func(of string) bool { return s.text != of && strings.HasSuffix(s.text, of) }
+		if s.starts || !named.MatchString(s.text) || site(s.text) != s.text || slices.ContainsFunc(r.sites, longer) || !r.compiled.MatchString(s.text) || !r.compiled.MatchString(evil) {
 			continue
 		}
 		if strings.Contains(s.open, "o") {
@@ -466,22 +478,130 @@ func (r *reading) unstarted() (other string, anything bool) {
 	return other, false
 }
 
+// goes returns the origin of another site whose host goes on after that of a site
+// that the pattern is written for, where unended finds none: the pattern says no
+// scheme, or has a .* before its $.
+func (r *reading) goes() (other string, ended bool) {
+	for _, hole := range r.holes {
+		if strings.HasSuffix(origin.FindStringSubmatch(hole)[2], ".evil.test") && (other == "" || len(hole) < len(other)) {
+			other = hole
+		}
+	}
+	// Whether a $ ends the matches that the host goes on in.
+	ended = !slices.ContainsFunc(r.samples, func(s sample) bool { return !s.ends })
+
+	return other, ended
+}
+
+// cut returns the advice for a pattern whose host goes on before its $, or ""
+// when none is certain.
+func (r *reading) cut() string {
+	// Without the .*, the pattern matches nothing that it doesn't match now.
+	if rest, found := strings.CutSuffix(r.escaped, ".*$"); found {
+		end := anyPort
+		if r.ports() {
+			end = "$"
+		}
+		if fixed := understand(rest + end); fixed != nil && len(fixed.holes) == 0 {
+			return ": write " + rest + end
+		}
+	}
+
+	return r.dotted()
+}
+
+// prefixed returns the origin of a domain whose name ends with that of a site
+// that the pattern is written for, as evil-example.com does, and that site.
+func (r *reading) prefixed() (other, domain string) {
+	if r.open {
+		return "", ""
+	}
+	for _, s := range r.sites {
+		for _, hole := range r.holes {
+			host := origin.FindStringSubmatch(hole)[2]
+			if (host == "evil-"+s || host == "evil"+s) && named.MatchString(s) {
+				return hole, s
+			}
+		}
+	}
+
+	return "", ""
+}
+
+// ported is a part of a pattern that matches a port.
+var ported = regexp.MustCompile(`:[0-9]`)
+
+// ports reports whether the pattern says which ports it takes.
+func (r *reading) ports() bool {
+	return slices.ContainsFunc(r.samples, func(s sample) bool { return ported.MatchString(s.text) })
+}
+
+// ends returns the advice to end a pattern's match, with a $, or with any port
+// where the pattern says nothing of ports. It is "" when neither is certain.
+// Without the port, pattern is one that a $ can follow.
+func (r *reading) ends(pattern, how, plain, or string) string {
+	if !r.takes(pattern+"$", r.ports()) || !r.ports() && !r.takes(pattern+anyPort, true) {
+		return ""
+	}
+	if r.ports() {
+		return how + plain
+	}
+
+	return how + plain + or + orPort
+}
+
+// hosts are the hosts that a plain pattern may be written for: the first site,
+// and the shortest host of it that the pattern matches.
+func (r *reading) hosts() []string {
+	shortest := ""
+	for _, o := range r.origins {
+		host := origin.FindStringSubmatch(o)[2]
+		if site(host) == r.sites[0] && r.compiled.MatchString(o) && (shortest == "" || len(host) < len(shortest)) {
+			shortest = host
+		}
+	}
+	if shortest == "" || shortest == r.sites[0] {
+		return r.sites[:1]
+	}
+
+	return []string{r.sites[0], shortest}
+}
+
+// dotted returns the advice for a pattern that takes a name that ends with its
+// domain, or "" when none is certain.
+func (r *reading) dotted() string {
+	for _, host := range r.hosts() {
+		for _, end := range []string{"$", anyPort} {
+			if plain := r.plain(host) + end; r.takes(plain, true) {
+				return ": write " + plain
+			}
+		}
+	}
+
+	return ""
+}
+
 // end returns the advice for a pattern whose match no $ ends, or "" when none is
 // certain. Each advice is right with a $ and with any port.
 func (r *reading) end() string {
-	ended := func(pattern string) bool { return r.takes(pattern+"$", false) && r.takes(pattern+anyPort, true) }
 	group := func(pattern string) string { return "(" + pattern + ")" }
-	switch {
-	case ended(r.pattern):
-		return ": end it with $, or " + orPort
-	case ended(group(r.pattern)):
-		return ": put it in a group, and end that with $, or " + orPort
-	case ended(r.escaped):
-		return ": escape its dots and end it with $, as in " + r.escaped + "$, or " + orPort
-	case ended(group(r.escaped)):
-		return ": escape its dots, put it in a group, and end that with $, as in " + group(r.escaped) + "$, or " + orPort
-	case !r.open && ended(r.plain()):
-		return ": write " + r.plain() + "$, or end it " + orPort
+	for _, a := range []string{
+		r.ends(r.pattern, ": end it with $", "", ", or "),
+		r.ends(group(r.pattern), ": put it in a group, and end that with $", "", ", or "),
+		r.ends(r.escaped, ": escape its dots and end it with $, as in ", r.escaped+"$", ", or "),
+		r.ends(group(r.escaped), ": escape its dots, put it in a group, and end that with $, as in ", group(r.escaped)+"$", ", or "),
+	} {
+		if a != "" {
+			return a
+		}
+	}
+	if r.open {
+		return ""
+	}
+	for _, host := range r.hosts() {
+		if a := r.ends(r.plain(host), ": write ", r.plain(host)+"$", ", or end it "); a != "" {
+			return a
+		}
 	}
 
 	return ""
@@ -490,9 +610,9 @@ func (r *reading) end() string {
 // start returns the advice for a pattern whose match no ^ starts, or "" when none
 // is certain.
 func (r *reading) start() string {
-	plain := r.plain() + "$"
+	plain := r.plain(r.sites[0]) + "$"
 	if !r.takes(plain, true) {
-		plain = r.plain() + anyPort
+		plain = r.plain(r.sites[0]) + anyPort
 	}
 	alone := strings.TrimSuffix(r.escaped, "$") == regexp.QuoteMeta(r.sites[0])
 	switch {
@@ -504,16 +624,14 @@ func (r *reading) start() string {
 		return ": put it in a group, and write " + before + " before that"
 	case r.takes(plain, true):
 		return ": write " + plain
-	case r.takes(before+"("+r.pattern+")$", false) && r.takes(before+"("+r.pattern+")"+anyPort, true):
-		return ": put it in a group, write " + before + " before that, and end it with $, or " + orPort
 	}
 
-	return ""
+	return r.ends(before+"("+r.pattern+")", ": put it in a group, write "+before+" before that, and end it with $", "", ", or ")
 }
 
-// plain is a pattern of the first site and all its subdomains, without its end,
-// for the schemes that the pattern matches.
-func (r *reading) plain() string {
+// plain is a pattern of a host and all its subdomains, without its end, for the
+// schemes that the pattern matches.
+func (r *reading) plain(host string) string {
 	secure, open := false, false
 	for _, o := range r.origins {
 		secure = secure || strings.HasPrefix(o, "https:") && r.compiled.MatchString(o)
@@ -526,7 +644,7 @@ func (r *reading) plain() string {
 		start = strings.Replace(start, "s?", "", 1)
 	}
 
-	return start + regexp.QuoteMeta(r.sites[0])
+	return start + regexp.QuoteMeta(host)
 }
 
 // takes reports whether a pattern is right in place of r's: it matches no other
