@@ -293,7 +293,10 @@ jobs:
         uses: mpyw/mutpatch@v0.2.0
         with:
           shard: ${{ matrix.shard }}
-          args: --fail-fast --timeout 20m
+          # Each line is one argument.
+          args: |
+            --fail-fast
+            --timeout=20m
 
   lint:
     name: Lint
