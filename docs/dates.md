@@ -9,7 +9,10 @@ The layouts of dates, and durations without a unit, are checked today.
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `r` is the `*web.Request` of a handler, `due` is a `date.Date`, `team` is a string, `id` is a number, and `generate` is a function that needs a lock.
 
@@ -19,7 +22,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### A layout without a date
 
-⚠️ `date.Date.Format` takes a layout of Go, which writes a date as January 2, 2006. Go finds no date in `Y-m-d`, so the page shows `Y-m-d` for every date.
+`date.Date.Format` takes a layout of Go, which writes a date as January 2, 2006. Go finds no date in `Y-m-d`, so the page shows `Y-m-d` for every date.
 
 <table>
 <thead>
@@ -36,7 +39,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 ```
 
 </td>
-<td><code>Format writes the text `Y-m-d` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`</code></td>
+<td>⚠️ <code>Format writes the text `Y-m-d` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`</code></td>
 </tr>
 </tbody>
 </table>

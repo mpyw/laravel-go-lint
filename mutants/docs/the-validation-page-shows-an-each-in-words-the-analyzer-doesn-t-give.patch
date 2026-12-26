@@ -3,15 +3,15 @@ the validation page shows an Each in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index f2bdf33d38bf..5ff7bdd76d55 100644
+index 16a0c4df..c517f9ab 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -732,7 +732,7 @@
+@@ -828,7 +828,7 @@ The report is the framework's panic message, without its `validation: ` prefix,
  ```
  
  </td>
--<td><code>rule.Each on struct { Title string }.Title requires a slice, array, or map field, not string</code></td>
-+<td><code>rule.Each on struct { Title string }.Title needs a slice, array, or map field, not string</code></td>
+-<td>❌ <code>rule.Each on struct { Title string }.Title requires a slice, array, or map field, not string</code></td>
++<td>❌ <code>rule.Each on struct { Title string }.Title needs a slice, array, or map field, not string</code></td>
  </tr>
  <tr>
  <td>

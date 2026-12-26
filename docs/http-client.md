@@ -8,7 +8,10 @@ The responses of writes over HTTP are checked today. The other checks are [plann
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `r` is the `*web.Request` of a handler, `order` is a model, and `url` is a string.
 
@@ -22,7 +25,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 #### A dropped response
 
-⚠️ `EnsureSuccessful` gives an error for each status outside 200 to 299.
+`EnsureSuccessful` gives an error for each status outside 200 to 299.
 
 <table>
 <thead>
@@ -39,7 +42,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>a status such as 500 from this Post goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful() before Post</code></td>
+<td>⚠️ <code>a status such as 500 from this Post goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful() before Post</code></td>
 </tr>
 </tbody>
 </table>

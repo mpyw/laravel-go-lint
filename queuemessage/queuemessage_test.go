@@ -1,4 +1,4 @@
-package queuedmessage_test
+package queuemessage_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/queuedmessage"
+	"github.com/mpyw/laravel-go-lint/queuemessage"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, queuedmessage.Analyzer, "example.com/app/event/delayed")
+	analysistest.Run(t, dir, queuemessage.Analyzer, "example.com/app/event/delayed")
 }

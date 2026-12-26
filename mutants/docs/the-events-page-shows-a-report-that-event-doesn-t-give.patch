@@ -3,15 +3,15 @@ the events page shows a report that event doesn't give
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/events.md b/docs/events.md
-index 4ca54565d351..a5deeb2cb806 100644
+index 06010975..a712f2f3 100644
 --- a/docs/events.md
 +++ b/docs/events.md
-@@ -365,7 +365,7 @@
+@@ -373,7 +373,7 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
  ```
  
  </td>
--<td><code>the listener for model.Deleted[any] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
-+<td><code>the listener for model.Deleted[User] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
+-<td>⚠️ <code>the listener for model.Deleted[any] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
++<td>⚠️ <code>the listener for model.Deleted[User] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
  </tr>
  </tbody>
  </table>

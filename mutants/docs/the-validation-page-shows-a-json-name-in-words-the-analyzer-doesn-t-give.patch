@@ -3,15 +3,15 @@ the validation page shows a JSON name in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index f2bdf33d38bf..3780b51f26f9 100644
+index 16a0c4df..c36bb2a5 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -216,7 +216,7 @@
+@@ -312,7 +312,7 @@ Input gives a value to a field by its JSON name, which is the name in its `json`
  ```
  
  </td>
--<td><code>struct requests.StoreUser has multiple fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
-+<td><code>struct requests.StoreUser has two fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
+-<td>❌ <code>struct requests.StoreUser has multiple fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
++<td>❌ <code>struct requests.StoreUser has two fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
  </tr>
  <tr>
  <td>

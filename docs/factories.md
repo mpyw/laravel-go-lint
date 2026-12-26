@@ -26,7 +26,10 @@ Without a name, the framework picks the one relationship that fits the models, a
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `users`, `posts`, `comments`, `authors`, and `books` are factories, and `u` is a `User` that exists.
 
@@ -34,7 +37,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 
 ### modelrelation
 
-❌ `HasWith` fills the columns of a join table, which a `has_many` relationship doesn't have. When a book can be on many racks, the tag is what to change, and `belongs_to_many` gives it a join table.
+`HasWith` fills the columns of a join table, which a `has_many` relationship doesn't have. When a book can be on many racks, the tag is what to change, and `belongs_to_many` gives it a join table.
 
 `AttachTo` links models that exist through a join table. To give an author new books, call `Has(1, books, "books")` instead of the update below.
 
@@ -52,7 +55,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
+<td>❌ <code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
 </tr>
 <tr>
 <td>
@@ -63,7 +66,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>Post's user refers to a models.User, but factory.For was given a models.Comment</code></td>
+<td>❌ <code>Post's user refers to a models.User, but factory.For was given a models.Comment</code></td>
 </tr>
 <tr>
 <td>
@@ -74,7 +77,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>User's posts are models.Post models, but Relate was given a models.Comment (give Has a factory of models.Post, or name another relationship)</code></td>
+<td>❌ <code>User's posts are models.Post models, but Relate was given a models.Comment (give Has a factory of models.Post, or name another relationship)</code></td>
 </tr>
 <tr>
 <td>
@@ -85,7 +88,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate (call For instead, with the parent)</code></td>
+<td>❌ <code>Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate (call For instead, with the parent)</code></td>
 </tr>
 <tr>
 <td>
@@ -96,7 +99,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
+<td>❌ <code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
 </tr>
 <tr>
 <td>
@@ -114,7 +117,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>AttachWith writes a join table, but Rack's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td>❌ <code>AttachWith writes a join table, but Rack's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
 </tr>
 <tr>
 <td>
@@ -134,7 +137,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Book's author_id in AfterCreating instead)</code></td>
+<td>❌ <code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Book's author_id in AfterCreating instead)</code></td>
 </tr>
 <tr>
 <td>
@@ -145,7 +148,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>pass a relationship name to factory.AttachTo when using keys of type int (call AttachTo: the relationship's name first, then the IDs)</code></td>
+<td>❌ <code>pass a relationship name to factory.AttachTo when using keys of type int (call AttachTo: the relationship's name first, then the IDs)</code></td>
 </tr>
 <tr>
 <td>
@@ -156,7 +159,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>pass at most one relationship name to factory.Has</code></td>
+<td>❌ <code>pass at most one relationship name to factory.Has</code></td>
 </tr>
 <tr>
 <td>
@@ -167,7 +170,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>For takes a model or a factory, but was given a int64</code></td>
+<td>❌ <code>For takes a model or a factory, but was given a int64</code></td>
 </tr>
 <tr>
 <td>
@@ -182,7 +185,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>For takes a models.User that exists, but its ID is zero: create it first</code></td>
+<td>❌ <code>For takes a models.User that exists, but its ID is zero: create it first</code></td>
 </tr>
 <tr>
 <td>
@@ -193,7 +196,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>Recycle takes a model or a factory, but was given a int</code></td>
+<td>❌ <code>Recycle takes a model or a factory, but was given a int</code></td>
 </tr>
 </tbody>
 </table>
@@ -218,7 +221,7 @@ A factory of a model the framework can't read, or of a join row in a write, gets
 
 ### faker
 
-❌ A method of a `*factory.Faker`, or of `Unique()`, checks its arguments and panics when it can't give a value for them. When the arguments are constants, the call panics each time it runs. `fake` is a `*factory.Faker`.
+A method of a `*factory.Faker`, or of `Unique()`, checks its arguments and panics when it can't give a value for them. When the arguments are constants, the call panics each time it runs. `fake` is a `*factory.Faker`.
 
 <table>
 <thead>
@@ -234,7 +237,7 @@ A factory of a model the framework can't read, or of a join row in a write, gets
 ```
 
 </td>
-<td><code>Number requires low to be less than or equal to high</code></td>
+<td>❌ <code>Number requires low to be less than or equal to high</code></td>
 </tr>
 <tr>
 <td>
@@ -245,7 +248,7 @@ A factory of a model the framework can't read, or of a join row in a write, gets
 ```
 
 </td>
-<td><code>Decimal range overflows when scaled</code></td>
+<td>❌ <code>Decimal range overflows when scaled</code></td>
 </tr>
 <tr>
 <td>
@@ -256,7 +259,7 @@ A factory of a model the framework can't read, or of a join row in a write, gets
 ```
 
 </td>
-<td><code>Past requires a non-negative duration</code></td>
+<td>❌ <code>Past requires a non-negative duration</code></td>
 </tr>
 <tr>
 <td>
@@ -267,7 +270,7 @@ A factory of a model the framework can't read, or of a join row in a write, gets
 ```
 
 </td>
-<td><code>Pick needs at least one item</code></td>
+<td>❌ <code>Pick needs at least one item</code></td>
 </tr>
 </tbody>
 </table>

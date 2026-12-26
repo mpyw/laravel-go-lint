@@ -3,15 +3,15 @@ the routes page shows a report on parameters the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
-index 5ceac3afd5d8..3f476747c612 100644
+index 6b31f966..f55f5795 100644
 --- a/docs/routes.md
 +++ b/docs/routes.md
-@@ -809,7 +809,7 @@
+@@ -534,7 +534,7 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
  ```
  
  </td>
--<td><code>the parameter name 2 isn't a string</code>. The name and the value are the wrong way around</td>
-+<td><code>the parameter 2 isn't a string</code>. The name and the value are the wrong way around</td>
+-<td>❌ <code>the parameter name 2 isn't a string</code>. The name and the value are the wrong way around</td>
++<td>❌ <code>the parameter 2 isn't a string</code>. The name and the value are the wrong way around</td>
  </tr>
  <tr>
  <td>

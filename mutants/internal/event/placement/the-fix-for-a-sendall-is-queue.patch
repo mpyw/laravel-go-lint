@@ -1,6 +1,6 @@
 the fix for a SendAll is Queue
 
-Check: go test -count=1 ./queuedmessage
+Check: go test -count=1 ./queuemessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
 index 7b0e39d5a750..be91a61e2124 100644

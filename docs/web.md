@@ -14,7 +14,10 @@ What a handler does is checked today. `webform` reads what a request gives it: t
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `r` is a `*web.Request`.
 
@@ -24,7 +27,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 
 #### A field that input can't bind to
 
-❌ A call that is given a form first looks through its type for a field that no input fits, such as a func, and panics on it. It does so before it reads the request, also when no input names the field.
+A call that is given a form first looks through its type for a field that no input fits, such as a func, and panics on it. It does so before it reads the request, also when no input names the field.
 
 Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and several to a `[]*web.Upload`.
 
@@ -47,7 +50,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field then on requests.StoreHook has unbindable type func(); tag it json:"-", unexport it, or use a supported type</code></td>
+<td>❌ <code>field then on requests.StoreHook has unbindable type func(); tag it json:"-", unexport it, or use a supported type</code></td>
 </tr>
 <tr>
 <td>
@@ -62,7 +65,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field Source on requests.StoreImport has unbindable non-empty interface type io.Reader; tag it json:"-", unexport it, or use a concrete type</code></td>
+<td>❌ <code>field Source on requests.StoreImport has unbindable non-empty interface type io.Reader; tag it json:"-", unexport it, or use a concrete type</code></td>
 </tr>
 <tr>
 <td>
@@ -77,7 +80,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field photo on requests.StorePhoto has unbindable non-empty interface type validation.File; tag it json:"-", unexport it, or use a concrete type (for an upload, use *web.Upload)</code></td>
+<td>❌ <code>field photo on requests.StorePhoto has unbindable non-empty interface type validation.File; tag it json:"-", unexport it, or use a concrete type (for an upload, use *web.Upload)</code></td>
 </tr>
 <tr>
 <td>
@@ -94,7 +97,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field Value on requests.Point has unbindable type complex128; tag it json:"-", unexport it, or use a supported type</code></td>
+<td>❌ <code>field Value on requests.Point has unbindable type complex128; tag it json:"-", unexport it, or use a supported type</code></td>
 </tr>
 <tr>
 <td>
@@ -105,7 +108,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>cannot bind request input into type chan int; use a supported type</code></td>
+<td>❌ <code>cannot bind request input into type chan int; use a supported type</code></td>
 </tr>
 </tbody>
 </table>
@@ -121,7 +124,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 
 #### A `transform` tag that Laravel refuses
 
-❌ The tag `transform:"lowercase"` or `transform:"uppercase"` changes the casing of a text field. The same look through the form panics on any other value, and on a field that holds no text.
+The tag `transform:"lowercase"` or `transform:"uppercase"` changes the casing of a text field. The same look through the form panics on any other value, and on a field that holds no text.
 
 <table>
 <thead>
@@ -141,7 +144,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field email on requests.StoreUser has unknown transform "lower"; use "lowercase" or "uppercase"</code></td>
+<td>❌ <code>field email on requests.StoreUser has unknown transform "lower"; use "lowercase" or "uppercase"</code></td>
 </tr>
 <tr>
 <td>
@@ -156,7 +159,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field age on requests.StoreUser has transform "lowercase", which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not int</code></td>
+<td>❌ <code>field age on requests.StoreUser has transform "lowercase", which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not int</code></td>
 </tr>
 <tr>
 <td>
@@ -171,7 +174,7 @@ Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and
 ```
 
 </td>
-<td><code>field Address on requests.Search has transform "lowercase", which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not netip.Addr</code></td>
+<td>❌ <code>field Address on requests.Search has transform "lowercase", which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not netip.Addr</code></td>
 </tr>
 </tbody>
 </table>
@@ -180,7 +183,7 @@ A type that reads text itself, such as `netip.Addr` or `time.Time`, holds none f
 
 #### An `Authorize` method that Laravel would ignore
 
-❌ A call that validates a form first calls the form's `Authorize(*web.Request) error`. The framework looks for a method of that name with another signature, and panics on it, so that no authorization check is skipped.
+A call that validates a form first calls the form's `Authorize(*web.Request) error`. The framework looks for a method of that name with another signature, and panics on it, so that no authorization check is skipped.
 
 An error refuses the request, and `nil` lets it through. `auth.Allow` turns a `bool` into such an error, a 403.
 
@@ -207,7 +210,7 @@ An error refuses the request, and `nil` lets it through. `auth.Allow` turns a `b
 ```
 
 </td>
-<td><code>the Authorize method of requests.StorePost has signature func(*requests.StorePost, *web.Request) bool, so Laravel would ignore it: declare it as func (*requests.StorePost) Authorize(*web.Request) error</code></td>
+<td>❌ <code>the Authorize method of requests.StorePost has signature func(*requests.StorePost, *web.Request) bool, so Laravel would ignore it: declare it as func (*requests.StorePost) Authorize(*web.Request) error</code></td>
 </tr>
 <tr>
 <td>
@@ -227,7 +230,7 @@ An error refuses the request, and `nil` lets it through. `auth.Allow` turns a `b
 ```
 
 </td>
-<td><code>the Authorize method of requests.ProductFilters has signature func(*requests.ProductFilters) error, so Laravel would ignore it: declare it as func (*requests.ProductFilters) Authorize(*web.Request) error</code></td>
+<td>❌ <code>the Authorize method of requests.ProductFilters has signature func(*requests.ProductFilters) error, so Laravel would ignore it: declare it as func (*requests.ProductFilters) Authorize(*web.Request) error</code></td>
 </tr>
 </tbody>
 </table>
@@ -244,7 +247,7 @@ The report is the framework's panic message, without its `web: ` prefix.
 
 #### An `Authorize` method inside the form
 
-❌ Only the form itself authorizes the request. The framework panics on a struct in one of its fields that has an `Authorize` method too, since nothing would call that. It does so also when the form's own method calls it, so the field needs a type without the method.
+Only the form itself authorizes the request. The framework panics on a struct in one of its fields that has an `Authorize` method too, since nothing would call that. It does so also when the form's own method calls it, so the field needs a type without the method.
 
 When the struct is a form of its own too, keep it as it is, or everyone could send that form. Give the field another type, with the fields and the `Rules` method that it needs. When no call gives the struct as a form, another name for its method is enough, as in the examples.
 
@@ -278,7 +281,7 @@ A call authorizes the request before it binds any input, so in the form's `Autho
 ```
 
 </td>
-<td><code>nested struct requests.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Shipping a type without an Authorize method)</code></td>
+<td>❌ <code>nested struct requests.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Shipping a type without an Authorize method)</code></td>
 </tr>
 <tr>
 <td>
@@ -313,7 +316,7 @@ A call authorizes the request before it binds any input, so in the form's `Autho
 ```
 
 </td>
-<td><code>nested struct requests.Team defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Teams a type without an Authorize method)</code></td>
+<td>❌ <code>nested struct requests.Team defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Teams a type without an Authorize method)</code></td>
 </tr>
 </tbody>
 </table>
@@ -322,7 +325,7 @@ The report is at the field that puts the struct inside the form, since the struc
 
 #### An embedded type with an `Authorize` method
 
-❌ The framework runs the `Authorize` method of an exported struct or interface that the form embeds. It can't reach that of an unexported one, or of a type that isn't a struct, and panics on it, also when the form has a method of its own.
+The framework runs the `Authorize` method of an exported struct or interface that the form embeds. It can't reach that of an unexported one, or of a type that isn't a struct, and panics on it, also when the form has a method of its own.
 
 Export a struct, and the framework calls its method, binds its fields, and runs its rules. In a field with a name that isn't exported, it would do none of these.
 
@@ -355,7 +358,7 @@ A type that isn't a struct has to be a field with a name. Then only the form's o
 ```
 
 </td>
-<td><code>unexported embedded struct requests.policyMixin on requests.StoreNote defines Authorize, which Laravel cannot invoke; export requests.policyMixin or call it from requests.StoreNote's own Authorize method</code></td>
+<td>❌ <code>unexported embedded struct requests.policyMixin on requests.StoreNote defines Authorize, which Laravel cannot invoke; export requests.policyMixin or call it from requests.StoreNote's own Authorize method</code></td>
 </tr>
 <tr>
 <td>
@@ -380,7 +383,7 @@ A type that isn't a struct has to be a field with a name. Then only the form's o
 ```
 
 </td>
-<td><code>embedded non-struct type requests.Scopes on requests.StoreToken defines Authorize, which Laravel cannot invoke; embed a struct or call it from requests.StoreToken's own Authorize method (make that call, since nothing else runs it, and write the field as Scopes Scopes)</code></td>
+<td>❌ <code>embedded non-struct type requests.Scopes on requests.StoreToken defines Authorize, which Laravel cannot invoke; embed a struct or call it from requests.StoreToken's own Authorize method (make that call, since nothing else runs it, and write the field as Scopes Scopes)</code></td>
 </tr>
 <tr>
 <td>
@@ -399,7 +402,7 @@ A type that isn't a struct has to be a field with a name. Then only the form's o
 ```
 
 </td>
-<td><code>the Authorize method of requests.Policy has signature func() error, so Laravel would ignore it: declare it as Authorize(*web.Request) error</code></td>
+<td>❌ <code>the Authorize method of requests.Policy has signature func() error, so Laravel would ignore it: declare it as Authorize(*web.Request) error</code></td>
 </tr>
 </tbody>
 </table>
@@ -408,7 +411,7 @@ The report is at the embedded field, or, for a wrong signature, at the method wh
 
 #### An `Authorize` method that runs on nil
 
-❌ `Validate`, `ValidateIn`, and `Query` make the form, so a pointer or an interface that it embeds is nil. The framework authorizes the request before it binds any input, and panics when it comes to one that has an `Authorize` method. It does so on every request that the form's other methods let through.
+`Validate`, `ValidateIn`, and `Query` make the form, so a pointer or an interface that it embeds is nil. The framework authorizes the request before it binds any input, and panics when it comes to one that has an `Authorize` method. It does so on every request that the form's other methods let through.
 
 Embed a struct by value. An interface needs a value, so make the form yourself, and give it to `ValidateInto`, `ValidateIntoBag`, or `QueryInto`.
 
@@ -437,7 +440,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 ```
 
 </td>
-<td><code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
+<td>❌ <code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
 </tr>
 <tr>
 <td>
@@ -460,7 +463,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 ```
 
 </td>
-<td><code>embedded interface requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto (the call makes a form whose Policy is nil: fill one yourself, and give it to ValidateInto)</code></td>
+<td>❌ <code>embedded interface requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto (the call makes a form whose Policy is nil: fill one yourself, and give it to ValidateInto)</code></td>
 </tr>
 </tbody>
 </table>
@@ -473,7 +476,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 
 #### An `Authorize` method that never runs
 
-⚠️ Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and `JSONInto` read the same form, and run neither its `Authorize` method nor its `Rules`. So everyone may send the form, and nothing says so. The report is in the analyzer's own words.
+Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and `JSONInto` read the same form, and run neither its `Authorize` method nor its `Rules`. So everyone may send the form, and nothing says so. The report is in the analyzer's own words.
 
 <table>
 <thead>
@@ -498,7 +501,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 ```
 
 </td>
-<td><code>the Authorize method of requests.RenameTeam refuses nobody here, since Request.Bind never runs it: call Request.Validate</code></td>
+<td>⚠️ <code>the Authorize method of requests.RenameTeam refuses nobody here, since Request.Bind never runs it: call Request.Validate</code></td>
 </tr>
 <tr>
 <td>
@@ -519,7 +522,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 ```
 
 </td>
-<td><code>the Authorize method of requests.DeleteTeam refuses nobody here, since Request.JSONInto never runs it: call Request.ValidateInto</code></td>
+<td>⚠️ <code>the Authorize method of requests.DeleteTeam refuses nobody here, since Request.JSONInto never runs it: call Request.ValidateInto</code></td>
 </tr>
 </tbody>
 </table>
@@ -531,7 +534,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 
 #### A `Rules` method that never runs
 
-⚠️ Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, and `JSONInto` check no rule, so the form takes any value that fits its types, and nothing says so. The report is in the analyzer's own words. A form that has an `Authorize` method too gets the report above alone, whose fix runs both.
+Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, and `JSONInto` check no rule, so the form takes any value that fits its types, and nothing says so. The report is in the analyzer's own words. A form that has an `Authorize` method too gets the report above alone, whose fix runs both.
 
 <table>
 <thead>
@@ -556,7 +559,7 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 ```
 
 </td>
-<td><code>the Rules method of requests.createTeam checks nothing, since Request.Bind never runs it: call Request.Validate</code></td>
+<td>⚠️ <code>the Rules method of requests.createTeam checks nothing, since Request.Bind never runs it: call Request.Validate</code></td>
 </tr>
 </tbody>
 </table>
@@ -567,7 +570,7 @@ Another package can validate a form whose type is exported, or that an exported 
 
 #### A struct tag that nothing reads
 
-⚠️ Of the tags of a form, Laravel reads `json` and `transform`. A `validate` or `binding` tag, as of `go-playground/validator` and gin, checks nothing, so `Validate` of a form without a `Rules` method checks its types alone. A `form` or `query` tag names no input either: a field is filled by the name of its `json` tag, or else by its own, with the same case. Nothing says so. The reports are in the analyzer's own words.
+Of the tags of a form, Laravel reads `json` and `transform`. A `validate` or `binding` tag, as of `go-playground/validator` and gin, checks nothing, so `Validate` of a form without a `Rules` method checks its types alone. A `form` or `query` tag names no input either: a field is filled by the name of its `json` tag, or else by its own, with the same case. Nothing says so. The reports are in the analyzer's own words.
 
 <table>
 <thead>
@@ -592,7 +595,7 @@ Another package can validate a form whose type is exported, or that an exported 
 ```
 
 </td>
-<td><code>the validate tag of Email does nothing, since Request.Validate doesn't read it: give requests.Subscribe a Rules method with a rule for Email</code></td>
+<td>⚠️ <code>the validate tag of Email does nothing, since Request.Validate doesn't read it: give requests.Subscribe a Rules method with a rule for Email</code></td>
 </tr>
 <tr>
 <td>
@@ -608,7 +611,7 @@ Another package can validate a form whose type is exported, or that an exported 
 ```
 
 </td>
-<td><code>"per_page" never fills PerPage, since Request.Query doesn't read the form tag: tag it json:"per_page"</code></td>
+<td>⚠️ <code>"per_page" never fills PerPage, since Request.Query doesn't read the form tag: tag it json:"per_page"</code></td>
 </tr>
 </tbody>
 </table>
@@ -619,7 +622,7 @@ A tag is left alone when something may read it, or when it asks for nothing, as 
 
 #### A destination that isn't a pointer to a form
 
-❌ `BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
+`BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
 
 A query is names and values, so it needs a struct. The one in the third example reads `?ids[]=1&ids[]=2`.
 
@@ -640,7 +643,7 @@ A query is names and values, so it needs a struct. The one in the third example 
 ```
 
 </td>
-<td><code>Bind and Validate need a non-nil pointer, not requests.StorePost</code></td>
+<td>❌ <code>Bind and Validate need a non-nil pointer, not requests.StorePost</code></td>
 </tr>
 <tr>
 <td>
@@ -655,7 +658,7 @@ A query is names and values, so it needs a struct. The one in the third example 
 ```
 
 </td>
-<td><code>Validate needs a non-nil pointer to a struct, not requests.StorePost</code></td>
+<td>❌ <code>Validate needs a non-nil pointer to a struct, not requests.StorePost</code></td>
 </tr>
 <tr>
 <td>
@@ -670,7 +673,7 @@ A query is names and values, so it needs a struct. The one in the third example 
 ```
 
 </td>
-<td><code>Query needs a non-nil pointer to a struct, not *[]int64 (declare a struct with a field for each name in the query)</code></td>
+<td>❌ <code>Query needs a non-nil pointer to a struct, not *[]int64 (declare a struct with a field for each name in the query)</code></td>
 </tr>
 <tr>
 <td>
@@ -683,7 +686,7 @@ A query is names and values, so it needs a struct. The one in the third example 
 ```
 
 </td>
-<td><code>Validate needs a non-nil pointer to a struct, not **requests.StorePost (write Validate[requests.StorePost], which makes the pointer itself)</code></td>
+<td>❌ <code>Validate needs a non-nil pointer to a struct, not **requests.StorePost (write Validate[requests.StorePost], which makes the pointer itself)</code></td>
 </tr>
 <tr>
 <td>
@@ -697,7 +700,7 @@ A query is names and values, so it needs a struct. The one in the third example 
 ```
 
 </td>
-<td><code>Bind and Validate need a non-nil pointer, not &lt;nil&gt;</code></td>
+<td>❌ <code>Bind and Validate need a non-nil pointer, not &lt;nil&gt;</code></td>
 </tr>
 </tbody>
 </table>
@@ -714,7 +717,7 @@ An Inertia page renders after its handler returns. What it can't render turns th
 
 #### A prop function that Laravel doesn't call
 
-❌ A prop may be a function, which Laravel calls when the page needs the prop. It calls only a `func(context.Context) (T, error)`. A function of any other type stays a value, and JSON can't hold a function.
+A prop may be a function, which Laravel calls when the page needs the prop. It calls only a `func(context.Context) (T, error)`. A function of any other type stays a value, and JSON can't hold a function.
 
 A `*web.Request` is a `context.Context`, so the calls of a function that takes the context instead stay as they are. For a value that is ready, call the function, as in the second example.
 
@@ -740,7 +743,7 @@ A `*web.Request` is a `context.Context`, so the calls of a function that takes t
 ```
 
 </td>
-<td><code>a page with this prop fails to render, since Laravel can't call a func(*web.Request) (int, error): make it a func(context.Context) (int, error)</code></td>
+<td>❌ <code>a page with this prop fails to render, since Laravel can't call a func(*web.Request) (int, error): make it a func(context.Context) (int, error)</code></td>
 </tr>
 <tr>
 <td>
@@ -759,7 +762,7 @@ A `*web.Request` is a `context.Context`, so the calls of a function that takes t
 ```
 
 </td>
-<td><code>a page with this prop fails to render, since Laravel can't call a func() int: make it a func(context.Context) (int, error)</code></td>
+<td>❌ <code>a page with this prop fails to render, since Laravel can't call a func() int: make it a func(context.Context) (int, error)</code></td>
 </tr>
 <tr>
 <td>
@@ -779,7 +782,7 @@ A `*web.Request` is a `context.Context`, so the calls of a function that takes t
 ```
 
 </td>
-<td><code>a page with this prop fails to render, since Laravel can't call a func(context.Context) []string: make it a func(context.Context) ([]string, error)</code></td>
+<td>❌ <code>a page with this prop fails to render, since Laravel can't call a func(context.Context) []string: make it a func(context.Context) ([]string, error)</code></td>
 </tr>
 <tr>
 <td>
@@ -798,7 +801,7 @@ A `*web.Request` is a `context.Context`, so the calls of a function that takes t
 ```
 
 </td>
-<td><code>a page with this requests.Dashboard fails to render, since Laravel can't call its field Users, a func() (int, error): declare Users as func(context.Context) (int, error)</code></td>
+<td>❌ <code>a page with this requests.Dashboard fails to render, since Laravel can't call its field Users, a func() (int, error): declare Users as func(context.Context) (int, error)</code></td>
 </tr>
 </tbody>
 </table>
@@ -812,7 +815,7 @@ A `*web.Request` is a `context.Context`, so the calls of a function that takes t
 
 #### A prop called `head`
 
-❌ Laravel sends the page's head as the prop `head`, so it refuses a prop of that name, or one that starts with `head.`. `inertia.Share` panics, and a page fails to render.
+Laravel sends the page's head as the prop `head`, so it refuses a prop of that name, or one that starts with `head.`. `inertia.Share` panics, and a page fails to render.
 
 To set the page's title or another part of its head, call `head.Merge`. For a prop of your own, take another name.
 
@@ -836,7 +839,7 @@ To set the page's title or another part of its head, call `head.Merge`. For a pr
 ```
 
 </td>
-<td><code>the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+<td>❌ <code>the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
 </tr>
 <tr>
 <td>
@@ -855,7 +858,7 @@ To set the page's title or another part of its head, call `head.Merge`. For a pr
 ```
 
 </td>
-<td><code>the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+<td>❌ <code>the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
 </tr>
 <tr>
 <td>
@@ -866,7 +869,7 @@ To set the page's title or another part of its head, call `head.Merge`. For a pr
 ```
 
 </td>
-<td><code>inertia.Share: the shared prop "head.title" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+<td>❌ <code>inertia.Share: the shared prop "head.title" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
 </tr>
 <tr>
 <td>
@@ -881,7 +884,7 @@ To set the page's title or another part of its head, call `head.Merge`. For a pr
 ```
 
 </td>
-<td><code>the shared prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+<td>❌ <code>the shared prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
 </tr>
 </tbody>
 </table>
@@ -890,7 +893,7 @@ The analyzer reads the same props as above.
 
 #### A title template without `%s`
 
-❌ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two, the page fails to render. To render a title as written, use the template `"%s"`.
+A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two, the page fails to render. To render a title as written, use the template `"%s"`.
 
 <table>
 <thead>
@@ -913,7 +916,7 @@ The analyzer reads the same props as above.
 ```
 
 </td>
-<td><code>the title template "Welcome to My App" must hold %s once</code></td>
+<td>❌ <code>the title template "Welcome to My App" must hold %s once</code></td>
 </tr>
 </tbody>
 </table>
@@ -925,7 +928,7 @@ The analyzer reads the same props as above.
 
 #### A scroll prop that isn't a page of items
 
-❌ `inertia.Scroll` takes a page of items, such as what a query's `CursorPaginate` returns, or a function that loads one. Laravel reads the page's numbers from it, so a slice, or any other value without them, fails the page.
+`inertia.Scroll` takes a page of items, such as what a query's `CursorPaginate` returns, or a function that loads one. Laravel reads the page's numbers from it, so a slice, or any other value without them, fails the page.
 
 <table>
 <thead>
@@ -949,14 +952,14 @@ The analyzer reads the same props as above.
 ```
 
 </td>
-<td><code>a page with this scroll prop fails to render, since a []requests.Post isn't a paginator: give inertia.Scroll what a query's CursorPaginate returns</code></td>
+<td>❌ <code>a page with this scroll prop fails to render, since a []requests.Post isn't a paginator: give inertia.Scroll what a query's CursorPaginate returns</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A page that isn't a struct
 
-❌ The fields of the value given to `inertia.RenderPage` are the page's props, so it has to be a struct. Laravel panics on any other type.
+The fields of the value given to `inertia.RenderPage` are the page's props, so it has to be a struct. Laravel panics on any other type.
 
 <table>
 <thead>
@@ -980,14 +983,14 @@ The analyzer reads the same props as above.
 ```
 
 </td>
-<td><code>RenderPage needs a struct Page, not requests.Posts</code></td>
+<td>❌ <code>RenderPage needs a struct Page, not requests.Posts</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A schema that Laravel refuses
 
-❌ The head refuses a JSON-LD schema with a value that is `""`, `null`, `[]`, or `{}`, at any depth, and one without a type. It adds its schemas to those of the config and the route, so nothing takes one away. Tag a field `omitzero` to leave it out while it has no value.
+The head refuses a JSON-LD schema with a value that is `""`, `null`, `[]`, or `{}`, at any depth, and one without a type. It adds its schemas to those of the config and the route, so nothing takes one away. Tag a field `omitzero` to leave it out while it has no value.
 
 <table>
 <thead>
@@ -1014,7 +1017,7 @@ The analyzer reads the same props as above.
 ```
 
 </td>
-<td><code>the page fails to render, since this requests.Job leaves Description empty: set it, or tag it json:"description,omitzero"</code></td>
+<td>❌ <code>the page fails to render, since this requests.Job leaves Description empty: set it, or tag it json:"description,omitzero"</code></td>
 </tr>
 <tr>
 <td>
@@ -1035,7 +1038,7 @@ The analyzer reads the same props as above.
 ```
 
 </td>
-<td><code>a requests.Job schema has an empty @type</code></td>
+<td>❌ <code>a requests.Job schema has an empty @type</code></td>
 </tr>
 </tbody>
 </table>
@@ -1046,7 +1049,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 
 #### A type that a session never gives back
 
-⚠️ `Session().Get` gives an `any`. In PHP, it is what was put there. In Laravel Go, a session keeps each value as JSON, also in the request that puts it. So an `int64` comes back as a `float64`, a string of your own type as a `string`, a list as an `[]any`, and a struct as a `map[string]any`. An assertion to any other type never holds. With `, _`, it gives a zero value, and without, it panics.
+`Session().Get` gives an `any`. In PHP, it is what was put there. In Laravel Go, a session keeps each value as JSON, also in the request that puts it. So an `int64` comes back as a `float64`, a string of your own type as a `string`, a list as an `[]any`, and a struct as a `map[string]any`. An assertion to any other type never holds. With `, _`, it gives a zero value, and without, it panics.
 
 `Session().Value[T]` decodes the value into the type that you ask for. It also says whether there is one.
 
@@ -1065,7 +1068,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>this assertion always fails, since a session gives back a float64, not an int64: read it with r.Session().Value[int64]&#40;"cart_id")</code></td>
+<td>⚠️ <code>this assertion always fails, since a session gives back a float64, not an int64: read it with r.Session().Value[int64]&#40;"cart_id")</code></td>
 </tr>
 <tr>
 <td>
@@ -1079,7 +1082,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>this comparison is always false, since a session gives back a float64, not an int: read it with r.Session().Value[int]&#40;"step")</code></td>
+<td>⚠️ <code>this comparison is always false, since a session gives back a float64, not an int: read it with r.Session().Value[int]&#40;"step")</code></td>
 </tr>
 <tr>
 <td>
@@ -1100,7 +1103,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>this assertion always fails, since a session gives back a string, not a Plan: read it with r.Session().Value[Plan]&#40;"plan")</code></td>
+<td>⚠️ <code>this assertion always fails, since a session gives back a string, not a Plan: read it with r.Session().Value[Plan]&#40;"plan")</code></td>
 </tr>
 <tr>
 <td>
@@ -1117,7 +1120,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>this assertion always fails, since a session gives back a map[string]any, not a Cart: read it with r.Session().Value[Cart]&#40;"cart")</code></td>
+<td>⚠️ <code>this assertion always fails, since a session gives back a map[string]any, not a Cart: read it with r.Session().Value[Cart]&#40;"cart")</code></td>
 </tr>
 </tbody>
 </table>
@@ -1134,7 +1137,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 
 #### `web.Fail` of a nil error
 
-❌ `web.Fail` of nil answers with a 500, whose error says only that it was given nil. The usual cause is a second condition that returns the error of an earlier step, after the code has dealt with it. Return the response that the condition is for.
+`web.Fail` of nil answers with a 500, whose error says only that it was given nil. The usual cause is a second condition that returns the error of an earlier step, after the code has dealt with it. Return the response that the condition is for.
 
 <table>
 <thead>
@@ -1160,14 +1163,14 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>Fail needs an error, but it was given nil (err is nil here)</code></td>
+<td>❌ <code>Fail needs an error, but it was given nil (err is nil here)</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A status that answers with a 500
 
-❌ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.StatusFound)`, `web.Errorf(200, ...)`, and an error whose `StatusCode` method returns 302 answer with a 500. To send the visitor elsewhere, return `web.Redirect`. The report is in our words. It gives no fix for `web.Errorf` and `StatusCode` with a status of 2xx or 3xx, since an error can't have one: return a response instead of the error.
+Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.StatusFound)`, `web.Errorf(200, ...)`, and an error whose `StatusCode` method returns 302 answer with a 500. To send the visitor elsewhere, return `web.Redirect`. The report is in our words. It gives no fix for `web.Errorf` and `StatusCode` with a status of 2xx or 3xx, since an error can't have one: return a response instead of the error.
 
 <table>
 <thead>
@@ -1189,7 +1192,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>web.Abort answers with a 500, not a 302, since an error can only have a status from 400 to 599: use web.Redirect</code></td>
+<td>❌ <code>web.Abort answers with a 500, not a 302, since an error can only have a status from 400 to 599: use web.Redirect</code></td>
 </tr>
 <tr>
 <td>
@@ -1206,7 +1209,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 ```
 
 </td>
-<td><code>this error answers with a 500, not a 200, since an error can only have a status from 400 to 599</code></td>
+<td>❌ <code>this error answers with a 500, not a 200, since an error can only have a status from 400 to 599</code></td>
 </tr>
 </tbody>
 </table>
@@ -1216,7 +1219,7 @@ The schemas are read where the title templates are: in a `head.Merge` right befo
 
 #### A failed response that rolls no transaction back
 
-⚠️ A transaction rolls back only when its function returns an error or panics. When the function answers a failed write with `web.Fail` and returns a nil error, Laravel commits. What happens then depends on the database:
+A transaction rolls back only when its function returns an error or panics. When the function answers a failed write with `web.Fail` and returns a nil error, Laravel commits. What happens then depends on the database:
 
 | Database | What happens |
 | --- | --- |
@@ -1267,7 +1270,7 @@ The report is in our words. To keep a record of the failure, write it with `db.O
 ```
 
 </td>
-<td><code>the transaction isn't rolled back here, since its function returns a nil error: return err, and call web.Fail outside the transaction</code></td>
+<td>⚠️ <code>the transaction isn't rolled back here, since its function returns a nil error: return err, and call web.Fail outside the transaction</code></td>
 </tr>
 </tbody>
 </table>
@@ -1278,7 +1281,7 @@ A few functions of Laravel take a text as it is, since it is meant to hold code:
 
 #### A request's text in raw SQL
 
-⚠️ A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
+A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
 
 Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`. `db.In` refuses an empty slice, and the query returns that error, so check `len(ids)` before you run it.
 
@@ -1305,7 +1308,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 ```
 
 </td>
-<td><code>this query allows SQL injection, since r.FormValue("name") comes from the request and WhereRaw runs it as SQL: write ? for the whole text and its quotes, and pass the text as an argument</code></td>
+<td>⚠️ <code>this query allows SQL injection, since r.FormValue("name") comes from the request and WhereRaw runs it as SQL: write ? for the whole text and its quotes, and pass the text as an argument</code></td>
 </tr>
 <tr>
 <td>
@@ -1331,7 +1334,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 ```
 
 </td>
-<td><code>this query allows SQL injection, since r.FormValue("least") comes from the request and HavingRaw runs it as SQL: write ? for it, and pass it as an argument, converted with strconv if it is a number</code></td>
+<td>⚠️ <code>this query allows SQL injection, since r.FormValue("least") comes from the request and HavingRaw runs it as SQL: write ? for it, and pass it as an argument, converted with strconv if it is a number</code></td>
 </tr>
 <tr>
 <td>
@@ -1354,14 +1357,14 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 ```
 
 </td>
-<td><code>this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow</code></td>
+<td>⚠️ <code>this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A request's text in a shell line
 
-⚠️ `process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
+`process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
 
 For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, `zip -TT`, or `sed`. An argument is code there too, so choose among texts of your own. Nor is there one for a program that runs or installs what an argument names, such as `npx`, `docker run`, or `uv run`, since an argument of its own still chooses what runs. So only a program that is known to take its arguments for data, such as `git log`, `grep`, or `curl`, has the fix.
 
@@ -1390,14 +1393,14 @@ For a line that needs the shell, such as one with a `|` or with `LANG=C` before 
 ```
 
 </td>
-<td><code>this command allows shell injection, since branch comes from the request and process.Shell runs it: start the program itself with process.Run, with branch as an argument of its own, and refuse one that starts with -</code></td>
+<td>⚠️ <code>this command allows shell injection, since branch comes from the request and process.Shell runs it: start the program itself with process.Run, with branch as an argument of its own, and refuse one that starts with -</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A request's text in HTML
 
-⚠️ `web.HTML` sends its text as a page, so a link to it with a `<script>` in the query string runs that script as your site, for whoever follows it. A view escapes what it shows. So does an email's `View`, while its `HTML` is sent as it is.
+`web.HTML` sends its text as a page, so a link to it with a `<script>` in the query string runs that script as your site, for whoever follows it. A view escapes what it shows. So does an email's `View`, while its `HTML` is sent as it is.
 
 <table>
 <thead>
@@ -1415,7 +1418,7 @@ For a line that needs the shell, such as one with a `|` or with `LANG=C` before 
 ```
 
 </td>
-<td><code>this page allows cross-site scripting (XSS), since r.FormValue("name") comes from the request and web.HTML doesn't escape it: render a view with web.View</code></td>
+<td>⚠️ <code>this page allows cross-site scripting (XSS), since r.FormValue("name") comes from the request and web.HTML doesn't escape it: render a view with web.View</code></td>
 </tr>
 <tr>
 <td>
@@ -1438,14 +1441,14 @@ For a line that needs the shell, such as one with a `|` or with `LANG=C` before 
 ```
 
 </td>
-<td><code>this email allows HTML injection, since r.FormValue("question") comes from the request and HTML is sent unescaped: set View and Data in place of HTML</code></td>
+<td>⚠️ <code>this email allows HTML injection, since r.FormValue("question") comes from the request and HTML is sent unescaped: set View and Data in place of HTML</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A request's text in Slack markup
 
-⚠️ `slack.Markdown` is sent as it is. A visitor who gives `<!channel>` as a name notifies everyone in the channel, and `<https://evil.test|Sign in>` adds a link in the name of your bot. Go refuses a `string` where markup goes, and the conversion is the first thing that compiles. `slack.Markdownf` escapes each argument that isn't `slack.Markdown` already.
+`slack.Markdown` is sent as it is. A visitor who gives `<!channel>` as a name notifies everyone in the channel, and `<https://evil.test|Sign in>` adds a link in the name of your bot. Go refuses a `string` where markup goes, and the conversion is the first thing that compiles. `slack.Markdownf` escapes each argument that isn't `slack.Markdown` already.
 
 A conversion is reported when it joins the text to another one, and its result goes straight into a value of the `slack` package, such as a `slack.Message` or a `slack.Section`, there or through a variable. In the example, `alert` is a notification that sends its message, and `sales` is an office with a Slack channel.
 
@@ -1472,14 +1475,14 @@ A conversion is reported when it joins the text to another one, and its result g
 ```
 
 </td>
-<td><code>a visitor can write links and &lt;!channel&gt; into this message, since r.FormValue("name") comes from the request and slack.Markdown doesn't escape it: use slack.Markdownf</code></td>
+<td>⚠️ <code>a visitor can write links and &lt;!channel&gt; into this message, since r.FormValue("name") comes from the request and slack.Markdown doesn't escape it: use slack.Markdownf</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A request's text in the path of a file
 
-⚠️ `web.File` and `web.Download` open any path, so `../../../.env` leads out of the folder. A storage disk refuses such a path. The files have to be in the disk's folder then.
+`web.File` and `web.Download` open any path, so `../../../.env` leads out of the folder. A storage disk refuses such a path. The files have to be in the disk's folder then.
 
 Only the body of a request is checked here. A query string may be one that the application has signed.
 
@@ -1499,7 +1502,7 @@ Only the body of a request is checked here. A query string may be one that the a
 ```
 
 </td>
-<td><code>this path allows path traversal, since r.PostFormValue("name") comes from the request and web.File follows each .. in it: serve the file from a storage disk with web.DiskFile</code></td>
+<td>⚠️ <code>this path allows path traversal, since r.PostFormValue("name") comes from the request and web.File follows each .. in it: serve the file from a storage disk with web.DiskFile</code></td>
 </tr>
 </tbody>
 </table>

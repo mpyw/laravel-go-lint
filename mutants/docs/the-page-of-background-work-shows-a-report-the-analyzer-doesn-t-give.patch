@@ -3,15 +3,15 @@ the page of background work shows a report the analyzer doesn't give
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/background-work.md b/docs/background-work.md
-index 732b6527022b..d66e316e3925 100644
+index 1bf11564..6969862a 100644
 --- a/docs/background-work.md
 +++ b/docs/background-work.md
-@@ -102,7 +102,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
+@@ -107,7 +107,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
  ```
  
  </td>
--<td><code>model.Create fails when it runs after the response, since r is canceled then: use tx</code></td>
-+<td><code>model.Create fails when it runs after the response, since r is canceled then: use ctx, not tx</code></td>
+-<td>❌ <code>model.Create fails when it runs after the response, since r is canceled then: use tx</code></td>
++<td>❌ <code>model.Create fails when it runs after the response, since r is canceled then: use ctx, not tx</code></td>
  </tr>
  </tbody>
  </table>

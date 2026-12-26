@@ -8,7 +8,10 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `r` is a `*web.Request`, `Import` is a job, `Onboard` is a workflow, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
@@ -19,8 +22,6 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 The reports are in the analyzer's own words. The framework's error goes on with the words of `encoding/json/v2`, which vary from run to run: it picks between "cannot" and "unable to" as the program starts. When it refuses a struct for its fields, it gives a reason, which doesn't vary. The report has that in parentheses, and then what to change.
 
 #### A job that JSON can't hold
-
-❌ The code fails.
 
 <table>
 <thead>
@@ -50,7 +51,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Remind fails, since its field Wait, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every dispatch of requests.Remind fails, since its field Wait, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -70,7 +71,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Book fails, since its field Window.Open, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every dispatch of requests.Book fails, since its field Window.Open, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 <tr>
 <td>
@@ -88,7 +89,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Publish fails, since it can't be written as JSON (Go struct field At has unsupported `format` tag option): remove the format option from the json tag of At</code></td>
+<td>❌ <code>every dispatch of requests.Publish fails, since it can't be written as JSON (Go struct field At has unsupported `format` tag option): remove the format option from the json tag of At</code></td>
 </tr>
 <tr>
 <td>
@@ -111,7 +112,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Export fails, since its field Done, a func(string), can't be written as JSON: remove the field, or tag it json:"-"</code></td>
+<td>❌ <code>every dispatch of requests.Export fails, since its field Done, a func(string), can't be written as JSON: remove the field, or tag it json:"-"</code></td>
 </tr>
 <tr>
 <td>
@@ -127,7 +128,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Ping fails, since it can't be written as JSON (Go struct has no exported fields): export the field url</code></td>
+<td>❌ <code>every dispatch of requests.Ping fails, since it can't be written as JSON (Go struct has no exported fields): export the field url</code></td>
 </tr>
 <tr>
 <td>
@@ -145,7 +146,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of *requests.Sync fails, since its field Lock, a sync.Mutex, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
+<td>❌ <code>every dispatch of *requests.Sync fails, since its field Lock, a sync.Mutex, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
 </tr>
 <tr>
 <td>
@@ -164,7 +165,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Move fails, since it can't be written as JSON (Go struct fields From and To conflict over JSON object name "id"): give From or To another name in its json tag</code></td>
+<td>❌ <code>every dispatch of requests.Move fails, since it can't be written as JSON (Go struct fields From and To conflict over JSON object name "id"): give From or To another name in its json tag</code></td>
 </tr>
 <tr>
 <td>
@@ -182,7 +183,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Invoice fails, since its field Paid, a bool, can't be written as JSON (invalid use of `string` tag option): remove the string option from the json tag of Paid</code></td>
+<td>❌ <code>every dispatch of requests.Invoice fails, since its field Paid, a bool, can't be written as JSON (invalid use of `string` tag option): remove the string option from the json tag of Paid</code></td>
 </tr>
 <tr>
 <td>
@@ -197,7 +198,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch with the callback requests.Imported fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
+<td>❌ <code>every dispatch with the callback requests.Imported fails, since its field Took, a time.Duration, can't be written as JSON: make it an int64, such as a number of seconds</code></td>
 </tr>
 </tbody>
 </table>
@@ -234,7 +235,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 
 #### A job that the worker can't read back
 
-❌ The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails. In place of a new type for a field, you can make its value in `Handle`, and leave the field out.
+The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails. In place of a new type for a field, you can make its value in `Handle`, and leave the field out.
 
 <table>
 <thead>
@@ -266,7 +267,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 ```
 
 </td>
-<td><code>the queue can't read requests.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as requests.SMTP</code></td>
+<td>❌ <code>the queue can't read requests.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as requests.SMTP</code></td>
 </tr>
 <tr>
 <td>
@@ -296,7 +297,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 ```
 
 </td>
-<td><code>the queue can't read requests.Alert back, since its field Level is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
+<td>❌ <code>the queue can't read requests.Alert back, since its field Level is stored as text by a method of requests.Level, and none reads it: give requests.Level an UnmarshalText method</code></td>
 </tr>
 <tr>
 <td>
@@ -323,7 +324,7 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 ```
 
 </td>
-<td><code>this dispatch of requests.Notify fails, since its field Sender, a requests.SMTP, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
+<td>❌ <code>this dispatch of requests.Notify fails, since its field Sender, a requests.SMTP, can't be written as JSON (Go struct has no exported fields): remove the field, or tag it json:"-"</code></td>
 </tr>
 </tbody>
 </table>
@@ -339,7 +340,7 @@ A service, such as a client with a connection, isn't data. Make it in `Handle` i
 
 #### A value that a job loses
 
-⚠️ `encoding/json/v2` stores no unexported field, and says nothing. So the job runs without what the call gave it.
+`encoding/json/v2` stores no unexported field, and says nothing. So the job runs without what the call gave it.
 
 <table>
 <thead>
@@ -363,7 +364,7 @@ A service, such as a client with a connection, isn't data. Make it in `Handle` i
 ```
 
 </td>
-<td><code>this dispatch of requests.Charge loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle</code></td>
+<td>⚠️ <code>this dispatch of requests.Charge loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle</code></td>
 </tr>
 </tbody>
 </table>
@@ -372,7 +373,7 @@ Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method 
 
 #### A column that a job empties
 
-⚠️ A model hides its secret columns from a response with the tag `json:"-"`. A job that holds a model stores it as JSON too, unless the field is tagged `queue:"model"`. So the job gets the model without these columns, and nothing says so. A column that it reads has no value. `model.Save` writes every column, so it empties them in the row.
+A model hides its secret columns from a response with the tag `json:"-"`. A job that holds a model stores it as JSON too, unless the field is tagged `queue:"model"`. So the job gets the model without these columns, and nothing says so. A column that it reads has no value. `model.Save` writes every column, so it empties them in the row.
 
 <table>
 <thead>
@@ -405,7 +406,7 @@ Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method 
 ```
 
 </td>
-<td><code>model.Save empties password in the row, since the queue stores User as JSON, without Password (json:"-"): tag User with queue:"model", which reads the row again</code></td>
+<td>⚠️ <code>model.Save empties password in the row, since the queue stores User as JSON, without Password (json:"-"): tag User with queue:"model", which reads the row again</code></td>
 </tr>
 <tr>
 <td>
@@ -438,7 +439,7 @@ Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method 
 ```
 
 </td>
-<td><code>w.Member.Token is always empty here, since the run stores Member as JSON, without Token (json:"-"): give the workflow the ID of the Member, and read the model in each step that needs it</code></td>
+<td>⚠️ <code>w.Member.Token is always empty here, since the run stores Member as JSON, without Token (json:"-"): give the workflow the ID of the Member, and read the model in each step that needs it</code></td>
 </tr>
 </tbody>
 </table>
@@ -466,7 +467,7 @@ The report names no fix where the tag may lose something:
 
 #### A column that the cache loses
 
-⚠️ The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what their function returns whole on the call that runs it, and each later one gives what JSON read back, without the columns tagged `json:"-"`. So a test that calls once passes. The report is of a model in a variable that a call of `cache.Get`, `Pull`, `Remember`, or `Flexible` declares, where the code then reads such a column, or saves the model. The framework says nothing, so it is in the analyzer's own words.
+The cache holds a value as JSON. `cache.Remember` and `cache.Flexible` give what their function returns whole on the call that runs it, and each later one gives what JSON read back, without the columns tagged `json:"-"`. So a test that calls once passes. The report is of a model in a variable that a call of `cache.Get`, `Pull`, `Remember`, or `Flexible` declares, where the code then reads such a column, or saves the model. The framework says nothing, so it is in the analyzer's own words.
 
 <table>
 <thead>
@@ -488,7 +489,7 @@ The report names no fix where the tag may lose something:
 ```
 
 </td>
-<td><code>user.Password is empty when user comes from the cache, since it is stored there as JSON, without Password (json:"-"): cache the ID, and find the model by it</code></td>
+<td>⚠️ <code>user.Password is empty when user comes from the cache, since it is stored there as JSON, without Password (json:"-"): cache the ID, and find the model by it</code></td>
 </tr>
 </tbody>
 </table>

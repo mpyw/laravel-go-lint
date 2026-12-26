@@ -3,15 +3,15 @@ the validation page shows a database rule in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index edac8a3b6050..6331d4d87d82 100644
+index 16a0c4df..8070fe2f 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -895,7 +895,7 @@
+@@ -900,7 +900,7 @@ The report is the framework's panic message, without its `validation: ` prefix,
  ```
  
  </td>
--<td><code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for every value, since it can't compare []int64 with a column: put it in rule.Each</code></td>
-+<td><code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for each value, since it can't compare []int64 with a column: put it in rule.Each</code></td>
+-<td>❌ <code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for every value, since it can't compare []int64 with a column: put it in rule.Each</code></td>
++<td>❌ <code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for each value, since it can't compare []int64 with a column: put it in rule.Each</code></td>
  </tr>
  <tr>
  <td>

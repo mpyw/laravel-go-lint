@@ -1,7 +1,7 @@
 a lock of a test has a report
 
 The locks, the messages that are sent at once, and the Slack actions: the cachelock,
-queuedmessage, and slackaction analyzers.
+queuemessage, and slackaction analyzers.
 
 Check: go test -count=1 ./cachelock
 

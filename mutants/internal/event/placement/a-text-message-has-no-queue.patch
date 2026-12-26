@@ -1,6 +1,6 @@
 a text message has no queue
 
-Check: go test -count=1 ./queuedmessage
+Check: go test -count=1 ./queuemessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
 index 7b0e39d5a750..2f1e661a436f 100644

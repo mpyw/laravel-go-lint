@@ -72,7 +72,7 @@ checks:
   - match: ^go test .*\./(dbmigrate|dbquery)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/database, testdata/model]
-  - match: ^go test .*\./(broadcastchannel|event|mailbody|notification|queuedmessage|slackaction)$
+  - match: ^go test .*\./(broadcastchannel|event|mailbody|notification|queuemessage|slackaction)$
     packages: [./$1]
     files: [testdata/go.mod, testdata/go.sum, testdata/event]
   - match: ^go test .*\./(faker)$

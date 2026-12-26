@@ -10,7 +10,10 @@ The middleware that an application adds, leaves out, or replaces, and the origin
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 
@@ -24,7 +27,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 #### A middleware beside the default one
 
-❌ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the first. Another package may take the default one out, so the report is in package `main`, which imports all the others: at the middleware when it is there, and else at the `main` function, with the file and the line of the middleware.
+A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the first. Another package may take the default one out, so the report is in package `main`, which imports all the others: at the middleware when it is there, and else at the `main` function, with the file and the line of the middleware.
 
 <table>
 <thead>
@@ -44,7 +47,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: pass your middleware.ValidateCSRFToken to m.Replace</code></td>
+<td>❌ <code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: pass your middleware.ValidateCSRFToken to m.Replace</code></td>
 </tr>
 <tr>
 <td>
@@ -60,7 +63,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: put all settings in one middleware.ValidateCSRFToken, and pass it to m.Replace</code></td>
+<td>❌ <code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: put all settings in one middleware.ValidateCSRFToken, and pass it to m.Replace</code></td>
 </tr>
 </tbody>
 </table>
@@ -69,7 +72,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 #### CORS that lets other sites in
 
-⚠️ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. When no other site needs the cookies, remove `AllowCredentials`. The reports are in our words.
+Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. When no other site needs the cookies, remove `AllowCredentials`. The reports are in our words.
 
 <table>
 <thead>
@@ -89,7 +92,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>any site can read these answers with the visitor's cookies (open CORS), since AllowCredentials is set and no origin is listed: list your sites in AllowedOrigins</code></td>
+<td>⚠️ <code>any site can read these answers with the visitor's cookies (open CORS), since AllowCredentials is set and no origin is listed: list your sites in AllowedOrigins</code></td>
 </tr>
 <tr>
 <td>
@@ -106,7 +109,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>https://a.example.com.evil.test can read your answers too, since no $ ends the match of this pattern: end it with $</code></td>
+<td>⚠️ <code>https://a.example.com.evil.test can read your answers too, since no $ ends the match of this pattern: end it with $</code></td>
 </tr>
 <tr>
 <td>
@@ -123,7 +126,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>https://appxexample.com can read your answers too, since a . in this pattern matches any character: write \., as in ^https://app\.example\.com$</code></td>
+<td>⚠️ <code>https://appxexample.com can read your answers too, since a . in this pattern matches any character: write \., as in ^https://app\.example\.com$</code></td>
 </tr>
 <tr>
 <td>
@@ -140,7 +143,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>https://evil-example.com can read your answers too, since this pattern doesn't require a \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
+<td>⚠️ <code>https://evil-example.com can read your answers too, since this pattern doesn't require a \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
 </tr>
 </tbody>
 </table>
@@ -155,7 +158,7 @@ The framework says nothing when a middleware to leave out or replace isn't there
 
 #### A function literal
 
-⚠️ Middleware of a type is matched by the type. A function, made with `web.MiddlewareFunc` or `web.WrapMiddleware`, is matched by its code. So a function literal that is written in the call matches nothing, also when its body is that of the middleware.
+Middleware of a type is matched by the type. A function, made with `web.MiddlewareFunc` or `web.WrapMiddleware`, is matched by its code. So a function literal that is written in the call matches nothing, also when its body is that of the middleware.
 
 <table>
 <thead>
@@ -171,7 +174,7 @@ The framework says nothing when a middleware to leave out or replace isn't there
 ```
 
 </td>
-<td><code>Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware</code></td>
+<td>⚠️ <code>Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware</code></td>
 </tr>
 </tbody>
 </table>
@@ -187,7 +190,7 @@ m.Web.Append(web.MiddlewareFunc(noArchive))
 
 #### A global middleware
 
-⚠️ Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
+Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
 
 <table>
 <thead>
@@ -205,7 +208,7 @@ m.Web.Append(web.MiddlewareFunc(noArchive))
 ```
 
 </td>
-<td><code>Without excludes no middleware.TrimStrings, since Laravel runs it on every request before it chooses a route: remove it from Without</code></td>
+<td>⚠️ <code>Without excludes no middleware.TrimStrings, since Laravel runs it on every request before it chooses a route: remove it from Without</code></td>
 </tr>
 </tbody>
 </table>
@@ -221,9 +224,7 @@ The routes of `API` and `Bare` then run without it. Add it to `m.API` too when t
 
 The report is only in a program, package `main`, since `main` may change the options that another package builds. The call is mostly in another package. Then the report is at the `main` function, and names the call:
 
-```text
-cmd/server/main.go:9:6: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings in this application, since Laravel runs it on every request before it chooses a route
-```
+⚠️ `cmd/server/main.go:9:6: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings in this application, since Laravel runs it on every request before it chooses a route`
 
 This report names no fix. Another application of the module may share the route and move the middleware, and then it needs the call.
 

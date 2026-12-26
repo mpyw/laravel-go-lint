@@ -66,7 +66,10 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 Each topic of Laravel Go has a page. It shows every report of its analyzers, and the code that they leave alone. A label says how a mistake shows:
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 ### Data
 
@@ -121,7 +124,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
-| | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
+| | [`queuemessage`](docs/events.md#queuemessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
 | | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that run nothing when clicked |
 | | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
 

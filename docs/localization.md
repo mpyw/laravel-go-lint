@@ -10,7 +10,10 @@ Each report is the output of `laravelgolint` on the example. In the examples, `c
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 ### translation
 
@@ -18,7 +21,7 @@ The framework says nothing about this mistake, so the report is in the analyzer'
 
 #### A placeholder that no name fills
 
-⚠️ `lang.Get` and `lang.Choice` fill `:name` with the value that follows `"name"`. They also fill `:Name` and `:NAME`. A name that the text doesn't have is ignored, and a placeholder that no name fills stays in the text.
+`lang.Get` and `lang.Choice` fill `:name` with the value that follows `"name"`. They also fill `:Name` and `:NAME`. A name that the text doesn't have is ignored, and a placeholder that no name fills stays in the text.
 
 The report needs both: a name that fills nothing, and a placeholder that is left. A call whose names are all used is left alone, since the code may fill the rest afterwards.
 
@@ -36,7 +39,7 @@ The report needs both: a name that fills nothing, and a placeholder that is left
 ```
 
 </td>
-<td><code>lang.Get shows ":name" as it is, since nothing fills it: rename "user" to "name"</code></td>
+<td>⚠️ <code>lang.Get shows ":name" as it is, since nothing fills it: rename "user" to "name"</code></td>
 </tr>
 <tr>
 <td>
@@ -47,7 +50,7 @@ The report needs both: a name that fills nothing, and a placeholder that is left
 ```
 
 </td>
-<td><code>lang.Choice shows ":total" as it is, since nothing fills it: rename "all" to "total"</code></td>
+<td>⚠️ <code>lang.Choice shows ":total" as it is, since nothing fills it: rename "all" to "total"</code></td>
 </tr>
 </tbody>
 </table>

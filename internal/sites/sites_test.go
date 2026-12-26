@@ -921,7 +921,7 @@ var fixtures = map[string]string{
 	"closed":          "redisclient",
 	"daemon":          "redisclient",
 	"unitless":        "durationunit",
-	"delayed":         "queuedmessage",
+	"delayed":         "queuemessage",
 	"lookup":          "authlookup",
 	"enrolled":        "authlookup",
 	"stacks":          "authconfig",

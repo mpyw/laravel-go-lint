@@ -3,15 +3,15 @@ the validation page shows an upload rule in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index edac8a3b6050..94b6bde6584f 100644
+index 16a0c4df..c4d83aa2 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -1058,7 +1058,7 @@
+@@ -1063,7 +1063,7 @@ The report is in the linter's own words, at the rule. It names no fix for a fiel
  ```
  
  </td>
--<td><code>rule.Image on requests.StoreAlbum.photos fails for every value, since it checks one upload, not []*web.Upload: put it in rule.Each</code></td>
-+<td><code>rule.Image on requests.StoreAlbum.photos fails for every value, since it takes one upload, not []*web.Upload: put it in rule.Each</code></td>
+-<td>❌ <code>rule.Image on requests.StoreAlbum.photos fails for every value, since it checks one upload, not []*web.Upload: put it in rule.Each</code></td>
++<td>❌ <code>rule.Image on requests.StoreAlbum.photos fails for every value, since it takes one upload, not []*web.Upload: put it in rule.Each</code></td>
  </tr>
  <tr>
  <td>

@@ -3,15 +3,15 @@ the web page shows a report the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/web.md b/docs/web.md
-index 25eb475f4167..c8d4a913d3e9 100644
+index 1dbed0ca..730b5aba 100644
 --- a/docs/web.md
 +++ b/docs/web.md
-@@ -204,7 +204,7 @@
+@@ -210,7 +210,7 @@ An error refuses the request, and `nil` lets it through. `auth.Allow` turns a `b
  ```
  
  </td>
--<td><code>the Authorize method of requests.StorePost has signature func(*requests.StorePost, *web.Request) bool, so Laravel would ignore it: declare it as func (*requests.StorePost) Authorize(*web.Request) error</code></td>
-+<td><code>the Authorize method of requests.StorePost has signature func(*requests.StorePost, *web.Request) bool, so Laravel may ignore it: declare it as func (*requests.StorePost) Authorize(*web.Request) error</code></td>
+-<td>❌ <code>the Authorize method of requests.StorePost has signature func(*requests.StorePost, *web.Request) bool, so Laravel would ignore it: declare it as func (*requests.StorePost) Authorize(*web.Request) error</code></td>
++<td>❌ <code>the Authorize method of requests.StorePost has signature func(*requests.StorePost, *web.Request) bool, so Laravel may ignore it: declare it as func (*requests.StorePost) Authorize(*web.Request) error</code></td>
  </tr>
  <tr>
  <td>

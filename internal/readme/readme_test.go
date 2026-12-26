@@ -53,15 +53,16 @@ var (
 	tablePattern  = regexp.MustCompile(`(?s)<table>\s*<thead>\s*<tr>(.*?)</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>`)
 	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```(go|diff)\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
 	reportPattern = regexp.MustCompile(`^(❌ |⚠️ )?<code>(.*?)</code>`)
-	// The first line of a section, which has the label when all its reports are of one kind.
-	sectionPattern = regexp.MustCompile(`(?m)^#{2,4} .*\n\n(❌ |⚠️ )?`)
-	// A report that is shown outside a table, since its place is part of it.
+	// A text block, which has no place for the label of a report.
 	textPattern = regexp.MustCompile("(?m)^```text\n(.*)")
 )
 
 // legend says what the labels of the reports stand for. The README and each page with reports
 // have it.
-const legend = "❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong."
+const legend = `| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |`
 
 // The header of a table of reports, and of a table of silent examples.
 const (
@@ -105,7 +106,7 @@ func examples(t *testing.T) []example {
 
 // examplesOf reads every table of a page. A table it can't read, or a row
 // whose code isn't a Go block or a diff, is an error, so no example goes
-// unchecked. So is a report without a label, or with one beside its section's.
+// unchecked. So is a report without a label before it.
 func examplesOf(page, text string) ([]example, error) {
 	var es []example
 	tables := tablePattern.FindAllStringSubmatchIndex(text, -1)
@@ -114,7 +115,6 @@ func examplesOf(page, text string) ([]example, error) {
 	}
 	for _, table := range tables {
 		header, body := text[table[2]:table[3]], text[table[4]:table[5]]
-		labelled := sectionHasLabel(text[:table[0]])
 		rows := rowPattern.FindAllStringSubmatch(body, -1)
 		if n := len(rowTag.FindAllStringIndex(body, -1)); n != len(rows) {
 			return nil, fmt.Errorf("a table of %s has %d rows, but only %d hold a go or a diff block and a cell", page, n, len(rows))
@@ -127,8 +127,8 @@ func examplesOf(page, text string) ([]example, error) {
 				if r == nil {
 					return nil, fmt.Errorf("the %s row for %q gives no report", page, code)
 				}
-				if own := r[1] != ""; own == labelled {
-					return nil, fmt.Errorf("the %s report %q needs one label, ❌ or ⚠️: its own, or that of its section's first line", page, r[2])
+				if r[1] == "" {
+					return nil, fmt.Errorf("the %s report %q needs a label before it, ❌ or ⚠️", page, r[2])
 				}
 				// HTML shows a run of spaces as one, so a page writes
 				// each space after the first as &nbsp;, which stands
@@ -160,20 +160,11 @@ func examplesOf(page, text string) ([]example, error) {
 		}
 	}
 
-	for _, m := range textPattern.FindAllStringSubmatchIndex(text, -1) {
-		if !sectionHasLabel(text[:m[0]]) {
-			return nil, fmt.Errorf("the %s report %q needs a label, ❌ or ⚠️, in its section's first line", page, text[m[2]:m[3]])
-		}
+	if m := textPattern.FindStringSubmatch(text); m != nil {
+		return nil, fmt.Errorf("the %s report %q is in a text block, which holds no label: write ❌ or ⚠️ and the report as code", page, m[1])
 	}
 
 	return es, nil
-}
-
-// sectionHasLabel reports whether the last section of text begins with a label.
-func sectionHasLabel(text string) bool {
-	sections := sectionPattern.FindAllStringSubmatch(text, -1)
-
-	return len(sections) > 0 && sections[len(sections)-1][1] != ""
 }
 
 // sides cuts a diff into the code before the change and the code after it.
@@ -242,11 +233,8 @@ func TestExamplesOfAPage(t *testing.T) {
 		{"a silent diff", row(silentHeader, "diff", "-f()\n+g()\n", "It is right."), nil, "no report to fix"},
 		{"another language", row(reportedHeader, "console", "$ f\n", report), nil, "only 0 hold a go or a diff block"},
 		{"a row without a report", row(reportedHeader, "diff", "-f()\n+g()\n", "a"), nil, "gives no report"},
-		{"a report that its section has the label of", "#### F\n\n⚠️ It does nothing.\n\n" + row(reportedHeader, "go", "f()\n", "<code>a</code>"), []example{{"console.md", "", "f()\n", "a"}}, ""},
-		{"a report without a label", "#### F\n\n❌ It fails.\n\n#### G\n\nText.\n\n" + row(reportedHeader, "go", "f()\n", "<code>a</code>"), nil, "needs one label"},
-		{"a report with two labels", "#### F\n\n❌ It fails.\n\n" + row(reportedHeader, "go", "f()\n", report), nil, "needs one label"},
-		{"a report in a text block", "#### F\n\n⚠️ It does nothing.\n\n```text\na\n```\n", nil, ""},
-		{"a report in a text block without a label", "#### F\n\nText.\n\n```text\na\n```\n", nil, "needs a label"},
+		{"a report without a label", "#### F\n\n❌ It fails.\n\n" + row(reportedHeader, "go", "f()\n", "<code>a</code>"), nil, "needs a label"},
+		{"a report in a text block", "```text\na\n```\n", nil, "is in a text block"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := examplesOf("console.md", tt.text)
@@ -267,7 +255,7 @@ func TestEachPageWithReportsSaysWhatTheLabelsStandFor(t *testing.T) {
 			t.Fatal(err)
 		}
 		if (strings.Contains(string(text), reportedHeader) || filepath.Base(path) == "README.md") && !strings.Contains(string(text), "\n"+legend+"\n") {
-			t.Errorf("%s has no line with the legend %q", path, legend)
+			t.Errorf("%s has no table with the legend %q", path, legend)
 		}
 	}
 }

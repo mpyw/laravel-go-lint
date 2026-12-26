@@ -8,7 +8,10 @@ Texts that are read as a decimal number, and comparisons of decimals, are checke
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, and `prices` is a list of them.
 
@@ -18,7 +21,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### A text that is no decimal
 
-❌ `numeric.MustParse` panics on a text that isn't a decimal number, and `numeric.Parse` returns the same words as an error. A decimal has no thousands separator, no currency, and no space. In a package-level variable, the panic ends the program as it starts, before `main` runs.
+`numeric.MustParse` panics on a text that isn't a decimal number, and `numeric.Parse` returns the same words as an error. A decimal has no thousands separator, no currency, and no space. In a package-level variable, the panic ends the program as it starts, before `main` runs.
 
 <table>
 <thead>
@@ -34,7 +37,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 ```
 
 </td>
-<td><code>"1,000.00" isn't a decimal number, such as 19.99</code></td>
+<td>❌ <code>"1,000.00" isn't a decimal number, such as 19.99</code></td>
 </tr>
 <tr>
 <td>
@@ -45,7 +48,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 ```
 
 </td>
-<td><code>"$19.99" isn't a decimal number, such as 19.99</code></td>
+<td>❌ <code>"$19.99" isn't a decimal number, such as 19.99</code></td>
 </tr>
 <tr>
 <td>
@@ -56,14 +59,14 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 ```
 
 </td>
-<td><code>"0,19" isn't a decimal number, such as 19.99</code></td>
+<td>❌ <code>"0,19" isn't a decimal number, such as 19.99</code></td>
 </tr>
 </tbody>
 </table>
 
 #### Decimals compared with `==`
 
-⚠️ In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. A copy of a value is equal to it. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
+In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. A copy of a value is equal to it. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
 
 A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
 
@@ -86,7 +89,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>== can be false for two equal amounts, since it compares pointers, not amounts: write order.Total.Equal(invoice.Total)</code></td>
+<td>⚠️ <code>== can be false for two equal amounts, since it compares pointers, not amounts: write order.Total.Equal(invoice.Total)</code></td>
 </tr>
 <tr>
 <td>
@@ -99,7 +102,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>!= can be true for two equal amounts, since it compares pointers, not amounts: write !order.Total.Equal(invoice.Total)</code></td>
+<td>⚠️ <code>!= can be true for two equal amounts, since it compares pointers, not amounts: write !order.Total.Equal(invoice.Total)</code></td>
 </tr>
 <tr>
 <td>
@@ -114,7 +117,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>this case can miss an equal amount, since it compares pointers, not amounts: write order.Total.Equal(numeric.FromInt(0)) as a case of a switch without a value</code><br><code>IsZero</code> says the same here.</td>
+<td>⚠️ <code>this case can miss an equal amount, since it compares pointers, not amounts: write order.Total.Equal(numeric.FromInt(0)) as a case of a switch without a value</code><br><code>IsZero</code> says the same here.</td>
 </tr>
 <tr>
 <td>
@@ -126,7 +129,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>slices.Contains can miss an equal amount, since it compares pointers, not amounts: write slices.ContainsFunc(prices, invoice.Total.Equal)</code><br><code>slices.Index</code>, <code>slices.Equal</code>, and <code>slices.Compact</code> are read too.</td>
+<td>⚠️ <code>slices.Contains can miss an equal amount, since it compares pointers, not amounts: write slices.ContainsFunc(prices, invoice.Total.Equal)</code><br><code>slices.Index</code>, <code>slices.Equal</code>, and <code>slices.Compact</code> are read too.</td>
 </tr>
 <tr>
 <td>
@@ -141,7 +144,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>this map can hold two entries for equal amounts, since it compares pointers, not amounts</code><br>Each price gets an entry of its own. The text of 1.5 isn't that of 1.50, so round to the digits that your amounts have. <code>Round</code> drops what is after them.</td>
+<td>⚠️ <code>this map can hold two entries for equal amounts, since it compares pointers, not amounts</code><br>Each price gets an entry of its own. The text of 1.5 isn't that of 1.50, so round to the digits that your amounts have. <code>Round</code> drops what is after them.</td>
 </tr>
 <tr>
 <td>
@@ -160,7 +163,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>== can be false for two equal values of requests.Line, since it compares the pointer in Price, not its amount</code></td>
+<td>⚠️ <code>== can be false for two equal values of requests.Line, since it compares the pointer in Price, not its amount</code></td>
 </tr>
 </tbody>
 </table>

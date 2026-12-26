@@ -3,15 +3,15 @@ the validation page shows a rule.Distinct in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index edac8a3b6050..e84198b146fb 100644
+index 16a0c4df..8c575c51 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -979,7 +979,7 @@
+@@ -984,7 +984,7 @@ The framework has no message that tells what is wrong, so the report is in the l
  ```
  
  </td>
--<td><code>rule.Distinct on requests.StorePost.tags never fails, since it compares values only inside rule.Each: put it in rule.Each</code></td>
-+<td><code>rule.Distinct on requests.StorePost.tags always passes, since it compares values only inside rule.Each: put it in rule.Each</code></td>
+-<td>⚠️ <code>rule.Distinct on requests.StorePost.tags never fails, since it compares values only inside rule.Each: put it in rule.Each</code></td>
++<td>⚠️ <code>rule.Distinct on requests.StorePost.tags always passes, since it compares values only inside rule.Each: put it in rule.Each</code></td>
  </tr>
  <tr>
  <td>

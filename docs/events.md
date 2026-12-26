@@ -7,7 +7,7 @@ A notification can compile and still have no way to reach its recipient. An even
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for an event of a model or a user that never runs |
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
-| [`queuedmessage`](#queuedmessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
+| [`queuemessage`](#queuemessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
 | [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
 | [`mailbody`](#mailbody) | An HTML beside a `View`, or a `TextView` beside a `Text`, which the email never holds |
 
@@ -17,7 +17,10 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 ### notification
 
@@ -25,7 +28,7 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 
 #### A notifiable that can't receive a message
 
-❌ The second parameter of `Messages` is the notifiable. Its type needs a method for each channel that `Messages` fills in:
+The second parameter of `Messages` is the notifiable. Its type needs a method for each channel that `Messages` fills in:
 
 | Message | Method of the notifiable |
 | --- | --- |
@@ -58,7 +61,7 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>*requests.User can't receive the mail channel: implement mail.Recipient (give requests.User a method MailAddress() mail.Address)</code></td>
+<td>❌ <code>*requests.User can't receive the mail channel: implement mail.Recipient (give requests.User a method MailAddress() mail.Address)</code></td>
 </tr>
 <tr>
 <td>
@@ -82,7 +85,7 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>*requests.User can't receive the sms channel: implement sms.Notifiable (give requests.User a method SMSNumber() string)</code>. The messages may be built in a variable</td>
+<td>❌ <code>*requests.User can't receive the sms channel: implement sms.Notifiable (give requests.User a method SMSNumber() string)</code>. The messages may be built in a variable</td>
 </tr>
 <tr>
 <td>
@@ -107,14 +110,14 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>requests.Team can't receive the slack channel: implement slack.Notifiable (take a *requests.Team in Messages, since SlackRoute has a pointer receiver)</code>. The notifiable is a value</td>
+<td>❌ <code>requests.Team can't receive the slack channel: implement slack.Notifiable (take a *requests.Team in Messages, since SlackRoute has a pointer receiver)</code>. The notifiable is a value</td>
 </tr>
 </tbody>
 </table>
 
 #### A message that no channel sends
 
-❌ Laravel finds the channel of a message in `Channels` by its exact type.
+Laravel finds the channel of a message in `Channels` by its exact type.
 
 <table>
 <thead>
@@ -138,14 +141,14 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
+<td>❌ <code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
 </tr>
 </tbody>
 </table>
 
 #### A route of the wrong type
 
-❌ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sms"`, and a `slack.Route` for `"slack"`. A route of another type panics when a notification that is sent to it has a message for that channel. Without one, the route has no effect.
+A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sms"`, and a `slack.Route` for `"slack"`. A route of another type panics when a notification that is sent to it has a message for that channel. Without one, the route has no effect.
 
 <table>
 <thead>
@@ -164,7 +167,7 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code></td>
+<td>❌ <code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code></td>
 </tr>
 <tr>
 <td>
@@ -179,7 +182,7 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>the sms route in notification.Routes is a requests.Phone, but the channel takes a string</code>. The type must be exactly the channel's</td>
+<td>❌ <code>the sms route in notification.Routes is a requests.Phone, but the channel takes a string</code>. The type must be exactly the channel's</td>
 </tr>
 <tr>
 <td>
@@ -195,7 +198,7 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 ```
 
 </td>
-<td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route (put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...})</code></td>
+<td>❌ <code>the slack route in notification.Routes is a string, but the channel takes a slack.Route (put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...})</code></td>
 </tr>
 </tbody>
 </table>
@@ -205,8 +208,6 @@ Laravel builds the messages for all recipients before it sends any. So one of th
 Laravel looks for an optional method of an event by its exact signature. When yours has another one, or a pointer receiver while the event is a value, Laravel doesn't call it, and says nothing. A listener of the wrong type is as quiet: it never runs. These reports are in our words.
 
 #### A method that Laravel never calls
-
-⚠️ Nothing fails.
 
 | Method | Without it |
 | --- | --- |
@@ -252,7 +253,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>every subscriber gets the whole requests.OrderShipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+<td>⚠️ <code>every subscriber gets the whole requests.OrderShipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
 </tr>
 <tr>
 <td>
@@ -270,7 +271,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>requests.OrderShipped is never broadcast by a dispatch, since its BroadcastOn method has a pointer receiver and the event is a value: give the method a value receiver</code></td>
+<td>⚠️ <code>requests.OrderShipped is never broadcast by a dispatch, since its BroadcastOn method has a pointer receiver and the event is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -286,7 +287,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>in a transaction, the listeners of requests.OrderPlaced wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch() bool</code></td>
+<td>⚠️ <code>in a transaction, the listeners of requests.OrderPlaced wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch() bool</code></td>
 </tr>
 <tr>
 <td>
@@ -316,7 +317,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>requests.SendReceipt is queued for every event, since its ShouldQueue method has the wrong signature: declare it as ShouldQueue() bool</code></td>
+<td>⚠️ <code>requests.SendReceipt is queued for every event, since its ShouldQueue method has the wrong signature: declare it as ShouldQueue() bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -327,7 +328,7 @@ If you dispatch a value and also give its pointer to `Broadcaster.Event`, remove
 
 #### A listener that never runs
 
-⚠️ After a write, the `model` package dispatches `model.Created[User]`, `model.Updated[User]`, or `model.Deleted[User]`. The type argument is the model itself, also when you give `model.Create` a pointer. A listener runs only for events of exactly its type.
+After a write, the `model` package dispatches `model.Created[User]`, `model.Updated[User]`, or `model.Deleted[User]`. The type argument is the model itself, also when you give `model.Create` a pointer. A listener runs only for events of exactly its type.
 
 <table>
 <thead>
@@ -349,7 +350,7 @@ If you dispatch a value and also give its pointer to `Broadcaster.Event`, remove
 ```
 
 </td>
-<td><code>the listener for model.Created[*requests.User] never runs, since the model package dispatches model.Created[requests.User]: declare the listener's event as model.Created[requests.User]</code></td>
+<td>⚠️ <code>the listener for model.Created[*requests.User] never runs, since the model package dispatches model.Created[requests.User]: declare the listener's event as model.Created[requests.User]</code></td>
 </tr>
 <tr>
 <td>
@@ -372,7 +373,7 @@ If you dispatch a value and also give its pointer to `Broadcaster.Event`, remove
 ```
 
 </td>
-<td><code>the listener for model.Deleted[any] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
+<td>⚠️ <code>the listener for model.Deleted[any] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -399,7 +400,7 @@ The `auth` package does the same for a user who logs in or out: it dispatches `a
 ```
 
 </td>
-<td><code>the listener for auth.LoggedIn[*requests.Account] never runs, since the auth package dispatches auth.LoggedIn[requests.Account]: declare the listener's event as auth.LoggedIn[requests.Account]</code></td>
+<td>⚠️ <code>the listener for auth.LoggedIn[*requests.Account] never runs, since the auth package dispatches auth.LoggedIn[requests.Account]: declare the listener's event as auth.LoggedIn[requests.Account]</code></td>
 </tr>
 <tr>
 <td>
@@ -416,7 +417,7 @@ The `auth` package does the same for a user who logs in or out: it dispatches `a
 ```
 
 </td>
-<td><code>the listener for auth.LoggedOut[any] never runs, since no user who logs in has the type any: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
+<td>⚠️ <code>the listener for auth.LoggedOut[any] never runs, since no user who logs in has the type any: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -427,7 +428,7 @@ This analyzer checks who may listen on a channel. For what an event sends there,
 
 #### A channel pattern that Laravel can't read
 
-❌ Your application registers its channels when it boots, and `routing.Channels` panics on a pattern that it can't read. So one of these stops the boot. Each report is the panic, in the framework's words.
+Your application registers its channels when it boots, and `routing.Channels` panics on a pattern that it can't read. So one of these stops the boot. Each report is the panic, in the framework's words.
 
 A pattern isn't a route's path. Dots separate its parts. Each part is text of ASCII letters, digits, and `_ - = @ , ;`, or one whole `{parameter}`.
 
@@ -447,7 +448,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters} (name it orders.{order} here, in the event, and in the browser)</code>. An event then names <code>orders.42</code></td>
+<td>❌ <code>the broadcast channel orders/{order} isn't a channel name with {parameters} (name it orders.{order} here, in the event, and in the browser)</code>. An event then names <code>orders.42</code></td>
 </tr>
 <tr>
 <td>
@@ -467,7 +468,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug} (write {order}, and find it by slug in the callback)</code>. Only a route's path can name a field</td>
+<td>❌ <code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug} (write {order}, and find it by slug in the callback)</code>. Only a route's path can name a field</td>
 </tr>
 <tr>
 <td>
@@ -480,14 +481,14 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>the broadcast channel teams.{id}.rooms.{id} has an invalid or repeated parameter {id}</code></td>
+<td>❌ <code>the broadcast channel teams.{id}.rooms.{id} has an invalid or repeated parameter {id}</code></td>
 </tr>
 </tbody>
 </table>
 
 #### An encrypted channel
 
-❌ Laravel Go has no encrypted channels. It refuses each name that starts with `private-encrypted-`, whatever your callback says. The browser gets a `403`, and the log says that only private and presence channels need authorization.
+Laravel Go has no encrypted channels. It refuses each name that starts with `private-encrypted-`, whatever your callback says. The browser gets a `403`, and the log says that only private and presence channels need authorization.
 
 <table>
 <thead>
@@ -505,7 +506,7 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 ```
 
 </td>
-<td><code>no one can subscribe to the private channel encrypted-orders.{order}, since the framework refuses each name that starts with private-encrypted-: name it orders.{order} here, in the event, and in the browser</code></td>
+<td>❌ <code>no one can subscribe to the private channel encrypted-orders.{order}, since the framework refuses each name that starts with private-encrypted-: name it orders.{order} here, in the event, and in the browser</code></td>
 </tr>
 </tbody>
 </table>
@@ -568,7 +569,7 @@ The channels of a package come before those of your application, whatever the or
 
 #### A parameter that the pattern doesn't have
 
-❌ A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong. The other fix is to rename the parameter in the pattern, as in `orders.{order}`.
+A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong. The other fix is to rename the parameter in the pattern, as in `orders.{order}`.
 
 Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
 
@@ -598,7 +599,7 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 ```
 
 </td>
-<td><code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute</code></td>
+<td>❌ <code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute</code></td>
 </tr>
 <tr>
 <td>
@@ -617,16 +618,16 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 ```
 
 </td>
-<td><code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team"</code></td>
+<td>❌ <code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team"</code></td>
 </tr>
 </tbody>
 </table>
 
 When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`, and names the file and the line of the read.
 
-### queuedmessage
+### queuemessage
 
-⚠️ `Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
+`Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
 
 The report is in our words, since the framework says nothing.
 
@@ -646,7 +647,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>Send sends this email at once, since only Queue reads Delay: call Queue</code></td>
+<td>⚠️ <code>Send sends this email at once, since only Queue reads Delay: call Queue</code></td>
 </tr>
 <tr>
 <td>
@@ -657,7 +658,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>Send sends this notification at once, since only Queue reads OnQueue: call Queue</code></td>
+<td>⚠️ <code>Send sends this notification at once, since only Queue reads OnQueue: call Queue</code></td>
 </tr>
 <tr>
 <td>
@@ -671,7 +672,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>Send sends this text message at once, since only Queue reads OnConnection and Delay: call Queue</code></td>
+<td>⚠️ <code>Send sends this text message at once, since only Queue reads OnConnection and Delay: call Queue</code></td>
 </tr>
 </tbody>
 </table>
@@ -686,7 +687,7 @@ To send the message at once on purpose, remove the calls before `Send`.
 
 ### slackaction
 
-⚠️ A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
+A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
 
 <table>
 <thead>
@@ -716,7 +717,7 @@ To send the message at once on purpose, remove the calls before `Send`.
 ```
 
 </td>
-<td><code>a click on this button or menu does nothing, since the application doesn't list requests.Refund: add requests.Refund{} to laravel.Options.SlackActions</code></td>
+<td>⚠️ <code>a click on this button or menu does nothing, since the application doesn't list requests.Refund: add requests.Refund{} to laravel.Options.SlackActions</code></td>
 </tr>
 </tbody>
 </table>
@@ -757,14 +758,14 @@ A name with a `#` in it runs on no click, whether the action is listed or not. A
 ```
 
 </td>
-<td><code>a click never runs requests.Resend, since the framework cuts an action's name at its first "#": take the "#" out of the name</code></td>
+<td>⚠️ <code>a click never runs requests.Resend, since the framework cuts an action's name at its first "#": take the "#" out of the name</code></td>
 </tr>
 </tbody>
 </table>
 
 ### mailbody
 
-⚠️ A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
+A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
 
 The report is in our words, since the framework says nothing.
 
@@ -785,7 +786,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>this HTML is never sent, since View replaces it: remove HTML or View</code></td>
+<td>⚠️ <code>this HTML is never sent, since View replaces it: remove HTML or View</code></td>
 </tr>
 <tr>
 <td>
@@ -799,7 +800,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>this TextView is never rendered, since Text replaces it: remove TextView or Text</code></td>
+<td>⚠️ <code>this TextView is never rendered, since Text replaces it: remove TextView or Text</code></td>
 </tr>
 </tbody>
 </table>
@@ -1211,7 +1212,7 @@ func Channels(channel *routing.Channels) {
 
 The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go), [`shadowed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/shadowed.go), and [`shadowed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/unsure.go).
 
-### Silent cases of `queuedmessage`
+### Silent cases of `queuemessage`
 
 <table>
 <thead>

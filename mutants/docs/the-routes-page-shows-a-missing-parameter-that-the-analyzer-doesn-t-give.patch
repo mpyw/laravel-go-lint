@@ -3,15 +3,15 @@ the routes page shows a missing parameter that the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
-index 5ceac3afd5d8..3c5151a93d2b 100644
+index 6b31f966..15fa6156 100644
 --- a/docs/routes.md
 +++ b/docs/routes.md
-@@ -859,7 +859,7 @@
+@@ -584,7 +584,7 @@ A call that leaves out a parameter of the route's path or domain fails, unless t
  ```
  
  </td>
--<td><code>route "comments.show": missing the "comment" parameter</code></td>
-+<td><code>route "comments.show": missing the "post" parameter</code></td>
+-<td>❌ <code>route "comments.show": missing the "comment" parameter</code></td>
++<td>❌ <code>route "comments.show": missing the "post" parameter</code></td>
  </tr>
  </tbody>
  </table>

@@ -10,7 +10,10 @@ The methods, the prompts, and the markup of a console command are checked today.
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `c` is the `*console.Console` of a command. `Base` is a struct with the `Name`, `Description`, and `Run` methods that make a type a command.
 
@@ -105,7 +108,7 @@ A user who gives an ignored option or argument gets an error, such as ``unexpect
 
 #### An option that is lost
 
-⚠️ A `Flags` method with a value receiver gets a copy of the command. An option that it binds to a field of that copy is parsed, checked, and shown in the help. `Run` never sees it, nor its default. It finds the field as it was when the command was listed, which is most often the zero value. This holds for a command that is listed as a pointer too.
+A `Flags` method with a value receiver gets a copy of the command. An option that it binds to a field of that copy is parsed, checked, and shown in the help. `Run` never sees it, nor its default. It finds the field as it was when the command was listed, which is most often the zero value. This holds for a command that is listed as a pointer too.
 
 <table>
 <thead>
@@ -138,7 +141,7 @@ A user who gives an ignored option or argument gets an error, such as ``unexpect
 ```
 
 </td>
-<td><code>p.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *requests.Prune, and list a *requests.Prune</code></td>
+<td>⚠️ <code>p.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *requests.Prune, and list a *requests.Prune</code></td>
 </tr>
 </tbody>
 </table>
@@ -147,7 +150,7 @@ A method that binds several options has one report, at the first.
 
 #### Many before the last argument
 
-❌ Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. When the argument takes one value, remove `Many`. The report is in our words, and reads a method that starts by returning a literal.
+Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. When the argument takes one value, remove `Many`. The report is in our words, and reads a method that starts by returning a literal.
 
 <table>
 <thead>
@@ -170,7 +173,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>IDS takes only one value, since Many works only on the last argument: list it last</code></td>
+<td>❌ <code>IDS takes only one value, since Many works only on the last argument: list it last</code></td>
 </tr>
 </tbody>
 </table>
@@ -179,7 +182,7 @@ A method that binds several options has one report, at the first.
 
 #### A default or a check of another type
 
-❌ A prompt of a command returns an error each time, before it asks, when a default isn't of the type of its answers, or when `console.Validate` has a function of another type. The answers of `Ask`, `Secret`, `Choice`, and `MultiChoice` are strings. Those of the others have the type of the values of their items.
+A prompt of a command returns an error each time, before it asks, when a default isn't of the type of its answers, or when `console.Validate` has a function of another type. The answers of `Ask`, `Secret`, `Choice`, and `MultiChoice` are strings. Those of the others have the type of the values of their items.
 
 <table>
 <thead>
@@ -195,7 +198,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>the default 8080 of the prompt "Which port?" is a int, but its answers are string</code></td>
+<td>❌ <code>the default 8080 of the prompt "Which port?" is a int, but its answers are string</code></td>
 </tr>
 <tr>
 <td>
@@ -211,7 +214,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>the default staging of the prompt "Where?" is a string, but its answers are requests.Env</code></td>
+<td>❌ <code>the default staging of the prompt "Where?" is a string, but its answers are requests.Env</code></td>
 </tr>
 <tr>
 <td>
@@ -223,7 +226,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>the default 1 of the prompt "Which?" is a int, but its answers are string</code></td>
+<td>❌ <code>the default 1 of the prompt "Which?" is a int, but its answers are string</code></td>
 </tr>
 <tr>
 <td>
@@ -240,14 +243,14 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>the prompt "Which port?" validates its answers as int, but they're string (give Validate a func(string) error, and parse the number in it)</code></td>
+<td>❌ <code>the prompt "Which port?" validates its answers as int, but they're string (give Validate a func(string) error, and parse the number in it)</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A default of a search
 
-❌ The results of a `Search` come from its function, so it takes no default. A prompt that needs one can be a `Select`.
+The results of a `Search` come from its function, so it takes no default. A prompt that needs one can be a `Select`.
 
 <table>
 <thead>
@@ -267,7 +270,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>the search prompt "Which user?" doesn't accept a default</code></td>
+<td>❌ <code>the search prompt "Which user?" doesn't accept a default</code></td>
 </tr>
 </tbody>
 </table>
@@ -276,7 +279,7 @@ A method that binds several options has one report, at the first.
 
 #### A tag that is printed
 
-⚠️ `Markup` styles its text with tags of `fg`, `bg`, and `options`, such as `<fg=red;options=bold>`. It prints a tag that it doesn't know as it is. The tags of Laravel's console, such as `<info>`, are among those. The report is in the analyzer's own words.
+`Markup` styles its text with tags of `fg`, `bg`, and `options`, such as `<fg=red;options=bold>`. It prints a tag that it doesn't know as it is. The tags of Laravel's console, such as `<info>`, are among those. The report is in the analyzer's own words.
 
 <table>
 <thead>
@@ -292,7 +295,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>Markup prints &lt;info&gt; as text, since it isn't a style of Markup: write &lt;fg=green&gt;...&lt;/&gt;</code></td>
+<td>⚠️ <code>Markup prints &lt;info&gt; as text, since it isn't a style of Markup: write &lt;fg=green&gt;...&lt;/&gt;</code></td>
 </tr>
 <tr>
 <td>
@@ -303,7 +306,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>Markup prints &lt;fg=grey&gt; as text, since it doesn't know fg=grey</code></td>
+<td>⚠️ <code>Markup prints &lt;fg=grey&gt; as text, since it doesn't know fg=grey</code></td>
 </tr>
 </tbody>
 </table>

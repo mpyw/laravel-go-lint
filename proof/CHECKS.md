@@ -33,7 +33,7 @@ Some analyzers use other words:
 | `workflow`, on tags | The framework ignores the tag, without a message |
 | `workflow`, on mail and texts outside a step | They are sent twice, without a message |
 | `event` | The framework ignores the method or the listener, without a message |
-| `queuedmessage` | The framework ignores the delay and the queue, without a message |
+| `queuemessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
@@ -135,7 +135,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A lock that `cachelock` reports | Never release it, or let the work run beside the owner |
 | A duration that `durationunit` reports for a lock or a value of the cache | End it at once |
 | A close that `redisclient` reports | Leave the connection closed for the next command |
-| A message that `queuedmessage` reports | Send it, and queue none |
+| A message that `queuemessage` reports | Send it, and queue none |
 | An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
@@ -251,7 +251,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
-[The oracle of `queuedmessage`](../testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
+[The oracle of `queuemessage`](../testdata/oracle/queue_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
 
 [The oracle of `mailbody`](../testdata/oracle/mail_body_test.go) sends each email with a fake in place of the provider, and with views of its own. One with a report must go out without the body that it writes, and one without must hold it, or the view that stands in for an empty one.
 

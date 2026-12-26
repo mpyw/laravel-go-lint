@@ -1,6 +1,6 @@
 any call before Send places a message
 
-Check: go test -count=1 ./queuedmessage
+Check: go test -count=1 ./queuemessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
 index 841b8e251d87..dba6b6ec1386 100644

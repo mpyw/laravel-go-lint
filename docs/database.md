@@ -11,7 +11,10 @@ The code that uses `go.laravel.com/db` is checked today. A mistake in any of the
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. Most reports are in the framework's words. What follows them in parentheses is a hint of the analyzer's own.
 
@@ -31,7 +34,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 
 #### Operators
 
-❌ The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`. The builder ignores case and the spaces around one, so `"LIKE"` and `" = "` pass.
+The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`. The builder ignores case and the spaces around one, so `"LIKE"` and `" = "` pass.
 
 `ids` is a slice of IDs, and `posts` is a `*db.Query`.
 
@@ -50,7 +53,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;in&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereIn, which takes no operator)</code></td>
+<td>❌ <code>&quot;in&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereIn, which takes no operator)</code></td>
 </tr>
 <tr>
 <td>
@@ -62,7 +65,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td>❌ <code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
 </tr>
 <tr>
 <td>
@@ -74,7 +77,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;ILIKE&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereLike, with false to ignore case)</code></td>
+<td>❌ <code>&quot;ILIKE&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereLike, with false to ignore case)</code></td>
 </tr>
 <tr>
 <td>
@@ -87,7 +90,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td>❌ <code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
 </tr>
 <tr>
 <td>
@@ -100,7 +103,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td>❌ <code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
 </tr>
 <tr>
 <td>
@@ -112,7 +115,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;=&gt;&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td>❌ <code>&quot;=&gt;&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
 </tr>
 <tr>
 <td>
@@ -125,7 +128,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 ```
 
 </td>
-<td><code>&quot;=&gt;&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td>❌ <code>&quot;=&gt;&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
 </tr>
 </tbody>
 </table>
@@ -150,7 +153,7 @@ These methods take an operator:
 
 #### Values that can't be a list
 
-❌ `WhereIn` and `WhereNotIn` take a slice, an array, or a subquery, which is a `*db.Query`. `FindMany` hands its keys to `WhereIn`, and `db.In` takes a slice or an array. The analyzer reports a value of any other type.
+`WhereIn` and `WhereNotIn` take a slice, an array, or a subquery, which is a `*db.Query`. `FindMany` hands its keys to `WhereIn`, and `db.In` takes a slice or an array. The analyzer reports a value of any other type.
 
 `id` is an `int64`, `ids` is a slice of IDs, and `ctx` is a context.
 
@@ -169,7 +172,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64</code></td>
+<td>❌ <code>WhereIn needs a slice or a subquery, but it was given int64</code></td>
 </tr>
 <tr>
 <td>
@@ -181,7 +184,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64 (for one value, use WhereNe)</code></td>
+<td>❌ <code>WhereIn needs a slice or a subquery, but it was given int64 (for one value, use WhereNe)</code></td>
 </tr>
 <tr>
 <td>
@@ -192,7 +195,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64 (for one key, use Find)</code></td>
+<td>❌ <code>WhereIn needs a slice or a subquery, but it was given int64 (for one key, use Find)</code></td>
 </tr>
 <tr>
 <td>
@@ -204,7 +207,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given db.Expr (remove db.In: WhereIn takes the list itself)</code></td>
+<td>❌ <code>WhereIn needs a slice or a subquery, but it was given db.Expr (remove db.In: WhereIn takes the list itself)</code></td>
 </tr>
 <tr>
 <td>
@@ -217,7 +220,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given *model.Builder[example.com/app/model/models.User] (end it with Select and one column, which makes a subquery)</code></td>
+<td>❌ <code>WhereIn needs a slice or a subquery, but it was given *model.Builder[example.com/app/model/models.User] (end it with Select and one column, which makes a subquery)</code></td>
 </tr>
 <tr>
 <td>
@@ -229,7 +232,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>In needs a slice, but it was given int64</code></td>
+<td>❌ <code>In needs a slice, but it was given int64</code></td>
 </tr>
 </tbody>
 </table>
@@ -244,7 +247,7 @@ The report is at the value, and the framework's words end with the value's type.
 
 #### Values that can't be an embedding
 
-❌ `WhereVectorSimilarTo` and `OrderByVectorDistance` take a `string`, a `db.Vector` or a pointer to one, a `[]float32`, or what `db.Embed` returns. The analyzer reports a value of any other type, including one defined from these, such as `type Text string`.
+`WhereVectorSimilarTo` and `OrderByVectorDistance` take a `string`, a `db.Vector` or a pointer to one, a `[]float32`, or what `db.Embed` returns. The analyzer reports a value of any other type, including one defined from these, such as `type Text string`.
 
 `floats` is a `[]float64`.
 
@@ -268,7 +271,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64 (make a new []float32, and convert each number to float32)</code></td>
+<td>❌ <code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64 (make a new []float32, and convert each number to float32)</code></td>
 </tr>
 <tr>
 <td>
@@ -285,7 +288,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64 (make a new []float32, and convert each number to float32)</code></td>
+<td>❌ <code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64 (make a new []float32, and convert each number to float32)</code></td>
 </tr>
 <tr>
 <td>
@@ -303,7 +306,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got &lt;nil&gt;</code></td>
+<td>❌ <code>OrderByVectorDistance expects a string, db.Vector, or []float32, got &lt;nil&gt;</code></td>
 </tr>
 </tbody>
 </table>
@@ -315,7 +318,7 @@ The report is at the value, and the framework's words end with the value's type.
 
 #### Destinations that aren't the pointer a scan needs
 
-❌ A method that scans rows into a value needs the value's pointer. `GetInto`, `SelectInto`, and each destination of `SelectSets` need a pointer to a slice. The others need a pointer to anything. Without it, the framework panics.
+A method that scans rows into a value needs the value's pointer. `GetInto`, `SelectInto`, and each destination of `SelectSets` need a pointer to a slice. The others need a pointer to anything. Without it, the framework panics.
 
 `users` and `comments` are slices of models, `user` is a `User`, and `id` is an `int64`.
 
@@ -334,7 +337,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>scanning rows needs a pointer to a slice, but it was given []models.User</code></td>
+<td>❌ <code>scanning rows needs a pointer to a slice, but it was given []models.User</code></td>
 </tr>
 <tr>
 <td>
@@ -346,7 +349,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>scanning rows needs a pointer to a slice, but it was given *models.User (for one row, use FirstInto)</code></td>
+<td>❌ <code>scanning rows needs a pointer to a slice, but it was given *models.User (for one row, use FirstInto)</code></td>
 </tr>
 <tr>
 <td>
@@ -358,7 +361,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>scanning rows needs a pointer to a slice, but it was given []models.User</code></td>
+<td>❌ <code>scanning rows needs a pointer to a slice, but it was given []models.User</code></td>
 </tr>
 <tr>
 <td>
@@ -371,7 +374,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>scanning rows needs a pointer to a slice, but it was given []models.Comment</code></td>
+<td>❌ <code>scanning rows needs a pointer to a slice, but it was given []models.Comment</code></td>
 </tr>
 <tr>
 <td>
@@ -384,7 +387,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>Sole needs a pointer, but it was given models.User</code></td>
+<td>❌ <code>Sole needs a pointer, but it was given models.User</code></td>
 </tr>
 <tr>
 <td>
@@ -396,7 +399,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on struct Value (give FirstInto a pointer, such as &amp;user)</code></td>
+<td>❌ <code>reflect: call of reflect.Value.Elem on struct Value (give FirstInto a pointer, such as &amp;user)</code></td>
 </tr>
 <tr>
 <td>
@@ -409,7 +412,7 @@ The report is at the value, and the framework's words end with the value's type.
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on slice Value (give DeleteReturningInto a pointer, such as &amp;users)</code></td>
+<td>❌ <code>reflect: call of reflect.Value.Elem on slice Value (give DeleteReturningInto a pointer, such as &amp;users)</code></td>
 </tr>
 </tbody>
 </table>
@@ -433,7 +436,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 
 #### Updates and deletes that the query can't take
 
-❌ An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
+An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
 
 `posts` is a `*db.Query`, and `id` is an `int64`.
 
@@ -457,7 +460,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 ```
 
 </td>
-<td><code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
+<td>❌ <code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
 </tr>
 <tr>
 <td>
@@ -474,7 +477,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 ```
 
 </td>
-<td><code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
+<td>❌ <code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
 </tr>
 <tr>
 <td>
@@ -487,7 +490,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 ```
 
 </td>
-<td><code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
+<td>❌ <code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
 </tr>
 <tr>
 <td>
@@ -501,7 +504,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 ```
 
 </td>
-<td><code>the query reads the subquery p, so it can't insert, update, or delete rows (write to a table with db.Table, and filter it by a subquery)</code></td>
+<td>❌ <code>the query reads the subquery p, so it can't insert, update, or delete rows (write to a table with db.Table, and filter it by a subquery)</code></td>
 </tr>
 </tbody>
 </table>
@@ -519,7 +522,7 @@ The report is at the method that writes. It is the framework's error without its
 
 #### Rows that `db.Rows` can't write
 
-❌ `db.Rows` writes a slice of structs or of `db.Values` as the rows of an insert. The query returns an error, and runs no SQL, when a struct has no field for a column, when the items are of another type, or when no column is named. A field's column is its `db` tag, or its name in snake case.
+`db.Rows` writes a slice of structs or of `db.Values` as the rows of an insert. The query returns an error, and runs no SQL, when a struct has no field for a column, when the items are of another type, or when no column is named. A field's column is its `db` tag, or its name in snake case.
 
 `users` is a slice of `User`, and `user` is one.
 
@@ -539,7 +542,7 @@ The report is at the method that writes. It is the framework's error without its
 ```
 
 </td>
-<td><code>Rows was given models.User, which has no field for the column emial (did you mean &quot;email&quot;?)</code></td>
+<td>❌ <code>Rows was given models.User, which has no field for the column emial (did you mean &quot;email&quot;?)</code></td>
 </tr>
 <tr>
 <td>
@@ -553,7 +556,7 @@ The report is at the method that writes. It is the framework's error without its
 ```
 
 </td>
-<td><code>Rows needs rows that are structs or db.Values, but it was given string</code></td>
+<td>❌ <code>Rows needs rows that are structs or db.Values, but it was given string</code></td>
 </tr>
 <tr>
 <td>
@@ -566,7 +569,7 @@ The report is at the method that writes. It is the framework's error without its
 ```
 
 </td>
-<td><code>Rows needs a slice, but it was given models.User</code></td>
+<td>❌ <code>Rows needs a slice, but it was given models.User</code></td>
 </tr>
 <tr>
 <td>
@@ -579,7 +582,7 @@ The report is at the method that writes. It is the framework's error without its
 ```
 
 </td>
-<td><code>Rows needs at least one row and one column</code></td>
+<td>❌ <code>Rows needs at least one row and one column</code></td>
 </tr>
 </tbody>
 </table>
@@ -591,7 +594,7 @@ The report is the framework's error, without its `db: ` prefix, and with the nea
 
 #### A slice bound to `in (?)`
 
-❌ In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value. `db.In` refuses an empty slice, so check for one first when the slice can be empty.
+In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value. `db.In` refuses an empty slice, so check for one first when the slice can be empty.
 
 <table>
 <thead>
@@ -609,7 +612,7 @@ The report is the framework's error, without its `db: ` prefix, and with the nea
 ```
 
 </td>
-<td><code>in (?) doesn't search the items of ids, since a []int64 is bound as one value: write db.In(ids)</code></td>
+<td>❌ <code>in (?) doesn't search the items of ids, since a []int64 is bound as one value: write db.In(ids)</code></td>
 </tr>
 <tr>
 <td>
@@ -621,7 +624,7 @@ The report is the framework's error, without its `db: ` prefix, and with the nea
 ```
 
 </td>
-<td><code>in (?) doesn't search the items of ids, since a []int64 is bound as one value: write db.In(ids)</code></td>
+<td>❌ <code>in (?) doesn't search the items of ids, since a []int64 is bound as one value: write db.In(ids)</code></td>
 </tr>
 </tbody>
 </table>
@@ -641,7 +644,7 @@ These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `Se
 
 #### More values than placeholders
 
-❌ SQLite's driver doesn't count the values. It drops those that no `?` takes, or gives them to a later `?` of the query, without an error. So the mistake passes on SQLite, and MySQL and PostgreSQL refuse the query.
+SQLite's driver doesn't count the values. It drops those that no `?` takes, or gives them to a later `?` of the query, without an error. So the mistake passes on SQLite, and MySQL and PostgreSQL refuse the query.
 
 <table>
 <thead>
@@ -659,7 +662,7 @@ These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `Se
 ```
 
 </td>
-<td><code>this query fails, or misses id on SQLite, since this SQL has 1 ? outside quotes for 2 values: write a ? for id, or remove id</code></td>
+<td>❌ <code>this query fails, or misses id on SQLite, since this SQL has 1 ? outside quotes for 2 values: write a ? for id, or remove id</code></td>
 </tr>
 <tr>
 <td>
@@ -671,7 +674,7 @@ These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `Se
 ```
 
 </td>
-<td><code>this query fails, or misses name on SQLite, since this SQL has 0 ? outside quotes for 1 values: write a ? for name, or remove name</code></td>
+<td>❌ <code>this query fails, or misses name on SQLite, since this SQL has 0 ? outside quotes for 1 values: write a ? for name, or remove name</code></td>
 </tr>
 </tbody>
 </table>
@@ -680,7 +683,7 @@ The same functions and methods take raw SQL as for [a slice for `in (?)`](#a-sli
 
 #### Queries in the loop of a cursor
 
-❌ A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
+A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
 
 <table>
 <thead>
@@ -713,7 +716,7 @@ The same functions and methods take raw SQL as for [a slice for `in (?)`](#a-sli
 ```
 
 </td>
-<td><code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code></td>
+<td>❌ <code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code></td>
 </tr>
 <tr>
 <td>
@@ -742,7 +745,7 @@ The same functions and methods take raw SQL as for [a slice for `in (?)`](#a-sli
 ```
 
 </td>
-<td><code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code>. A migration runs in a transaction, unless it has <code>NoTransaction</code>. <code>retitle</code> updates the post with the context that it is given</td>
+<td>❌ <code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code>. A migration runs in a transaction, unless it has <code>NoTransaction</code>. <code>retitle</code> updates the post with the context that it is given</td>
 </tr>
 </tbody>
 </table>
@@ -760,7 +763,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 
 #### Loops that drop a query's error
 
-⚠️ `Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the error once, and end. A loop with one variable, or with `_` for the second, runs its body once more, and then ends as if it were done. Nothing fails. The value is then the zero value, which is no row. When a relationship of `With` fails to load, `Chunk`, `ChunkByID`, and `ChunkByIDDesc` give the real page, whose models lack that relationship.
+`Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the error once, and end. A loop with one variable, or with `_` for the second, runs its body once more, and then ends as if it were done. Nothing fails. The value is then the zero value, which is no row. When a relationship of `With` fails to load, `Chunk`, `ChunkByID`, and `ChunkByIDDesc` give the real page, whose models lack that relationship.
 
 <table>
 <thead>
@@ -781,7 +784,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Cursor: write for user, err := range, and return err when it isn't nil</code></td>
+<td>⚠️ <code>a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Cursor: write for user, err := range, and return err when it isn't nil</code></td>
 </tr>
 <tr>
 <td>
@@ -797,7 +800,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Chunk: write for _, err := range, and return err when it isn't nil</code></td>
+<td>⚠️ <code>a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Chunk: write for _, err := range, and return err when it isn't nil</code></td>
 </tr>
 </tbody>
 </table>
@@ -806,7 +809,7 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 
 #### A `Chunk` whose loop changes what the query matches
 
-⚠️ `Chunk` reads each page with an offset. When the loop takes the rows that it read out of what the query matches, as by deleting them, the next page skips as many rows as were taken out. Nothing fails, and a table with fewer rows than a page passes. `ChunkByID` pages past the last ID instead.
+`Chunk` reads each page with an offset. When the loop takes the rows that it read out of what the query matches, as by deleting them, the next page skips as many rows as were taken out. Nothing fails, and a table with fewer rows than a page passes. `ChunkByID` pages past the last ID instead.
 
 <table>
 <thead>
@@ -831,7 +834,7 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 ```
 
 </td>
-<td><code>Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID</code></td>
+<td>⚠️ <code>Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID</code></td>
 </tr>
 <tr>
 <td>
@@ -851,7 +854,7 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 ```
 
 </td>
-<td><code>Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID</code></td>
+<td>⚠️ <code>Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID</code></td>
 </tr>
 </tbody>
 </table>
@@ -899,7 +902,7 @@ A listener of the write itself, such as one of `model.Deleted`, isn't seen, nor 
 
 #### Column defaults
 
-❌ `Default` takes a string, a bool, an integer, a float, nil, or a `db.Raw`. The analyzer reports a value of any other type, including one defined from these, such as `time.Duration` or `type Status string`. It also reports a `db.Raw` with arguments, since a default can't bind them.
+`Default` takes a string, a bool, an integer, a float, nil, or a `db.Raw`. The analyzer reports a value of any other type, including one defined from these, such as `time.Duration` or `type Status string`. It also reports a `db.Raw` with arguments, since a default can't bind them.
 
 `table` is a `*schema.Blueprint`, and `score` is a `Score`, which is defined as `type Score int`.
 
@@ -918,7 +921,7 @@ A listener of the write itself, such as one of `model.Deleted`, isn't seen, nor 
 ```
 
 </td>
-<td><code>the default of `score` is a models.Score: use a string, a number, a bool, or db.Raw</code></td>
+<td>❌ <code>the default of `score` is a models.Score: use a string, a number, a bool, or db.Raw</code></td>
 </tr>
 <tr>
 <td>
@@ -930,7 +933,7 @@ A listener of the write itself, such as one of `model.Deleted`, isn't seen, nor 
 ```
 
 </td>
-<td><code>the default of `timeout` is a time.Duration: use a string, a number, a bool, or db.Raw</code></td>
+<td>❌ <code>the default of `timeout` is a time.Duration: use a string, a number, a bool, or db.Raw</code></td>
 </tr>
 <tr>
 <td>
@@ -942,7 +945,7 @@ A listener of the write itself, such as one of `model.Deleted`, isn't seen, nor 
 ```
 
 </td>
-<td><code>the default of `tags` is a []string: use a string, a number, a bool, or db.Raw</code></td>
+<td>❌ <code>the default of `tags` is a []string: use a string, a number, a bool, or db.Raw</code></td>
 </tr>
 <tr>
 <td>
@@ -954,7 +957,7 @@ A listener of the write itself, such as one of `model.Deleted`, isn't seen, nor 
 ```
 
 </td>
-<td><code>the default of `seats` can't have ? placeholders: write its values into the SQL</code></td>
+<td>❌ <code>the default of `seats` can't have ? placeholders: write its values into the SQL</code></td>
 </tr>
 </tbody>
 </table>
@@ -969,7 +972,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 
 #### Calls that a blueprint refuses
 
-❌ Some calls of a blueprint can't work on any database. The blueprint keeps the error, and `Create` or `Alter` returns it.
+Some calls of a blueprint can't work on any database. The blueprint keeps the error, and `Create` or `Alter` returns it.
 
 <table>
 <thead>
@@ -985,7 +988,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 ```
 
 </td>
-<td><code>the enum column `status` needs at least one value</code></td>
+<td>❌ <code>the enum column `status` needs at least one value</code></td>
 </tr>
 <tr>
 <td>
@@ -996,7 +999,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 ```
 
 </td>
-<td><code>Fixed is for Binary columns, but `token` isn't one (for text of a fixed length, use Char without Fixed)</code></td>
+<td>❌ <code>Fixed is for Binary columns, but `token` isn't one (for text of a fixed length, use Char without Fixed)</code></td>
 </tr>
 <tr>
 <td>
@@ -1010,7 +1013,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 ```
 
 </td>
-<td><code>the column `title` can't change in Create, which makes a new table: use Alter</code></td>
+<td>❌ <code>the column `title` can't change in Create, which makes a new table: use Alter</code></td>
 </tr>
 <tr>
 <td>
@@ -1026,7 +1029,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 ```
 
 </td>
-<td><code>an index on `posts` needs at least one column</code></td>
+<td>❌ <code>an index on `posts` needs at least one column</code></td>
 </tr>
 <tr>
 <td>
@@ -1041,7 +1044,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 ```
 
 </td>
-<td><code>the foreign key `posts_user_id_foreign` references no table: call References or Constrained</code></td>
+<td>❌ <code>the foreign key `posts_user_id_foreign` references no table: call References or Constrained</code></td>
 </tr>
 </tbody>
 </table>
@@ -1058,7 +1061,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 
 #### A column's place in a new table
 
-❌ `After` and `First` place a column that `schema.Alter` adds, on MySQL and MariaDB. The framework writes the place into the `create table` of `schema.Create` too, where MySQL and MariaDB have no such words, and refuse the statement. SQLite and PostgreSQL get no place, so a test on SQLite passes.
+`After` and `First` place a column that `schema.Alter` adds, on MySQL and MariaDB. The framework writes the place into the `create table` of `schema.Create` too, where MySQL and MariaDB have no such words, and refuse the statement. SQLite and PostgreSQL get no place, so a test on SQLite passes.
 
 <table>
 <thead>
@@ -1079,7 +1082,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 ```
 
 </td>
-<td><code>After makes Create fail on MySQL and MariaDB, since only Alter can place a column: remove After, and move this column's call to its place</code></td>
+<td>❌ <code>After makes Create fail on MySQL and MariaDB, since only Alter can place a column: remove After, and move this column's call to its place</code></td>
 </tr>
 <tr>
 <td>
@@ -1098,7 +1101,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 ```
 
 </td>
-<td><code>After makes Create fail on MySQL and MariaDB, since only Alter can place a column: move the columns out of After, to their place</code></td>
+<td>❌ <code>After makes Create fail on MySQL and MariaDB, since only Alter can place a column: move the columns out of After, to their place</code></td>
 </tr>
 </tbody>
 </table>
@@ -1107,7 +1110,7 @@ The report is at the method, and in our words. MySQL's own error is of a syntax 
 
 #### An index built online in a transaction
 
-❌ `Online` builds an index on PostgreSQL without blocking writes, which PostgreSQL refuses to do in a transaction. `migrate` runs each migration in one, unless its entry has `NoTransaction`. The other databases ignore `Online`, so a test on SQLite passes.
+`Online` builds an index on PostgreSQL without blocking writes, which PostgreSQL refuses to do in a transaction. `migrate` runs each migration in one, unless its entry has `NoTransaction`. The other databases ignore `Online`, so a test on SQLite passes.
 
 <table>
 <thead>
@@ -1136,7 +1139,7 @@ The report is at the method, and in our words. MySQL's own error is of a syntax 
 ```
 
 </td>
-<td><code>Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: add NoTransaction: true to the db.Migration that runs indexPostsSlug</code></td>
+<td>❌ <code>Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: add NoTransaction: true to the db.Migration that runs indexPostsSlug</code></td>
 </tr>
 <tr>
 <td>
@@ -1161,7 +1164,7 @@ The report is at the method, and in our words. MySQL's own error is of a syntax 
 ```
 
 </td>
-<td><code>Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: remove Online, which the index of a new table doesn't need</code></td>
+<td>❌ <code>Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: remove Online, which the index of a new table doesn't need</code></td>
 </tr>
 </tbody>
 </table>
@@ -1178,7 +1181,7 @@ The analyzer doesn't know your database. An application that never runs on Postg
 
 #### Seeders with one name
 
-⚠️ `db:seed` runs each name once, and `laravel.CallSeeder` finds the first seeder of a name. So a seeder with the name of an earlier one never runs, and nothing says so.
+`db:seed` runs each name once, and `laravel.CallSeeder` finds the first seeder of a name. So a seeder with the name of an earlier one never runs, and nothing says so.
 
 <table>
 <thead>
@@ -1197,7 +1200,7 @@ The analyzer doesn't know your database. An application that never runs on Postg
 ```
 
 </td>
-<td><code>this seeder never runs, since an earlier one in the list has the name `users` too: give it a name of its own</code></td>
+<td>⚠️ <code>this seeder never runs, since an earlier one in the list has the name `users` too: give it a name of its own</code></td>
 </tr>
 </tbody>
 </table>
@@ -1206,7 +1209,7 @@ The report is at the later seeder, and in our words. When both run the same func
 
 #### The list of migrations
 
-❌ A package lists its migrations in `var All = []db.Migration{…}`. The framework refuses the whole list when an entry has no name or no `Run` function, or when two entries have one name.
+A package lists its migrations in `var All = []db.Migration{…}`. The framework refuses the whole list when an entry has no name or no `Run` function, or when two entries have one name.
 
 <table>
 <thead>
@@ -1226,7 +1229,7 @@ The report is at the later seeder, and in our words. When both run the same func
 ```
 
 </td>
-<td><code>a migration has no name</code></td>
+<td>❌ <code>a migration has no name</code></td>
 </tr>
 <tr>
 <td>
@@ -1241,7 +1244,7 @@ The report is at the later seeder, and in our words. When both run the same func
 ```
 
 </td>
-<td><code>the migration `2026_11_10_120000_create_posts_table` has no Run function</code></td>
+<td>❌ <code>the migration `2026_11_10_120000_create_posts_table` has no Run function</code></td>
 </tr>
 <tr>
 <td>
@@ -1261,7 +1264,7 @@ The report is at the later seeder, and in our words. When both run the same func
 ```
 
 </td>
-<td><code>two migrations are named `2026_11_10_120000_create_posts_table`</code></td>
+<td>❌ <code>two migrations are named `2026_11_10_120000_create_posts_table`</code></td>
 </tr>
 </tbody>
 </table>
@@ -1270,11 +1273,9 @@ The report is at the entry, and for a name that is taken, at the later one. It i
 
 #### Migration files that aren't in `All`
 
-⚠️ Go can't find the functions of a directory while a program runs, so `migrate` runs only what `All` lists. A file that you add by hand, or that a merge drops from the list, is skipped. The analyzer reports such a file at its `package` clause, in the words of `migrate:status`:
+Go can't find the functions of a directory while a program runs, so `migrate` runs only what `All` lists. A file that you add by hand, or that a merge drops from the list, is skipped. The analyzer reports such a file at its `package` clause, in the words of `migrate:status`:
 
-```text
-The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it. (to run it, add {Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable} to All)
-```
+⚠️ ``The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it. (to run it, add {Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable} to All)``
 
 The file is right, and the change is in the one that has `All`, which is most often `database/migrations/migrations.go`:
 
@@ -1388,7 +1389,7 @@ It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `
 
 #### A comparison with `sql.ErrNoRows`
 
-⚠️ A query of `go.laravel.com/db` or `go.laravel.com/model` that finds no row returns a `*db.NotFoundError`. It matches `sql.ErrNoRows` for `errors.Is`, and isn't equal to it. So `err == sql.ErrNoRows` is never true for a missing row, and `err != sql.ErrNoRows` always is. The code that was meant for a missing row doesn't run. The report is in our words. `db.IsNotFound(err)` is right too.
+A query of `go.laravel.com/db` or `go.laravel.com/model` that finds no row returns a `*db.NotFoundError`. It matches `sql.ErrNoRows` for `errors.Is`, and isn't equal to it. So `err == sql.ErrNoRows` is never true for a missing row, and `err != sql.ErrNoRows` always is. The code that was meant for a missing row doesn't run. The report is in our words. `db.IsNotFound(err)` is right too.
 
 <table>
 <thead>
@@ -1411,7 +1412,7 @@ It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `
 ```
 
 </td>
-<td><code>this never matches a missing row, since model.Find returns a *db.NotFoundError, not sql.ErrNoRows itself: use errors.Is(err, sql.ErrNoRows)</code></td>
+<td>⚠️ <code>this never matches a missing row, since model.Find returns a *db.NotFoundError, not sql.ErrNoRows itself: use errors.Is(err, sql.ErrNoRows)</code></td>
 </tr>
 </tbody>
 </table>

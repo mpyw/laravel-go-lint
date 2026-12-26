@@ -9,7 +9,10 @@ Cache locks, and closes of a Redis client, are checked today. The other checks a
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `r` is the `*web.Request` of a handler, and `generate` is a function that needs a lock.
 
@@ -21,7 +24,7 @@ A lock of `cache` that is taken or released wrongly gives no error. One with a l
 
 #### A lock that is never released
 
-⚠️ Each call of `cache.Lock` makes a lock with an owner of its own, also for the same name. Only the owner that took a lock can release it, so `Release` on a new one returns false, and the lock stays until its lifetime ends.
+Each call of `cache.Lock` makes a lock with an owner of its own, also for the same name. Only the owner that took a lock can release it, so `Release` on a new one returns false, and the lock stays until its lifetime ends.
 
 <table>
 <thead>
@@ -44,7 +47,7 @@ A lock of `cache` that is taken or released wrongly gives no error. One with a l
 ```
 
 </td>
-<td><code>this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on that one, or, in another process, on cache.RestoreLock with its Owner</code></td>
+<td>⚠️ <code>this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on that one, or, in another process, on cache.RestoreLock with its Owner</code></td>
 </tr>
 </tbody>
 </table>
@@ -53,7 +56,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 
 #### Work without the lock
 
-⚠️ `Acquire` returns false when another holds the lock, without an error. When the program drops that result, it goes on in both cases. The report is given only when the function releases the same lock later, which says that the code between the two needs it.
+`Acquire` returns false when another holds the lock, without an error. When the program drops that result, it goes on in both cases. The report is given only when the function releases the same lock later, which says that the code between the two needs it.
 
 <table>
 <thead>
@@ -74,7 +77,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 ```
 
 </td>
-<td><code>two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true</code></td>
+<td>⚠️ <code>two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true</code></td>
 </tr>
 <tr>
 <td>
@@ -90,7 +93,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 ```
 
 </td>
-<td><code>two processes can run this work at once, since the error of Block is dropped: go on only when it is nil</code></td>
+<td>⚠️ <code>two processes can run this work at once, since the error of Block is dropped: go on only when it is nil</code></td>
 </tr>
 </tbody>
 </table>
@@ -103,7 +106,7 @@ The framework keeps one client for each Redis connection, and gives it to each c
 
 #### Closing a shared client
 
-❌ After a `Close`, every command on the connection fails with `redis: client is closed`, in this request and in all the others, until the application restarts. The error doesn't say who closed the client.
+After a `Close`, every command on the connection fails with `redis: client is closed`, in this request and in all the others, until the application restarts. The error doesn't say who closed the client.
 
 <table>
 <thead>
@@ -120,7 +123,7 @@ The framework keeps one client for each Redis connection, and gives it to each c
 ```
 
 </td>
-<td><code>every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close</code></td>
+<td>❌ <code>every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close</code></td>
 </tr>
 </tbody>
 </table>

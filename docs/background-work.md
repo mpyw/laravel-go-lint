@@ -8,7 +8,10 @@ Work that runs after a response, a commit, or a function is checked today: it ma
 
 ## What it reports
 
-❌ The code fails when it runs: a panic, an error, an error response, or a boot that stops. ⚠️ Nothing fails, but the result is wrong.
+| Label | What happens |
+| --- | --- |
+| ❌ | The code fails when it runs: a panic, an error, an error response, or a boot that stops |
+| ⚠️ | Nothing fails, but the result is wrong |
 
 In the examples, `r` is the `*web.Request` of a handler, `order` is a model, and `url` is a string.
 
@@ -18,7 +21,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### Work that uses the request
 
-❌ Laravel cancels a request's context when it has sent the response. Background work gets a `ctx` of its own, with the same values and without that end. Work that uses `r` instead passes when it is faster than the response, and fails with `context canceled` when it isn't. The visitor has the response by then, so only the log shows it.
+Laravel cancels a request's context when it has sent the response. Background work gets a `ctx` of its own, with the same values and without that end. Work that uses `r` instead passes when it is faster than the response, and fails with `context canceled` when it isn't. The visitor has the response by then, so only the log shows it.
 
 `r.Background`, `laravel.Background`, and `cache.Flexible` run work after the response. `cache.Flexible` does so only when it refreshes an old value. With `r`, that refresh may fail, and the old value stays.
 
@@ -40,7 +43,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>model.Create fails when it runs after the response, since r is canceled then: use ctx</code></td>
+<td>❌ <code>model.Create fails when it runs after the response, since r is canceled then: use ctx</code></td>
 </tr>
 <tr>
 <td>
@@ -56,7 +59,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>httpclient.Client.Post fails when it runs after the response, since r.Context() is canceled then: name the context of this function literal, such as ctx, and use it</code></td>
+<td>❌ <code>httpclient.Client.Post fails when it runs after the response, since r.Context() is canceled then: name the context of this function literal, such as ctx, and use it</code></td>
 </tr>
 <tr>
 <td>
@@ -75,7 +78,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>httpclient.Client.Post in requests.orderShipped fails when it runs after the response, since r is canceled then: use ctx</code></td>
+<td>❌ <code>httpclient.Client.Post in requests.orderShipped fails when it runs after the response, since r is canceled then: use ctx</code></td>
 </tr>
 <tr>
 <td>
@@ -89,7 +92,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>model.Builder.Count fails when it runs after the response, since r is canceled then: use ctx</code></td>
+<td>❌ <code>model.Builder.Count fails when it runs after the response, since r is canceled then: use ctx</code></td>
 </tr>
 <tr>
 <td>
@@ -104,7 +107,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>model.Create fails when it runs after the response, since r is canceled then: use tx</code></td>
+<td>❌ <code>model.Create fails when it runs after the response, since r is canceled then: use tx</code></td>
 </tr>
 </tbody>
 </table>
@@ -115,7 +118,7 @@ It assumes two things. The function that starts the work doesn't wait for it. An
 
 #### Work that uses a transaction that has ended
 
-❌ `db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
+`db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
 
 Some functions run later than that, when the handler has returned, so the transaction around the call has ended there too:
 
@@ -148,7 +151,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
+<td>❌ <code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -165,7 +168,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
+<td>❌ <code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -184,7 +187,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use r: the transaction of tx has ended)</code></td>
+<td>❌ <code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use r: the transaction of tx has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -201,7 +204,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
+<td>❌ <code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
 </tr>
 </tbody>
 </table>
@@ -210,7 +213,7 @@ In a nested transaction, the work waits for the outermost commit, so the context
 
 #### Cleanup that uses the request
 
-❌ `r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there. So does `r.Background` in place of `r.AfterResponse`: it gives its function a `ctx` that works, and logs the error that the function returns.
+`r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there. So does `r.Background` in place of `r.AfterResponse`: it gives its function a `ctx` that works, and logs the error that the function returns.
 
 The report is in the analyzer's own words.
 
@@ -230,14 +233,14 @@ The report is in the analyzer's own words.
 ```
 
 </td>
-<td><code>model.Create fails here, since r is canceled before this function runs: use context.WithoutCancel(r)</code></td>
+<td>❌ <code>model.Create fails here, since r is canceled before this function runs: use context.WithoutCancel(r)</code></td>
 </tr>
 </tbody>
 </table>
 
 #### Work that uses a canceled context
 
-❌ A `ctx` with a `defer cancel()` is canceled as soon as the function around it returns. Work that runs later fails with `context canceled` then. Background work still passes when it is the faster one, so a quick test may not show it.
+A `ctx` with a `defer cancel()` is canceled as soon as the function around it returns. Work that runs later fails with `context canceled` then. Background work still passes when it is the faster one, so a quick test may not show it.
 
 The work's own `ctx` has no deadline. When the work needs one, make it in the work, and defer its `cancel` there. The report is in the analyzer's own words.
 
@@ -261,7 +264,7 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 ```
 
 </td>
-<td><code>httpclient.Client.Post fails when it runs after the function around it returns, since defer cancel() cancels ctx then: name the context of this function literal, such as ctx, and use it</code></td>
+<td>❌ <code>httpclient.Client.Post fails when it runs after the function around it returns, since defer cancel() cancels ctx then: name the context of this function literal, such as ctx, and use it</code></td>
 </tr>
 <tr>
 <td>
@@ -276,7 +279,7 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 ```
 
 </td>
-<td><code>model.Create fails here, since defer cancel() cancels ctx before this function runs: use context.WithoutCancel(ctx)</code></td>
+<td>❌ <code>model.Create fails here, since defer cancel() cancels ctx before this function runs: use context.WithoutCancel(ctx)</code></td>
 </tr>
 </tbody>
 </table>
@@ -303,7 +306,7 @@ A stream of `go.laravel.com/ai` starts when its response is sent, which is after
 ```
 
 </td>
-<td><code>the visitor gets no answer, since defer cancel() cancels ctx before the stream runs: pass r to Stream</code></td>
+<td>❌ <code>the visitor gets no answer, since defer cancel() cancels ctx before the stream runs: pass r to Stream</code></td>
 </tr>
 </tbody>
 </table>

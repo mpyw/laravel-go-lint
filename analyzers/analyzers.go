@@ -42,8 +42,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelwrite"
 	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/numeric"
-	"github.com/mpyw/laravel-go-lint/queuedmessage"
 	"github.com/mpyw/laravel-go-lint/queuejob"
+	"github.com/mpyw/laravel-go-lint/queuemessage"
 	"github.com/mpyw/laravel-go-lint/rawinput"
 	"github.com/mpyw/laravel-go-lint/redisclient"
 	"github.com/mpyw/laravel-go-lint/routetable"
@@ -116,7 +116,7 @@ var All = []*analysis.Analyzer{
 	cryptconfig.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
-	queuedmessage.Analyzer,
+	queuemessage.Analyzer,
 	slackaction.Analyzer,
 	mailbody.Analyzer,
 	durationunit.Analyzer,
