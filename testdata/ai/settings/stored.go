@@ -1,3 +1,5 @@
+// Package settings holds settings of agents and prompts that have no effect, for the
+// analyzer aiagent. The wants are its words, since the framework says nothing.
 package settings
 
 import (
@@ -5,6 +7,9 @@ import (
 
 	"go.laravel.com/ai"
 )
+
+// Support is an agent.
+var Support = ai.Agent("support")
 
 // Lost each set what only a stored conversation keeps, on a prompt that stores none.
 var Lost = []func(ctx context.Context) error{

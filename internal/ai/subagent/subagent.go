@@ -1,5 +1,5 @@
 // Package subagent reports an agent that ai.AgentTool makes a tool of, and that has a
-// tool that needs an approval. Line numbers are those of go.laravel.com v0.5.0.
+// tool that needs an approval. Line numbers are those of go.laravel.com v0.6.0.
 //
 // A run that reaches such a tool pauses, and returns a response with a token, no error,
 // and an Output that is the zero value of its type (ai/loop.go:578). AgentTool gives only

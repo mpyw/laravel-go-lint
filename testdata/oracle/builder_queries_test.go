@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/pagination"
@@ -23,7 +24,7 @@ import (
 )
 
 // TestADroppedQueryHasNoEffect does what TestADroppedCopyHasNoEffect does with the
-// methods of queries, pages, dates, and decimals: a query is what its SQL is.
+// methods of queries, pages, mailers, dates, and decimals: a query is what its SQL is.
 func TestADroppedQueryHasNoEffect(t *testing.T) {
 	app, err := laravel.New(laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
@@ -67,6 +68,8 @@ func TestADroppedQueryHasNoEffect(t *testing.T) {
 	drops(t, "Pages", builder.Pages, func() *pagination.Paginator[builder.Post] {
 		return pagination.New(make([]builder.Post, 5), 20, pagination.Page{Number: 1, Size: 5, URL: &url.URL{Path: "/posts"}})
 	}, func(_ *testing.T, p *pagination.Paginator[builder.Post]) string { return p.NextPageURL() })
+	drops(t, "Mailers", builder.Mailers, func() *mail.Mailer { return mail.To(mail.Address{Email: "jane@example.com"}) },
+		func(_ *testing.T, m *mail.Mailer) string { return fmt.Sprintf("%+v", *m) })
 	drops(t, "Dates", builder.Dates, func() date.Date { return date.Date{Year: 2026, Month: 12, Day: 25} }, func(_ *testing.T, d date.Date) string { return d.String() })
 	drops(t, "Decimals", builder.Decimals, func() numeric.Decimal { return numeric.MustParse("1.25") }, func(_ *testing.T, n numeric.Decimal) string { return n.String() })
 }

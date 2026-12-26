@@ -275,18 +275,6 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 			}
 		}
 	}
-	// A Timeout of an agent or a prompt that a constant below 0 sets asks for no
-	// limit, so aiagent doesn't say that it limits nothing. Once the constant, or a
-	// part of it, is hidden, that is true, and may matter.
-	for i, n := range stack[1:] {
-		call, ok := stack[i].(*ast.CallExpr)
-		if arg, isExpr := n.(ast.Expr); ok && isExpr && slices.Contains(call.Args, arg) {
-			v, callee := pkg.TypesInfo.Types[arg].Value, typeutil.StaticCallee(pkg.TypesInfo, call)
-			if v != nil && v.Kind() == constant.Int && constant.Sign(v) < 0 && callee != nil && callee.Name() == "Timeout" && callee.Pkg().Path() == "go.laravel.com/ai" {
-				return true
-			}
-		}
-	}
 	// userpassword knows which variable a pointer to an error writes only where the
 	// pointer gets its address.
 	if address, ok := e.(*ast.UnaryExpr); ok && address.Op == token.AND && pkg.TypesInfo.TypeOf(e).String() == "*error" {

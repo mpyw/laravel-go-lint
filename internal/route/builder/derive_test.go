@@ -40,10 +40,18 @@ var harmless = map[string]map[string]string{
 	"(go.laravel.com/model.embed).columns": {
 		"calls (reflect.Value).Set": "it fills its copy",
 	},
-	"go.laravel.com/str.inflect": {
-		"calls go.laravel.com/str.pluralizer":                    "it makes the client once",
-		"calls (*github.com/gertd/go-pluralize.Client).Plural":   "it reads the client's rules",
-		"calls (*github.com/gertd/go-pluralize.Client).Singular": "it reads the client's rules",
+	"go.laravel.com/str.Plural": {
+		"calls go.laravel.com/str.plurals": "it reads its rules once, and gives them",
+	},
+	"go.laravel.com/str.Singular": {
+		"calls go.laravel.com/str.singulars": "it reads its rules once, and gives them",
+	},
+	"(*go.laravel.com/model.relation).keyedRows": {
+		"calls go.laravel.com/internal/queryarg.Limited": "it asks a query for its limit",
+	},
+	"(*go.laravel.com/model.relation).aggregatedRows": {
+		"calls go.laravel.com/internal/queryarg.Limited":  "it asks a query for its limit",
+		"calls go.laravel.com/internal/queryarg.Distinct": "it asks a query whether it is distinct",
 	},
 	"go.laravel.com/db.connection": {
 		"calls (go.laravel.com/db.application).DB": "it gives the application's connection",
@@ -109,23 +117,8 @@ var harmless = map[string]map[string]string{
 	"(go.laravel.com/ai.Pending[T]).Meta": {
 		"changes what it is given": "it changes a copy, whose maps are clones",
 	},
-	"(*go.laravel.com/ai.PendingAudio).ProviderOption": {
-		"changes what it is given": "it changes a copy, whose maps are clones",
-	},
-	"(*go.laravel.com/ai.PendingClassification).ProviderOption": {
-		"changes what it is given": "it changes a copy, whose maps are clones",
-	},
-	"(*go.laravel.com/ai.PendingEmbedding).ProviderOption": {
-		"changes what it is given": "it changes a copy, whose maps are clones",
-	},
-	"(*go.laravel.com/ai.PendingEmbeddings).ProviderOption": {
-		"changes what it is given": "it changes a copy, whose maps are clones",
-	},
-	"(*go.laravel.com/ai.PendingImage).ProviderOption": {
-		"changes what it is given": "it changes a copy, whose maps are clones",
-	},
-	"(*go.laravel.com/ai.PendingTranscription).ProviderOption": {
-		"changes what it is given": "it changes a copy, whose maps are clones",
+	"(go.laravel.com/ai.providerOptions).with": {
+		"changes what it is given": "it changes a map that it made, in a map that it made",
 	},
 	"(*go.laravel.com/ai.PendingClassification).Header": {
 		"changes what it is given": "it changes a copy, whose maps are clones",

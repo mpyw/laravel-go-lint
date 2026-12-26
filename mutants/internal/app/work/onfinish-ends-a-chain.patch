@@ -3,13 +3,13 @@ OnFinish ends a chain
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..6b5ab4e4090a 100644
+index 8116e65e9b45..1a0a928218fb 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -233,7 +233,7 @@
- 		case "(go.laravel.com/ai.Pending[T]).Stream":
+@@ -236,7 +236,7 @@ func (c *check) streamed(call *ast.CallExpr) ast.Expr {
  			return on.Args[0]
- 		case "(*go.laravel.com/ai.Stream[T]).OnAbort", "(*go.laravel.com/ai.Stream[T]).OnFinish":
+ 		case "(*go.laravel.com/ai.Stream[T]).OnAbort", "(*go.laravel.com/ai.Stream[T]).OnError", "(*go.laravel.com/ai.Stream[T]).OnFinish",
+ 			"(*go.laravel.com/ai.Stream[T]).RunID", "(*go.laravel.com/ai.Stream[T]).ThreadID":
 -			e = on.Fun
 +			return nil
  		default:

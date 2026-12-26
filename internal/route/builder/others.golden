@@ -50,7 +50,6 @@
 (*go.laravel.com/db.Index).Lock: changes its receiver
 (*go.laravel.com/db.Index).Name: changes its receiver
 (*go.laravel.com/db.Index).Online: changes its receiver
-(*go.laravel.com/factory.Factory[M]).For: calls go.laravel.com/str.plurals
 (*go.laravel.com/factory.Faker).With: calls (*sync.Once).Do
 (*go.laravel.com/feature.Flag[S, V]).Before: changes its receiver
 (*go.laravel.com/feature.Flag[S, V]).ForGuests: changes its receiver
@@ -101,38 +100,6 @@
 (*go.laravel.com/laraveltest.Disk).AssertContents: calls (testing.TB).Helper
 (*go.laravel.com/laraveltest.Disk).AssertExists: calls (testing.TB).Helper
 (*go.laravel.com/laraveltest.Disk).AssertMissing: calls (testing.TB).Helper
-(*go.laravel.com/model.Builder[T]).DoesntHave: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).DoesntHaveWhere: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).Has: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).HasCount: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).HasCountWhere: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).HasWhere: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrDoesntHave: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrDoesntHaveWhere: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrHas: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrHasWhere: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrWhereBelongsTo: calls go.laravel.com/str.plurals
-(*go.laravel.com/model.Builder[T]).OrWhereDoesntHaveRelation: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrWhereDoesntHaveRelationEq: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrWhereRelation: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrWhereRelationEq: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByAvg: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByAvgDesc: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByCount: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByCountDesc: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByMax: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByMaxDesc: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByMin: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderByMinDesc: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderBySum: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).OrderBySumDesc: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).WhereBelongsTo: calls go.laravel.com/str.plurals
-(*go.laravel.com/model.Builder[T]).WhereDoesntHaveRelation: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).WhereDoesntHaveRelationEq: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).WhereRelation: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).WhereRelationEq: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).WithRequired: calls go.laravel.com/internal/queryarg.Limited
-(*go.laravel.com/model.Builder[T]).WithRequiredWhere: calls go.laravel.com/internal/queryarg.Limited
 (*go.laravel.com/processtest.Fake).PreventStrayProcesses: calls (*sync.Mutex).Lock
 (*go.laravel.com/processtest.Fake).Respond: calls (*sync.Mutex).Lock
 (*go.laravel.com/processtest.Sequence).WhenEmpty: calls (*sync.Mutex).Lock
@@ -393,7 +360,6 @@ go.laravel.com/config.ReadTestingEnv: calls github.com/joho/godotenv.Read
 go.laravel.com/date.Today: calls (*sync/atomic.Pointer[T]).Load
 go.laravel.com/date.TodayIn: calls (*sync/atomic.Pointer[T]).Load
 go.laravel.com/db.ReadFromWriter: calls (*sync.Mutex).Lock
-go.laravel.com/db.TableName: calls go.laravel.com/str.plurals
 go.laravel.com/factory.FakerOf: calls (interface).Config
 go.laravel.com/httpclient.New: calls log/slog.Default
 go.laravel.com/httpclienttest.New: calls (go.laravel.com/internal/fake.Client).Context
@@ -402,7 +368,6 @@ go.laravel.com/inertia.Live: calls (go.laravel.com/broadcast.Event).BroadcastOn
 go.laravel.com/inertia.RenderPage: calls (go.laravel.com/inertia.Page).Component
 go.laravel.com/laraveltest.New: calls (testing.TB).Helper
 go.laravel.com/mail.AttachUpload: calls (go.laravel.com/mail.Upload).Path
-go.laravel.com/model.Related: calls go.laravel.com/str.plurals
 go.laravel.com/pagination.New: calls a iter.Seq[string], changes argument 2
 go.laravel.com/pagination.NewCursor: calls a iter.Seq[string], changes argument 1
 go.laravel.com/pagination.NewSimple: calls a iter.Seq[string], changes argument 1
@@ -412,8 +377,6 @@ go.laravel.com/processtest.NewSequence: calls (*sync.Mutex).Lock
 go.laravel.com/queue.From: calls (interface).Queue
 go.laravel.com/queuetest.Attempt: calls (testing.TB).Helper
 go.laravel.com/storage.From: calls (interface).Storage
-go.laravel.com/str.Plural: calls go.laravel.com/str.plurals
-go.laravel.com/str.Singular: calls go.laravel.com/str.singulars
 go.laravel.com/validation/rule.Contains: calls (reflect.Value).Set
 go.laravel.com/validation/rule.DoesntContain: calls (reflect.Value).Set
 go.laravel.com/validation/rule.In: calls (reflect.Value).Set

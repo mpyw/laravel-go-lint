@@ -271,7 +271,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
 | [HTTP client](docs/http-client.md) | [`httpresult`](docs/http-client.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
-| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
+| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that are never stored or are undone, and sub-agents that answer nothing |
 | | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
 
 ### Events and messages

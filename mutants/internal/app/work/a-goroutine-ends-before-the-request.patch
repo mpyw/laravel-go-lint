@@ -3,12 +3,12 @@ a goroutine ends before the request
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..f15fc544f325 100644
+index 8116e65e9b45..018fba1c784f 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -580,7 +580,7 @@
+@@ -584,7 +584,7 @@ func (c *check) first(call *ast.CallExpr, to taker) ast.Expr {
  // that comes from its own waits for. The request may have ended before it, so that
- // AfterResponse runs its function at once (web/request.go:762).
+ // AfterResponse runs its function at once (web/request.go:771).
  func (c *check) end(to taker, first ast.Expr) {
 -	if !to.after || c.alone {
 +	if !to.after {
