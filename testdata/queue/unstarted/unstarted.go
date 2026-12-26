@@ -20,9 +20,6 @@ type (
 // Handle runs the workflow.
 func (Onboard) Handle(*workflow.Run) error { return nil }
 
-// WorkflowOptions is a method of the pointer. The report on the start is the only one.
-func (*Onboard) WorkflowOptions() workflow.Options { return workflow.Options{Queue: "slow"} }
-
 // Handle runs the workflow.
 func (Approve) Handle(*workflow.Run) (int, error) { return 1, nil }
 
@@ -32,11 +29,12 @@ func (Remind) Handle(*workflow.Run) error { return nil }
 // Handle runs the workflow.
 func (Titled) Handle(*workflow.Run) error { return nil }
 
-// WorkflowName names the pointer only, so an application may know both forms.
+// WorkflowName names the pointer only, so the boot refuses the value, and says to list a
+// pointer.
 func (*Titled) WorkflowName() string { return "titled" }
 
 // All is a list of a package.
-var All = []any{&Approve{}, Titled{}}
+var All = []any{&Approve{}}
 
 func inLiteral() laravel.Options { return laravel.Options{Workflows: []any{Onboard{}, Remind{}}} }
 
@@ -72,8 +70,9 @@ var Cases = []Case{
 	}},
 }
 
-// Unsure starts a workflow that another application may know so.
+// Unsure has no report on a start.
 func Unsure(ctx context.Context) error {
+	_ = laravel.Options{Workflows: []any{Titled{}}} // want `the method unstarted\.Titled\.WorkflowName has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*unstarted\.Titled instead$`
 	_, err := workflow.Start(ctx, &Titled{ID: 1})
 
 	return err

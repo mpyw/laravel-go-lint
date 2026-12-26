@@ -1,12 +1,14 @@
 package boot
 
 import (
-	"go/token"
-	"go/types"
+	"go/ast"
+	"go/constant"
 	"slices"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
 // A driver keeps only the facts that an analyzer lists.
@@ -18,25 +20,31 @@ func TestAnalyzerListsItsFact(t *testing.T) {
 	}
 }
 
-// TestAPointerIsTheFixForATypeOfAnotherModule gives unfound types that the user can't edit,
-// whose one method has a pointer receiver. A callback is given to a batch or a chain, and only
-// a job is dispatched. No type that the fixtures can import has such a method.
-func TestAPointerIsTheFixForATypeOfAnotherModule(t *testing.T) {
-	std := types.NewPackage("context", "context")
-	ctx := types.NewNamed(types.NewTypeName(token.NoPos, std, "Context", nil), types.NewInterfaceType(nil, nil), nil)
-	takes := types.NewTuple(types.NewParam(token.NoPos, std, "", ctx))
-	gives := types.NewTuple(types.NewParam(token.NoPos, nil, "", types.Universe.Lookup("error").Type()))
-	pass := &analysis.Pass{Pkg: types.NewPackage("example.com/app", "app")}
-	for method, want := range map[string]string{
-		"Handle": "its Handle method has a pointer receiver: list and dispatch a pointer",
-		"Then":   "its Then method has a pointer receiver: list a pointer, and give one to the batch or the chain",
+// TestTheNamesAreTheFrameworks compares the methods that a value must not have on its
+// pointer alone, in their order, with the lists that define reads.
+func TestTheNamesAreTheFrameworks(t *testing.T) {
+	for _, tt := range []struct {
+		pkg, list string
+		names     []string
+	}{
+		{"go.laravel.com/queue", "jobMethodNames", jobNames},
+		{"go.laravel.com/workflow", "workflowMethodNames", workflowNames},
 	} {
-		pkg := types.NewPackage("example.org/jobs", "jobs")
-		named := types.NewNamed(types.NewTypeName(token.NoPos, pkg, "Job", nil), types.NewStruct(nil, nil), nil)
-		receiver := types.NewParam(token.NoPos, pkg, "", types.NewPointer(named))
-		named.AddMethod(types.NewFunc(token.NoPos, pkg, method, types.NewSignatureType(receiver, nil, nil, takes, gives, false)))
-		if got := unfound(pass, named); got != want {
-			t.Errorf("unfound gives %q for a %s method, not %q", got, method, want)
+		pkg := framework.Root(t).Imports[tt.pkg]
+		var got []string
+		for _, f := range pkg.Syntax {
+			ast.Inspect(f, func(n ast.Node) bool {
+				if spec, ok := n.(*ast.ValueSpec); ok && spec.Names[0].Name == tt.list {
+					for _, element := range spec.Values[0].(*ast.CompositeLit).Elts {
+						got = append(got, constant.StringVal(pkg.TypesInfo.Types[element].Value))
+					}
+				}
+
+				return true
+			})
+		}
+		if !slices.Equal(got, tt.names) {
+			t.Errorf("%s of %s has %q, but the list is %q", tt.list, tt.pkg, got, tt.names)
 		}
 	}
 }

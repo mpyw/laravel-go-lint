@@ -50,6 +50,12 @@ var Cases = []func(ctx context.Context) error{
 		return mail.Use("log").OnQueue("mail").SendEmail(ctx, email) // want `^SendEmail sends this email at once, since only QueueEmail reads OnQueue: call QueueEmail$`
 	},
 	func(ctx context.Context) error {
+		return mail.To(customer).Tries(8).Backoff(10*time.Second, time.Minute).Send(ctx, welcome) // want `^Send sends this email at once, since only Queue reads Tries and Backoff: call Queue$`
+	},
+	func(ctx context.Context) error {
+		return mail.To(customer).Backoff(0).Send(ctx, welcome) // want `^Send sends this email at once, since only Queue reads Backoff: call Queue$`
+	},
+	func(ctx context.Context) error {
 		return notification.Delay(soon).Send(ctx, Welcome{}, customer) // want `^Send sends this notification at once, since only Queue reads Delay: call Queue$`
 	},
 	func(ctx context.Context) error {
@@ -61,6 +67,7 @@ var Cases = []func(ctx context.Context) error{
 	},
 
 	func(ctx context.Context) error { return mail.To(customer).Delay(soon).Queue(ctx, welcome) },
+	func(ctx context.Context) error { return mail.To(customer).Tries(8).Backoff(soon).Queue(ctx, welcome) },
 	func(ctx context.Context) error { return notification.OnQueue("low").Queue(ctx, Welcome{}, customer) },
 	func(ctx context.Context) error { return sms.To(number).Delay(soon).Queue(ctx, "Hello") },
 }
@@ -69,6 +76,7 @@ var Cases = []func(ctx context.Context) error{
 var Immediate = []func(ctx context.Context) error{
 	func(ctx context.Context) error { return mail.To(customer).Send(ctx, welcome) },
 	func(ctx context.Context) error { return mail.To(customer).Delay(0).OnQueue("").Send(ctx, welcome) },
+	func(ctx context.Context) error { return mail.To(customer).Tries(0).Backoff().Send(ctx, welcome) },
 	func(ctx context.Context) error { return notification.Send(ctx, Welcome{}, customer) },
 	func(ctx context.Context) error { return sms.To(number).Send(ctx, "Hello") },
 }

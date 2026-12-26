@@ -12,8 +12,8 @@ diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workf
 -	"github.com/mpyw/laravel-go-lint/internal/typename"
  )
  
- // Run reports each start of a workflow that the framework refuses. The error depends
-@@ -85,7 +84,7 @@
+ // Run reports each start of a value that is no workflow. The error depends on
+@@ -59,7 +58,7 @@
  func handleOf(t types.Type) string {
  	const source = "Handle(run *workflow.Run) "
  	results := jobtype.Method(t, jobtype.Handle).Origin().Signature().Results()

@@ -84,6 +84,7 @@ var Unsure = append(listen[User](),
 	laravel.Listen(run[auth.EmailVerified[*token.Shared[[]token.Owner, map[string]token.Owner]]]),
 	laravel.Listen(run[*auth.LoggedIn[token.Owner]]),      // want `^the listener for \*auth\.LoggedIn\[token\.Owner\] never runs, since the auth package dispatches auth\.LoggedIn\[token\.Owner\]: declare the listener's event as auth\.LoggedIn\[token\.Owner\]$`
 	laravel.Listen(run[auth.PasswordReset[*token.Owner]]), // want `^the listener for auth\.PasswordReset\[\*token\.Owner\] never runs, since the auth package dispatches auth\.PasswordReset\[token\.Owner\]: declare the listener's event as auth\.PasswordReset\[token\.Owner\]$`
+	laravel.Listen(run[auth.TwoFactorEnabled[*User]]),     // want `^the listener for auth\.TwoFactorEnabled\[\*signedin\.User\] never runs, since the auth package dispatches auth\.TwoFactorEnabled\[signedin\.User\]: declare the listener's event as auth\.TwoFactorEnabled\[signedin\.User\]$`
 	// The application dispatches this event itself.
 	laravel.Listen(run[auth.Registered[*User]]),
 )

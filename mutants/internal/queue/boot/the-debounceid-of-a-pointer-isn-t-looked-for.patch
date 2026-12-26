@@ -1,0 +1,16 @@
+the DebounceID of a pointer isn't looked for
+
+Check: go test -count=1 ./internal/queue/boot
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -206,7 +206,7 @@
+ 		{"Catch", "(ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error", handle.Callbacks["Catch"]},
+ 		{"Finally", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Finally"]},
+ 	}
+-	jobNames = []string{jobtype.Handle, jobtype.Failed, "Then", "Catch", "Finally", "Middleware", "UniqueID", "DebounceID", "JobName", jobOptions}
++	jobNames = []string{jobtype.Handle, jobtype.Failed, "Then", "Catch", "Finally", "Middleware", "UniqueID", "JobName", jobOptions}
+ )
+ 
+ // workflowSignatures are those of the methods of a workflow that define checks before its

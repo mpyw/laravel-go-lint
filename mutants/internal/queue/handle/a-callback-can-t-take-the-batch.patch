@@ -3,12 +3,11 @@ a callback can't take the batch
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index f3eb3e1f4615..a55587936ec8 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
-@@ -33,7 +33,7 @@
+@@ -34,7 +34,7 @@
  // Callbacks are the methods of a callback, with the Signatures that the framework
- // takes (queue/job.go:321).
+ // takes (queue/job.go:355).
  var Callbacks = map[string][]string{
 -	"Then":    {"(context.Context) error", "(context.Context, *go.laravel.com/queue.Batch) error"},
 +	"Then":    {"(context.Context) error"},

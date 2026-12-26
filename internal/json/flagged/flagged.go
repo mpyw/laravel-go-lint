@@ -2,7 +2,7 @@
 // stored as JSON, or read back. A flag keeps each value but the zero one as JSON
 // (encode, feature/check.go:209), and resolves a feature again each time that the
 // stored value doesn't decode (decode, :239). Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package flagged
 
 import (

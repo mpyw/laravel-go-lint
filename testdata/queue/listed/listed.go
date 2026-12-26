@@ -23,8 +23,7 @@ type Pointed struct{ ID int64 }
 // Handle runs the workflow.
 func (*Pointed) Handle(*workflow.Run) error { return nil }
 
-// WorkflowOptions names a queue. It has no report of its own, since a value of the
-// type is no workflow.
+// WorkflowOptions names a queue, and has a pointer receiver too.
 func (*Pointed) WorkflowOptions() workflow.Options { return workflow.Options{Queue: "slow"} }
 
 // A Holder gets its Handle method from a value that it embeds, and a Linked from a
@@ -124,7 +123,7 @@ func (*Quiet) Handle(*workflow.Run) error { return nil }
 // Failed returns nothing.
 func (*Quiet) Failed(context.Context, error) {}
 
-// Handle takes no run, which the framework finds first.
+// Handle takes no run.
 func (Mute) Handle() error { return nil }
 
 // Handle runs the workflow.
@@ -136,8 +135,20 @@ func (Careful) Failed(context.Context, error) error { return nil }
 // Handle runs the workflow.
 func (Undone) Handle(*workflow.Run) error { return nil }
 
-// Failed takes no context. The framework doesn't find it on a value.
+// Failed takes no context.
 func (*Undone) Failed(error) error { return nil }
+
+// A Titled has a name in a language, on its pointer, and the options of a reader.
+type Titled struct{}
+
+// Handle runs the workflow.
+func (Titled) Handle(*workflow.Run) error { return nil }
+
+// WorkflowName takes a language.
+func (*Titled) WorkflowName(language string) string { return language }
+
+// WorkflowOptions lists what a reader can choose.
+func (Titled) WorkflowOptions() []string { return nil }
 
 // All is a list as the framework's docs show it.
 var All = []any{Onboard{}, Pointed{}}
@@ -160,18 +171,18 @@ func packaged(r register) laravel.Options {
 // Lists are the cases: each gives an application its workflows.
 var Lists = []func() laravel.Options{
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Pointed{}}} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Workflows: []any{Pointed{}}} // want `the method listed\.Pointed\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Pointed instead$` `the method listed\.Pointed\.WorkflowOptions has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Pointed instead$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Onboard{}, 1: Holder{}}} // want `listed\.Holder isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the Handle method of listed\.Pointed a value receiver\))$`
+		return laravel.Options{Workflows: []any{Onboard{}, 1: Holder{}}} // want `the method listed\.Holder\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Holder instead$` `the method listed\.Holder\.WorkflowOptions has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Holder instead$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Box[int]{}}} // want `listed\.Box\[int\] isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Workflows: []any{Box[int]{}}} // want `the method listed\.Box\[int\]\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Box\[int\] instead$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{shared.Approve{}}} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Workflows: []any{shared.Approve{}}} // want `the method shared\.Approve\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*shared\.Approve instead$`
 	},
-	func() laravel.Options { return packaged(func(app *registrar) { app.Workflows(Onboard{}, Pointed{}) }) }, // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+	func() laravel.Options { return packaged(func(app *registrar) { app.Workflows(Onboard{}, Pointed{}) }) }, // want `the method listed\.Pointed\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Pointed instead$` `the method listed\.Pointed\.WorkflowOptions has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Pointed instead$`
 	func() laravel.Options { return packaged(func(app *registrar) { (*registrar).Workflows(app, User{}) }) }, // want `listed\.User isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
 
 	// These have no Handle method that reflect lists.
@@ -218,7 +229,7 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Workflows: []any{Tallied{}}} // want `the method listed\.Tallied\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) \(listed\.Onboard, error\)\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Mute{}}} // want `the method listed\.Mute\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
+		return laravel.Options{Workflows: []any{Mute{}}} // want `the method listed\.Mute\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$` `the method listed\.Mute\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare the Failed method of listed\.Terse as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 
 	// These have a Failed method that the framework can't call.
@@ -231,15 +242,24 @@ var Lists = []func() laravel.Options{
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Workflows: All} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Workflows: All} // want `the method listed\.Pointed\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Pointed instead$` `the method listed\.Pointed\.WorkflowOptions has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Pointed instead$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: shared.Workflows} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Workflows: shared.Workflows} // want `the method shared\.Approve\.Handle has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*shared\.Approve instead$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Workflows: []any{Undone{}}} // want `the method listed\.Undone\.Failed has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Undone instead$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Workflows: []any{Titled{}}} // want `the method listed\.Titled\.WorkflowName has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*listed\.Titled instead$` `the method listed\.Titled\.WorkflowOptions has the wrong signature: it takes no arguments and returns workflow\.Options(?<hint> \(declare it as WorkflowOptions\(\) workflow\.Options\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Workflows: []any{&Titled{}}} // want `the method \*listed\.Titled\.WorkflowName has the wrong signature: it takes no arguments and returns a string(?<hint> \(declare it as WorkflowName\(\) string\))$` `the method \*listed\.Titled\.WorkflowOptions has the wrong signature: it takes no arguments and returns workflow\.Options(?<hint> \(declare it as WorkflowOptions\(\) workflow\.Options\))$`
 	},
 
 	// An application boots with these.
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Onboard{}, &Pointed{}, Linked{}, Crate[int]{}, Aliased{}, Careful{}, Undone{}}}
+		return laravel.Options{Workflows: []any{Onboard{}, &Pointed{}, Linked{}, Crate[int]{}, Aliased{}, Careful{}}}
 	},
 	func() laravel.Options { return laravel.Options{Workflows: []any{&Onboard{}}} },
 	func() laravel.Options { return laravel.Options{Workflows: []any{}} },

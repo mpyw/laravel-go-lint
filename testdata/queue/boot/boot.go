@@ -45,7 +45,7 @@ type Pointed struct{ ID int64 }
 // Handle runs the job.
 func (*Pointed) Handle(context.Context) error { return nil }
 
-// JobOptions has no report of its own, since a value of the type is no job.
+// JobOptions has a pointer receiver too.
 func (*Pointed) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 
 // A Linked gets its Handle method from a pointer that it embeds.
@@ -53,6 +53,17 @@ type Linked struct{ *Pointed }
 
 // A Box is generic.
 type Box[T any] struct{ Value T }
+
+// A Twin is generic, with options that exclude each other.
+type Twin[T any] struct{ Value T }
+
+// Handle runs the job.
+func (Twin[T]) Handle(context.Context) error { return nil }
+
+// JobOptions asks for two that the queue refuses together.
+func (Twin[T]) JobOptions() queue.Options {
+	return queue.Options{Unique: true, DebounceFor: time.Minute}
+}
 
 // Handle runs the job.
 func (*Box[T]) Handle(context.Context) error { return nil }
@@ -250,11 +261,65 @@ func (*Expires) JobOptions() queue.Options {
 	return queue.Options{UniqueFor: time.Hour, DebounceFor: time.Minute}
 }
 
+// A Stray has methods with a pointer receiver, whatever they are for, and another signature.
+type Stray struct{}
+
+// Handle runs the job.
+func (Stray) Handle(context.Context) error { return nil }
+
+// Failed is told of the failure.
+func (*Stray) Failed(context.Context, error) error { return nil }
+
+// Catch would make the pointer a callback too.
+func (*Stray) Catch(context.Context, error) error { return nil }
+
+// UniqueID has no options that ask for it.
+func (*Stray) UniqueID() string { return "a" }
+
+// DebounceID gives a number.
+func (*Stray) DebounceID() int { return 1 }
+
+// JobName takes a language.
+func (*Stray) JobName(language string) string { return language }
+
+// Middleware has a type parameter, so reflect doesn't list it.
+func (*Stray) Middleware[T any]() []queue.Middleware { return nil }
+
+// A Named has a name in a language.
+type Named struct{}
+
+// Handle runs the job.
+func (*Named) Handle(context.Context) error { return nil }
+
+// JobName takes a language.
+func (*Named) JobName(language string) string { return language }
+
+// A Halved has a method with each mistake.
+type Halved struct{}
+
+// Handle runs the job.
+func (Halved) Handle(context.Context) error { return nil }
+
+// JobOptions gives the job five tries.
+func (*Halved) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+
+// UniqueID gives a number.
+func (Halved) UniqueID() int { return 1 }
+
 // These are debounced only.
 type (
 	Debounced struct{}
+	Delayed   struct{}
 	Ignored   struct{}
 )
+
+// Handle runs the job.
+func (Delayed) Handle(context.Context) error { return nil }
+
+// JobOptions debounces the job.
+func (Delayed) JobOptions() queue.Options {
+	return queue.Options{Unique: false, UniqueFor: 0, DebounceFor: time.Minute}
+}
 
 // Handle runs the job.
 func (Debounced) Handle(context.Context) error { return nil }
@@ -264,8 +329,7 @@ func (Debounced) JobOptions() queue.Options {
 	return queue.Options{Unique: false, UniqueFor: 0, DebounceFor: time.Minute}
 }
 
-// DebounceID returns a number. The framework never calls it, and says nothing. The
-// package calls it, so it has no report either.
+// DebounceID returns a number, for the package, which calls it.
 func (Debounced) DebounceID() int { return 1 }
 
 var _ = Debounced{}.DebounceID()
@@ -276,7 +340,7 @@ func (Ignored) Handle(context.Context) error { return nil }
 // A Choice is another type than the framework's.
 type Choice queue.Options
 
-// JobOptions returns something else, which the framework doesn't read.
+// JobOptions returns something else.
 func (Ignored) JobOptions() Choice {
 	return Choice{Unique: true, DebounceFor: time.Minute}
 }
@@ -307,6 +371,8 @@ func packaged(r register) laravel.Options {
 
 func toTerse(Paid) Terse { return Terse{} }
 
+func toStray(Paid) Stray { return Stray{} }
+
 func toPing(Paid) Ping { return Ping{} }
 
 // Lists are the cases: each gives an application its jobs.
@@ -316,10 +382,10 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{nil}} // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `the method boot\.Pointed\.Handle has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Pointed instead$` `the method boot\.Pointed\.JobOptions has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Pointed instead$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Box[int]{}}} // want `boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Jobs: []any{Box[int]{}}} // want `the method boot\.Box\[int\]\.Handle has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Box\[int\] instead$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{&User{}}} // want `\*boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
@@ -328,7 +394,7 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{[]Ping{}}} // want `\[\]boot\.Ping isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `the method shared\.Podcast\.Handle has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*shared\.Podcast instead$`
 	},
 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(Ping{}, User{}) }) }, // want `boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(nil) }) },            // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
@@ -399,15 +465,37 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{Swapped{}}} // want `the method boot\.Swapped\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error(?<hint> \(rename it, or give it to a type of its own: a job can't be a callback too\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Idle{}}} // want `boot\.Idle isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: []any{Idle{}}} // want `the method boot\.Idle\.Middleware has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Idle instead$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Rung{}}} // want `boot\.Rung isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Then method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Jobs: []any{Rung{}}} // want `the method boot\.Rung\.Then has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Rung instead$`
+	},
+
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Debounced{}}} // want `the method boot\.Debounced\.DebounceID has the wrong signature: it takes no arguments and returns a string(?<hint> \(rename it, or declare it as DebounceID\(\) string\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Ignored{}}} // want `the method boot\.Ignored\.JobOptions has the wrong signature: it takes no arguments and returns queue\.Options(?<hint> \(declare it as JobOptions\(\) queue\.Options\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Stray{}}} // want `the method boot\.Stray\.Failed has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.Catch has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.UniqueID has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.DebounceID has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.JobName has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{&Named{}}} // want `the method \*boot\.Named\.JobName has the wrong signature: it takes no arguments and returns a string(?<hint> \(declare it as JobName\(\) string\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Halved{}}} // want `the method boot\.Halved\.JobOptions has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Halved instead$` `the method boot\.Halved\.UniqueID has the wrong signature: it takes no arguments and returns a string(?<hint> \(declare it as UniqueID\(\) string\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toStray)}} // want `the method boot\.Stray\.Failed has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.Catch has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.UniqueID has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.DebounceID has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$` `the method boot\.Stray\.JobName has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Stray instead$`
 	},
 
 	// These are two things at once.
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Double{}}} // want `boot\.Double is a job and a callback: give its Then, Catch, or Finally to a type of its own`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Twin[int]{}}} // want `the job boot\.Twin\[int\] can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest`
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Locked{}}} // want `the job boot\.Locked can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest`
@@ -418,15 +506,15 @@ var Lists = []func() laravel.Options{
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Jobs: Jobs} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
+		return laravel.Options{Jobs: Jobs} // want `the method boot\.Pointed\.Handle has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Pointed instead$` `the method boot\.Pointed\.JobOptions has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*boot\.Pointed instead$` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: (shared.Jobs)} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
+		return laravel.Options{Jobs: (shared.Jobs)} // want `the method shared\.Podcast\.Handle has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*shared\.Podcast instead$`
 	},
 
 	// An application boots with these.
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Ping{}, Full{}, &Pointed{}, Linked{}, Debounced{}, Ignored{}}}
+		return laravel.Options{Jobs: []any{Ping{}, Full{}, &Pointed{}, Linked{}, Delayed{}}}
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Ran{}, RanAll{}, Caught{}, CaughtIn{}, Ended{}, EndedIn{}}}

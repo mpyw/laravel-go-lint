@@ -3,7 +3,7 @@
 // option in it (MarshalJSON, mail/email.go:142). An email that is sent at once is never
 // encoded, and its option is right, so the report is at the call that queues it. The Build
 // method that makes the email is mostly in another package, so a fact on it tells of the
-// option. Line numbers are those of go.laravel.com v0.5.0.
+// option. Line numbers are those of go.laravel.com v0.6.0.
 package mailed
 
 import (

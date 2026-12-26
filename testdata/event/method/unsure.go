@@ -9,17 +9,8 @@ import (
 	"go.laravel.com/event"
 )
 
-// The oracle runs nothing of this file. But for Changed, no method here has a report:
-// the analyzer isn't sure of it, or the type is no event of the framework's.
-
-// A Changed is an event of any model.
-type Changed[T any] struct{ Model T }
-
-// BroadcastOn gives the event's channels.
-func (Changed[T]) BroadcastOn() []broadcast.Channel { return orders() }
-
-// BroadcastWith gives the payload.
-func (Changed[T]) BroadcastWith() map[string]any { return nil } // want `every subscriber gets the whole method\.Changed\[T\], since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
+// The oracle runs nothing of this file. But for the event of Unnamed, none here has a
+// report: the analyzer isn't sure of it, or the type is no event of the framework's.
 
 // A Report is never broadcast, so its methods are its own.
 type Report struct{ ID int64 }
@@ -39,34 +30,14 @@ type Station struct{ ID int64 }
 // BroadcastOn isn't the framework's.
 func (Station) BroadcastOn() []float64 { return nil }
 
-// A Shared has a payload that the package sends itself.
-type Shared struct{ ID int64 }
-
-// BroadcastOn gives the event's channels.
-func (Shared) BroadcastOn() []broadcast.Channel { return orders() }
-
-// BroadcastWith gives the payload.
-func (e Shared) BroadcastWith() map[string]any { return map[string]any{"id": e.ID} }
-
-// Send sends the payload.
-func (e Shared) Send(ctx context.Context) error {
-	return broadcast.Send(ctx, broadcast.Private("orders"), "shared", e.BroadcastWith())
-}
-
-// A Relayed has methods that the package calls itself.
+// A Relayed has a method that the package calls itself.
 type Relayed[T any] struct{ Value T }
-
-// BroadcastOn gives the event's channels.
-func (Relayed[T]) BroadcastOn() []broadcast.Channel { return orders() }
-
-// BroadcastWith gives the payload.
-func (e Relayed[T]) BroadcastWith() map[string]any { return map[string]any{"value": e.Value} }
 
 // AtDispatch asks the package's own dispatch.
 func (Relayed[T]) AtDispatch(ctx context.Context) bool { return ctx.Err() == nil }
 
 func relay(ctx context.Context, e Relayed[int]) error {
-	if !e.AtDispatch(ctx) || len(e.BroadcastWith()) == 0 {
+	if !e.AtDispatch(ctx) {
 		return nil
 	}
 
@@ -89,6 +60,22 @@ func (e Timed) AtDispatch() time.Time { return e.At }
 // AtDispatch sets the time.
 func (e *Stamped) AtDispatch(at time.Time) { e.At = at }
 
+// A Typed has a method with a type parameter, which reflect doesn't list.
+type Typed struct{ ID int64 }
+
+// BroadcastOn gives the event's channels.
+func (Typed) BroadcastOn() []broadcast.Channel { return orders() }
+
+// BroadcastAs isn't the framework's.
+func (Typed) BroadcastAs[T any]() string { return "typed" }
+
+// Local dispatches an event of a type in a generic function, whose text isn't known.
+func Local[T any](ctx context.Context) error {
+	type local struct{ Shared }
+
+	return event.Dispatch(ctx, local{})
+}
+
 // A Direct goes to a broadcaster only, which reads no AtDispatch.
 type Direct struct{ ID int64 }
 
@@ -110,8 +97,6 @@ func send[T any](ctx context.Context, e T) error { return event.Dispatch(ctx, e)
 
 func queued[J any](job func(Placed) J) laravel.Listener { return laravel.ListenQueued(job) }
 
-func same[T any](v T) T { return v }
-
 // Unsure gives the framework events that have no report.
 func Unsure(ctx context.Context) error {
 	var hidden any = Hidden{}
@@ -126,13 +111,12 @@ func Unsure(ctx context.Context) error {
 		event.Dispatch(ctx, Pointed{}), // the first dispatch of the package has the reports
 		event.Dispatch(ctx, Report{}),
 		event.Dispatch(ctx, Station{}),
-		event.Dispatch(ctx, Shared{}),
 		event.Dispatch(ctx, Timed{}),
-		event.Dispatch(ctx, Shipped{}), // the methods with another signature have the reports
+		event.Dispatch(ctx, Shipped{}), // so has that of this type
 		event.Dispatch(ctx, Numbered{}),
 		relay(ctx, Relayed[int]{}),
 		event.Dispatch(ctx, Stamped{}),
-		event.Dispatch(ctx, same(Changed[int]{})),
+		event.Dispatch(ctx, Typed{}),
 		broadcast.From(ctx).Event(ctx, Direct{}),
 	} {
 		if err != nil {

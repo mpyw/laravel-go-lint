@@ -71,6 +71,17 @@ func (*Reset) JobOptions() queue.Options {
 	return queue.Options{Tries: 0, RetryFor: 0 * time.Second}
 }
 
+// A Blank names the options that it returns, and sets none.
+type Blank struct{}
+
+// Handle runs the job.
+func (Blank) Handle(context.Context) error {
+	return queue.Release(soon()) // want `^released\.Blank never runs again after this release, since its JobOptions method allows a single try: set RetryFor there, such as time\.Hour$`
+}
+
+// JobOptions returns the zero value.
+func (Blank) JobOptions() (options queue.Options) { return }
+
 // A Later may release itself in two places, and has one report.
 type Later struct{ Early bool }
 
@@ -233,7 +244,7 @@ func twice(ctx context.Context, next func(context.Context) error) error {
 
 // All is a list as make:job writes it.
 var All = []any{
-	Wait{}, Only{}, Borrowed{}, &Reset{}, Named{}, Weekly{}, Nightly{}, Hourly{}, Held{}, HeldFor{}, HeldIn{}, Patient{},
+	Wait{}, Only{}, Borrowed{}, &Reset{}, Blank{}, Named{}, Weekly{}, Nightly{}, Hourly{}, Held{}, HeldFor{}, HeldIn{}, Patient{},
 	Retried{}, Windowed{}, Endless{}, Chosen{}, Lasting{}, Built{}, Doubled{},
 }
 
@@ -255,6 +266,7 @@ var Cases = []Case{
 	{Only{}, Only.Handle},
 	{Borrowed{}, Borrowed.Handle},
 	{&Reset{}, (*Reset).Handle},
+	{Blank{}, Blank.Handle},
 	{Later{Early: true}, Later.Handle},
 	{Named{}, Named.Handle},
 	{Weekly{}, Chore.Handle},

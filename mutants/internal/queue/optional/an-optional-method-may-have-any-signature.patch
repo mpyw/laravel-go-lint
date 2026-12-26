@@ -3,15 +3,14 @@ an optional method may have any signature
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
-index 0bd2b4378405..6df9e2f4d716 100644
 --- a/internal/queue/optional/optional.go
 +++ b/internal/queue/optional/optional.go
-@@ -109,7 +109,7 @@
- 			continue
- 		}
- 		for _, m := range methods {
--			if jobtype.PointerSignature(value.Type, m.name) != m.signature || m.fields != nil && lacks(pass, value.Type, m.fields) {
-+			if jobtype.PointerSignature(value.Type, m.name) == "" || m.fields != nil && lacks(pass, value.Type, m.fields) {
- 				continue
- 			}
- 			words := schema.TypeWords(m.without+", since "+jobtype.PointerReceiver(m.name, what), value.Type)
+@@ -93,7 +93,7 @@
+ 	case m.signature:
+ 		return "", ""
+ 	default:
+-		return jobtype.WrongSignature(m.name), jobtype.Redeclare(pass, t, m.name, m.signature)
++		return "", ""
+ 	}
+ 	switch jobtype.PointerSignature(t, m.name) {
+ 	case "":

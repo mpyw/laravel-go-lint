@@ -21,55 +21,52 @@ func orders() []broadcast.Channel {
 	return []broadcast.Channel{broadcast.Private("orders")}
 }
 
-// A Shipped has each method with another signature. Its Note is for no subscriber.
-type Shipped struct {
-	ID   int64
-	Note string
-}
+// A Shipped has each method with another signature.
+type Shipped struct{ ID int64 }
 
 // BroadcastOn gives the event's channels.
 func (Shipped) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastWith gives the payload without the note.
-func (e Shipped) BroadcastWith() map[string]any { // want `every subscriber gets the whole method\.Shipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
+func (e Shipped) BroadcastWith() map[string]any {
 	note("BroadcastWith")
 
 	return map[string]any{"id": e.ID}
 }
 
 // BroadcastWhen skips the broadcast.
-func (Shipped) BroadcastWhen() (bool, error) { // want `method\.Shipped is broadcast every time, since its BroadcastWhen method has the wrong signature: declare it as BroadcastWhen\(\) bool$`
+func (Shipped) BroadcastWhen() (bool, error) {
 	note("BroadcastWhen")
 
 	return false, nil
 }
 
 // BroadcastAs names the event.
-func (Shipped) BroadcastAs(locale string) string { // want `method\.Shipped is broadcast under the name of its type, since its BroadcastAs method has the wrong signature: declare it as BroadcastAs\(\) string$`
+func (Shipped) BroadcastAs(locale string) string {
 	note("BroadcastAs")
 
 	return "shipped." + locale
 }
 
 // BroadcastVia names the connections.
-func (*Shipped) BroadcastVia() []string { // want `^method\.Shipped doesn't choose its connection, since its BroadcastVia method has the wrong signature: declare it as BroadcastVia\(\) string$`
+func (*Shipped) BroadcastVia() []string {
 	note("BroadcastVia")
 
 	return []string{"log"}
 }
 
 // BroadcastNow asks for no queue.
-func (Shipped) BroadcastNow() { note("BroadcastNow") } // want `the broadcast of method\.Shipped goes through the queue, since its BroadcastNow method has the wrong signature: declare it as BroadcastNow\(\) bool$`
+func (Shipped) BroadcastNow() { note("BroadcastNow") }
 
 // BroadcastQueue names the queue.
-func (Shipped) BroadcastQueue() string { // want `method\.Shipped doesn't choose its queue, since its BroadcastQueue method has the wrong signature: declare it as BroadcastQueue\(\) \(string, string\)$`
+func (Shipped) BroadcastQueue() string {
 	note("BroadcastQueue")
 
 	return "broadcasts"
 }
 
 // BroadcastProps gives Inertia's props.
-func (Shipped) BroadcastProps() interface{ Len() int } { // want `Inertia's live props get no values from method\.Shipped, since its BroadcastProps method has the wrong signature: declare it as BroadcastProps\(\) any$`
+func (Shipped) BroadcastProps() interface{ Len() int } {
 	note("BroadcastProps")
 
 	return nil
@@ -77,60 +74,6 @@ func (Shipped) BroadcastProps() interface{ Len() int } { // want `Inertia's live
 
 // AtDispatch asks for its listeners at once.
 func (Shipped) AtDispatch() { note("AtDispatch") }
-
-// These have a BroadcastWith with another signature too, and no payload that shows
-// their note: json/v2 has no field of a Sealed to encode, a Batch is no object, and a
-// Written writes its own.
-type (
-	Sealed  struct{ note string }
-	Batch   []string
-	Written struct{ Note string }
-)
-
-// BroadcastOn gives the event's channels.
-func (Sealed) BroadcastOn() []broadcast.Channel { return orders() }
-
-// BroadcastWith gives the payload.
-func (e Sealed) BroadcastWith() map[string]any { return map[string]any{"size": len(e.note)} } // want `the payload of method\.Sealed is the event itself, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
-
-// BroadcastOn gives the event's channels.
-func (Batch) BroadcastOn() []broadcast.Channel { return orders() }
-
-// BroadcastWith gives the payload.
-func (e Batch) BroadcastWith() map[string]any { return map[string]any{"size": len(e)} } // want `the payload of method\.Batch is the event itself, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
-
-// BroadcastOn gives the event's channels.
-func (Written) BroadcastOn() []broadcast.Channel { return orders() }
-
-// BroadcastWith gives the payload.
-func (e Written) BroadcastWith() map[string]any { return map[string]any{"size": len(e.Note)} } // want `the payload of method\.Written is the event itself, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith\(\) any$`
-
-// MarshalJSON writes the event.
-func (Written) MarshalJSON() ([]byte, error) { return []byte(`{"id":1}`), nil }
-
-const fragile = "fragile"
-
-// Shapes are events whose BroadcastWith the framework never calls, each with the note
-// "fragile". The oracle reads what subscribers get of each.
-var Shapes = []any{
-	Shipped{ID: 1, Note: fragile}, &Shipped{ID: 1, Note: fragile}, Sealed{note: fragile}, Batch{fragile}, Written{Note: fragile},
-}
-
-// A Mixin is embedded in events for its payload, and is none itself. A Mixed is one.
-type (
-	Mixin struct{ ID int64 }
-	Mixed struct{ Mixin }
-)
-
-// BroadcastWith gives the payload.
-func (e Mixin) BroadcastWith() map[string]any {
-	note("BroadcastWith")
-
-	return map[string]any{"id": e.ID}
-}
-
-// BroadcastOn gives the event's channels.
-func (Mixed) BroadcastOn() []broadcast.Channel { return orders() }
 
 // A Pointed has each method with a pointer receiver, but for BroadcastOn.
 type Pointed struct{ ID int64 }
@@ -227,9 +170,6 @@ type Hidden struct{ ID int64 }
 // BroadcastOn gives the event's channels.
 func (*Hidden) BroadcastOn() []broadcast.Channel { return orders() }
 
-// BroadcastAs names the event.
-func (Hidden) BroadcastAs() []byte { return nil } // want `method\.Hidden is broadcast under the name of its type, since its BroadcastAs method has the wrong signature: declare it as BroadcastAs\(\) string$`
-
 // A Single gives one channel.
 type Single struct{ ID int64 }
 
@@ -252,43 +192,19 @@ func (*Late) AtDispatch(context.Context) (bool, error) {
 	return true, nil
 }
 
-// A Renamed goes to a broadcaster only.
-type Renamed struct{ ID int64 }
+// A Shared has a payload that the package sends itself too. A broadcaster refuses it all the same.
+type Shared struct{ ID int64 }
 
 // BroadcastOn gives the event's channels.
-func (Renamed) BroadcastOn() []broadcast.Channel { return orders() }
+func (Shared) BroadcastOn() []broadcast.Channel { return orders() }
 
-// BroadcastAs names the event.
-func (*Renamed) BroadcastAs() string {
-	note("BroadcastAs")
+// BroadcastWith gives the payload.
+func (e Shared) BroadcastWith() map[string]any { return map[string]any{"id": e.ID} }
 
-	return "renamed"
+// Send sends the payload.
+func (e Shared) Send(ctx context.Context) error {
+	return broadcast.Send(ctx, broadcast.Private("orders"), "shared", e.BroadcastWith())
 }
-
-// A Titled is embedded in events for its name. A Listed is one.
-type (
-	Titled struct{ ID int64 }
-	Listed struct{ Titled }
-)
-
-// BroadcastAs names the event.
-func (*Titled) BroadcastAs() string {
-	note("BroadcastAs")
-
-	return "titled"
-}
-
-// BroadcastOn gives the event's channels.
-func (Listed) BroadcastOn() []broadcast.Channel { return orders() }
-
-// A Mixer is embedded in an event for its method, and its type has no name.
-type (
-	Mixer = interface{ BroadcastVia() int }
-	Fused struct{ Mixer }
-)
-
-// BroadcastOn gives the event's channels.
-func (Fused) BroadcastOn() []broadcast.Channel { return orders() }
 
 // A Dispatch gives the framework an event.
 type Dispatch struct {
@@ -300,36 +216,33 @@ type Dispatch struct {
 // since the framework asks for AtDispatch only there.
 var Dispatches = []Dispatch{
 	{Shipped{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Shipped{ID: 1, Note: "fragile"}) // want `in a transaction, the listeners of method\.Shipped wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch\(\) bool$`
+		return event.Dispatch(ctx, Shipped{ID: 1}) // want `the BroadcastAs method of method\.Shipped has signature func\(method\.Shipped, string\) string, so Laravel would ignore it: declare it as BroadcastAs\(\) string$` `the BroadcastVia method of \*method\.Shipped has signature func\(\*method\.Shipped\) \[\]string, so Laravel would ignore it: declare it as BroadcastVia\(\) string$` `the BroadcastWith method of method\.Shipped has signature func\(method\.Shipped\) map\[string\]interface \{\}, so Laravel would ignore it: declare it as BroadcastWith\(\) any$` `the BroadcastProps method of method\.Shipped has signature func\(method\.Shipped\) interface \{ Len\(\) int \}, so Laravel would ignore it: declare it as BroadcastProps\(\) any$` `the BroadcastWhen method of method\.Shipped has signature func\(method\.Shipped\) \(bool, error\), so Laravel would ignore it: declare it as BroadcastWhen\(\) bool$` `the BroadcastNow method of method\.Shipped has signature func\(method\.Shipped\), so Laravel would ignore it: declare it as BroadcastNow\(\) bool$` `the BroadcastQueue method of method\.Shipped has signature func\(method\.Shipped\) string, so Laravel would ignore it: declare it as BroadcastQueue\(\) \(string, string\)$` `in a transaction, the listeners of method\.Shipped wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch\(\) bool$`
 	}},
 	{Pointed{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Pointed{ID: 1}) // want `every subscriber gets the whole method\.Pointed, since its BroadcastWith method has a pointer receiver and the event is a value: give the method a value receiver$` `method\.Pointed is broadcast every time, since its BroadcastWhen method has a pointer receiver and the event is a value: give the method a value receiver` `method\.Pointed is broadcast under the name of its type, since its BroadcastAs method has a pointer receiver and the event is a value: give the method a value receiver` `method\.Pointed doesn't choose its connection, since its BroadcastVia method has a pointer receiver and the event is a value: give the method a value receiver` `the broadcast of method\.Pointed goes through the queue, since its BroadcastNow method has a pointer receiver and the event is a value: give the method a value receiver` `method\.Pointed doesn't choose its queue, since its BroadcastQueue method has a pointer receiver and the event is a value: give the method a value receiver` `Inertia's live props get no values from method\.Pointed, since its BroadcastProps method has a pointer receiver and the event is a value: give the method a value receiver` `in a transaction, the listeners of method\.Pointed wait for the commit, since its AtDispatch method has a pointer receiver and the event is a value: give the method a value receiver$`
+		return event.Dispatch(ctx, Pointed{ID: 1}) // want `the BroadcastAs method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `the BroadcastVia method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `the BroadcastWith method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `the BroadcastProps method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `the BroadcastWhen method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `the BroadcastNow method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `the BroadcastQueue method of method\.Pointed has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a \*method\.Pointed instead$` `in a transaction, the listeners of method\.Pointed wait for the commit, since its AtDispatch method has a pointer receiver and the event is a value: give the method a value receiver$`
 	}},
 	{&Pointed{}, func(ctx context.Context) error { return event.Dispatch(ctx, &Pointed{ID: 1}) }},
 	{Kept{}, func(ctx context.Context) error { return event.Dispatch(ctx, Kept{}) }},
-	{Mixed{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Mixed{Mixin{ID: 1}}) // want `every subscriber gets the whole method\.Mixed, since its BroadcastWith method has the wrong signature: declare the BroadcastWith method of method\.Mixin as BroadcastWith\(\) any$`
-	}},
+
 	{Hidden{}, func(ctx context.Context) error {
 		return event.Dispatch(ctx, Hidden{ID: 1}) // want `method\.Hidden is never broadcast by a dispatch, since its BroadcastOn method has a pointer receiver and the event is a value: give the method a value receiver$`
 	}},
+
+	{&Shipped{}, func(ctx context.Context) error {
+		return broadcast.From(ctx).Event(ctx, &Shipped{ID: 1}) // want `the BroadcastAs method of \*method\.Shipped has signature func\(\*method\.Shipped, string\) string, so Laravel would ignore it: declare it as BroadcastAs\(\) string$` `the BroadcastVia method of \*method\.Shipped has signature func\(\*method\.Shipped\) \[\]string, so Laravel would ignore it: declare it as BroadcastVia\(\) string$` `the BroadcastWith method of \*method\.Shipped has signature func\(\*method\.Shipped\) map\[string\]interface \{\}, so Laravel would ignore it: declare it as BroadcastWith\(\) any$` `the BroadcastProps method of \*method\.Shipped has signature func\(\*method\.Shipped\) interface \{ Len\(\) int \}, so Laravel would ignore it: declare it as BroadcastProps\(\) any$` `the BroadcastWhen method of \*method\.Shipped has signature func\(\*method\.Shipped\) \(bool, error\), so Laravel would ignore it: declare it as BroadcastWhen\(\) bool$` `the BroadcastNow method of \*method\.Shipped has signature func\(\*method\.Shipped\), so Laravel would ignore it: declare it as BroadcastNow\(\) bool$` `the BroadcastQueue method of \*method\.Shipped has signature func\(\*method\.Shipped\) string, so Laravel would ignore it: declare it as BroadcastQueue\(\) \(string, string\)$`
+	}},
+	{Shared{}, func(ctx context.Context) error {
+		return event.Dispatch(ctx, Shared{ID: 1}) // want `the BroadcastWith method of method\.Shared has signature func\(method\.Shared\) map\[string\]interface \{\}, so Laravel would ignore it: declare it as BroadcastWith\(\) any$`
+	}},
+
 	{Single{}, func(ctx context.Context) error {
 		return event.Dispatch(ctx, Single{ID: 1}) // want `method\.Single is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
 	}},
 	{&Failing{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, &Failing{ID: 1}) // want `method\.Failing is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
+		return event.Dispatch(ctx, &Failing{ID: 1}) // want `^method\.Failing is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
 	}},
 	{Late{}, func(ctx context.Context) error {
 		return (*event.Dispatcher).Dispatch(event.New(nil), ctx, Late{ID: 1}) // want `in a transaction, the listeners of method\.Late wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch\(\) bool$`
-	}},
-	{Renamed{}, func(ctx context.Context) error {
-		return broadcast.From(ctx).Event(ctx, Renamed{ID: 1}) // want `method\.Renamed is broadcast under the name of its type, since its BroadcastAs method has a pointer receiver and the event is a value: give the method a value receiver$`
-	}},
-	{Listed{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Listed{Titled{ID: 1}}) // want `method\.Listed is broadcast under the name of its type, since its BroadcastAs method has a pointer receiver and the event is a value: give the BroadcastAs method of method\.Titled a value receiver$`
-	}},
-	{Fused{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, Fused{}) // want `method\.Fused doesn't choose its connection, since its BroadcastVia method has the wrong signature: declare BroadcastVia\(\) string on method\.Fused$`
 	}},
 }
 

@@ -9,7 +9,7 @@ diff --git a/proof/SITES.md b/proof/SITES.md
 index 3e94c30..4636c6e 100644
 --- a/proof/SITES.md
 +++ b/proof/SITES.md
-@@ -114,7 +114,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
+@@ -114,7 +114,7 @@
  
  | package | Reported | Missed | Out of scope | Internal | total |
  | --- | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ index 3e94c30..4636c6e 100644
  | `factory` | 16 | 6 | 2 | 0 | 24 |
  | `schedule` | 19 | 1 | 5 | 0 | 25 |
  | `task` | 3 | 1 | 0 | 0 | 4 |
-@@ -164,7 +164,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
+@@ -164,7 +164,7 @@
  | `view` | 0 | 27 | 0 | 0 | 27 |
  | `vite` | 0 | 0 | 6 | 0 | 6 |
  | `web` | 20 | 15 | 20 | 5 | 60 |
@@ -27,7 +27,7 @@ index 3e94c30..4636c6e 100644
  
  ## Sites
  
-@@ -241,7 +241,6 @@ The packages are in the test's order: the checked ones, then the others by path.
+@@ -241,7 +241,6 @@
  | `model/relation.go:595` | panic | `"model: %s's tag has the option scope=%s, so %s has the method func (%[3]s) %[2]s(q *model.Builder[%[3]s]) *model.Builder[%[3]s]"` | Reported | modeltag: H8 |
  | `model/relation.go:652` | panic | `"model: the %s relationship reads %s's %s column, but %s has no field for it"` | Reported | modeltag: H4, N9 |
  | `model/relation.go:902` | panic | `"model: %s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)"` | Reported | modelrelation: D4, E7 |

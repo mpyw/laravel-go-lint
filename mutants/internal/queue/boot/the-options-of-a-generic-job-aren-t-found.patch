@@ -1,0 +1,16 @@
+the options of a generic job aren't found
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -345,7 +345,7 @@
+ 	if jobtype.Signature(t, jobOptions) != optionsSignature {
+ 		return set
+ 	}
+-	literal := optional.Returned(pass, jobtype.Method(t, jobOptions).Origin())
++	literal := optional.Returned(pass, jobtype.Method(t, jobOptions))
+ 	if literal == nil {
+ 		return set
+ 	}

@@ -3,7 +3,6 @@ package oracle_test
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"reflect"
 	"regexp"
 	"slices"
@@ -11,14 +10,12 @@ import (
 	"testing"
 
 	"go.laravel.com"
-	"go.laravel.com/broadcasttest"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/event"
-	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 
+	"example.com/app/event/disallowed"
 	"example.com/app/event/listener"
 	"example.com/app/event/method"
 	"example.com/app/event/pattern"
@@ -64,6 +61,10 @@ func neverCalledMethods(t *testing.T, place any) map[string]string {
 			text := strings.ReplaceAll(want.String(), `\`, "")
 			m := neverCalledOf.FindStringSubmatch(text)
 			if m == nil {
+				if strings.Contains(text, ", so Laravel would ignore it: ") {
+					// The framework says so itself.
+					continue
+				}
 				t.Fatalf("the want %q names no method", want)
 			}
 			never[m[1]+m[4]+"."+m[2]+m[3]] = text
@@ -95,13 +96,54 @@ func compareCalled(t *testing.T, value any, methods, called []string, never map[
 	}
 }
 
+// TestAnEventWithAnIgnoredMethodIsRefused dispatches or broadcasts each event of the
+// packages method and disallowed outside a transaction. The error must be those that the wants of the case match in
+// full, in any order, and no other, but for the wants on a method that is never called.
+func TestAnEventWithAnIgnoredMethodIsRefused(t *testing.T) {
+	dispatches := method.Dispatches
+	for _, c := range disallowed.Dispatches {
+		dispatches = append(dispatches, method.Dispatch(c))
+	}
+	for _, c := range dispatches {
+		file, line := placeOf(c.Run)
+		t.Run(fmt.Sprintf("%T:%d", c.Event, line), func(t *testing.T) {
+			app, err := queueApp(laravel.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = app.Close() }()
+			var got []string
+			if err := c.Run(app.Context(t.Context())); err != nil {
+				for line := range strings.Lines(err.Error()) {
+					got = append(got, strings.TrimPrefix(strings.TrimSpace(line), "broadcast: "))
+				}
+			}
+			for _, want := range wantsAt(t, file, line) {
+				if neverCalled.MatchString(want.String()) {
+					continue
+				}
+				i := slices.IndexFunc(got, func(line string) bool { return want.FindString(line) == line })
+				if i < 0 {
+					t.Errorf("the errors %q have none that the want %q matches in full", got, want)
+					continue
+				}
+				got = slices.Delete(got, i, i+1)
+			}
+			if len(got) > 0 {
+				t.Errorf("no want of the case matches the errors %q", got)
+			}
+		})
+	}
+}
+
 // TestAnOptionalMethodOfAnEventIsNeverCalled dispatches each event of package method in
 // a transaction, and an event for each of its queued listeners. The framework must
 // call each optional method that the type, or its pointer, has, but for those that a
-// want names.
+// want names. When it refuses a dispatched event, it asks for its AtDispatch only, and the
+// transaction gives no error.
 func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
 	never := neverCalledMethods(t, method.Dispatches[0].Run)
-	check := func(value any, options laravel.Options, run func(ctx context.Context) error) {
+	check := func(value any, options laravel.Options, refused bool, run func(ctx context.Context) error) {
 		t.Run(fmt.Sprintf("%T", value), func(t *testing.T) {
 			app, err := queueApp(options)
 			if err != nil {
@@ -109,45 +151,27 @@ func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
 			}
 			defer func() { _ = app.Close() }()
 			method.Called = nil
-			if err := db.Transaction(app.Context(t.Context()), run); err != nil {
+			methods := eventMethods
+			if refused {
+				methods = []string{"AtDispatch"}
+			}
+			switch err := db.Transaction(app.Context(t.Context()), run); {
+			case err == nil:
+				compareCalled(t, value, methods, method.Called, never)
+			case !refused:
 				t.Fatal(err)
 			}
-			compareCalled(t, value, eventMethods, method.Called, never)
 		})
 	}
 	for _, c := range method.Dispatches {
-		check(c.Event, laravel.Options{}, c.Run)
+		file, line := placeOf(c.Run)
+		refused := slices.ContainsFunc(wantsAt(t, file, line), func(want *regexp.Regexp) bool { return !neverCalled.MatchString(want.String()) })
+		check(c.Event, laravel.Options{}, refused, c.Run)
 	}
 	jobs := []any{method.Receipt{}, method.Invoice{}, method.Parcel{}, method.Label{}}
 	for i, l := range method.Queued {
-		check(jobs[i], laravel.Options{Listeners: []laravel.Listener{l()}}, func(ctx context.Context) error {
+		check(jobs[i], laravel.Options{Listeners: []laravel.Listener{l()}}, false, func(ctx context.Context) error {
 			return event.Dispatch(ctx, method.Placed{ID: 1})
-		})
-	}
-}
-
-// TestAnIgnoredBroadcastWithSendsTheWholeEvent reads what subscribers get when the
-// framework never calls BroadcastWith. A want that says that they get the whole
-// event means that they get the note that the method leaves out. Another want means that
-// they don't: the event can't be a payload, or writes its own.
-func TestAnIgnoredBroadcastWithSendsTheWholeEvent(t *testing.T) {
-	never := neverCalledMethods(t, method.Dispatches[0].Run)
-	for _, e := range method.Shapes {
-		t.Run(fmt.Sprintf("%T", e), func(t *testing.T) {
-			client := laraveltest.New(t, laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
-			broadcasts := broadcasttest.New(client)
-			err := event.Dispatch(client.Context(), e)
-			var got string
-			for _, b := range broadcasts.Broadcasts() {
-				got += string(b.Data)
-			}
-			if (err == nil) != (got != "") {
-				t.Fatalf("subscribers get %q, with the error %v", got, err)
-			}
-			want := never[strings.TrimPrefix(fmt.Sprintf("%T", e), "*")+".BroadcastWith"]
-			if leaks, reported := strings.Contains(got, "fragile"), strings.Contains(want, "every subscriber gets the whole "); leaks != reported {
-				t.Errorf("subscribers get %q, with the error %v, but an analyzer says %q", got, err, want)
-			}
 		})
 	}
 }

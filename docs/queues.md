@@ -4,7 +4,7 @@ The jobs that `go.laravel.com/queue` is given are checked today. The queue looks
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take |
 
 <a id="workflow"></a>[`workflow`](workflows.md#workflow) is on the page of workflows.
 
@@ -27,7 +27,7 @@ A Go value has only the methods with a value receiver, and a pointer has them al
 
 What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
 
-Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-never-calls).
+Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-cant-use).
 
 A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a job, declare the method as `Handle(ctx context.Context) error`.
 
@@ -229,7 +229,9 @@ A job that the queue can run may still fail each dispatch, when JSON can't hold 
 
 `laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. A type with several of the mistakes below has a report for each, as the framework gives an error for each. Some other mistakes stop the boot and aren't checked yet: an empty `JobName`, a `queue` tag that the queue refuses, a negative `UniqueFor`, and a `MaxWait` shorter than `DebounceFor`.
 
-After "it takes" stands the signature that the framework wants, not the one that the method has. A `Handle` with a pointer receiver on a value has the words of a missing one, since the framework doesn't find it. So the report ends with a hint of the linter's, in parentheses, that says what to change.
+After "it takes" stands the signature that the framework wants, not the one that the method has. So most of the reports end with a hint of the linter's, in parentheses, that says what to change.
+
+A pointer receiver on a value is refused for every method that the queue calls, also for one that this job has no use for, such as a `UniqueID` without `Unique`.
 
 <table>
 <thead>
@@ -251,7 +253,7 @@ After "it takes" stands the signature that the framework wants, not the one that
 ```
 
 </td>
-<td>❌ <code>requests.SendMail isn't a job or a callback: give it a method Handle(ctx context.Context) error (its Handle method has a pointer receiver: give the method a value receiver)</code></td>
+<td>❌ <code>the method requests.SendMail.Handle has a pointer receiver, so the queue would ignore it: use a value receiver, or register a *requests.SendMail instead</code></td>
 </tr>
 <tr>
 <td>
@@ -275,6 +277,52 @@ After "it takes" stands the signature that the framework wants, not the one that
 
 </td>
 <td>❌ <code>the method requests.SendMail.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error (declare it as Failed(ctx context.Context, err error) error)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type ProcessPodcast struct{ ID int64 }
+
+ func (ProcessPodcast) Handle(ctx context.Context) error {
+ 	return nil
+ }
+
+-func (*ProcessPodcast) JobOptions() queue.Options {
++func (ProcessPodcast) JobOptions() queue.Options {
+ 	return queue.Options{Tries: 5}
+ }
+
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{ProcessPodcast{}}}
+ }
+```
+
+</td>
+<td>❌ <code>the method requests.ProcessPodcast.JobOptions has a pointer receiver, so the queue would ignore it: use a value receiver, or register a *requests.ProcessPodcast instead</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type ProcessPodcast struct{ ID int64 }
+
+ func (ProcessPodcast) Handle(ctx context.Context) error {
+ 	return nil
+ }
+
+-func (ProcessPodcast) JobOptions(ctx context.Context) queue.Options {
++func (ProcessPodcast) JobOptions() queue.Options {
+ 	return queue.Options{Tries: 5}
+ }
+
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{ProcessPodcast{}}}
+ }
+```
+
+</td>
+<td>❌ <code>the method requests.ProcessPodcast.JobOptions has the wrong signature: it takes no arguments and returns queue.Options (declare it as JobOptions() queue.Options)</code></td>
 </tr>
 <tr>
 <td>
@@ -404,7 +452,7 @@ After "it takes" stands the signature that the framework wants, not the one that
 
 A callback needs a place in the list too. Give `ImportEnded` to the batch, as in `queue.NewBatch(Import{}).Finally(ImportEnded{})`.
 
-A method called `Failed`, `Middleware`, or `UniqueID` that your package calls itself has a purpose of its own. Then the hint also says to rename it.
+An optional method, such as a `JobOptions`, that your package calls itself has a purpose of its own. Then the hint also says to rename it.
 
 The analyzer reads these lists:
 
@@ -415,14 +463,11 @@ The analyzer reads these lists:
 | A variable in `laravel.Options{Jobs: jobs.All}`, of any package, that starts as a literal and that its package doesn't change. A change in another package isn't seen | The variable, since the list may be in another package |
 | The job of `laravel.ListenQueued`, which the listener lists itself | The function that makes it |
 
-A job may be both listed and dispatched. When its `Handle` can't be called, the list has the framework's error, and [each dispatch](#a-job-that-the-queue-cant-run) says why in the analyzer's own words: a pointer has to go in both places. A mistake in another method has a report only where the job is listed. A job of `laravel.ListenQueued` has one report.
+A job may be both listed and dispatched. When its `Handle` can't be called, the list has the framework's error, and [each dispatch](#a-job-that-the-queue-cant-run) says why in the analyzer's own words: a pointer has to go in both places. A mistake in another method has a report only where the job is listed, when its package lists it. A job of `laravel.ListenQueued` has one report.
 
-#### A method that the queue never calls
+#### A method that the queue can't use
 
-These methods are optional, so the framework says nothing when a value lacks one. The job runs as if it weren't there. It lacks one with a pointer receiver, and the framework doesn't find a `JobOptions` or a `DebounceID` with another signature than its own either.
-
-> [!NOTE]
-> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, each of these mistakes stops the boot.
+A list that names a job is often in another package than the code that dispatches it, and the framework refuses the job in both. An application with the job in its list doesn't boot, for [the framework's reason](#a-listed-job-that-stops-the-boot), and any other says that it doesn't know the job. So the report on the dispatch gives the cause in the analyzer's own words.
 
 <table>
 <thead>
@@ -448,28 +493,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td>⚠️ <code>requests.ProcessPodcast runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type SyncContacts struct{}
-
- func (SyncContacts) Handle(ctx context.Context) error { return nil }
-
--func (*SyncContacts) Middleware() []queue.Middleware {
-+func (SyncContacts) Middleware() []queue.Middleware {
- 	return nil
- }
-
- func options() laravel.Options {
- 	return laravel.Options{Jobs: []any{SyncContacts{}}}
- }
-```
-
-</td>
-<td>⚠️ <code>requests.SyncContacts runs without its middleware, since its Middleware method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
+<td>❌ <code>every dispatch of requests.ProcessPodcast fails, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -490,7 +514,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td>⚠️ <code>nothing of its own runs when requests.Charge fails for good, since its Failed method has a pointer receiver and the job is a value: give the Failed method of requests.Notifies a value receiver</code></td>
+<td>❌ <code>every dispatch of requests.Charge fails, since its Failed method has a pointer receiver and the job is a value: give the Failed method of requests.Notifies a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -507,7 +531,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td>⚠️ <code>requests.Charge is stored under the name of its type, since its JobName method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
+<td>❌ <code>every dispatch of requests.Charge fails, since its JobName method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -528,7 +552,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td>⚠️ <code>a unique requests.UpdateIndex blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
+<td>❌ <code>every dispatch of requests.UpdateIndex fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -549,7 +573,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td>⚠️ <code>a debounced requests.UpdateIndex replaces the one that waits, whatever its values, since its DebounceID method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
+<td>❌ <code>every dispatch of requests.UpdateIndex fails, since its DebounceID method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -565,10 +589,12 @@ These methods are optional, so the framework says nothing when a value lacks one
 +func (ProcessPodcast) JobOptions() queue.Options {
  	return queue.Options{Tries: 5}
  }
+
+ queue.Dispatch(r, ProcessPodcast{})
 ```
 
 </td>
-<td>⚠️ <code>requests.ProcessPodcast runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions() queue.Options</code></td>
+<td>❌ <code>every dispatch of requests.ProcessPodcast fails, since its JobOptions method has the wrong signature: declare it as JobOptions() queue.Options</code></td>
 </tr>
 <tr>
 <td>
@@ -586,32 +612,30 @@ These methods are optional, so the framework says nothing when a value lacks one
 +func (j UpdateIndex) DebounceID() string {
 +	return strconv.FormatInt(j.PostID, 10)
 +}
+
+ queue.Dispatch(r, UpdateIndex{})
 ```
 
 </td>
-<td>⚠️ <code>a debounced requests.UpdateIndex replaces the one that waits, whatever its values, since its DebounceID method has the wrong signature: declare it as DebounceID() string</code></td>
+<td>❌ <code>every dispatch of requests.UpdateIndex fails, since its DebounceID method has the wrong signature: declare it as DebounceID() string</code></td>
 </tr>
 </tbody>
 </table>
 
-Besides the calls above, the analyzer reads a job that is only listed, in `laravel.Options{Jobs: []any{...}}` or `(*laravel.Registrar).Jobs`. Each method with a pointer receiver has one report in a package, at the first value of its type.
-
-A method with another signature has its report where it is declared, whether or not the package dispatches the job. A `JobOptions` counts when it takes or gives the framework's options. A method that the package calls itself has a purpose of its own, and no report. A call in a test doesn't count. One in another package isn't seen, and the report stays. A `Middleware`, a `Failed`, or a `UniqueID` with another signature [stops the boot](#a-listed-job-that-stops-the-boot).
+These methods are optional: `JobOptions`, `Middleware`, `UniqueID`, `DebounceID`, `JobName`, and `Failed`. Each one with a mistake has a report of its own, at the first dispatch of the type in a package. When the package itself lists the job, only the list has the reports.
 
 A method may come from a type that the job embeds, as `Failed` does in one example. Then the report names that type, where the method is.
 
-A pointer has all the methods, so it is the other fix. The queue tells a pointer from a value, so then list `&jobs.ProcessPodcast{}` in `laravel.Options.Jobs` too, and dispatch a pointer everywhere.
+A pointer has all the methods, so it is the other fix for a pointer receiver. The queue tells a pointer from a value, so then list `&jobs.ProcessPodcast{}` in `laravel.Options.Jobs` too, and dispatch a pointer everywhere.
 
 > [!WARNING]
-> A pointer is no fix for the job of `laravel.ListenQueued`. The listener lists the job itself, as a nil pointer, and the boot calls `JobName` and `JobOptions` on it. It panics when one of them has a value receiver, or reads a field. So a report on such a job suggests only the value receiver. A `JobOptions` that gets the right signature is called there too, so let the function return a value.
+> A pointer is no fix for the job of `laravel.ListenQueued`, though the framework's error suggests it. The listener lists the job itself, as a nil pointer, and the boot calls `JobName` and `JobOptions` on it. It panics when one of them has a value receiver, or reads a field. So give the method a value receiver, and let the function return a value.
 
 > [!WARNING]
-> Once the queue calls a `JobName`, the job has another name. A job that was stored under the name of its type before then fails, since the application no longer knows it.
+> Up to v0.5.0, the queue ignored such a method without a word. Once it calls a `JobName`, the job has another name. A job that was stored under the name of its type before then fails, since the application no longer knows it.
 
 > [!WARNING]
 > Once the queue calls a `JobOptions`, its options hold for the jobs that are stored already too, such as the `Tries` and the `Timeout`. New ones go to its `Queue`, so have a worker work that queue before you deploy.
-
-A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
 #### A job in a form that the application doesn't know
 
@@ -690,7 +714,7 @@ The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.
 
 Most applications list their jobs in the package `jobs`, give the list to `laravel.Options` in `bootstrap`, and dispatch in others. Then the report is where the list is given, as in `Jobs: jobs.All`, and its hint has the places of the dispatches, at most three: `dispatch that at example.com/app/handlers/orders.go:12`.
 
-The analyzer reads the calls and the lists above, and the callbacks of a batch or a chain. What a test lists or dispatches has no report. A job in the wrong form has no report for a [method that the queue never calls](#a-method-that-the-queue-never-calls) until the form is right.
+The analyzer reads the calls and the lists above, and the callbacks of a batch or a chain. What a test lists or dispatches has no report. A job in the wrong form has no report for a [method that the queue can't use](#a-method-that-the-queue-cant-use) until the form is right.
 
 > [!NOTE]
 > A test that lists the other form can hide a report on its own package. `go vet` checks a package again with its tests, and the linter then takes the list for that of another application.
@@ -1031,7 +1055,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 
 List the new callback in `laravel.Options.Jobs` too. A job can't have a `Catch` method beside its `Handle`: such a type stops the boot. A chain's `Then` is no place for a callback: it takes jobs, which run when all before them have succeeded.
 
-A value whose method for the place has a pointer receiver is reported in the same way, with the fixes of a [method that the queue never calls](#a-method-that-the-queue-never-calls), when it has another method of a callback itself. One with no such method is reported where it is [listed](#a-listed-job-that-stops-the-boot).
+A callback whose method for the place has a pointer receiver fails each dispatch too, and the report says so in the analyzer's own words, with the fixes of a [method that the queue can't use](#a-method-that-the-queue-cant-use).
 
 #### A chain or a batch where the queue takes none
 
@@ -1237,21 +1261,19 @@ queue.Dispatch(r, &SendMail{})
 <td>
 
 ```go
-type SendMail struct{}
+type Send[T any] struct{ To T }
 
-func (SendMail) Handle(ctx context.Context) error { return nil }
+func (Send[T]) Handle(ctx context.Context) error { return nil }
 
-func (*SendMail) JobName() string { return "mail" }
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{Send[int]{}}}
+}
 
-var All = []any{SendMail{}}
-
-func options() laravel.Options { return laravel.Options{Jobs: All} }
-
-queue.Dispatch(r, &SendMail{})
+queue.Dispatch(r, &Send[int]{})
 ```
 
 </td>
-<td>Only the pointer has the method, so the two have two names, and another list may have the pointer. The same holds for a generic type, and one of a function, which are never compared.</td>
+<td>The two forms of a generic type are never compared, nor are those of a type that a function declares.</td>
 </tr>
 <tr>
 <td>
@@ -1364,28 +1386,6 @@ queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```go
 type SendMail struct{}
 
-func (SendMail) Handle(ctx context.Context) error { return nil }
-
-func (*SendMail) JobOptions() queue.Options {
-	return queue.Options{Tries: 5}
-}
-
-var All = []any{SendMail{}}
-
-func options() laravel.Options {
-	return laravel.Options{Jobs: All}
-}
-```
-
-</td>
-<td>A method that is never called isn't looked for in a list in a variable, only a job that stops the boot. A dispatch of the job is reported.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type SendMail struct{}
-
 func (*SendMail) Handle(ctx context.Context) error { return nil }
 
 func (*SendMail) Failed(ctx context.Context, err error) error { return nil }
@@ -1398,38 +1398,6 @@ func options() (o laravel.Options) {
 
 </td>
 <td>Only a list in a <code>laravel.Options{...}</code> literal is read, not one that is assigned to the field, or one in a literal without its type, as in <code>[]*laravel.Options{{...}}</code>. A dispatch of the job is reported.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type SendMail struct{}
-
-func (SendMail) Handle(ctx context.Context) error { return nil }
-
-func (*SendMail) Failed(err error) error { return nil }
-
-queue.Dispatch(r, SendMail{})
-```
-
-</td>
-<td>The method has another signature than the one the queue calls, which is another mistake: with a value receiver it would stop the boot.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type SendMail struct{}
-
-func (SendMail) Handle(ctx context.Context) error { return nil }
-
-func (*SendMail) UniqueID() string { return "mail" }
-
-queue.Dispatch(r, SendMail{})
-```
-
-</td>
-<td>Only the options make a job unique, and this one has none. A <code>JobOptions</code> that returns a literal without <code>Unique</code> and <code>UniqueFor</code> is the same.</td>
 </tr>
 <tr>
 <td>
@@ -1462,22 +1430,6 @@ func (*SendMail) JobOptions() queue.Options {
 
 </td>
 <td>Nothing gives the job to the queue as a value.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type SendMail struct{}
-
-func (SendMail) Handle(ctx context.Context) error { return nil }
-
-func (SendMail) Failed(err error) error { return nil }
-
-queue.Dispatch(r, SendMail{})
-```
-
-</td>
-<td>The dispatch fails, but only the list has a report of a method besides <code>Handle</code>.</td>
 </tr>
 <tr>
 <td>
@@ -1527,25 +1479,11 @@ type SendMail struct{}
 
 func (SendMail) Handle(ctx context.Context) error { return nil }
 
-func (SendMail) JobOptions() int { return 5 }
-```
-
-</td>
-<td>The method neither takes nor gives the framework's options, so it may be for something else. So may one that the package calls itself. A call in a test doesn't count. One in another package isn't seen, and the report stays.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type SendMail struct{}
-
-func (SendMail) Handle(ctx context.Context) error { return nil }
-
 func (SendMail) DebounceID() int64 { return 1 }
 ```
 
 </td>
-<td>The options don't debounce the job, so nothing asks for the ID.</td>
+<td>The package neither lists nor dispatches the job. The report is in the package that does.</td>
 </tr>
 <tr>
 <td>

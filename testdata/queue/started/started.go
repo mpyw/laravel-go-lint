@@ -67,7 +67,7 @@ func (Job) Handle(context.Context) error { return nil }
 type User struct{ ID int64 }
 
 // A Terse has a Failed method that the framework can't call, and an Undone has one
-// that it doesn't find on a value.
+// on its pointer.
 type (
 	Terse  struct{}
 	Undone struct{}
@@ -150,6 +150,10 @@ var Starts = []Case{
 		_, err := workflow.Start(ctx, Terse{}) // want `every start of started\.Terse fails, since its Failed method has the wrong signature: declare it as Failed\(ctx context\.Context, err error\) error$`
 		return err
 	}},
+	{nil, Undone{}, func(ctx context.Context) error {
+		_, err := workflow.Start(ctx, Undone{}) // want `every start of started\.Undone fails, since its Failed method has a pointer receiver and the workflow is a value: declare it as Failed\(ctx context\.Context, err error\) error, with a value receiver$`
+		return err
+	}},
 
 	// The framework runs these.
 	{[]any{Onboard{}}, nil, func(ctx context.Context) error {
@@ -166,10 +170,6 @@ var Starts = []Case{
 	}},
 	{[]any{Count{}}, nil, func(ctx context.Context) error {
 		_, err := workflow.OnQueue("slow").StartOnce(ctx, "counts.1", Count{})
-		return err
-	}},
-	{[]any{Undone{}}, nil, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Undone{})
 		return err
 	}},
 }

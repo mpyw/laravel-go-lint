@@ -3,8 +3,8 @@
 // workflow/advance.go:392), on every connection (newRun, workflow/start.go:262). A value
 // that nothing stores is right, so only one that is certain to reach such a call has a
 // report. A dispatch of a job has none: the connection sync, which is the default without
-// a database, runs the job at once and stores nothing (send, queue/queue.go:688). Line
-// numbers are those of go.laravel.com v0.5.0.
+// a database, runs the job at once and stores nothing (send, queue/queue.go:743). Line
+// numbers are those of go.laravel.com v0.6.0.
 package carried
 
 import (

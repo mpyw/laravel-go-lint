@@ -5,7 +5,7 @@ An email, a text message, or a notification can compile and still never reach it
 | Analyzer | Reports |
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
-| [`queuemessage`](#queuemessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
+| [`queuemessage`](#queuemessage) | An email, a text message, or a notification that is given a delay, a queue, a connection, or tries, and is then sent at once |
 | [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
 | [`mailbody`](#mailbody) | An HTML beside a `View`, or a `TextView` beside a `Text`, which the email never holds |
 
@@ -203,7 +203,7 @@ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sm
 
 ### queuemessage
 
-`Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
+`Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue, and so do `Tries` and `Backoff` for an email. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all of them without a word: an email that fails isn't tried again. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
 
 The report is in our words, since the framework says nothing.
 
@@ -224,6 +224,20 @@ The report is in our words, since the framework says nothing.
 
 </td>
 <td>⚠️ <code>Send sends this email at once, since only Queue reads Delay: call Queue</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _ = mail.To(customer).
+ 	Tries(8).
+ 	Backoff(10*time.Second, time.Minute).
+-	Send(r, shipped)
++	Queue(r, shipped)
+```
+
+</td>
+<td>⚠️ <code>Send sends this email at once, since only Queue reads Tries and Backoff: call Queue</code></td>
 </tr>
 <tr>
 <td>

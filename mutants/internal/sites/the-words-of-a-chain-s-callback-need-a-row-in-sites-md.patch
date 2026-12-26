@@ -5,12 +5,11 @@ Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
 --- a/internal/sites/sites_test.go
 +++ b/internal/sites/sites_test.go
-@@ -1069,8 +1069,6 @@ var silent = []string{
- 	"bound",
+@@ -1068,7 +1068,6 @@
  	"paired",
  	"jobsignature",
--	"flowsignature",
+ 	"flowsignature",
 -	"uncaught",
+ 	"pointed",
  	"shadowed",
  	"signedin",
- 	"locked",

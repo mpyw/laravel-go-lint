@@ -2,114 +2,37 @@ package optional
 
 import (
 	"context"
-	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/queue"
 )
 
-// A Renamed has methods with the names of a job's, and other signatures. Nothing
-// calls them, but a value receiver would stop the boot, or change nothing.
-type Renamed struct{}
-
-// Handle runs the job.
-func (Renamed) Handle(context.Context) error { return nil }
-
-// JobOptions returns something else.
-func (*Renamed) JobOptions() int { return 5 }
-
-// Failed takes no context.
-func (*Renamed) Failed(error) error { return nil }
-
-// JobName has a type parameter.
-func (*Renamed) JobName[T any]() string { return "renamed" }
-
-// A Plain has an ID, but no options that would ask for it.
-type Plain struct{}
-
-// Handle runs the job.
-func (Plain) Handle(context.Context) error { return nil }
-
-// UniqueID tells the jobs apart.
-func (*Plain) UniqueID() string { return "a" }
-
-// A Timed has IDs, and options that ask for none.
-type Timed struct{}
-
-// Handle runs the job.
-func (Timed) Handle(context.Context) error { return nil }
-
-// JobOptions gives the job five tries.
-func (Timed) JobOptions() queue.Options { return queue.Options{Tries: 5} }
-
-// UniqueID tells the jobs apart.
-func (*Timed) UniqueID() string { return "a" }
-
-// DebounceID tells the jobs apart.
-func (*Timed) DebounceID() string { return "a" }
-
-// The options of these ask for the ID that they don't have.
+// These are listed here as values, where the framework's words are the report, or as
+// pointers, or by nothing.
 type (
-	Expiring struct{}
-	Waiting  struct{}
+	Booted  struct{}
+	Pointed struct{}
+	Heard   struct{}
+	Unused  struct{}
 )
 
 // Handle runs the job.
-func (Expiring) Handle(context.Context) error { return nil }
-
-// JobOptions makes the job unique.
-func (Expiring) JobOptions() queue.Options { return queue.Options{Unique: true} }
-
-// DebounceID tells the jobs apart.
-func (*Expiring) DebounceID() string { return "a" }
-
-// Handle runs the job.
-func (Waiting) Handle(context.Context) error { return nil }
-
-// JobOptions debounces the job.
-func (Waiting) JobOptions() queue.Options { return queue.Options{DebounceFor: time.Minute} }
-
-// UniqueID tells the jobs apart.
-func (*Waiting) UniqueID() string { return "a" }
-
-// These have IDs that their options don't ask for either.
-type (
-	Shelf[T any] struct{ Value T }
-	Zero         struct{}
-)
-
-// Handle runs the job.
-func (Shelf[T]) Handle(context.Context) error { return nil }
+func (Booted) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
-func (Shelf[T]) JobOptions() queue.Options { return queue.Options{Tries: 5} }
-
-// UniqueID tells the jobs apart.
-func (*Shelf[T]) UniqueID() string { return "a" }
+func (*Booted) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 
 // Handle runs the job.
-func (Zero) Handle(context.Context) error { return nil }
+func (Pointed) Handle(context.Context) error { return nil }
 
-// JobOptions gives the job no options.
-func (Zero) JobOptions() (options queue.Options) { return }
-
-// UniqueID tells the jobs apart.
-func (*Zero) UniqueID() string { return "a" }
-
-// A Voided has a JobOptions that the framework doesn't call.
-type Voided struct{}
+// Failed is told of the failure.
+func (*Pointed) Failed(context.Context, error) error { return nil }
 
 // Handle runs the job.
-func (Voided) Handle(context.Context) error { return nil }
+func (Heard) Handle(context.Context) error { return nil }
 
-// JobOptions gives nothing.
-func (Voided) JobOptions() {}
-
-// UniqueID tells the jobs apart.
-func (*Voided) UniqueID() string { return "a" }
-
-// An Unused is dispatched nowhere.
-type Unused struct{}
+// JobOptions gives the job five tries.
+func (*Heard) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 
 // Handle runs the job.
 func (Unused) Handle(context.Context) error { return nil }
@@ -117,37 +40,53 @@ func (Unused) Handle(context.Context) error { return nil }
 // JobOptions gives the job five tries.
 func (*Unused) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 
-// All is a list that laravel.Options.Jobs may be given.
+// All is a list that nothing gives an application.
 var All = []any{Unused{}}
 
 // Settings has a field with the name of one of laravel.Options.
 type Settings struct{ Jobs []any }
 
+// A Paid is an event.
+type Paid struct{}
+
+func toHeard(Paid) Heard { return Heard{} }
+
 func generic[T any](ctx context.Context) {
 	_, _ = queue.Dispatch(ctx, Chunk[T]{})
 }
 
-// Unsure are the jobs that have no report, although the framework calls none of
-// their methods with a pointer receiver.
+// Unsure dispatches jobs that have their report elsewhere, or none.
 func Unsure(ctx context.Context) {
-	_, _ = queue.Dispatch(ctx, Renamed{})
-	_, _ = queue.Dispatch(ctx, Plain{})
-	_, _ = queue.Dispatch(ctx, Timed{})
-	_, _ = queue.Dispatch(ctx, Expiring{})
-	_, _ = queue.Dispatch(ctx, Waiting{})
-	_, _ = queue.Dispatch(ctx, Shelf[int]{})
-	_, _ = queue.Dispatch(ctx, Zero{})
-	_, _ = queue.Dispatch(ctx, Voided{})
-
 	// Dispatches has the report of this type.
 	_, _ = queue.Dispatch(ctx, Retried{ID: 2})
 
-	_ = laravel.Options{Jobs: All}
+	_ = laravel.Options{Jobs: []any{Booted{}}} // want `the method optional\.Booted\.JobOptions has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*optional\.Booted instead$`
+	_, _ = queue.Dispatch(ctx, Booted{})
+	_ = laravel.ListenQueued(toHeard) // want `the method optional\.Heard\.JobOptions has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*optional\.Heard instead$`
+	_, _ = queue.Dispatch(ctx, Heard{})
+
+	// The application knows the pointer, and refuses the value for that.
+	_ = laravel.Options{Jobs: []any{&Pointed{}}}
+	_, _ = queue.Dispatch(ctx, Pointed{}) // want `optional\.Pointed isn't a job the application knows: add optional\.Pointed\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &optional\.Pointed\{\}: don't add this, and dispatch that\))$`
+
 	_ = []*laravel.Options{{Jobs: []any{Unused{}}}}
 	var options laravel.Options
 	options.Jobs = []any{Unused{}}
 	_ = laravel.Options{Jobs: append(All, Unused{}), Commands: nil}
-	_ = laravel.Options{Workflows: []any{Unused{}}}
 	_ = Settings{Jobs: []any{Unused{}}}
 	generic[int](ctx)
+}
+
+// A Stuck can't run, and has options of its pointer too.
+type Stuck struct{}
+
+// Handle runs the job.
+func (*Stuck) Handle(context.Context) error { return nil }
+
+// JobOptions asks for more tries.
+func (*Stuck) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+
+// Stick dispatches a job whose report is that of its Handle.
+func Stick(ctx context.Context) {
+	_, _ = queue.Dispatch(ctx, Stuck{}) // want `every dispatch of optional\.Stuck fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
 }

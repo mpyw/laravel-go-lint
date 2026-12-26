@@ -1,0 +1,16 @@
+a pointer that a report says to list has a report of its form
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -111,7 +111,7 @@
+ 		pass.Report(d)
+ 	}
+ 
+-	return slices.DeleteFunc(slices.Clone(values), found.has)
++	return values
+ }
+ 
+ // A kind is what an application has a list of: jobs or workflows.

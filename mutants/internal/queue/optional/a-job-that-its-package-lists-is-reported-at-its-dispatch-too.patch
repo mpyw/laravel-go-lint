@@ -1,0 +1,16 @@
+a job that its package lists is reported at its dispatch too
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -64,7 +64,7 @@
+ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, what, use string) {
+ 	var seen typeutil.Map
+ 	for _, value := range values {
+-		if value.InList() {
++		if false {
+ 			seen.Set(value.Type, true)
+ 		}
+ 	}

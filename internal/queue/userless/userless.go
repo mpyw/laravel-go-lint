@@ -3,7 +3,7 @@
 // context of a run is without the guard (queues.go:94), so auth.ID is "" (auth/auth.go:115),
 // and ai.OwnerFromContext gives an empty Owner, whose ownership nothing checks
 // (ai/conversation.go:235). Nothing fails. Line numbers are those of go.laravel.com
-// v0.5.0. auth.User and auth.Check panic there, with a message that says why.
+// v0.6.0. auth.User and auth.Check panic there, with a message that says why.
 package userless
 
 import (

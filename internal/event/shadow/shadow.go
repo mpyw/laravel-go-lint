@@ -8,7 +8,7 @@
 // one is. A Fact holds what a function registers, so that the two may be in different
 // functions and packages. The channels of an application's packages come first, in the
 // order of Options.Packages, and then its own (router.go:56-64, package.go:755).
-// Line numbers are those of go.laravel.com v0.5.0.
+// Line numbers are those of go.laravel.com v0.6.0.
 package shadow
 
 import (

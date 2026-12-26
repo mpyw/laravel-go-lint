@@ -293,18 +293,6 @@ func Join(path, inner string) string {
 // method encodes itself.
 func Find(t types.Type) *Failure { return find(t, "") }
 
-// Shows reports whether t is a struct that json.Marshal encodes as an object of its
-// fields, one at least, unless a value in them can't be encoded. It is false for a type
-// with a marshal method, and when that isn't certain.
-func Shows(t types.Type) bool {
-	if _, ok := t.Underlying().(*types.Struct); !ok || has(t, marshalMethods) || Find(t) != nil {
-		return false
-	}
-	fields, _ := fieldsOf(t, "")
-
-	return len(fields) > 0
-}
-
 // Itself reports whether json.Marshal calls a method of t to encode it.
 func Itself(t types.Type) bool { return has(t, marshalMethods) }
 

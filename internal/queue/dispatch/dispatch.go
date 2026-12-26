@@ -144,6 +144,17 @@ func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
 	return pointer
 }
 
+// InList reports whether the errors that define gives for v stop the boot, and are known.
+// The listener of a laravel.ListenQueued lists the zero value of the type of its job
+// (laravel/listen.go:180). For a pointer, that is nil, and define may panic on it first. A
+// job without a usable Handle fails each dispatch, which package handle reports at the same
+// place.
+func (v Value) InList() bool {
+	_, pointer := types.Unalias(v.Type).(*types.Pointer)
+
+	return v.How == Listed || v.How == Heard && !pointer && jobtype.IsJob(v.Type)
+}
+
 // Jobs returns the jobs of the package, in the order of its source.
 func Jobs(pass *analysis.Pass) []Value { return find(pass, takers, "Jobs") }
 

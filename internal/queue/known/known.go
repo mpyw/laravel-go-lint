@@ -2,7 +2,7 @@
 // pointer and listed as a value, or the other way round. The application knows the
 // types in its lists, each as it is written, so it returns an error for the other form
 // (definitionOf, queue/queue.go:685, and workflow/workflow.go:274). Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 //
 // No other list can have the missing form, since both have one name, and the boot
 // refuses two types of one name (queue/queue.go:163, workflow/workflow.go:156).
@@ -72,11 +72,7 @@ type Given struct {
 type Reports struct{ Jobs, Workflows Report }
 
 // A Report holds the diagnostics of one of the two.
-type Report struct {
-	Diagnostics []analysis.Diagnostic
-	// Listed has the jobtype.Name of the listed form that each diagnostic is about.
-	Listed []string
-}
+type Report struct{ Diagnostics []analysis.Diagnostic }
 
 // Analyzer records the Fact of each package, and gives its Reports.
 var Analyzer = &analysis.Analyzer{
@@ -89,8 +85,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 // Jobs reports each dispatched job that the application knows only in its other form.
-// It returns values without those of the listed form, on which a report would be of the
-// same mistake.
+// It returns values without the jobs that it reports.
 func Jobs(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
 	return report(pass, values, pass.ResultOf[Analyzer].(Reports).Jobs)
 }
@@ -103,11 +98,12 @@ func Workflows(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
 // Apart returns values without those that Jobs reports, whose error the framework gives
 // first.
 func Apart(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
-	found := pass.ResultOf[Analyzer].(Reports).Jobs
+	return slices.DeleteFunc(values, pass.ResultOf[Analyzer].(Reports).Jobs.has)
+}
 
-	return slices.DeleteFunc(values, func(value dispatch.Value) bool {
-		return slices.ContainsFunc(found.Diagnostics, func(d analysis.Diagnostic) bool { return d.Pos == value.At.Pos() })
-	})
+// has reports whether r has a diagnostic at value.
+func (r Report) has(value dispatch.Value) bool {
+	return slices.ContainsFunc(r.Diagnostics, func(d analysis.Diagnostic) bool { return d.Pos == value.At.Pos() })
 }
 
 func report(pass *analysis.Pass, values []dispatch.Value, found Report) []dispatch.Value {
@@ -115,17 +111,15 @@ func report(pass *analysis.Pass, values []dispatch.Value, found Report) []dispat
 		pass.Report(d)
 	}
 
-	return slices.DeleteFunc(slices.Clone(values), func(value dispatch.Value) bool {
-		return slices.Contains(found.Listed, jobtype.Name(value.Type))
-	})
+	return slices.DeleteFunc(slices.Clone(values), found.has)
 }
 
 // A kind is what an application has a list of: jobs or workflows.
 type kind struct {
 	// list is the field of laravel.Options.
 	list string
-	// name is the method that names a type.
-	name string
+	// workflows is false for the jobs.
+	workflows bool
 	// words are the framework's, with %s for the type twice.
 	words string
 	// do is what the program does with a value.
@@ -141,7 +135,6 @@ type kind struct {
 var (
 	jobs = kind{
 		list:  "Jobs",
-		name:  "JobName",
 		words: "%s isn't a job the application knows: add %s{} to laravel.Options.Jobs",
 		do:    "dispatch",
 		values: func(pass *analysis.Pass) []dispatch.Value {
@@ -153,13 +146,13 @@ var (
 		side: func(p *Package) *Side { return &p.Jobs },
 	}
 	workflows = kind{
-		list:   "Workflows",
-		name:   "WorkflowName",
-		words:  "%s isn't a workflow the application knows: add %s{} to laravel.Options.Workflows",
-		do:     "start",
-		values: dispatch.Workflows,
-		runs:   func(t types.Type, _ dispatch.How) bool { return jobtype.IsWorkflow(t) },
-		side:   func(p *Package) *Side { return &p.Workflows },
+		list:      "Workflows",
+		workflows: true,
+		words:     "%s isn't a workflow the application knows: add %s{} to laravel.Options.Workflows",
+		do:        "start",
+		values:    dispatch.Workflows,
+		runs:      func(t types.Type, _ dispatch.How) bool { return jobtype.IsWorkflow(t) },
+		side:      func(p *Package) *Side { return &p.Workflows },
 	}
 )
 
@@ -247,13 +240,12 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 
 		return at[given.Other]
 	}
-	add := func(at analysis.Range, words, listed string) {
+	add := func(at analysis.Range, words string) {
 		found.Diagnostics = append(found.Diagnostics, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
-		found.Listed = append(found.Listed, listed)
 	}
 	for _, given := range side.Given {
 		if unknown(given) != nil {
-			add(given.at, hint.Add(given.Words, given.Hint), given.Other)
+			add(given.at, hint.Add(given.Words, given.Hint))
 		}
 	}
 	places := map[string][]string{}
@@ -270,7 +262,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 		}
 	}
 	for _, given := range below {
-		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(slices.Compact(places[given.Type]))), given.Other)
+		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(slices.Compact(places[given.Type]))))
 	}
 
 	return found
@@ -289,9 +281,9 @@ func listOf(places []string) string {
 	return strings.Join(places[:last], ", ") + " and " + places[last]
 }
 
-// given reads a value that a package gives, or returns false for one whose other form
-// may be known beside it, or can't run. Another package has a report on that. A type
-// has two names when only its pointer has the method that gives one.
+// given reads a value that a package gives, or returns false for one that can't run, or for
+// a pointer whose value stops the boot in a list, for a method that only the pointer has.
+// Another package has a report on either, and the second one says to list the pointer.
 func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 	t := value.Type
 	name := jobtype.Name(t)
@@ -299,7 +291,7 @@ func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t, other, address = pointer.Elem(), strings.TrimPrefix(name, "*"), ""
 	}
-	if !k.runs(t, value.How) || jobtype.PointerSignature(t, k.name) != "" {
+	if !k.runs(t, value.How) || address == "" && boot.OnPointer(t, k.workflows) {
 		return Given{}, false
 	}
 	do := k.do
