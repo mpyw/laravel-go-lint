@@ -122,7 +122,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
 | | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |

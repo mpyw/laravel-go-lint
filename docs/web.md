@@ -2238,6 +2238,6 @@ A text of a header that a proxy may set, such as `X-Tenant`, isn't reported, nor
 
 ## What is still planned
 
-- Live props, scroll props, head schemas, and view names that fail when a page is rendered
+- Live props and view names that fail when a page is rendered
 
 The plan is in [mpyw/laravel-go-lint#8](https://github.com/mpyw/laravel-go-lint/issues/8), which lists every planned check, in order of value.
