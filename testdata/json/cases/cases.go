@@ -21,4 +21,8 @@ type Case struct {
 	// first one left behind. Start runs before the first.
 	Again bool
 	Start func()
+	// Jobs and Workflows are those that the application has. Queued is whether the queue
+	// stores jobs for a worker, and doesn't run them at once.
+	Jobs, Workflows []any
+	Queued          bool
 }

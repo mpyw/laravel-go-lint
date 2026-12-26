@@ -109,6 +109,35 @@ func Itself(t types.Type) bool {
 	})
 }
 
+// Alone reports whether json.Unmarshal may read a t that json.Marshal can't write, since a
+// method of what json.Marshal stops at decodes it. A program that only reads such a value
+// is right.
+func Alone(t types.Type) bool {
+	if encode.Find(t) == nil {
+		return false
+	}
+	if Itself(t) {
+		return true
+	}
+	if array, ok := t.Underlying().(*types.Array); ok {
+		return Alone(array.Elem())
+	}
+	alone := false
+	if _, ok := t.Underlying().(*types.Struct); !ok {
+		return false
+	}
+	for _, f := range encode.Fields(t) {
+		if f.Optional || encode.Find(f.Type) == nil {
+			continue
+		}
+		if alone = Alone(f.Type); !alone {
+			return false
+		}
+	}
+
+	return alone
+}
+
 // OnlyText reports whether json.Unmarshal reads a t from a string alone: by the
 // method UnmarshalText, with none that reads JSON.
 func OnlyText(t types.Type) bool {

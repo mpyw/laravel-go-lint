@@ -1,5 +1,5 @@
 // Package column reports the values of a column that go.laravel.com/db can't write as
-// JSON, or read back: those of a db.JSON or a crypt.Encrypted field, the values that a
+// JSON: those of a db.JSON or a crypt.Encrypted field, the values that a
 // query looks for in a JSON document, and those that it writes into one. Line numbers
 // are those of go.laravel.com v0.5.0.
 package column
@@ -9,6 +9,7 @@ import (
 	"go/constant"
 	"go/types"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,49 +17,75 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
 const (
 	db    = "go.laravel.com/db"
 	crypt = "go.laravel.com/crypt"
+	model = "go.laravel.com/model"
 )
 
 // contains are the methods that encode the value that they look for (db/json.go:235).
 var contains = map[string]bool{
-	"(*" + db + ".Query).WhereJSONContains":                     true,
-	"(*" + db + ".Query).WhereJSONDoesntContain":                true,
-	"(*go.laravel.com/model.Builder[T]).WhereJSONContains":      true,
-	"(*go.laravel.com/model.Builder[T]).WhereJSONDoesntContain": true,
+	"(*" + db + ".Query).WhereJSONContains":              true,
+	"(*" + db + ".Query).WhereJSONDoesntContain":         true,
+	"(*" + model + ".Builder[T]).WhereJSONContains":      true,
+	"(*" + model + ".Builder[T]).WhereJSONDoesntContain": true,
 	db + ".NewJSON": true,
+}
+
+// updates are the functions that update a row with the values of their last argument, and
+// encode the value of a path into a JSON column (db/json.go:437). The values that another
+// function takes may be those of a lookup, which compares what the path holds:
+// laraveltest's AssertDatabaseHas, and the attributes of UpdateOrInsert.
+var updates = map[string]bool{
+	"(*" + db + ".Query).Update":              true,
+	"(*" + db + ".Query).UpdateReturning":     true,
+	"(*" + db + ".Query).UpdateReturningInto": true,
+	"(*" + model + ".Builder[T]).Update":      true,
+	model + ".Update":                         true,
 }
 
 // Run reports each value of a column that JSON can't hold.
 func Run(pass *analysis.Pass) {
 	stored.Calls(pass, contains, func(_ *ast.CallExpr, name string, args []ast.Expr) {
 		if name == db+".NewJSON" {
+			// The value may be what a test wants to read.
+			if decode.Alone(pass.TypesInfo.TypeOf(args[0])) {
+				return
+			}
 			stored.Given(pass, args[0], stored.Value{Act: "write of a db.JSON with %s"})
 			return
 		}
 		stored.Given(pass, args[1], stored.Value{Act: "query for a JSON document with %s"})
 	})
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.StructType)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
-		switch n := n.(type) {
-		case *ast.StructType:
-			fields(pass, n)
-		case *ast.CompositeLit:
-			writes(pass, n)
+	stored.Calls(pass, updates, func(_ *ast.CallExpr, name string, args []ast.Expr) {
+		// The hook may change the values.
+		if name == model+".Update" && jobtype.Method(pass.TypesInfo.TypeOf(args[1]), "Updating") != nil {
+			return
+		}
+		if lit, ok := ast.Unparen(args[len(args)-1]).(*ast.CompositeLit); ok {
+			writes(pass, lit)
 		}
 	})
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	in.Preorder([]ast.Node{(*ast.StructType)(nil)}, func(n ast.Node) { fields(pass, n.(*ast.StructType)) })
 }
 
 // fields reports the fields of the type db.JSON[T] or crypt.Encrypted[T], or a pointer
-// to one, whose T no value of can be written (db/json_column.go:39) or read back
-// (:68). An Encrypted string is encrypted as it is (crypt/encrypted.go:49).
+// to one, whose T no value of can be written (db/json_column.go:39). An Encrypted string is
+// encrypted as it is (crypt/encrypted.go:49). A type that is written as text, and that
+// nothing decodes, has no report: the program may only read the column, which another one
+// fills with numbers. So has one that decodes itself, and can't be encoded.
 func fields(pass *analysis.Pass, s *ast.StructType) {
 	for _, field := range s.Fields.List {
-		// A field that isn't a column is neither written nor read.
+		// A field that isn't a column is neither written nor read (db/scan.go:86, :105).
+		if hidden(field) {
+			continue
+		}
 		if field.Tag != nil {
 			if tag, err := strconv.Unquote(field.Tag.Value); err == nil && reflect.StructTag(tag).Get("db") == "-" {
 				continue
@@ -72,7 +99,7 @@ func fields(pass *analysis.Pass, s *ast.StructType) {
 		if !ok || named.TypeArgs().Len() != 1 || named.Obj().Pkg() == nil {
 			continue
 		}
-		v := stored.Value{At: field.Type, Type: named.TypeArgs().At(0), Back: "the column can't be read back as %s"}
+		v := stored.Value{At: field.Type, Type: named.TypeArgs().At(0)}
 		v.As = v.Type
 		switch named.Obj().Pkg().Path() + "." + named.Obj().Name() {
 		case db + ".JSON":
@@ -85,22 +112,42 @@ func fields(pass *analysis.Pass, s *ast.StructType) {
 		default:
 			continue
 		}
-		stored.Report(pass, v)
+		if !decode.Alone(v.Type) {
+			stored.Report(pass, v)
+		}
 	}
 }
 
-// writes reports the values that a db.Values gives a path into a JSON column, such as
-// options->locale: only an update takes one, which encodes the value (db/json.go:437).
-// An expression is written as it is.
-func writes(pass *analysis.Pass, lit *ast.CompositeLit) {
-	named, ok := types.Unalias(pass.TypesInfo.TypeOf(lit)).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() != db || named.Obj().Name() != "Values" {
-		return
+// hidden reports whether no name of the field is exported. An embedded field has that of
+// its type.
+func hidden(field *ast.Field) bool {
+	if len(field.Names) > 0 {
+		return !slices.ContainsFunc(field.Names, (*ast.Ident).IsExported)
 	}
+	name := field.Type
+	for {
+		switch e := ast.Unparen(name).(type) {
+		case *ast.StarExpr:
+			name = e.X
+		case *ast.IndexExpr:
+			name = e.X
+		case *ast.Ident:
+			return !e.IsExported()
+		default:
+			// The type of another package is exported.
+			return false
+		}
+	}
+}
+
+// writes reports the values that the db.Values of an update gives a path into a JSON
+// column, such as options->locale. An expression is written as it is, and an optional
+// value may be left out.
+func writes(pass *analysis.Pass, lit *ast.CompositeLit) {
 	for _, element := range lit.Elts {
 		entry := element.(*ast.KeyValueExpr)
 		key := pass.TypesInfo.Types[entry.Key].Value
-		if key != nil && strings.Contains(constant.StringVal(key), "->") && !expression(pass.TypesInfo.TypeOf(entry.Value)) {
+		if key != nil && strings.Contains(constant.StringVal(key), "->") && !expression(pass.TypesInfo.TypeOf(entry.Value)) && jobtype.Method(pass.TypesInfo.TypeOf(entry.Value), "OptionalValue") == nil {
 			stored.Given(pass, entry.Value, stored.Value{Act: "write of %s into a JSON column"})
 		}
 	}

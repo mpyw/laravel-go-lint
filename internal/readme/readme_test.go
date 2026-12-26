@@ -828,7 +828,10 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/feature"
 	"go.laravel.com/httpclient"
+	"go.laravel.com/log"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/notification"
 	"go.laravel.com/queue"
 	"go.laravel.com/slack"
 	"go.laravel.com/web"
@@ -852,6 +855,16 @@ func deliver(context.Context, string) error { return nil }
 
 func exported(path string) {}
 
+type Customer struct{ Email string }
+
+func (c Customer) MailAddress() mail.Address { return mail.Addr(c.Email) }
+
+type Notice struct{ Message mail.Message }
+
+func (n Notice) Messages(context.Context, Customer) (notification.Messages, error) {
+	return notification.Messages{Mail: n.Message}, nil
+}
+
 var (
 	_    = sendAfter
 	_    broadcast.Channel
@@ -859,6 +872,7 @@ var (
 	_    db.Values
 	_    feature.Global
 	_    = httpclient.JSON
+	_    = log.With
 	_    slack.Button
 	_    = deliver
 	_    model.CreatingHook

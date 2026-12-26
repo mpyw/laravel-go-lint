@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/action"
+	"github.com/mpyw/laravel-go-lint/internal/json/job"
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -31,7 +32,11 @@ func Run(pass *analysis.Pass) {
 		// Action, since each has more fields than one.
 		for _, element := range lit.Elts {
 			if entry, ok := element.(*ast.KeyValueExpr); ok && entry.Key.(*ast.Ident).Name == "Action" {
-				stored.Given(pass, entry.Value, stored.Value{Act: "message with the action %s", Back: "a click can't read the action %s back", In: "Handle"})
+				stored.Given(pass, entry.Value, stored.Value{
+					Act: "message with the action %s", Back: "a click can't read the action %s back", In: "Handle",
+					// The element calls the method on the value that it is given (actionName, slack/action.go:417).
+					Kept: job.Asks(pass.TypesInfo.TypeOf(entry.Value), []string{"ActionName"}),
+				})
 			}
 		}
 	})

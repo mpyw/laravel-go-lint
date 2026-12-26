@@ -3,6 +3,8 @@
 package jsoncolumn
 
 import (
+	"errors"
+	"strconv"
 	"time"
 
 	"go.laravel.com/crypt"
@@ -18,6 +20,31 @@ type Prefs struct{ Every time.Duration }
 
 // A Plain is one that encodes.
 type Plain struct{ Seconds int64 }
+
+// ErrNotFound is what a case returns when a row isn't there.
+var ErrNotFound = errors.New("the row wasn't found")
+
+// A Level encodes itself as text, and has no method to decode itself.
+type Level int
+
+// MarshalText writes the number.
+func (l Level) MarshalText() ([]byte, error) { return []byte(strconv.Itoa(int(l))), nil }
+
+// A Text is read from a text, and can't be encoded, since it has no exported field.
+type Text struct{ length time.Duration }
+
+// UnmarshalText reads the length.
+func (t *Text) UnmarshalText(text []byte) (err error) {
+	t.length, err = time.ParseDuration(string(text))
+
+	return err
+}
+
+// A Span has one.
+type Span struct {
+	Name   string
+	Length Text
+}
 
 // A Named is a model.
 type Named struct {
@@ -82,6 +109,69 @@ var Cases = []cases.Case{
 		_, err := db.Table("named").Where("id", "=", 1).Update(r, db.Values{"meta->wait": time.Second}) // want `every write of time\.Duration into a JSON column fails, since`
 
 		return nil, err
+	}},
+	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		_, err := model.Query[Named]().Where("id", "=", 1).Update(r, db.Values{"meta->wait": time.Second}) // want `every write of time\.Duration into a JSON column fails, since`
+
+		return nil, err
+	}},
+	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		return nil, model.Update(r, &Named{ID: 1}, db.Values{"meta->wait": Prefs{}}) // want `every write of jsoncolumn\.Prefs into a JSON column fails, since`
+	}},
+	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		_, err := db.Table("named").Where("id", "=", 1).UpdateReturning[Named](r, db.Values{"meta->wait": time.Second}) // want `every write of time\.Duration into a JSON column fails, since`
+
+		return nil, err
+	}},
+	{Fails: "db: a value written into a JSON column can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
+		var named Named
+
+		return nil, db.Table("named").Where("id", "=", 1).UpdateReturningInto(r, &named, db.Values{"meta->wait": time.Second}) // want `every write of time\.Duration into a JSON column fails, since`
+	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
+		// The attributes are a lookup, which compares a number with what the path holds.
+		if err := db.Table("named").Insert(r, db.Values{"id": 2, "name": "a", "meta": `{"wait":60000000000}`}); err != nil {
+			return nil, err
+		}
+		if err := db.Table("named").UpdateOrInsert(r, db.Values{"meta->wait": time.Minute}, db.Values{"name": "b"}); err != nil {
+			return nil, err
+		}
+		found, err := db.Table("named").Where("name", "=", "b").Exists(r)
+		if err == nil && !found {
+			err = ErrNotFound
+		}
+
+		return nil, err
+	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
+		// Another program fills the columns, with numbers and a text.
+		var row struct {
+			Level db.JSON[Level]
+			Span  db.JSON[Span]
+		}
+		if err := row.Level.Scan("3"); err != nil {
+			return nil, err
+		}
+
+		return nil, row.Span.Scan(`{"Length":"1m"}`)
+	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
+		// A field that isn't exported is no column, so a scan leaves it alone.
+		row := struct {
+			ID    int64
+			prefs db.JSON[Prefs]
+		}{prefs: db.JSON[Prefs]{V: Prefs{time.Second}}}
+		if err := db.Table("named").Insert(r, db.Values{"id": 3, "name": "a", "meta": "{}"}); err != nil {
+			return nil, err
+		}
+		if err := db.Table("named").Select("id").Where("id", "=", 3).FirstInto(r, &row); err != nil {
+			return nil, err
+		}
+		if row.ID != 3 || row.prefs.V.Every != time.Second {
+			return nil, ErrNotFound
+		}
+
+		return nil, nil
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
 		var row struct {

@@ -12,7 +12,6 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
@@ -121,17 +120,17 @@ func value(pass *analysis.Pass, call *ast.CallExpr) types.Type {
 	return pass.TypesInfo.Instances[id].TypeArgs.At(0)
 }
 
-// read reports a type that no stored value can be read as, but null. What is wrong
-// deeper in a type may be left out of the JSON that another writer stored.
+// read reports a type that no stored value can be read as, but null. Another writer may
+// have stored the value, such as cache.IncrementOrAdd, which stores a number. So the type
+// of one that MarshalText writes and nothing reads isn't reported: a number fills it. What
+// is wrong deeper in a type may be left out of the JSON.
 func read(pass *analysis.Pass, call *ast.CallExpr, t types.Type) {
 	why := ""
 	if i, ok := t.Underlying().(*types.Interface); ok {
 		if _, generic := types.Unalias(t).(*types.TypeParam); !generic && !i.Empty() {
 			why = "encoding/json/v2 can't decode it, an interface with methods: read it as the type that was stored"
 		}
-	} else if failure := decode.Find(t); failure != nil && failure.Path == "" {
-		why = failure.Words()
-	} else if types.TypeString(types.Unalias(t), nil) == "time.Duration" && !decode.Itself(t) {
+	} else if types.TypeString(types.Unalias(t), nil) == "time.Duration" {
 		why = "encoding/json/v2 can't decode it (no default representation): read it as an int64, and store it as one"
 	}
 	if words := schema.TypeWords("every read of a stored %s fails, since ", t); why != "" && words != "" {

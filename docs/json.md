@@ -4,11 +4,11 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, a [model from the cache](#a-column-that-the-cache-loses) that does, the same mistakes in [what a workflow stores](#what-a-workflow-stores), and a [value that is stored or sent outside a job](#a-value-that-is-stored-or-sent-outside-a-job), such as that of a cache or a response |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, a [model from the cache](#a-column-that-the-cache-loses) that does, the same mistakes in [what a workflow stores](#what-a-workflow-stores), and a [value that is stored or sent outside a job](#a-value-that-is-stored-or-sent-outside-a-job), such as that of a cache, a response, or a queued email |
 
 ## What it reports
 
-In the examples, `r` is a `*web.Request`, and `Import` is a job. `sendAfter`, `deliver`, and `exported` are functions of the package.
+In the examples, `r` is a `*web.Request`, `Import` is a job, and `Notice` is a notification that sends its `Message` as an email. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -625,6 +625,49 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 </td>
 <td><code>this resume with requests.Decision loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the workflow</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func start(r *web.Request) error {
+-	ctx := log.WithHidden(r, "waited", time.Second)
++	ctx := log.WithHidden(r, "waited_seconds", 1)
+ 	_, err := queue.Dispatch(ctx, Import{})
+
+ 	return err
+ }
+```
+
+</td>
+<td><code>every dispatch to a worker with the hidden value time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-type Track struct{ For time.Duration }
++type Track struct{ Seconds int64 }
+
+ func (Track) TransportOption() string { return "track" }
+
+ type Welcome struct{}
+
+ func (Welcome) Build(ctx context.Context) mail.Message {
+ 	return mail.Message{
+ 		Subject: "Welcome",
+ 		Text:    "Hello!",
+ 		Options: []mail.TransportOption{Track{}},
+ 	}
+ }
+
+ func welcome(r *web.Request, to mail.Address) error {
+ 	return mail.To(to).Queue(r, Welcome{})
+ }
+```
+
+</td>
+<td><code>every queued requests.Welcome with the option requests.Track fails, since encoding/json/v2 can't encode its field For of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -822,16 +865,18 @@ The framework stores and sends much else as JSON with the same package.
 | What | When it fails |
 | --- | --- |
 | A value of `cache`: `Put`, `PutMany`, `Add`, `CompareAndSwap`, and `Remember` and `Flexible` | In the call, which returns the error |
-| The type that `Remember` and `Flexible` read back | Never with an error: the function runs again each time. `Get`, `Many`, and `Pull` fail each time that a value is stored, for a type that no stored value can be read as |
+| The type that `Remember` and `Flexible` read back | Never with an error: the function runs again each time. `Get`, `Many`, and `Pull` of a `time.Duration`, or of an interface with methods, fail each time that a value is stored |
 | The body given to `httpclient.JSON` | When a request is sent, which returns the error |
-| `web.JSON`, `web.Created`, the items of a `web.JSONStream`, the data of a `web.Event` | As the response is written: a 500, or a stream that is cut short |
+| `web.JSON`, `web.Created`, the items of a `web.JSONStream`, the data of a `web.Event` that is sent where it is written | As the response is written: a 500, or a stream that is cut short |
 | `inertia.Flash`, `Session.Put`, `Flash`, `Now`, and `Response.With` | In the call, which panics |
 | `crypt.Encrypt` | In the call, which returns the error |
-| `head.Schema` in a list of them | As the head is rendered |
-| A `db.JSON` or `crypt.Encrypted` column, `WhereJSONContains`, and a path such as `meta->wait` in `db.Values` | As the query is built or runs |
+| The `Schemas` of a `head.Head` | As the head is rendered |
+| A `db.JSON` or `crypt.Encrypted` column, `WhereJSONContains`, and a path such as `meta->wait` in the `db.Values` of an update | As the query is built or runs |
 | The value of a feature | When it is stored. A zero value isn't encoded. A value that doesn't decode is resolved again in each request |
 | The payload and the Inertia props of a broadcast event | As the event is broadcast |
 | The action of a Slack button or menu | As the message is checked, and, for one that can't be read back, at the click |
+| A value of `log.WithHidden`, in the context of a `queue.Dispatch` or a start of a workflow in the same function | In the call, which returns the error. The `sync` connection stores no job, so a dispatch works there |
+| A transport option of an email, in a call of `Queue` or `QueueEmail` | In the call, which returns the error. An email that is sent at once isn't encoded |
 
 ## When it stays silent
 
@@ -1232,7 +1277,110 @@ cache.Put(r, "level", Level(1), time.Hour)
 ```
 
 </td>
-<td>What reads the value may read it as another type, such as a string. Only <code>Remember</code>, <code>Flexible</code>, and <code>Get</code> name the type.</td>
+<td>What reads the value may read it as another type, such as a string. Only <code>Remember</code> and <code>Flexible</code> store a value and read it as the same type.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level int
+
+func (l Level) MarshalText() ([]byte, error) {
+	return strconv.AppendInt(nil, int64(l), 10), nil
+}
+
+func level(r *web.Request) (Level, error) {
+	if _, err := cache.IncrementOrAdd(r, "level", 1, time.Hour); err != nil {
+		return 0, err
+	}
+	level, _, err := cache.Get[Level](r, "level")
+
+	return level, err
+}
+```
+
+</td>
+<td>Something else may have stored the value, such as a counter, whose number is read as a <code>Level</code>. A <code>db.JSON[Level]</code> column that another program fills is right too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("jobs").UpdateOrInsert(r,
+	db.Values{"meta->wait": time.Minute},
+	db.Values{"name": "import"},
+)
+```
+
+</td>
+<td>The first values are a lookup, which compares a number with what the path holds. So are those of <code>AssertDatabaseHas</code>. Only the values of an update are encoded.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Vote struct {
+	ID     int64
+	choice string
+}
+
+func (v Vote) ActionName() string { return "vote." + v.choice }
+
+func (Vote) Handle(context.Context, *slack.Interaction) error { return nil }
+
+func yes() slack.Element {
+	return slack.Button{Label: "Yes", Action: Vote{ID: 1, choice: "yes"}}
+}
+```
+
+</td>
+<td>The button calls <code>ActionName</code> before it stores the action, so the method can read the field.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Stats struct{ Took time.Duration }
+
+func events(stats Stats) []web.Event {
+	return []web.Event{{Data: stats}}
+}
+```
+
+</td>
+<td>The caller may put other data in the event. Only one that is written in <code>web.Events</code>, <code>web.StreamEvents</code>, or a <code>web.EventStream</code> is certain to be sent as it is.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func traced(r *web.Request) context.Context {
+	return log.WithHidden(r, "waited", time.Second)
+}
+```
+
+</td>
+<td>A value that no job carries is right. A context from another function, or one that a path may change, isn't followed.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Track struct{ For time.Duration }
+
+func (Track) TransportOption() string { return "track" }
+
+func shipped(r *web.Request, customer Customer) error {
+	return notification.Queue(r, Notice{Message: mail.Message{
+		Subject: "Shipped",
+		Text:    "It is on its way.",
+		Options: []mail.TransportOption{Track{}},
+	}}, customer)
+}
+```
+
+</td>
+<td>The queue skips a notifiable without a route for the channel, so it isn't certain that the email is encoded.</td>
 </tr>
 <tr>
 <td>

@@ -43,5 +43,6 @@ func Unsure(ctx context.Context, c *cache.Cache, values map[string]any, reports 
 
 	_ = (*cache.Cache).Put(c, ctx, "a", time.Second, time.Hour) // want `every caching of time\.Duration fails, since`
 	_ = c.Put(ctx, "a", time.Second, ttl)                       // want `every caching of time\.Duration fails, since`
-	_, _, _ = (*cache.Cache).Get[Level](c, ctx, "a")            // want `every read of a stored cached\.Level fails, since encoding/json/v2 can't decode it from the text that its own method writes: give cached\.Level an UnmarshalText method$`
+	_, _, _ = (*cache.Cache).Get[Level](c, ctx, "a")
+	_, _, _ = (*cache.Cache).Get[time.Duration](c, ctx, "a") // want `every read of a stored time\.Duration fails, since`
 }

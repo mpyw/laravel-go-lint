@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -17,17 +17,21 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/slack"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 
 	"example.com/app/json/acted"
 	"example.com/app/json/answered"
 	"example.com/app/json/broadcasted"
 	"example.com/app/json/cached"
+	"example.com/app/json/carried"
 	"example.com/app/json/cases"
 	"example.com/app/json/flagged"
 	"example.com/app/json/jsoncolumn"
+	jsonmailed "example.com/app/json/mailed"
 	jsonposted "example.com/app/json/posted"
 	"example.com/app/json/sessioned"
 )
@@ -44,8 +48,8 @@ func TestAValueThatCantBeStoredOrSentFails(t *testing.T) {
 	acted.Clicks(clickSlack)
 
 	for name, list := range map[string][]cases.Case{
-		"acted": acted.Cases, "answered": answered.Cases, "broadcasted": broadcasted.Cases, "cached": cached.Cases,
-		"column": jsoncolumn.Cases, "flagged": flagged.Cases, "session": sessioned.Cases, "posted": jsonposted.Cases,
+		"acted": acted.Cases, "answered": answered.Cases, "broadcasted": broadcasted.Cases, "cached": cached.Cases, "carried": carried.Cases,
+		"column": jsoncolumn.Cases, "flagged": flagged.Cases, "mailed": jsonmailed.Cases, "session": sessioned.Cases, "posted": jsonposted.Cases,
 	} {
 		for _, c := range list {
 			at := c.At
@@ -77,8 +81,8 @@ func serveCase(t *testing.T, c cases.Case) (status int, failure string) {
 	options := laravel.Options{
 		Config:   appConfig(),
 		Drivers:  []db.Driver{sqlite.Driver},
-		Features: c.Flags,
-		Logger:   slog.New(failureLog{&failures}),
+		Features: c.Flags, Jobs: c.Jobs, Workflows: c.Workflows,
+		Logger: slog.New(failureLog{&failures}),
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			route.Get("/", func(r *web.Request) *web.Response {
 				defer func() {
@@ -101,6 +105,9 @@ func serveCase(t *testing.T, c cases.Case) (status int, failure string) {
 		}},
 	}
 	options.Config.Queue.Default = "sync"
+	if c.Queued {
+		options.Config.Queue.Default = "database"
+	}
 	app, err := laravel.New(options)
 	if err != nil {
 		t.Fatal(err)
@@ -108,6 +115,11 @@ func serveCase(t *testing.T, c cases.Case) (status int, failure string) {
 	defer func() { _ = app.Close() }()
 	if _, err := db.Exec(app.Context(context.Background()), "create table named (id integer primary key, name text, meta text)"); err != nil {
 		t.Fatal(err)
+	}
+	if c.Queued {
+		if err := errors.Join(queue.CreateTables(app.Context(context.Background())), workflow.CreateTables(app.Context(context.Background()))); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if c.Start != nil {
 		c.Start()
@@ -165,8 +177,8 @@ func (l failureLog) Handle(_ context.Context, r slog.Record) error {
 // clickSlack runs the job that a click on an element with action queues: it decodes
 // the action that the element carries into the type that the bot lists.
 func clickSlack(ctx context.Context, action slack.Action) error {
-	listed := []slack.Action{reflect.Zero(reflect.TypeOf(action)).Interface().(slack.Action)}
-	bot, err := slack.New(slack.Options{Actions: slices.Clone(listed)})
+	// The list has a value of each name. What decodes the action is only its type.
+	bot, err := slack.New(slack.Options{Actions: []slack.Action{action}})
 	if err != nil {
 		return err
 	}
@@ -179,6 +191,10 @@ func clickSlack(ctx context.Context, action slack.Action) error {
 		return err
 	}
 	of := reflect.TypeOf(action)
+	name := of.PkgPath() + "." + of.Name()
+	if named, ok := action.(interface{ ActionName() string }); ok {
+		name = named.ActionName()
+	}
 
-	return bot.Run(ctx, of.PkgPath()+"."+of.Name(), data)
+	return bot.Run(ctx, name, data)
 }

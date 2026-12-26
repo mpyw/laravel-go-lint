@@ -185,6 +185,32 @@ var Cases = []cases.Case{
 		return done(err)
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
+		// The counter is stored as a number, which a Level is read from.
+		if _, err := cache.IncrementOrAdd(r, "level", 3, time.Hour); err != nil {
+			return done(err)
+		}
+		stored, _, err := cache.Get[Level](r, "level")
+		if err == nil && stored != 3 {
+			err = ErrLost
+		}
+
+		return done(err)
+	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
+		if _, err := cache.IncrementOrAdd(r, "level", 3, time.Hour); err != nil {
+			return done(err)
+		}
+		if _, err := cache.Many[Level](r, "level"); err != nil {
+			return done(err)
+		}
+		stored, _, err := cache.Pull[Level](r, "level")
+		if err == nil && stored != 3 {
+			err = ErrLost
+		}
+
+		return done(err)
+	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
 		var value any = Summary{}
 
 		return done(cache.Put(r, "any", value, time.Hour))

@@ -30,12 +30,68 @@ func Unsure(r *web.Request, value any, waits Waits, data []byte, stats chan *Sta
 		{"stats", false, Plain{}, ""},
 		{"stats", false, Stats{}, ""}, // want `every event with the data answered\.Stats fails, since`
 	}))
-	_ = []*web.Event{
-		{Data: Stats{}}, // want `every event with the data answered\.Stats fails, since`
-	}
-	_ = []head.Schema{
+	_ = []head.Schema{Posting{}}
+	_ = head.Head{Schemas: []head.Schema{
 		1: Posting{}, // want `every render of a head with the schema answered\.Posting fails, since`
 		0: Place{},
-	}
+	}}
+	_ = &head.Head{Schemas: schemas()}
+	_ = []*head.Head{{Schemas: []head.Schema{Posting{}}}} // want `every render of a head with the schema answered\.Posting fails, since`
 	_ = []web.Event(nil)
+
+	// A function of the program may send another event in place of the one that it gets.
+	_ = []*web.Event{{Data: Stats{}}}
+	event := web.Event{Data: Stats{}}
+	_ = web.Events(slices.Values(rewritten(web.Event{Data: Stats{}}, event)))
+	_ = web.Events(mapped(func(yield func(web.Event) bool) { yield(web.Event{Data: Stats{}}) }))
+	_ = web.Events(func(yield func(web.Event) bool) {
+		send := func(event web.Event) bool {
+			event.Data = "a"
+
+			return yield(event)
+		}
+		send(web.Event{Data: Stats{}})
+		func(web.Event) {}(web.Event{Data: Stats{}})
+		func(yield func(web.Event) bool) { yield(web.Event{Data: Stats{}}) }(send)
+		_ = [1]web.Event{{Data: Stats{}}}
+		if !yield(web.Event{Data: Stats{}}) { // want `every event with the data answered\.Stats fails, since`
+			return
+		}
+	})
+	_ = web.StreamEvents(func(send func(web.Event) error) error {
+		for range 2 {
+			if err := send(web.Event{Data: Stats{}}); err != nil { // want `every event with the data answered\.Stats fails, since`
+				return err
+			}
+		}
+
+		return nil
+	})
+	_ = web.EventStream{
+		Stream: func(send func(web.Event) error) error {
+			return send((web.Event{Data: Stats{}})) // want `every event with the data answered\.Stats fails, since`
+		},
+		End: &web.Event{Data: Stats{}}, // want `every event with the data answered\.Stats fails, since`
+	}
+}
+
+func schemas() []head.Schema { return nil }
+
+func rewritten(events ...web.Event) []web.Event {
+	for i := range events {
+		events[i].Data = "a"
+	}
+
+	return events
+}
+
+func mapped(events iter.Seq[web.Event]) iter.Seq[web.Event] {
+	return func(yield func(web.Event) bool) {
+		for event := range events {
+			event.Data = "a"
+			if !yield(event) {
+				return
+			}
+		}
+	}
 }

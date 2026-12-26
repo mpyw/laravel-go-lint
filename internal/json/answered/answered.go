@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
 )
@@ -49,9 +50,9 @@ func Run(pass *analysis.Pass) {
 		return
 	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil)}, func(n ast.Node) {
-		literal(pass, n.(*ast.CompositeLit))
-	})
+	for cur := range in.Root().Preorder((*ast.CompositeLit)(nil)) {
+		literal(pass, cur)
+	}
 }
 
 // items reports the items of a stream, seq being the sequence of them. Each is
@@ -65,24 +66,14 @@ func item(pass *analysis.Pass, at analysis.Range, t types.Type) {
 	stored.Report(pass, stored.Value{At: at, Type: t, As: t, Act: "stream of %s"})
 }
 
-// literal reports the items of a web.JSONStream, the Data of a web.Event, and the
-// schemas of a list, which a head renders one by one (head/render.go:149, :417).
-func literal(pass *analysis.Pass, lit *ast.CompositeLit) {
+// literal reports the items of a web.JSONStream, the Data of a web.Event that is sent as it
+// is written, and the schemas of a head.Head, which are rendered one by one
+// (head/render.go:149, :417).
+func literal(pass *analysis.Pass, cur inspector.Cursor) {
+	lit := cur.Node().(*ast.CompositeLit)
 	t := pass.TypesInfo.TypeOf(lit)
 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
 		t = pointer.Elem()
-	}
-	if list, ok := t.Underlying().(*types.Slice); ok {
-		if schema, ok := types.Unalias(list.Elem()).(*types.Named); ok && is(schema, head, "Schema") {
-			for _, element := range lit.Elts {
-				if entry, ok := element.(*ast.KeyValueExpr); ok {
-					element = entry.Value
-				}
-				stored.Given(pass, element, stored.Value{Act: "render of a head with the schema %s"})
-			}
-		}
-
-		return
 	}
 	named, ok := types.Unalias(t).(*types.Named)
 	if !ok {
@@ -91,7 +82,7 @@ func literal(pass *analysis.Pass, lit *ast.CompositeLit) {
 	switch {
 	case is(named, web, "JSONStream"):
 		item(pass, lit, named.TypeArgs().At(0))
-	case is(named, web, "Event"):
+	case is(named, web, "Event") && sent(pass, cur):
 		data := value(pass, lit, "Data")
 		// The framework writes a Partial as the view that it names (web/stream.go:386).
 		if data == nil {
@@ -101,7 +92,79 @@ func literal(pass *analysis.Pass, lit *ast.CompositeLit) {
 			return
 		}
 		stored.Given(pass, data, stored.Value{Act: "event with the data %s"})
+	case is(named, head, "Head"):
+		list, ok := ast.Unparen(value(pass, lit, "Schemas")).(*ast.CompositeLit)
+		if !ok {
+			return
+		}
+		for _, element := range list.Elts {
+			if entry, ok := element.(*ast.KeyValueExpr); ok {
+				element = entry.Value
+			}
+			stored.Given(pass, element, stored.Value{Act: "render of a head with the schema %s"})
+		}
 	}
+}
+
+// senders are the functions that send each event that they are given, or that their
+// argument makes.
+var senders = []string{web + ".Events", web + ".StreamEvents"}
+
+// sent reports whether the event at cur is certain to be sent as it is written. It is given
+// to the yield or the send of a function that is written in the call of a sender or in a
+// web.EventStream, or it is itself in one of the two, also in a slices.Values. Other code
+// may take the event, and send another one in its place.
+func sent(pass *analysis.Pass, cur inspector.Cursor) bool {
+	for {
+		cur = cur.Parent()
+		switch parent := cur.Node().(type) {
+		case *ast.ParenExpr, *ast.UnaryExpr, *ast.KeyValueExpr:
+		case *ast.CompositeLit:
+			t := pass.TypesInfo.TypeOf(parent)
+			if named, ok := types.Unalias(t).(*types.Named); ok && is(named, web, "EventStream") {
+				return true
+			}
+			if _, ok := t.Underlying().(*types.Slice); !ok {
+				return false
+			}
+		case *ast.CallExpr:
+			if fn := typeutil.StaticCallee(pass.TypesInfo, parent); fn != nil {
+				if slices.Contains(senders, fn.FullName()) {
+					return true
+				}
+				if fn.Origin().FullName() != "slices.Values" {
+					return false
+				}
+
+				continue
+			}
+			if cur = maker(pass, cur); !cur.Valid() {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+}
+
+// maker returns the function literal whose parameter the call at cur calls, such as yield,
+// or no Cursor.
+func maker(pass *analysis.Pass, cur inspector.Cursor) inspector.Cursor {
+	id, ok := ast.Unparen(cur.Node().(*ast.CallExpr).Fun).(*ast.Ident)
+	if !ok {
+		return inspector.Cursor{}
+	}
+	for fn := range cur.Enclosing((*ast.FuncLit)(nil)) {
+		for _, field := range fn.Node().(*ast.FuncLit).Type.Params.List {
+			for _, name := range field.Names {
+				if v := pass.TypesInfo.Defs[name]; v != nil && v == pass.TypesInfo.Uses[id] {
+					return fn
+				}
+			}
+		}
+	}
+
+	return inspector.Cursor{}
 }
 
 func is(t *types.Named, path, name string) bool {

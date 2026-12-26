@@ -112,6 +112,9 @@ var Cases = []cases.Case{
 		// A string is written as it is, and a partial as its view.
 		return answer(web.Events(slices.Values([]web.Event{{Data: "a"}})))
 	}},
+	{Run: func(r *web.Request) (*web.Response, error) {
+		return answer(web.Events(mapped(slices.Values([]web.Event{{Data: Stats{}}}))))
+	}},
 	{Run: func(r *web.Request) (*web.Response, error) { return flashed(r, Plain{1}) }},
 	{Run: func(r *web.Request) (*web.Response, error) {
 		return rendered(r, head.Head{Schemas: []head.Schema{Place{"a"}}})
