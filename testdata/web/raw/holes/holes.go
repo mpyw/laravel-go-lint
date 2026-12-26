@@ -471,7 +471,7 @@ func Handler() web.Handler {
 }
 
 // Commands are those that a shell runs.
-var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, Evaluated, Interpreted, Clustered}
+var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, Evaluated, Interpreted, Clustered, Tested, TestedInOne, PasswordAsked}
 
 func output(res *process.Result, err error) *web.Response {
 	if err != nil {
@@ -551,6 +551,20 @@ func Interpreted(r *web.Request) *web.Response {
 // Clustered has the option for code after another one, as in perl -ne.
 func Clustered(r *web.Request) *web.Response {
 	return output(process.Shell(r, "echo -ne "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Tested has the option of zip for the program that tests the archive.
+func Tested(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo zip a.zip b -T -TT "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func TestedInOne(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo zip a.zip b -TqTT "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// PasswordAsked has the option of wget for the program that asks for a password.
+func PasswordAsked(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo wget --use-askpass="+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
 }
 
 // Remote gives the line to another shell, which would read an argument as code too.

@@ -371,8 +371,8 @@ func bound(t taker, before, after string, known bool) string {
 var (
 	// nested matches a line whose arguments may be a program, or code of one, so that an
 	// argument of its own makes no input safe there: a program that runs others or takes
-	// code, and an option that does.
-	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack)\b`)
+	// code, and an option that does, such as the -TT of zip.
+	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack|askpass)\b|(?-i:\s-\w*TT)`)
 	// plain matches a line of a program that takes its arguments for data, such as texts,
 	// files, and hosts. Another may run what an argument names, as npx and docker run do.
 	plain = regexp.MustCompile(`^\s*([^\s/]*/)*(basename|cat|chmod|chown|cksum|cp|curl|cut|date|df|diff|dig|dirname|du|echo|egrep|ffmpeg|ffprobe|fgrep|file|git\s+(add|blame|branch|cat-file|checkout|commit|diff|log|ls-files|ls-tree|merge-base|rev-list|rev-parse|shortlog|show|status|switch|tag)|grep|gunzip|gzip|head|host|id|kill|ln|ls|md5sum|mkdir|mv|nslookup|pdfinfo|pdftoppm|pdftotext|ping6?|printf|pwd|readlink|realpath|rm|rmdir|sha\d+sum|stat|tail|touch|traceroute|uname|unzip|wc|wget|whois|zip)\s`)
