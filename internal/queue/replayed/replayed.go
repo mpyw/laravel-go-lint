@@ -19,6 +19,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
@@ -61,8 +62,19 @@ func Run(pass *analysis.Pass) {
 		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) || jumps(fd.Body) {
 			continue
 		}
-		walk(pass, fd.Body.List, handle.Signature().Params().At(0))
+		h := handler{info: pass.TypesInfo, run: handle.Signature().Params().At(0), flow: handle.Signature().Recv()}
+		h.changed = h.changes(fd.Body)
+		h.walk(pass, fd.Body.List)
 	}
+}
+
+// A handler is the Handle method of a workflow.
+type handler struct {
+	info *types.Info
+	// run is its parameter, and flow its receiver.
+	run, flow *types.Var
+	// changed reports that a field of the workflow may change in it.
+	changed bool
 }
 
 // A write is a call that may be done again.
@@ -74,8 +86,8 @@ type write struct {
 
 // walk reads the statements of a Handle in order, up to the first that may end it for
 // another cause than an error.
-func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
-	info := pass.TypesInfo
+func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
+	info := h.info
 	var pending []write
 	// An inbox claims its token at once, so that a wait for it may have its value.
 	claimed := false
@@ -93,18 +105,18 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
 	}
 	for _, statement := range statements {
 		if d, ok := statement.(*ast.DeferStmt); ok {
-			pending = append(pending, deferredWrites(info, d.Call)...)
+			pending = append(pending, h.deferredWrites(d.Call)...)
 
 			continue
 		}
 		call := direct(statement)
 		if call != nil {
-			if until := suspends(info, call, r); until != "" && (until == "run.Sleep" || !claimed) {
+			if until := suspends(info, call, h.run); until != "" && (until == "run.Sleep" || !claimed) {
 				for _, w := range pending {
 					report(pass, w, until)
 				}
 				pending = nil
-			} else if name := written(info, call); name != "" {
+			} else if name := h.written(call); name != "" {
 				pending = append(pending, write{call: call, name: name})
 			}
 		}
@@ -116,8 +128,8 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
 
 // deferredWrites are the writes that a deferred call is certain to make: itself, or each
 // that the function literal that it calls gets to.
-func deferredWrites(info *types.Info, deferred *ast.CallExpr) []write {
-	if name := written(info, deferred); name != "" {
+func (h *handler) deferredWrites(deferred *ast.CallExpr) []write {
+	if name := h.written(deferred); name != "" {
 		return []write{{deferred, name, true}}
 	}
 	literal, ok := ast.Unparen(deferred.Fun).(*ast.FuncLit)
@@ -127,11 +139,11 @@ func deferredWrites(info *types.Info, deferred *ast.CallExpr) []write {
 	var writes []write
 	for _, statement := range literal.Body.List {
 		if call := direct(statement); call != nil {
-			if name := written(info, call); name != "" {
+			if name := h.written(call); name != "" {
 				writes = append(writes, write{call, name, true})
 			}
 		}
-		if !goesOn(info, statement) {
+		if !goesOn(h.info, statement) {
 			break
 		}
 	}
@@ -173,122 +185,202 @@ func direct(statement ast.Stmt) *ast.CallExpr {
 	return call
 }
 
-// written is the name of the write that call is, or "". A query that may ask for the column
-// that it counts in, or for a mark that is made later, may find no row the second time.
-func written(info *types.Info, call *ast.CallExpr) string {
-	fn := typeutil.StaticCallee(info, call)
+// written is the name of the write that expr is, or "". One that may find nothing to write
+// the second time, since a step has marked what it wrote to, isn't known to write again.
+func (h *handler) written(expr *ast.CallExpr) string {
+	fn := typeutil.StaticCallee(h.info, expr)
 	if fn == nil {
 		return ""
 	}
 	name := writes[fn.Origin().FullName()]
-	if (name == "Increment" || name == "Decrement") && mayAskForCounted(info, call) {
+	c := call.Of(h.info, expr)
+	counts := c.Owner == call.Builder || c.Owner == call.Query
+	if name == "" || counts && !h.countsByID(c) || strings.HasPrefix(name, "notification.") && !h.notifies(c) {
 		return ""
 	}
 
 	return name
 }
 
-// mayAskForCounted reports whether the query that call counts with isn't certain to leave
-// the counted column alone: one that isn't built in the call, or one with that column, with
-// a column or a function that isn't written out, or with a condition on another column than id.
-func mayAskForCounted(info *types.Info, call *ast.CallExpr) bool {
-	if len(call.Args) < 2 {
+// countsByID reports whether c, an Increment or a Decrement of a query, counts the rows of
+// certain IDs, and nothing else narrows the query. A step may change any other column, in a
+// way that isn't seen here, and so may another program. An ID that comes from elsewhere may
+// be that of a row without a mark.
+func (h *handler) countsByID(c call.Call) bool {
+	if len(c.Args) < 2 {
 		// The arguments are the results of one call.
-		return true
-	}
-	counted := info.Types[call.Args[1]].Value
-	if counted == nil {
-		return true
-	}
-	query := calledOn(call)
-	if !builtHere(info, query) {
-		return true
-	}
-	column := constant.StringVal(counted)
-	column = column[strings.LastIndex(column, ".")+1:]
-
-	return slices.ContainsFunc(slices.Collect(ast.Preorder(query)), func(n ast.Node) bool {
-		c, ok := n.(*ast.CallExpr)
-		if ok && mayBeMark(info, c) {
-			return true
-		}
-
-		return ok && slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
-			t := info.Types[arg]
-			if t.Value != nil {
-				return t.Value.Kind() == constant.String && strings.Contains(constant.StringVal(t.Value), column)
-			}
-			switch t.Type.Underlying().(type) {
-			case *types.Signature:
-				_, literal := ast.Unparen(arg).(*ast.FuncLit)
-
-				return !literal
-			case *types.Pointer:
-				// Another query, which is read too when it is built here.
-				return !builtHere(info, arg)
-			case *types.Basic:
-				// A column that isn't a constant may be the counted one.
-				return arg == c.Args[0] && types.Identical(t.Type, types.Typ[types.String])
-			}
-
-			return false
-		})
-	})
-}
-
-// mayBeMark reports whether a condition of a query may be one that the same rows don't
-// pass again: any but one on their id. A step may change each other column, in a way
-// that isn't seen here, and so may another program.
-func mayBeMark(info *types.Info, call *ast.CallExpr) bool {
-	fn := typeutil.StaticCallee(info, call)
-	if fn == nil || len(call.Args) == 0 || !slices.ContainsFunc([]string{"Where", "Has", "Have", "Join"}, func(part string) bool { return strings.Contains(fn.Name(), part) }) {
 		return false
 	}
-	first := info.Types[call.Args[0]]
-	switch first.Type.Underlying().(type) {
-	case *types.Signature, *types.Pointer:
-		// A group of conditions, or another query, is read too.
+	if counted, ok := call.Text(h.info, c.Args[1]); !ok || bare(counted) == "id" {
 		return false
 	}
-	if first.Value == nil || first.Value.Kind() != constant.String {
-		return true
-	}
-	column := constant.StringVal(first.Value)
-
-	return column[strings.LastIndex(column, ".")+1:] != "id"
-}
-
-// builtHere reports whether query is a chain of calls that begins with a function of the
-// framework, such as db.Table, so that each of its conditions is in it.
-func builtHere(info *types.Info, query ast.Expr) bool {
+	conditions := 0
 	for {
-		call, ok := ast.Unparen(query).(*ast.CallExpr)
+		expr, ok := ast.Unparen(c.Receiver).(*ast.CallExpr)
 		if !ok {
 			return false
 		}
-		fn := typeutil.StaticCallee(info, call)
-		if fn == nil {
+		c = call.Of(h.info, expr)
+		switch {
+		case (c.Owner == call.Builder || c.Owner == call.Query) && h.byID(c):
+			conditions++
+		case c.Owner == call.Model && c.Name == "Query":
+			return conditions > 0
+		case c.Owner == call.DB && c.Name == "Table":
+			return conditions > 0 && h.info.Types[c.Args[0]].Value != nil
+		default:
 			return false
 		}
-		if fn.Signature().Recv() == nil {
-			return strings.HasPrefix(fn.FullName(), framework)
-		}
-		query = calledOn(call)
 	}
 }
 
-// calledOn is what the method of call is called on. A method is only called through a
-// selector, once its type arguments are off.
-func calledOn(call *ast.CallExpr) ast.Expr {
-	fun := ast.Unparen(call.Fun)
-	switch instance := fun.(type) {
-	case *ast.IndexExpr:
-		fun = ast.Unparen(instance.X)
-	case *ast.IndexListExpr:
-		fun = ast.Unparen(instance.X)
+// byID reports whether c is a condition that a row has one of certain IDs.
+func (h *handler) byID(c call.Call) bool {
+	if !slices.Contains([]string{"WhereEq", "Where", "WhereIn"}, c.Name) || len(c.Args) < 2 {
+		return false
+	}
+	if column, ok := call.Text(h.info, c.Args[0]); !ok || bare(column) != "id" {
+		return false
+	}
+	switch c.Name {
+	case "WhereEq":
+		return h.fixed(c.Args[1])
+	case "Where":
+		operator, ok := call.Text(h.info, c.Args[1])
+
+		return ok && operator == "=" && h.fixed(c.Args[2])
+	}
+	ids, ok := ast.Unparen(c.Args[1]).(*ast.CompositeLit)
+
+	return ok && len(ids.Elts) > 0 && !slices.ContainsFunc(ids.Elts, func(id ast.Expr) bool { return !h.fixed(id) })
+}
+
+// bare is the name of a column without its table.
+func bare(column string) string { return column[strings.LastIndex(column, ".")+1:] }
+
+// notifies reports whether c, a call of the notification package, is certain to have someone
+// to notify each time. A slice may come from a query for those without a mark.
+func (h *handler) notifies(c call.Call) bool {
+	if len(c.Args) < 3 {
+		return false
+	}
+	if !c.Spread() && !strings.HasSuffix(c.Name, "All") {
+		return true
+	}
+	literal, ok := ast.Unparen(c.Args[2]).(*ast.CompositeLit)
+
+	return ok && len(literal.Elts) > 0 || h.field(c.Args[2])
+}
+
+// fixed reports whether e is the same in each advance: a constant, or a text or a number
+// that the workflow holds.
+func (h *handler) fixed(e ast.Expr) bool {
+	t := h.info.Types[e]
+	if t.Value != nil {
+		return true
+	}
+	// An element with a key, as in []int{0: 1}, has no type.
+	if t.Type == nil {
+		return false
+	}
+	if _, ok := t.Type.Underlying().(*types.Basic); !ok {
+		return false
+	}
+	if conversion, ok := ast.Unparen(e).(*ast.CallExpr); ok && h.info.Types[conversion.Fun].IsType() {
+		return h.fixed(conversion.Args[0])
 	}
 
-	return fun.(*ast.SelectorExpr).X
+	return h.field(e)
+}
+
+// field reports whether e is a field of the workflow that Handle doesn't change, or a part of
+// one. What a pointer in it points to may be changed elsewhere.
+func (h *handler) field(e ast.Expr) bool {
+	selector, ok := ast.Unparen(e).(*ast.SelectorExpr)
+	if !ok || h.changed {
+		return false
+	}
+	selection := h.info.Selections[selector]
+	if selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) > 1 {
+		return false
+	}
+	if h.is(selector.X) {
+		return true
+	}
+	_, pointer := h.info.TypeOf(selector.X).Underlying().(*types.Pointer)
+
+	return !pointer && h.field(selector.X)
+}
+
+// is reports whether e is the workflow.
+func (h *handler) is(e ast.Expr) bool {
+	id, ok := ast.Unparen(e).(*ast.Ident)
+
+	return ok && h.info.Uses[id] == h.flow
+}
+
+// changes reports whether body may change a field of the workflow: it assigns one or takes
+// its address, as a method with a pointer receiver does, or gives a pointer to the workflow
+// away.
+func (h *handler) changes(body *ast.BlockStmt) bool {
+	found := false
+	// read are the uses of the workflow for one of its fields.
+	read := map[ast.Expr]bool{}
+	set := func(e ast.Expr) { found = found || h.part(e) }
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for _, to := range n.Lhs {
+				set(to)
+			}
+		case *ast.IncDecStmt:
+			set(n.X)
+		case *ast.RangeStmt:
+			set(n.Key)
+			set(n.Value)
+		case *ast.UnaryExpr:
+			if n.Op == token.AND {
+				set(n.X)
+			}
+		case *ast.SelectorExpr:
+			read[ast.Unparen(n.X)] = true
+			if method, ok := h.info.Uses[n.Sel].(*types.Func); ok && isPointer(method.Signature().Recv()) {
+				set(n.X)
+			}
+		case *ast.Ident:
+			found = found || h.is(n) && !read[n] && isPointer(h.flow)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// part reports whether e is the workflow or a part of it.
+func (h *handler) part(e ast.Expr) bool {
+	switch x := ast.Unparen(e).(type) {
+	case *ast.SelectorExpr:
+		return h.part(x.X)
+	case *ast.IndexExpr:
+		return h.part(x.X)
+	case *ast.StarExpr:
+		return h.part(x.X)
+	case *ast.Ident:
+		return h.is(x)
+	}
+
+	return false
+}
+
+// isPointer reports whether v holds a pointer. A function of a package has no receiver.
+func isPointer(v *types.Var) bool {
+	if v == nil {
+		return false
+	}
+	_, pointer := v.Type().Underlying().(*types.Pointer)
+
+	return pointer
 }
 
 // suspends is the name of the operation of r that call is, when it is certain to suspend

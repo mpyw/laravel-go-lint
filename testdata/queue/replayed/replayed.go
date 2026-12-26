@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/notification"
 	"go.laravel.com/workflow"
 )
 
@@ -48,7 +49,12 @@ var Cases = []any{
 	Deferring{},
 	Closing{},
 	Ending{},
-	Grouped{},
+	Listed{},
+	Owned{Row: Row{ID: 1}},
+	&Pointed{Row: Row{ID: 1}},
+	Notified{},
+	Notifying{},
+	Everyone{Users: []*User{{}}},
 }
 
 // Right do their work once.
@@ -79,6 +85,18 @@ var Right = []any{
 	Won{},
 	Renamed{},
 	Certain{},
+	Found{},
+	Newest{},
+	Compared{},
+	Chosen{},
+	Chained{},
+	Gathered{},
+	Refilled{},
+	Replaced{},
+	&Loaded{},
+	Greeted{},
+	Welcomed{},
+	Emptied{},
 }
 
 // Unsure may do their work twice, which the analyzer doesn't know.
@@ -103,6 +121,17 @@ var Unsure = []any{
 	NamedRow{},
 	Related{},
 	Tabled{},
+	Grouped{},
+	Whole{},
+	Keyed{},
+	Numbered{},
+	Borrowed{},
+	Embedding{},
+	Passed{},
+	Ranged{},
+	Stepping{},
+	Handing{},
+	Joined{},
 }
 
 // Welcome sends before it sleeps.
@@ -307,12 +336,12 @@ func (Stored) Handle(run *workflow.Run) error {
 	return run.Sleep(day)
 }
 
-// Grouped asks for another column in a group.
+// Grouped asks for rows in a group, and for those that another query finds.
 type Grouped struct{}
 
 // Handle runs the workflow.
 func (Grouped) Handle(run *workflow.Run) error {
-	if _, err := db.Table("stats").WhereGroup(func(q *db.Query) *db.Query { return q.WhereEq("id", 1) }).WhereExists(db.Table("stats").Select("id")).WhereIn("id", []int64{1}).Increment[int](run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+	if _, err := db.Table("stats").WhereGroup(func(q *db.Query) *db.Query { return q.WhereEq("id", 1) }).WhereExists(db.Table("stats").Select("id")).WhereIn("id", []int64{1}).Increment[int](run, "count", 1); err != nil {
 		return err
 	}
 	return run.Sleep(day)
@@ -931,4 +960,488 @@ func (w Certain) Handle(run *workflow.Run) error {
 	}
 
 	return run.Sleep(day)
+}
+
+// Listed counts the rows of a list.
+type Listed struct{}
+
+// Handle runs the workflow.
+func (Listed) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereIn("stats.id", []int64{1, 2}).WhereEq("id", 1).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Owned counts the row that the workflow names.
+type Owned struct{ Row Row }
+
+// Handle runs the workflow.
+func (w Owned) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Where("id", "=", int64(w.Row.ID)).WhereEq("id", w.Row.ID).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Pointed does the same through a pointer, and reads the rest of the workflow.
+type Pointed struct{ Row Row }
+
+// Handle runs the workflow.
+func (w *Pointed) Handle(run *workflow.Run) error {
+	row := w.Row
+	row.ID = 5
+	_ = w.Row.Double()
+	if _, err := model.Query[Stat]().WhereEq("id", w.Row.ID).Increment(run, "count", 1); err != nil { // want `Increment runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Notified tells one user.
+type Notified struct{}
+
+// Handle runs the workflow.
+func (Notified) Handle(run *workflow.Run) error {
+	if err := notification.Send(run, Hello{}, &User{Email: "b@example.com"}); err != nil { // want `notification.Send runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Notifying tells the users of a list.
+type Notifying struct{}
+
+// Handle runs the workflow.
+func (Notifying) Handle(run *workflow.Run) error {
+	if err := notification.SendAll(run, Hello{}, []User{{Email: "b@example.com"}}); err != nil { // want `notification.SendAll runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Everyone tells the users that the workflow holds.
+type Everyone struct{ Users []*User }
+
+// Handle runs the workflow.
+func (w Everyone) Handle(run *workflow.Run) error {
+	if err := notification.Queue(run, Hello{}, w.Users...); err != nil { // want `notification.Queue runs again when the run goes on after run.Sleep`
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Found counts the rows that have no mark yet, which a query finds.
+type Found struct{}
+
+// Handle runs the workflow.
+func (Found) Handle(run *workflow.Run) error {
+	ids, err := db.Table("stats").WhereEq("marked", false).Pluck[int64](run, "id")
+	if err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereIn("id", ids).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Newest counts one such row.
+type Newest struct{}
+
+// Handle runs the workflow.
+func (Newest) Handle(run *workflow.Run) error {
+	id, err := db.Table("stats").WhereEq("marked", false).Max[int64](run, "id")
+	if err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", id).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Compared compares the ID with the mark.
+type Compared struct{}
+
+// Handle runs the workflow.
+func (Compared) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereColumn("id", ">", "marked").Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Chosen asks for the rows in the condition.
+type Chosen struct{}
+
+// Handle runs the workflow.
+func (Chosen) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereIn("id", db.Table("stats").Select("id").WhereEq("marked", false)).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Chained asks for the mark in a group.
+type Chained struct{}
+
+// Handle runs the workflow.
+func (Chained) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).WhereGroup(func(q *db.Query) *db.Query { return q.WhereEq("marked", false) }).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Gathered builds the list of IDs from those that it found.
+type Gathered struct{}
+
+// Handle runs the workflow.
+func (Gathered) Handle(run *workflow.Run) error {
+	id, err := db.Table("stats").WhereEq("marked", false).Max[int64](run, "id")
+	if err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereIn("id", []int64{id}).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Refilled keeps the ID that it found in the workflow.
+type Refilled struct{ ID int64 }
+
+// Handle runs the workflow.
+func (w Refilled) Handle(run *workflow.Run) error {
+	id, err := db.Table("stats").WhereEq("marked", false).Max[int64](run, "id")
+	if err != nil {
+		return err
+	}
+	w.ID = id
+	if _, err := db.Table("stats").WhereEq("id", w.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Replaced reads the ID into the workflow.
+type Replaced struct{ Row Row }
+
+// Handle runs the workflow.
+func (w Replaced) Handle(run *workflow.Run) error {
+	if err := w.Row.load(run); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", w.Row.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Loaded does the same through a pointer to the workflow.
+type Loaded struct{ Row Row }
+
+// Handle runs the workflow.
+func (w *Loaded) Handle(run *workflow.Run) error {
+	if err := load(run, w); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", w.Row.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Greeted tells the users that have no mark yet.
+type Greeted struct{}
+
+// Handle runs the workflow.
+func (Greeted) Handle(run *workflow.Run) error {
+	users, err := db.Table("stats").Select("id").WhereEq("marked", false).Get[User](run)
+	if err != nil {
+		return err
+	}
+	if err := notification.SendAll(run, Hello{}, users); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Welcomed does the same with a list of pointers.
+type Welcomed struct{}
+
+// Handle runs the workflow.
+func (Welcomed) Handle(run *workflow.Run) error {
+	var users []*User
+	if count, err := db.Table("stats").WhereEq("marked", false).Count(run); err == nil && count > 0 {
+		users = append(users, &User{Email: "b@example.com"})
+	}
+	if err := notification.Send(run, Hello{}, users...); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Emptied tells no one, and counts no row.
+type Emptied struct{}
+
+// Handle runs the workflow.
+func (Emptied) Handle(run *workflow.Run) error {
+	if err := notification.SendAll(run, Hello{}, []User{}); err != nil {
+		return err
+	}
+	if err := notification.Send[*User](run, Hello{}); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereIn("id", []int64{}).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Whole counts every row, and a step may delete them.
+type Whole struct{}
+
+// Handle runs the workflow.
+func (Whole) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := model.Query[Stat]().Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Keyed writes the list with its keys.
+type Keyed struct{}
+
+// Handle runs the workflow.
+func (Keyed) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereIn("id", []int64{0: 1}).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Numbered counts the IDs themselves, and compares with another operator.
+type Numbered struct{ Operator string }
+
+// Handle runs the workflow.
+func (w Numbered) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).Increment(run, "id", 1); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").Where("id", w.Operator, 1).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").Where("id", ">", 0).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Borrowed names the row by way of a pointer.
+type Borrowed struct{ Row *Row }
+
+// Handle runs the workflow.
+func (w Borrowed) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", w.Row.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Embedding names it by the field of an embedded struct, or by a value that isn't a number.
+type Embedding struct {
+	Row
+	Any any
+}
+
+// Handle runs the workflow.
+func (w Embedding) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", w.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", w.Any).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Passed names it by a variable, by what a function gives, or not at all.
+type Passed struct{ Row Row }
+
+// Handle runs the workflow.
+func (w Passed) Handle(run *workflow.Run) error {
+	id := w.Row.ID
+	if _, err := db.Table("stats").WhereEq("id", id).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", w.Row.Double()).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq(byID()).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Ranged takes the ID from a loop.
+type Ranged struct {
+	IDs []int64
+	Row Row
+}
+
+// Handle runs the workflow.
+func (w Ranged) Handle(run *workflow.Run) error {
+	for _, w.Row.ID = range w.IDs {
+		break
+	}
+	if _, err := db.Table("stats").WhereEq("id", w.Row.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Stepping goes on to the next row.
+type Stepping struct {
+	IDs [2]int64
+	ID  int64
+}
+
+// Handle runs the workflow.
+func (w Stepping) Handle(run *workflow.Run) error {
+	w.IDs[0]++
+	if _, err := db.Table("stats").WhereEq("id", w.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Handing gives the address of the workflow away, or takes the users from one call.
+type Handing struct{ ID int64 }
+
+// Handle runs the workflow.
+func (w Handing) Handle(run *workflow.Run) error {
+	next := &(*(&w)).ID
+	*next = 2
+	if _, err := db.Table("stats").WhereEq("id", w.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := notification.SendAll(told()); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Joined joins another table.
+type Joined struct{}
+
+// Handle runs the workflow.
+func (Joined) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").Join("others", "others.id", "=", "stats.id").WhereEq("id", 1).Increment(run, "count", 1); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// A Row names a row of the table.
+type Row struct{ ID int64 }
+
+// Double is no ID of the workflow.
+func (r Row) Double() int64 { return 2 * r.ID }
+
+// load reads the row that has no mark yet.
+func (r *Row) load(ctx context.Context) (err error) {
+	r.ID, err = db.Table("stats").WhereEq("marked", false).Max[int64](ctx, "id")
+
+	return err
+}
+
+func load(ctx context.Context, w *Loaded) error { return w.Row.load(ctx) }
+
+func byID() (string, any) { return "id", 1 }
+
+// A User gets a notification.
+type User struct {
+	ID    int64
+	Email string
+}
+
+// MailAddress is where the user gets mail.
+func (u *User) MailAddress() mail.Address { return mail.Address{Email: "b@example.com"} }
+
+// Hello is a notification.
+type Hello struct{}
+
+// Messages builds its mail.
+func (Hello) Messages(context.Context, *User) (notification.Messages, error) {
+	return notification.Messages{Mail: mail.Message{From: mail.Address{Email: "a@example.com"}, Subject: "Hi", Text: "Hi"}}, nil
+}
+
+func told() (context.Context, notification.Notification[*User], []User) {
+	return context.Background(), Hello{}, nil
 }
