@@ -72,11 +72,7 @@ type Given struct {
 type Reports struct{ Jobs, Workflows Report }
 
 // A Report holds the diagnostics of one of the two.
-type Report struct {
-	Diagnostics []analysis.Diagnostic
-	// Listed has the jobtype.Name of the listed form that each diagnostic is about.
-	Listed []string
-}
+type Report struct{ Diagnostics []analysis.Diagnostic }
 
 // Analyzer records the Fact of each package, and gives its Reports.
 var Analyzer = &analysis.Analyzer{
@@ -89,8 +85,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 // Jobs reports each dispatched job that the application knows only in its other form.
-// It returns values without the jobs that it reports, and without those of the listed form,
-// on which a report would be of the same mistake.
+// It returns values without the jobs that it reports.
 func Jobs(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
 	return report(pass, values, pass.ResultOf[Analyzer].(Reports).Jobs)
 }
@@ -116,9 +111,7 @@ func report(pass *analysis.Pass, values []dispatch.Value, found Report) []dispat
 		pass.Report(d)
 	}
 
-	return slices.DeleteFunc(slices.Clone(values), func(value dispatch.Value) bool {
-		return slices.Contains(found.Listed, jobtype.Name(value.Type)) || found.has(value)
-	})
+	return slices.DeleteFunc(slices.Clone(values), found.has)
 }
 
 // A kind is what an application has a list of: jobs or workflows.
@@ -247,13 +240,12 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 
 		return at[given.Other]
 	}
-	add := func(at analysis.Range, words, listed string) {
+	add := func(at analysis.Range, words string) {
 		found.Diagnostics = append(found.Diagnostics, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
-		found.Listed = append(found.Listed, listed)
 	}
 	for _, given := range side.Given {
 		if unknown(given) != nil {
-			add(given.at, hint.Add(given.Words, given.Hint), given.Other)
+			add(given.at, hint.Add(given.Words, given.Hint))
 		}
 	}
 	places := map[string][]string{}
@@ -270,7 +262,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 		}
 	}
 	for _, given := range below {
-		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(slices.Compact(places[given.Type]))), given.Other)
+		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(slices.Compact(places[given.Type]))))
 	}
 
 	return found

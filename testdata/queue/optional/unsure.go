@@ -76,3 +76,17 @@ func Unsure(ctx context.Context) {
 	_ = Settings{Jobs: []any{Unused{}}}
 	generic[int](ctx)
 }
+
+// A Stuck can't run, and has options of its pointer too.
+type Stuck struct{}
+
+// Handle runs the job.
+func (*Stuck) Handle(context.Context) error { return nil }
+
+// JobOptions asks for more tries.
+func (*Stuck) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+
+// Stick dispatches a job whose report is that of its Handle.
+func Stick(ctx context.Context) {
+	_, _ = queue.Dispatch(ctx, Stuck{}) // want `every dispatch of optional\.Stuck fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
+}

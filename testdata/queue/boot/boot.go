@@ -54,6 +54,17 @@ type Linked struct{ *Pointed }
 // A Box is generic.
 type Box[T any] struct{ Value T }
 
+// A Twin is generic, with options that exclude each other.
+type Twin[T any] struct{ Value T }
+
+// Handle runs the job.
+func (Twin[T]) Handle(context.Context) error { return nil }
+
+// JobOptions asks for two that the queue refuses together.
+func (Twin[T]) JobOptions() queue.Options {
+	return queue.Options{Unique: true, DebounceFor: time.Minute}
+}
+
 // Handle runs the job.
 func (*Box[T]) Handle(context.Context) error { return nil }
 
@@ -482,6 +493,9 @@ var Lists = []func() laravel.Options{
 	// These are two things at once.
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Double{}}} // want `boot\.Double is a job and a callback: give its Then, Catch, or Finally to a type of its own`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Twin[int]{}}} // want `the job boot\.Twin\[int\] can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest`
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Locked{}}} // want `the job boot\.Locked can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest`
