@@ -3,15 +3,15 @@ a test may not show that Update does nothing
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index 4dd342e7d967..08450ba50607 100644
+index 0d34d0c4d7e6..57dca9fc9424 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -43,7 +43,7 @@
- func Run(pass *analysis.Pass) {
+@@ -47,7 +47,7 @@ func Run(pass *analysis.Pass) {
  	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	tests := testfile.Of(pass)
  	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
--		if push && !dispatch.InTest(pass, n.Pos()) {
-+		if push || dispatch.InTest(pass, n.Pos()) {
+-		if push && !tests.Has(n.Pos()) {
++		if push || tests.Has(n.Pos()) {
  			check(pass, n.(*ast.CallExpr), stack)
  		}
  

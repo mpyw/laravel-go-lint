@@ -17,6 +17,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/auth/origin"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
@@ -62,6 +63,23 @@ func find(pass *analysis.Pass) Lacks {
 			lacks[name] = true
 		}
 	}
+	if pathvalue.Reaches(pass.Pkg) {
+		read(pass, lacks)
+	}
+	if len(lacks) > 0 {
+		var fact Fact
+		for name := range lacks {
+			fact.Lacks = append(fact.Lacks, name)
+		}
+		slices.Sort(fact.Lacks)
+		pass.ExportPackageFact(&fact)
+	}
+
+	return lacks
+}
+
+// read adds the secrets that a user whom the package logs in may be without.
+func read(pass *analysis.Pass, lacks Lacks) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	tests := testfile.Of(pass)
 	for c := range in.Root().Preorder((*ast.CallExpr)(nil)) {
@@ -83,16 +101,6 @@ func find(pass *analysis.Pass) Lacks {
 			lacks[name] = true
 		}
 	}
-	if len(lacks) > 0 {
-		var fact Fact
-		for name := range lacks {
-			fact.Lacks = append(fact.Lacks, name)
-		}
-		slices.Sort(fact.Lacks)
-		pass.ExportPackageFact(&fact)
-	}
-
-	return lacks
 }
 
 // missing gives the names of the secrets that a user may be without: given itself, or what

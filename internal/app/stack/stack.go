@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/testfile"
 )
 
@@ -101,8 +102,11 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 			packages[p.Path] = p
 		}
 	}
-	if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
-		packages[own.Path] = own
+	// A package that never meets the framework only passes on what its imports say.
+	if pathvalue.Reaches(pass.Pkg) {
+		if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
+			packages[own.Path] = own
+		}
 	}
 	if len(packages) == 0 {
 		return nil

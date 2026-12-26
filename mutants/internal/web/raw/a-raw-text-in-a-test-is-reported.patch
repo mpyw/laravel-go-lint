@@ -3,14 +3,15 @@ a raw text in a test is reported
 Check: go test -count=1 ./rawinput
 
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+index 534c92e9066e..18551a041c68 100644
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -134,7 +134,7 @@
- 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+@@ -137,7 +137,7 @@ func Run(pass *analysis.Pass, facts *credential.Facts) {
  	c := &check{pass: pass, facts: facts, functions: map[ast.Node]*input.Function{}, reported: map[ast.Expr]bool{}, holding: map[*types.Var]bool{}}
+ 	tests := testfile.Of(pass)
  	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
--		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
-+		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_nothing") {
+-		if !push || tests.Has(n.Pos()) {
++		if !push || tests.Has(0) {
  			return push
  		}
  		call := n.(*ast.CallExpr)

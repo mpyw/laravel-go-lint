@@ -24,6 +24,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
@@ -126,6 +127,9 @@ var writers = map[string]struct {
 
 // read gives the reports on a package. A test may send an ID on purpose, so one has none.
 func read(pass *analysis.Pass, in *inspector.Inspector) (reports Reports) {
+	if !pathvalue.Reaches(pass.Pkg) {
+		return nil
+	}
 	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if push && !tests.Has(n.Pos()) {

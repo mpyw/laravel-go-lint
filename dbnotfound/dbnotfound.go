@@ -6,10 +6,10 @@ package dbnotfound
 
 import (
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/notfound"
+	"github.com/mpyw/laravel-go-lint/internal/lazyssa"
 )
 
 // Analyzer reports the comparisons with sql.ErrNoRows that a missing row never
@@ -18,7 +18,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "dbnotfound",
 	Doc:      "report err == sql.ErrNoRows, err != sql.ErrNoRows, and case sql.ErrNoRows of the error of a query of go.laravel.com/db or go.laravel.com/model, which returns a *db.NotFoundError for a missing row, so that only errors.Is matches it",
 	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbnotfound",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, buildssa.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, lazyssa.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		notfound.Run(pass)
 

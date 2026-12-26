@@ -3,15 +3,15 @@ a test serves the channels of the program
 Check: go test -count=1 ./broadcastchannel
 
 diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
-index 9d760b57c823..16d7ea354c5a 100644
+index 0947020a150d..9aeb9fc44597 100644
 --- a/internal/event/parameter/parameter.go
 +++ b/internal/event/parameter/parameter.go
-@@ -79,7 +79,7 @@
+@@ -82,7 +82,7 @@ func check(pass *analysis.Pass) (reports Reports) {
  	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
  	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
  		// A test may serve the channels in a way of its own, and call a callback.
--		if pathvalue.InTest(pass, n) {
-+		if pathvalue.InTest(pass, n) && false {
+-		if tests.Has(n.Pos()) {
++		if tests.Has(n.Pos()) && false {
  			return
  		}
  		if decl, ok := n.(*ast.FuncDecl); ok {

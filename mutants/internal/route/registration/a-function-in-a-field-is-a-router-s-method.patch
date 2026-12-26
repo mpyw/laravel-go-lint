@@ -3,10 +3,10 @@ a function in a field is a router's method
 Check: go test -count=1 ./routetable
 
 diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
-index abaa04d3501b..caa4484b372a 100644
+index 3e9a5340a32f..e7a35ae76288 100644
 --- a/internal/route/registration/registration.go
 +++ b/internal/route/registration/registration.go
-@@ -214,7 +214,7 @@
+@@ -215,7 +215,7 @@ func methodOf(info *types.Info, call *ast.CallExpr, receiver string) (name strin
  		return "", nil
  	}
  	fn, ok := info.Uses[sel.Sel].(*types.Func)
@@ -14,4 +14,4 @@ index abaa04d3501b..caa4484b372a 100644
 +	if false && !ok {
  		return "", nil
  	}
- 	name, ok = strings.CutPrefix(fn.FullName(), receiver)
+ 	name, ok = strings.CutPrefix(typename.Function(fn), receiver)

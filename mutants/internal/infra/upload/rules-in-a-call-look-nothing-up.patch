@@ -3,12 +3,13 @@ rules in a call look nothing up
 Check: go test -count=1 ./storagepath
 
 diff --git a/internal/infra/upload/forms.go b/internal/infra/upload/forms.go
+index 4670bf42bb43..45efb41db0a3 100644
 --- a/internal/infra/upload/forms.go
 +++ b/internal/infra/upload/forms.go
-@@ -44,7 +44,7 @@
- 	Run: func(pass *analysis.Pass) (any, error) {
- 		found := &forms{fields: map[*types.Var]bool{}, methods: map[*types.Func]*Looked{}}
- 		for _, file := range pass.Files {
+@@ -51,7 +51,7 @@ var Forms = &analysis.Analyzer{
+ 			files = nil
+ 		}
+ 		for _, file := range files {
 -			found.unsure = lookups(pass.TypesInfo, file, nil, found.fields) || found.unsure
 +			_ = file
  			for _, decl := range file.Decls {

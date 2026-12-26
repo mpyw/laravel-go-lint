@@ -3,16 +3,17 @@ a signed link in a test is reported
 Check: go test -count=1 ./routeurl
 
 diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+index c5a6b47aa818..29b61d0526de 100644
 --- a/internal/route/signature/signature.go
 +++ b/internal/route/signature/signature.go
-@@ -247,9 +247,7 @@
+@@ -249,9 +249,7 @@ func read(pass *analysis.Pass, fact *Fact) map[Call]*ast.CallExpr {
  		case *ast.BasicLit:
  			fact.reads(pass, text(pass.TypesInfo, n))
  		case *ast.CallExpr:
--			if inTest(pass, n.Pos()) {
+-			if tests.Has(n.Pos()) {
 -				return true
 -			}
-+			_ = inTest(pass, n.Pos())
++			_ = tests.Has(n.Pos())
  			if given, ok := g.Given(n, stack); ok {
  				fact.Given = append(fact.Given, given)
  			}

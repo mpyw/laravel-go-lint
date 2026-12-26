@@ -40,14 +40,13 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
 		if tests.Has(n.Pos()) {
 			continue
 		}
-		var name string
 		var typ *ast.FuncType
 		var body *ast.BlockStmt
 		switch n := n.(type) {
 		case *ast.FuncDecl:
-			name, typ, body = pass.TypesInfo.Defs[n.Name].(*types.Func).FullName(), n.Type, n.Body
+			typ, body = n.Type, n.Body
 		case *ast.FuncLit:
-			name, typ, body = handler.Name(pass, n), n.Type, n.Body
+			typ, body = n.Type, n.Body
 		}
 		if body == nil || typ.Params.NumFields() == 0 || len(typ.Params.List[0].Names) == 0 {
 			continue
@@ -59,6 +58,13 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
 		added, ok := additions(pass, body, pass.TypesInfo.Defs[param])
 		if !ok {
 			continue
+		}
+		var name string
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			name = pass.TypesInfo.Defs[n.Name].(*types.Func).FullName()
+		case *ast.FuncLit:
+			name = handler.Name(pass, n)
 		}
 		f := Function{Name: name, Web: only(added["Web"])}
 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {

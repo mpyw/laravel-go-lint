@@ -23,6 +23,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/formvar"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
@@ -80,7 +81,7 @@ func Run(pass *analysis.Pass) {
 // field: nothing else reads the field, the form goes nowhere, and the update always runs.
 // A test says nothing of what a request may omit.
 func check(pass *analysis.Pass) (reports program.Reports) {
-	if program.Framework(pass.Pkg) {
+	if program.Framework(pass.Pkg) || !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

@@ -233,6 +233,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/want` | Takes the hint off a want, for the tests. The oracle has a copy, which a test compares with it |
 | `internal/hint` | Adds a hint of ours to a report in the framework's words, for any area |
 | `internal/printed` | What the framework's words hold for a constant, for any area |
+| `internal/testfile` | The test files of a package, for a walk that leaves them out. Ask it once before the walk: a question to the `token.FileSet` for each node takes a lock that all analyzers share, which once took a quarter of a run's CPU time |
+| `internal/lazyssa` | The SSA form of a package, built only when its code names what a check looks for |
 | `internal/typename` | Whether a type is the one that a name spells, such as `*go.laravel.com/web.Request`, for any area. Never compare the text that `types.TypeString` or `String` prints: with `type Request = web.Request`, a `*Request` prints another name. A test fails on such a comparison in any analyzer |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, and whether a value is written out, not a constant with a name that code may compare first, for any area |
 | `internal/program` | What an analyzer needs that reports on a whole program, in package `main`, for any area. `vetted` in it runs one as `go vet` does, with the facts of direct imports alone, read from export data, for the tests |

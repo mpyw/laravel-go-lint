@@ -3,15 +3,15 @@ a call of a variable takes an event
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/given/given.go b/internal/event/given/given.go
-index 7eaee697b27a..60e5fab445ab 100644
+index 8a52e2bc809f..51dabe5f45c6 100644
 --- a/internal/event/given/given.go
 +++ b/internal/event/given/given.go
-@@ -54,7 +54,7 @@
+@@ -55,7 +55,7 @@ func Events(pass *analysis.Pass) (events []Event) {
  	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
  		call := n.(*ast.CallExpr)
  		fn := typeutil.StaticCallee(pass.TypesInfo, call)
--		if fn == nil || !takers[fn.FullName()] {
-+		if !takers[fn.FullName()] {
+-		if fn == nil || !takers[typename.Function(fn)] {
++		if !takers[typename.Function(fn)] {
  			return
  		}
  		args := entry.Args(pass.TypesInfo, call)

@@ -127,8 +127,11 @@ func find(pass *analysis.Pass) Reports {
 			packages[p.Path] = p
 		}
 	}
-	if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
-		packages[own.Path] = own
+	// A package that never meets the framework only passes on what its imports say.
+	if pathvalue.Reaches(pass.Pkg) {
+		if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
+			packages[own.Path] = own
+		}
 	}
 	if len(packages) == 0 {
 		return Reports{}

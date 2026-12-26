@@ -3,17 +3,10 @@ any Verify of an interface checks a signature
 Check: go test -count=1 ./internal/route/signature
 
 diff --git a/internal/route/signature/signature.go b/internal/route/signature/signature.go
+index c5a6b47aa818..a0e16b592141 100644
 --- a/internal/route/signature/signature.go
 +++ b/internal/route/signature/signature.go
-@@ -33,7 +33,6 @@
- 	"github.com/mpyw/laravel-go-lint/internal/program"
- 	"github.com/mpyw/laravel-go-lint/internal/route/guard"
- 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
--	"github.com/mpyw/laravel-go-lint/internal/typename"
- )
- 
- const laravel = "go.laravel.com"
-@@ -326,7 +325,7 @@
+@@ -327,7 +327,7 @@ func checks(obj types.Object) bool {
  			return false
  		}
  

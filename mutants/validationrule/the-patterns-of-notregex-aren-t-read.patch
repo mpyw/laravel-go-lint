@@ -3,13 +3,13 @@ the patterns of NotRegex aren't read
 Check: go test -count=1 ./validationrule
 
 diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
-index 9441a0d18015..49df79c10d19 100644
+index 758457550442..20236f3d8eaa 100644
 --- a/validationrule/validationrule.go
 +++ b/validationrule/validationrule.go
-@@ -96,7 +96,7 @@
+@@ -97,7 +97,7 @@ var Analyzer = &analysis.Analyzer{
  				return
  			}
- 			switch fn.FullName() {
+ 			switch name := typename.Function(fn); name {
 -			case rulePath + ".Regex", rulePath + ".NotRegex":
 +			case rulePath + ".Regex":
  				pattern := pass.TypesInfo.Types[call.Args[0]].Value

@@ -24,6 +24,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
@@ -103,7 +104,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func find(pass *analysis.Pass) *Application {
-	if program.Framework(pass.Pkg) {
+	if program.Framework(pass.Pkg) || !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	fact := &Fact{}
