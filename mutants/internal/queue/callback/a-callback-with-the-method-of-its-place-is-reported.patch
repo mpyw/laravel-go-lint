@@ -3,14 +3,15 @@ a callback with the method of its place is reported
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 2ec99b2..d43f247 100644
 --- a/internal/queue/callback/callback.go
 +++ b/internal/queue/callback/callback.go
-@@ -27,7 +27,7 @@
+@@ -27,7 +27,7 @@ func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
  	for _, value := range callbacks {
  		owner, method, _ := strings.Cut(strings.TrimPrefix(value.Taker, "(*go.laravel.com/queue."), ").")
- 		job := jobtype.IsJob(value.Type)
--		if !job && !handle.IsCallback(value.Type) || jobtype.Signature(value.Type, method) != "" {
-+		if !job && !handle.IsCallback(value.Type) {
+ 		signature := jobtype.Signature(value.Type, method)
+-		if slices.Contains(handle.Callbacks[method], signature) {
++		if false {
  			continue
  		}
  		pointer := jobtype.PointerSignature(value.Type, method)

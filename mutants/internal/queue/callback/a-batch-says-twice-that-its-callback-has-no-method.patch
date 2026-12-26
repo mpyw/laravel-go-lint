@@ -3,12 +3,13 @@ a batch says twice that its callback has no method
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 2ec99b2..395412c 100644
 --- a/internal/queue/callback/callback.go
 +++ b/internal/queue/callback/callback.go
-@@ -43,7 +43,7 @@
- 		case owner == "Chain":
- 			words = begin("the chain never runs %s when a job fails, since ", value.Type, why)
+@@ -43,7 +43,7 @@ func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
+ 			words = begin("the chain never runs %s when a job fails, since ", value.Type, missing(pass, value, method, job))
  		default:
+ 			why := missing(pass, value, method, job)
 -			if strings.HasPrefix(why, none) {
 +			if false {
  				// The framework's words say so.

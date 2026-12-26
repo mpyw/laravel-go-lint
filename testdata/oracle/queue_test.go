@@ -429,9 +429,9 @@ func TestAnOptionalMethodOfAnotherFormFailsEachDispatch(t *testing.T) {
 	}
 }
 
-// TestADispatchWithACallbackOfThePointerFails runs each case of package pointed. An application that doesn't list
-// it doesn't know it, and one that lists it doesn't boot.
-func TestADispatchWithACallbackOfThePointerFails(t *testing.T) {
+// TestADispatchWithACallbackOfAnotherFormFails runs each case of package pointed. An application that doesn't list
+// the callback doesn't know it, and one that lists it doesn't boot.
+func TestADispatchWithACallbackOfAnotherFormFails(t *testing.T) {
 	for _, c := range pointed.Cases {
 		file, line := placeOf(c.Run)
 		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
@@ -442,7 +442,7 @@ func TestADispatchWithACallbackOfThePointerFails(t *testing.T) {
 			if err := runQueued(known, c.Run); err == nil || !strings.HasPrefix(err.Error(), fmt.Sprintf("queue: %T isn't a job the application knows: ", c.Callback)) {
 				t.Errorf("an application that doesn't list the callback fails with %v", err)
 			}
-			if err := runQueued(append(known, c.Callback), c.Run); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the method %T.", c.Callback)) || !strings.Contains(err.Error(), " has a pointer receiver, ") {
+			if err := runQueued(append(known, c.Callback), c.Run); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the method %T.", c.Callback)) || !refusedMethod.MatchString(err.Error()) {
 				t.Errorf("an application that lists the callback fails with %v", err)
 			}
 		})

@@ -3,15 +3,15 @@ a generic callback is told to declare a method
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
-index 1787c92ea70f..e82fe68f7a40 100644
+index 2ec99b2..2ab826f 100644
 --- a/internal/queue/callback/callback.go
 +++ b/internal/queue/callback/callback.go
-@@ -67,7 +67,7 @@
- 		return "it is a job, not a callback: give " + method + " a type of its own, with the method " + source, true
- 	case pointer == "":
- 		fix := ""
--		if t := declared(value.Type); hint.Editable(pass, t) && jobtype.Name(t) != "" {
-+		if t := declared(value.Type); hint.Editable(pass, t) {
- 			fix = "declare " + source + " on " + jobtype.Text(t)
- 		}
+@@ -82,7 +82,7 @@ func missing(pass *analysis.Pass, value dispatch.Value, method string, job bool)
+ 		return jobtype.Because("it is a job, not a callback", apart(method, source))
+ 	}
+ 	fix := ""
+-	if t := declared(value.Type); hint.Editable(pass, t) && jobtype.Name(t) != "" {
++	if t := declared(value.Type); hint.Editable(pass, t) {
+ 		fix = "declare " + source + " on " + jobtype.Text(t)
+ 	}
  
