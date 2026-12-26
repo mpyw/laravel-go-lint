@@ -68,7 +68,12 @@ func Run(pass *analysis.Pass) {
 		if fn == nil || !starts[fn.FullName()] {
 			continue
 		}
-		for _, value := range hidden(pass.TypesInfo, entry.Args(pass.TypesInfo, call)[0], cur) {
+		args := entry.Args(pass.TypesInfo, call)
+		// One call may give the receiver and all the arguments.
+		if len(args) == 0 {
+			continue
+		}
+		for _, value := range hidden(pass.TypesInfo, args[0], cur) {
 			if !reported[value] {
 				reported[value] = true
 				stored.Given(pass, value, stored.Value{Act: "start of a workflow with the hidden value %s"})
