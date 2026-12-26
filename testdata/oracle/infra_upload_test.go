@@ -100,20 +100,33 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 }
 
 // TestAFormThatLooksNothingUpOverwritesTheFile runs each case of package uploadform
-// in two requests, whose rules both pass, and the functions that are given what a
-// form held.
+// in two requests, whose rules both pass, and the handlers that give what a form
+// held to a helper that has the want.
 func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
 	// Each case, and the function that has its want.
 	type given struct {
 		run uploadname.Case
 		at  any
 	}
-	cases := []given{
-		{photoform.Store, photoform.Store},
-		{func(ctx context.Context, photo *web.Upload) (string, error) {
-			return uploadform.Listed(ctx, &uploadform.Listing{Files: []*web.Upload{photo}})
-		}, uploadform.Listed},
+	overwrites := func(t *testing.T, run uploadname.Case) {
+		stored := storing(t, run)
+		first := stored("first")
+		second := stored("second")
+		if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
+			t.Errorf("the disks hold %q, and then %q", first, second)
+		}
 	}
+	t.Run("photoform.Handle", func(t *testing.T) {
+		overwrites(t, func(ctx context.Context, _ *web.Upload) (string, error) {
+			return "", photoform.Handle(ctx.(*web.Request))
+		})
+	})
+	t.Run("uploadform.Handle", func(t *testing.T) {
+		overwrites(t, func(ctx context.Context, photo *web.Upload) (string, error) {
+			return "", uploadform.Handle(ctx.(*web.Request))
+		})
+	})
+	var cases []given
 	for _, c := range uploadform.Cases {
 		cases = append(cases, given{func(ctx context.Context, _ *web.Upload) (string, error) {
 			return "", c(ctx.(*web.Request))
@@ -129,12 +142,7 @@ func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
 			if wants != 1 {
 				t.Fatalf("%d wants", wants)
 			}
-			stored := storing(t, c.run)
-			first := stored("first")
-			second := stored("second")
-			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
-				t.Errorf("the disks hold %q, and then %q", first, second)
-			}
+			overwrites(t, c.run)
 		})
 	}
 }

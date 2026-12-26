@@ -420,3 +420,64 @@ func Printed(ctx context.Context, photo *web.Upload, id string) {
 	use(label)
 	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
 }
+
+// Exported may be called by another package that has checked the name.
+func Exported(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+type keeper struct{}
+
+// A method may be called through an interface.
+func (keeper) store(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+// Checking asks about the name before it calls the helpers.
+func Checking(ctx context.Context, f *form) {
+	if check(f.Name+f.Photo.Name) != nil {
+		return
+	}
+	checked(ctx, f.Photo)
+	each(ctx, []*web.Upload{f.Photo})
+}
+
+// Through calls a helper of a helper after it checked.
+func Through(ctx context.Context, f *form) {
+	if check(f.Photo.Name) == nil {
+		through(ctx, f)
+	}
+}
+
+func checked(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func each(ctx context.Context, photos []*web.Upload) {
+	for _, photo := range photos {
+		photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	}
+}
+
+func through(ctx context.Context, f *form) { last(ctx, f.Photo) }
+
+func last(ctx context.Context, photo *web.Upload) {
+	name := photo.Name
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", "kept-"+name)
+}
+
+func asValue(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+// Given keeps a helper, and checks before it calls a literal of its own.
+var Given = asValue
+
+func Later(ctx context.Context, f *form) {
+	keep := func(photo *web.Upload) {
+		photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	}
+	if check(f.Photo.Name) == nil {
+		keep(f.Photo)
+	}
+}

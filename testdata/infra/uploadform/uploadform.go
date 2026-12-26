@@ -128,7 +128,20 @@ var Cases = []Case{
 	},
 }
 
-// Listed stores the first upload of a form.
-func Listed(ctx context.Context, form *Listing) (string, error) {
+// Handle stores the first upload of a request.
+func Handle(r *web.Request) error {
+	form, err := r.Bind[struct {
+		Avatar *web.Upload `json:"avatar"`
+	}]()
+	if err != nil {
+		return err
+	}
+	_, err = firstOf(r, &Listing{Files: []*web.Upload{form.Avatar}})
+
+	return err
+}
+
+// firstOf stores the first upload of a form.
+func firstOf(ctx context.Context, form *Listing) (string, error) {
 	return form.Files[0].StoreAs(ctx, storage.Use("public"), "avatars", form.Files[0].Name) // want `another upload with the same name overwrites this file`
 }
