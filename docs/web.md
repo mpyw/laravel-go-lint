@@ -1,6 +1,6 @@
 # Web requests and responses
 
-Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, or the path of a file.
+Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, Slack markup, or the path of a file.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -8,7 +8,7 @@ Five analyzers check a handler today. `webform` reads what a request gives it: t
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
 | [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
-| [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, or a script of their own |
+| [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), of [Slack markup](#a-requests-text-in-slack-markup), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, a script, or a mention of their own |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -1153,7 +1153,7 @@ The report is in our words. To keep a record of the failure, write it with `db.O
 
 ### rawinput
 
-A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
+A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`, `slack.Markdown`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
 
 #### A request's text in raw SQL
 
@@ -1318,6 +1318,40 @@ For a line that needs the shell, such as one with a `|` or with `LANG=C` before 
 
 </td>
 <td><code>r.FormValue("question") comes from the request, and its HTML becomes a part of the email, since the HTML of a mail.Message is sent as it is: set View and Data in its place, since a view escapes the text</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in Slack markup
+
+`slack.Markdown` is sent as it is. A visitor who gives `<!channel>` as a name notifies everyone in the channel, and `<https://evil.test|Sign in>` adds a link in the name of your bot. Go refuses a `string` where markup goes, and the conversion is the first thing that compiles. `slack.Markdownf` escapes each argument that isn't `slack.Markdown` already.
+
+A conversion is reported when it joins the text to another one, and its result goes straight into a value of the `slack` package, such as a `slack.Message` or a `slack.Section`, there or through a variable. In the example, `alert` is a notification that sends its message, and `sales` is an office with a Slack channel.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func contact(r *web.Request) *web.Response {
+ 	err := notification.Send(r, alert{slack.Message{
+-		Text: slack.Markdown("Call back " + r.FormValue("name")),
++		Text: slack.Markdownf("Call back %s", r.FormValue("name")),
+ 	}}, sales)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+```
+
+</td>
+<td><code>r.FormValue("name") comes from the request, and Slack reads it as markup, such as <!channel> or a link, since slack.Markdown sends its text as it is: build the text with slack.Markdownf, which escapes each argument</code></td>
 </tr>
 </tbody>
 </table>
@@ -2023,6 +2057,12 @@ func members(r *web.Request) *web.Response {
 </tr>
 </tbody>
 </table>
+
+For Slack markup, there is no report in these cases either:
+
+- The text is alone in the conversion, as in `slack.Markdown(form.Announcement)`, or its input has a name such as `message`, `text`, or `markdown`. It may be markup on purpose.
+- The markup goes to a function or a type of your own, or is compared. That code may take the mentions out.
+- The text is a field of a model, as in `slack.Markdown("New order from " + order.CustomerName)`, or the code is in the `Messages` method of a notification, which has no request. The code doesn't show who wrote the text, or whether it was escaped before it was stored. `slack.Markdownf` is right there too, unless it was.
 
 A text of a header that a proxy may set, such as `X-Tenant`, isn't reported, nor is a cookie, which Laravel encrypts. `web.Redirect` and `inertia.Location` go to any address that they are given, also to one of another site. There is no report of it, since a signed link or a checked field looks the same in the handler. A call in a test isn't reported. The cases are in [`raw`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/raw).
 

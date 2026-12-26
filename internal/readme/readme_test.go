@@ -556,7 +556,9 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/mail"
+	"go.laravel.com/notification"
 	"go.laravel.com/process"
+	"go.laravel.com/slack"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -584,6 +586,7 @@ var (
 	_ = storage.From
 
 	support mail.Address
+	sales   Office
 )
 
 type User struct {
@@ -601,6 +604,16 @@ type ListUsers struct {
 
 func (f *ListUsers) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Sort, rule.In("id", "name")))
+}
+
+type Office struct{ ID int64 }
+
+func (Office) SlackRoute() slack.Route { return slack.Route{Channel: "C0123ABCDEF"} }
+
+type alert struct{ message slack.Message }
+
+func (a alert) Messages(context.Context, Office) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{a.message}}, nil
 }
 
 func save(*web.Request) error { return nil }
@@ -1048,9 +1061,8 @@ type User struct {
 }
 
 type Order struct {
-	ID           int64
-	Slug         string
-	CustomerName string
+	ID   int64
+	Slug string
 }
 
 // An Account is who logs in.
@@ -1267,8 +1279,6 @@ var settings = map[string]setting{
 		"func Edit(":    fmt.Sprintf(writesPreamble, "%s"),
 		"func Import(":  fmt.Sprintf(writesPreamble, "%s"),
 		"func Destroy(": fmt.Sprintf(writesPreamble, "main // %s") + "\nfunc main() {}\n",
-		// A default is one of a program too.
-		"func signUp(": "package main // %s\n\nimport (\n\t\"context\"\n\n\t\"go.laravel.com/model\"\n\t\"go.laravel.com/schema\"\n)\n\nfunc main() {}\n",
 		// The method is declared on a Post of the example's own.
 		"scope=Featured": "package %s\n\nimport \"go.laravel.com/model\"\n\nvar _ model.Model\n",
 		"func (Land)": `package %s

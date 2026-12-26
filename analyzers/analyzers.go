@@ -52,7 +52,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
-	"github.com/mpyw/laravel-go-lint/slackmarkup"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/translation"
 	"github.com/mpyw/laravel-go-lint/userpassword"
@@ -121,5 +120,4 @@ var All = []*analysis.Analyzer{
 	aiagent.Analyzer,
 	aischema.Analyzer,
 	translation.Analyzer,
-	slackmarkup.Analyzer,
 }

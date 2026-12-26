@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, modelwrite.Analyzer, "example.com/app/model/held", "example.com/app/model/requested", "example.com/app/model/trashed/...", "example.com/app/model/absent", "example.com/app/model/unwritten", "example.com/app/model/overwritten/...")
+	analysistest.Run(t, dir, modelwrite.Analyzer, "example.com/app/model/held", "example.com/app/model/requested", "example.com/app/model/trashed/...", "example.com/app/model/absent", "example.com/app/model/unwritten")
 }

@@ -134,6 +134,13 @@ func (f *Function) Parent(n ast.Node) ast.Node {
 	}
 }
 
+// Uses gives the variable of the function that e names, or nil, with the places that name it.
+func (f *Function) Uses(e ast.Expr) (*types.Var, []*ast.Ident) {
+	v := f.local(e)
+
+	return v, f.uses[v]
+}
+
 // Pieces gives the parts of the text e, in their order.
 func (f *Function) Pieces(e ast.Expr) []Piece {
 	e = ast.Unparen(e)

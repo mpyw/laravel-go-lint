@@ -1,6 +1,6 @@
 # Events, broadcasting and notifications
 
-A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Six analyzers find such mistakes today. More checks of mail, SMS, and Slack messages are planned.
+A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Five analyzers find such mistakes today. More checks of mail, SMS, and Slack messages are planned. [`rawinput`](web.md#a-requests-text-in-slack-markup) reports the text of a request in the markup of a Slack message.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -9,10 +9,9 @@ A notification can compile and still have no way to reach its recipient. An even
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
 | [`queuedmessage`](#queuedmessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
 | [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
-| [`slackmarkup`](#slackmarkup) | A text of a request, or a name of a model, that is joined into `slack.Markdown`, so that it can mention a channel or add a link |
 | [`mailbody`](#mailbody) | An HTML beside a `View`, or a `TextView` beside a `Text`, which the email never holds |
 
-In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug` and a `CustomerName`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in. `customer` is an address, `shipped` is an email, and `paid` is a notification. `Approve` and `Refund` are Slack actions.
+In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in. `customer` is an address, `shipped` is an email, and `paid` is a notification. `Approve` and `Refund` are Slack actions.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -756,35 +755,6 @@ A name with a `#` in it runs on no click, whether the action is listed or not. A
 </tbody>
 </table>
 
-### slackmarkup
-
-`slack.Markdown` is sent as it is. A customer whose name is `<!channel>` notifies everyone in the channel, and one called `<https://evil.test|Sign in>` adds a link in the name of your bot. Go refuses a `string` where Slack markup goes, and the conversion is the first thing that compiles. `slack.Markdownf` escapes each argument that isn't `slack.Markdown` already. The report is in our words.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- func ordered(order *Order) slack.Message {
- 	return slack.Message{
--		Text: slack.Markdown("New order from " + order.CustomerName),
-+		Text: slack.Markdownf("New order from %s", order.CustomerName),
- 	}
- }
-```
-
-</td>
-<td><code>Slack reads order.CustomerName as markup, such as <!channel> or a link, since slack.Markdown sends its text as it is: build the text with slack.Markdownf, which escapes each argument</code></td>
-</tr>
-</tbody>
-</table>
-
-The conversion has to join the text to another, with `+` or `fmt.Sprintf`. A text of the request, such as `r.FormValue("name")` or a `string` field of a form, is reported while nothing in the function may have checked it. A field of a model is reported when its name says that it holds what a person is called or typed: it ends in `Name`, `Title`, `Email`, `Subject`, `Comment`, `Note`, `Reason`, `Description`, `Address`, `Phone`, `Nickname`, `Company`, or `Bio`.
-
 ### mailbody
 
 A `mail.Message` takes its HTML body from `View`, or else from `HTML`, and its plain-text body from `Text`, or else from `TextView`. The field that loses is never read. Nothing says so, and the email goes out without what it holds.
@@ -1314,56 +1284,6 @@ func button(action slack.Action) slack.Button {
 </table>
 
 Nor is there a report for an action whose `ActionName` returns anything but a constant, for a button in a file of a test, or for options without `Routes` and without a list, as those of a command. The cases are in [`clicked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/clicked).
-
-### Silent cases of `slackmarkup`
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-func send(order *Order) slack.Markdown {
-	return slack.Markdown(order.CustomerName)
-}
-```
-
-</td>
-<td>A text alone may be markup on purpose, such as a template that someone writes.</td>
-</tr>
-<tr>
-<td>
-
-```go
-func send(order *Order) slack.Markdown {
-	return slack.Markdown("Order " + order.Slug)
-}
-```
-
-</td>
-<td>The field's name doesn't say that a person typed it.</td>
-</tr>
-<tr>
-<td>
-
-```go
-func send(order *Order) slack.Markdown {
-	name := slack.Escape(order.CustomerName)
-
-	return "New order from " + name
-}
-```
-
-</td>
-<td>The text is escaped.</td>
-</tr>
-</tbody>
-</table>
-
-Nor is there a report for a name with `Slack`, `Markdown`, `Mention`, `Emoji`, `Format`, `Body`, `Content`, `Message`, `Text`, or the like, such as `SlackName`, for a function with such a name, for a field that the function sets, for a variable that holds a field, or in a test. The cases are in [`markup`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/markup).
 
 ### Silent cases of `mailbody`
 

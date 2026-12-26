@@ -85,7 +85,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
 | | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, and statuses that answer with a 500 |
-| | [`rawinput`](docs/web.md#rawinput) | A request's text inside raw SQL, a shell line, HTML, or the path of a file |
+| | [`rawinput`](docs/web.md#rawinput) | A request's text inside raw SQL, a shell line, HTML, Slack markup, or a file's path |
 | | [`sessionvalue`](docs/web.md#sessionvalue) | Session values read as a type that the session never gives back |
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
@@ -111,7 +111,6 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
 | | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that run nothing when clicked |
-| | [`slackmarkup`](docs/events.md#slackmarkup) | Slack markup made of a request's text or a person's name |
 | | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
 | [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
 | | [`aischema`](docs/ai.md#aischema) | Enums of `ai` tags that refuse every answer, or keep spaces |
