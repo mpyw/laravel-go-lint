@@ -759,7 +759,7 @@ var packaged Case = func(r *web.Request) *web.Response {
 }
 
 // Unsure are the cases that the analyzer can't tell.
-var Unsure = []Case{packaged, scrubbedLogin, unexported, token, plain, numbered, interfaced, parameter, linked, tree, escaped, methodValue, given, stored, printed, masked, rehashed, conditional, formed, spread, itself, typed, bound, compound, rangedOver, rangedField, rangedMap, throughMethod, throughMap, pointers, indexed, anonymous, failure, loggedIn, enclosing}
+var Unsure = []Case{packaged, scrubbedLogin, unexported, token, plain, numbered, interfaced, parameter, linked, tree, escaped, methodValue, given, stored, printed, masked, rehashed, conditional, formed, spread, itself, typed, bound, compound, rangedOver, rangedField, rangedMap, throughMethod, throughMap, pointers, indexed, anonymous, failure, loggedIn, challenged, enclosing}
 
 func unexported(r *web.Request) *web.Response {
 	user, _ := model.Find[models.Unexported](r, 1)
@@ -1213,6 +1213,14 @@ func failure(r *web.Request) *web.Response {
 // A login changes who the logged-in user is.
 func loggedIn(r *web.Request) *web.Response {
 	if err := auth.Login(r, &models.User{ID: 1}, false); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(r.User[models.User]())
+}
+
+func challenged(r *web.Request) *web.Response {
+	if err := auth.LoginWithTwoFactor(r, &models.User{ID: 1}, false); err != nil {
 		return web.Fail(err)
 	}
 

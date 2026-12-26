@@ -36,14 +36,41 @@ var Middleware = []laravel.Options{
 	}},
 	{Middleware: named},
 	{Middleware: named},
+	// The boot stops only for an application that sets one of the two to true.
+	{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		m.StatefulAPI = cfg.App.Cloud
+		m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
+	}},
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Tokens = true
+		m.Tokens = false
+		m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
+	}},
 }
 
 func named(m *laravel.Middleware, _ *config.Config) {
 	m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 }
 
+// Refused are the options that laravel.New refuses for their two guards.
+var Refused = []laravel.Options{
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Tokens = true
+		m.TokenPrefix = "app_"
+		m.Web.Append(users{}, admins{}) // want `^API authentication needs a single auth\.Session in the web middleware group(?<hint> \(keep one of them\))$`
+	}},
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Web.Append(users{}, admins{}) // want `^API authentication needs a single auth\.Session in the web middleware group(?<hint> \(keep one of them\))$`
+		(m.StatefulAPI) = true
+	}},
+}
+
 // Clean are the cases that keep one guard in each stack, or aren't certain.
 var Clean = []laravel.Options{
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Tokens = true
+		m.Web.Append(users{})
+	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Web.Append(users{}, users{Username: "email"})
 	}},

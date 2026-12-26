@@ -231,6 +231,13 @@ func TestALaterSessionTakesThePlaceOfAnEarlier(t *testing.T) {
 			t.Errorf("clean case %d panics with %q", i, got)
 		}
 	}
+	for i, c := range stacks.Refused {
+		file, line := startOf(c.Middleware)
+		_, err := setUp(t, c)
+		if want := wantsAt(t, file, line); err == nil || matching(want, strings.TrimPrefix(err.Error(), "laravel: ")) == nil {
+			t.Errorf("refused case %d gives %v, not %v", i, err, want)
+		}
+	}
 	t.Run("command", func(t *testing.T) {
 		for _, want := range wantsOfMain(t, "auth/guards/stacksapp") {
 			lost(t, want, inRoute(t, laravel.Options{Middleware: stacked.Middleware}, "/case", readers["User"]))

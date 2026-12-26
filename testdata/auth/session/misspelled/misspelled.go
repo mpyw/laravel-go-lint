@@ -22,6 +22,9 @@ func (Member) AuthRememberToken() string { return "" }
 
 // Middleware logs members in by a column that they don't have.
 func Middleware(m *laravel.Middleware, _ *config.Config) {
+	m.Tokens, m.StatefulAPI = true, true
+	m.TokenPrefix = "app_"
+	m.TrustedHeaders = []string{"X-Forwarded-For"}
 	m.Web.Append(auth.Session[Member]{Username: "handel"})
 }
 

@@ -8,15 +8,19 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/session"
 	"go.laravel.com/web"
 
+	"example.com/app/auth/unenforced"
 	"example.com/app/auth/user"
 )
 
@@ -42,9 +46,9 @@ func (members) UpdateRememberToken(context.Context, *user.Member, string) error 
 
 // userVisitor gives a function that runs a case in a request to a route of an
 // application: /none has no guard, and the guards of /guest and /member log in a
-// user.Member. The body asks for a subscription to channel. The function returns
-// what the case panics with, or nil. The application would recover the panic, so
-// the route keeps it.
+// user.Member. That of /session, which has a session, logs in an unenforced.Enrolled.
+// The body asks for a subscription to channel. The function returns what the case
+// panics with, or nil. The application would recover the panic, so the route keeps it.
 func userVisitor(t *testing.T) func(path, channel string, run func(r *web.Request)) any {
 	var (
 		running  func(r *web.Request)
@@ -70,6 +74,7 @@ func userVisitor(t *testing.T) func(path, channel string, run func(r *web.Reques
 			route.Post("/none", handler)
 			route.Middleware(via(nil)).Post("/guest", handler)
 			route.Middleware(via(&user.Member{ID: 1})).Post("/member", handler)
+			route.Middleware(middleware.StartSession{Store: session.NewMemoryStore(time.Hour)}, auth.Session[unenforced.Enrolled]{}).Post("/session", handler)
 		}},
 	})
 	if err != nil {
