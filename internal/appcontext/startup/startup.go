@@ -68,10 +68,8 @@ func given(info *types.Info, lit inspector.Cursor) bool {
 
 		return ok && options(info.Uses[key])
 	case *ast.AssignStmt:
-		kind, i := lit.ParentEdge()
-		if kind != edge.AssignStmt_Rhs {
-			return false
-		}
+		// A literal is a value that is assigned, and nothing that takes one.
+		_, i := lit.ParentEdge()
 		sel, ok := ast.Unparen(n.Lhs[i]).(*ast.SelectorExpr)
 
 		return ok && options(info.Uses[sel.Sel])
