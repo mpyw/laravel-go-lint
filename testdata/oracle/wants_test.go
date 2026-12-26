@@ -22,7 +22,7 @@ import (
 // only when the oracle can't run it.
 var unrun = map[string][]string{
 	"it is generic, so it can't be a case of a group": {
-		"json/jsoncolumn.Row", "database/defaults.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "infra/closed.ofType", "app/ignored.Signals", "event/method.BroadcastWith", "model/held.Generic", "queue/released.Handle", "schedule/task.race",
+		"json/jsoncolumn.Row", "database/defaults.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "infra/closed.ofType", "model/held.Generic", "queue/released.Handle", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
 		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
@@ -54,15 +54,16 @@ var unrun = map[string][]string{
 	"a case of its package does the same in a plainer way": {
 		"json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "infra/uploadname.store",
 	},
-	"another case loses the same column":                              {"json/hidden.Handle"},
-	"a package registers its routes":                                  {"route/handled/mounts.Register", "route/handled/mounts.routes"},
-	"it ends the process":                                             {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":                                 {"infra/closed/daemon.main", "route/signed/signer.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "auth/guards/aliased.main", "auth/session/ownapp.main", "auth/social/added.Own", "auth/session/ownapp.routes", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main", "web/unrun/publisher.note"},
-	"no package can import a test":                                    {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
-	"only a fuzz test has its argument":                               {"appcontext/bare.Fuzz"},
-	"it only shows where a duration goes":                             {"infra/unitless.given"},
-	"it is a handler's, not a case's":                                 {"app/outlived.Served", "route/named/routes.Redirect"},
-	"it takes the application, which no case of package writing does": {"app/writing.Application", "app/writing.Handlers", "app/writing.Serve"},
+	"a case of another package lists or dispatches such a type in a plainer way": {"queue/optional.Stick", "queue/optional.Unsure", "queue/uncalled.Unsure", "queue/unknown.Unsure", "queue/unstarted.Unsure"},
+	"another case loses the same column":                                         {"json/hidden.Handle"},
+	"a package registers its routes":                                             {"route/handled/mounts.Register", "route/handled/mounts.routes"},
+	"it ends the process":                                                        {"schedule/tick.Main", "infra/rate.VAT"},
+	"no package can import a command":                                            {"infra/closed/daemon.main", "route/signed/signer.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "auth/guards/aliased.main", "auth/session/ownapp.main", "auth/social/added.Own", "auth/session/ownapp.routes", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main", "web/unrun/publisher.note"},
+	"no package can import a test":                                               {"app/ignored.Aliases", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
+	"only a fuzz test has its argument":                                          {"appcontext/bare.Fuzz"},
+	"it only shows where a duration goes":                                        {"infra/unitless.given"},
+	"it is a handler's, not a case's":                                            {"app/outlived.Served", "route/named/routes.Redirect"},
+	"it takes the application, which no case of package writing does":            {"app/writing.Application", "app/writing.Handlers", "app/writing.Serve"},
 	"its check is another case's, in a function with other results": {
 		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Visited",
 	},
