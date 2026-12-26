@@ -89,7 +89,7 @@ func record(pass *analysis.Pass) Dispatched {
 		made(pass, &own)
 		own.Iterate(func(t types.Type, _ any) {
 			if event, ok := pointee(t).(*types.Named); ok && (modelEvents[typename.Of(event)] || authEvents[typename.Of(event)]) {
-				all[key(t)] = true
+				all[typename.Whole(t)] = true
 			}
 		})
 	}
@@ -98,21 +98,6 @@ func record(pass *analysis.Pass) Dispatched {
 	}
 
 	return imported
-}
-
-// key writes the type of an event, so that each name of one type gives the same text.
-func key(t types.Type) string {
-	t = types.Unalias(t)
-	switch t := t.(type) {
-	case *types.Pointer:
-		return "*" + key(t.Elem())
-	case *types.Named:
-		if t.TypeArgs().Len() == 1 {
-			return typename.Of(t) + "[" + key(t.TypeArgs().At(0)) + "]"
-		}
-	}
-
-	return types.TypeString(t, nil)
 }
 
 // Run reports each of listeners that waits for an event of the model or the auth package
@@ -132,7 +117,7 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) 
 	imported := pass.ResultOf[Analyzer].(Dispatched)
 	for _, l := range listeners {
 		event, ok := pointee(l.Event).(*types.Named)
-		if imported[key(l.Event)] {
+		if imported[typename.Whole(l.Event)] {
 			continue
 		}
 		if ok && authEvents[typename.Of(event)] && own.At(l.Event) == nil {

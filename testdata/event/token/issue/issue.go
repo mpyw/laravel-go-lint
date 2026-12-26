@@ -34,5 +34,13 @@ func Login(ctx context.Context, owner *token.Owner) error {
 		return err
 	}
 
+	// Another name of a type argument that isn't the first, or that is inside one.
+	if err := event.Dispatch(ctx, model.Deleted[*token.Shared[int, Holder]]{}); err != nil {
+		return err
+	}
+	if err := event.Dispatch(ctx, auth.EmailVerified[*token.Shared[[]Holder, map[string]Holder]]{}); err != nil {
+		return err
+	}
+
 	return event.Dispatch(ctx, LoggedIn{User: owner})
 }

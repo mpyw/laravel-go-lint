@@ -12,3 +12,10 @@ func (Owner) AuthPassword() string { return "" }
 
 // AuthRememberToken isn't read.
 func (Owner) AuthRememberToken() string { return "" }
+
+// A Shared is a user with two type arguments.
+type Shared[A, B any] struct {
+	Owner
+	With A
+	For  B
+}
