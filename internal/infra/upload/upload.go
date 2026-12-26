@@ -458,8 +458,8 @@ type callers struct {
 	used  map[*ast.Ident]bool
 	// valued are the functions that may be called where nothing here shows.
 	valued map[*types.Func]bool
-	// local are the parameters of a function literal that a function keeps in a
-	// variable.
+	// local are the parameters of function literals. A literal may be kept in a variable,
+	// a field, or a list, so its calls, and what they check, don't show here.
 	local map[*types.Var]bool
 	// ranged is what each variable of a range takes its values of.
 	ranged map[*types.Var]ast.Expr
@@ -494,27 +494,15 @@ func callersOf(pass *analysis.Pass, values map[*types.Var]ast.Expr) *callers {
 
 // walk notes the calls of a declaration, and where its variables come from.
 func (c *callers) walk(decl ast.Decl) {
-	_, declared := decl.(*ast.FuncDecl)
-	keep := func(values []ast.Expr) {
-		for _, value := range values {
-			literal, ok := ast.Unparen(value).(*ast.FuncLit)
-			if !declared || !ok {
-				continue
-			}
-			for _, field := range literal.Type.Params.List {
+	ast.Inspect(decl, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			for _, field := range n.Type.Params.List {
 				for _, name := range field.Names {
 					// A blank parameter has a variable too.
 					c.local[c.info.Defs[name].(*types.Var)] = true
 				}
 			}
-		}
-	}
-	ast.Inspect(decl, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			keep(n.Rhs)
-		case *ast.ValueSpec:
-			keep(n.Values)
 		case *ast.RangeStmt:
 			for _, e := range []ast.Expr{n.Key, n.Value} {
 				if id, ok := e.(*ast.Ident); ok {

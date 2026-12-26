@@ -547,3 +547,31 @@ func Later(ctx context.Context, f *form) {
 		keep(f.Photo)
 	}
 }
+
+// literal is called by Checked after a check of the name, as the other literals there are.
+var literal = func(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+var literals = []func(context.Context, *web.Upload){func(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}}
+
+func Checked(r *web.Request) error {
+	f, err := r.Bind[avatar]()
+	if err != nil {
+		return err
+	}
+	h := struct {
+		do func(context.Context, *web.Upload)
+	}{func(ctx context.Context, photo *web.Upload) {
+		photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	}}
+	if check(f.Photo.Name) == nil {
+		literal(r, f.Photo)
+		literals[0](r, f.Photo)
+		h.do(r, f.Photo)
+	}
+
+	return nil
+}

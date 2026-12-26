@@ -27,6 +27,9 @@ import (
 	"example.com/app/infra/uploadname"
 )
 
+// A storer stores the upload of a request, which its context is.
+type storer = func(ctx context.Context, photo *web.Upload) (string, error)
+
 // TestAnotherUploadOfTheNameOverwritesTheFile runs each case of package uploadname
 // in two requests, each with an upload called me.txt. The two disks must then
 // hold one file, with what the second request wrote. Most functions of
@@ -42,7 +45,7 @@ func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
 			if wants != 1 {
 				t.Fatalf("%d wants", wants)
 			}
-			stored := storing(t, c)
+			stored := storing(t, func(ctx context.Context, _ *web.Upload) (string, error) { return c(ctx.(*web.Request)) })
 			first := stored("first")
 			second := stored("second")
 			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
@@ -101,10 +104,10 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
 	// Each case, and the function that has its want.
 	type given struct {
-		run uploadname.Case
+		run storer
 		at  any
 	}
-	overwrites := func(t *testing.T, run uploadname.Case) {
+	overwrites := func(t *testing.T, run storer) {
 		stored := storing(t, run)
 		first := stored("first")
 		second := stored("second")
@@ -169,7 +172,7 @@ func TestAFormThatLooksTheNameUpKeepsTheFile(t *testing.T) {
 
 // storing gives a function that sends an upload with a content to a route that
 // runs c, and returns the contents of the files of two disks.
-func storing(t *testing.T, c uploadname.Case) func(content string) []string {
+func storing(t *testing.T, c storer) func(content string) []string {
 	t.Helper()
 	cfg := appConfig()
 	roots := []string{t.TempDir(), t.TempDir()}

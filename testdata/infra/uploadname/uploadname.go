@@ -15,46 +15,86 @@ import (
 )
 
 // A Case stores an upload, and gives the path.
-type Case = func(ctx context.Context, photo *web.Upload) (string, error)
+type Case = func(r *web.Request) (string, error)
 
 var public = storage.Use("public")
 
+// avatar is what a request sends to a case.
+type avatar struct {
+	Photo *web.Upload `json:"avatar"`
+}
+
 // Cases are the cases that the oracle runs.
 var Cases = []Case{
-	func(ctx context.Context, photo *web.Upload) (string, error) {
-		return photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
+		return photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
-	func(ctx context.Context, photo *web.Upload) (string, error) {
-		return photo.StoreAs(ctx, storage.From(ctx).Disk("public"), "", "photo-"+photo.Name+".bak") // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
+		return photo.StoreAs(r, storage.From(r).Disk("public"), "", "photo-"+photo.Name+".bak") // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
-	func(ctx context.Context, photo *web.Upload) (string, error) {
-		disk := storage.From(ctx)
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
+		disk := storage.From(r)
 		name := photo.Name
-		return photo.StoreAs(ctx, disk, "avatars", name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, disk, "avatars", name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
-	func(ctx context.Context, photo *web.Upload) (string, error) {
-		return photo.StoreAs(ctx, public, "avatars", fmt.Sprintf("%s", photo.Name)) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
+		return photo.StoreAs(r, public, "avatars", fmt.Sprintf("%s", photo.Name)) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
-	func(ctx context.Context, photo *web.Upload) (string, error) {
-		return photo.StoreAs(ctx, public, "", path.Join("avatars", photo.Name)) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
+		return photo.StoreAs(r, public, "", path.Join("avatars", photo.Name)) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
-	func(ctx context.Context, photo *web.Upload) (string, error) {
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
 		// What can't rename the upload is given a copy, or nothing of it.
 		copied(*photo)
 		walk(&loop{})
-		if at, err := photo.StoreAs(ctx, public, "avatars", photo.Name); err == nil { // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		if at, err := photo.StoreAs(r, public, "avatars", photo.Name); err == nil { // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 			return at, nil
 		}
-		if err := ctx.Err(); err != nil {
+		if err := r.Err(); err != nil {
 			fmt.Println(err.Error())
 		}
 		return "", nil
 	},
-	func(ctx context.Context, photo *web.Upload) (string, error) {
+	func(r *web.Request) (string, error) {
+		form, err := r.Bind[avatar]()
+		if err != nil {
+			return "", err
+		}
+		photo := form.Photo
 		// What is written of the name leads to no condition, and what is asked
 		// on a disk isn't about the name.
-		log.With(ctx, "upload", photo.Name)
-		if err := storage.MakeDirectory(ctx, "avatars"); err != nil {
+		log.With(r, "upload", photo.Name)
+		if err := storage.MakeDirectory(r, "avatars"); err != nil {
 			return "", err
 		}
 		fmt.Println(fmt.Sprintf("%s", photo.Name))
@@ -62,7 +102,7 @@ var Cases = []Case{
 		var also = "avatars/" + photo.Name
 		slog.Info("upload", "at", keptAt, "also", also, "of", photo.Name)
 		fmt.Println((photo.Name))
-		return photo.StoreAs(ctx, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+		return photo.StoreAs(r, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 	},
 }
 
