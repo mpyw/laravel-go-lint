@@ -71,6 +71,15 @@ func run(ctx context.Context, p ai.Pending[string]) error {
 
 func wait() time.Duration { return time.Second }
 
+// Dropped drop the copy that Timeout returns. builderresult leaves them to aiagent, since to
+// use the copy wouldn't limit anything either.
+func Dropped() {
+	agent := ai.Agent("a")
+	agent.Timeout(time.Second) // want `Timeout is never read by ai, so it limits nothing$`
+	pending := ai.Prompt("q")
+	_ = pending.Timeout(time.Second) // want `Timeout is never read by ai, so it limits nothing$`
+}
+
 // Limited set no limit that is lost: the Timeout of a tool, an image, and a
 // classification work, and zero sets none anywhere. A method value isn't read.
 func Limited(ctx context.Context, tool ai.FunctionTool[struct{}]) {
