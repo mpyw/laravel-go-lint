@@ -180,7 +180,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/appcontext/table` | The functions and methods of the framework that panic for a context without the application, and the name that each panic gives. `unbound.go` holds the methods that do so only on a receiver without an application, such as a query of `db.Table`, with what makes and gives such receivers. A test makes the tables from the framework's source, and `go test ./internal/appcontext/table -args -update` writes them. The oracle needs a call of each entry |
 | `internal/appcontext/root` | Whether a context is certain to have no application, from where it starts |
 | `internal/appcontext/receiver` | Whether what a method is called on is certain to have no application, from where it starts |
-| `internal/appcontext/entry` | The check of the contexts that those functions are given |
+| `internal/appcontext/entry` | The check of the contexts that those functions are given, and of the context of `CallSeeder` |
+| `internal/appcontext/startup` | Whether a call is given the context that a `ViewFuncs` has while the application starts, which every run of it gets to |
 | `internal/event/channel` | The channels that every application sends notifications through, and which notifiables can't receive one. A test compares them with the framework's source |
 | `internal/event/message` | The check of the messages that a notification's `Messages` method returns |
 | `internal/event/route` | The check of the routes in a `notification.Routes` |

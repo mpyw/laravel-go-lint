@@ -36,7 +36,7 @@ Together they hold all the framework code that a call into a checked package can
 `sessionvalue` checks calls of `session`, which has no site for them, and has words of its own, since the framework says nothing (W21 in `INVARIANTS.md`). So have `numeric` for decimals that are compared with `==` (SD14), and `queuejob` for options that a job with a single try ignores (J31).
 `dbnotfound` checks comparisons of the errors of `db` and `model`, and has words of its own, since the framework says nothing: the code for a missing row doesn't run (Q50 in `INVARIANTS.md`). So have `webresponse` for a status that it answers with a 500 (W24), `rawinput` for the text of a request that is read as code (W31 to W33), `routetable` for routes that answer nothing (R40, R41), `slackaction` for a name with a `#` (Z24), and `consolecommand` for a `Many` before the last argument (M42).
 `event` checks the methods and the listeners of `event`, `broadcast`, and `laravel`, which are listed, and has words of its own. `broadcastchannel` checks calls of `routing`, and has words of its own for encrypted channels and for parameters that a pattern doesn't have.
-`appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
+`appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed, but for those of `laravel.CallSeeder`.
 `storagepath` checks calls of `storage` and `web`, and the analyzer `numeric` those of the package `numeric`. They are listed since the checked packages import them. `storagepath` checks the assertions of `laraveltest` too, which isn't listed: they give the error of the disk.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -129,7 +129,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `console` | 3 | 8 | 11 | 1 | 23 |
 | `search` | 21 | 22 | 14 | 1 | 58 |
 | `ai` | 0 | 82 | 110 | 2 | 194 |
-| `laravel` | 6 | 127 | 22 | 4 | 159 |
+| `laravel` | 7 | 126 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
@@ -163,7 +163,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 20 | 15 | 20 | 5 | 60 |
-| total | 246 | 707 | 401 | 66 | 1420 |
+| total | 247 | 706 | 401 | 66 | 1420 |
 
 ## Sites
 
@@ -984,7 +984,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/seed.go:112` | error | `` "seeding `%s`: %w" `` | Out of scope | It wraps the error that a seeder's own `Run` returns, most often a database error at run time. |
 | `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | #10, MR30 |
 | `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | #10, MR30 |
-| `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Missed | #14 |
+| `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Reported | appcontext: X1 |
 | `laravel/ticks.go:136` | error | `"has no name: give it one, such as flush-view-counts"` | Reported | schedule: T24, T25 |
 | `laravel/ticks.go:138` | error | `"has the name of another tick: give each a name of its own"` | Reported | schedule: T24, T26 |
 | `laravel/ticks.go:140` | error | `"has no Run function"` | Reported | schedule: T24, T25 |

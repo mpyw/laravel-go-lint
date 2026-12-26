@@ -182,6 +182,7 @@ The reports are in our words, since the framework says nothing. The invariants a
 | [The table of functions](../internal/appcontext/table/table.go) | A test makes the table from the framework's source. It follows each function that takes a context through the code, and keeps those that reach the panic in every case. A framework upgrade that changes one fails the test. |
 | [Each function of the table](../testdata/oracle/appcontext_table_test.go) | The oracle calls all of them with `t.Context()`. Each must panic, with the name that the table has. |
 | [Each receiver](../testdata/oracle/appcontext_unbound_test.go) | [Their table](../internal/appcontext/table/unbound.go) comes from the source too. The oracle calls each function that makes one, each method that gives another, and each method that needs the application, and each must panic with the table's name. |
+| [`ViewFuncs` and `CallSeeder`](../testdata/appcontext/startup) | The oracle starts an application with each `ViewFuncs`, and runs each call of `CallSeeder`. Each case with a report must panic with its words, and each case without one must start. |
 | [Where contexts come from](../testdata/appcontext) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 

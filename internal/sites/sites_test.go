@@ -896,6 +896,7 @@ var fixtures = map[string]string{
 	"untagged":      "webform",
 	"committed":     "webresponse",
 	"bare":          "appcontext",
+	"startup":       "appcontext",
 	"disk":          "storagepath",
 	"decimal":       "numeric",
 	"equality":      "numeric",

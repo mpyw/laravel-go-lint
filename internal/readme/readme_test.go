@@ -967,6 +967,7 @@ const appContextPreamble = `package %s
 
 import (
 	"context"
+	"html/template"
 	"testing"
 	"time"
 
@@ -1024,6 +1025,7 @@ var (
 	_        time.Duration
 	_        cache.Cache
 	_        config.Config
+	_        template.FuncMap
 	_        date.Date
 	_        = auth.WithUser[User]
 	_        = model.Query[User]
