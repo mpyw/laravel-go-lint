@@ -14,7 +14,7 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, modelcolumn.Analyzer, "example.com/app/model/column", "example.com/app/factory/column", "example.com/app/auth/column", "example.com/app/model/encrypted")
+	analysistest.Run(t, dir, modelcolumn.Analyzer, "example.com/app/model/column", "example.com/app/factory/column", "example.com/app/auth/column", "example.com/app/model/encrypted", "example.com/app/auth/session/...")
 }
 
 // TestSuggestedFixes applies the fixes to fix/column and compares the

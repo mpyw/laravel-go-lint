@@ -441,6 +441,12 @@ func viaFactory(fn string, name Arg) *Spec {
 // Username, =, and the login, a string.
 var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}
 
+// Login is the call of ModelUsers.FindForLogin that looks a login up by column, the
+// Username of an auth.ModelUsers or of an auth.Session, for the users of type user.
+func Login(column ast.Expr, user types.Type) Call {
+	return Call{Expr: &ast.CallExpr{Args: []ast.Expr{column}}, Name: "FindForLogin", Method: true, Spec: &login, Model: user}
+}
+
 // A Call is a call into the model package.
 type Call struct {
 	// Expr is the call. The one argument of FindForLogin's is the value
@@ -543,10 +549,12 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 		if column == nil {
 			return nil
 		}
+		c = Login(column, user)
 		given := *call
-		given.Args = []ast.Expr{column}
+		given.Args = c.Expr.Args
+		c.Expr = &given
 
-		return []Call{{Expr: &given, Name: "FindForLogin", Method: true, Spec: &login, Model: user}}
+		return []Call{c}
 	}
 
 	return nil
