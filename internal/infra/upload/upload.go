@@ -23,6 +23,10 @@ const storeAs = "(*go.laravel.com/web.Upload).StoreAs"
 
 // Run reports each such path, outside tests.
 func Run(pass *analysis.Pass) {
+	// Nothing below is worth its time in a package that never names StoreAs.
+	if !storesAs(pass.TypesInfo) {
+		return
+	}
 	values := starting(pass.TypesInfo, pass.Files)
 	forms := pass.ResultOf[Forms].(*forms)
 	callers := callersOf(pass, values)
@@ -42,6 +46,17 @@ func Run(pass *analysis.Pass) {
 			})
 		}
 	}
+}
+
+// storesAs reports whether the package calls, or keeps, Upload.StoreAs.
+func storesAs(info *types.Info) bool {
+	for _, used := range info.Uses {
+		if fn, ok := used.(*types.Func); ok && fn.Name() == "StoreAs" && fn.FullName() == storeAs {
+			return true
+		}
+	}
+
+	return false
 }
 
 // starting are the expressions that variables start with, for those that
