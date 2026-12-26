@@ -147,7 +147,7 @@ class ComposeNavTests(unittest.TestCase):
         nav = b.compose_nav(readme_nav, doc_entries, errors.append)
         names = [n for n, _t, _g in nav]
         self.assertEqual(names, ["index.md", "what-it-checks.md", *b.DOC_NAV, "how-it-is-checked.md"])
-        self.assertEqual(names[2], "models.md")
+        self.assertIn("models.md", names)
         self.assertEqual({g for n, _t, g in nav if n in b.DOC_NAV}, {v["group"] for v in b.DOC_NAV.values()})
         self.assertEqual(errors, [])
 

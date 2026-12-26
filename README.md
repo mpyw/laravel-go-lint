@@ -75,8 +75,8 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
 | [Dropped results](docs/dropped-results.md) | [`droppedresult`](docs/dropped-results.md#droppedresult) | Calls that do nothing, since their result is dropped |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Values that JSON can't store, send, or read back, or that lose a field on the way |
 
 ### Application
 
@@ -118,13 +118,13 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
 | | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
 | | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
-| [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
-| | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
-| | [`faker`](docs/factories.md#faker) | Faker calls that panic for their constant arguments, such as `Number(10, 1)` |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
 | | [`dbnotfound`](docs/database.md#dbnotfound) | Comparisons with `sql.ErrNoRows` that a missing row never matches |
+| [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
+| | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
+| | [`faker`](docs/factories.md#faker) | Faker calls that panic for their constant arguments, such as `Number(10, 1)` |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
 | | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 
@@ -132,9 +132,9 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | [Dates and durations](docs/dates.md) | [`dateformat`](docs/dates.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
 | | [`durationunit`](docs/dates.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
+| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
 
 ### Logging and tracing
@@ -182,10 +182,10 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
+| [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 | [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
 | [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
-| [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 
 ## How it is checked
 
