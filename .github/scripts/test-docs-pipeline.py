@@ -570,7 +570,7 @@ class MovedPages(unittest.TestCase):
     def test_the_repository_keeps_the_split_pages_and_the_anchors_of_routes(self):
         for page in ("app.md", "infra.md"):
             self.assertRegex((d.DOCS / page).read_text(encoding="utf-8"), d.MOVED_RE)
-        for name in ("droppedresult", "middlewareexclusion"):
+        for name in ("builderresult", "middlewareexclusion"):
             self.assertIn(f'<a id="{name}"></a>', (d.DOCS / "routes.md").read_text(encoding="utf-8"))
 
 

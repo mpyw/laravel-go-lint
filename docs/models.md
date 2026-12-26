@@ -1035,7 +1035,7 @@ Nor does it report anything when one of these is true:
 - The code is in a test.
 
 > [!WARNING]
-> These reports are wrong, and need a `//nolint:modelwrite` in golangci-lint:
+> These reports are wrong, and need a `//nolint:laravelgolint` in golangci-lint:
 >
 > - An import whose clients are meant to choose the number of an ID, or a request whose ID a middleware refuses.
 > - A delete, when something else than the Go code of this program sets `deleted_at`: a trigger in a `.sql` file, or another program on the same database, such as a second command of the module. Also when the column is left over, or when a listener for `model.Deleted` keeps a copy.

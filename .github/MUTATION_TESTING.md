@@ -43,7 +43,7 @@ A run of all code compares its survivors with those of the last complete run on 
 
 ## What gomutants runs
 
-Each area of the framework is a run of its own: `internal/<area>`, with the analyzers that import it. Only the tests of these packages run. A large area has several runs when all code is tested. `scripts/gomutants-areas.py` prints them. It fails for a package that no test of its area reaches, and says what to do.
+Each area of the framework is a run of its own: `internal/<area>`, with the analyzers that import it. Only the tests of these packages run. A large area has several runs. `scripts/gomutants-areas.py` prints them. It fails for a package that no test of its area reaches, and says what to do.
 
 | Not run | Why |
 | --- | --- |

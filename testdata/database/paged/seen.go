@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"os"
@@ -229,6 +230,22 @@ var Skips = []Loop{
 					return err
 				}
 				if err := os.RemoveAll(filepath.Join(os.TempDir(), "laravel-go-lint-no-such-post", posts[i].Status)); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// A function that makes a list has done its work before the loop over it.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, i := range rand.Perm(len(posts)) {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID`
 					return err
 				}
 			}

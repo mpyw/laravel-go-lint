@@ -451,7 +451,7 @@ func (r reader) unsureIn(code ast.Node, seen map[*types.Func]bool) (ends []token
 			// So may an iterator, after each turn.
 			_, channel := r.info.TypeOf(n.X).Underlying().(*types.Chan)
 			made, called := ast.Unparen(n.X).(*ast.CallExpr)
-			unsure = channel || r.unread(n.X) || called && !r.quiet(made, maps.Clone(seen))
+			unsure = channel || r.unread(n.X) || called && isFunc(r.info.TypeOf(n.X)) && !r.quiet(made, maps.Clone(seen))
 		case *ast.ForStmt:
 			// These run after the body too.
 			for _, part := range []ast.Node{n.Cond, n.Post} {
