@@ -3,15 +3,15 @@ an exclusion counts only in its own package
 Check: go test -count=1 ./internal/route/exclusion
 
 diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
-index b60cec778c75..2826cb911cc5 100644
+index d5efab599e01..8e3f1965343c 100644
 --- a/internal/route/exclusion/exclusion.go
 +++ b/internal/route/exclusion/exclusion.go
-@@ -181,7 +181,7 @@
+@@ -189,7 +189,7 @@ func check(pass *analysis.Pass) Reports {
  		}
  	}
  	if len(fact.Packages) > 0 {
 -		pass.ExportPackageFact(fact)
-+		pass.ExportPackageFact(&Fact{Packages: []Package{own}})
++		pass.ExportPackageFact(&Fact{Packages: []Package{packages[pass.Pkg.Path()]}})
  	}
  
  	return report(pass, fact.Packages, places)
