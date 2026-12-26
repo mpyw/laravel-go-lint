@@ -1,0 +1,17 @@
+the key may be matched as text
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..70a3850793bf 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -57,7 +57,7 @@
+ 	}
+ 	basic, ok := tagValue(f.Type()).Underlying().(*types.Basic)
+ 	switch {
+-	case key && read.text:
++	case false:
+ 		return refuse("", " is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID")
+ 	case weighted && !read.text:
+ 		return refuse("", `'s search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"`)

@@ -1,0 +1,17 @@
+a document that is no struct has another signature
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..33031766074b 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -27,7 +27,7 @@
+ 		}
+ 		// The method has the signature already, but for what its document is.
+ 		if doc, ok := types.Unalias(sig.Results().At(0).Type()).(*types.Named); ok && doc.Obj().Pkg() == sig.Recv().Pkg() {
+-			fix = schema.TypeWords("make %s a struct", doc)
++			_ = doc
+ 		}
+ 	}
+ 	m.unread = true

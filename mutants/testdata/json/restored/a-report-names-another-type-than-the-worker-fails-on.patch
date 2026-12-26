@@ -1,0 +1,17 @@
+a report names another type than the worker fails on
+
+Check: cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle
+
+diff --git a/testdata/json/restored/restored.go b/testdata/json/restored/restored.go
+index ef3ef5b7b693..a81662d088d5 100644
+--- a/testdata/json/restored/restored.go
++++ b/testdata/json/restored/restored.go
+@@ -558,7 +558,7 @@
+ 		return err
+ 	}},
+ 	{[]any{Visit{}}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Visit{}) // want `the queue can't read restored\.Visit back, since encoding/json/v2 can't decode its field Stop\.At of type restored\.Place from the text that its own method writes: give restored\.Place an UnmarshalText method$`
++		_, err := queue.Dispatch(ctx, Visit{}) // want `the queue can't read restored\.Visit back, since encoding/json/v2 can't decode its field Stop\.At of type restored\.Level from the text that its own method writes: give restored\.Place an UnmarshalText method$`
+ 		return err
+ 	}},
+ 	{[]any{Vote{}}, func(ctx context.Context) error {

@@ -1,0 +1,17 @@
+a listed workflow is encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..5adf7a1fdf89 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -31,7 +31,7 @@
+ 	}
+ 	for _, flow := range dispatch.Workflows(pass) {
+ 		// Package workflow reports one that can't run.
+-		if flow.How == dispatch.Listed || !workflow.Runs(flow.Type) {
++		if !workflow.Runs(flow.Type) {
+ 			continue
+ 		}
+ 		e := flow.At.(ast.Expr)

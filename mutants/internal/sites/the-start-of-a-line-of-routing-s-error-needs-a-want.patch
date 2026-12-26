@@ -1,0 +1,17 @@
+the start of a line of routing's error needs a want
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..ce3e6f8de80c 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1006,7 +1006,7 @@
+ // prefixRE matches the start of a format that the reports leave out: a
+ // package's prefix, such as "db: ", or the place and the route that start a
+ // line of routing's error.
+-var prefixRE = regexp.MustCompile(`^(?:[a-z]+|%s: %s): `)
++var prefixRE = regexp.MustCompile(`^(?:[a-z]+): `)
+ 
+ // instance gives a regexp that matches the words of format with any
+ // values, without what prefixRE matches. The reports keep the start of

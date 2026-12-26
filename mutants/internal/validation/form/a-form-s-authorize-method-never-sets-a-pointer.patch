@@ -1,0 +1,17 @@
+a form's Authorize method never sets a pointer
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..1dd5f7495756 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -265,7 +265,7 @@
+ func authorizeOnNil(t types.Type, filled bool, around ...types.Object) (found *Problem, ended bool) {
+ 	if method, own := methodNamed(t, "Authorize"); own {
+ 		receiver := method.Signature().Recv().Type()
+-		filled = filled || deref(receiver) != receiver
++		_ = receiver
+ 	}
+ 	st := t.Underlying().(*types.Struct)
+ 	for i := range st.NumFields() {

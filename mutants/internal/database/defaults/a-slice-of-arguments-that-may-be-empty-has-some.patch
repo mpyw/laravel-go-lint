@@ -1,0 +1,17 @@
+a slice of arguments that may be empty has some
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..1257fc2e991f 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -86,7 +86,7 @@
+ 		return false
+ 	}
+ 	c := call.Of(info, expr)
+-	if c.Owner != call.DB || c.Name != "Raw" || c.Spread() || len(c.Args) < 2 {
++	if c.Owner != call.DB || c.Name != "Raw" || len(c.Args) < 2 {
+ 		return false
+ 	}
+ 

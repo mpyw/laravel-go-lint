@@ -1,0 +1,17 @@
+Has sets a key that the children lack
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..0f1ff59c1a97 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -63,7 +63,7 @@
+ 	case !slices.Contains(attaches, s.Call.Name) || s.misnamed(r):
+ 		return ""
+ 	case s.Call.Factory == "HasWith":
+-		if !s.settable(r) {
++		if false {
+ 			return ""
+ 		}
+ 

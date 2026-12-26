@@ -1,0 +1,17 @@
+any call before Send places a message
+
+Check: go test -count=1 ./queuedmessage
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..dba6b6ec1386 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -78,7 +78,7 @@
+ 		if fn == nil {
+ 			break
+ 		}
+-		if slices.Contains(setters, fn.Name()) && !zero(info.Types[call.Args[0]].Value) {
++		if !zero(info.Types[call.Args[0]].Value) {
+ 			names = append(names, fn.Name())
+ 		}
+ 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)

@@ -1,0 +1,17 @@
+an embedded list always has an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..a4a2bd55c0d9 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -138,7 +138,7 @@
+ 	method, _ := methodNamed(inner, "Authorize")
+ 	isInterface := types.IsInterface(inner)
+ 	switch {
+-	case method == nil:
++	case false:
+ 		return false
+ 	case !f.Exported() && isInterface:
+ 		return w.refuse(&Problem{Type: t, Web: hiddenInterface, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)

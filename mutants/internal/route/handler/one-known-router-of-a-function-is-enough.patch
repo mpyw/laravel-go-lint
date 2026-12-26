@@ -1,0 +1,17 @@
+one known router of a function is enough
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..8beb6fb11b5b 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -390,7 +390,7 @@
+ 	var all []mounted
+ 	for i, m := range p.mounts[slot] {
+ 		more := p.above(m, p.causes[slot][i])
+-		if len(more) == 0 || len(all) > most {
++		if len(all) > most {
+ 			return nil
+ 		}
+ 		all = append(all, more...)

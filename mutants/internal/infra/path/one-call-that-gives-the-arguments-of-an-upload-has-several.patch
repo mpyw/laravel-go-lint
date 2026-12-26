@@ -1,0 +1,17 @@
+one call that gives the arguments of an upload has several
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..6cd3fa3fdc53 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -164,7 +164,7 @@
+ // Upload.StoreAs joins them (web/upload.go:93). Store gives a name of its own. The
+ // reason is that of the whole path. It is at the directory when that has it too.
+ func stored(info *types.Info, args []ast.Expr) (ast.Expr, error) {
+-	if len(args) < 3 {
++	if false {
+ 		return nil, nil
+ 	}
+ 	directory := parent(text(info, args[2], unknown), text(info, args[2], ""))

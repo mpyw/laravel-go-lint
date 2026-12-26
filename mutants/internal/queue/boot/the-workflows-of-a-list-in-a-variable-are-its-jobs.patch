@@ -1,0 +1,17 @@
+the workflows of a list in a variable are its jobs
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..1d2c9b99470f 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -139,7 +139,7 @@
+ 		"Workflows",
+ 		"a workflow is nil: list a value of each workflow type, such as workflows.OnboardUser{}",
+ 		refuseWorkflow,
+-		func(fact *Fact) []string { return fact.Workflows },
++		func(fact *Fact) []string { return fact.Jobs },
+ 	}
+ )
+ 

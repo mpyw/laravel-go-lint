@@ -1,0 +1,17 @@
+an ID of another signature is one that the options ask for
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..5b972a247056 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -141,7 +141,7 @@
+ 			if fn.Pkg() != pass.Pkg || dispatch.InTest(pass, typ.Pos()) && !dispatch.InTest(pass, fn.Pos()) || reported[fn] {
+ 				continue
+ 			}
+-			if m.fields != nil && lacks(pass, t, m.fields) || jobtype.Called(pass, fn) {
++			if jobtype.Called(pass, fn) {
+ 				continue
+ 			}
+ 			reported[fn] = true

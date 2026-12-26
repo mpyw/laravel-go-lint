@@ -1,0 +1,17 @@
+empty options make an application
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..a16d7c98087e 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -169,7 +169,7 @@
+ 		case *ast.Ident:
+ 			sets = sets || n.Name == field && setsField(pass.TypesInfo, stack)
+ 		case *ast.CompositeLit:
+-			application = application || len(n.Elts) > 0 && nameOf(pass.TypesInfo.TypeOf(n)) == framework+".Options"
++			application = application || nameOf(pass.TypesInfo.TypeOf(n)) == framework+".Options"
+ 			sets = sets || setsPlace(pass.TypesInfo, n)
+ 		case *ast.CallExpr:
+ 			by, model := deleted(pass.TypesInfo, n)

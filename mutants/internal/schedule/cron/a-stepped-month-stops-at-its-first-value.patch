@@ -1,0 +1,19 @@
+a stepped month stops at its first value
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..bc9c86bfc7c9 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -308,9 +308,7 @@
+ 		high, _ = f.value(to)
+ 	default:
+ 		low, _ = f.value(span)
+-		if !stepped {
+-			high = low
+-		}
++		high = low
+ 	}
+ 
+ 	return low, high, step

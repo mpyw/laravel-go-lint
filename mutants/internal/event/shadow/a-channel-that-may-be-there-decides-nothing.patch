@@ -1,0 +1,17 @@
+a channel that may be there decides nothing
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..6416e1c9dcd6 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -416,7 +416,7 @@
+ 		}
+ 		words := fmt.Sprintf("the callback of the %s channel %s%s is never asked who may join, since %s%s is registered before it and matches each of its names", kind, later.Pattern, later.place(), e.Pattern, e.place())
+ 		// One that may be there before both decides when it is, wherever later goes.
+-		if !slices.ContainsFunc(earlier[:place], takes) {
++		if true {
+ 			words += fmt.Sprintf(", so the callback of %s decides", e.Pattern)
+ 			// Of two patterns with the same names, either may be the one that is meant.
+ 			if movable && !covers(later.Pattern, e.Pattern) {

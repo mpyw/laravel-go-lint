@@ -1,0 +1,17 @@
+a file that starts with a dot is read
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..9ad348b41030 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -256,7 +256,7 @@
+ 	}
+ 	for _, entry := range entries {
+ 		name, ok := strings.CutSuffix(entry.Name(), ".json")
+-		if !ok || name == "" || name[0] == '.' || entry.IsDir() {
++		if !ok || name == "" || entry.IsDir() {
+ 			continue
+ 		}
+ 		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))

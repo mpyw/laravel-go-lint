@@ -1,0 +1,17 @@
+a field that the dispatch reads is lost
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index 77a53b8369b8..c12218bd7795 100644
+--- a/internal/json/stored/stored.go
++++ b/internal/json/stored/stored.go
+@@ -68,7 +68,7 @@
+ 	switch {
+ 	case failure != nil:
+ 		say(v.Back, failure.Words())
+-	case found.Lost != nil && !v.Kept:
++	case found.Lost != nil:
+ 		say("this "+v.Act+" loses a value", found.Lost.Words())
+ 	}
+ }

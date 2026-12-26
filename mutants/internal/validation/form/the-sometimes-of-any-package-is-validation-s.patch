@@ -1,0 +1,17 @@
+the Sometimes of any package is validation's
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..887f7dfee339 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -483,7 +483,7 @@
+ func isDeclared(t types.Type, path, name string) bool {
+ 	n, ok := types.Unalias(t).(*types.Named)
+ 
+-	return ok && n.Obj().Name() == name && n.Obj().Pkg().Path() == path
++	return ok && n.Obj().Name() == name
+ }
+ 
+ // An inputField is a struct field that input names.

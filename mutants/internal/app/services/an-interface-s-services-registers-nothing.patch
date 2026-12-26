@@ -1,0 +1,17 @@
+an interface's Services registers nothing
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..187e70889881 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -228,7 +228,7 @@
+ 					if pointer, ok := types.Unalias(returned).(*types.Pointer); ok {
+ 						builds = append(builds, built{n, builderOf(pass.TypesInfo, given[n]), pointer})
+ 					}
+-				case name == registrar || mayBeRegistrars(obj):
++				case name == registrar:
+ 					fact.Unknown = true
+ 				}
+ 			}

@@ -1,0 +1,17 @@
+a struct in an embedded one isn't read
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..640edc0bcdae 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -491,7 +491,7 @@
+ 					return nil, nil
+ 				}
+ 				if !e.again {
+-					again := seen.Set(inner, true) != nil
++					_, again := seen.Set(inner, true), true
+ 					queue = append(queue, embed{inner, f.path, f.index, again, e.optional || inner != f.typ})
+ 				}
+ 				continue

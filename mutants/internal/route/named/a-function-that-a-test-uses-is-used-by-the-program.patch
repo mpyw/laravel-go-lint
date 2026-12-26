@@ -1,0 +1,17 @@
+a function that a test uses is used by the program
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..72e93ad371b5 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -406,7 +406,7 @@
+ 		case *ast.Ident:
+ 			// What a test does with a function doesn't tell what the
+ 			// program does.
+-			if fn, ok := pass.TypesInfo.Uses[n].(*types.Func); ok && takesRouter(fn) && !inTest(pass, n.Pos()) {
++			if fn, ok := pass.TypesInfo.Uses[n].(*types.Func); ok && takesRouter(fn) {
+ 				p.Used = append(p.Used, fn.FullName())
+ 			}
+ 		case *ast.CompositeLit:

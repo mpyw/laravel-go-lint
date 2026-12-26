@@ -1,0 +1,17 @@
+the cases of a switch are no branches
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..2cba53ed2bff 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -39,7 +39,7 @@
+ 		case *ast.IfStmt:
+ 			t.branches = append(t.branches, branch{[]ast.Expr{n.Cond}, n.Body.List, n.Body.Pos(), n.Body.End()})
+ 		case *ast.CaseClause:
+-			if up, ok := t.parents[t.parents[n]].(*ast.SwitchStmt); ok && up.Tag == nil {
++			if up, ok := t.parents[t.parents[n]].(*ast.SwitchStmt); ok && up.Tag == nil && false {
+ 				t.branches = append(t.branches, branch{n.List, n.Body, n.Colon, n.End()})
+ 			}
+ 		}

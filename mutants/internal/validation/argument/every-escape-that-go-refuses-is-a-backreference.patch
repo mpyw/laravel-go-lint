@@ -1,0 +1,17 @@
+every escape that Go refuses is a backreference
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..20363fff0420 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -12,7 +12,7 @@
+ var patternLookarounds = []string{"(?=", "(?!", "(?<=", "(?<!"}
+ 
+ // patternBackreference matches what Go says that it refuses at one.
+-var patternBackreference = regexp.MustCompile(`^\\[1-9]$`)
++var patternBackreference = regexp.MustCompile(`^\\.$`)
+ 
+ // PatternHint says what to write in place of a pattern that PHP takes and Go doesn't, when
+ // the first thing that Go refuses in pattern is a lookaround or a backreference, and is empty

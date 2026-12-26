@@ -1,0 +1,17 @@
+Handle's method is a part of its path
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..d990f4bde8e4 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -92,7 +92,7 @@
+ 		if path, ok = Text(info, own); !ok {
+ 			return Registration{}, false
+ 		}
+-		if name == "Handle" {
++		if name == "handle" {
+ 			path = handled(path)
+ 		}
+ 	}

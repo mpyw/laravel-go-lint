@@ -1,0 +1,17 @@
+a chain's callback whose words aren't known is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..30fe2803b3bc 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -36,7 +36,7 @@
+ 		words := ""
+ 		if owner == "Chain" {
+ 			words = schema.TypeWords("the chain never runs %s when a job fails, since ", value.Type)
+-			if words != "" {
++			if true {
+ 				words += why
+ 			}
+ 		} else {

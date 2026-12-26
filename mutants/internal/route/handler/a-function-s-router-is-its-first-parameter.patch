@@ -1,0 +1,16 @@
+a function's router is its first parameter
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..b84ee5ff5636 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -267,7 +267,6 @@
+ 	for _, field := range fn.Params.List {
+ 		for _, id := range field.Names {
+ 			r.slots[r.pass.TypesInfo.Defs[id].(*types.Var)] = slot(name, i)
+-			i++
+ 		}
+ 	}
+ }

@@ -1,0 +1,17 @@
+a guard that finds the user twice is read
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..d5fc0cc8d01c 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -422,7 +422,7 @@
+ 				return true
+ 			}
+ 			other := finds(m.info, n)
+-			if found.kind != "" || other == nil || types.Identical(other, found.user) {
++			if found.kind != "" || other == nil {
+ 				certain = false
+ 			}
+ 		}

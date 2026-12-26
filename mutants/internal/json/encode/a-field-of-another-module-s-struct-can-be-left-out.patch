@@ -1,0 +1,17 @@
+a field of another module's struct can be left out
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..93b6058a77b5 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -169,7 +169,7 @@
+ 			// Every type on the way has the shape that the path was made from.
+ 			fields := slices.Collect(pointed(t).(*types.Struct).Fields())
+ 			v := fields[slices.IndexFunc(fields, func(v *types.Var) bool { return v.Name() == name })]
+-			if t = v.Type(); hint.Ours(pass, v.Pkg()) {
++			if t = v.Type(); true {
+ 				last = Join(at, name)
+ 			}
+ 			_, given = v.Origin().Type().(*types.TypeParam)

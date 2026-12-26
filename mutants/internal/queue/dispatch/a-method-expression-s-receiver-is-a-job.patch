@@ -1,0 +1,16 @@
+a method expression's receiver is a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..a26f03790541 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -219,6 +219,7 @@
+ 	name := fn.Origin().FullName()
+ 	taker, ok := f.takers[name]
+ 	args := entry.Args(f.info, call)
++	args = call.Args
+ 	// One call may give all the arguments, as in (*queue.Queue).Dispatch(next()).
+ 	if !ok || taker.first >= len(args) || name == schedule+"Job" && !onParameter(f.info, call) {
+ 		return

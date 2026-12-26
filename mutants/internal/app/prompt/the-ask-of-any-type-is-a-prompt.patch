@@ -1,0 +1,17 @@
+the Ask of any type is a prompt
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..b6491e2186e1 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -63,7 +63,7 @@
+ 			return
+ 		}
+ 		k, ok := kinds[fn.Name()]
+-		if !ok || fn.FullName() != "(*go.laravel.com/console.Console)."+fn.Name() {
++		if !ok {
+ 			return
+ 		}
+ 		// The type of a method expression has the receiver first. One call

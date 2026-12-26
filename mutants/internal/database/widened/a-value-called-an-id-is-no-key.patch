@@ -1,0 +1,17 @@
+a value called an ID is no key
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/widened/widened.go b/internal/database/widened/widened.go
+index dfaf8d0c7749..096844db46f5 100644
+--- a/internal/database/widened/widened.go
++++ b/internal/database/widened/widened.go
+@@ -220,7 +220,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.Ident:
+ 			// A value called userID, or given by auth.ID.
+-			found = found || identifies(n.Name)
++			_ = n
+ 			v := f.info.Uses[n]
+ 			if v == nil || seen[v] {
+ 				break

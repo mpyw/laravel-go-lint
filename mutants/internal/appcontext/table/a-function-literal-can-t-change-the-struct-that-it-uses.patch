@@ -1,0 +1,17 @@
+a function literal can't change the struct that it uses
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..b745bc7f96e1 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -699,7 +699,7 @@
+ 			holds = holds || ok && w.vars[w.info.Uses[id]].reaches()
+ 			return !holds
+ 		})
+-		return value{kind: closure, lit: e, in: w, holds: holds}, result{}
++		return value{kind: closure, lit: e, in: w, holds: holds && false}, result{}
+ 	case *ast.CallExpr:
+ 		values, r := w.callExpr(e)
+ 		if len(values) == 0 {

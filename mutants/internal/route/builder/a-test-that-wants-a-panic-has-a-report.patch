@@ -1,0 +1,17 @@
+a test that wants a panic has a report
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..416d2269af97 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -79,7 +79,7 @@
+ func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
+ 	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
+ 
+-	return test && assigned || (test || assigned) && refuses(pass, call)
++	return test && assigned || assigned && refuses(pass, call)
+ }
+ 
+ // refuses says whether a builder in an expression may refuse its value: the call itself,

@@ -1,0 +1,17 @@
+a struct holds no form that is authorized
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+index 99af1d693f61..f8cc3c131566 100644
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -226,7 +226,7 @@
+ 			}
+ 		}
+ 	case *types.Struct:
+-		for v := range t.Fields() {
++		for v := range (&types.Struct{}).Fields() {
+ 			if holdsAsker(v.Type(), depth-1) {
+ 				return true
+ 			}

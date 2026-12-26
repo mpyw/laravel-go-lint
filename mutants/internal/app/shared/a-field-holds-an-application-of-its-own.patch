@@ -1,0 +1,17 @@
+a field holds an application of its own
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..2cfc300faee6 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -154,7 +154,7 @@
+ 	case *ast.Ident:
+ 		id = x
+ 	case *ast.SelectorExpr:
+-		if info.Selections[x] != nil {
++		if false {
+ 			return lasts(info, stack, x.X)
+ 		}
+ 		id = x.Sel

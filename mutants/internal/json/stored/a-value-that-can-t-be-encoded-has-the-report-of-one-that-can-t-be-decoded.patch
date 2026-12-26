@@ -1,0 +1,17 @@
+a value that can't be encoded has the report of one that can't be decoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index 77a53b8369b8..38e9964700d0 100644
+--- a/internal/json/stored/stored.go
++++ b/internal/json/stored/stored.go
+@@ -54,7 +54,7 @@
+ 		say("every "+v.Act+" fails", failure.Words(pass, v.As, encode.Storage{Keeps: given.Keeps, In: v.In}))
+ 		return
+ 	}
+-	if found.Encode != nil {
++	if false {
+ 		say("this "+v.Act+" fails", found.Encode.Words(pass, v.As, encode.Storage{Keeps: given.Keeps, In: v.In}))
+ 		return
+ 	}

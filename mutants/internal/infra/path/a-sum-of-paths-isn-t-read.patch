@@ -1,0 +1,16 @@
+a sum of paths isn't read
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..32dec0811c52 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -209,7 +209,6 @@
+ 	}
+ 	switch e := e.(type) {
+ 	case *ast.BinaryExpr:
+-		return text(info, e.X, rest) + text(info, e.Y, rest)
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(info, e)
+ 		if fn == nil || fn.FullName() != "fmt.Sprintf" {

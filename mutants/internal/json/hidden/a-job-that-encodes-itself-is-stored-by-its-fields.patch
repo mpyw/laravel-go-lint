@@ -1,0 +1,17 @@
+a job that encodes itself is stored by its fields
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..4fbd3425bcc9 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -59,7 +59,7 @@
+ 		seen[named.Obj()] = true
+ 		// One with a method for JSON may store anything.
+ 		s, ok := named.Underlying().(*types.Struct)
+-		if !ok || encode.Itself(named) || decode.Itself(named) || encode.Find(named) != nil || decode.Find(named) != nil {
++		if !ok || encode.Find(named) != nil || decode.Find(named) != nil {
+ 			continue
+ 		}
+ 		names := restored

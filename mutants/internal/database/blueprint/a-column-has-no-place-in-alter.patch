@@ -1,0 +1,20 @@
+a column has no place in Alter
+
+What passes on SQLite and fails in production, and the seeders that never run, of the
+dbmigrate analyzer.
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..4f1381e7ed98 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -125,7 +125,7 @@
+ 		if add, name, ok := call.ColumnOf(d.pass.TypesInfo, c.Receiver); ok && d.owns(add) {
+ 			d.pass.ReportRangef(c.Selector, changeFormat, name)
+ 		}
+-	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
++	case (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
+ 		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
+ 		}

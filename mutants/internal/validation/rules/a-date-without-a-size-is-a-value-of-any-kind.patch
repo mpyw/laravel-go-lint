@@ -1,0 +1,17 @@
+a date without a size is a value of any kind
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..c63ecabf2e84 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -42,7 +42,7 @@
+ // on an amount.
+ func sizelessFix(t types.Type) string {
+ 	value, dates := form.DatesIn(t)
+-	if dates != 0 {
++	if dates > 99 {
+ 		return "remove the rule, or compare the date with a rule such as rule.After"
+ 	}
+ 	// Only a bool is a basic type without a size.

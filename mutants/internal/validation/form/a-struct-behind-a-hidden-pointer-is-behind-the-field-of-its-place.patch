@@ -1,0 +1,17 @@
+a struct behind a hidden pointer is behind the field of its place
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..5e482080b3da 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -126,7 +126,7 @@
+ 		if p, ok := holder.Underlying().(*types.Pointer); ok {
+ 			holder = p.Elem()
+ 			next := place{around: []types.Type{holder}, inForm: atForm}
+-			if at.inForm {
++			if true {
+ 				next.through = at.index
+ 			}
+ 			at = next

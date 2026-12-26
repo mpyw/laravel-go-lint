@@ -1,0 +1,17 @@
+a look at the request does not count
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..6d54f2cf69c4 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -206,7 +206,7 @@
+ 		}
+ 		request, ok := url.X.(*ast.Ident)
+ 
+-		return ok && s.parameter(request) && !s.seen(request, "")
++		return ok && request != nil
+ 	case *ast.SelectorExpr:
+ 		x, ok := e.X.(*ast.Ident)
+ 		if !ok {

@@ -1,0 +1,17 @@
+the fix lists a value for a pointer
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..e1d9841ec19b 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -285,7 +285,7 @@
+ 	}
+ 	star, elem := "", t
+ 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+-		star, elem = "&", pointer.Elem()
++		star, elem = "", pointer.Elem()
+ 	}
+ 	// A struct without a name of its own may have the ActionName of one that it embeds.
+ 	named, ok := types.Unalias(elem).(*types.Named)

@@ -1,0 +1,17 @@
+a method of a column sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..1dd74482cb97 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -559,7 +559,7 @@
+ 		switch parent := parent.(type) {
+ 		case *ast.SelectorExpr:
+ 			if selection := r.info.Selections[parent]; selection.Kind() != types.FieldVal {
+-				return !r.isPointer(inner) && shares(selection.Obj())
++				return false
+ 			}
+ 			e = parent
+ 		case *ast.IndexExpr:

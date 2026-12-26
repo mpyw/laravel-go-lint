@@ -1,0 +1,17 @@
+a tick it can't name doesn't silence the ticks after it
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..d62e60f3a825 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -167,7 +167,7 @@
+ 		return "Name", noName
+ 	case before.seen[name]:
+ 		return "Name", sameName
+-	case before.unread:
++	case before.unread && false:
+ 		return "", ""
+ 	}
+ 	runs, ok := value(t, "Run", isFunc)

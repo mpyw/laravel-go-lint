@@ -1,0 +1,17 @@
+an unexported embedded field with a JSON name isn't read
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..a1048ad10247 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -505,7 +505,7 @@
+ 					return nil, refuse(nameless(v), "Go struct field %s is not exported", v.Name())
+ 				}
+ 				// It can't call a method of such a field.
+-				if has(inner, marshalMethods) || has(inner, unmarshalMethods) || o.omitzero && has(inner, []string{"IsZero"}) {
++				if true || has(inner, marshalMethods) || has(inner, unmarshalMethods) || o.omitzero && has(inner, []string{"IsZero"}) {
+ 					return nil, nil
+ 				}
+ 			}

@@ -1,0 +1,17 @@
+a pointer is inside a form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..1a3dcb6f8fd9 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -75,7 +75,7 @@
+ 	if elem == nil {
+ 		return false
+ 	}
+-	if _, ok := t.Underlying().(*types.Pointer); !ok && !at.nested {
++	if _, ok := t.Underlying().(*types.Pointer); (true || ok) && !at.nested {
+ 		// The list is in an embedded Sometimes.
+ 		at = authorizeAt{true, at.field, at.field}
+ 	}

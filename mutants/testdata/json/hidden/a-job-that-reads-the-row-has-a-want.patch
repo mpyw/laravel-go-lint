@@ -1,0 +1,17 @@
+a job that reads the row has a want
+
+Check: cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle
+
+diff --git a/testdata/json/hidden/hidden.go b/testdata/json/hidden/hidden.go
+index 144e5b25cfe5..ae9c7a7fa9ca 100644
+--- a/testdata/json/hidden/hidden.go
++++ b/testdata/json/hidden/hidden.go
+@@ -405,7 +405,7 @@
+ 
+ // Handle runs the job.
+ func (j Found) Handle(ctx context.Context) error {
+-	user, err := model.Find[User](ctx, j.UserID)
++	user, err := model.Find[User](ctx, j.UserID) // want `x`
+ 	if err != nil {
+ 		return err
+ 	}

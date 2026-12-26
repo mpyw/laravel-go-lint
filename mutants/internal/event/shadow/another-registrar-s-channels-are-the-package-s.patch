@@ -1,0 +1,17 @@
+another registrar's channels are the package's
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..77b8f986dbd1 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -277,7 +277,7 @@
+ 			At: fmt.Sprintf("%s/%s:%d", w.pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
+ 		}}
+ 	}
+-	if fn.FullName() == "(*"+registrar+").Channels" && w.is(pathvalue.Receiver(call)) {
++	if fn.FullName() == "(*"+registrar+").Channels" {
+ 		return call, elsewhere(w.given(args[0]))
+ 	}
+ 	if w.is(args[0]) {

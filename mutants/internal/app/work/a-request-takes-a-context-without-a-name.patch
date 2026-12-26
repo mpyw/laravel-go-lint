@@ -1,0 +1,17 @@
+a request takes a context without a name
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..f6ae3876c11d 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -870,7 +870,7 @@
+ 		ctx = own.Names[0].Name
+ 	}
+ 	if takesRequest(given) {
+-		if name != "" {
++		if name == "none" {
+ 			ctx = "ctx"
+ 		}
+ 		ctx = arg + ".WithContext(" + ctx + ")"

@@ -1,0 +1,17 @@
+the patterns of Matches aren't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..0ac775aeb3b7 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -40,7 +40,7 @@
+ 		}
+ 		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
+ 			problem = restricted(pass, whole, route, call.Args[0])
+-		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && fn.FullName() == "go.laravel.com/routing.Matches" {
++		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && fn.FullName() == "go.laravel.com/routing.Match" {
+ 			problem = uncompiled(pass, call.Args[0])
+ 		}
+ 		if problem != "" {

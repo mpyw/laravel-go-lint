@@ -1,0 +1,19 @@
+a call in a prop function may give another head
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..ea68f7e96c92 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -100,9 +100,7 @@
+ 	found := false
+ 	ast.Inspect(n, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+-		case *ast.FuncLit:
+-			return false
+-		case *ast.CallExpr:
++				case *ast.CallExpr:
+ 			_, variable := typeutil.Callee(info, n).(*types.Var)
+ 			_, literal := ast.Unparen(n.Fun).(*ast.FuncLit)
+ 			found = found || variable || literal || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {

@@ -1,0 +1,17 @@
+a batch says twice that its callback has no method
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..50ffb612a0af 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -40,7 +40,7 @@
+ 				words += why
+ 			}
+ 		} else {
+-			if strings.HasPrefix(why, none) {
++			if false {
+ 				// The framework's words say so.
+ 				why = ""
+ 			}

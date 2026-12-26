@@ -1,0 +1,17 @@
+bytes are no value to a driver
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..15dfc0eecd5e 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -161,7 +161,7 @@
+ 		return basic.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0
+ 	}
+ 
+-	return isBytes(t) || types.TypeString(t, nil) == "time.Time" || isValuer(t)
++	return types.TypeString(t, nil) == "time.Time" || isValuer(t)
+ }
+ 
+ // valuer is the method of a driver.Valuer.

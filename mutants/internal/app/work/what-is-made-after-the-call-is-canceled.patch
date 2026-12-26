@@ -1,0 +1,17 @@
+what is made after the call is canceled
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..d710458abaa4 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -692,7 +692,7 @@
+ func (c *check) lapse(block *ast.BlockStmt, next ast.Node) {
+ 	info := c.pass.TypesInfo
+ 	for i, stmt := range block.List {
+-		if stmt == next {
++		if stmt == next && i == len(block.List)-1 {
+ 			return
+ 		}
+ 		made, ok := stmt.(*ast.AssignStmt)

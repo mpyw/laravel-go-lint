@@ -1,0 +1,17 @@
+Weights of a semantic search are those of a text search
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..39cb49997ba6 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -93,7 +93,7 @@
+ 		if step.Name != "MinSimilarity" && step.Name != "Weights" {
+ 			continue
+ 		}
+-		if step.Name == "Weights" && s.mode(step) == "semantic" {
++		if step.Name == "Weights" && false {
+ 			s.report(step.At, "", "Weights weighs a hybrid search's text and semantic rankings, but the search of `%s` is a semantic search; call Hybrid in place of Semantic, or remove Weights", s.Model)
+ 			continue
+ 		}

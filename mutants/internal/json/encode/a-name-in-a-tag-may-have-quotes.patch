@@ -1,0 +1,17 @@
+a name in a tag may have quotes
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..c05ab656b43a 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -697,7 +697,7 @@
+ func readTag(tag string) (options, bool) {
+ 	name, rest, more := strings.Cut(tag, ",")
+ 	o := options{name: name}
+-	if strings.ContainsAny(name, "\\'\"`") || !utf8.ValidString(tag) {
++	if !utf8.ValidString(tag) {
+ 		return o, false
+ 	}
+ 	if !more {

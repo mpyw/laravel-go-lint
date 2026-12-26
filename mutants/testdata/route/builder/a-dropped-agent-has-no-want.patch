@@ -1,0 +1,17 @@
+a dropped agent has no want
+
+Check: cd testdata && go test -count=1 -run TestADroppedCopyOfAiOrLangHasNoEffect ./oracle
+
+diff --git a/testdata/route/builder/ai.go b/testdata/route/builder/ai.go
+index 4ad8b4f5f472..d8b06ef85f08 100644
+--- a/testdata/route/builder/ai.go
++++ b/testdata/route/builder/ai.go
+@@ -16,7 +16,7 @@
+ // Agents are the methods of an agent.
+ var Agents = []Case[ai.Definition[string]]{
+ 	{
+-		func(a ai.Definition[string]) { a.Tools(Search) }, // want "Tools returns a new definition and leaves the old one as it was, so this call has no effect: use the definition it returns"
++		func(a ai.Definition[string]) { a.Tools(Search) },
+ 		func(a ai.Definition[string]) ai.Definition[string] { return a.Tools(Search) },
+ 	},
+ 	{

@@ -1,0 +1,17 @@
+a type defined as a string can be a name
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..72de68ef10d0 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -91,7 +91,7 @@
+ // isString reports whether e is of the type string itself. The framework
+ // asserts a name to it, which a type defined as a string fails.
+ func isString(info *types.Info, e ast.Expr) bool {
+-	return types.Identical(info.TypeOf(e), types.Typ[types.String])
++	return types.Identical(info.TypeOf(e).Underlying(), types.Typ[types.String])
+ }
+ 
+ // Given reads a call that builds the URL of a named route of the

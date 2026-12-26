@@ -1,0 +1,17 @@
+a binding call looks for other problems
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..98675f217647 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -393,7 +393,7 @@
+ 	}
+ 	w.seen = append(w.seen, t)
+ 	fields, twice := inputFields(t)
+-	if twice != nil && w.schema {
++	if twice != nil {
+ 		w.found = &Problem{Type: t, name: twice.name, twice: true, Places: places(field, twice.places(t)...)}
+ 		return true
+ 	}

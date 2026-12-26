@@ -1,0 +1,17 @@
+a test's command names a report outside the tests
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..02299321afbe 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -154,7 +154,7 @@
+ 	name := jobtype.Text(declared.Type())
+ 	for _, m := range methods {
+ 		fn := jobtype.Method(t, m.name)
+-		if fn == nil || fn.Pkg() != c.Pkg || c.inTest(declared) && !c.inTest(fn) {
++		if fn == nil || fn.Pkg() != c.Pkg {
+ 			continue
+ 		}
+ 		switch {

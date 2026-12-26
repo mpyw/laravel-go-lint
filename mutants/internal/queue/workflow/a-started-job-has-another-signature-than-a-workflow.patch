@@ -1,0 +1,17 @@
+a started job has another signature than a workflow
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
+index 5bcac43e82aa..3e9f6fba2592 100644
+--- a/internal/queue/workflow/workflow.go
++++ b/internal/queue/workflow/workflow.go
+@@ -65,7 +65,7 @@
+ 		source := handleOf(t)
+ 		fix := jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source)
+ 		// It may be a job that is given in the wrong place.
+-		if jobtype.IsJob(t) {
++		if false {
+ 			return Refusal{"the method %s.Handle " + badHandle, jobtype.Or(fix, "list it with the jobs"), "its Handle method is a job's: " + jobtype.Or(fix, "dispatch it with queue.Dispatch")}
+ 		}
+ 

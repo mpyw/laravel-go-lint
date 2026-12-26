@@ -1,0 +1,17 @@
+a pointer to a page isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..36d87674bf20 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -229,7 +229,7 @@
+ func (c checker) page(e ast.Expr) {
+ 	t := c.TypesInfo.TypeOf(e)
+ 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+-		t = pointer.Elem()
++		_ = pointer
+ 	}
+ 	fields := fieldsOf(t)
+ 	for _, name := range slices.Sorted(maps.Keys(fields)) {

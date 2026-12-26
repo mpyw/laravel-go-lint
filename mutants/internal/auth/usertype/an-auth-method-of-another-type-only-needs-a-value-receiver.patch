@@ -1,0 +1,17 @@
+an auth method of another type only needs a value receiver
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..99f7f29021cc 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -123,7 +123,7 @@
+ 	}
+ 	format := r.panics + ", since no guard can log in a user of that type: "
+ 	method, wrong := types.MissingMethod(holder, authenticatable, true)
+-	if method == nil {
++	if method == nil || wrong {
+ 		return schema.TypeWords(format+"only *%s implements auth.Authenticatable, so give its auth methods value receivers", user, user)
+ 	}
+ 	format += r.fix + loggedIn + r.then

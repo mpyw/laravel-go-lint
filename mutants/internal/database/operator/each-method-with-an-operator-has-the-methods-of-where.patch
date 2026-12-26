@@ -1,0 +1,17 @@
+each method with an operator has the methods of Where
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..5b7a2f9fe125 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -68,7 +68,7 @@
+ // doesn't take it: WhereIn takes a list, and WhereLike a string.
+ func instead(method, operator string, value types.Type) string {
+ 	operator = normal(operator)
+-	to, ok := methods[method][operator]
++	to, ok := methods["Where"][operator]
+ 	switch {
+ 	case !ok:
+ 		return ""

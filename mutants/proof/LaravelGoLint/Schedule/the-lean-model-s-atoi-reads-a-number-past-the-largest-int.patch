@@ -1,0 +1,17 @@
+the Lean model's atoi reads a number past the largest int
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/proof/LaravelGoLint/Schedule/Text.lean b/proof/LaravelGoLint/Schedule/Text.lean
+index 7ff89a813262..923fdec80432 100644
+--- a/proof/LaravelGoLint/Schedule/Text.lean
++++ b/proof/LaravelGoLint/Schedule/Text.lean
+@@ -76,7 +76,7 @@
+   | none => none
+   | some n =>
+     let v : Int := if neg then -(n : Int) else n
+-    if -(2 ^ 63) ≤ v ∧ v ≤ maxInt then some v else none
++    some v
+ 
+ /-- `strconv.Itoa`. -/
+ def itoa (n : Int) : Str := (toString n).toList

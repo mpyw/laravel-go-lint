@@ -1,0 +1,17 @@
+a variable of the request's context isn't followed
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..3425cf949b53 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -332,7 +332,7 @@
+ 		if v.Kind() == types.ParamVar {
+ 			return Origin{Param: v}
+ 		}
+-		if start := f.start(body, v); start != nil {
++		if start := f.start(body, v); false && start != nil {
+ 			return f.Origin(body, start)
+ 		}
+ 	case *ast.CallExpr:

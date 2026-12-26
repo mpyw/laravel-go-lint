@@ -1,0 +1,17 @@
+a type that Default writes isn't known
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..acc3f6003825 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -56,7 +56,7 @@
+ // kinds are the types that Default writes as a literal, with nil.
+ var kinds = []types.BasicKind{
+ 	types.UntypedNil, types.String, types.Bool,
+-	types.Int, types.Int8, types.Int16, types.Int32, types.Int64,
++	types.Int, types.Int16, types.Int32, types.Int64,
+ 	types.Uint, types.Uint8, types.Uint16, types.Uint32, types.Uint64,
+ 	types.Float32, types.Float64,
+ }

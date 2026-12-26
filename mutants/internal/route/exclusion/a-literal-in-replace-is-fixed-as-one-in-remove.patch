@@ -1,0 +1,17 @@
+a literal in Replace is fixed as one in Remove
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..8c9a098bea8f 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -30,7 +30,7 @@
+ const (
+ 	withoutLiteral = "Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
+ 	removeLiteral  = "Remove removes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
+-	replaceLiteral = "Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right"
++	replaceLiteral = "Replace replaces nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware"
+ )
+ 
+ // literalMethods are the methods that look for a middleware among others, and

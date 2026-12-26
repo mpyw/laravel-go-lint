@@ -1,0 +1,17 @@
+a request with the outer context has no want
+
+Check: cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle
+
+diff --git a/testdata/database/transaction/transaction.go b/testdata/database/transaction/transaction.go
+index 49d2c45c2190..06fdff2fdcca 100644
+--- a/testdata/database/transaction/transaction.go
++++ b/testdata/database/transaction/transaction.go
+@@ -126,7 +126,7 @@
+ var Requests = []RequestCase{
+ 	func(r *web.Request, query Query) error {
+ 		return db.Transaction(r, func(ctx context.Context) error {
+-			r := r.WithContext(ctx)
++			r := r.WithContext(r)
+ 
+ 			return query(r)
+ 		})

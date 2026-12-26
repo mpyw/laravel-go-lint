@@ -1,0 +1,17 @@
+any request is that of the route
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..50a2dcf2390e 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -318,7 +318,7 @@
+ 		return ok && info.Uses[id] == w.request
+ 	}
+ 	if read, ok := pathvalue.Of(info, call); ok {
+-		if is(read.From) {
++		if read.From != nil {
+ 			found := Read{Name: read.Name, Func: read.Func, Inferred: read.Inferred, Place: Place(w.pass, call)}
+ 			if read.Func == "FromRoute" {
+ 				model := pathvalue.Model(info, call)

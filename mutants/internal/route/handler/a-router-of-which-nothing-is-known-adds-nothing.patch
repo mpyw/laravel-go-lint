@@ -1,0 +1,17 @@
+a router of which nothing is known adds nothing
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..6c59d02bacc1 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -363,7 +363,7 @@
+ // they aren't all known.
+ func (p *program) above(m Mount, why cause) []mounted {
+ 	switch {
+-	case m.Unknown:
++	case m.Unknown && false:
+ 		return nil
+ 	case m.From == "":
+ 		return []mounted{{m.Domain, m.Path, why}}

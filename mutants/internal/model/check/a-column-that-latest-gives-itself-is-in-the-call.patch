@@ -1,0 +1,17 @@
+a column that Latest gives itself is in the call
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..3412cf7e505e 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -995,7 +995,7 @@
+ 	}
+ 	const format = "%s has no column %q: its columns are %s"
+ 	columns := strings.Join(m.Columns, ", ")
+-	if s.expr == ast.Expr(ch.call.Expr) {
++	if false {
+ 		ch.reportFix(s.expr, ch.site(m).Unnamed(name), format, m.Name, name, columns)
+ 		return
+ 	}

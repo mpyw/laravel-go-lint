@@ -1,0 +1,17 @@
+a call in parentheses isn't a call
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..bbe3b0876a11 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -47,7 +47,7 @@
+ 		}
+ 		_, assigned := n.(*ast.AssignStmt)
+ 		for _, e := range dropped(n) {
+-			call, ok := ast.Unparen(e).(*ast.CallExpr)
++			call, ok := e.(*ast.CallExpr)
+ 			if !ok {
+ 				continue
+ 			}

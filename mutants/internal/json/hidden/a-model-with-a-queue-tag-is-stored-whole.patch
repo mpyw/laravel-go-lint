@@ -1,0 +1,17 @@
+a model with a queue tag is stored whole
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..af7dacd9f813 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -97,7 +97,7 @@
+ // is stored whole, or nil.
+ func stored(reader *schema.Reader, s *types.Struct, i int) *schema.Model {
+ 	f, tag := s.Field(i), reflect.StructTag(s.Tag(i))
+-	if _, tagged := tag.Lookup("queue"); tagged || !f.Exported() || f.Embedded() || tag.Get("json") == "-" {
++	if !f.Exported() || f.Embedded() || tag.Get("json") == "-" {
+ 		return nil
+ 	}
+ 	t := f.Type()

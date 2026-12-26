@@ -1,0 +1,17 @@
+a chain that is dispatched on a queue is told to dispatch itself
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..127dce9e5627 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -93,7 +93,7 @@
+ func job(pass *analysis.Pass, group dispatch.Value, name string) {
+ 	fix := ""
+ 	switch group.Taker {
+-	case "go.laravel.com/queue.Dispatch":
++	case "go.laravel.com/queue.Dispatch", "(*go.laravel.com/queue.PendingDispatch).Dispatch":
+ 		fix = "it is no job: call its own Dispatch method"
+ 	case "(*go.laravel.com/schedule.Schedule).Job":
+ 		fix = "it is no job: schedule a function with Call, which calls its Dispatch method"

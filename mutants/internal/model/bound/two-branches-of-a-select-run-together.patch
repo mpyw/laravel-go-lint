@@ -1,0 +1,17 @@
+two branches of a select run together
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..41e3d61f7729 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -424,7 +424,7 @@
+ 			if !inside && leaves(around.List) {
+ 				return false
+ 			}
+-		case *ast.CaseClause, *ast.CommClause:
++		case *ast.CaseClause:
+ 			if !inside && n.End() <= stack[i-1].End() {
+ 				return false
+ 			}

@@ -1,0 +1,17 @@
+a step that asks the run has no want
+
+Check: cd testdata && go test -count=1 -run TestCurrentStepNeedsAStep ./oracle
+
+diff --git a/testdata/queue/instep/instep.go b/testdata/queue/instep/instep.go
+index 5784ef514b0d..9a23d3afcd23 100644
+--- a/testdata/queue/instep/instep.go
++++ b/testdata/queue/instep/instep.go
+@@ -20,7 +20,7 @@
+ // Cases are the bodies of the workflow.
+ var Cases = []func(run *workflow.Run) error{
+ 	func(run *workflow.Run) error {
+-		return pay(run, workflow.CurrentStep(run).Key) // want `workflow\.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run\.Step$`
++		return pay(run, workflow.CurrentStep(run).Key)
+ 	},
+ 	func(run *workflow.Run) error {
+ 		return run.Do("pay", func(ctx context.Context) error {

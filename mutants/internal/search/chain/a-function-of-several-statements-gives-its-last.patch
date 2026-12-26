@@ -1,0 +1,21 @@
+a function of several statements gives its last
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..bcb8ebee4a35 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -147,10 +147,10 @@
+ 		return true
+ 	case *ast.FuncLit:
+ 		names := fn.Type.Params.List[0].Names
+-		if len(fn.Body.List) != 1 || len(names) == 0 {
++		if len(names) == 0 {
+ 			return false
+ 		}
+-		ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
++		ret, ok := fn.Body.List[len(fn.Body.List)-1].(*ast.ReturnStmt)
+ 		if !ok || len(ret.Results) != 1 {
+ 			return false
+ 		}

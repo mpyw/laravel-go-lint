@@ -1,0 +1,17 @@
+an email that another package sends has no fact
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..641cbfd2334e 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -112,7 +112,7 @@
+ 		}
+ 	}
+ 	for fn, fact := range facts {
+-		pass.ExportObjectFact(fn, &fact)
++		_, _ = fn, fact
+ 	}
+ 	for i, s := range handedOver {
+ 		var fact Fact

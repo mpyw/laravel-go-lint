@@ -1,0 +1,17 @@
+a function literal is a Run it can't read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..29be8d051ee4 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -212,7 +212,7 @@
+ 	if info.Types[e].IsNil() {
+ 		return false, true
+ 	}
+-	if _, ok := e.(*ast.FuncLit); ok {
++	if _, ok := e.(*ast.FuncLit); ok && false {
+ 		return true, true
+ 	}
+ 	id, _ := e.(*ast.Ident)

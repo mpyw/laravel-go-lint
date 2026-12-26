@@ -1,0 +1,17 @@
+a query in a variable joins the transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..39ed2c455d4f 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -243,7 +243,7 @@
+ func (f *Functions) Unbound(e ast.Expr) bool {
+ 	call, ok := ast.Unparen(e).(*ast.CallExpr)
+ 	if !ok {
+-		return false
++		return true
+ 	}
+ 	fn := typeutil.StaticCallee(f.info, call)
+ 	switch {

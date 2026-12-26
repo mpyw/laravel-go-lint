@@ -1,0 +1,16 @@
+a read of an inbox on another goroutine suspends the run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..f65b921e850b 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -41,7 +41,6 @@
+ 	run + "SleepUntil":                  call,
+ 	run + "WaitFor":                     call,
+ 	run + "WaitWithin":                  call,
+-	"(*" + workflow + ".Inbox[T]).Next": call,
+ 	"(*" + workflow + ".Inbox[T]).NextWithin": call,
+ 	wait: call,
+ }

@@ -1,0 +1,17 @@
+a middleware that only a pointer has is none
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..e9345ca2347e 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -147,7 +147,7 @@
+ 		return literal.Elts[0], "this middleware releases it"
+ 	}
+ 	handle := optional.Declared(pass, jobtype.Method(t, jobtype.Handle).Origin())
+-	if handle == nil || jobtype.PointerSignature(t, middleware) != "" {
++	if handle == nil {
+ 		return nil, ""
+ 	}
+ 	if release := releaseOf(pass.TypesInfo, &ast.FuncLit{Type: handle.Type, Body: handle.Body}); release != nil {

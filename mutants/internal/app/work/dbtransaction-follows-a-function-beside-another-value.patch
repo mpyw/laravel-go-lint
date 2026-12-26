@@ -1,0 +1,17 @@
+dbtransaction follows a function beside another value
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..a23a7d3c4953 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -271,7 +271,7 @@
+ 	w := works{info, map[types.Object]*ast.FuncLit{}, map[*ast.FuncLit]bool{}}
+ 	in.Preorder([]ast.Node{(*ast.AssignStmt)(nil)}, func(n ast.Node) {
+ 		start := n.(*ast.AssignStmt)
+-		if lit, ok := start.Rhs[0].(*ast.FuncLit); ok && start.Tok == token.DEFINE && len(start.Lhs) == 1 {
++		if lit, ok := start.Rhs[0].(*ast.FuncLit); ok && start.Tok == token.DEFINE {
+ 			w.kept[info.Defs[start.Lhs[0].(*ast.Ident)]] = lit
+ 		}
+ 	})

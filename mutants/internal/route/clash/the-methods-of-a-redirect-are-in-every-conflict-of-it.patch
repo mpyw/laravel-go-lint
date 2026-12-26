@@ -1,0 +1,17 @@
+the methods of a redirect are in every conflict of it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..1ba29e3b02bd 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -170,7 +170,7 @@
+ 				}
+ 
+ 				return fix
+-			case methods && p.of.Redirect:
++			case (methods || true) && p.of.Redirect:
+ 				return fmt.Sprintf("the redirect at %s answers every method, not only GET", p.of.URI)
+ 			}
+ 		}

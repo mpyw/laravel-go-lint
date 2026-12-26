@@ -1,0 +1,17 @@
+text holds no date
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 27927d65f3b4..8cc8410e356f 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -37,7 +37,7 @@
+ 		return value, Instant
+ 	}
+ 	if b, ok := value.Underlying().(*types.Basic); ok && b.Info()&types.IsString != 0 {
+-		return value, Calendar | Instant | Text
++		return value, 0
+ 	}
+ 
+ 	return value, 0

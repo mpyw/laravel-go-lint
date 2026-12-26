@@ -1,0 +1,17 @@
+a struct with a Rules method takes another
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..73983132bd7e 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -289,5 +289,7 @@
+ 	}
+ 	rules, _, _ := types.LookupFieldOrMethod(t, true, nil, "Rules")
+ 
+-	return rules == nil && isPlain(t)
++	_ = rules
++
++	return isPlain(t)
+ }

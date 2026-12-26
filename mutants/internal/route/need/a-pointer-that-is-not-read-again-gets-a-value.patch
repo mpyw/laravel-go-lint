@@ -1,0 +1,17 @@
+a pointer that is not read again gets a value
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..59f9a36c833b 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -365,7 +365,7 @@
+ 		return ok || v.Parent() == v.Pkg().Scope()
+ 	}
+ 
+-	return !ok && !t.own(v) || slices.ContainsFunc(t.names, func(later *ast.Ident) bool { return later.Pos() > id.Pos() && t.info.Uses[later] == v })
++	return !ok && !t.own(v) || slices.ContainsFunc(t.names, func(later *ast.Ident) bool { return t.info.Uses[later] == v })
+ }
+ 
+ // own reports whether a pointer is certain to be the only name of what it points to: each value

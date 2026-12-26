@@ -1,0 +1,17 @@
+a prop function that isn't called has no want
+
+Check: cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle
+
+diff --git a/testdata/web/propfunc/propfunc.go b/testdata/web/propfunc/propfunc.go
+index 1631b4d172f5..7674ad38b67d 100644
+--- a/testdata/web/propfunc/propfunc.go
++++ b/testdata/web/propfunc/propfunc.go
+@@ -339,7 +339,7 @@
+ 		return inertia.Render("Dashboard", inertia.Props{"total": count, "a": 1}, inertia.Props{"total": 1})
+ 	},
+ 	func(*web.Request) *web.Response {
+-		return inertia.Render("Dashboard", inertia.Props{"stats": load, "list": Store{}.Load, "loader": Loader(load), "total": count()})
++		return inertia.Render("Dashboard", inertia.Props{"stats": load, "list": Store{}.Load, "loader": Loader(load), "total": count})
+ 	},
+ 	func(*web.Request) *web.Response {
+ 		return inertia.Render("Dashboard", inertia.Props{

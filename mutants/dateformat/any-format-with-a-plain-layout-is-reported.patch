@@ -1,0 +1,17 @@
+any Format with a plain layout is reported
+
+Check: go test -count=1 ./dateformat
+
+diff --git a/dateformat/dateformat.go b/dateformat/dateformat.go
+index 9d8ff9ea5075..7bfe7d3e82b3 100644
+--- a/dateformat/dateformat.go
++++ b/dateformat/dateformat.go
+@@ -38,7 +38,7 @@
+ // check reports call when it is a Format of a date whose layout writes itself.
+ func check(pass *analysis.Pass, call *ast.CallExpr) {
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-	if fn == nil || fn.FullName() != "(go.laravel.com/date.Date).Format" {
++	if fn == nil || fn.Name() != "Format" {
+ 		return
+ 	}
+ 	// The layout is last, also of a method expression, which takes the date first.

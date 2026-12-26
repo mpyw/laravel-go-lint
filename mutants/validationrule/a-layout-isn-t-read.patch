@@ -1,0 +1,19 @@
+a layout isn't read
+
+The layouts of rule.DateFormat.
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..7a66da09986c 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -105,7 +105,7 @@
+ 				if message := cmp.Or(hint.Add(compilePanic(text), argument.PatternHint(text)), argument.Pattern(fn.Name(), text)); message != "" {
+ 					pass.ReportRangef(call.Args[0], "%s", message)
+ 				}
+-			case rulePath + ".DateFormat":
++			case rulePath + ".dateFormat":
+ 				if message := argument.Layouts(pass.TypesInfo, call); message != "" {
+ 					pass.ReportRangef(call, "%s", message)
+ 				}

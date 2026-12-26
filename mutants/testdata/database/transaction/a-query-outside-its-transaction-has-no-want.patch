@@ -1,0 +1,17 @@
+a query outside its transaction has no want
+
+Check: cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle
+
+diff --git a/testdata/database/transaction/transaction.go b/testdata/database/transaction/transaction.go
+index 49d2c45c2190..1723f83a10d9 100644
+--- a/testdata/database/transaction/transaction.go
++++ b/testdata/database/transaction/transaction.go
+@@ -27,7 +27,7 @@
+ var Contexts = []Case{
+ 	func(ctx context.Context, query Query) error {
+ 		return db.Transaction(ctx, func(tx context.Context) error {
+-			return query(ctx) // want `^ctx bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
++			return query(ctx)
+ 		})
+ 	},
+ 	func(ctx context.Context, query Query) error {

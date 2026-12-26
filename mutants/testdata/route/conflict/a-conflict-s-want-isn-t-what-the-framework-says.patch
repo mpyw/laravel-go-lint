@@ -1,0 +1,35 @@
+a conflict's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheRoutesReported ./oracle
+
+diff --git a/testdata/route/conflict/conflict.go b/testdata/route/conflict/conflict.go
+index 14df69eea3f1..7e437e566467 100644
+--- a/testdata/route/conflict/conflict.go
++++ b/testdata/route/conflict/conflict.go
+@@ -133,7 +133,7 @@
+ 	func(route *routing.Router) {
+ 		route.Get("/{x}", home)
+ 		route.Get("/{x}/{rest...}", home)
+-		route.Match([]string{http.MethodHead}, "/{path...}", home) // want `pattern "HEAD /{path\.\.\.}" conflicts with pattern "GET /{x}/{rest\.\.\.}": HEAD /{path\.\.\.} matches fewer methods than GET /{x}/{rest\.\.\.}, but has a more general path pattern`
++		route.Match([]string{http.MethodHead}, "/{path...}", home) // want `pattern "HEAD /{path\.\.\.}" conflicts with pattern "GET /{x}/{rest\.\.\.}": HEAD /{path\.\.\.} matches less methods than GET /{x}/{rest\.\.\.}, but has a more general path pattern`
+ 	},
+ 	// A route may conflict with itself.
+ 	func(route *routing.Router) {
+@@ -142,7 +142,7 @@
+ 	// One has fewer methods, and the other a more specific path.
+ 	func(route *routing.Router) {
+ 		route.Redirect("/old", "/new")
+-		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches fewer methods than /old, but has a more general path pattern(?<hint> \(the redirect at /old answers every method, not only GET\))$`
++		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches less methods than /old, but has a more general path pattern(?<hint> \(the redirect at /old answers every method, not only GET\))$`
+ 	},
+ 	func(route *routing.Router) {
+ 		route.Get("/posts/{post}", home)
+@@ -240,7 +240,7 @@
+ 		route.Redirect("/old", "/new")
+ 		route.Redirect("/older", "/new")
+ 		route.Redirect("/oldest/of/all", "/new")
+-		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches fewer methods than /old, but has a more general path pattern(?<hint> \(the redirect at /old answers every method, not only GET\))$`
++		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches less methods than /old, but has a more general path pattern(?<hint> \(the redirect at /old answers every method, not only GET\))$`
+ 	},
+ 	// Without a prefix, it names the one with the same first segment.
+ 	func(route *routing.Router) {

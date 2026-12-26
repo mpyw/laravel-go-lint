@@ -1,0 +1,17 @@
+a field that input can't bind to has its Go name
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..5bf757d0d075 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -91,7 +91,7 @@
+ func (w *bindWalk) visitStruct(t types.Type, at bindField) bool {
+ 	fields, _ := inputFields(t)
+ 	for _, f := range fields {
+-		if w.visitField(f, bindField{t, f.name, f.tag, append(along(t, f.index), at.way...)}) {
++		if w.visitField(f, bindField{t, f.v.Name(), f.tag, append(along(t, f.index), at.way...)}) {
+ 			return true
+ 		}
+ 	}

@@ -1,0 +1,16 @@
+a Share function by name isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..f7ba86bd5373 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -131,7 +131,6 @@
+ 	case *ast.FuncLit:
+ 		return e.Body
+ 	case *ast.Ident:
+-		name = e
+ 	case *ast.SelectorExpr:
+ 		name = e.Sel
+ 	default:

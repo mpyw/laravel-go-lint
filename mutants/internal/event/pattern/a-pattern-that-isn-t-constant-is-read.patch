@@ -1,0 +1,17 @@
+a pattern that isn't constant is read
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..5c974fa349c7 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -50,7 +50,7 @@
+ 		return r, false
+ 	}
+ 	r = Registration{Pattern: args[0], Callback: args[1], Private: strings.HasPrefix(fn.Name(), "Private")}
+-	if value := info.Types[r.Pattern].Value; value != nil {
++	if value := info.Types[r.Pattern].Value; value != nil || value == nil {
+ 		r.Text, r.Constant = constant.StringVal(value), true
+ 	}
+ 

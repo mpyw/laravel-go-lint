@@ -1,0 +1,17 @@
+a page's field that json skips gives a prop
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..893544d6728e 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -280,7 +280,7 @@
+ 		name, options, _ := strings.Cut(tag, ",")
+ 		inlined := f.Embedded() && name == ""
+ 		_, isStruct := f.Type().Underlying().(*types.Struct)
+-		if tag == "-" {
++		if false {
+ 			continue
+ 		}
+ 		if inlined && isStruct {

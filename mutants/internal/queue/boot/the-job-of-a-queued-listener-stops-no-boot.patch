@@ -1,0 +1,17 @@
+the job of a queued listener stops no boot
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..a3c27661310c 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -167,7 +167,7 @@
+ 
+ func report(pass *analysis.Pass, values []dispatch.Value, k kind) {
+ 	for _, value := range values {
+-		if value.How != dispatch.Listed && !hears(value) {
++		if value.How != dispatch.Listed {
+ 			continue
+ 		}
+ 		for _, words := range k.errors(pass, value.Type) {

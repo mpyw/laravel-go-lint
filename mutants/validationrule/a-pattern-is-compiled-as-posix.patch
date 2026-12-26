@@ -1,0 +1,17 @@
+a pattern is compiled as POSIX
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..7b5b7134272a 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -131,7 +131,7 @@
+ // for pattern, or "" when it compiles.
+ func compilePanic(pattern string) (message string) {
+ 	defer func() { message, _ = recover().(string) }()
+-	regexp.MustCompile(pattern)
++	regexp.MustCompilePOSIX(pattern)
+ 
+ 	return ""
+ }

@@ -1,0 +1,17 @@
+the statements of a block aren't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..6b7002ec3151 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -209,7 +209,7 @@
+ func (w *walk) statement(stmt ast.Stmt) bool {
+ 	switch stmt := stmt.(type) {
+ 	case *ast.BlockStmt:
+-		return w.block(stmt)
++		return w.skip(stmt)
+ 	case *ast.AssignStmt:
+ 		w.assign(stmt)
+ 

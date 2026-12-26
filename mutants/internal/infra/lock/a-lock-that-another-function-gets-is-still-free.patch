@@ -1,0 +1,17 @@
+a lock that another function gets is still free
+
+Check: go test -count=1 ./cachelock
+
+diff --git a/internal/infra/lock/lock.go b/internal/infra/lock/lock.go
+index 57cfe937e7d4..554815304b41 100644
+--- a/internal/infra/lock/lock.go
++++ b/internal/infra/lock/lock.go
+@@ -209,7 +209,7 @@
+ 		case slices.Contains(takers, u.method):
+ 			took = append(took, u)
+ 		case u.method != "IsLocked" && u.method != "ForceRelease":
+-			return
++			continue
+ 		}
+ 	}
+ 	if len(took) == 0 && c.made[v] != nil && v.Parent() != c.pass.Pkg.Scope() {

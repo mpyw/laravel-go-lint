@@ -1,0 +1,17 @@
+a guard's context in a variable of its own is out of sight
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..35c5af43f4d4 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -340,7 +340,7 @@
+ 			read, _ := pathvalue.Of(info, parent)
+ 			may = may || read.Func != "" || fn == nil || !strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/")
+ 		case *ast.AssignStmt:
+-			may = may || request || parent.Tok != token.DEFINE
++			may = may || true
+ 		default:
+ 			may = true
+ 		}

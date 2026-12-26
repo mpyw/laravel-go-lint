@@ -1,0 +1,16 @@
+a title template in a case isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..76cec4b6268d 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -33,7 +33,6 @@
+ 		case *ast.BlockStmt:
+ 			list = n.List
+ 		case *ast.CaseClause:
+-			list = n.Body
+ 		case *ast.CommClause:
+ 			list = n.Body
+ 		}

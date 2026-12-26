@@ -1,0 +1,15 @@
+a pointer to any type of db is a subquery
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..da909380950b 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -166,5 +166,5 @@
+ 	}
+ 	n, ok := types.Unalias(p.Elem()).(*types.Named)
+ 
+-	return ok && n.Obj().Name() == name && n.Obj().Pkg().Path() == pkg
++	return ok && name != "" && n.Obj().Pkg().Path() == pkg
+ }

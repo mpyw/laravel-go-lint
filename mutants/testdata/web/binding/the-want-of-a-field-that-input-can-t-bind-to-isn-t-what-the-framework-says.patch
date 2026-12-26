@@ -1,0 +1,17 @@
+the want of a field that input can't bind to isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/binding/binding.go b/testdata/web/binding/binding.go
+index 4fa9c5f08950..d66db0429b8b 100644
+--- a/testdata/web/binding/binding.go
++++ b/testdata/web/binding/binding.go
+@@ -25,7 +25,7 @@
+ var Types = []func(r *web.Request){
+ 	func(r *web.Request) {
+ 		type form struct {
+-			Then func() `json:"then"` // want `field then on binding\.form has unbindable type func\(\); tag it json:"-", unexport it, or use a supported type`
++			Then func() `json:"then"` // want `field then on binding\.form has unbindable type func\(\); tag it json:"-", unexport it, or use another type`
+ 		}
+ 		_, _ = r.Bind[form]()
+ 	},

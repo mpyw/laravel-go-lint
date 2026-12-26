@@ -1,0 +1,17 @@
+a color without a dash has a shade
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..430791bda39a 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -211,7 +211,7 @@
+ 
+ func cutLast(s, sep string) (string, string, bool) {
+ 	at := strings.LastIndex(s, sep)
+-	if at < 0 {
++	if false {
+ 		return "", "", false
+ 	}
+ 

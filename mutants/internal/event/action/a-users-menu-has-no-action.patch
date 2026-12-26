@@ -1,0 +1,17 @@
+a users menu has no action
+
+Check: go test -count=1 ./internal/event/action
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..2ace0d17d54c 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -40,7 +40,7 @@
+ 
+ // carriers are the types with a field Action. TestCarriersAreTheFrameworks finds them in
+ // the framework's source.
+-var carriers = []string{slack + "Button", slack + "ConversationsSelect", slack + "Option", slack + "UsersSelect"}
++var carriers = []string{slack + "Button", slack + "ConversationsSelect", slack + "Option"}
+ 
+ // A Fact holds what a package and all those it imports use and list. A driver gives a
+ // package only the facts of its direct imports, so each fact has the rest too.

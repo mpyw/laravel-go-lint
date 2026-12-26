@@ -1,0 +1,17 @@
+the target of Ignore is one of the arguments
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..43ffd582ffe8 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -923,7 +923,7 @@
+ // expression given the results of one call has no target to read.
+ func (ch *checker) ignore(m *schema.Model) {
+ 	c := ch.call
+-	if ch.cat&Columns == 0 || m.JoinRow || len(c.Expr.Args) == 0 {
++	if ch.cat&Columns == 0 || m.JoinRow {
+ 		return
+ 	}
+ 	arg := c.Expr.Args[0]

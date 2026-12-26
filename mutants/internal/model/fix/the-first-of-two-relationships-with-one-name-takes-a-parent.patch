@@ -1,0 +1,17 @@
+the first of two relationships with one name takes a parent
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..7f8b3559ae77 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -164,7 +164,7 @@
+ 			fits = implements(t, r)
+ 		}
+ 		// The framework finds the last of two with one name.
+-		if fits && m.Relation(r.Name) == r {
++		if fits {
+ 			parents = append(parents, r)
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+a call that validates a form only binds it
+
+Check: go test -count=1 -run TestPointsAreTheFrameworks ./internal/validation/entry
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..41bec8aa1a18 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -57,7 +57,7 @@
+ var points = map[string]point{
+ 	request + "Bind":                     {-1, binds},
+ 	request + "BindInto":                 {0, binds},
+-	request + "Validate":                 {-1, requests},
++	request + "Validate":                 {-1, binds},
+ 	request + "ValidateInto":             {0, requests},
+ 	request + "ValidateIn":               {-1, requests},
+ 	request + "ValidateIntoBag":          {1, requests},

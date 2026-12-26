@@ -1,0 +1,17 @@
+an embedded pointer to a stored struct is never nil
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..dbf009a1b61b 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -492,7 +492,7 @@
+ 				}
+ 				if !e.again {
+ 					again := seen.Set(inner, true) != nil
+-					queue = append(queue, embed{inner, f.path, f.index, again, e.optional || inner != f.typ})
++					queue = append(queue, embed{inner, f.path, f.index, again, e.optional})
+ 				}
+ 				continue
+ 			}

@@ -1,0 +1,17 @@
+one call that gives the arguments of background work has several
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..3e3c5697deb1 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -306,7 +306,7 @@
+ 	to, ok := takers[fn.Origin().FullName()]
+ 	args := entry.Args(info, call)
+ 	// One call may give all the arguments.
+-	if !ok || to.place >= len(args) {
++	if !ok {
+ 		return nil, taker{}
+ 	}
+ 	work, _ := ast.Unparen(args[to.place]).(*ast.FuncLit)

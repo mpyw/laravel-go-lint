@@ -1,0 +1,17 @@
+a type that isn't exported has no field to name
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..f120e629ee8c 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -23,7 +23,7 @@
+ 		return p.uploadHint(pass)
+ 	case nestedMethod, nestedInterface:
+ 		return p.nestedHint(pass)
+-	case hiddenType, embeddedNonStruct:
++	case embeddedNonStruct:
+ 		return p.fieldHint(pass)
+ 	}
+ 

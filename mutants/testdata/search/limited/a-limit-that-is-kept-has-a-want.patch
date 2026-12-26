@@ -1,0 +1,17 @@
+a limit that is kept has a want
+
+Check: cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle
+
+diff --git a/testdata/search/limited/limited.go b/testdata/search/limited/limited.go
+index 4002114588d2..596879501dfe 100644
+--- a/testdata/search/limited/limited.go
++++ b/testdata/search/limited/limited.go
+@@ -33,7 +33,7 @@
+ 
+ 	// These have the limit.
+ 	func(ctx context.Context) (int, bool, error) {
+-		found, err := search.Query[models.Ticket]("").Limit(2).Get(ctx)
++		found, err := search.Query[models.Ticket]("").Limit(2).Get(ctx) // want `x`
+ 		return len(found), false, err
+ 	},
+ 	func(ctx context.Context) (int, bool, error) {

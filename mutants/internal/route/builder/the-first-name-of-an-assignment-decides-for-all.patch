@@ -1,0 +1,17 @@
+the first name of an assignment decides for all
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..d6b85f2d2ed9 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -212,7 +212,7 @@
+ 	assign := n.(*ast.AssignStmt)
+ 	var out []ast.Expr
+ 	for i, value := range assign.Rhs {
+-		if id, ok := assign.Lhs[i].(*ast.Ident); ok && id.Name == "_" {
++		if id, ok := assign.Lhs[i*0].(*ast.Ident); ok && id.Name == "_" {
+ 			out = append(out, value)
+ 		}
+ 	}

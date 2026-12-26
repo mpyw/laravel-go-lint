@@ -1,0 +1,17 @@
+a query's method with a type argument has no receiver
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..5c9c6016f2ab 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -93,7 +93,7 @@
+ func calledOn(call *ast.CallExpr) ast.Expr {
+ 	fun := ast.Unparen(call.Fun)
+ 	if index, ok := fun.(*ast.IndexExpr); ok {
+-		fun = index.X
++		_ = index.X
+ 	}
+ 	if sel, ok := fun.(*ast.SelectorExpr); ok {
+ 		return sel.X

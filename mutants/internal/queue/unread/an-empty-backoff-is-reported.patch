@@ -1,0 +1,17 @@
+an empty Backoff is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..a0657c7ba651 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -66,7 +66,7 @@
+ 		}
+ 		fields[field.Key.(*ast.Ident).Name] = field
+ 	}
+-	if field := fields["Backoff"]; field != nil && !isEmpty(pass.TypesInfo, field.Value) {
++	if field := fields["Backoff"]; field != nil {
+ 		pass.ReportRangef(field, backoff)
+ 	}
+ 	if field := fields["MaxErrors"]; field != nil {

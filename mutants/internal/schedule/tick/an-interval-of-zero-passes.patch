@@ -1,0 +1,17 @@
+an interval of zero passes
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..935e55dc2689 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -181,7 +181,7 @@
+ 	if !ok {
+ 		return "", ""
+ 	}
+-	if every <= 0 {
++	if every < 0 {
+ 		return "Every", noEvery
+ 	}
+ 	jitter, ok := value(t, "Jitter", boot.Int)

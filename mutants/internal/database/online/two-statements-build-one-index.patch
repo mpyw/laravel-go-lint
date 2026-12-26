@@ -1,0 +1,17 @@
+two statements build one index
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..42dec335c691 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -214,7 +214,7 @@
+ // nothing but add one index. A second build that fails leaves the first index in
+ // place, and then the migration can't run again.
+ func (r reader) one(define *ast.FuncLit) bool {
+-	if len(define.Body.List) != 1 {
++	if len(define.Body.List) == 0 {
+ 		return false
+ 	}
+ 	stmt, ok := define.Body.List[0].(*ast.ExprStmt)

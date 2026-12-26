@@ -1,0 +1,17 @@
+a callback that never runs reads a parameter
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..e132043859b8 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -231,7 +231,7 @@
+ 			return true
+ 		}
+ 		r, ok := pattern.Of(c.info, call)
+-		if !ok || !r.Constant || r.Problem() != "" || !c.is(pathvalue.Receiver(call), channel) {
++		if !ok || !r.Constant || !c.is(pathvalue.Receiver(call), channel) {
+ 			return true
+ 		}
+ 		if literal, ok := ast.Unparen(r.Callback).(*ast.FuncLit); ok {

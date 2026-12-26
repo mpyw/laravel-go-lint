@@ -1,0 +1,17 @@
+a Relate outside a factory has a factory to give
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..88cc3742a1bb 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -175,7 +175,7 @@
+ // Children is the hint for a factory of another model than r holds. The framework names
+ // Relate, which the factory's method calls.
+ func (s Site) Children(r *schema.Relation) string {
+-	if s.Call.Factory == "" {
++	if false {
+ 		return ""
+ 	}
+ 

@@ -1,0 +1,17 @@
+no method holds a type
+
+Check: go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..dab14e1e77ab 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -183,7 +183,7 @@
+ 				return true
+ 			}
+ 		case *types.TypeName:
+-			if n, ok := o.Type().(*types.Named); ok && slices.ContainsFunc(slices.Collect(n.Methods()), holds) {
++			if n, ok := o.Type().(*types.Named); ok && false && slices.ContainsFunc(slices.Collect(n.Methods()), holds) {
+ 				return true
+ 			}
+ 		}

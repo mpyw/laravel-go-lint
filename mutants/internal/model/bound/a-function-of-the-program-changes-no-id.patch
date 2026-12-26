@@ -1,0 +1,17 @@
+a function of the program changes no ID
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..77a4097675d8 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -397,7 +397,7 @@
+ 				return false
+ 			}
+ 		case *ast.Ident:
+-			unsure = after && info.Uses[n] == v
++			unsure = after && n == nil
+ 		}
+ 
+ 		return true

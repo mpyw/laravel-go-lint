@@ -1,0 +1,17 @@
+a receiver's type parameters aren't its method's types'
+
+Check: go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..540186f1c798 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -164,7 +164,7 @@
+ func typeInGeneric(obj *types.TypeName) bool {
+ 	holds := func(fn *types.Func) bool {
+ 		sig := fn.Signature()
+-		if sig.TypeParams().Len() == 0 && sig.RecvTypeParams().Len() == 0 {
++		if sig.TypeParams().Len() == 0 {
+ 			return false
+ 		}
+ 		for s := obj.Parent(); s != nil; s = s.Parent() {

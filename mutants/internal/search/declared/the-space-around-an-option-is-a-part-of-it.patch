@@ -1,0 +1,17 @@
+the space around an option is a part of it
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..e02dd51281be 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -36,7 +36,7 @@
+ 	var read tagField
+ 	weighted := false
+ 	for option := range strings.SplitSeq(tag, ",") {
+-		option = strings.TrimSpace(option)
++		_ = option
+ 		switch option {
+ 		case "text", "prefix", "fulltext":
+ 			if read.text {

@@ -1,0 +1,17 @@
+an operator's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/operator/operator.go b/testdata/database/operator/operator.go
+index 7f15cde98ae9..28d302b1bf07 100644
+--- a/testdata/database/operator/operator.go
++++ b/testdata/database/operator/operator.go
+@@ -110,7 +110,7 @@
+ 	// The builder ignores case and the spaces around an operator, and nothing else.
+ 	func() Built { return users().Where("id", "==", 1) },        // want `"==" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+ 	func() Built { return users().Where("id", "", 1) },          // want `"" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+-	func() Built { return users().Where("id", "ILIKE", 1) },     // want `"ILIKE" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
++	func() Built { return users().Where("id", "ILIKE", 1) },     // want `"ilike" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+ 	func() Built { return users().Where("id", "not  like", 1) }, // want `"not  like" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+ 	func() Built { return users().Where("id", "is", 1) },        // want `"is" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+ 	func() Built { return users().Where("id", "is not", 1) },    // want `"is not" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`

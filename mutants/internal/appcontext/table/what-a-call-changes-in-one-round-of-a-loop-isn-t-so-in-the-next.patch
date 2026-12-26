@@ -1,0 +1,17 @@
+what a call changes in one round of a loop isn't so in the next
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..1c50ecc064b9 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -539,7 +539,7 @@
+ 	spoiled, all := len(w.spoiled), w.all
+ 	before := w.vars
+ 	r := w.either(ways...)
+-	if len(w.spoiled) == spoiled && w.all == all {
++	if len(w.spoiled) >= spoiled || w.all == all {
+ 		return r
+ 	}
+ 	w.vars = maps.Clone(before)

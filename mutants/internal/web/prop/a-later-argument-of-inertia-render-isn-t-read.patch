@@ -1,0 +1,17 @@
+a later argument of inertia.Render isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..4f5a8f5a24a9 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -75,7 +75,7 @@
+ 	case "Render":
+ 		// A later argument replaces the props of an earlier one.
+ 		later := map[string]bool{}
+-		for _, props := range slices.Backward(call.Args[1:]) {
++		for _, props := range slices.Backward(call.Args[1:min(2, len(call.Args))]) {
+ 			c.props(props, "page", later)
+ 		}
+ 	case "RenderPage":

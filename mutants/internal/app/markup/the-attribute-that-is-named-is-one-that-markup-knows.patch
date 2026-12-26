@@ -1,0 +1,17 @@
+the attribute that is named is one that Markup knows
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..d8980133bbae 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -118,7 +118,7 @@
+ 		return ""
+ 	}
+ 	cause := "it gives one key twice"
+-	if at := slices.IndexFunc(attributes, func(a string) bool { return !known(a) }); at >= 0 {
++	if at := slices.IndexFunc(attributes, func(a string) bool { return known(a) }); at >= 0 {
+ 		cause = "it doesn't know " + attributes[at]
+ 	}
+ 

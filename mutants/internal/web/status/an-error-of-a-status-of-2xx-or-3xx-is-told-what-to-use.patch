@@ -1,0 +1,17 @@
+an error of a status of 2xx or 3xx is told what to use
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/status/status.go b/internal/web/status/status.go
+index f6ac40c61c5f..a5a912db3aad 100644
+--- a/internal/web/status/status.go
++++ b/internal/web/status/status.go
+@@ -72,7 +72,7 @@
+ // is no redirect.
+ func instead(name string, status int64) string {
+ 	switch {
+-	case name == "Errorf":
++	case false:
+ 		return ""
+ 	case status < 300:
+ 		return fmt.Sprintf(": use a response that is no error, such as web.Text with WithStatus(%d)", status)

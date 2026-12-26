@@ -1,0 +1,17 @@
+a value that a variable holds is another
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..8878f03a189d 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -145,7 +145,7 @@
+ 			return err || t.made(up.Rhs[min(slices.Index(up.Lhs, e), len(up.Rhs)-1)])
+ 		}
+ 
+-		return (up.Tok == token.ASSIGN || up.Tok == token.DEFINE) && t.assigned(up.Lhs, up.Rhs, e)
++		return (up.Tok == token.ASSIGN || up.Tok == token.DEFINE)
+ 	case *ast.ValueSpec:
+ 		return t.assigned(expressions(up.Names), up.Values, e)
+ 	case *ast.ReturnStmt:

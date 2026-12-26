@@ -1,0 +1,17 @@
+a field may match in two ways
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..7a124c537d78 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -39,7 +39,7 @@
+ 		option = strings.TrimSpace(option)
+ 		switch option {
+ 		case "text", "prefix", "fulltext":
+-			if read.text {
++			if false {
+ 				return refuse("", "'s search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches")
+ 			}
+ 			read.text = true

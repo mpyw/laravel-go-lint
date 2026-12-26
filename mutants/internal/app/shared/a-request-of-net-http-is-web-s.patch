@@ -1,0 +1,17 @@
+a request of net/http is web's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..4efc9a739112 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -93,7 +93,7 @@
+ 	}
+ 	named, ok := types.Unalias(p.Elem()).(*types.Named)
+ 
+-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go.laravel.com/web" && named.Obj().Name() == "Request"
++	return ok && named.Obj().Pkg() != nil && named.Obj().Name() == "Request"
+ }
+ 
+ // write reports lhs when it writes into the Config that every request shares: a chain of

@@ -1,0 +1,19 @@
+a name that the call shows whole starts elsewhere
+
+The hints and the fixes of the route area's and the web area's reports.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..86dd0c5a06ac 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -57,7 +57,7 @@
+ func started(pass *analysis.Pass, r *table.Route) string {
+ 	own, _ := registration.Text(pass.TypesInfo, r.Named)
+ 	start := strings.TrimSuffix(r.Name, own)
+-	if start == "" {
++	if false {
+ 		return ""
+ 	}
+ 

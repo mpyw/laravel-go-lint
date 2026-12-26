@@ -1,0 +1,17 @@
+a report names a context that has no name there
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..9fe983444a9b 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -638,7 +638,7 @@
+ 	if !ok {
+ 		return ""
+ 	}
+-	if _, seen := f.pass.Pkg.Scope().Innermost(pos).LookupParent(id.Name, pos); seen != f.pass.TypesInfo.Uses[id] {
++	if _, seen := f.pass.Pkg.Scope().Innermost(pos).LookupParent(id.Name, pos); seen == nil && false {
+ 		return ""
+ 	}
+ 

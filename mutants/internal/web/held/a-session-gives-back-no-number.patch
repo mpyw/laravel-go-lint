@@ -1,0 +1,17 @@
+a session gives back no number
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..f7cca06de702 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -200,7 +200,7 @@
+ 	switch u := types.Unalias(t).(type) {
+ 	case *types.Basic:
+ 		switch u.Kind() {
+-		case types.String, types.Float64, types.Bool, types.UntypedNil:
++		case types.String, types.Bool, types.UntypedNil:
+ 			return true
+ 		}
+ 	case *types.Slice:

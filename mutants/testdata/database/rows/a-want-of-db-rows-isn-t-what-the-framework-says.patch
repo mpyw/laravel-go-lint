@@ -1,0 +1,17 @@
+a want of db.Rows isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/rows/rows.go b/testdata/database/rows/rows.go
+index ca3a52f91157..5bb3f38875e6 100644
+--- a/testdata/database/rows/rows.go
++++ b/testdata/database/rows/rows.go
+@@ -70,7 +70,7 @@
+ 		))
+ 	},
+ 
+-	func() Built { return insert(db.Rows(ids, "id")) },                 // want `Rows needs rows that are structs or db\.Values, but it was given int64`
++	func() Built { return insert(db.Rows(ids, "id")) },                 // want `Rows needs rows that are structs or db\.Values, but it was given int32`
+ 	func() Built { return insert(db.Rows([]*int64{&ids[0]}, "id")) },   // want `Rows needs rows that are structs or db\.Values, but it was given int64`
+ 	func() Built { return insert(db.Rows([][]string{{"a"}}, "name")) }, // want `Rows needs rows that are structs or db\.Values, but it was given \[\]string`
+ 	func() Built { return insert(db.Rows(ids, column)) },               // want `Rows needs rows that are structs or db\.Values, but it was given int64`

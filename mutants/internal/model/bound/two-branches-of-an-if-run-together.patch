@@ -1,0 +1,17 @@
+two branches of an if run together
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..d79d680a62a9 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -417,7 +417,7 @@
+ 		inside := n.End() <= around.End()
+ 		switch around := around.(type) {
+ 		case *ast.IfStmt:
+-			if inside && stack[i+1] == around.Body {
++			if inside && i < 0 {
+ 				return false
+ 			}
+ 		case *ast.BlockStmt:

@@ -1,0 +1,17 @@
+a belongs_to relationship is an inverse
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..1cfe08149332 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -347,7 +347,7 @@
+ // names another relationship than a morph_to one: the only one of related that owner can be
+ // in.
+ func Inverse(owner, related *schema.Model) string {
+-	fits := slices.DeleteFunc(parentsOf(related, owner.Model), func(r *schema.Relation) bool { return r.Kind != schema.MorphTo })
++	fits := slices.DeleteFunc(parentsOf(related, owner.Model), func(r *schema.Relation) bool { return false })
+ 	if len(fits) != 1 {
+ 		return ""
+ 	}

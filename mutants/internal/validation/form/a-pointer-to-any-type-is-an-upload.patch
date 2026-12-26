@@ -1,0 +1,19 @@
+a pointer to any type is an upload
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..7a89ef7b3def 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -213,7 +213,9 @@
+ func isUpload(t types.Type) bool {
+ 	p, ok := types.Unalias(t).(*types.Pointer)
+ 
+-	return ok && isDeclared(p.Elem(), webPath, "Upload")
++	_ = p
++
++	return ok
+ }
+ 
+ // IsUpload reports whether input fills a field of type t with a *web.Upload.

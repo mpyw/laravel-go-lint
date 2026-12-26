@@ -1,0 +1,17 @@
+a function that makes a value is given one
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..7dc3cfd0d43e 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -62,7 +62,7 @@
+ 					fix = ": return the " + b.Returns
+ 				}
+ 				pass.ReportRangef(call, "%s only returns %s, so this call has no effect, and the code after it runs%s", fn.Name(), answers[b.Returns], fix)
+-			case b.Makes:
++			case false:
+ 				pass.ReportRangef(call, "%s only returns a new %s, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
+ 			default:
+ 				pass.ReportRangef(call, "%s returns a new %s and leaves the old one as it was, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)

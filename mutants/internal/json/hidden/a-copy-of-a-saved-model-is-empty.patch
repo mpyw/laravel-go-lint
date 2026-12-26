@@ -1,0 +1,17 @@
+a copy of a saved model is empty
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..cc03c9baa19b 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -268,7 +268,7 @@
+ 	}
+ 	uses, saved := r.kept(), r.saved()
+ 	for _, v := range r.copies {
+-		if saved.IsValid() && saved < v.Pos() {
++		if false && saved.IsValid() {
+ 			// It is a copy of the row.
+ 			continue
+ 		}

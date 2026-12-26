@@ -1,0 +1,18 @@
+a loop always runs
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..d4c8882df93e 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -244,8 +244,7 @@
+ 			w.some(certain, n.Init, n.Cond)
+ 			w.some(false, n.Post, n.Body)
+ 		case *ast.RangeStmt:
+-			w.some(certain, n.X)
+-			w.some(false, n.Body)
++			w.some(certain, n.X, n.Body)
+ 		case *ast.CaseClause:
+ 			for _, e := range n.List {
+ 				w.node(e, false)

@@ -1,0 +1,17 @@
+a constraint made through a variable has a callee
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..d273c7885783 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -40,7 +40,7 @@
+ 		}
+ 		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
+ 			problem = restricted(pass, whole, route, call.Args[0])
+-		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && fn.FullName() == "go.laravel.com/routing.Matches" {
++		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn.FullName() == "go.laravel.com/routing.Matches" {
+ 			problem = uncompiled(pass, call.Args[0])
+ 		}
+ 		if problem != "" {

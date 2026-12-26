@@ -1,0 +1,17 @@
+a constraint that a prefix may allow has a want
+
+Check: cd testdata && go test -count=1 -run TestSomeRoutersTakeTheConstraintsLeftAlone ./oracle
+
+diff --git a/testdata/route/constraint/constraint.go b/testdata/route/constraint/constraint.go
+index 9707cd0b338d..c5b72c379f85 100644
+--- a/testdata/route/constraint/constraint.go
++++ b/testdata/route/constraint/constraint.go
+@@ -251,7 +251,7 @@
+ // on another, so the analyzer leaves them alone.
+ var Depends = []table.Case{
+ 	func(route *routing.Router) {
+-		route.Get("/users/{user}", home).Where("zone", routing.Alpha)
++		route.Get("/users/{user}", home).Where("zone", routing.Alpha) // want `x`
+ 	},
+ 	func(route *routing.Router) {
+ 		route.Prefix("/teams/{team}").Get("/users/{user}", home).Where("tenant", routing.Alpha)

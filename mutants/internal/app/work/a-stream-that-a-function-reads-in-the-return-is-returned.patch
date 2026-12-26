@@ -1,0 +1,16 @@
+a stream that a function reads in the return is returned
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..6683db4c7093 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -197,6 +197,7 @@
+ 			i--
+ 		case *ast.ReturnStmt:
+ 			return true
++		case *ast.CallExpr:
+ 		default:
+ 			return false
+ 		}

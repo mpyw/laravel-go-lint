@@ -1,0 +1,17 @@
+a loop without a condition may not run
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..54f5ea33f01d 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -510,7 +510,7 @@
+ 		w.set(e, value{})
+ 	}
+ 	// A loop without a condition runs at least once.
+-	if loop, ok := stmt.(*ast.ForStmt); ok && loop.Cond == nil {
++	if loop, ok := stmt.(*ast.ForStmt); ok && loop.Cond == nil && false {
+ 		return w.either(loop.Body.List)
+ 	}
+ 	ways := [][]ast.Stmt{nil}

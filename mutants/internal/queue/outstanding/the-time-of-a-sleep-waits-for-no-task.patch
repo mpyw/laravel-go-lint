@@ -1,0 +1,17 @@
+the time of a sleep waits for no task
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..9272dd9e6b61 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -194,7 +194,7 @@
+ 				if words == "" || on != t.run {
+ 					break
+ 				}
+-				over = r.mentions(n, t)
++				over = false
+ 				if !over && !r.reported[n] && !r.optioned(n) {
+ 					r.reported[n] = true
+ 					r.pass.ReportRangef(n, "the workflow %s %s", r.name, words)

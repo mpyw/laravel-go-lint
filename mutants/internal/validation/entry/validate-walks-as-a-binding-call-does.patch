@@ -1,0 +1,17 @@
+Validate walks as a binding call does
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..e4b97168fe51 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -63,7 +63,7 @@
+ 	request + "ValidateIntoBag":          {1, requests},
+ 	request + "Query":                    {-1, requests},
+ 	request + "QueryInto":                {0, requests},
+-	"go.laravel.com/validation.Validate": {1, validates},
++	"go.laravel.com/validation.Validate": {1, binds},
+ }
+ 
+ // A Given is what a call gives a function that walks a form's type.

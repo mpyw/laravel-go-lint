@@ -1,0 +1,17 @@
+a type has no marshal method of its pointer
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..81131f1d7a14 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -394,7 +394,7 @@
+ // has reports whether t or its pointer has a method with one of names. One of
+ // another signature than json/v2's is a mistake that go vet reports.
+ func has(t types.Type, names []string) bool {
+-	methods := types.NewMethodSet(types.NewPointer(t))
++	methods := types.NewMethodSet(t)
+ 
+ 	return slices.ContainsFunc(names, func(name string) bool { return methods.Lookup(nil, name) != nil })
+ }

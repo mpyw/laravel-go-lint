@@ -1,0 +1,17 @@
+any option is one
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..a3b24727fa83 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -164,7 +164,7 @@
+ 		return isColor(value)
+ 	case key == "options":
+ 		for option := range strings.SplitSeq(value, ",") {
+-			if !slices.Contains(options, option) {
++			if option == "" {
+ 				return false
+ 			}
+ 		}

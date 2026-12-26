@@ -1,0 +1,17 @@
+db.TableSub starts no query
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..5a5d5a9e70d9 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -176,7 +176,7 @@
+ 	c := call.Of(info, expr)
+ 	switch c.Owner {
+ 	case call.DB:
+-		q := query{subquery: c.Name == "TableSub"}
++		q := query{subquery: false}
+ 		if q.subquery && len(c.Args) == 2 {
+ 			q.alias = info.Types[c.Args[1]].Value
+ 		}

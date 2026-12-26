@@ -1,0 +1,17 @@
+a nested struct is reported where it is embedded
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..59580eeb0fee 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -101,7 +101,7 @@
+ 			return w.refuse(&Problem{Type: t, Web: ignoredMethod, Places: places(at.field, methodPlaces(t, method)...)}, t, pointerMethod(t, method.Signature()), t)
+ 		}
+ 		if at.nested {
+-			return w.refuse(&Problem{Type: t, Web: nestedMethod, Places: places(at.named)}, t)
++			return w.refuse(&Problem{Type: t, Web: nestedMethod, Places: places(at.field)}, t)
+ 		}
+ 	}
+ 	for i := range st.NumFields() {

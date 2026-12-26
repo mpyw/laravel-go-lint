@@ -1,0 +1,17 @@
+an array without elements holds a decimal
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..f9616dcd6a63 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -378,7 +378,7 @@
+ func find(t types.Type) (path string, holds bool) {
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Array:
+-		if u.Len() > 0 {
++		if true {
+ 			path, holds = find(u.Elem())
+ 
+ 			return "[0]" + dotted(path), holds

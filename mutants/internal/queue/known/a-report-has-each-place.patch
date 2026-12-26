@@ -1,0 +1,17 @@
+a report has each place
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..67e0498c949c 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -277,7 +277,7 @@
+ 
+ // listOf writes places in a sentence, the first three of them and how many more.
+ func listOf(places []string) string {
+-	if more := len(places) - 3; more > 0 {
++	if more := len(places) - 3; more > 99 {
+ 		places = append(slices.Clone(places[:3]), fmt.Sprintf("%d more", more))
+ 	}
+ 	last := len(places) - 1

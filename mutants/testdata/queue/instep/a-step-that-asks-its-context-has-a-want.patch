@@ -1,0 +1,17 @@
+a step that asks its context has a want
+
+Check: cd testdata && go test -count=1 -run TestCurrentStepNeedsAStep ./oracle
+
+diff --git a/testdata/queue/instep/instep.go b/testdata/queue/instep/instep.go
+index 5784ef514b0d..d8d6377eb6a1 100644
+--- a/testdata/queue/instep/instep.go
++++ b/testdata/queue/instep/instep.go
+@@ -78,7 +78,7 @@
+ 
+ 	func(run *workflow.Run) error {
+ 		return run.Do("pay", func(ctx context.Context) error {
+-			return pay(ctx, workflow.CurrentStep(ctx).Key)
++			return pay(ctx, workflow.CurrentStep(ctx).Key) // want `x`
+ 		})
+ 	},
+ 	func(run *workflow.Run) error {

@@ -1,0 +1,17 @@
+a generic form's nil pointer is reported for each instance
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..8f1e8a73dcb5 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -270,7 +270,7 @@
+ 	st := t.Underlying().(*types.Struct)
+ 	for i := range st.NumFields() {
+ 		f := st.Field(i)
+-		way := append([]types.Object{f.Origin()}, around...)
++		way := append([]types.Object{f}, around...)
+ 		inner := deref(f.Type())
+ 		switch {
+ 		case runsInterface(f):

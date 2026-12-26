@@ -1,0 +1,26 @@
+names that are all used are reported
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..421748b65b2e 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -82,7 +82,7 @@
+ 			return
+ 		}
+ 		unused, left := compare(texts, names, f.own)
+-		if len(unused) == 0 || len(left) == 0 {
++		if len(left) == 0 {
+ 			return
+ 		}
+ 		if read == nil {
+@@ -171,7 +171,7 @@
+ // words are those of a report on a call of function.
+ func words(function string, unused, left []string) string {
+ 	verb := " fills nothing"
+-	if len(unused) > 1 {
++	if len(unused) != 1 {
+ 		verb = " fill nothing"
+ 	}
+ 	quoted := make([]string, len(left))

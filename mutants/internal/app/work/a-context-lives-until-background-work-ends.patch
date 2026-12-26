@@ -1,0 +1,16 @@
+a context lives until background work ends
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..06b35933a27e 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -454,7 +454,6 @@
+ 			case "":
+ 				continue
+ 			case later:
+-				c.cancel(token.NoPos, during)
+ 			}
+ 			c.runs, c.start = to.runs, work.Pos()
+ 			c.apart, c.background, c.around = true, nil, nil

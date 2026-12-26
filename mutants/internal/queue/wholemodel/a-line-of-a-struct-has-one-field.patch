@@ -1,0 +1,17 @@
+a line of a struct has one field
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/wholemodel/wholemodel.go b/internal/queue/wholemodel/wholemodel.go
+index 58af7c1970b5..8ad3027c55aa 100644
+--- a/internal/queue/wholemodel/wholemodel.go
++++ b/internal/queue/wholemodel/wholemodel.go
+@@ -36,7 +36,7 @@
+ 		for _, field := range literal.Fields.List {
+ 			tag, tagged := reflect.StructTag(s.Tag(i)).Lookup("queue")
+ 			// An embedded field has no name.
+-			i += max(1, len(field.Names))
++			i++
+ 			if what, _, _ := strings.Cut(tag, ","); !tagged || what != "model" {
+ 				continue
+ 			}

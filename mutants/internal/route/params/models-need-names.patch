@@ -1,0 +1,17 @@
+models need names
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..b2d35d17144e 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -65,7 +65,7 @@
+ 		// has the receiver first. A slice given as params... is one argument
+ 		// here, and so is one call of several results, as in Route(link()).
+ 		first := pass.TypesInfo.TypeOf(call.Fun).(*types.Signature).Params().Len() - 1
+-		if len(call.Args) < first+2 || !isString(pass.TypesInfo, call.Args[first]) {
++		if len(call.Args) < first+2 {
+ 			return
+ 		}
+ 		params := call.Args[first:]

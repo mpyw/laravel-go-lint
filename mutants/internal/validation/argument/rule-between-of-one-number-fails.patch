@@ -1,0 +1,17 @@
+rule.Between of one number fails
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..703eb387b427 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -33,7 +33,7 @@
+ 			if name, reason = "DigitsBetween", boundsDigits; function == boundsRules+"DecimalBetween" {
+ 				name, reason = "DecimalBetween", "no number has fewer than zero decimal places"
+ 			}
+-		case constant.Compare(low, token.GTR, high):
++		case constant.Compare(low, token.GEQ, high):
+ 			// A max of 0 may be meant as none, and swapping the two would then let in
+ 			// what the min keeps out.
+ 			fix := ""

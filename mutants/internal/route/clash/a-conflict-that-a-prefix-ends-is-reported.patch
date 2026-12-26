@@ -1,0 +1,17 @@
+a conflict that a prefix ends is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..4d75d7a44b47 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -42,7 +42,7 @@
+ 	for _, t := range tables {
+ 		bare, prefixed := compile(t.Routes, ""), compile(t.Routes, "/prefix")
+ 		for i, r := range t.Routes {
+-			if bare[i].conflict != "" && prefixed[i].conflict != "" {
++			if bare[i].conflict != "" {
+ 				pass.ReportRangef(r.Path, "%s", hint.Add(bare[i].conflict, bare[i].fix))
+ 			}
+ 			if bare[i].taken != "" && prefixed[i].taken != "" {

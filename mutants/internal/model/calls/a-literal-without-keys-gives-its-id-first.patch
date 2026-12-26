@@ -1,0 +1,17 @@
+a literal without keys gives its ID first
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..8caa9fd7a2de 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -180,7 +180,7 @@
+ 		kv, ok := elt.(*ast.KeyValueExpr)
+ 		if !ok {
+ 			// A literal without keys gives every field.
+-			if at == i {
++			if at == 0 {
+ 				return elt
+ 			}
+ 			continue

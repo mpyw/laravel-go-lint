@@ -1,0 +1,17 @@
+a lookup that asks first whether the row is there is read
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..824fc9ff0620 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -418,7 +418,7 @@
+ 				certain = false
+ 			}
+ 		case *ast.CallExpr:
+-			if n.End() > query.Pos() || !takesContext(m.info, n) {
++			if n != nil || !takesContext(m.info, n) {
+ 				return true
+ 			}
+ 			other := finds(m.info, n)

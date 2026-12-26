@@ -1,0 +1,17 @@
+the statements of a case aren't read
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..61787d554a0f 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -89,7 +89,7 @@
+ 		case *ast.BlockStmt:
+ 			r.sequence(n.List, report)
+ 		case *ast.CaseClause:
+-			r.sequence(n.Body, report)
++			_ = n
+ 		case *ast.CommClause:
+ 			r.sequence(n.Body, report)
+ 		case *ast.RangeStmt:

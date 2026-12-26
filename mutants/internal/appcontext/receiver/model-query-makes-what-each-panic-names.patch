@@ -1,0 +1,17 @@
+model.Query makes what each panic names
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..919d658741fd 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -64,7 +64,7 @@
+ 	}
+ 	state := r.state(calledOn(call))
+ 	name, ok = table.Unbound[state].Needs[fn.FullName()]
+-	if state == "go.laravel.com/model.Query" && name == table.Query {
++	if state == "go.laravel.com/model.Query" {
+ 		why = "model.Query makes " + name
+ 	}
+ 

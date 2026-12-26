@@ -1,0 +1,17 @@
+a column the model lacks passes
+
+Check: go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..0a3ed25701d9 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -83,7 +83,7 @@
+ 		}
+ 		column := ss[0].value
+ 		name, read := m.ReadColumn(column)
+-		if m.HasEmbed(column) || read && !m.HasColumn(name) || !read && m.Table() == "" {
++		if m.HasEmbed(column) || name == "-" || !read && m.Table() == "" {
+ 			return false
+ 		}
+ 	}

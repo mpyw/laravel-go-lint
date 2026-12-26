@@ -1,0 +1,17 @@
+a job may be a callback too
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..efb684c85da9 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -224,7 +224,7 @@
+ 	case len(all) > 0:
+ 	case !job && !callback:
+ 		all = append(all, refusal{"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error", unfound(pass, t)})
+-	case job && callback:
++	case false:
+ 		all = append(all, refusal{"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own", ""})
+ 	}
+ 	if set := options(pass, t); (set["Unique"] || set["UniqueFor"]) && set["DebounceFor"] {

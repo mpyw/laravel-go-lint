@@ -1,0 +1,17 @@
+a Build that its package calls has a fact
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..2ef487dc524b 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -97,7 +97,7 @@
+ 		fn := returner(pass, cur)
+ 		certain := fn == nil && handed(pass, cur, again) ||
+ 			fn != nil && slices.ContainsFunc(handedOver, func(s sender) bool { return s.fn == fn })
+-		if !certain && (fn == nil || again(fn)) {
++		if !certain && fn == nil {
+ 			continue
+ 		}
+ 		for _, lost := range lostOf(pass, lit) {

@@ -1,0 +1,22 @@
+omitempty leaves a field out
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..6dbc4509a420 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -714,11 +714,11 @@
+ 		case "embed":
+ 			o.embed = true
+ 			continue
+-		case "omitzero":
++		case "omitzero", "omitempty":
+ 			o.omitzero = true
+ 		case "string":
+ 			o.quoted = true
+-		case "omitempty":
++		case "omitted":
+ 			o.omitempty = true
+ 		case "case:ignore", "case:strict":
+ 		default:

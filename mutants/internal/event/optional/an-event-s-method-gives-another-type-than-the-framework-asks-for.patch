@@ -1,0 +1,17 @@
+an event's method gives another type than the framework asks for
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/event/optional
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..85d4e264d0b6 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -66,7 +66,7 @@
+ 	{"BroadcastVia", "string", "the event doesn't choose its connection", anySignature},
+ 	{"BroadcastNow", "bool", "the broadcast goes through the queue", anySignature},
+ 	{"BroadcastQueue", "string, string", "the event doesn't choose its queue", anySignature},
+-	{"BroadcastProps", "any", "Inertia's live props get no values from the event", anySignature},
++	{"BroadcastProps", "string", "Inertia's live props get no values from the event", anySignature},
+ }
+ 
+ func anySignature(*types.Signature) bool { return true }

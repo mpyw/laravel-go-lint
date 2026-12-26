@@ -1,0 +1,17 @@
+the path of a route without a handler is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..82a8495d385b 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -76,7 +76,7 @@
+ func Of(info *types.Info, call *ast.CallExpr) (Registration, bool) {
+ 	name, on := RouterMethod(info, call)
+ 	m, ok := methods[name]
+-	if !ok || m.handler && info.Types[call.Args[len(call.Args)-1]].IsNil() {
++	if !ok  || false && m.handler && info.Types[call.Args[len(call.Args)-1]].IsNil() {
+ 		return Registration{}, false
+ 	}
+ 	// A fallback answers its prefix, joined with "/"

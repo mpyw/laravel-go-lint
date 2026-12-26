@@ -1,0 +1,23 @@
+a struct without exported fields shows them
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..c6018bc920ec 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -292,12 +292,10 @@
+ // fields, one at least, unless a value in them can't be encoded. It is false for a type
+ // with a marshal method, and when that isn't certain.
+ func Shows(t types.Type) bool {
+-	if _, ok := t.Underlying().(*types.Struct); !ok || has(t, marshalMethods) || Find(t) != nil {
++	if _, ok := t.Underlying().(*types.Struct); !ok || has(t, marshalMethods) {
+ 		return false
+ 	}
+-	fields, _ := fieldsOf(t, "")
+-
+-	return len(fields) > 0
++	return true
+ }
+ 
+ // Itself reports whether json.Marshal calls a method of t to encode it.

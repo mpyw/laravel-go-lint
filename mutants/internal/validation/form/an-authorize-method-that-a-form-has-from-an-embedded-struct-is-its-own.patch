@@ -1,0 +1,17 @@
+an Authorize method that a form has from an embedded struct is its own
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..c4e5607c6810 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -96,7 +96,7 @@
+ 	}
+ 	// A method that t has from a type that it embeds counts only when the
+ 	// framework doesn't come to that type.
+-	if method, own := methodNamed(t, "Authorize"); method != nil && (own || !runsAuthorize(t, nil)) {
++	if method, own := methodNamed(t, "Authorize"); method != nil && (own || true) {
+ 		if !authorizes(method) {
+ 			return w.refuse(&Problem{Type: t, Web: ignoredMethod, Places: places(at.field, methodPlaces(t, method)...)}, t, pointerMethod(t, method.Signature()), t)
+ 		}

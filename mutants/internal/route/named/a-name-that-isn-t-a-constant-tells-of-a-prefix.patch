@@ -1,0 +1,17 @@
+a name that isn't a constant tells of a prefix
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..41491bb5ede9 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -278,7 +278,7 @@
+ 			start, ends := strings.CutSuffix(name, r.Name)
+ 			switch {
+ 			case r.Test || !ends:
+-			case start == "" || r.Open:
++			case start == "":
+ 				return nil
+ 			case given[r.Function] || shaped[r.Function]:
+ 				functions = append(functions, r.Function)

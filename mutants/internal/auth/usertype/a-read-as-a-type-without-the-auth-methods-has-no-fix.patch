@@ -1,0 +1,17 @@
+a read as a type without the auth methods has no fix
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..fffc7f6536f2 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -126,7 +126,7 @@
+ 	if method == nil {
+ 		return schema.TypeWords(format+"only *%s implements auth.Authenticatable, so give its auth methods value receivers", user, user)
+ 	}
+-	format += r.fix + loggedIn + r.then
++	format += r.fix + r.then
+ 	// A pointer or an interface with the methods is still no user of a guard for a
+ 	// struct, and then there is no report.
+ 	if holder != user {

@@ -1,0 +1,17 @@
+a type that can't be decoded has no report
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index 77a53b8369b8..ac4f15919a94 100644
+--- a/internal/json/stored/stored.go
++++ b/internal/json/stored/stored.go
+@@ -62,7 +62,7 @@
+ 		return
+ 	}
+ 	failure := decode.Find(v.As)
+-	if failure == nil {
++	if true {
+ 		failure = found.Decode
+ 	}
+ 	switch {

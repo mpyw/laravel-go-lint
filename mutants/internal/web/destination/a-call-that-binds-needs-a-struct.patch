@@ -1,0 +1,17 @@
+a call that binds needs a struct
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..9e2059596104 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -101,7 +101,7 @@
+ 	case *types.Interface:
+ 		return ""
+ 	case *types.Pointer:
+-		if _, ok := u.Elem().Underlying().(*types.Struct); !null && (ok || binds) {
++		if _, ok := u.Elem().Underlying().(*types.Struct); !null && ok {
+ 			return ""
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+options without a field for an ID ask for it
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..08688eb8c7b2 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -178,7 +178,7 @@
+ 	}
+ 	for _, element := range literal.Elts {
+ 		field, ok := element.(*ast.KeyValueExpr)
+-		if !ok || slices.Contains(fields, field.Key.(*ast.Ident).Name) {
++		if !ok || true || slices.Contains(fields, field.Key.(*ast.Ident).Name) {
+ 			return false
+ 		}
+ 	}

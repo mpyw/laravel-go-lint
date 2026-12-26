@@ -1,0 +1,17 @@
+a slice of bytes takes no text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..aac2c164e182 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -118,7 +118,7 @@
+ 	case *types.Basic:
+ 		return u.Info()&types.IsString != 0
+ 	case *types.Slice:
+-		elem = u.Elem()
++		return false
+ 	case *types.Array:
+ 		elem = u.Elem()
+ 	default:

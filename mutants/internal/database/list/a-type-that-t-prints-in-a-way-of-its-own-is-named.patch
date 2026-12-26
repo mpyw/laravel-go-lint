@@ -1,0 +1,17 @@
+a type that %T prints in a way of its own is named
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..0bd46e5b85ab 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -152,7 +152,7 @@
+ 		return "", false
+ 	}
+ 
+-	return schema.TypeString(value.Type), schema.TypeSpellable(value.Type)
++	return schema.TypeString(value.Type), true
+ }
+ 
+ // isQuery reports whether t is *db.Query itself, and not a type defined as it.

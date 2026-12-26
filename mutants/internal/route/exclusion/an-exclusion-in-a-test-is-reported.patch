@@ -1,0 +1,17 @@
+an exclusion in a test is reported
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..bb491bd23286 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -272,7 +272,7 @@
+ 					continue
+ 				}
+ 				said[id] = true
+-				if !inTest(pass, n.Pos()) {
++				if true {
+ 					at := pass.Fset.Position(arg.Pos())
+ 					e := Exclusion{name, p.Path, filepath.Base(at.Filename), at.Line, at.Column}
+ 					p.Excluded = append(p.Excluded, e)

@@ -1,0 +1,17 @@
+a queued listener's event is its job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..d0839b9b859d 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -240,7 +240,7 @@
+ 		case Heard:
+ 			// The call gives a laravel.QueuedListener[E, J], which dispatches a J.
+ 			event := f.info.TypeOf(call).(*types.Named)
+-			f.add(event.TypeArgs().At(1), Heard, arg)
++			f.add(event.TypeArgs().At(0), Heard, arg)
+ 		default:
+ 			f.add(f.info.TypeOf(arg), taker.how, arg)
+ 		}

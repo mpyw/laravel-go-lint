@@ -1,0 +1,17 @@
+a query of another model finds a user
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..c08a0099347d 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -285,7 +285,7 @@
+ 	}
+ 	// types.Identical takes two types that aren't known for the same one.
+ 	one := finds(info, query.Rhs[0])
+-	if one == nil || !types.Identical(one, found.user) {
++	if one == nil {
+ 		return nil
+ 	}
+ 	user, ok := query.Lhs[0].(*ast.Ident)

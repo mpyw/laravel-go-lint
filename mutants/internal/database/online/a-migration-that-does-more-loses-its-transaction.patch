@@ -1,0 +1,17 @@
+a migration that does more loses its transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..bcaa442e91df 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -134,7 +134,7 @@
+ 			switch {
+ 			case c.Name == "Create":
+ 				fix = plain
+-			case r.only(body, n) && r.one(define):
++			case r.one(define):
+ 				fix = outside + migration
+ 			}
+ 			r.indexes(define, fix)

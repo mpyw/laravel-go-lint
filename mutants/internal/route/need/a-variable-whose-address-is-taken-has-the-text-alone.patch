@@ -1,0 +1,17 @@
+a variable whose address is taken has the text alone
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..ae90eb4a5f0d 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -129,7 +129,7 @@
+ 		// A conversion gets no address.
+ 		argument = argument && !t.info.Types[call.Fun].IsType()
+ 
+-		return (up.Op != token.AND || argument || literal(up)) && t.follow(up)
++		return (up.Op != token.AND || argument || up != nil) && t.follow(up)
+ 	case *ast.BinaryExpr:
+ 		return t.compared(up, e)
+ 	case *ast.CallExpr:

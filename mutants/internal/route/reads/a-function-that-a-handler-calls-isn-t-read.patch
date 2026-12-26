@@ -1,0 +1,17 @@
+a function that a handler calls isn't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..ca54215d9649 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -344,7 +344,7 @@
+ 		reads[i].Below = true
+ 	}
+ 	if len(reads) > 0 {
+-		w.sources = append(w.sources, source{call, reads, certain})
++		_ = reads
+ 	}
+ }
+ 

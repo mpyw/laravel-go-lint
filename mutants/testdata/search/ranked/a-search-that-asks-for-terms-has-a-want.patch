@@ -1,0 +1,17 @@
+a search that asks for terms has a want
+
+Check: cd testdata && go test -count=1 -run TestASearchOfARequestWithoutTermsFails ./oracle
+
+diff --git a/testdata/search/ranked/request.go b/testdata/search/ranked/request.go
+index 25cc5517ac51..d21650883f3e 100644
+--- a/testdata/search/ranked/request.go
++++ b/testdata/search/ranked/request.go
+@@ -206,7 +206,7 @@
+ 		if err != nil {
+ 			return err
+ 		}
+-		_, err = search.Query[models.Post](params.Q).When(params.Q != "", (*search.Builder[models.Post]).Semantic).Get(r)
++		_, err = search.Query[models.Post](params.Q).When(params.Q != "", (*search.Builder[models.Post]).Semantic).Get(r) // want `x`
+ 		return err
+ 	},
+ 	func(r *web.Request) error {

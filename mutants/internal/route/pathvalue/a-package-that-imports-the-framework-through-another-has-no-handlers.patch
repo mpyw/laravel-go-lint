@@ -1,0 +1,17 @@
+a package that imports the framework through another has no handlers
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..2574f27350e4 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -109,7 +109,7 @@
+ 		}
+ 		seen[p] = true
+ 
+-		return ofFramework(p) || slices.ContainsFunc(p.Imports(), reaches)
++		return slices.ContainsFunc(p.Imports(), ofFramework)
+ 	}
+ 
+ 	return reaches(pkg)

@@ -1,0 +1,17 @@
+a call that joins no transaction fails with it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..85a4020c714e 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -671,7 +671,7 @@
+ 		return c.canceled(own, given)
+ 	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
+ 		return ""
+-	case given.Joins && slices.Contains(c.over, v):
++	case slices.Contains(c.over, v):
+ 		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, v))
+ 	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
+ 		return ""

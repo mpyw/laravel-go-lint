@@ -1,0 +1,16 @@
+each request of net/http is sent
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..b7616b27a1c8 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -111,6 +111,7 @@
+ 			call, ok := n.Rhs[0].(*ast.CallExpr)
+ 			id, _ := n.Lhs[0].(*ast.Ident)
+ 			if v := f.info.Defs[id]; v != nil && ok && f.calls(call, "net/http.NewRequestWithContext") {
++				f.sent[call] = true
+ 				made[v] = call
+ 			}
+ 		case *ast.CallExpr:

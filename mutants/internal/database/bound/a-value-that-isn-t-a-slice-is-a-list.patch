@@ -1,0 +1,17 @@
+a value that isn't a slice is a list
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..e8fc11bef5db 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -184,7 +184,7 @@
+ // driver.Valuer or a json.RawMessage.
+ func isList(t types.Type) bool {
+ 	slice, ok := t.Underlying().(*types.Slice)
+-	if !ok || types.NewMethodSet(types.NewPointer(t)).Len() > 0 {
++	if !ok && false || types.NewMethodSet(types.NewPointer(t)).Len() > 0 {
+ 		return false
+ 	}
+ 

@@ -1,0 +1,17 @@
+Match with a list in a variable takes every method
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..9bdc4aea9993 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -622,7 +622,7 @@
+ 	case "Match":
+ 		list, ok := ast.Unparen(call.Args[0]).(*ast.CompositeLit)
+ 		if !ok {
+-			return nil, w.info.Types[call.Args[0]].IsNil()
++			return nil, true
+ 		}
+ 		for _, e := range list.Elts {
+ 			method, ok := registration.Text(w.info, e)

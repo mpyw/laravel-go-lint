@@ -1,0 +1,17 @@
+no pointer field is past an embedded pointer
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..2092d393fd0d 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -56,7 +56,7 @@
+ 	// name, or twice, which it refuses as ambiguous.
+ 	var past embedded
+ 	past.walk(t.Type, false)
+-	if slices.ContainsFunc(slices.Concat(past.structs, past.pointed), at.mayBeIn) {
++	if slices.ContainsFunc(past.structs, at.mayBeIn) {
+ 		return nil, "", nil
+ 	}
+ 	found := slices.IndexFunc(fields, func(f indexed) bool { return at.inForm && slices.Equal(f.index, at.index) })

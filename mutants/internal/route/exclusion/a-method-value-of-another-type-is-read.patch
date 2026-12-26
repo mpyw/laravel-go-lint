@@ -1,0 +1,17 @@
+a method value of another type is read
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..47abebc03db6 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -401,7 +401,7 @@
+ // and the call's arguments, or "" for another call.
+ func method(info *types.Info, call *ast.CallExpr, methods map[string]string) (words string, args []ast.Expr) {
+ 	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+-	if !ok || info.Selections[sel] == nil || info.Selections[sel].Kind() != types.MethodVal || call.Ellipsis.IsValid() {
++	if !ok || info.Selections[sel] == nil || call.Ellipsis.IsValid() {
+ 		return "", nil
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)

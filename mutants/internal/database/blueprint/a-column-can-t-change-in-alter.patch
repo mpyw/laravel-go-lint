@@ -1,0 +1,17 @@
+a column can't change in Alter
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..896d141006ee 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -71,7 +71,7 @@
+ 			}
+ 		case (c.Owner == call.Schema || c.Owner == call.SchemaBuilder) && len(c.Args) == 3:
+ 			// Only Create and Alter take a function third.
+-			definition{pass: pass, table: c.Args[1], creating: c.Name == "Create"}.check(c.Args[2])
++			definition{pass: pass, table: c.Args[1], creating: true}.check(c.Args[2])
+ 		}
+ 	})
+ }

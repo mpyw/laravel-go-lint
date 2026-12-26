@@ -1,0 +1,17 @@
+an error that the lookup doesn't declare is given back as it is
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..40950289070f 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -406,7 +406,7 @@
+ // Any call before query that takes a context may know it. A guard may find another model
+ // first, such as a token, whose user may be gone.
+ func (m missing) certain(found lookup, query *ast.AssignStmt) bool {
+-	certain := m.failure.Pos() >= found.start && m.failure.Pos() < found.body.End()
++	certain := true
+ 	ast.Inspect(found.body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.DeferStmt:

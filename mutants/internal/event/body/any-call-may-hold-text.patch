@@ -1,0 +1,17 @@
+any call may hold text
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..7d8fd606ca9e 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -229,7 +229,7 @@
+ 		return format != "" && !strings.HasPrefix(format, "%")
+ 	}
+ 
+-	return false
++	return true
+ }
+ 
+ // handed reports whether the framework gets the expression at cur, a mail.Mailable, with no

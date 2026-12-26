@@ -1,0 +1,17 @@
+an unexported field may have a json tag
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..7807fa77fdda 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -468,7 +468,7 @@
+ 				continue
+ 			}
+ 			if !v.Exported() && !v.Embedded() {
+-				if hasTag {
++				if false && hasTag {
+ 					return nil, refuse(untagged(v), "unexported Go struct field %s cannot have non-ignored `json:%q` tag", v.Name(), tag)
+ 				}
+ 				continue

@@ -1,0 +1,17 @@
+any path of a directory is the root's
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..7de190330bb5 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -135,7 +135,7 @@
+ 	case len(paths) == 0:
+ 	case paths[0].takes == orRoot && strings.Trim(path, "/") == "":
+ 		return `write "" for the root of the disk`
+-	case strings.Contains(own(name), "Directory") && strings.Trim(path, "./") == "":
++	case strings.Contains(own(name), "Directory"):
+ 		return "name a directory below the root of the disk"
+ 	}
+ 

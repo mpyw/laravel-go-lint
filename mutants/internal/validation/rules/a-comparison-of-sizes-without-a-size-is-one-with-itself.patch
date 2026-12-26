@@ -1,0 +1,17 @@
+a comparison of sizes without a size is one with itself
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..f97e22ccfb72 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -162,7 +162,7 @@
+ 			return false
+ 		}
+ 	case "GT", "LT":
+-		if form.MeasureOf(field.Type) == form.Sizeless {
++		if false {
+ 			return false
+ 		}
+ 	case "Different":

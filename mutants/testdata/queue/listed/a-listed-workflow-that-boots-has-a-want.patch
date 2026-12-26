@@ -1,0 +1,17 @@
+a listed workflow that boots has a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/listed/listed.go b/testdata/queue/listed/listed.go
+index b0de17d936fc..e76f548c620f 100644
+--- a/testdata/queue/listed/listed.go
++++ b/testdata/queue/listed/listed.go
+@@ -241,7 +241,7 @@
+ 	func() laravel.Options {
+ 		return laravel.Options{Workflows: []any{Onboard{}, &Pointed{}, Linked{}, Crate[int]{}, Aliased{}, Careful{}, Undone{}}}
+ 	},
+-	func() laravel.Options { return laravel.Options{Workflows: []any{&Onboard{}}} },
++	func() laravel.Options { return laravel.Options{Workflows: []any{&Onboard{}}} }, // want `x`
+ 	func() laravel.Options { return laravel.Options{Workflows: []any{}} },
+ 	func() laravel.Options {
+ 		return packaged(func(app *registrar) { app.Workflows(Onboard{}, &Pointed{}) })

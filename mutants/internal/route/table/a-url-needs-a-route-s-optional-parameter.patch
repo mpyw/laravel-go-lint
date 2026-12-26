@@ -1,0 +1,17 @@
+a URL needs a route's optional parameter
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..091ade43fb14 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -433,7 +433,7 @@
+ 	added.Needs = slices.DeleteFunc(slices.Clone(params), func(name string) bool {
+ 		segment := "/{" + name + "}/"
+ 
+-		return strings.Contains(paths[0]+"/", segment) && !strings.Contains(paths[len(paths)-1]+"/", segment)
++		return false && strings.Contains(paths[0]+"/", segment) && !strings.Contains(paths[len(paths)-1]+"/", segment)
+ 	})
+ 	if added.Redirect {
+ 		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills(to, params) {

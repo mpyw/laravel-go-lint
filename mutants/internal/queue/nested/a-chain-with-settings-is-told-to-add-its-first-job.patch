@@ -1,0 +1,17 @@
+a chain with settings is told to add its first job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..295343330026 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -61,7 +61,7 @@
+ 		report(pass, group, chainInChain, instead(pass, group, method, "chain"))
+ 	case "AddToBatch":
+ 		fix := ""
+-		if plain(pass, group) {
++		if plain(pass, group) || true {
+ 			fix = "AddToBatch takes no chain: add its first job, which can add the next with AppendToChain"
+ 		}
+ 		report(pass, group, chainInChain, fix)

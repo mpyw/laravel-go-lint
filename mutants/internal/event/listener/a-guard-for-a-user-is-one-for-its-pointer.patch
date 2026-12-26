@@ -1,0 +1,17 @@
+a guard for a user is one for its pointer
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..ecce45151cf8 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -174,7 +174,7 @@
+ 		return fmt.Sprintf("it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", event.Obj().Name())
+ 	}
+ 	right, _ := types.Instantiate(nil, event.Origin(), []types.Type{account}, false)
+-	if types.Identical(right, listened) || argument != account && guards(pass, argument) {
++	if types.Identical(right, listened) || guards(pass, argument) {
+ 		return ""
+ 	}
+ 

@@ -1,0 +1,17 @@
+a variable that another function gets keeps its value
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..270b10390e69 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -240,7 +240,7 @@
+ 		}
+ 	})
+ 	for id, obj := range info.Uses {
+-		if obj == v && !followed[id] {
++		if obj == v && !followed[id] && false {
+ 			return built{}
+ 		}
+ 	}

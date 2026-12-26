@@ -1,0 +1,17 @@
+a job has the methods of a callback
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..e215b965cd55 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -31,7 +31,7 @@
+ // decoded, and called those of a callback. A job has none of the second
+ // (queue/job.go:336), so one with such a name is its own.
+ var (
+-	restored = []string{jobtype.Handle, jobtype.Failed}
++	restored = []string{jobtype.Handle, jobtype.Failed, "Finally"}
+ 	called   = []string{"Then", "Catch", "Finally"}
+ )
+ 

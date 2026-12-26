@@ -1,0 +1,17 @@
+a report names each of many fields
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..d1efde753f36 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -248,7 +248,7 @@
+ 	switch {
+ 	case last == 0:
+ 		return "the field " + names[0]
+-	case last > 2:
++	case false:
+ 		names, last = append(slices.Clone(names[:3]), fmt.Sprintf("%d more", last-2)), 3
+ 	}
+ 

@@ -1,0 +1,17 @@
+a request binds no uploads to a map
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..fa85de20984a 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -202,7 +202,7 @@
+ 	}
+ 	_, isList := types.Unalias(t).(*types.Slice)
+ 	_, isMap := t.Underlying().(*types.Map)
+-	if !isList && !isMap {
++	if _ = isMap; !isList {
+ 		return false
+ 	}
+ 

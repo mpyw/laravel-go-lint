@@ -1,0 +1,17 @@
+head is refused inside another prop
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..e4610dc13660 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -167,7 +167,7 @@
+ 	for _, prop := range lit.Elts {
+ 		prop := prop.(*ast.KeyValueExpr)
+ 		name, known := c.constant(prop.Key)
+-		if kind != "" && isHead(name) {
++		if isHead(name) {
+ 			c.ReportRangef(prop.Key, headFormat, kind, name)
+ 		}
+ 		if known && later[name] {

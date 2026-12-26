@@ -1,0 +1,16 @@
+a function that takes a named route's parameters isn't read
+
+Check: go test -count=1 -run TestFunctionsAreTheFrameworks ./internal/route/params
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..9812f97f2247 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -39,7 +39,6 @@
+ 	generator + "SignedRoute":                       true,
+ 	generator + "TemporarySignedRoute":              true,
+ 	generator + "TemporarySignedRouteUntil":         true,
+-	"go.laravel.com/web.RedirectRoute":              true,
+ }
+ 
+ // Run reports each call whose parameters no route can take.

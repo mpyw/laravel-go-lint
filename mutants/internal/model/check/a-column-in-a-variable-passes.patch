@@ -1,0 +1,20 @@
+a column in a variable passes
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..d45863915ec7 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -70,7 +70,10 @@
+ 		ss := ch.strings(arg)
+ 		// m is T, or the model at the end of the path before the column. A
+ 		// morph_to relationship's interface isn't Usable.
+-		if m == nil || !m.Usable() || len(ss) == 0 {
++		if len(ss) == 0 {
++			continue
++		}
++		if m == nil || !m.Usable() {
+ 			return false
+ 		}
+ 		if arg.Role == calls.RelationPath {

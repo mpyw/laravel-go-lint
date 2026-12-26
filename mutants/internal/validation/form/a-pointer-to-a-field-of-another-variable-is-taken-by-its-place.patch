@@ -1,0 +1,17 @@
+a pointer to a field of another variable is taken by its place
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..8fbcc0955384 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -59,7 +59,7 @@
+ 	if slices.ContainsFunc(slices.Concat(past.structs, past.pointed), at.mayBeIn) {
+ 		return nil, "", nil
+ 	}
+-	found := slices.IndexFunc(fields, func(f indexed) bool { return at.inForm && slices.Equal(f.index, at.index) })
++	found := slices.IndexFunc(fields, func(f indexed) bool { return slices.Equal(f.index, at.index) })
+ 	if found >= 0 && fields[found].syntax == "" {
+ 		return &Field{fields[found].path, fields[found].v.Type(), fields[found].v}, "", nil
+ 	}

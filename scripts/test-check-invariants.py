@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of check-invariants.py: each mistake it is for must make it fail.
 
-Each test makes one mistake in the repo's own INVARIANTS.md or controls.sh.
+Each test makes one mistake in the repo's own INVARIANTS.md, or in a small one.
 
 Run: python3 -I scripts/test-check-invariants.py
 """
@@ -9,6 +9,7 @@ Run: python3 -I scripts/test-check-invariants.py
 from __future__ import annotations
 
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -17,20 +18,6 @@ c = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(c)
 
 INVARIANTS = c.INVARIANTS.read_text(encoding="utf-8")
-CONTROLS = c.CONTROLS.read_text(encoding="utf-8")
-
-SCRIPT = """\
-controls() {
-# A comment.
-control "one" go.mod \\
-    's/a/b/' \\
-    go test ./one
-control --lean "two" go.mod \\
-    's/a/b/; s/c/d/' \\
-    sh -c 'go test ./two'
-}
-"""
-
 
 class FamilyTests(unittest.TestCase):
     def errors(self, old: str, new: str) -> list[str]:
@@ -60,48 +47,30 @@ class FamilyTests(unittest.TestCase):
 
 
 class ControlTests(unittest.TestCase):
-    def errors(self, old: str, new: str) -> list[str]:
-        self.assertEqual(SCRIPT.count(old), 1, old)
-        return c.controls(SCRIPT.replace(old, new))[1]
+    def controls(self, **patches: str) -> tuple[list[str], list[str]]:
+        with tempfile.TemporaryDirectory() as folder:
+            for file, text in patches.items():
+                Path(folder, f"{file}.patch").write_text(text, encoding="utf-8")
+            return c.controls(Path(folder))
 
     def test_the_repository_passes(self):
-        names, errors = c.controls(CONTROLS)
-        self.assertEqual(errors, [])
-        self.assertEqual(c.check_controls_table(INVARIANTS, names), [])
+        names, errors = c.controls(c.CONTROLS)
+        self.assertEqual(errors + c.check_cited(INVARIANTS, names), [])
 
-    def test_whole_controls_pass(self):
-        self.assertEqual(c.controls(SCRIPT), (["one", "two"], []))
-
-    def test_a_control_without_a_part_fails(self):
-        for part in (
-            'control "one" go.mod \\\n',
-            '"one" ',
-            "go.mod \\\n    's/a/b/' \\\n    go",
-            "    's/a/b/' \\\n",
-            "    go test ./one\n",
-            " \\\n    go test ./one",
-            "    sh -c 'go test ./two'\n",
-        ):
-            self.assertTrue(self.errors(part, ""), part)
-
-    def test_a_file_that_is_not_there_fails(self):
-        self.assertEqual(self.errors('"one" go.mod', '"one" nope.go'), ["line 3: 'one' names no file: nope.go"])
+    def test_the_first_line_is_the_name(self):
+        self.assertEqual(self.controls(a="one\n\nCheck: x\n", b="two\n"), (["one", "two"], []))
 
     def test_a_repeated_name_fails(self):
-        self.assertIn("line 6: another control is named 'one'", self.errors('"two"', '"one"')[0])
+        self.assertEqual(self.controls(a="one\n", b="one\n")[1], ["b.patch: a.patch is named 'one' too"])
 
-    def test_a_script_without_the_function_fails(self):
-        self.assertEqual(self.errors("controls() {", "all() {"), ["no controls function"])
+    def test_a_folder_without_controls_fails(self):
+        self.assertEqual(self.controls()[1], ["no controls"])
 
-
-class ControlsTableTests(unittest.TestCase):
-    TEXT = "## Controls\n\n| control |\n| --- |\n| one |\n| two |\n"
-
-    def test_the_table_lists_exactly_the_controls(self):
-        self.assertEqual(c.check_controls_table(self.TEXT, ["one", "two"]), [])
-        self.assertIn("lacks 'three'", c.check_controls_table(self.TEXT, ["one", "two", "three"])[0])
-        self.assertIn("lists 'two'", c.check_controls_table(self.TEXT, ["one"])[0])
-        self.assertIn("lists 'two'", c.check_controls_table(self.TEXT + "| two |\n", ["one", "two"])[0])
+    def test_a_cited_control_that_is_not_there_fails(self):
+        for text in ('Control "two".', 'Controls "one" and "two".', 'The controls "one", "two", and "one".',
+                     'The controls from "one" to "two".', 'The controls from "two" to "one".'):
+            self.assertEqual(c.check_cited(f"\n{text}", ["one"]), ["line 2: no control is named 'two'"], text)
+            self.assertEqual(c.check_cited(text, ["one", "two"]), [], text)
 
 
 if __name__ == "__main__":

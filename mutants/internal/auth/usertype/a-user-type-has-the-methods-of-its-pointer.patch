@@ -1,0 +1,17 @@
+a user type has the methods of its pointer
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..7198ebab40eb 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -85,7 +85,7 @@
+ 			return
+ 		}
+ 		user := userOf(pass.TypesInfo, id, fn)
+-		if user == nil || types.Implements(user, authenticatable) {
++		if user == nil || types.Implements(types.NewPointer(user), authenticatable) {
+ 			return
+ 		}
+ 		// A type parameter has no words, so a generic function is silent.

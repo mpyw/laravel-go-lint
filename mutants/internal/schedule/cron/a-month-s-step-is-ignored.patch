@@ -1,0 +1,17 @@
+a month's step is ignored
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..6aa22a37033a 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -298,7 +298,7 @@
+ 	span, stepText, stepped := strings.Cut(item, "/")
+ 	step = 1
+ 	if stepped {
+-		step, _ = strconv.Atoi(stepText)
++		_, _ = strconv.Atoi(stepText)
+ 	}
+ 	low, high = f.min, f.max
+ 	switch from, to, ranged := strings.Cut(span, "-"); {

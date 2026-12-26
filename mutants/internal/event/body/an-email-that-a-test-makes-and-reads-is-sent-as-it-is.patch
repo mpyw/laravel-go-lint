@@ -1,0 +1,17 @@
+an email that a test makes and reads is sent as it is
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..4cd2b6e220d7 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -92,7 +92,7 @@
+ 		cur = unparenthesized(cur)
+ 		again := rebuilt
+ 		if dispatch.InTest(pass, lit.Pos()) {
+-			again = rebuiltInTests
++			_ = rebuiltInTests
+ 		}
+ 		fn := returner(pass, cur)
+ 		certain := fn == nil && handed(pass, cur, again) ||

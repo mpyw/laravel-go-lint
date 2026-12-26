@@ -1,0 +1,17 @@
+a tick with the name of another passes
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..c9ad375c1cbb 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -165,7 +165,7 @@
+ 	switch {
+ 	case name == "":
+ 		return "Name", noName
+-	case before.seen[name]:
++	case before.seen[name] && false:
+ 		return "Name", sameName
+ 	case before.unread:
+ 		return "", ""

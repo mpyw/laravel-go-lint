@@ -1,0 +1,15 @@
+the number zero is lost
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..8cc8f75c135c 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -279,5 +279,5 @@
+ 		return !constant.BoolVal(tv.Value)
+ 	}
+ 
+-	return constant.Sign(tv.Value) == 0
++	return false
+ }

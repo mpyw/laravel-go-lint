@@ -1,0 +1,17 @@
+a method that an event declares is reported at its dispatch too
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..0602ee51c9a0 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -138,7 +138,7 @@
+ 		for _, m := range shaping {
+ 			if isBroadcast(e.Type) && first(e.Type, m) {
+ 				reportReceiver(pass, e.Type, m, "event", e.At)
+-				if !declaredByEvent(e.Type, m) {
++				if !declaredByEvent(e.Type, m) || true {
+ 					reportSignature(pass, e.Type, m, e.At)
+ 				}
+ 			}

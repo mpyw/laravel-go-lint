@@ -1,0 +1,17 @@
+the Lean model walks into a field that reads text
+
+Check: go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..39986075d3cc 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -425,7 +425,7 @@
+   | "struct" =>
+     return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds",
+                      fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",
+-                     text := ← j.getObjValAs? Bool "text", refuses := ← j.getObjValAs? Bool "refuses",
++                     text := (← j.getObjValAs? Bool "text") && false, refuses := ← j.getObjValAs? Bool "refuses",
+                      fails := false, doubt := ← j.getObjValAs? Bool "doubt",
+                      scalarFails := false, scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }
+   | other => throw s!"unknown kind of type {other}"

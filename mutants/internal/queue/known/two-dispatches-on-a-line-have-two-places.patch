@@ -1,0 +1,17 @@
+two dispatches on a line have two places
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..aeaa0d7ffc6f 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -269,7 +269,7 @@
+ 		}
+ 	}
+ 	for _, given := range below {
+-		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(slices.Compact(places[given.Type]))), given.Other)
++		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(places[given.Type])), given.Other)
+ 	}
+ 
+ 	return found

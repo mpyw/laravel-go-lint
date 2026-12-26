@@ -1,0 +1,17 @@
+a pointer to a literal isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..ab0c05822c1e 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -639,7 +639,7 @@
+ // the address of, or nil.
+ func structLiteral(e ast.Expr) *ast.CompositeLit {
+ 	e = ast.Unparen(e)
+-	if u, ok := e.(*ast.UnaryExpr); ok && u.Op == token.AND {
++	if u, ok := e.(*ast.UnaryExpr); ok && u.Op == token.MUL {
+ 		e = ast.Unparen(u.X)
+ 	}
+ 	lit, _ := e.(*ast.CompositeLit)

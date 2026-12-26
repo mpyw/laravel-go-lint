@@ -1,0 +1,17 @@
+a variable that a function literal assigns keeps its value
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..3d532d10c9e2 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -145,7 +145,7 @@
+ 	ast.Inspect(body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			for _, e := range assigned(n.Body) {
++			for _, e := range assigned(n.Type) {
+ 				w.slacken(e)
+ 			}
+ 		case *ast.ReturnStmt:

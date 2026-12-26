@@ -1,0 +1,17 @@
+a variable of another variable is its own tool
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..1699188e965d 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -242,7 +242,7 @@
+ 			return base
+ 		}
+ 		r.seen = append(r.seen, v)
+-		e = value
++		return base
+ 	}
+ }
+ 

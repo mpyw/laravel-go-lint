@@ -1,0 +1,17 @@
+any function loads a model
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..42156da403a4 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -259,7 +259,7 @@
+ 			return true, true
+ 		}
+ 
+-		return false, ours(info, e)
++		return false, ours(info, e) || true
+ 	}
+ 
+ 	return false, false

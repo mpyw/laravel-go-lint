@@ -1,0 +1,17 @@
+a program without an application is one
+
+Check: go test -count=1 ./internal/route/exclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..9686ed67cd3c 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -207,7 +207,7 @@
+ 		application = application || p.Application
+ 		excluded = append(excluded, p.Excluded...)
+ 	}
+-	if !application {
++	if false {
+ 		return nil
+ 	}
+ 	for _, e := range excluded {

@@ -1,0 +1,17 @@
+a start through a variable is read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..df433b113681 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -58,7 +58,7 @@
+ // workflow/run.go:748).
+ func call(pass *analysis.Pass, call *ast.CallExpr) {
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-	if fn == nil {
++	if false {
+ 		return
+ 	}
+ 	switch fn.Origin().FullName() {

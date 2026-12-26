@@ -1,0 +1,17 @@
+a function that no application is seen to get is given to one
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..d51907d73ebb 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -119,7 +119,7 @@
+ 		own := c.channels(decl.Type, decl.Body)
+ 		if len(served[fn]) > 0 {
+ 			reports = append(reports, here(own)...)
+-		} else if len(own) > 0 {
++		} else if reports = append(reports, here(own)...); len(own) > 0 {
+ 			fact := &Fact{}
+ 			said := map[[2]string]bool{}
+ 			for _, l := range own {

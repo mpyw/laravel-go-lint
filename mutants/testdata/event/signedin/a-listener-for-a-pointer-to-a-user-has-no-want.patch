@@ -1,0 +1,17 @@
+a listener for a pointer to a user has no want
+
+Check: cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle
+
+diff --git a/testdata/event/signedin/signedin.go b/testdata/event/signedin/signedin.go
+index a62ac75790a3..03617a7f74a6 100644
+--- a/testdata/event/signedin/signedin.go
++++ b/testdata/event/signedin/signedin.go
+@@ -45,7 +45,7 @@
+ // it.
+ var Listeners = []func() laravel.Listener{
+ 	func() laravel.Listener {
+-		return laravel.Listen(greet) // want `^the listener for auth\.LoggedIn\[\*signedin\.User\] never runs, since the auth package dispatches auth\.LoggedIn\[signedin\.User\]: declare the listener's event as auth\.LoggedIn\[signedin\.User\]$`
++		return laravel.Listen(greet)
+ 	},
+ 	func() laravel.Listener {
+ 		return laravel.ListenAtDispatch(run[auth.UserAuthenticated[**User]]) // want `^the listener for auth\.UserAuthenticated\[\*\*signedin\.User\] never runs, since the auth package dispatches auth\.UserAuthenticated\[signedin\.User\]: declare the listener's event as auth\.UserAuthenticated\[signedin\.User\]$`

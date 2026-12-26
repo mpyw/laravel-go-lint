@@ -1,0 +1,17 @@
+a value that writes text may write null
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..5e73d180e9cb 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -182,7 +182,7 @@
+ 		return
+ 	}
+ 	// A type with a method for JSON may write null.
+-	if r.found.Decode != nil || t.Underlying().(*types.Interface).Empty() || encode.Itself(concrete) && !decode.WritesText(concrete) {
++	if r.found.Decode != nil || t.Underlying().(*types.Interface).Empty() || encode.Itself(concrete) {
+ 		return
+ 	}
+ 	what, fix, alike := "field", "make the value in "+r.place, true

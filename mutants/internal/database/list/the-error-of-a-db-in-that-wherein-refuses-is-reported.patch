@@ -1,0 +1,17 @@
+the error of a db.In that WhereIn refuses is reported
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..7d8b108aac9a 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -66,7 +66,7 @@
+ 			return
+ 		}
+ 		given[ast.Unparen(value)] = true
+-		if given[expr] || !c.ReachesQuery(pass, reader) {
++		if !c.ReachesQuery(pass, reader) {
+ 			return
+ 		}
+ 		pass.ReportRangef(value, "%s", hint.Add(fmt.Sprintf(format, name), fix(pass.TypesInfo, c, value)))

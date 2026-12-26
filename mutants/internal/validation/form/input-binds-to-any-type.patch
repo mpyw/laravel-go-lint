@@ -1,0 +1,17 @@
+input binds to any type
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..408825f1c540 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -76,7 +76,7 @@
+ 	}
+ 	inField, alone := unbound(t)
+ 	switch {
+-	case inField == "":
++	case true:
+ 		return false
+ 	case at.owner == nil:
+ 		w.found = &Problem{Type: t, Web: alone, args: []any{t}}

@@ -1,0 +1,17 @@
+a pointer that isn't known to be nil is refused
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..657bfdc6a68b 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -62,7 +62,7 @@
+ 		// type it is called with, and an interface under it.
+ 		return ""
+ 	case *types.Pointer:
+-		if !momentIsNilPointer(info, e) {
++		if false && !momentIsNilPointer(info, e) {
+ 			return ""
+ 		}
+ 	}

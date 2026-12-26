@@ -1,0 +1,17 @@
+work outside any function is read
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..b2db5542dc68 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -114,7 +114,7 @@
+ 		c := check{pass: pass, functions: functions, works: works, opened: map[*types.Var]*types.Var{}, lent: map[token.Pos]*types.Var{}, made: map[*types.Var]lapse{}, lapsed: map[*types.Var]lapse{}}
+ 		c.enter(stack)
+ 		// Work that starts a variable of the package is in no function.
+-		if c.body != nil {
++		if c.body != nil || true {
+ 			c.run(work, contextOf(pass.TypesInfo, work.Type))
+ 		}
+ 

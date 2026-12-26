@@ -1,0 +1,17 @@
+the first of two ways to rank counts
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..7d9f85e2f4a3 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -79,7 +79,7 @@
+ 	if !slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.With(with) || with.With(r) }) {
+ 		return ""
+ 	}
+-	last := s.ranked[len(s.ranked)-1]
++	last := s.ranked[0]
+ 	if last.When != nil && slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.Name != last.Name }) {
+ 		return ""
+ 	}

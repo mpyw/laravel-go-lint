@@ -1,0 +1,17 @@
+the analyzer cleans a mux's words in another way
+
+Check: go test -count=1 -run TestTheParserIsTheFrameworks ./internal/route/uri
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..86ee922019d0 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -256,7 +256,7 @@
+ 	return nil
+ }
+ 
+-var registeredAt = regexp.MustCompile(` \(registered at [^)]*\)`)
++var registeredAt = regexp.MustCompile(` \(registered by [^)]*\)`)
+ 
+ // register adds a pattern to a mux, which panics when the pattern doesn't
+ // parse or conflicts with another. The panic becomes the error, without the

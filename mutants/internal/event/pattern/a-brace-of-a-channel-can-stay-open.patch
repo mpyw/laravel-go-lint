@@ -1,0 +1,17 @@
+a brace of a channel can stay open
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..936b60688cff 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -171,7 +171,7 @@
+ 		open = r == '{' || open && r != '}'
+ 	}
+ 
+-	return !open
++	return true
+ }
+ 
+ // isChannelName reports whether the framework takes name as that of a public channel

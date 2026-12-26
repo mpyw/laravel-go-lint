@@ -1,0 +1,17 @@
+an element is a field of what holds it
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..4e949ba1aefa 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -276,7 +276,7 @@
+ 
+ // Join returns the path of what is at inner in the value at path.
+ func Join(path, inner string) string {
+-	if path == "" || inner == "" || strings.HasPrefix(inner, "[") {
++	if path == "" || inner == "" {
+ 		return path + inner
+ 	}
+ 

@@ -1,0 +1,17 @@
+an embedded list may have an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..d1df820f80ce 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -144,7 +144,7 @@
+ 		return w.refuse(&Problem{Type: t, Web: hiddenInterface, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
+ 	case !f.Exported():
+ 		return w.refuse(&Problem{Type: t, Web: hiddenType, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)
+-	case !isInterface:
++	case false:
+ 		return w.refuse(&Problem{Type: t, Web: embeddedNonStruct, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)
+ 	case !authorizes(method):
+ 		return w.refuse(&Problem{Type: t, Web: ignoredInterface, embed: f, Places: places(at.field, method.Origin(), f.Origin())}, inner, method.Signature())

@@ -1,0 +1,17 @@
+a value that is ordered is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..7e0adb219848 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -265,7 +265,7 @@
+ 		return up.Op == token.NEQ && t.info.Types[up.Y].IsNil() && t.refuses(up)
+ 	}
+ 	switch up.Op {
+-	case token.LSS, token.LEQ, token.GTR, token.GEQ:
++	case token.ILLEGAL:
+ 		return false
+ 	}
+ 

@@ -1,0 +1,17 @@
+a type parameter hides what input can't bind to after it in a generic type
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..9dc582d98306 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -62,7 +62,7 @@
+ 		return w.visit(value, at)
+ 	}
+ 	if isOpen(t) && (!w.declared || types.IsInterface(t)) {
+-		return !w.declared
++		return true
+ 	}
+ 	if readsText(t) || contains(w.seen, t) {
+ 		return false

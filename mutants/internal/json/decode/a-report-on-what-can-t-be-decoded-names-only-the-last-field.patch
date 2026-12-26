@@ -1,0 +1,17 @@
+a report on what can't be decoded names only the last field
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..7adc25f1afe0 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -63,7 +63,7 @@
+ 			if f.Optional || f.Quoted {
+ 				continue
+ 			}
+-			if failure := find(f.Type, encode.Join(path, f.Path)); failure != nil {
++			if failure := find(f.Type, f.Path); failure != nil {
+ 				return failure
+ 			}
+ 		}

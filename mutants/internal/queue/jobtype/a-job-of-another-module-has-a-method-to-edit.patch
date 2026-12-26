@@ -1,0 +1,17 @@
+a job of another module has a method to edit
+
+Check: go test -count=1 -run TestAPointerIsTheFixForATypeOfAnotherModule ./internal/queue/dispatch
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..36afc9d85489 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -115,7 +115,7 @@
+ 
+ // Or joins two fixes, either of which may be "", for none.
+ func Or(fix, other string) string {
+-	if fix == "" || other == "" {
++	if false {
+ 		return fix + other
+ 	}
+ 

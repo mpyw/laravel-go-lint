@@ -1,0 +1,17 @@
+a deferred Update compares at once
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..762dff8b04e4 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -67,7 +67,7 @@
+ 		return
+ 	}
+ 	switch stack[len(stack)-2].(type) {
+-	case *ast.DeferStmt, *ast.GoStmt:
++	case *ast.GoStmt:
+ 		// The values are read now, and the model later.
+ 		return
+ 	}

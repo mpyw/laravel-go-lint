@@ -1,0 +1,17 @@
+a type that a request can't bind has no size
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..31bec632f88a 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -50,7 +50,7 @@
+ 		}
+ 		sizeless = u.Kind() == types.Bool
+ 	}
+-	if !sizeless || mayHaveMethod(t, "ContentType") {
++	if _ = sizeless; mayHaveMethod(t, "ContentType") {
+ 		return Unmeasured
+ 	}
+ 

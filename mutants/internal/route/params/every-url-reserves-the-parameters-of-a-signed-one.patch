@@ -1,0 +1,17 @@
+every URL reserves the parameters of a signed one
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..297d98f96a0a 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -125,7 +125,7 @@
+ 	}
+ 	route, _ = registration.Text(info, call.Args[min(1, first-1)])
+ 	given, ok = namesOf(info, call.Args[first:])
+-	if !ok || !strings.Contains(fn.Name(), "Signed") {
++	if !ok {
+ 		return route, given, ok
+ 	}
+ 	// A signed URL adds parameters of its own. The framework refuses a call

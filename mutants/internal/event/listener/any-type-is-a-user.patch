@@ -1,0 +1,17 @@
+any type is a user
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..2f2c5d8f87b7 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -164,7 +164,7 @@
+ 	if _, ok := account.(*types.TypeParam); ok {
+ 		return ""
+ 	}
+-	if !usertype.Authenticatable(account) {
++	if false {
+ 		// Only the pointer may have the methods. A guard then needs a laravel.Users of
+ 		// the application's own.
+ 		if usertype.Authenticatable(argument) {

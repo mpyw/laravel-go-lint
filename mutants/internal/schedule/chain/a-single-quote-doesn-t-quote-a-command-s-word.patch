@@ -1,0 +1,17 @@
+a single quote doesn't quote a command's word
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..4ad87816c25b 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -725,7 +725,7 @@
+ 			}
+ 		case r == '\\':
+ 			escaped, inWord = true, true
+-		case r == '\'' || r == '"':
++		case r == '"':
+ 			quote, inWord = r, true
+ 		case unicode.IsSpace(r):
+ 			if inWord {

@@ -1,0 +1,16 @@
+the user of a reset token may be dropped
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..d825e8cd75b8 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -65,7 +65,6 @@
+ 	"(go.laravel.com/auth.Ability[U]).Allowed":        {"Ability.Allowed", answers, "auth.Authorize with the ability"},
+ 	"(go.laravel.com/auth.GuestAbility[U]).Allowed":   {"GuestAbility.Allowed", answers, "auth.Authorize with the ability"},
+ 	"go.laravel.com/auth.Validate":                    {"auth.Validate", finds, "a wrong password"},
+-	"go.laravel.com/auth.ValidateResetToken":          {"auth.ValidateResetToken", finds, "a wrong or expired token"},
+ 	"go.laravel.com/auth.CheckPassword":               {"auth.CheckPassword", holds, ""},
+ 	"(*go.laravel.com/web.Request).HasValidSignature": {"Request.HasValidSignature", holds, ""},
+ 	"go.laravel.com/web.Fail":                         {"web.Fail", responds, ""},

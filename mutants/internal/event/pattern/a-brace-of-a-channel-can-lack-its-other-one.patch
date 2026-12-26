@@ -1,0 +1,17 @@
+a brace of a channel can lack its other one
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..dbecc4abf53b 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -151,7 +151,7 @@
+ func misread(pattern, part string) string {
+ 	dotted := strings.ReplaceAll(strings.Trim(pattern, "/"), "/", ".")
+ 	switch _, rest, ok := strings.Cut(part, "{"); {
+-	case !paired(pattern):
++	case false:
+ 	case dotted != pattern && problem(dotted) == "":
+ 		return "name it " + dotted + " here, in the event, and in the browser"
+ 	case ok && strings.Contains(strings.TrimSuffix(rest, "}"), "}"), ok && !strings.HasPrefix(part, "{") && strings.Contains(rest, "}"):

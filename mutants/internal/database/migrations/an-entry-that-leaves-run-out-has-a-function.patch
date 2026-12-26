@@ -1,0 +1,17 @@
+an entry that leaves Run out has a function
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..e723fb8b31c5 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -147,7 +147,7 @@
+ 		}
+ 		name := constant.StringVal(value)
+ 		run := field(entry, runField, "Run")
+-		runs := run != nil && !pass.TypesInfo.Types[run].IsNil()
++		runs := !pass.TypesInfo.Types[run].IsNil()
+ 		switch {
+ 		case name == "":
+ 			pass.ReportRangef(entry, namelessFormat)

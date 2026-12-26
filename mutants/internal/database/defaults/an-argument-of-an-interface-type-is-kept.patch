@@ -1,0 +1,16 @@
+an argument of an interface type is kept
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..94f655eaa322 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -93,6 +93,6 @@
+ 	return !slices.ContainsFunc(c.Args[1:], func(arg ast.Expr) bool {
+ 		t := info.TypeOf(arg)
+ 
+-		return types.IsInterface(t) || isExpr(t)
++		return isExpr(t)
+ 	})
+ }

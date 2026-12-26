@@ -1,0 +1,17 @@
+the prefix that an application gives its API isn't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..ad090dda04d5 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -219,7 +219,7 @@
+ 	}
+ 	if e := fields["API"]; e != nil {
+ 		prefix, ok := "", true
+-		if e := fields["APIPrefix"]; e != nil {
++		if e := fields["Prefix"]; e != nil {
+ 			prefix, ok = registration.Text(r.pass.TypesInfo, e)
+ 		}
+ 		give(e, cmp.Or(prefix, "/api"), !ok)

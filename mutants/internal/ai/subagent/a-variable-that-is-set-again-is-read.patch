@@ -1,0 +1,17 @@
+a variable that is set again is read
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..10be07b9a20e 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -86,7 +86,7 @@
+ 	}
+ 	var value ast.Expr
+ 	for _, file := range r.pass.Files {
+-		if variable.Changed(info, file, v) {
++		if false && variable.Changed(info, file, v) {
+ 			return nil, nil
+ 		}
+ 		for _, decl := range file.Decls {

@@ -1,0 +1,17 @@
+the API group checks CSRF tokens
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..62db5fd2a967 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -28,7 +28,7 @@
+ 	"TrimStrings":         {[]string{"Except"}, []string{"Global", "Web", "API"}},
+ 	"ConvertEmptyStrings": {[]string{"Except"}, []string{"Global", "Web", "API"}},
+ 	"EncryptCookies":      {[]string{"Except"}, []string{"Web"}},
+-	"ValidateCSRFToken":   {[]string{"Except", "AllowSameSite"}, []string{"Web"}},
++	"ValidateCSRFToken":   {[]string{"Except", "AllowSameSite"}, []string{"Web", "API"}},
+ }
+ 
+ // A Fact holds what a package and all those that it imports do with the middleware of an

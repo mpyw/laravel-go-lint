@@ -1,0 +1,17 @@
+the length of nil isn't known
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..4133eb1cd2c3 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -939,7 +939,7 @@
+ 			return []value{{kind: built, typ: w.info.TypeOf(e.Args[0])}}, result{}
+ 		}
+ 	case "len":
+-		if args[0].kind == null {
++		if args[0].kind == some {
+ 			return []value{{kind: number, text: "0"}}, result{}
+ 		}
+ 	case "panic":

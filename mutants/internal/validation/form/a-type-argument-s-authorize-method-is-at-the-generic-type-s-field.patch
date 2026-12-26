@@ -1,0 +1,17 @@
+a type argument's Authorize method is at the generic type's field
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..d0a9c5d2ac70 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -164,7 +164,7 @@
+ 
+ // holder is walk's. nested is whether the type of f is inside the form.
+ func (w *authorizeWalk) holder(f *types.Var, nested bool, outer authorizeAt) *types.Var {
+-	if w.declared || f.Origin() == f {
++	if true {
+ 		return f
+ 	}
+ 	d := authorizeWalk{declared: true}

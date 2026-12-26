@@ -1,0 +1,17 @@
+a rule that fails without a query has no want
+
+Check: cd testdata && go test -count=1 -run TestADatabaseRuleFailsWithoutAQuery ./oracle
+
+diff --git a/testdata/validation/database/database.go b/testdata/validation/database/database.go
+index 8bdb4c539ae2..b263b879a1bd 100644
+--- a/testdata/validation/database/database.go
++++ b/testdata/validation/database/database.go
+@@ -239,7 +239,7 @@
+ var Fields = []Case{
+ 	func(ctx context.Context) (validation.Errors, error) {
+ 		f := post{}
+-		return validation.Validate(ctx, &f, rule.Field(&f.Codes, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Codes fails for every value, without a query: it can't compare \[2\]int with a column; use rule\.Each to check each element$`
++		return validation.Validate(ctx, &f, rule.Field(&f.Codes, rule.Exists("tags", "id")))
+ 	},
+ 	func(ctx context.Context) (validation.Errors, error) {
+ 		f := post{Lists: &[]string{"a"}}

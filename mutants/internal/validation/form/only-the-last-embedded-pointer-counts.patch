@@ -1,0 +1,17 @@
+only the last embedded pointer counts
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..915202f3a59d 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -583,7 +583,7 @@
+ 					if j := slices.IndexFunc(next, func(e embedded) bool { return types.Identical(e.t, inner) }); j >= 0 {
+ 						next[j].again = lastWay(next[j].again, index, second)
+ 					} else {
+-						next = append(next, embedded{inner, index, second, at.pointer || !types.Identical(inner, f.Type())})
++						next = append(next, embedded{inner, index, second, !types.Identical(inner, f.Type())})
+ 					}
+ 				case !hidden[name]:
+ 					if _, ok := again[name]; ok {

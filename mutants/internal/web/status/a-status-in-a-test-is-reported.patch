@@ -1,0 +1,17 @@
+a status in a test is reported
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/status/status.go b/internal/web/status/status.go
+index f6ac40c61c5f..8c2ed4250b77 100644
+--- a/internal/web/status/status.go
++++ b/internal/web/status/status.go
+@@ -40,7 +40,7 @@
+ func Run(pass *analysis.Pass) {
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.FuncDecl)(nil)}, func(n ast.Node) {
+-		if strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
++		if strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_nothing") {
+ 			return
+ 		}
+ 		switch n := n.(type) {

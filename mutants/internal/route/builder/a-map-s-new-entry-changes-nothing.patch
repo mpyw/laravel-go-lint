@@ -1,0 +1,17 @@
+a map's new entry changes nothing
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..891e31dfcfbf 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -262,7 +262,7 @@
+ 	case *ssa.Store:
+ 		s.change(s.object(in.Addr))
+ 	case *ssa.MapUpdate:
+-		s.change(s.refers(in.Map))
++		_ = in
+ 	case *ssa.Send, *ssa.Select:
+ 		s.do("uses a channel")
+ 	case *ssa.Go:

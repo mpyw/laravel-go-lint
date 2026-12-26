@@ -1,0 +1,17 @@
+a parameter holds what it is given later
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..837ba9f5d6f2 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -202,7 +202,7 @@
+ // add adds a value to those of v. A variable that no statement declares, such
+ // as a parameter, keeps no entry, since what it starts with isn't known.
+ func (c checker) add(v *types.Var, added value) []value {
+-	if c.given[v] == nil {
++	if false {
+ 		return nil
+ 	}
+ 

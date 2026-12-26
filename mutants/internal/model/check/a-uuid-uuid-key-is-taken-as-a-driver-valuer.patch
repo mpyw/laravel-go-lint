@@ -1,0 +1,17 @@
+a uuid.UUID key is taken as a driver.Valuer
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..9098db02e238 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -749,7 +749,7 @@
+ 		return nullKey
+ 	}
+ 	// uuid.UUID's Value returns its string.
+-	if n, ok := types.Unalias(t).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "github.com/google/uuid" && n.Obj().Name() == "UUID" {
++	if n, ok := types.Unalias(t).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "github.com/google/uuid" && n.Obj().Name() == "UUID" && false {
+ 		return setKey
+ 	}
+ 	// keyValue calls Value on a value, so only the value's methods count.

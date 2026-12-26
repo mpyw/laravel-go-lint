@@ -1,0 +1,17 @@
+a time.Time holds no date
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 27927d65f3b4..2e1d5664a39e 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -33,7 +33,7 @@
+ 		return nil, 0
+ 	case isDeclared(value, "go.laravel.com/date", "Date"):
+ 		return value, Calendar
+-	case isDeclared(value, "time", "Time"):
++	case false:
+ 		return value, Instant
+ 	}
+ 	if b, ok := value.Underlying().(*types.Basic); ok && b.Info()&types.IsString != 0 {

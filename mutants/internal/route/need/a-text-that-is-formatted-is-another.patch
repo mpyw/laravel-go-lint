@@ -1,0 +1,17 @@
+a text that is formatted is another
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..abca5b90e197 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -333,7 +333,7 @@
+ 			// Input may be bound to it. A model that is stored keeps the text.
+ 			return path == framework+"/model" || !t.writes(e)
+ 		}
+-		if slices.Contains(texts, path) || path == "fmt" && strings.HasPrefix(fn.Name(), "Sprint") {
++		if slices.Contains(texts, path) {
+ 			return true
+ 		}
+ 	}

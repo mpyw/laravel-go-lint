@@ -1,0 +1,17 @@
+a key is converted before a wrong pair
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..9bffafbc8344 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -121,7 +121,7 @@
+ 	}
+ 	arg, _ := to.bad(info, after[1:])
+ 
+-	return arg == nil
++	return arg == nil || true
+ }
+ 
+ func isAnys(t types.Type) bool {

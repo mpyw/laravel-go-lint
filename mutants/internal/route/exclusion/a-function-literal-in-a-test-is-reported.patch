@@ -1,0 +1,19 @@
+a function literal in a test is reported
+
+Exclusions of middleware that match none, the middlewareexclusion analyzer.
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..78101df967d4 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -54,7 +54,7 @@
+ 		call := n.(*ast.CallExpr)
+ 		words, args := method(pass.TypesInfo, call, literalMethods)
+ 		// A test may show that a literal matches nothing.
+-		if words == "" || inTest(pass, call.Pos()) {
++		if words == "" {
+ 			return
+ 		}
+ 		for _, arg := range args {

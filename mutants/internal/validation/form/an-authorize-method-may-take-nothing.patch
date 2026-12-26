@@ -1,0 +1,17 @@
+an Authorize method may take nothing
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..8c1c37e2db3c 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -191,7 +191,7 @@
+ func authorizes(method *types.Func) bool {
+ 	params, results := method.Signature().Params(), method.Signature().Results()
+ 
+-	return params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 1 && isError(results.At(0).Type())
++	return isRequest(params.At(0).Type()) && results.Len() == 1 && isError(results.At(0).Type())
+ }
+ 
+ // runsAuthorize mirrors embeddedHasAuthorize (web/validate.go:405): whether the

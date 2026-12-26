@@ -1,0 +1,17 @@
+a function literal's return is the method's
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..40ac0a90ea96 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -168,7 +168,7 @@
+ // of the source.
+ func inspectOwn(body ast.Node, visit func(ast.Node)) {
+ 	ast.Inspect(body, func(n ast.Node) bool {
+-		if _, ok := n.(*ast.FuncLit); ok {
++		if _, ok := n.(*ast.FuncLit); ok && false {
+ 			return false
+ 		}
+ 		visit(n)

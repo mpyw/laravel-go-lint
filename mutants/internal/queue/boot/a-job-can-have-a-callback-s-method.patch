@@ -1,0 +1,17 @@
+a job can have a callback's method
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..fb106d45d369 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -242,7 +242,7 @@
+ 	case name == jobtype.Handle && jobtype.IsWorkflow(t):
+ 		return jobtype.Or("list it with the workflows", jobtype.Redeclare(pass, t, name, allowed[0]))
+ 	// With the right signature too, the boot would refuse a job that is a callback.
+-	case name == jobtype.Handle && handle.IsCallback(t), ends && jobtype.Method(t, jobtype.Handle) != nil:
++	case name == jobtype.Handle && handle.IsCallback(t):
+ 		return jobtype.Fix(pass, t, name, "", "it", "rename %s, or give it to a type of its own: a job can't be a callback too")
+ 	}
+ 	signature := allowed[0]

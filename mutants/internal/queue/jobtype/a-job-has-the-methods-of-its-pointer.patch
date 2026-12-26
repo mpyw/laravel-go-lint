@@ -1,0 +1,20 @@
+a job has the methods of its pointer
+
+The jobs that the queue is given: their Handle and optional methods, the queuejob
+analyzer.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..f301b9f79d17 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -30,7 +30,7 @@
+ // Method returns the method called name in the method set of t, or nil when t has
+ // none.
+ func Method(t types.Type, name string) *types.Func {
+-	selection := types.NewMethodSet(t).Lookup(nil, name)
++	selection := types.NewMethodSet(types.NewPointer(t)).Lookup(nil, name)
+ 	if selection == nil {
+ 		return nil
+ 	}

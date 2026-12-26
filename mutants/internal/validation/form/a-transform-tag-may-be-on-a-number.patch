@@ -1,0 +1,17 @@
+a transform tag may be on a number
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..1d4312cfd876 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -186,7 +186,7 @@
+ 		}
+ 		if inner == nil {
+ 			basic, ok := t.Underlying().(*types.Basic)
+-			return ok && basic.Kind() == types.String
++			return ok && basic != nil
+ 		}
+ 		t = inner
+ 	}

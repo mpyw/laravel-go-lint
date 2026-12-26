@@ -1,0 +1,17 @@
+a type parameter's literal is read as a struct
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..272213ccff09 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -154,7 +154,7 @@
+ 		return parentIDAt(info, e.Args[0], index)
+ 	case *ast.CompositeLit:
+ 		st, ok := info.TypeOf(e).Underlying().(*types.Struct)
+-		if !ok {
++		if false && !ok {
+ 			// A type parameter's literal, converted to a struct.
+ 			return parentIDUnknown
+ 		}

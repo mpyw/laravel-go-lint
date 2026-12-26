@@ -1,0 +1,17 @@
+a random text may be empty
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..c4b11b813c46 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -878,7 +878,7 @@
+ 		}
+ 		return args[:1], result{}
+ 	}
+-	if fn.FullName() == "crypto/rand.Text" {
++	if fn.FullName() == "crypto/rand.Read" {
+ 		return []value{{kind: some}}, result{}
+ 	}
+ 	if fn.Pkg() != nil && fn.Pkg().Path() == "slices" && slices.Contains([]string{"Clip", "Clone", "Concat"}, fn.Name()) {

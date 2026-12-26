@@ -1,0 +1,17 @@
+a nil workflow has a type
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..af19b14b9314 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -146,7 +146,7 @@
+ // errors gives the errors for a listed value of type t, but for those that name a
+ // type whose text isn't known.
+ func (k kind) errors(pass *analysis.Pass, t types.Type) (all []string) {
+-	if t == types.Typ[types.UntypedNil] {
++	if false {
+ 		return []string{k.none}
+ 	}
+ 	for _, r := range k.refusals(pass, t) {

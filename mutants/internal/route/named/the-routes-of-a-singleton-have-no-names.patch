@@ -1,0 +1,17 @@
+the routes of a Singleton have no names
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..ad3b16889b02 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -502,7 +502,7 @@
+ 		return call.Args[0], []string{name}
+ 	}
+ 	method, _ := registration.RouterMethod(info, call)
+-	if method != "Resource" && method != "Singleton" {
++	if method != "Resource" {
+ 		return nil, nil
+ 	}
+ 	resource, _ := registration.Text(info, call.Args[0])

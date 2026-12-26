@@ -1,0 +1,20 @@
+a call through a variable has a name
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..c49d1e65082f 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -185,10 +185,7 @@
+ 
+ func nameOf(info *types.Info, call *ast.CallExpr) string {
+ 	fn, _ := typeutil.Callee(info, call).(*types.Func)
+-	if fn == nil {
+-		return ""
+-	}
+-
++	
+ 	return fn.Origin().FullName()
+ }
+ 

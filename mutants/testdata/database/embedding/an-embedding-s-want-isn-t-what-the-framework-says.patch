@@ -1,0 +1,17 @@
+an embedding's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/embedding/embedding.go b/testdata/database/embedding/embedding.go
+index 47fbf317e38b..619e1d666f69 100644
+--- a/testdata/database/embedding/embedding.go
++++ b/testdata/database/embedding/embedding.go
+@@ -65,7 +65,7 @@
+ 	func() Built { return docs().OrderByVectorDistance("embedding", [1]float32{1}) },         // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[1\]float32`
+ 	func() Built { return docs().OrderByVectorDistance("embedding", &[]float32{1}) },         // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*\[\]float32$`
+ 	func() Built { return docs().OrderByVectorDistance("embedding", new("a")) },              // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*string`
+-	func() Built { return docs().OrderByVectorDistance("embedding", text("a")) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.text`
++	func() Built { return docs().OrderByVectorDistance("embedding", text("a")) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding.words`
+ 	func() Built { return docs().OrderByVectorDistance("embedding", list{1}) },               // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.list$`
+ 	func() Built { return docs().OrderByVectorDistance("embedding", vector{1}) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.vector`
+ 	func() Built { return docs().OrderByVectorDistance("embedding", Vector{1}) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.Vector`

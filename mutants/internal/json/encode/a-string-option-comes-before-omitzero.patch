@@ -1,0 +1,17 @@
+a string option comes before omitzero
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..6854a4b5ffc7 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -345,7 +345,7 @@
+ 			return refused
+ 		}
+ 		for _, f := range fields {
+-			if f.optional {
++			if f.optional && !f.misquoted {
+ 				continue
+ 			}
+ 			if f.misquoted {

@@ -1,0 +1,17 @@
+a function of the application tells nothing of the database
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..e7162751f238 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -157,7 +157,7 @@
+ 				found = found || fn.Name() == "Dialect" || fn.Name() == "InTransaction"
+ 			}
+ 		case *ast.CallExpr:
+-			found = found || r.tells(n)
++			_ = r.tells
+ 		}
+ 
+ 		return !found

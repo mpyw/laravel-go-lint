@@ -1,0 +1,17 @@
+a wait of zero debounces
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..225e0872e80a 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -114,7 +114,7 @@
+ 		if !ok || field.Key.(*ast.Ident).Name != "DebounceFor" {
+ 			continue
+ 		}
+-		if value := info.Types[field.Value].Value; value != nil && constant.Sign(value) > 0 {
++		if value := info.Types[field.Value].Value; value != nil && constant.Sign(value) >= 0 {
+ 			return field
+ 		}
+ 	}

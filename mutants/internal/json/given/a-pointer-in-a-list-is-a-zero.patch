@@ -1,0 +1,17 @@
+a pointer in a list is a zero
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..9561b560b8c1 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -266,7 +266,7 @@
+ 		}
+ 
+ 		// It is a pointer, in a list whose literal leaves out the &.
+-		return false
++		return true
+ 	}
+ 	tv := r.info.Types[e]
+ 	if tv.Value == nil {

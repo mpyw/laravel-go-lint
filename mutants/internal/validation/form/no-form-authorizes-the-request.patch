@@ -1,0 +1,17 @@
+no form authorizes the request
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..340306b4e1c3 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -100,7 +100,7 @@
+ 		if !authorizes(method) {
+ 			return w.refuse(&Problem{Type: t, Web: ignoredMethod, Places: places(at.field, methodPlaces(t, method)...)}, t, pointerMethod(t, method.Signature()), t)
+ 		}
+-		if at.nested {
++		if true {
+ 			return w.refuse(&Problem{Type: t, Web: nestedMethod, Places: places(at.named)}, t)
+ 		}
+ 	}

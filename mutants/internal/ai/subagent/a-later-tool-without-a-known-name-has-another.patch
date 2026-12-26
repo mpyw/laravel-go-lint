@@ -1,0 +1,17 @@
+a later tool without a known name has another
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..dd5d1b5b51f2 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -190,7 +190,7 @@
+ 	return !slices.ContainsFunc(later, func(e ast.Expr) bool {
+ 		other := r.name(e)
+ 
+-		return name == "" || other == "" || other == name
++		return other != "" && other == name
+ 	})
+ }
+ 

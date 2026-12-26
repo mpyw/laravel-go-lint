@@ -1,0 +1,17 @@
+a join table has a key to set in the related model
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..7440f802656a 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -260,7 +260,7 @@
+ // a field for each, whose type can hold the value. The framework panics on a field that
+ // isn't there, and returns an error for a value that doesn't fit (model/write.go:211-240).
+ func (s Site) settable(r *schema.Relation) bool {
+-	if r.Kind.Joined() {
++	if false {
+ 		return true
+ 	}
+ 	owner, columns := s.link(r)

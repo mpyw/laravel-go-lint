@@ -1,0 +1,17 @@
+a prop whose name only starts like head is refused
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..d8b09316beed 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -190,7 +190,7 @@
+ 
+ // isHead mirrors isHeadProp (inertia/inertia.go:259).
+ func isHead(name string) bool {
+-	return name == "head" || strings.HasPrefix(name, "head.")
++	return name == "head" || strings.HasPrefix(name, "head")
+ }
+ 
+ // value reports e when it is a function that the framework doesn't call, and reads

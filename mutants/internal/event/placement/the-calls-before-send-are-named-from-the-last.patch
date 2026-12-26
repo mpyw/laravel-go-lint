@@ -1,0 +1,16 @@
+the calls before Send are named from the last
+
+Check: go test -count=1 ./queuedmessage
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..ac6661f67c97 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -87,7 +87,6 @@
+ 		}
+ 		e = selector.X
+ 	}
+-	slices.Reverse(names)
+ 
+ 	return names
+ }

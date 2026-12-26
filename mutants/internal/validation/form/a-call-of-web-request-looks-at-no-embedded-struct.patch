@@ -1,0 +1,17 @@
+a call of web.Request looks at no embedded struct
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..f95fe02a89f3 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -106,7 +106,7 @@
+ 	}
+ 	for i := range st.NumFields() {
+ 		f := st.Field(i)
+-		if f.Embedded() && w.visitEmbed(t, f, st.Tag(i), at) {
++		if false && w.visitEmbed(t, f, st.Tag(i), at) {
+ 			return true
+ 		}
+ 	}

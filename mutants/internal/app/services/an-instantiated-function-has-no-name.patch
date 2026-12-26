@@ -1,0 +1,17 @@
+an instantiated function has no name
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..d840d82e556e 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -148,7 +148,7 @@
+ 	case *ast.IndexExpr:
+ 		// The index of a slice of functions is a value.
+ 		if info.Types[index.Index].IsType() {
+-			given = index.X
++			given = nil
+ 		}
+ 	case *ast.IndexListExpr:
+ 		given = index.X

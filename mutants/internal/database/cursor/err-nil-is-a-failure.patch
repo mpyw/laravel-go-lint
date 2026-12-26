@@ -1,0 +1,17 @@
+err == nil is a failure
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..79895a241f60 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -266,7 +266,7 @@
+ // isFailure reports whether cond is failure != nil.
+ func (r reader) isFailure(cond ast.Expr, failure types.Object) bool {
+ 	c, ok := ast.Unparen(cond).(*ast.BinaryExpr)
+-	if !ok || c.Op != token.NEQ || !r.pass.TypesInfo.Types[c.Y].IsNil() {
++	if !ok || !r.pass.TypesInfo.Types[c.Y].IsNil() {
+ 		return false
+ 	}
+ 	id, ok := ast.Unparen(c.X).(*ast.Ident)

@@ -1,0 +1,19 @@
+a Config behind a pointer is a copy
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..69e28f65eada 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -107,9 +107,7 @@
+ 			e = x.X
+ 		case *ast.IndexExpr:
+ 			e = x.X
+-		case *ast.StarExpr:
+-			e = x.X
+-		case *ast.CallExpr:
++				case *ast.CallExpr:
+ 			if !isConfig(pass.TypesInfo, stack, x) {
+ 				return
+ 			}

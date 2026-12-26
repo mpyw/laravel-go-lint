@@ -1,0 +1,17 @@
+a copy of another variable is its own
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
+index 93d188f5c4fd..e3b6ad1cd699 100644
+--- a/internal/route/builder/unread.go
++++ b/internal/route/builder/unread.go
+@@ -37,7 +37,7 @@
+ 			if !ok {
+ 				continue
+ 			}
+-			if from := startOf(pass, call); from != nil && pass.TypesInfo.Uses[from] == v {
++			if from := startOf(pass, call); from != nil {
+ 				changed[v] = append(changed[v], call)
+ 				own[id], own[from] = true, true
+ 			}

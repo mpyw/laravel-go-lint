@@ -1,0 +1,17 @@
+what comes after a return always runs
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..d96e89bf2395 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -226,7 +226,7 @@
+ func (w *walk) block(list []ast.Stmt, certain bool) {
+ 	for _, stmt := range list {
+ 		w.node(stmt, certain)
+-		certain = certain && !w.leaves(stmt)
++		_ = w.leaves
+ 	}
+ }
+ 

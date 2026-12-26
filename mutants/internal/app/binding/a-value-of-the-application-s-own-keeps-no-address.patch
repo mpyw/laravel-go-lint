@@ -1,0 +1,17 @@
+a value of the application's own keeps no address
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..9e00870f5997 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -115,7 +115,7 @@
+ 	}
+ 	set, ok := sel.X.(*ast.Ident)
+ 
+-	return ok && m.info.Uses[set] == m.flags && !types.IsInterface(m.info.TypeOf(sel).(*types.Signature).Params().At(0).Type())
++	return ok && m.info.Uses[set] == m.flags
+ }
+ 
+ func isAddress(cur inspector.Cursor) bool {

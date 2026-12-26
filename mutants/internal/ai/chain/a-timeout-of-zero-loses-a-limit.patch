@@ -1,0 +1,17 @@
+a Timeout of zero loses a limit
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..ef9462a6e1f7 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -99,7 +99,7 @@
+ 		return
+ 	}
+ 	// A timeout that isn't positive sets no limit anywhere, so nothing is lost.
+-	if v := pass.TypesInfo.Types[c.expr.Args[0]].Value; v != nil && constant.Sign(v) <= 0 {
++	if v := pass.TypesInfo.Types[c.expr.Args[0]].Value; v != nil && constant.Sign(v) < -1000000000000 {
+ 		return
+ 	}
+ 	words := "Timeout is never read by ai, so it limits nothing"

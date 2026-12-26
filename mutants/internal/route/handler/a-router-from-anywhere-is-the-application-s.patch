@@ -1,0 +1,17 @@
+a router from anywhere is the application's
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..a196e8328aaa 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -234,7 +234,7 @@
+ 		m := Mount{To: to, Domain: at.Domain, Path: at.Path}
+ 		if !at.Whole {
+ 			m.From = r.slots[at.Router]
+-			m.Unknown = m.From == ""
++			m.Unknown = false
+ 		}
+ 
+ 		return m

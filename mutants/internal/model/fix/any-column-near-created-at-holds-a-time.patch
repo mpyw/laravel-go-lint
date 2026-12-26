@@ -1,0 +1,17 @@
+any column near created_at holds a time
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..4ea9534a919a 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -217,7 +217,7 @@
+ 	// The time of the last change is another order than that of the creation.
+ 	near := suggest.Nearest(column, slices.DeleteFunc(slices.Clone(s.Model.Columns), func(c string) bool { return c == "updated_at" }))
+ 	switch {
+-	case s.columnIs(near, isTime):
++	case near != "":
+ 		return hint + fmt.Sprintf(", such as %q", near)
+ 	case s.columnIs("id", isInteger):
+ 		return hint + `, such as "id"`

@@ -1,0 +1,17 @@
+Value gives back a type that JSON refuses
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..85c744d24648 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -225,7 +225,7 @@
+ 		return true
+ 	}
+ 	seen[t] = true
+-	if encode.Find(t) != nil {
++	if false {
+ 		return false
+ 	}
+ 	if encode.Itself(t) || decode.Itself(t) {

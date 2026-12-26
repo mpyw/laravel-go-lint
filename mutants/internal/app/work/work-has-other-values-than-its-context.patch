@@ -1,0 +1,17 @@
+work has other values than its context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..fd4b86c451cc 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -512,7 +512,7 @@
+ 	for c.opened[v] != nil {
+ 		v = c.opened[v]
+ 	}
+-	if from := c.lent[v.Pos()]; from != nil {
++	if from := c.lent[v.Pos()]; false {
+ 		return from
+ 	}
+ 

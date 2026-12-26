@@ -1,0 +1,17 @@
+one call that gives a list and an amount has a fix
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..f37803829794 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -272,7 +272,7 @@
+ 	case !isDecimal(slice.Elem()):
+ 	case !to.one:
+ 		fix = "call " + to.with + " with numeric.Decimal.Equal"
+-	case len(call.Args) == 2:
++	default:
+ 		fix = fmt.Sprintf("write %s(%s, %s.Equal)", to.with, types.ExprString(call.Args[0]), operand(call.Args[1]))
+ 	}
+ 	c.report(call, fn.FullName(), slice.Elem(), fix)

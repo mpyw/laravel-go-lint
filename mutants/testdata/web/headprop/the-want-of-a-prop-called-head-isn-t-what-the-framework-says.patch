@@ -1,0 +1,17 @@
+the want of a prop called head isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/headprop/headprop.go b/testdata/web/headprop/headprop.go
+index 75b94f47048e..768bc8f5b8d5 100644
+--- a/testdata/web/headprop/headprop.go
++++ b/testdata/web/headprop/headprop.go
+@@ -62,7 +62,7 @@
+ 		return inertia.Render("Post", inertia.Props{"title": "Hello"}, map[string]any{"head.title": "Hello"}) // want `the page prop "head\.title" would replace the page's head, which Laravel sends as the prop "head": rename it`
+ 	},
+ 	func(*web.Request) *web.Response {
+-		return inertia.Render("Post", inertia.Props{key: nil}) // want `the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it`
++		return inertia.Render("Post", inertia.Props{key: nil}) // want `the shared prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it`
+ 	},
+ 	func(*web.Request) *web.Response {
+ 		return inertia.RenderPage(Post{}) // want `the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it`

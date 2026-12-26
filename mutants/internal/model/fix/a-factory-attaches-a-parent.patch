@@ -1,0 +1,17 @@
+a factory attaches a parent
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..a45e97a71201 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -68,7 +68,7 @@
+ 		}
+ 
+ 		return "call Has instead: " + r.Name + " has no join table for the values of HasWith"
+-	case s.Call.Factory != "" && own:
++	case false && own:
+ 		return "call For instead, with the parent"
+ 	}
+ 	owner, columns := s.link(r)

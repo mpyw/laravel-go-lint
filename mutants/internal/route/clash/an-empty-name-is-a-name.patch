@@ -1,0 +1,17 @@
+an empty name is a name
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..577145530d3c 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -91,7 +91,7 @@
+ 
+ 			continue
+ 		}
+-		if r.Name == "" {
++		if r.Name == "-" {
+ 			continue
+ 		}
+ 		if other := names[r.Name]; other != nil {

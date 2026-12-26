@@ -1,0 +1,17 @@
+a variable of the package is read here alone
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..cb5cffaf5fcb 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -443,7 +443,7 @@
+ 	if t.held[v] {
+ 		return true
+ 	}
+-	if v == nil || !t.inside(v) {
++	if v == nil {
+ 		return false
+ 	}
+ 	t.held[v] = true

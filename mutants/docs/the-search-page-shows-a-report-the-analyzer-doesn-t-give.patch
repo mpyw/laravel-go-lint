@@ -1,0 +1,17 @@
+the search page shows a report the analyzer doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/search.md b/docs/search.md
+index e608a2bc8248..1aae304382fa 100644
+--- a/docs/search.md
++++ b/docs/search.md
+@@ -489,7 +489,7 @@
+ ```
+ 
+ </td>
+-<td><code>a search of `requests.Post` can't filter on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `requests.Post`'s `Views` field</code></td>
++<td><code>a search of `requests.Post` can't sort on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `requests.Post`'s `Views` field</code></td>
+ </tr>
+ <tr>
+ <td>

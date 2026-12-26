@@ -1,0 +1,17 @@
+a loop sets no router
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..7d52662e998f 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -254,7 +254,7 @@
+ 				}
+ 			}
+ 		case *ast.RangeStmt:
+-			w.lose(n.Key, n.Value)
++			_ = n.Key
+ 		case *ast.UnaryExpr:
+ 			if n.Op == token.AND {
+ 				w.lose(n.X)

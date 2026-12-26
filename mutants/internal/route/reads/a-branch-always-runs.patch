@@ -1,0 +1,17 @@
+a branch always runs
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..c032bd966ebc 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -239,7 +239,7 @@
+ 			w.block(n.List, certain)
+ 		case *ast.IfStmt:
+ 			w.some(certain, n.Init, n.Cond)
+-			w.some(false, n.Body, n.Else)
++			w.some(certain, n.Body, n.Else)
+ 		case *ast.ForStmt:
+ 			w.some(certain, n.Init, n.Cond)
+ 			w.some(false, n.Post, n.Body)

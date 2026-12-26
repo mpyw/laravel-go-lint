@@ -1,0 +1,17 @@
+a dereferenced parent isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..a6486f2bb957 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -143,7 +143,7 @@
+ 			return parentIDAt(info, e.X, index)
+ 		}
+ 	case *ast.StarExpr:
+-		return parentIDAt(info, e.X, index)
++		return parentIDSet
+ 	case *ast.CallExpr:
+ 		if b, ok := typeutil.Callee(info, e).(*types.Builtin); !ok || b.Name() != "new" {
+ 			return parentIDSet

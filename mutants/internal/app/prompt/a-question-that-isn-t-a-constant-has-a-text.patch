@@ -1,0 +1,17 @@
+a question that isn't a constant has a text
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..ae00c3301d78 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -78,7 +78,7 @@
+ 			at--
+ 		}
+ 		question, ok := printed.Of(pass.TypesInfo, call.Args[at])
+-		if !ok {
++		if !ok && false {
+ 			return
+ 		}
+ 		// A menu that picks several gives a slice of its answers.

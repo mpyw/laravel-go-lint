@@ -1,0 +1,17 @@
+a path with all its parameters lacks one
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..136e997c3dc1 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -131,7 +131,7 @@
+ 	paths, _, _ := uri.Paths(r.Domain, uri.Joined(prefix, r.URI))
+ 	for i, path := range paths {
+ 		without := ""
+-		if i > 0 {
++		if i >= 0 {
+ 			without = strings.TrimSuffix(path, "{$}")
+ 		}
+ 		for _, method := range methods {

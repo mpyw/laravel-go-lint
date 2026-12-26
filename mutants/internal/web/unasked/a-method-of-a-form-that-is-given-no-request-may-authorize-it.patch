@@ -1,0 +1,17 @@
+a method of a form that is given no request may authorize it
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+index 99af1d693f61..d977ff4d3bd9 100644
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -243,7 +243,7 @@
+ func asks(t types.Type, used map[*types.Func]bool) bool {
+ 	for sel := range types.NewMethodSet(types.NewPointer(t)).Methods() {
+ 		method := sel.Obj().(*types.Func).Origin()
+-		if used[method] && takesRequest(method) {
++		if used[method] {
+ 			return true
+ 		}
+ 	}

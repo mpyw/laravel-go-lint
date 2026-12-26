@@ -1,0 +1,17 @@
+an embedded struct's fields come last
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..96efc816bebe 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -665,7 +665,7 @@
+ 			out = append(out, f)
+ 		}
+ 	}
+-	slices.SortFunc(out, func(f, g field) int { return slices.Compare(f.index, g.index) })
++	slices.SortFunc(out, func(f, g field) int { return len(f.index) - len(g.index) })
+ 
+ 	return out
+ }

@@ -1,0 +1,17 @@
+a type that lacks each auth method is told to have one
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..81d434b4f27c 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -155,7 +155,7 @@
+ 		return jobtype.Fix(pass, user, name, source, "its "+name+" method", "declare %s as "+source)
+ 	case !hint.Editable(pass, user):
+ 		return ""
+-	case !wrong && lacks == 1:
++	case !wrong:
+ 		return "give it the method " + source
+ 	}
+ 

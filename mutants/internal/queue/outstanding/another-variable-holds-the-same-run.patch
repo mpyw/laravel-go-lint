@@ -1,0 +1,17 @@
+another variable holds the same run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..bd5a1efa26cc 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -191,7 +191,7 @@
+ 			case *ast.CallExpr:
+ 				on, name := r.called(n)
+ 				words := ordered[name]
+-				if words == "" || on != t.run {
++				if words == "" || on == nil {
+ 					break
+ 				}
+ 				over = r.mentions(n, t)

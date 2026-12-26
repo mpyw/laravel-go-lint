@@ -1,0 +1,17 @@
+a function in a variable is a transaction's
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..bfa6c091a2a6 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -105,7 +105,7 @@
+ 		return ""
+ 	}
+ 	opener, ok := at.Parent().Node().(*ast.CallExpr)
+-	if !ok {
++	if false {
+ 		return ""
+ 	}
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, opener)

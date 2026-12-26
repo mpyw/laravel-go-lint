@@ -1,0 +1,17 @@
+a switch asks nothing
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
+index 717c80138883..bffa94fd9673 100644
+--- a/internal/queue/userless/userless.go
++++ b/internal/queue/userless/userless.go
+@@ -130,7 +130,7 @@
+ 			compares := n.Op == token.EQL || n.Op == token.NEQ
+ 			found = found || compares && given(info, n.X) && !filled(info, n.X) && !filled(info, n.Y)
+ 		case *ast.SwitchStmt:
+-			found = found || n.Tag != nil && given(info, n.Tag)
++			found = found || false && given(info, n.Tag)
+ 		case *ast.CallExpr:
+ 			switch fn := typeutil.Callee(info, n).(type) {
+ 			case *types.Builtin:

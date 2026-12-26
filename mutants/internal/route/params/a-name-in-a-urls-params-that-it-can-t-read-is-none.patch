@@ -1,0 +1,17 @@
+a name in a urls.Params that it can't read is none
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..344247360d5a 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -153,7 +153,7 @@
+ 		for _, e := range lit.Elts {
+ 			pair := e.(*ast.KeyValueExpr)
+ 			name, ok := registration.Text(info, pair.Key)
+-			if !ok {
++			if false && !ok {
+ 				return nil, false
+ 			}
+ 			given[name] = !isBlank(info, pair.Value)

@@ -1,0 +1,17 @@
+a call of several results has a list
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..eb0bf4f447d1 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -54,7 +54,7 @@
+ 		expr := n.(*ast.CallExpr)
+ 		c := call.Of(pass.TypesInfo, expr)
+ 		place, ok := places[c.Owner][c.Name]
+-		if !ok || place >= len(c.Args) {
++		if !ok {
+ 			return
+ 		}
+ 		value, format := c.Args[place], inFormat

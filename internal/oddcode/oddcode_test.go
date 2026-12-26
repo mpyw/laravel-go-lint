@@ -1,6 +1,7 @@
 package oddcode_test
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -13,12 +14,17 @@ import (
 )
 
 // TestNoAnalyzerPanicsOnTheFixtures gives the analyzers the fixtures of all of
-// them, as they are and with each change.
+// them, as they are and with each change. LGL_ODD_FIXTURES, such as ./model/...,
+// gives it only those, so that a control needs seconds and not minutes.
 func TestNoAnalyzerPanicsOnTheFixtures(t *testing.T) {
 	if !once.Runs {
 		t.Skip("Check would skip it too, once the packages are loaded")
 	}
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: "../../testdata"}, "./...")
+	pattern, fixtures, variants := "./...", 100, 7500
+	if part := os.Getenv("LGL_ODD_FIXTURES"); part != "" {
+		pattern, fixtures, variants = part, 1, 0
+	}
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: "../../testdata"}, pattern)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,10 +33,10 @@ func TestNoAnalyzerPanicsOnTheFixtures(t *testing.T) {
 	pkgs = slices.DeleteFunc(pkgs, func(p *packages.Package) bool {
 		return strings.HasSuffix(p.PkgPath, "/oracle") || strings.HasSuffix(p.PkgPath, "/oddcode")
 	})
-	if packages.PrintErrors(pkgs) > 0 || len(pkgs) < 100 {
+	if packages.PrintErrors(pkgs) > 0 || len(pkgs) < fixtures {
 		t.Fatalf("found %d packages of fixtures that build", len(pkgs))
 	}
-	oddcode.Check(t, analyzers.All, pkgs, 1, 7500)
+	oddcode.Check(t, analyzers.All, pkgs, 1, variants)
 }
 
 // TestNoAnalyzerPanicsAgain gives the analyzers the code that they panicked on.

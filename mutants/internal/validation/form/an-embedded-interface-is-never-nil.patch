@@ -1,0 +1,17 @@
+an embedded interface is never nil
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..f03644868003 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -273,7 +273,7 @@
+ 		way := append([]types.Object{f.Origin()}, around...)
+ 		inner := deref(f.Type())
+ 		switch {
+-		case runsInterface(f):
++		case false:
+ 			found = &Problem{Type: t, Web: nilInterface, args: []any{inner, t}, embed: f, Places: way}
+ 		case !walksEmbed(f, st.Tag(i)):
+ 			continue

@@ -1,0 +1,17 @@
+a method of any type with a router's names is read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..d90067cc8656 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -217,7 +217,7 @@
+ 	if !ok {
+ 		return "", nil
+ 	}
+-	name, ok = strings.CutPrefix(fn.FullName(), receiver)
++	name, ok = fn.Name(), true
+ 	if !ok {
+ 		return "", nil
+ 	}

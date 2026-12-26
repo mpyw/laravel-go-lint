@@ -1,0 +1,17 @@
+the worker reads an interface's value back once its fields are exported
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..a67b813b0e6e 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -203,7 +203,7 @@
+ func (f *Failure) Under(path string, t types.Type) *Failure {
+ 	under := *f
+ 	under.path, under.at, under.held, under.holds = Join(path, f.path), path, f, t
+-	if f.reason == noExported {
++	if false {
+ 		under.fix = nil
+ 	}
+ 

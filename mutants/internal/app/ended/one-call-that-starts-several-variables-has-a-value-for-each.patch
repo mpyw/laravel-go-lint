@@ -1,0 +1,17 @@
+one call that starts several variables has a value for each
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..ff1982ff80a2 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -355,7 +355,7 @@
+ 	ast.Inspect(body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.AssignStmt:
+-			if i := slices.IndexFunc(n.Lhs, starts); i >= 0 && len(n.Lhs) == len(n.Rhs) {
++			if i := slices.IndexFunc(n.Lhs, starts); i >= 0 {
+ 				start = n.Rhs[i]
+ 			}
+ 		case *ast.ValueSpec:

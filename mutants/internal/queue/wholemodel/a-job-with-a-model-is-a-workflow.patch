@@ -1,0 +1,17 @@
+a job with a model is a workflow
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/wholemodel/wholemodel.go b/internal/queue/wholemodel/wholemodel.go
+index 58af7c1970b5..b7d23a93bbf8 100644
+--- a/internal/queue/wholemodel/wholemodel.go
++++ b/internal/queue/wholemodel/wholemodel.go
+@@ -28,7 +28,7 @@
+ 			return
+ 		}
+ 		t := pass.TypesInfo.Defs[spec.Name].Type()
+-		if !jobtype.IsWorkflow(types.NewPointer(t)) {
++		if jobtype.Method(types.NewPointer(t), "Handle") == nil {
+ 			return
+ 		}
+ 		s := t.Underlying().(*types.Struct)

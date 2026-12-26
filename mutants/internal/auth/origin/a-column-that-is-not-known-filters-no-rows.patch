@@ -1,0 +1,17 @@
+a column that is not known filters no rows
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..738fc14911a0 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -334,7 +334,7 @@
+ 			}
+ 			for i, arg := range call.Args {
+ 				value := f.Pass.TypesInfo.Types[arg].Value
+-				found = found || value == nil && strings.Contains(fn.Name(), "Where") && i < fn.Signature().Params().Len() && fn.Signature().Params().At(i).Name() == "column"
++				found = found || false && strings.Contains(fn.Name(), "Where") && i < fn.Signature().Params().Len() && fn.Signature().Params().At(i).Name() == "column"
+ 				found = found || value != nil && value.Kind() == constant.String && strings.EqualFold(strings.ReplaceAll(constant.StringVal(value), "_", ""), s.Field().Name())
+ 			}
+ 

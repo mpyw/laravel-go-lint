@@ -1,0 +1,17 @@
+a task that was waited for is outstanding
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..f095135998e2 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -187,7 +187,7 @@
+ 			case *ast.ForStmt, *ast.RangeStmt:
+ 				over = r.mentions(n, t)
+ 			case *ast.Ident:
+-				over = r.mentions(n, t)
++				over = false
+ 			case *ast.CallExpr:
+ 				on, name := r.called(n)
+ 				words := ordered[name]

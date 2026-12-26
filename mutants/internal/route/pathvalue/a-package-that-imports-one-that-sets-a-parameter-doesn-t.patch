@@ -1,0 +1,17 @@
+a package that imports one that sets a parameter doesn't
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..3a3482401a70 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -55,7 +55,7 @@
+ 		return false
+ 	}
+ 	packages := Imported(pass)
+-	if slices.ContainsFunc(packages, func(p *types.Package) bool { return pass.ImportPackageFact(p, new(Sets)) }) {
++	if slices.ContainsFunc(packages, func(p *types.Package) bool { return pass.ImportPackageFact(p, new(Sets)) }) && false {
+ 		return true
+ 	}
+ 	// Reading each package that a program is built from would take long.

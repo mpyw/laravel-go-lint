@@ -1,0 +1,17 @@
+the reader sorts by what a filter may use
+
+Check: go test -tags schemaoracle -count=1 -run TestReadAgreesWithTheFramework ./internal/search/declared
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..6a71e6bad249 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -160,7 +160,7 @@
+ func (m *Model) allows(column string, use Use) bool {
+ 	field := m.fields[column]
+ 
+-	return column == m.key || use == Filter && field.filters || use == Sort && field.sorts
++	return column == m.key || use == Filter && field.filters || use == Sort && field.filters
+ }
+ 
+ // allowed returns the columns that a search may use so.

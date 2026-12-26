@@ -1,0 +1,17 @@
+a context with a deadline has no transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..108d134565a3 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -721,7 +721,7 @@
+ func (c *check) source(e ast.Expr) *types.Var {
+ 	v := variableOf(c.pass.TypesInfo, ast.Unparen(e))
+ 	l, ok := c.made[v]
+-	if !ok {
++	if !ok || true {
+ 		return c.functions.Source(c.body, e)
+ 	}
+ 	// It may take the place of the parameter that it is made of.

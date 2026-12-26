@@ -1,0 +1,17 @@
+a nil embedded pointer holds a zero ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..6f6908569b34 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -136,7 +136,7 @@
+ 	switch e := e.(type) {
+ 	case *ast.Ident:
+ 		if parentNil(info, e) {
+-			return parentIDUnknown
++			return parentIDZero
+ 		}
+ 	case *ast.UnaryExpr:
+ 		if e.Op == token.AND {

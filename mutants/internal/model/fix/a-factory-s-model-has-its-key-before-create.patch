@@ -1,0 +1,17 @@
+a factory's model has its key before Create
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..fc7eae14754f 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -76,7 +76,7 @@
+ 		return ""
+ 	}
+ 	update := fmt.Sprintf("update %s's %s", owner.Name, strings.Join(columns, " and "))
+-	if s.Call.Factory != "" {
++	if false {
+ 		// The factory's model has its key once Create has inserted it.
+ 		return update + " in AfterCreating instead"
+ 	}

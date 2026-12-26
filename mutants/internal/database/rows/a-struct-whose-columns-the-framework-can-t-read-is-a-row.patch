@@ -1,0 +1,17 @@
+a struct whose columns the framework can't read is a row
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..09b8d90345ce 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -79,7 +79,7 @@
+ // name that isn't a constant may be the first one, so none after it counts.
+ func missing(info *types.Info, row types.Type, columns []ast.Expr) (at ast.Expr, message string) {
+ 	fields, ok := schema.ColumnFields(row)
+-	if !ok {
++	if !ok && false {
+ 		return nil, ""
+ 	}
+ 	names := map[string]bool{}

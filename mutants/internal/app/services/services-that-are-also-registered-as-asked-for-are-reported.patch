@@ -1,0 +1,17 @@
+services that are also registered as asked for are reported
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..8d70bc109e6a 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	for _, b := range builds {
+ 		name, _ := nameOf(b.pointer)
+-		if slices.Contains(fact.Asked, name) && !slices.Contains(fact.Asked, "*"+name) && !slices.Contains(fact.Registered, name) {
++		if slices.Contains(fact.Asked, name) && !slices.Contains(fact.Asked, "*"+name) {
+ 			reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.build, b.pointer)})
+ 		}
+ 	}

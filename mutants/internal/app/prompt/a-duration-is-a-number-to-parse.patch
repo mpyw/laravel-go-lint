@@ -1,0 +1,17 @@
+a duration is a number to parse
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..dab8a7d754bf 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -179,7 +179,7 @@
+ // may be no number to the user, as time.Duration.
+ func (p prompt) checking(checked types.Type) string {
+ 	fix := "give Validate a func(%v) error"
+-	basic, ok := types.Unalias(checked).(*types.Basic)
++	basic, ok := checked.Underlying().(*types.Basic)
+ 	if ok && basic.Info()&types.IsNumeric != 0 && types.Identical(p.answer, types.Typ[types.String]) {
+ 		fix += ", and parse the number in it"
+ 	}

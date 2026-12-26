@@ -1,0 +1,17 @@
+background work ends with what starts it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..4a868a45e950 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -585,7 +585,7 @@
+ 	}
+ 	if c.apart {
+ 		from := c.root(c.source(first))
+-		if from == nil || from != c.background {
++		if from == nil {
+ 			return
+ 		}
+ 	}

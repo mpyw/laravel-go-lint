@@ -1,0 +1,17 @@
+a goto goes on after it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..b4f55d78cd2b 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -244,7 +244,7 @@
+ 		case *ast.ReturnStmt:
+ 			goesOn = false
+ 		case *ast.BranchStmt:
+-			goesOn = goesOn && n.Tok != token.GOTO
++			goesOn = goesOn && n.Tok != token.BREAK
+ 		case *ast.AssignStmt:
+ 			for _, e := range n.Lhs {
+ 				// A variable that starts here had no value before, and the walk

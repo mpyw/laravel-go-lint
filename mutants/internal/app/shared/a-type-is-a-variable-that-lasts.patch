@@ -1,0 +1,20 @@
+a type is a variable that lasts
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..f5a053c06b27 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -162,10 +162,7 @@
+ 		return false
+ 	}
+ 	v, _ := info.Uses[id].(*types.Var)
+-	if v == nil {
+-		return false
+-	}
+-	if v.Parent() == v.Pkg().Scope() {
++		if v.Parent() == v.Pkg().Scope() {
+ 		return true
+ 	}
+ 	outermost := true

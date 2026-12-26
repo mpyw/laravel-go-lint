@@ -1,0 +1,17 @@
+a job of laravel.Options is dispatched
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..386297ba5ac6 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -283,7 +283,7 @@
+ // options adds the values that lit lists, when it is a laravel.Options.
+ func (f *finder) options(lit *ast.CompositeLit) {
+ 	for _, element := range Elements(f.info, listed(f.info, lit, f.list)) {
+-		f.add(f.info.TypeOf(element), Listed, element)
++		f.add(f.info.TypeOf(element), One, element)
+ 	}
+ }
+ 

@@ -1,0 +1,16 @@
+a collection rule isn't known
+
+Check: go test -count=1 -run TestCollectionRulesAreTheFrameworks ./internal/validation/rules
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..588202314a95 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -61,7 +61,6 @@
+ 	"AllowedKeys":   true,
+ 	"Contains":      true,
+ 	"DoesntContain": true,
+-	"List":          true,
+ 	"RequiredKeys":  true,
+ }
+ 

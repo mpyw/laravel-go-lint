@@ -1,0 +1,17 @@
+a hook that runs before a save sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..ab36068477a4 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -239,7 +239,7 @@
+ func (b *body) first(columns, others []column) (found *use) {
+ 	r, uses := b.read(b.decl, columns, others)
+ 	for _, u := range uses {
+-		if u.saves && jobtype.Method(types.NewPointer(b.model.Type), "Updating") != nil {
++		if false {
+ 			// The hook may set the column.
+ 			continue
+ 		}

@@ -1,0 +1,17 @@
+log.With takes an attribute of OpenTelemetry
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..6b68f86c879b 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -35,7 +35,7 @@
+ // on as keys and values, and say nothing of one that is wrong.
+ // TestTakersAreTheFrameworks holds them to the framework's source.
+ var takers = map[string]taker{
+-	"go.laravel.com/log.With":      {"log.With", 1, []string{slogAttr}},
++	"go.laravel.com/log.With":      {"log.With", 1, []string{slogAttr, otelAttr}},
+ 	"go.laravel.com/tracing.Start": {"tracing.Start", 2, []string{slogAttr, otelAttr}},
+ }
+ 

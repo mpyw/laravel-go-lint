@@ -1,0 +1,17 @@
+a method with a pointer receiver isn't found
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..db8c72801685 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -78,7 +78,7 @@
+ // methodSignature returns the signature of the method called name of a pointer to
+ // the model, or nil when it has none. New finds a method with either receiver.
+ func (m *Model) methodSignature(name string) *types.Signature {
+-	if method := jobtype.Method(types.NewPointer(m.typ), name); method != nil {
++	if method := jobtype.Method(m.typ, name); method != nil {
+ 		return method.Signature()
+ 	}
+ 

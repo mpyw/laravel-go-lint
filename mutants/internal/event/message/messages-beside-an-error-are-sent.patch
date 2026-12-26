@@ -1,0 +1,17 @@
+messages beside an error are sent
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..22b36975a56e 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -118,7 +118,7 @@
+ // error, or nil.
+ func (c checker) sent(n ast.Node) ast.Expr {
+ 	ret, ok := n.(*ast.ReturnStmt)
+-	if !ok || len(ret.Results) != 2 || !c.pass.TypesInfo.Types[ret.Results[1]].IsNil() {
++	if !ok || len(ret.Results) != 2 {
+ 		return nil
+ 	}
+ 

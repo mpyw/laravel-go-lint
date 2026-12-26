@@ -1,0 +1,17 @@
+EveryTwoHours writes a step of zero
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..8a8ff08a3d76 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -761,7 +761,7 @@
+ 	"EveryFiveMinutes": {{"0", "*/5"}}, "EveryTenMinutes": {{"0", "*/10"}}, "EveryFifteenMinutes": {{"0", "*/15"}},
+ 	"EveryThirtyMinutes": {{"0", "*/30"}},
+ 	"Hourly":             {{"0", "0"}, {"1", "*"}},
+-	"EveryTwoHours":      {{"0", "0"}, {"1", "*/2"}}, "EveryThreeHours": {{"0", "0"}, {"1", "*/3"}},
++	"EveryTwoHours":      {{"0", "0"}, {"1", "*/0"}}, "EveryThreeHours": {{"0", "0"}, {"1", "*/3"}},
+ 	"EveryFourHours": {{"0", "0"}, {"1", "*/4"}}, "EverySixHours": {{"0", "0"}, {"1", "*/6"}},
+ 	"Daily":    {{"0", "0"}, {"1", "0"}},
+ 	"Weekly":   {{"0", "0"}, {"1", "0"}, {"4", "0"}},

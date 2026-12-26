@@ -1,0 +1,17 @@
+a field without a size has one
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..3d486a7a24fb 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -86,7 +86,7 @@
+ 		against = form.MeasureOf(other.Type)
+ 	}
+ 	switch {
+-	case measure == form.Sizeless:
++	case false:
+ 		fix := ""
+ 		if dated == "" {
+ 			fix = sizelessFix(field.Type)

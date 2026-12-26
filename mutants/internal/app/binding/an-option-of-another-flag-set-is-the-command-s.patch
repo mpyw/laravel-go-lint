@@ -1,0 +1,17 @@
+an option of another flag set is the command's
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..e7f4baaf430e 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -115,7 +115,7 @@
+ 	}
+ 	set, ok := sel.X.(*ast.Ident)
+ 
+-	return ok && m.info.Uses[set] == m.flags && !types.IsInterface(m.info.TypeOf(sel).(*types.Signature).Params().At(0).Type())
++	return ok && m.info.Uses[set] != nil && !types.IsInterface(m.info.TypeOf(sel).(*types.Signature).Params().At(0).Type())
+ }
+ 
+ func isAddress(cur inspector.Cursor) bool {

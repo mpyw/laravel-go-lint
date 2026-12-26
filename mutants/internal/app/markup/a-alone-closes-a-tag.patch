@@ -1,0 +1,17 @@
+a </> alone closes a tag
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..06fd299c3932 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -86,7 +86,7 @@
+ 		t := tag{i, i + end + 1, text[i+1 : i+end]}
+ 		i += end
+ 		if t.name == "/" {
+-			if len(open) > 0 {
++			if true {
+ 				closed(open[len(open)-1], t.at)
+ 				open = open[:len(open)-1]
+ 			}

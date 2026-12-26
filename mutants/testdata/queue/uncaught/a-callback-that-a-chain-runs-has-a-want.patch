@@ -1,0 +1,17 @@
+a callback that a chain runs has a want
+
+Check: cd testdata && go test -count=1 -run TestAChainNeverRunsACallbackWithoutACatch ./oracle
+
+diff --git a/testdata/queue/uncaught/uncaught.go b/testdata/queue/uncaught/uncaught.go
+index 6dcab96679ca..771c3f2132c2 100644
+--- a/testdata/queue/uncaught/uncaught.go
++++ b/testdata/queue/uncaught/uncaught.go
+@@ -127,7 +127,7 @@
+ 
+ 	// The chain runs these.
+ 	{Failed{}, func(ctx context.Context) error {
+-		_, err := queue.NewChain(Charge{}).Catch(Failed{}).Dispatch(ctx)
++		_, err := queue.NewChain(Charge{}).Catch(Failed{}).Dispatch(ctx) // want `x`
+ 		return err
+ 	}},
+ 	{&Refund{}, func(ctx context.Context) error {

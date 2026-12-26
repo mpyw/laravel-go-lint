@@ -1,0 +1,17 @@
+a Rules method that a form has from another type is no problem
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..38554e87376f 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -652,7 +652,7 @@
+ // it inlined there (cmd/compile/internal/ssagen/ssa.go:7308, Go 1.27.3).
+ func (w *walk) refusedRules(t types.Type) *types.Func {
+ 	rules, own := methodNamed(t, "Rules")
+-	if rules == nil || !own && embedsRules(t, nil) || w.calls(rules.Signature()) {
++	if rules == nil || !own || w.calls(rules.Signature()) {
+ 		return nil
+ 	}
+ 

@@ -1,0 +1,17 @@
+a context without a defer after it is canceled
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..74c498a3f45e 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -705,7 +705,7 @@
+ 		}
+ 		deferred, ok := block.List[i+1].(*ast.DeferStmt)
+ 		fn := typeutil.StaticCallee(info, from)
+-		if !ok || fn == nil || !slices.Contains(cancels, fn.FullName()) {
++		if fn == nil || !slices.Contains(cancels, fn.FullName()) {
+ 			continue
+ 		}
+ 		ctx, cancel := variableOf(info, made.Lhs[0]), variableOf(info, made.Lhs[1])

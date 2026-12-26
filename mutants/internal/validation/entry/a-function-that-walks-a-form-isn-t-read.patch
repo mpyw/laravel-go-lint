@@ -1,0 +1,16 @@
+a function that walks a form isn't read
+
+Check: go test -count=1 -run TestPointsAreTheFrameworks ./internal/validation/entry
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..6d4052eb656a 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -61,7 +61,6 @@
+ 	request + "ValidateInto":             {0, requests},
+ 	request + "ValidateIn":               {-1, requests},
+ 	request + "ValidateIntoBag":          {1, requests},
+-	request + "Query":                    {-1, requests},
+ 	request + "QueryInto":                {0, requests},
+ 	"go.laravel.com/validation.Validate": {1, validates},
+ }

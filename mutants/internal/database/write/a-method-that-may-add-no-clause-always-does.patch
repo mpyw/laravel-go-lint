@@ -1,0 +1,17 @@
+a method that may add no clause always does
+
+Check: go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..710cb0b043f8 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -56,7 +56,7 @@
+ 	"JoinOn": {adds: joins}, "LeftJoinOn": {adds: joins}, "RightJoinOn": {adds: joins},
+ 	"JoinSub": {adds: joins}, "JoinSubOn": {adds: joins}, "LeftJoinSub": {adds: joins},
+ 
+-	"GroupBy": {adds: groups, least: 1},
++	"GroupBy": {adds: groups},
+ 	"Having":  {adds: havings}, "OrHaving": {adds: havings}, "HavingRaw": {adds: havings},
+ 
+ 	"OrderBy": {adds: orders}, "OrderByDesc": {adds: orders}, "OrderByDirection": {adds: orders},

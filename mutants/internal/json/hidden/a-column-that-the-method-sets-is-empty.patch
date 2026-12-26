@@ -1,0 +1,17 @@
+a column that the method sets is empty
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..2baa21810ea0 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -537,7 +537,7 @@
+ 		r.related = r.related || !slices.ContainsFunc(r.stored, func(c column) bool { return c.path == path || strings.HasPrefix(c.path, path+".") })
+ 		return
+ 	}
+-	if r.fills(selector) {
++	if false {
+ 		r.filled = append(r.filled, path)
+ 		return
+ 	}

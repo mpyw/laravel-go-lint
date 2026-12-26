@@ -38,7 +38,8 @@ const batch = 200
 // packages.LoadAllSyntax, as they are and with the changes, each at every place where
 // the package compiles with it. A package gets every share-th change, and the next
 // package the ones after those: 1 is for every change, and 0 for none. They have to
-// make at least so many variants, so that none is lost unseen.
+// make at least so many variants, so that none is lost unseen. With 0, for a part of
+// the packages, a change may also be made nowhere.
 //
 // Check says nothing of the reports. With -artifacts, go test keeps the source of the
 // variants that fail.
@@ -82,7 +83,7 @@ func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packag
 			}
 		}
 		// A change that is made nowhere finds nothing.
-		if share == 1 && !made {
+		if share == 1 && least > 0 && !made {
 			t.Errorf("no package builds with this change: %s", c.Name)
 		}
 		if len(variants) >= batch || j == len(change.All)-1 {

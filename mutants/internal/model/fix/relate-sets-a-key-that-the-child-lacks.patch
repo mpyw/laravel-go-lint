@@ -1,0 +1,17 @@
+Relate sets a key that the child lacks
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..7a2bf914acb8 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -139,7 +139,7 @@
+ 		return ""
+ 	case !held:
+ 		return fmt.Sprintf("name %q instead, which refers to a %s", parents[0].Name, schema.TypeString(given))
+-	case !s.settable(r):
++	case false:
+ 		return ""
+ 	case s.Call.Name == "Associate" && !r.Kind.Joined():
+ 		owner, columns := s.link(r)

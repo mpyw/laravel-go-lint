@@ -1,0 +1,17 @@
+a date rule compares its field with no date when it isn't known
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..45195899a17e 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -59,7 +59,7 @@
+ 	var limited types.Type
+ 	var held form.Dates
+ 	if limit != nil {
+-		if limited, held = form.DatesIn(limit.Type); limited != nil {
++		if limited, held = form.DatesIn(limit.Type); true {
+ 			want &= held
+ 		}
+ 	}

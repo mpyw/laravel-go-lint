@@ -1,0 +1,17 @@
+a stream that nothing cancels is over
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..38c20604455e 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -167,7 +167,7 @@
+ 		return
+ 	}
+ 	l, ok := c.made[variableOf(info, ast.Unparen(arg))]
+-	if !ok {
++	if !ok && l.from != nil {
+ 		return
+ 	}
+ 	words := types.ExprString(arg) + " is canceled by defer " + l.by + " as this function returns, and the stream runs after that, so the visitor gets no answer"

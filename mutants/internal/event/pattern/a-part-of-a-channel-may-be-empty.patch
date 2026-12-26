@@ -1,0 +1,17 @@
+a part of a channel may be empty
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..d7ab58dfca87 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -177,7 +177,7 @@
+ // isChannelName reports whether the framework takes name as that of a public channel
+ // (broadcast.Channel.Validate, broadcast/broadcast.go:140).
+ func isChannelName(name string) bool {
+-	return name != "" && len(name) <= 200 && !strings.ContainsFunc(name, func(r rune) bool {
++	return len(name) <= 200 && !strings.ContainsFunc(name, func(r rune) bool {
+ 		return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && !strings.ContainsRune("_-=@,.;", r)
+ 	})
+ }

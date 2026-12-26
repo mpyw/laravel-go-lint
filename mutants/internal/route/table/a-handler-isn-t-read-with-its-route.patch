@@ -1,0 +1,19 @@
+a handler isn't read with its route
+
+Handlers that read a parameter that none of their routes has.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..8cf65544b090 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -455,7 +455,7 @@
+ 		w.Tables = append(w.Tables, on.table)
+ 	}
+ 	on.table.Routes = append(on.table.Routes, added)
+-	if r.Handler != nil {
++	if r.Handler != nil && false {
+ 		w.serve(on, r.Path, methods, r.Handler)
+ 	}
+ }

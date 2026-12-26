@@ -1,0 +1,17 @@
+an assignment reads the field on its left
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..2d6c43ef2c60 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -343,7 +343,7 @@
+ 	}
+ 	switch n := stack[at].(type) {
+ 	case *ast.AssignStmt:
+-		return slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return e == stack[at+1] })
++		return !slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return e == stack[at+1] })
+ 	case *ast.UnaryExpr:
+ 		return n.Op == token.AND
+ 	case *ast.KeyValueExpr:

@@ -1,0 +1,17 @@
+an interface holds no date
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..b2132ffe7030 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -57,7 +57,7 @@
+ 		return ""
+ 	}
+ 	switch t.Underlying().(type) {
+-	case *types.Interface:
++	case *types.Chan:
+ 		// The argument has the type of the value inside. A type parameter has the
+ 		// type it is called with, and an interface under it.
+ 		return ""

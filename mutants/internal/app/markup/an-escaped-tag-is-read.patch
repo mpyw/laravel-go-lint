@@ -1,0 +1,17 @@
+an escaped tag is read
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..76e994097042 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -72,8 +72,6 @@
+ 	var open []tag
+ 	for i := 0; i < len(text); i++ {
+ 		if text[i] == '\\' && i+1 < len(text) && (text[i+1] == '\\' || text[i+1] == '<') {
+-			i++
+-
+ 			continue
+ 		}
+ 		if text[i] != '<' {

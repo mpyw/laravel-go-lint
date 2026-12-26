@@ -1,0 +1,17 @@
+a release that two jobs share has two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..97d12ef3438e 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -51,7 +51,7 @@
+ 			continue
+ 		}
+ 		at, what := released(pass, job.Type)
+-		if at == nil || seen[at.Pos()] || dispatch.InTest(pass, at.Pos()) {
++		if at == nil || dispatch.InTest(pass, at.Pos()) {
+ 			continue
+ 		}
+ 		why, change := none, job.Type

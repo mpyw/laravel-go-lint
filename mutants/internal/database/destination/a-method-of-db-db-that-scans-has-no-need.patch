@@ -1,0 +1,16 @@
+a method of db.DB that scans has no need
+
+Check: go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..30f6b7497c26 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -41,7 +41,6 @@
+ // TestNeedsAreTheFrameworks reads them from the framework's source.
+ var needs = map[string]map[string]need{
+ 	call.DB:   {"SelectInto": rows, "SelectOneInto": row, "SelectSets": sets},
+-	call.Conn: {"SelectInto": rows, "SelectOneInto": row, "SelectSets": sets},
+ 	call.Query: {
+ 		"GetInto": rows, "FirstInto": row, "FindInto": row, "SoleInto": sole,
+ 		"InsertReturningInto": returned, "UpdateReturningInto": returned, "DeleteReturningInto": returned,

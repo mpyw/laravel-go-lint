@@ -1,0 +1,16 @@
+the receivers' table lacks a constructor
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound.go b/internal/appcontext/table/unbound.go
+index a1159fb053ea..6e5d196780a9 100644
+--- a/internal/appcontext/table/unbound.go
++++ b/internal/appcontext/table/unbound.go
+@@ -13,7 +13,6 @@
+ 	"go.laravel.com/cache.Lock":                   "go.laravel.com/cache.Lock",
+ 	"go.laravel.com/cache.Memo":                   "go.laravel.com/cache.Memo",
+ 	"go.laravel.com/db.Table":                     "go.laravel.com/db.Table",
+-	"go.laravel.com/db.TableSub":                  "go.laravel.com/db.Table",
+ 	"go.laravel.com/httpclient.Accept":            "go.laravel.com/httpclient.Accept",
+ 	"go.laravel.com/httpclient.AcceptJSON":        "go.laravel.com/httpclient.Accept",
+ 	"go.laravel.com/httpclient.AfterResponse":     "go.laravel.com/httpclient.Accept",

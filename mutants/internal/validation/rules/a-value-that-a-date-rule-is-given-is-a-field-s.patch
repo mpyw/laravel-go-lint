@@ -1,0 +1,17 @@
+a value that a date rule is given is a field's
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..ea81369e557d 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -71,7 +71,7 @@
+ 	case read&rule.reads != 0:
+ 		reason := "it can't compare %s with %s"
+ 		args = append(args, value, limited)
+-		if limit.Path != "" {
++		if true {
+ 			reason += ", which %s.%s holds"
+ 			args = append(args, c.form.Type, limit.Path)
+ 		}

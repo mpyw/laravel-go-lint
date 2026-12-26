@@ -1,0 +1,17 @@
+a db.In in a db.In is a list for WhereIn
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..6c5c611f30f1 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -77,7 +77,7 @@
+ // list or a subquery, or what c has to do with WhereIn, which the words name for each
+ // method. It is "" when the words say what is wrong.
+ func fix(info *types.Info, c call.Call, value ast.Expr) string {
+-	if c.Owner == call.DB {
++	if c.Owner == "" {
+ 		return ""
+ 	}
+ 	t := info.TypeOf(value)

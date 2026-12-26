@@ -1,0 +1,17 @@
+a type defined as a string is a default
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..d7e515e53ab6 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -64,7 +64,7 @@
+ // literal mirrors the type switch of Default (db/schema_blueprint.go:778),
+ // which takes each type itself, and not one defined as it.
+ func literal(t types.Type) bool {
+-	b, ok := types.Unalias(t).(*types.Basic)
++	b, ok := t.Underlying().(*types.Basic)
+ 
+ 	return ok && slices.Contains(kinds, b.Kind())
+ }

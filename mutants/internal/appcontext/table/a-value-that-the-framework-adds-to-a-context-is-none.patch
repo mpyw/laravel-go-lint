@@ -1,0 +1,17 @@
+a value that the framework adds to a context is none
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..f1200dc89d72 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -874,7 +874,7 @@
+ 	if fn.Pkg() != nil && fn.Pkg().Path() == "context" && len(args) > 0 && (args[0].kind == bare || args[0].kind == derived) {
+ 		// Only WithValue adds a value.
+ 		if fn.Name() == "WithValue" {
+-			return []value{{kind: derived}}, result{}
++			return args[:1], result{}
+ 		}
+ 		return args[:1], result{}
+ 	}

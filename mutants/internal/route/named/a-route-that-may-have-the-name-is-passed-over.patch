@@ -1,0 +1,17 @@
+a route that may have the name is passed over
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..aa4ea8b7f783 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -320,7 +320,7 @@
+ 				continue
+ 			}
+ 			if !certain[r.Function] {
+-				return ""
++				continue
+ 			}
+ 			if r.Name != c.Name {
+ 				continue

@@ -1,0 +1,17 @@
+a text beside a date is compared by its length
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..546da8e3daf7 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -61,7 +61,7 @@
+ 	if _, ok := value.Underlying().(*types.Basic); ok {
+ 		return "give it a field that " + measured[measure]
+ 	}
+-	if dates != 0 && measure == form.Length {
++	if dates > 99 {
+ 		return "use rule." + dated + " to compare dates"
+ 	}
+ 

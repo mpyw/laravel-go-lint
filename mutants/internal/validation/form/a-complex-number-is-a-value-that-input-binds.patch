@@ -1,0 +1,17 @@
+a complex number is a value that input binds
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/text.go b/internal/validation/form/text.go
+index 5ae00aceb89c..1017a4c34b44 100644
+--- a/internal/validation/form/text.go
++++ b/internal/validation/form/text.go
+@@ -40,7 +40,7 @@
+ 	case *types.Slice, *types.Array, *types.Map, *types.Struct:
+ 		return true
+ 	case *types.Basic:
+-		return u.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0
++		return u.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString|types.IsComplex) != 0
+ 	}
+ 
+ 	return false

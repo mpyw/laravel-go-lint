@@ -1,0 +1,16 @@
+the work of any call has a parameter
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/queue/step/step.go b/internal/queue/step/step.go
+index fd43bff04780..f06fa242907f 100644
+--- a/internal/queue/step/step.go
++++ b/internal/queue/step/step.go
+@@ -60,6 +60,7 @@
+ 		if fn == nil {
+ 			return ""
+ 		}
++		_ = work.Type.Params.List[0]
+ 		switch fn.Origin().FullName() {
+ 		case run + "Step", run + "Do", run + "Go":
+ 			names := work.Type.Params.List[0].Names

@@ -1,0 +1,17 @@
+a form in an interface is known
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..050ac7b90433 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -242,7 +242,7 @@
+ 	t := info.TypeOf(g.Form)
+ 	if g.Pointer {
+ 		pointer, ok := t.Underlying().(*types.Pointer)
+-		if !ok {
++		if false && !ok {
+ 			return nil
+ 		}
+ 		t = pointer.Elem()

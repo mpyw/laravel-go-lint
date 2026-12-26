@@ -1,0 +1,17 @@
+any shade is in the palette
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..b5a7e17952bb 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -206,7 +206,7 @@
+ 	}
+ 	family, shade, ok := cutLast(value, "-")
+ 
+-	return ok && slices.Contains(families, family) && slices.Contains(shades, shade)
++	return ok && slices.Contains(families, family) && (slices.Contains(shades, shade) || true)
+ }
+ 
+ func cutLast(s, sep string) (string, string, bool) {

@@ -1,0 +1,17 @@
+a tag that panics is skipped
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..33536b9d3299 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -266,7 +266,7 @@
+ 			return false
+ 		}
+ 		values, ok := parse(tag.Get("ai"))
+-		if !ok {
++		if !ok && false {
+ 			return false
+ 		}
+ 		if values != nil {

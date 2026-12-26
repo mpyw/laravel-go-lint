@@ -1,0 +1,17 @@
+Bind runs the rules of a model
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..acbf36ddc7e5 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -339,7 +339,7 @@
+ 	}
+ 	for _, name := range methods {
+ 		method := methodOf(model, name)
+-		if method == nil || !validates {
++		if method == nil {
+ 			continue
+ 		}
+ 		if pass.ImportObjectFact(method, &Ruled{}) {

@@ -1,0 +1,17 @@
+a file of two functions has one to list
+
+Check: go test -count=1 ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..074d44904104 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -95,7 +95,7 @@
+ // more than one function that it could run. The framework sorts the entries by name, so
+ // the place in the list doesn't matter (db/migrate.go:255).
+ func listing(name string, functions []string) string {
+-	if len(functions) != 1 {
++	if len(functions) == 0 {
+ 		return ""
+ 	}
+ 

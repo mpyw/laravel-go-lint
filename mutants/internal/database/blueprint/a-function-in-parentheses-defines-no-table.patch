@@ -1,0 +1,17 @@
+a function in parentheses defines no table
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..674e249f284f 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -91,7 +91,7 @@
+ // blueprint itself. A closure in it may run at another time or never, but for
+ // the one that After is given, which After calls once with the same blueprint.
+ func (d definition) check(define ast.Expr) {
+-	lit, ok := ast.Unparen(define).(*ast.FuncLit)
++	lit, ok := define.(*ast.FuncLit)
+ 	if !ok {
+ 		return
+ 	}

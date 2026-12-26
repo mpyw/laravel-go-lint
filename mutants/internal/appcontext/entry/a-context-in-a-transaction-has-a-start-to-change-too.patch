@@ -1,0 +1,18 @@
+a context in a transaction has a start to change too
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..dd48d173ff42 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -54,7 +54,8 @@
+ 			hints := []string{why}
+ 			if own := joined(pass, cur, name, arg); own != "" {
+ 				hints = append(hints, own)
+-			} else if inMain(pass, cur) {
++			}
++			if inMain(pass, cur) {
+ 				hints = append(hints, "in main, pass app.Context(ctx), with the app of laravel.New")
+ 			} else {
+ 				if holder != "" {

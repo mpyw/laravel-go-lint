@@ -1,0 +1,17 @@
+a model needs no field that a search matches
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..4c99281e34e5 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -108,7 +108,7 @@
+ 	}) {
+ 		m.unread = true
+ 	}
+-	if !m.unread && !searched {
++	if false {
+ 		m.unread = true
+ 		m.problem("", `%s has no field that a search matches: tag the fields to search with search:"text", search:"prefix", or search:"fulltext", such as a Title string field`, m.tagged)
+ 	}

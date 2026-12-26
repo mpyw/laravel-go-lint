@@ -1,0 +1,17 @@
+a type with the methods of an upload has no size
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..c47b09b075a8 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -50,7 +50,7 @@
+ 		}
+ 		sizeless = u.Kind() == types.Bool
+ 	}
+-	if !sizeless || mayHaveMethod(t, "ContentType") {
++	if !sizeless {
+ 		return Unmeasured
+ 	}
+ 

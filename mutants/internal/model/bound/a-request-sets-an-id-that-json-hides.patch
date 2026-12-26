@@ -1,0 +1,17 @@
+a request sets an ID that JSON hides
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..47b4483dc59a 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -324,7 +324,7 @@
+ 	field := fields.Field(index[0])
+ 	tag := reflect.StructTag(fields.Tag(index[0])).Get("json")
+ 	k.name, _, _ = strings.Cut(tag, ",")
+-	if tag == "-" {
++	if tag == "?" {
+ 		return key{}, false
+ 	}
+ 	if k.name == "" {

@@ -1,0 +1,18 @@
+a function that reads the user isn't read
+
+The type that the logged-in user is read as, the authuser analyzer.
+
+Check: go test -count=1 -run TestReadersAreTheFrameworks ./internal/auth/usertype
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..463d456d0f96 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -47,7 +47,6 @@
+ 	"(go.laravel.com/auth.Ability[U]).Allowed":      {"Allowed of an auth.Ability[%s] panics on every call", "use an ability of", ", and check there what this user may do"},
+ 	"(go.laravel.com/auth.GuestAbility[U]).Allowed": {"Allowed of an auth.GuestAbility[%s] panics on every call", "use an ability of", ", and check there what this user may do"},
+ 	"(*go.laravel.com/routing.Channels).Private":    {"Channels.Private[%s] panics on every subscription", "declare the callback's second parameter as a pointer to", ", and check there that this user may join"},
+-	"(*go.laravel.com/routing.Channels).Presence":   {"Channels.Presence[%s] panics on every subscription", "declare the callback's second parameter as a pointer to", ", and check there that this user may join"},
+ }
+ 
+ // authenticatable is auth.Authenticatable (auth/users.go:146), which a package that

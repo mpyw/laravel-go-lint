@@ -1,0 +1,17 @@
+the results that a literal returns at once hold no error
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..f37ae794fafd 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -505,7 +505,7 @@
+ 		given := t.info.TypeOf(e)
+ 		if results, ok := given.(*types.Tuple); ok {
+ 			// As in return model.Find[Order](ctx, id).
+-			given = results.At(results.Len() - 1).Type()
++			_ = results
+ 		}
+ 
+ 		return Fault(given)

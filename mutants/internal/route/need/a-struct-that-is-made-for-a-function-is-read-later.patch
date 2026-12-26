@@ -1,0 +1,17 @@
+a struct that is made for a function is read later
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..0844a48145a1 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -352,7 +352,7 @@
+ 	address, ok := e.(*ast.UnaryExpr)
+ 	if ok {
+ 		if literal(address) {
+-			return false
++			return true
+ 		}
+ 		e = ast.Unparen(address.X)
+ 	}

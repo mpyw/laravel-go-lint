@@ -1,0 +1,17 @@
+a result in parentheses is another one
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..4390357a585a 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -187,7 +187,7 @@
+ // only reports whether body does nothing but alter and to return its error, written
+ // as return alter or as if err := alter; err != nil { ... } and return nil.
+ func (r reader) only(body *ast.BlockStmt, alter *ast.CallExpr) bool {
+-	is := func(e ast.Expr) bool { return ast.Unparen(e) == alter }
++	is := func(e ast.Expr) bool { return e == alter }
+ 	null := func(e ast.Expr) bool { return r.pass.TypesInfo.Types[e].IsNil() }
+ 	switch first := body.List[0].(type) {
+ 	case *ast.ReturnStmt:

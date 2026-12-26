@@ -1,0 +1,16 @@
+a panic of another mistake is a way out
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..9bc8668f4cea 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -472,6 +472,7 @@
+ 		r := w.block(way)
+ 		switch {
+ 		case r.panics != "" && !ofContext(r.panics):
++			w.left = true
+ 		case r.panics != "":
+ 			words[r.panics] = true
+ 		case r.ended:

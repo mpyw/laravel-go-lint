@@ -1,0 +1,18 @@
+a foreign key that is kept is dropped
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..92f9be644155 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -110,6 +110,9 @@
+ 				d.pass.ReportRangef(add.Selector, foreignFormat, name)
+ 			}
+ 		case *ast.CallExpr:
++if add, name, ok := d.unreferenced(n); ok {
++d.pass.ReportRangef(add.Selector, foreignFormat, name)
++}
+ 			d.call(call.Of(d.pass.TypesInfo, n))
+ 		}
+ 

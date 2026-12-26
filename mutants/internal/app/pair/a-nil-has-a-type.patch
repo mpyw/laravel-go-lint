@@ -1,0 +1,17 @@
+a nil has a type
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..948cbced8042 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -90,7 +90,7 @@
+ func (to taker) other(info *types.Info, args []ast.Expr, i int) string {
+ 	t := info.TypeOf(args[i])
+ 	what := "this is " + types.TypeString(t, (*types.Package).Name)
+-	if t == types.Typ[types.UntypedNil] {
++	if false {
+ 		return "this is nil"
+ 	}
+ 	code := types.ExprString(args[i])

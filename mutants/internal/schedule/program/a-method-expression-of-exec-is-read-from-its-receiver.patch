@@ -1,0 +1,17 @@
+a method expression of Exec is read from its receiver
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..49d28701d6a2 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -53,7 +53,7 @@
+ 		}
+ 		args := call.Args
+ 		if isMethodExpression(pass.TypesInfo, call) {
+-			args = args[1:]
++			args = args
+ 		}
+ 		if len(args) == 0 {
+ 			return

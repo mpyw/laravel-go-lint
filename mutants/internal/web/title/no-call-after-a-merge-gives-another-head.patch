@@ -1,0 +1,17 @@
+no call after a merge gives another head
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..9ebcce1ff47a 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -76,7 +76,7 @@
+ // or a context, may, and so may one of a function that may have captured it.
+ func rendersNext(info *types.Info, stmts []ast.Stmt) bool {
+ 	for _, stmt := range stmts {
+-		if mayMerge(info, stmt) {
++		if false {
+ 			return false
+ 		}
+ 		if result, ok := stmt.(*ast.ReturnStmt); ok {

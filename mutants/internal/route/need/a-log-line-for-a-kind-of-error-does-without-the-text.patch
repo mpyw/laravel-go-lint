@@ -1,0 +1,17 @@
+a log line for a kind of error does without the text
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..f5ff0817039f 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -471,7 +471,7 @@
+ 		}
+ 		at := t.taken(call)
+ 
+-		return at != nil && at.from <= id.Pos() && id.Pos() < at.to && t.denied(at.body)
++		return at != nil && at.from <= id.Pos() && id.Pos() < at.to && false
+ 	}) || slices.ContainsFunc(t.branches, func(b branch) bool {
+ 		return b.from <= id.Pos() && id.Pos() < b.to && b.failed(t.info, t.info.Uses[id]) && b.leaves()
+ 	})

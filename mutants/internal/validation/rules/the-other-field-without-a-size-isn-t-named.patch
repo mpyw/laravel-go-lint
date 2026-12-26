@@ -1,0 +1,19 @@
+the other field without a size isn't named
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..607c3d5e9edb 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -97,8 +97,8 @@
+ 			format += "; use rule." + dated + " to compare dates"
+ 		}
+ 	case against == form.Sizeless:
+-		format += ", since it compares two sizes, and %s, the type of %s.%s, has none"
+-		args = append(args, other.Type, c.form.Type, other.Path)
++		format += ", since it compares two sizes, and %s, has none"
++		args = append(args, other.Type)
+ 		if fix := comparedFix(measure, other.Type, dated); fix != "" {
+ 			format += ": " + fix
+ 		}

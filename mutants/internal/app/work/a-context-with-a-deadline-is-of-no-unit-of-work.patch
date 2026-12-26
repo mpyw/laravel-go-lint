@@ -1,0 +1,17 @@
+a context with a deadline is of no unit of work
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..d01e7cd3e7a5 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -584,7 +584,7 @@
+ 		return
+ 	}
+ 	if c.apart {
+-		from := c.root(c.source(first))
++		from := c.root(c.functions.Source(c.body, first))
+ 		if from == nil || from != c.background {
+ 			return
+ 		}

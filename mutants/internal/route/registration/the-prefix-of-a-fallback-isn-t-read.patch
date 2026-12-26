@@ -1,0 +1,16 @@
+the prefix of a fallback isn't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..d7fd0b75037f 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -52,7 +52,6 @@
+ 	"PermanentRedirect": {0, false},
+ 	"View":              {0, false},
+ 	"Inertia":           {0, false},
+-	"Fallback":          {-1, true},
+ }
+ 
+ // A Registration is a call that registers one route.

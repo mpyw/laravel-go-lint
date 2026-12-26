@@ -1,0 +1,15 @@
+a listener that boots has a want
+
+Check: cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle
+
+diff --git a/testdata/queue/handle/handle.go b/testdata/queue/handle/handle.go
+index 12385dc9e86d..e50eb7112f45 100644
+--- a/testdata/queue/handle/handle.go
++++ b/testdata/queue/handle/handle.go
+@@ -454,5 +454,6 @@
+ 	func() laravel.Listener {
+ 		return laravel.ListenQueued(toHolder) // want `every dispatch of handle\.Holder fails, since its Handle method has a pointer receiver and the job is a value: give the Handle method of handle\.Pointed a value receiver$`
+ 	},
++	func() laravel.Listener { return laravel.ListenQueued(toSend) /* the job */ }, // want `x`
+ 	func() laravel.Listener { return laravel.ListenQueued(toSend) },
+ }

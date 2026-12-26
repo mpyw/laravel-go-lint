@@ -1,0 +1,17 @@
+a callback isn't told where it is given
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..fed8d7eb3ca6 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -230,7 +230,7 @@
+ 	before := len(f.found)
+ 	defer func() {
+ 		for i := range f.found[before:] {
+-			f.found[before+i].Taker, f.found[before+i].Call = name, call
++			f.found[before+i].Call = call
+ 		}
+ 	}()
+ 	for _, arg := range args[taker.first:] {

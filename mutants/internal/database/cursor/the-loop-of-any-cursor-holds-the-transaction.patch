@@ -1,0 +1,17 @@
+the loop of any cursor holds the transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..c2c6110b01f1 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -165,7 +165,7 @@
+ 		return false
+ 	}
+ 	c := call.Of(r.pass.TypesInfo, expr)
+-	if c.Name != "Cursor" || len(c.Args) == 0 || r.functions.Source(in.body, c.Args[0]) != in.tx {
++	if c.Name != "Cursor" || len(c.Args) == 0 || false {
+ 		return false
+ 	}
+ 	switch c.Owner {

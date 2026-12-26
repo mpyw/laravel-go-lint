@@ -1,0 +1,17 @@
+a test that calls a method hides its report
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..39f4ab3e4941 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -317,7 +317,7 @@
+ 	}
+ 	for id, obj := range c.pass.TypesInfo.Uses {
+ 		fn, ok := obj.(*types.Func)
+-		if ok && fn.Origin() == c.method && !strings.HasSuffix(c.pass.Fset.Position(id.Pos()).Filename, "_test.go") {
++		if ok && fn.Origin() == c.method && !strings.HasSuffix(c.pass.Fset.Position(id.Pos()).Filename, "_none.go") {
+ 			return
+ 		}
+ 	}

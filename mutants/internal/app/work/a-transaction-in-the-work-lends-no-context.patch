@@ -1,0 +1,17 @@
+a transaction in the work lends no context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..26d1b4a6cb68 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -536,7 +536,7 @@
+ func (c *check) lend(call *ast.CallExpr) {
+ 	info := c.pass.TypesInfo
+ 	work, to := c.works.given(call)
+-	if opens := opensTransaction(info, call); opens || to.inside {
++	if opens := opensTransaction(info, call); to.inside {
+ 		args := entry.Args(info, call)
+ 		from := c.functions.Source(c.body, args[0])
+ 		if from == nil || slices.Contains(c.over, from) {

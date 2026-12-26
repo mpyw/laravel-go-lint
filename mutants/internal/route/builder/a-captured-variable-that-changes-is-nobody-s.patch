@@ -1,0 +1,17 @@
+a captured variable that changes is nobody's
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..a8fa67746d13 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -615,7 +615,7 @@
+ 			if m.part == itself {
+ 				s.change(s.object(bindings[i]))
+ 			} else {
+-				s.change(s.content(bindings[i]))
++				_ = i
+ 			}
+ 		} else {
+ 			s.do("changes a variable of a function literal")

@@ -1,0 +1,17 @@
+a type without Handle is a debounced job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..3057da8e2919 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -129,7 +129,7 @@
+ 	// A method with a pointer receiver is package optional's to report.
+ 	methods := types.NewMethodSet(types.NewPointer(job))
+ 	s, structural := job.Underlying().(*types.Struct)
+-	if !structural || !jobtype.IsJob(types.NewPointer(job)) || methods.Lookup(nil, "DebounceID") != nil || embedded(pass, job) {
++	if !structural || methods.Lookup(nil, "DebounceID") != nil || embedded(pass, job) {
+ 		return "", "", false
+ 	}
+ 	var stored []int

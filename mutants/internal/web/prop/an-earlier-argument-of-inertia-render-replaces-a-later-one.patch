@@ -1,0 +1,17 @@
+an earlier argument of inertia.Render replaces a later one
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..7e5d19e4ab5b 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -75,7 +75,7 @@
+ 	case "Render":
+ 		// A later argument replaces the props of an earlier one.
+ 		later := map[string]bool{}
+-		for _, props := range slices.Backward(call.Args[1:]) {
++		for _, props := range slices.All(call.Args[1:]) {
+ 			c.props(props, "page", later)
+ 		}
+ 	case "RenderPage":

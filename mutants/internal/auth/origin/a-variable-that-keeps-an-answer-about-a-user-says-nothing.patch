@@ -1,0 +1,17 @@
+a variable that keeps an answer about a user says nothing
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..e5ac10b3854d 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -685,7 +685,7 @@
+ 	if err != nil {
+ 		known[err] = true
+ 	}
+-	f.spread(known, func(n ast.Node) bool { return f.bare(n, v, known) }, func(*types.Var) bool { return true })
++	f.spread(known, func(n ast.Node) bool { return f.bare(n, v, known) }, func(*types.Var) bool { return false })
+ 
+ 	return known
+ }

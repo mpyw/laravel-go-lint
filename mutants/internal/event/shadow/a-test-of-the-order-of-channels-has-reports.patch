@@ -1,0 +1,17 @@
+a test of the order of channels has reports
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..9c394c4ce26c 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -106,7 +106,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
+ 		// A test may show which pattern counts.
+-		if strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
++		if strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_none.go") {
+ 			return
+ 		}
+ 		switch n := n.(type) {

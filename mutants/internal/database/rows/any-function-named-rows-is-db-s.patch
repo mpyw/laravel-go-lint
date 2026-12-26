@@ -1,0 +1,17 @@
+any function named Rows is db's
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..41f6d98fd3ac 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -34,7 +34,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+-		if c.Owner != call.DB || c.Name != "Rows" {
++		if c.Name != "Rows" {
+ 			return
+ 		}
+ 		if at, message := problem(pass.TypesInfo, c); message != "" {

@@ -1,0 +1,18 @@
+a field of an unknown type is measured
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..77b9e1c0d669 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -29,9 +29,6 @@
+ // unmeasured too (web/bind.go:189).
+ func MeasureOf(t types.Type) Measure {
+ 	t = unwrap(t)
+-	if t == nil {
+-		return Unmeasured
+-	}
+ 	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
+ 		return Value
+ 	}

@@ -1,0 +1,17 @@
+what runs after a check keeps its transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..88d8b4a63c12 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -204,7 +204,7 @@
+ 		// A function with a result has more than an if without an else.
+ 		last, ok := body.List[1].(*ast.ReturnStmt)
+ 
+-		return ok && len(last.Results) == 1 && null(last.Results[0])
++		return last == nil || len(last.Results) == 1 && null(last.Results[0])
+ 	}
+ 
+ 	return false

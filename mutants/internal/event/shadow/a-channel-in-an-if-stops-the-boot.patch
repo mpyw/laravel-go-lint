@@ -1,0 +1,17 @@
+a channel in an if stops the boot
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..92682846ac99 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -390,7 +390,7 @@
+ 	twice := false
+ 	for i := range added {
+ 		later := &added[i]
+-		same := func(e Channel) bool { return e.Sure && e.Private == later.Private && e.Pattern == later.Pattern }
++		same := func(e Channel) bool { return e.Private == later.Private && e.Pattern == later.Pattern }
+ 		takes := func(e Channel) bool { return e.Private == later.Private && covers(e.Pattern, later.Pattern) }
+ 		first := func(e Channel) bool { return e.Sure && takes(e) }
+ 		if slices.ContainsFunc(earlier, same) {

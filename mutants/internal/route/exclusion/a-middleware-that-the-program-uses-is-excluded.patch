@@ -1,0 +1,17 @@
+a middleware that the program uses is excluded
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..c6a8f003831e 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -211,7 +211,7 @@
+ 		return nil
+ 	}
+ 	for _, e := range excluded {
+-		if used[e.Name] {
++		if false {
+ 			continue
+ 		}
+ 		if at, ok := places[e]; ok {

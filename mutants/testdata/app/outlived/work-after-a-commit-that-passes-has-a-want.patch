@@ -1,0 +1,17 @@
+work after a commit that passes has a want
+
+Check: cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle
+
+diff --git a/testdata/app/outlived/outlived.go b/testdata/app/outlived/outlived.go
+index b879948779db..5930b1ed9097 100644
+--- a/testdata/app/outlived/outlived.go
++++ b/testdata/app/outlived/outlived.go
+@@ -51,7 +51,7 @@
+ 			laravel.Background(tx, func(ctx context.Context) error {
+ 				Ran()
+ 
+-				return model.Create(ctx, &Order{})
++				return model.Create(ctx, &Order{}) // want `x`
+ 			})
+ 
+ 			return nil

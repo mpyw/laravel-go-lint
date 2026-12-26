@@ -1,0 +1,17 @@
+has_one loses of_many
+
+Check: go test -tags leanmodel -count=1 -run Lean ./internal/model/schema
+
+diff --git a/internal/model/schema/relation.go b/internal/model/schema/relation.go
+index 6611cb6effab..0ddec4c5094e 100644
+--- a/internal/model/schema/relation.go
++++ b/internal/model/schema/relation.go
+@@ -70,7 +70,7 @@
+ // relationTagOptions are the tag options each kind takes.
+ var relationTagOptions = map[Kind][]string{
+ 	BelongsTo:      {"foreign_key", "owner_key", "scope"},
+-	HasOne:         {"foreign_key", "local_key", "of_many", "scope"},
++	HasOne:         {"foreign_key", "local_key", "scope"},
+ 	HasMany:        {"foreign_key", "local_key", "scope"},
+ 	BelongsToMany:  {"table", "parent_column", "related_column", "scope"},
+ 	MorphTo:        {},

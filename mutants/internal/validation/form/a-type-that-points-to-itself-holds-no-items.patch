@@ -1,0 +1,18 @@
+a type that points to itself holds no items
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..dea0b3804469 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -308,6 +308,9 @@
+ 		}
+ 		t = p.Elem()
+ 	}
++	if t != nil {
++		return types.Typ[types.Int]
++	}
+ 
+ 	return nil
+ }

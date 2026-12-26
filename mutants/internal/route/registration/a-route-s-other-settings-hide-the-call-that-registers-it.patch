@@ -1,0 +1,17 @@
+a route's other settings hide the call that registers it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..182299abd7fc 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -200,7 +200,7 @@
+ 		if !ok {
+ 			return "", nil
+ 		}
+-		if _, e = RouteMethod(info, call); e == nil {
++		if _, e = RouteMethod(info, call); true {
+ 			name, _ = RouterMethod(info, call)
+ 
+ 			return name, call

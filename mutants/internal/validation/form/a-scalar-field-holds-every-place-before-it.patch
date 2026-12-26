@@ -1,0 +1,17 @@
+a scalar field holds every place before it
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..deac692963e6 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -93,7 +93,7 @@
+ 	offset := offsetOf(sizes, t.Type, at.index)
+ 	for _, f := range fields {
+ 		start := offsetOf(sizes, t.Type, f.index)
+-		if ft := f.v.Type(); isStruct(ft) && readsText(ft) && start <= offset && offset < start+sizes.Sizeof(ft) {
++		if ft := f.v.Type(); isStruct(ft) && readsText(ft) && offset < start+sizes.Sizeof(ft) {
+ 			return nil, schema.TypeWords("cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly", t.Type, f.path, ft, t.Type, f.path), nil
+ 		}
+ 	}

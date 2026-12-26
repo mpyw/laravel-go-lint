@@ -1,0 +1,17 @@
+a type argument has a field to give another type
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..88616428bf21 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -34,7 +34,7 @@
+ // the field, since the report may be at the call. There is none for a type that the call
+ // gives as a type argument, or for a field of another module.
+ func (p *Problem) nestedHint(pass *analysis.Pass) string {
+-	if len(p.Places) == 0 || !hint.Ours(pass, p.Places[0].Pkg()) {
++	if !hint.Ours(pass, p.Places[0].Pkg()) {
+ 		return ""
+ 	}
+ 

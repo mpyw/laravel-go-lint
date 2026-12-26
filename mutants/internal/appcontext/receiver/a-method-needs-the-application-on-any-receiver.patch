@@ -1,0 +1,17 @@
+a method needs the application on any receiver
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..c7178223f99d 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -62,7 +62,7 @@
+ 	if !needy[fn.FullName()] {
+ 		return "", "", false
+ 	}
+-	state := r.state(calledOn(call))
++	state := "go.laravel.com/db.Table"
+ 	name, ok = table.Unbound[state].Needs[fn.FullName()]
+ 	if state == "go.laravel.com/model.Query" && name == table.Query {
+ 		why = "model.Query makes " + name

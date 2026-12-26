@@ -1,0 +1,17 @@
+a Resource's parameter in a variable has its default name
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..60b4a888ea9f 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -536,7 +536,7 @@
+ 		}
+ 	}
+ 	if e := given["Parameter"]; e != nil {
+-		if parameter, ok = registration.Text(w.info, e); !ok {
++		if parameter, ok = registration.Text(w.info, e); !ok && false {
+ 			return
+ 		}
+ 	}

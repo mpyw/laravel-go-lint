@@ -1,0 +1,17 @@
+the JSON of a model sets the column
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..2e82d5c43c96 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -311,7 +311,7 @@
+ 	case *ast.CaseClause:
+ 		return false
+ 	case *ast.KeyValueExpr:
+-		if parent.Key == literal && isField(parent.Value) && nameOf(info.TypeOf(stack[len(stack)-3].(ast.Expr))) != framework+"/db.Values" {
++		if parent.Key == literal && !isField(parent.Value) && nameOf(info.TypeOf(stack[len(stack)-3].(ast.Expr))) != framework+"/db.Values" {
+ 			return false
+ 		}
+ 	case *ast.CallExpr:

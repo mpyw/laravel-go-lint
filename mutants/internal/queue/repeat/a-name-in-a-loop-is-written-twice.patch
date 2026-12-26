@@ -1,0 +1,17 @@
+a name in a loop is written twice
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..bac39b2e9f16 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -138,7 +138,7 @@
+ 	}
+ 	for _, o := range all {
+ 		if times[o.reached] == 1 {
+-			report(o, loops[o.format])
++			report(o, "")
+ 		}
+ 	}
+ }

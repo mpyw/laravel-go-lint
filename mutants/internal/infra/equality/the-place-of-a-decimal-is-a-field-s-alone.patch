@@ -1,0 +1,17 @@
+the place of a decimal is a field's alone
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..b6eefc15d01c 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -394,7 +394,7 @@
+ 				continue
+ 			}
+ 			if path, holds = find(field.Type()); holds {
+-				return field.Name() + dotted(path), true
++				return field.Name(), true
+ 			}
+ 		}
+ 	}

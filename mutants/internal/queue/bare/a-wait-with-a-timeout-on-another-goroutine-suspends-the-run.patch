@@ -1,0 +1,16 @@
+a wait with a timeout on another goroutine suspends the run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..7d30fd70b519 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -40,7 +40,6 @@
+ 	run + "Sleep":                       call,
+ 	run + "SleepUntil":                  call,
+ 	run + "WaitFor":                     call,
+-	run + "WaitWithin":                  call,
+ 	"(*" + workflow + ".Inbox[T]).Next": call,
+ 	"(*" + workflow + ".Inbox[T]).NextWithin": call,
+ 	wait: call,

@@ -1,0 +1,17 @@
+a job without an optional method has a wrong one
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..5d96cbe68298 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -215,7 +215,7 @@
+ // once it is gone.
+ func refuseJob(pass *analysis.Pass, t types.Type) (all []refusal) {
+ 	for _, method := range signatures {
+-		if signature := jobtype.Signature(t, method.name); signature != "" && !slices.Contains(method.allowed, signature) {
++		if signature := jobtype.Signature(t, method.name); !slices.Contains(method.allowed, signature) {
+ 			all = append(all, refusal{"the method %s." + method.name + " has the wrong signature: it takes " + method.takes, redeclare(pass, t, method.name, method.allowed)})
+ 		}
+ 	}

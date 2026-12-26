@@ -1,0 +1,17 @@
+a name exports an embedded field
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..b4a50b79b6c3 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -542,7 +542,7 @@
+ 			return "replace " + v.Name() + " with an int64 field, such as Seconds int64"
+ 		case !s.Keeps(v.Type()):
+ 			return leave(v.Name())
+-		case !v.Exported():
++		case false:
+ 			first, size := utf8.DecodeRuneInString(v.Name())
+ 			name := string(unicode.ToUpper(first)) + v.Name()[size:]
+ 			if !token.IsExported(name) {

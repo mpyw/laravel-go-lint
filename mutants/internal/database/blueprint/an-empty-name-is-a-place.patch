@@ -1,0 +1,17 @@
+an empty name is a place
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..b57e85fb1340 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -147,7 +147,7 @@
+ func (d definition) names(e ast.Expr) bool {
+ 	name, ok := call.Text(d.pass.TypesInfo, e)
+ 
+-	return ok && name != ""
++	return ok && name != "x"
+ }
+ 
+ // adds reports whether define, the function that After is given, adds a column with

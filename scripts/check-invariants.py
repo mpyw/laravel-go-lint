@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recount proof/INVARIANTS.md, and hold its Controls table to controls.sh.
+"""Recount proof/INVARIANTS.md, and look up the controls that it names.
 
 An invariant row is a row of a table whose header has a "status" column,
 so the families come from the file itself, and a new area's letter needs
@@ -8,9 +8,8 @@ It fails when a row's status isn't in the Status key, when an id repeats
 in any table, such as that of the missed reports, when a row sits under a heading that doesn't start with its family's
 letter, such as "## A. ", or when the Counts table doesn't match the rows.
 
-Each control of scripts/controls.sh needs a name of its own, a file, a
-substitution, and a command, and the Controls table must list exactly the
-names. This runs no control.
+Each control, a patch in mutants, needs a name of its own on its first line. A
+control that a row names must be one of them. This runs no control.
 
 Run: python3 -I scripts/check-invariants.py
 Its tests are in scripts/test-check-invariants.py.
@@ -19,15 +18,16 @@ Its tests are in scripts/test-check-invariants.py.
 from __future__ import annotations
 
 import re
-import shlex
 import sys
 from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 INVARIANTS = REPO / "proof" / "INVARIANTS.md"
-CONTROLS = REPO / "scripts" / "controls.sh"
+CONTROLS = REPO / "mutants"
 ID_RE = re.compile(r"([A-Z]+)[0-9]+[a-z]?")
+# Control "a name", controls "one", "two", and "three", and controls from "one" to "three".
+CITED_RE = re.compile(r'\b[Cc]ontrols? (?:from )?("[^"|]+"(?:(?:,| and|, and| to) "[^"|]+")*)')
 FAMILY_RE = re.compile(r"## ([A-Z]+)\. ")
 
 
@@ -96,53 +96,38 @@ def check(text: str) -> tuple[Counter, list[str]]:
     return counts, errors
 
 
-def controls(script: str) -> tuple[list[str], list[str]]:
-    """The name of each control in the script's controls function, and what is wrong with them."""
-    names: list[str] = []
+def controls(folder: Path) -> tuple[list[str], list[str]]:
+    """The name of each control in a folder, and what is wrong with them."""
+    names: dict[str, Path] = {}
     errors: list[str] = []
-    m = re.search(r"^controls\(\) \{\n(.*?)^\}$", script, re.MULTILINE | re.DOTALL)
-    if not m:
-        return names, ["no controls function"]
-    n = script.count("\n", 0, m.start(1)) + 1
-    for command in re.split(r"(?<!\\)\n", m.group(1)):
-        at = f"line {n}"
-        n += command.count("\n") + 1
-        try:
-            word, *args = shlex.split(command.replace("\\\n", " "), comments=True) or [""]
-        except ValueError as e:
-            errors.append(f"{at}: {e}")
-            continue
-        if not word:
-            continue
-        if args and args[0] in ("--lean", "--in-place"):
-            args = args[1:]
-        # A control that lost its command takes the next one as its command.
-        if word != "control" or len(args) < 4 or "control" in args:
-            errors.append(f"{at}: not a control with a name, a file, a substitution, and a command")
-            continue
-        name, file, substitution = args[:3]
+    for patch in sorted(folder.rglob("*.patch")):
+        with patch.open(encoding="utf-8") as lines:
+            name = lines.readline().strip()
         if name in names:
-            errors.append(f"{at}: another control is named {name!r}, and a run tells controls apart by name")
-        if not (REPO / file).is_file():
-            errors.append(f"{at}: {name!r} names no file: {file}")
-        if not substitution.startswith("s/"):
-            errors.append(f"{at}: {name!r} has no substitution that starts with s/: {substitution}")
-        names.append(name)
-    return names, errors
+            errors.append(f"{patch.relative_to(folder)}: {names[name].relative_to(folder)} is named {name!r} too")
+        names.setdefault(name, patch)
+    if not names:
+        errors.append("no controls")
+    return list(names), errors
 
 
-def check_controls_table(text: str, names: list[str]) -> list[str]:
-    rows = Counter(r[0] for h, _hd, body in tables(text) if h == "## Controls" for _n, r in body)
-    errors = [f"the Controls table lacks {name!r}" for name in Counter(names) - rows]
-    errors += [f"the Controls table lists {name!r} more often than controls.sh has it" for name in rows - Counter(names)]
-    return errors
+def check_cited(text: str, names: list[str]) -> list[str]:
+    """What is wrong with the controls that the text names."""
+    known = set(names)
+    return [
+        f"line {n}: no control is named {name!r}"
+        for n, line in enumerate(text.splitlines(), start=1)
+        for cited in CITED_RE.findall(line)
+        for name in re.findall(r'"([^"]+)"', cited)
+        if name not in known
+    ]
 
 
 def main() -> int:
     text = INVARIANTS.read_text(encoding="utf-8")
     counts, errors = check(text)
-    names, control_errors = controls(CONTROLS.read_text(encoding="utf-8"))
-    errors = [f"{INVARIANTS}: {e}" for e in errors + check_controls_table(text, names)]
+    names, control_errors = controls(CONTROLS)
+    errors = [f"{INVARIANTS}: {e}" for e in errors + check_cited(text, names)]
     errors += [f"{CONTROLS}: {e}" for e in control_errors]
     for e in errors:
         print(e, file=sys.stderr)

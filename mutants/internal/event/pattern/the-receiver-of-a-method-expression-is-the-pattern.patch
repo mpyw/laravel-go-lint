@@ -1,0 +1,18 @@
+the receiver of a method expression is the pattern
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..99e73e24d6ef 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -45,7 +45,8 @@
+ 	if fn == nil || !registrations[fn.FullName()] {
+ 		return r, false
+ 	}
+-	args := entry.Args(info, call)
++	_ = entry.Args
++	args := call.Args
+ 	if len(args) < 2 {
+ 		return r, false
+ 	}

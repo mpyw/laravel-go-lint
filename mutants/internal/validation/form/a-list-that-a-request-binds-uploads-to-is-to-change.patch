@@ -1,0 +1,17 @@
+a list that a request binds uploads to is to change
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..a735bd345a23 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -230,7 +230,7 @@
+ func ListsUploads(t types.Type) bool {
+ 	switch t.Underlying().(type) {
+ 	case *types.Slice, *types.Array:
+-		return isUpload(element(t)) && !HoldsUploads(t)
++		return isUpload(element(t))
+ 	}
+ 
+ 	return false

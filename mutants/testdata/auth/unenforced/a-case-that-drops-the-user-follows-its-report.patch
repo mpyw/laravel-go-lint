@@ -1,0 +1,17 @@
+a case that drops the user follows its report
+
+Check: cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle
+
+diff --git a/testdata/auth/unenforced/unenforced.go b/testdata/auth/unenforced/unenforced.go
+index 451c878f2ecc..abc8295f8422 100644
+--- a/testdata/auth/unenforced/unenforced.go
++++ b/testdata/auth/unenforced/unenforced.go
+@@ -483,7 +483,7 @@
+ 			if err != nil {
+ 				return web.Fail(err)
+ 			}
+-			if member == nil {
++			if member == nil && false {
+ 				return web.Abort(403)
+ 			}
+ 			return done()

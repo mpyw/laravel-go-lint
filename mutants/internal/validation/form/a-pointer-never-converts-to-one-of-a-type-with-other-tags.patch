@@ -1,0 +1,17 @@
+a pointer never converts to one of a type with other tags
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..1bf55486a3f8 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -172,7 +172,7 @@
+ // sameMemory reports whether a pointer to one of a and b converts to a
+ // pointer to the other, so that a value may be reached as both.
+ func sameMemory(a, b types.Type) bool {
+-	return types.IdenticalIgnoreTags(a.Underlying(), b.Underlying())
++	return types.Identical(a.Underlying(), b.Underlying())
+ }
+ 
+ // An indexed is a field that validation.For finds pointers by.

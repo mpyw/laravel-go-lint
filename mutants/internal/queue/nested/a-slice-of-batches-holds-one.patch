@@ -1,0 +1,17 @@
+a slice of batches holds one
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..58f27042c7cb 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -40,7 +40,7 @@
+ 			continue
+ 		}
+ 		// A slice of them may be empty.
+-		t := pass.TypesInfo.TypeOf(group.At.(ast.Expr))
++		t := group.Type
+ 		switch {
+ 		case dispatch.IsChain(t):
+ 			chain(pass, group)

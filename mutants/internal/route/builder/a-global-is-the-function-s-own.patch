@@ -1,0 +1,17 @@
+a global is the function's own
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..53aaf893cf00 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -206,7 +206,7 @@
+ 	}
+ 	for m := range from {
+ 		if m == shared {
+-			s.do("changes shared memory")
++			_ = m
+ 		} else {
+ 			s.add(s.e.changes, memories{m: true})
+ 		}

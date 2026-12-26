@@ -1,0 +1,16 @@
+a function has a need for each call
+
+Check: go test -count=1 ./internal/app/ended
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..bbf145e96b78 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -177,6 +177,7 @@
+ 				continue
+ 			}
+ 			calls[i] = cmp.Or(calls[i], given.Call)
++			f.needs[fn] = append(f.needs[fn], Need{i, given.Call, true})
+ 			joins[i] = joins[i] || given.Joins
+ 		}
+ 

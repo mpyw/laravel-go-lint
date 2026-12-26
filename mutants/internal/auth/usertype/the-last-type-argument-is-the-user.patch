@@ -1,0 +1,17 @@
+the last type argument is the user
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..98b003a11471 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -100,7 +100,7 @@
+ // framework before v0.5.0, some of whose readers take no type.
+ func userOf(info *types.Info, id *ast.Ident, fn *types.Func) types.Type {
+ 	if inst, ok := info.Instances[id]; ok {
+-		return inst.TypeArgs.At(0)
++		return inst.TypeArgs.At(inst.TypeArgs.Len() - 1)
+ 	}
+ 
+ 	ability, ok := fn.Signature().Recv().Type().(*types.Named)

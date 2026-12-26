@@ -1,0 +1,17 @@
+a function in a method releases the job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..dd66a5fe48e9 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -199,7 +199,7 @@
+ 	ast.Inspect(function.Body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			return false
++			return true
+ 		case *ast.DeferStmt:
+ 			deferred = true
+ 		case *ast.ReturnStmt:

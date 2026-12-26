@@ -1,0 +1,17 @@
+a SearchIndexed that a search calls has a want
+
+Check: cd testdata && go test -count=1 -run TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder ./oracle
+
+diff --git a/testdata/search/filtered/filtered.go b/testdata/search/filtered/filtered.go
+index 455caf932279..a129049ae485 100644
+--- a/testdata/search/filtered/filtered.go
++++ b/testdata/search/filtered/filtered.go
+@@ -54,7 +54,7 @@
+ 		},
+ 	},
+ 	{
+-		func() laravel.Options { return laravel.Options{Searchable: []any{Shown{}}} },
++		func() laravel.Options { return laravel.Options{Searchable: []any{Shown{}}} }, // want `x`
+ 		func(ctx context.Context) (int, error) {
+ 			found, err := search.Query[Shown]("a").Get(ctx)
+ 			return len(found), err

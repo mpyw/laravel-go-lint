@@ -1,0 +1,17 @@
+a job with a tag that isn't read loses a field
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..44219b4b5d52 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -121,7 +121,7 @@
+ func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
+ 	stored := encode.Fields(t)
+ 	// The struct is unknown, or has nothing to encode.
+-	if len(stored) == 0 {
++	if false {
+ 		return
+ 	}
+ 	for i, value := range literal.Elts {

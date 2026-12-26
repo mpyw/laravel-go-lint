@@ -1,0 +1,17 @@
+the probe writes a part of a layout as it is
+
+Check: go test -count=1 ./internal/datelayout
+
+diff --git a/internal/datelayout/datelayout.go b/internal/datelayout/datelayout.go
+index a49c1ba3f972..ef1593235028 100644
+--- a/internal/datelayout/datelayout.go
++++ b/internal/datelayout/datelayout.go
+@@ -10,7 +10,7 @@
+ // the first one starts at the same place in both, and differs there. A layout
+ // without one always does. time.Parse and Format find the elements with one
+ // function. TestTheProbeWritesNoElementAsItself holds it to every element.
+-var probe = time.Date(2019, time.February, 9, 8, 9, 7, 123456789, time.FixedZone("XXX", 60*60))
++var probe = time.Date(2019, time.February, 9, 8, 9, 7, 123456789, time.UTC)
+ 
+ // Plain reports whether Go finds no element in layout, so that every time
+ // formats by it as the layout itself.

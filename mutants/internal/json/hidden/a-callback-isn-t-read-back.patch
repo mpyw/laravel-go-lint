@@ -1,0 +1,17 @@
+a callback isn't read back
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..91211212ce57 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -32,7 +32,7 @@
+ // (queue/job.go:336), so one with such a name is its own.
+ var (
+ 	restored = []string{jobtype.Handle, jobtype.Failed}
+-	called   = []string{"Then", "Catch", "Finally"}
++	called   = []string{"Then", "Catch"}
+ )
+ 
+ // kept are the functions of model that change no column of the model that they are given.

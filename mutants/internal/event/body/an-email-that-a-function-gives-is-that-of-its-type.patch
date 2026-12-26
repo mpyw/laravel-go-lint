@@ -1,0 +1,17 @@
+an email that a function gives is that of its type
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..b50d6b3668ad 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -145,7 +145,7 @@
+ 			continue
+ 		}
+ 		fn := jobtype.Method(pass.TypesInfo.TypeOf(e), "Build")
+-		if call, ok := e.(*ast.CallExpr); ok && types.IsInterface(pass.TypesInfo.TypeOf(e)) {
++		if call, ok := e.(*ast.CallExpr); ok && call == nil {
+ 			fn = typeutil.StaticCallee(pass.TypesInfo, call)
+ 		}
+ 		if fn != nil && !rebuilt(fn.Origin()) {

@@ -1,0 +1,17 @@
+a size is compared with a field that has none
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..4b7386a4d01d 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -96,7 +96,7 @@
+ 		if other != nil && form.AreDates(field.Type, other.Type) {
+ 			format += "; use rule." + dated + " to compare dates"
+ 		}
+-	case against == form.Sizeless:
++	case false:
+ 		format += ", since it compares two sizes, and %s, the type of %s.%s, has none"
+ 		args = append(args, other.Type, c.form.Type, other.Path)
+ 		if fix := comparedFix(measure, other.Type, dated); fix != "" {

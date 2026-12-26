@@ -1,0 +1,17 @@
+an email that a test builds is changed
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..faed6715ac4a 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -300,7 +300,7 @@
+ 	used := map[*types.Func]bool{}
+ 	anyOf := false
+ 	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil), (*ast.TypeAssertExpr)(nil)}, func(n ast.Node) {
+-		if !inTests && dispatch.InTest(pass, n.Pos()) {
++		if !inTests && false {
+ 			return
+ 		}
+ 		switch n := n.(type) {

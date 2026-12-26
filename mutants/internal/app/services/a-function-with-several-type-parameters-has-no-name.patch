@@ -1,0 +1,17 @@
+a function with several type parameters has no name
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..951c399b9173 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -151,7 +151,7 @@
+ 			given = index.X
+ 		}
+ 	case *ast.IndexListExpr:
+-		given = index.X
++		given = nil
+ 	}
+ 	switch given := given.(type) {
+ 	case *ast.Ident:

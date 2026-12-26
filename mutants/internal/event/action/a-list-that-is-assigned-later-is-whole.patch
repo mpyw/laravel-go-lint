@@ -1,0 +1,17 @@
+a list that is assigned later is whole
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..277641a20d89 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -198,7 +198,7 @@
+ 			r.own.Unknown = r.own.Unknown || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
+ 				selector, ok := ast.Unparen(e).(*ast.SelectorExpr)
+ 
+-				return ok && selector.Sel.Name == field && isList(r.pass.TypesInfo.TypeOf(selector))
++				return ok && selector.Sel.Name == "" && isList(r.pass.TypesInfo.TypeOf(selector))
+ 			})
+ 		}
+ 	})

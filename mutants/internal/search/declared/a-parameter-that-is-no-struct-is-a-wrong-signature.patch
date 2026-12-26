@@ -1,0 +1,17 @@
+a parameter that is no struct is a wrong signature
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..994e4370c836 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -60,7 +60,7 @@
+ 	case !methodReturns(sig, 1, types.Bool):
+ 		m.problem(methodHint(name), wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+ 	case sig == nil || m.methodTakesUpdated(sig):
+-	case methodStruct(sig.Params().At(0).Type()):
++	case true:
+ 		m.problem(methodHint(name), wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+ 	default:
+ 		// New looks for the fields of the parameter's type before it looks at its

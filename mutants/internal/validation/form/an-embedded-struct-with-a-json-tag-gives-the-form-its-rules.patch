@@ -1,0 +1,17 @@
+an embedded struct with a json tag gives the form its Rules
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..adaf2c98746c 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -696,7 +696,7 @@
+ 		f := st.Field(i)
+ 		inner := deref(f.Type())
+ 		name, ok := fieldName(f, st.Tag(i))
+-		direct := ok && name == ""
++		direct := ok && name != "-"
+ 		ruler := f.Embedded() && f.Exported() && types.IsInterface(inner)
+ 		if !direct && !ruler {
+ 			continue

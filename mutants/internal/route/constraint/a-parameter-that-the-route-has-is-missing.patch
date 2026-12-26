@@ -1,0 +1,17 @@
+a parameter that the route has is missing
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..3833b35ec437 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -87,7 +87,7 @@
+ 		return ""
+ 	}
+ 	params, known := whole[call]
+-	if uri.Nameable(parameter) && (!known || slices.Contains(params, parameter)) {
++	if uri.Nameable(parameter) && (!known || slices.Contains(params, "-"+parameter)) {
+ 		return ""
+ 	}
+ 

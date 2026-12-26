@@ -1,0 +1,17 @@
+a function that has no name is given one
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..4aa26a62b571 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -162,7 +162,7 @@
+ 		}
+ 	}
+ 
+-	return "the function"
++	return "New"
+ }
+ 
+ // read finds what a package asks for and registers.

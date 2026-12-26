@@ -1,0 +1,17 @@
+two calls before Send are one
+
+Check: go test -count=1 ./queuedmessage
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..46ec08232851 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -47,7 +47,7 @@
+ 		if names := placed(pass.TypesInfo, selector.X); len(names) > 0 {
+ 			queue := "Queue" + strings.TrimPrefix(fn.Name(), "Send")
+ 			set := strings.Join(names, " and ") + " set"
+-			if len(names) == 1 {
++			if true {
+ 				set += "s"
+ 			}
+ 			pass.ReportRangef(selector.Sel, "%s sends %s at once, since only %s reads what %s: call %s in place of %s",

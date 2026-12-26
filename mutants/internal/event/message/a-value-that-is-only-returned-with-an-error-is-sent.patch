@@ -1,0 +1,17 @@
+a value that is only returned with an error is sent
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..73a79c327b9c 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -234,7 +234,7 @@
+ 			for i, value := range n.Rhs {
+ 				assign(n.Lhs[i], value)
+ 			}
+-			if !c.reaches(body, n, v) {
++			if !c.reaches(body, n, v) && false {
+ 				b = before
+ 			}
+ 		}

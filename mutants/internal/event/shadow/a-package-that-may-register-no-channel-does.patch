@@ -1,0 +1,17 @@
+a package that may register no channel does
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..bb827ad450af 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -392,7 +392,7 @@
+ 		later := &added[i]
+ 		same := func(e Channel) bool { return e.Sure && e.Private == later.Private && e.Pattern == later.Pattern }
+ 		takes := func(e Channel) bool { return e.Private == later.Private && covers(e.Pattern, later.Pattern) }
+-		first := func(e Channel) bool { return e.Sure && takes(e) }
++		first := func(e Channel) bool { return takes(e) }
+ 		if slices.ContainsFunc(earlier, same) {
+ 			// The framework panics for the first one of a call, and registers no other.
+ 			if !twice {

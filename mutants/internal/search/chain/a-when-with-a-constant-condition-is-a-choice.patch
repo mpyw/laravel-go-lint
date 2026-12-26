@@ -1,0 +1,17 @@
+a When with a constant condition is a choice
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..5d8a09c3ee55 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -125,7 +125,7 @@
+ 	case c.Name == "When":
+ 		// When(condition()) of two results gives no function to read, and a constant
+ 		// condition makes the step no choice.
+-		return r.when == nil && len(c.Args) == 2 && r.info.Types[c.Args[0]].Value == nil && r.readWhen(expr, c.Args[1])
++		return r.when == nil && len(c.Args) == 2 && r.readWhen(expr, c.Args[1])
+ 	}
+ 	r.chain.Steps = append(r.chain.Steps, Step{Name: c.Name, At: c.Selector, Args: c.Args, When: r.when})
+ 

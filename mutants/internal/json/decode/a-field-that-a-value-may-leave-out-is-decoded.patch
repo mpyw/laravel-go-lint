@@ -1,0 +1,17 @@
+a field that a value may leave out is decoded
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..024329cd812b 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -60,7 +60,7 @@
+ 	case *types.Struct:
+ 		for _, f := range encode.Fields(t) {
+ 			// A number takes a string for its string option.
+-			if f.Optional || f.Quoted {
++			if f.Quoted {
+ 				continue
+ 			}
+ 			if failure := find(f.Type, encode.Join(path, f.Path)); failure != nil {

@@ -1,0 +1,17 @@
+an interface is known not to be compared
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..0796f344818f 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -149,7 +149,7 @@
+ // and when t isn't known.
+ func Compares(t types.Type) (ok, known bool) {
+ 	t = unwrap(t)
+-	if t == nil || types.IsInterface(t) {
++	if t == nil {
+ 		return false, false
+ 	}
+ 	if value, _ := methodNamed(t, "Value"); value != nil {

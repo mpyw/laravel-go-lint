@@ -1,0 +1,17 @@
+a value in an interface has a field without a name
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..2f2b9e17464c 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -276,7 +276,7 @@
+ 
+ // Join returns the path of what is at inner in the value at path.
+ func Join(path, inner string) string {
+-	if path == "" || inner == "" || strings.HasPrefix(inner, "[") {
++	if path == "" || strings.HasPrefix(inner, "[") {
+ 		return path + inner
+ 	}
+ 

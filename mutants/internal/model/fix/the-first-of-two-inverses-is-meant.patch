@@ -1,0 +1,17 @@
+the first of two inverses is meant
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..e1b8d3ff1edf 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -348,7 +348,7 @@
+ // in.
+ func Inverse(owner, related *schema.Model) string {
+ 	fits := slices.DeleteFunc(parentsOf(related, owner.Model), func(r *schema.Relation) bool { return r.Kind != schema.MorphTo })
+-	if len(fits) != 1 {
++	if len(fits) == 0 {
+ 		return ""
+ 	}
+ 

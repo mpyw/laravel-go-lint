@@ -1,0 +1,19 @@
+an ActionName without a # is reported
+
+A name with a "#" of a Slack action.
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..152647c9616f 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -210,7 +210,7 @@
+ // for the name (slack/action.go:333). The method may be one of a type that is
+ // no action.
+ func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
+-	if !strings.Contains(name, "#") || dispatch.InTest(r.pass, fd.Pos()) {
++	if dispatch.InTest(r.pass, fd.Pos()) {
+ 		return
+ 	}
+ 	t := method.Signature().Recv().Type()

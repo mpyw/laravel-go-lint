@@ -1,0 +1,25 @@
+the key's column is near twice
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..ba8451b6739c 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -77,6 +77,7 @@
+ 	m.key = model[columnAt(model, id)].Column
+ 
+ 	columns, ok := schema.ColumnFields(m.tagged)
++	m.fields[m.key] = tagField{}
+ 	if !ok {
+ 		m.unread = true
+ 		return
+@@ -167,7 +168,7 @@
+ func (m *Model) allowed(use Use) []string {
+ 	names := []string{m.key}
+ 	for _, c := range m.columns {
+-		if c.Column != m.key && m.allows(c.Column, use) {
++		if m.allows(c.Column, use) {
+ 			names = append(names, c.Column)
+ 		}
+ 	}

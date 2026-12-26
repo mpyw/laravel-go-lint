@@ -1,0 +1,17 @@
+a function that takes raw SQL has no place
+
+Check: go test -count=1 -run TestQueriesAreTheFrameworks ./internal/database/bound
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..64e82f39403d 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -38,7 +38,7 @@
+ // TestQueriesAreTheFrameworks reads them from the framework's source.
+ var queries = map[string]map[string]int{
+ 	call.DB: {
+-		"Raw": 0, "Exec": 1, "Select": 1, "SelectOne": 1, "Cursor": 1,
++		"Raw": 0, "Exec": 1, "Select": 1, "SelectOne": 1, 
+ 		"SelectInto": 2, "SelectOneInto": 2, "SelectSets": 2,
+ 	},
+ 	call.Conn:    {"Exec": 1, "Select": 1, "SelectOne": 1, "SelectInto": 2, "SelectOneInto": 2, "SelectSets": 2},

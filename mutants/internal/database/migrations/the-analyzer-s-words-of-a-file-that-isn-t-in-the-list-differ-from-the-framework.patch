@@ -1,0 +1,17 @@
+the analyzer's words of a file that isn't in the list differ from the framework's
+
+Check: go test -count=1 -run TestFilesAreTheFrameworks ./internal/database/migrations
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..4a957d4b76ae 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -29,7 +29,7 @@
+ 	namelessFormat = "a migration has no name"
+ 	runlessFormat  = "the migration `%s` has no Run function"
+ 	repeatedFormat = "two migrations are named `%s`"
+-	unlistedFormat = "The migration in `" + directory + "/%s.go` isn't in `All`, so `migrate` doesn't run it."
++	unlistedFormat = "The migration in `" + directory + "/%s.go` isn't in All, so `migrate` doesn't run it."
+ )
+ 
+ // directory is where the framework looks for migration files, below the

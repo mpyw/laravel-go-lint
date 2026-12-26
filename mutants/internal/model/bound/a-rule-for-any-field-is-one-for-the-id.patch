@@ -1,0 +1,17 @@
+a rule for any field is one for the ID
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..2376b4f26852 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -64,7 +64,7 @@
+ 		in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 		in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
+ 			decl := n.(*ast.FuncDecl)
+-			if decl.Recv != nil && slices.Contains(methods, decl.Name.Name) && names(decl, "ID") {
++			if decl.Recv != nil && slices.Contains(methods, decl.Name.Name) {
+ 				pass.ExportObjectFact(pass.TypesInfo.Defs[decl.Name], &Ruled{})
+ 			}
+ 		})

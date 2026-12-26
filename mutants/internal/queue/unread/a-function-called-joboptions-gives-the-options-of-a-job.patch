@@ -1,0 +1,17 @@
+a function called JobOptions gives the options of a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..9d6218380c9a 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -34,7 +34,7 @@
+ 	for _, file := range pass.Files {
+ 		for _, decl := range file.Decls {
+ 			method, ok := decl.(*ast.FuncDecl)
+-			if !ok || method.Recv == nil || method.Name.Name != "JobOptions" || method.Body == nil || dispatch.InTest(pass, method.Pos()) {
++			if !ok || method.Name.Name != "JobOptions" || method.Body == nil || dispatch.InTest(pass, method.Pos()) {
+ 				continue
+ 			}
+ 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)

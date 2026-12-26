@@ -1,0 +1,17 @@
+the rule of dates beside GTE is GT's
+
+Check: go test -count=1 -run TestSizeRulesAreTheFrameworks ./internal/validation/rules
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..31a522830327 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -20,7 +20,7 @@
+ var sizeRules = map[string]string{
+ 	"Between": "",
+ 	"GT":      "After",
+-	"GTE":     "AfterOrEqual",
++	"GTE":     "After",
+ 	"LT":      "Before",
+ 	"LTE":     "BeforeOrEqual",
+ 	"Max":     "",

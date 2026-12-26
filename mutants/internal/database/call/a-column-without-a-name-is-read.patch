@@ -1,0 +1,17 @@
+a column without a name is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..f09498f81469 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -140,7 +140,7 @@
+ 	case c.Owner == Column:
+ 		// Each method that returns a column returns its own.
+ 		return ColumnOf(info, c.Receiver)
+-	case c.Owner != Blueprint || dialectal[c.Name] || len(c.Args) == 0:
++	case c.Owner != Blueprint || dialectal[c.Name]:
+ 		// ID takes no name.
+ 		return Call{}, "", false
+ 	}

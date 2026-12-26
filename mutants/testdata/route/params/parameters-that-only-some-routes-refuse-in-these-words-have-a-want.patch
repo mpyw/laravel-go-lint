@@ -1,0 +1,17 @@
+parameters that only some routes refuse in these words have a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/route/params/params.go b/testdata/route/params/params.go
+index b18d9fab9466..5b40736df28c 100644
+--- a/testdata/route/params/params.go
++++ b/testdata/route/params/params.go
+@@ -177,7 +177,7 @@
+ // analyzer leaves them alone.
+ var Depends = []Case{
+ 	func(ctx context.Context, _ *urls.Generator, name string) (string, error) {
+-		return urls.Route(ctx, name, 1, 2)
++		return urls.Route(ctx, name, 1, 2) // want `the parameter name 1 isn.t a string`
+ 	},
+ 	func(ctx context.Context, _ *urls.Generator, name string) (string, error) {
+ 		return urls.Route(ctx, name, 1, 2, 3)

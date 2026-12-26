@@ -1,0 +1,17 @@
+a function in parentheses isn't given to an application
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..e7eabde58fc6 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -370,7 +370,7 @@
+ 	hand := func(e ast.Expr) {
+ 		var id *ast.Ident
+ 		name := ""
+-		switch e := ast.Unparen(e).(type) {
++		switch e := e.(type) {
+ 		case *ast.FuncLit:
+ 			name = fmt.Sprintf("%s#%d", p.Path, len(p.Given))
+ 			own(e.Type, name)

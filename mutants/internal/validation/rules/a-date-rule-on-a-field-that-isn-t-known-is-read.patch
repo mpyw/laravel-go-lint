@@ -1,0 +1,17 @@
+a date rule on a field that isn't known is read
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..7c7e61903289 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -51,7 +51,7 @@
+ // fails for any other.
+ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
+ 	rule, ok := dateRules[name]
+-	if !ok || field == nil {
++	if !ok {
+ 		return
+ 	}
+ 	value, read := form.DatesIn(field.Type)

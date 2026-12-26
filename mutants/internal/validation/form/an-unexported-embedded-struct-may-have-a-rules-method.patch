@@ -1,0 +1,17 @@
+an unexported embedded struct may have a Rules method
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..55a87602e6ee 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -734,7 +734,7 @@
+ 			continue
+ 		}
+ 		_, isStruct := inner.Underlying().(*types.Struct)
+-		if !isStruct || !f.Exported() || jsonName(st.Tag(i)) == "-" {
++		if !isStruct || jsonName(st.Tag(i)) == "-" {
+ 			return true
+ 		}
+ 	}

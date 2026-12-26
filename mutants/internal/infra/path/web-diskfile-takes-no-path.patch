@@ -1,0 +1,17 @@
+web.DiskFile takes no path
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..9a2007d563d6 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -105,7 +105,7 @@
+ // certain to make its path one that a disk refuses, and why.
+ func refused(info *types.Info, name string, args []ast.Expr) (ast.Expr, error) {
+ 	switch name {
+-	case "go.laravel.com/web.DiskFile", "go.laravel.com/web.DiskDownload":
++	case "go.laravel.com/web.DiskDownload":
+ 		return first(info, args, []argument{{1, file}})
+ 	case "(*go.laravel.com/laraveltest.Disk).AssertExists", "(*go.laravel.com/laraveltest.Disk).AssertMissing", "(*go.laravel.com/laraveltest.Disk).AssertContents":
+ 		return first(info, args, []argument{{0, file}})

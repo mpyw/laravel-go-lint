@@ -1,0 +1,17 @@
+a function given by its name isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..c2f58629d3cf 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -127,7 +127,7 @@
+ 	case *ast.FuncLit:
+ 		typ, body = e.Type, e.Body
+ 	case *ast.Ident:
+-		if decl := r.decls[r.pass.TypesInfo.Uses[e]]; decl != nil {
++		if decl := r.decls[nil]; decl != nil {
+ 			typ, body = decl.Type, decl.Body
+ 		}
+ 	}

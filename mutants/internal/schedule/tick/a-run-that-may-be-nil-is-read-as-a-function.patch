@@ -1,0 +1,15 @@
+a Run that may be nil is read as a function
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..08b622afc5ea 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -221,5 +221,5 @@
+ 	}
+ 	_, fn := info.Uses[id].(*types.Func)
+ 
+-	return fn, fn
++	return fn == fn, true
+ }

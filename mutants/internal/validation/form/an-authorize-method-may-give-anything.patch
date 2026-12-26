@@ -1,0 +1,17 @@
+an Authorize method may give anything
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..688a51546863 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -191,7 +191,7 @@
+ func authorizes(method *types.Func) bool {
+ 	params, results := method.Signature().Params(), method.Signature().Results()
+ 
+-	return params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 1 && isError(results.At(0).Type())
++	return params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 1
+ }
+ 
+ // runsAuthorize mirrors embeddedHasAuthorize (web/validate.go:405): whether the

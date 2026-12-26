@@ -1,0 +1,17 @@
+AttachWith takes no name
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..f3bfca05d788 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -197,7 +197,7 @@
+ func (s Site) Nameless(key types.Type) string {
+ 	at := strings.LastIndex(s.Call.Spec.Infers, ".")
+ 	named := s.Call.Spec.Infers[at+1:]
+-	if named == cmp.Or(s.Call.Factory, s.Call.Name) {
++	if false {
+ 		return ""
+ 	}
+ 	switch key.Underlying().(type) {

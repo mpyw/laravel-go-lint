@@ -1,0 +1,17 @@
+a context in a var declaration isn't read
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..bdbc9cb23317 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -130,7 +130,7 @@
+ 				}
+ 			case *ast.ValueSpec:
+ 				for i, id := range n.Names {
+-					declare(id, i, n.Values)
++					declare(id, i, nil)
+ 				}
+ 			}
+ 

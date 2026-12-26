@@ -1,0 +1,20 @@
+a method of a disk takes no path
+
+The paths that a disk is given, and the texts that are read as a decimal: the
+storagepath and numeric analyzers.
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..109f46484525 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -120,7 +120,7 @@
+ func own(name string) string {
+ 	name, ok := strings.CutPrefix(name, function)
+ 	if !ok {
+-		name, _ = strings.CutPrefix(name, method)
++		name = method
+ 	}
+ 
+ 	return name

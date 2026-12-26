@@ -1,0 +1,17 @@
+a package that sets a parameter doesn't
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..46a5ea5065e2 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -63,7 +63,7 @@
+ 		return false
+ 	}
+ 	for id, obj := range pass.TypesInfo.Uses {
+-		if fn, ok := obj.(*types.Func); ok && fn.FullName() == "(*net/http.Request).SetPathValue" && !InTest(pass, id) {
++		if fn, ok := obj.(*types.Func); ok && fn.FullName() == "(*net/http.Request).SetPathValues" && !InTest(pass, id) {
+ 			return true
+ 		}
+ 	}

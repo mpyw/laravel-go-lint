@@ -1,0 +1,17 @@
+a package without channels has some
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..98ef040ee0be 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -66,7 +66,7 @@
+ 
+ func check(pass *analysis.Pass) (reports Reports) {
+ 	// Where a package sets a parameter, a callback may read one that no pattern has.
+-	if pass.ResultOf[pathvalue.Analyzer].(bool) || !pathvalue.Imports(pathvalue.Imported(pass), laravel, laravel+"/routing") {
++	if pass.ResultOf[pathvalue.Analyzer].(bool) || pathvalue.Imports(pathvalue.Imported(pass), laravel, laravel+"/routing") {
+ 		return nil
+ 	}
+ 	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}

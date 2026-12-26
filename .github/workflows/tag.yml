@@ -49,8 +49,8 @@ jobs:
           fi
           echo "Tag does not exist: $VERSION"
 
-      # A pull request runs only the controls that it can affect.
-      - name: Check that every control ran on the commit
+      # A green pull request tested the merge with an older main, not this commit.
+      - name: Check that CI is green on the commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I .github/scripts/check-full-run.py

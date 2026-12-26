@@ -1,0 +1,17 @@
+a conflict with text in its path is settled
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..ad3cab8d9a40 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -185,7 +185,7 @@
+ // the first.
+ func (h *host) settle(path, pattern, refused string) string {
+ 	text := slices.ContainsFunc(strings.Split(path[1:], "/"), func(segment string) bool { return segment[0] != '{' || segment == "{$}" })
+-	if text || strings.Contains(refused, `...}": `) {
++	if text && path == "" || strings.Contains(refused, `...}": `) {
+ 		return refused
+ 	}
+ 	for _, earlier := range h.patterns {

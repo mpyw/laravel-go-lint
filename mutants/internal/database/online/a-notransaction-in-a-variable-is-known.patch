@@ -1,0 +1,17 @@
+a NoTransaction in a variable is known
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..573fc5ee79b9 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -89,7 +89,7 @@
+ 		}
+ 	}
+ 	if without := fields[flag]; without != nil {
+-		if value := r.pass.TypesInfo.Types[without].Value; value == nil || constant.BoolVal(value) {
++		if value := r.pass.TypesInfo.Types[without].Value; value != nil && constant.BoolVal(value) {
+ 			return
+ 		}
+ 	}

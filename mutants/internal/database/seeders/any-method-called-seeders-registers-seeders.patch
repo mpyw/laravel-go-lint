@@ -1,0 +1,17 @@
+any method called Seeders registers seeders
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..efac94e88c0d 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -49,7 +49,7 @@
+ 				}
+ 			case *ast.CallExpr:
+ 				switch c := call.Of(pass.TypesInfo, n); {
+-				case c.Owner != registrar || c.Name != "Seeders":
++				case c.Name != "Seeders":
+ 				case c.Spread():
+ 					list(pass, c.Args[0])
+ 				default:

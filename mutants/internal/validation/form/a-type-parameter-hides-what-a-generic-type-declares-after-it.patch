@@ -1,0 +1,17 @@
+a type parameter hides what a generic type declares after it
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..5a7c223b9c41 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -344,7 +344,7 @@
+ 		}
+ 		return w.visit(value, false, wraps, field)
+ 	}
+-	if isOpen(t) && !w.declared {
++	if isOpen(t) {
+ 		return true
+ 	}
+ 	if st, ok := t.Underlying().(*types.Struct); ok {

@@ -1,0 +1,17 @@
+a Many that is false is one
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..22addd0d9c60 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -327,7 +327,7 @@
+ 		case given == nil:
+ 		case field == "Name" && constant.StringVal(given) != "":
+ 			name = constant.StringVal(given)
+-		case field == "Many" && constant.BoolVal(given):
++		case field == "Many":
+ 			many = value
+ 		}
+ 	}

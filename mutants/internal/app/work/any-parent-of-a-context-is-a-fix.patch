@@ -1,0 +1,17 @@
+any parent of a context is a fix
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..979a5748116f 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -174,7 +174,7 @@
+ 	from := variableOf(info, ast.Unparen(l.from.Args[0]))
+ 	// A context may be of a transaction, as that of a function that db.TransactionValue
+ 	// runs is, which has ended when the stream runs. A request has none.
+-	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && parameter(info, params, from) && ended.Is(from.Type(), ended.Request) {
++	if from != nil && from != variableOf(info, ast.Unparen(arg)) && variable.Seen(pass, from, arg.Pos()) && (true || parameter(info, params, from)) && ended.Is(from.Type(), ended.Request) {
+ 		words += ": give Stream " + from.Name() + " instead"
+ 	}
+ 	pass.ReportRangef(arg, "%s", words)

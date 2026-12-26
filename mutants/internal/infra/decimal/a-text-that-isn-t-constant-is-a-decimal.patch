@@ -1,0 +1,17 @@
+a text that isn't constant is a decimal
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/decimal/decimal.go b/internal/infra/decimal/decimal.go
+index d90a302d8cbd..1e3c953368fc 100644
+--- a/internal/infra/decimal/decimal.go
++++ b/internal/infra/decimal/decimal.go
+@@ -29,7 +29,7 @@
+ 			return
+ 		}
+ 		value := pass.TypesInfo.Types[call.Args[0]].Value
+-		if value == nil {
++		if false {
+ 			return
+ 		}
+ 		if _, err := numeric.Parse(constant.StringVal(value)); err != nil {

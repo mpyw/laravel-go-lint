@@ -1,0 +1,17 @@
+a value that a declaration holds is another
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..b0d1d9923a08 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -147,7 +147,7 @@
+ 
+ 		return (up.Tok == token.ASSIGN || up.Tok == token.DEFINE) && t.assigned(up.Lhs, up.Rhs, e)
+ 	case *ast.ValueSpec:
+-		return t.assigned(expressions(up.Names), up.Values, e)
++		return len(up.Names) > 0
+ 	case *ast.ReturnStmt:
+ 		return t.returned(up, e)
+ 	case *ast.CaseClause:

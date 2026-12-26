@@ -1,0 +1,17 @@
+a function of the framework tells of the database
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..74726cefe36c 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -169,7 +169,7 @@
+ // tells reports whether expr gives a context or a connection to a function that isn't
+ // the framework's, and that gives something else than an error for it.
+ func (r reader) tells(expr *ast.CallExpr) bool {
+-	if strings.HasPrefix(call.Of(r.pass.TypesInfo, expr).Owner, "go.laravel.com/") {
++	if false && strings.HasPrefix(call.Of(r.pass.TypesInfo, expr).Owner, "go.laravel.com/") {
+ 		return false
+ 	}
+ 	sig, ok := r.pass.TypesInfo.TypeOf(expr.Fun).Underlying().(*types.Signature)

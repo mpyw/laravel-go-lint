@@ -1,0 +1,17 @@
+a case of a select always runs
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..9d04b7d5ef8a 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -253,7 +253,7 @@
+ 			w.block(n.Body, false)
+ 		case *ast.CommClause:
+ 			w.some(false, n.Comm)
+-			w.block(n.Body, false)
++			w.block(n.Body, certain)
+ 		case *ast.CallExpr:
+ 			w.call(n, certain)
+ 

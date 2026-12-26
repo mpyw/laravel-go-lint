@@ -1,0 +1,17 @@
+a range starts again at a number before a name
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..815f17b0c7d8 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -155,7 +155,7 @@
+ 			last = f.names[len(f.names)-1]
+ 		}
+ 		if _, err := strconv.Atoi(to); err != nil {
+-			first = f.names[0]
++			first = strconv.Itoa(f.min)
+ 		}
+ 	}
+ 	if l < end {

@@ -1,0 +1,17 @@
+a report tells to declare a type that can't be decoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..755f8f7eafdb 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -189,7 +189,7 @@
+ 	if strings.HasSuffix(path, "]") {
+ 		what, alike = "elements", r.alike
+ 	}
+-	if alike && returns(concrete) {
++	if alike {
+ 		fix = "declare the " + what + " as " + schema.TypeString(r.info.TypeOf(e)) + ", or " + fix
+ 	}
+ 	r.found.Decode = &decode.Failure{Path: path, Type: t, Why: ", an interface with methods", Fix: fix}

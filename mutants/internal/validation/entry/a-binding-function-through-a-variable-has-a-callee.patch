@@ -1,0 +1,17 @@
+a binding function through a variable has a callee
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..967a381d155c 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -83,7 +83,7 @@
+ // its arguments as one call of several results.
+ func Of(info *types.Info, call *ast.CallExpr) (Given, bool) {
+ 	fn := typeutil.StaticCallee(info, call)
+-	if fn == nil {
++	if false {
+ 		return Given{}, false
+ 	}
+ 	name := fn.Origin().FullName()

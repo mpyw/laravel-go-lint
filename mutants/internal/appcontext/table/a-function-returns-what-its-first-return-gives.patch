@@ -1,0 +1,17 @@
+a function returns what its first return gives
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..e2ac671fe0bc 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -126,7 +126,7 @@
+ 		return nil
+ 	}
+ 	out := slices.Clone(w.gave[0])
+-	for _, values := range w.gave[1:] {
++	for _, values := range w.gave[len(w.gave):] {
+ 		if len(values) != len(out) {
+ 			return nil
+ 		}

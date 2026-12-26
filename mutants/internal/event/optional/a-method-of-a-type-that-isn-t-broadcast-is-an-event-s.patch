@@ -1,0 +1,17 @@
+a method of a type that isn't broadcast is an event's
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..d296781ea1ca 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -177,7 +177,7 @@
+ 				continue
+ 			}
+ 			t := pass.TypesInfo.Defs[decl.Name].(*types.Func).Signature().Recv().Type()
+-			if isBroadcast(jobtype.Addressed(t)) {
++			if jobtype.Addressed(t) != nil {
+ 				reportSignature(pass, t, m, decl.Name)
+ 			}
+ 		}

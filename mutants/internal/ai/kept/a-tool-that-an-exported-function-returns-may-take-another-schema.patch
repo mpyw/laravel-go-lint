@@ -1,0 +1,17 @@
+a tool that an exported function returns may take another schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..3d884e1eb2e8 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -210,7 +210,7 @@
+ 		return false
+ 	}
+ 	// A method may be called through an interface, of another package too.
+-	if (fn.Exported() || fn.Signature().Recv() != nil) && !sealed(results.At(0).Type()) {
++	if (fn.Exported() || fn.Signature().Recv() != nil) {
+ 		return false
+ 	}
+ 	for _, use := range w.uses[fn] {

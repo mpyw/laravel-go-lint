@@ -1,0 +1,17 @@
+an array holds nothing
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..650ca31e30a3 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -156,8 +156,6 @@
+ 		return true
+ 	}
+ 	switch u := outer.Underlying().(type) {
+-	case *types.Array:
+-		return holds(u.Elem(), inner)
+ 	case *types.Struct:
+ 		for i := range u.NumFields() {
+ 			if holds(u.Field(i).Type(), inner) {

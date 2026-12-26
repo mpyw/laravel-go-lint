@@ -1,0 +1,17 @@
+a lookup that the package given it calls too is only auth's
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..2109a81c261c 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -122,7 +122,7 @@
+ 	}
+ 	for _, g := range given {
+ 		var fact Fact
+-		if pass.ImportObjectFact(g.method, &fact) && !called(g.method) && hint.Ours(pass, g.method.Pkg()) {
++		if pass.ImportObjectFact(g.method, &fact) && hint.Ours(pass, g.method.Pkg()) {
+ 			report(g.at, g.method.Name(), ended.Name(g.method), fact.Fix+" there")
+ 		}
+ 	}

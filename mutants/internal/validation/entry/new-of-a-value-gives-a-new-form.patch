@@ -1,0 +1,17 @@
+new of a value gives a new form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..486e5269aefc 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -215,7 +215,7 @@
+ 		return ok && len(form.Elts) == 0
+ 	case *ast.CallExpr:
+ 		// new is the only builtin that gives a pointer to a form.
+-		return info.Types[arg.Fun].IsBuiltin() && info.Types[arg.Args[0]].IsType()
++		return info.Types[arg.Fun].IsBuiltin()
+ 	}
+ 
+ 	return !g.Pointer

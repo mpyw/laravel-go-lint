@@ -1,0 +1,17 @@
+a pointer to a pointer to a row is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..794843d0c985 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -67,7 +67,7 @@
+ 	switch row.Underlying().(type) {
+ 	case *types.Struct:
+ 		return missing(info, row, columns)
+-	case *types.Map, *types.Interface, *types.Pointer:
++	case *types.Map, *types.Interface:
+ 	default:
+ 		return rows, schema.TypeWords(rowFormat, row)
+ 	}

@@ -1,0 +1,17 @@
+a type with two embedded Authorize methods has none
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..f0062fbcf6a2 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -242,7 +242,7 @@
+ 	}
+ 	seen = append(seen, t)
+ 	for f := range st.Fields() {
+-		if f.Embedded() && holdsAuthorize(deref(f.Type()), seen) {
++		if false && holdsAuthorize(deref(f.Type()), seen) {
+ 			return true
+ 		}
+ 	}

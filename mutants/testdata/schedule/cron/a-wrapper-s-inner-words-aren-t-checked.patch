@@ -1,0 +1,17 @@
+a wrapper's inner words aren't checked
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/testdata/schedule/cron/receiver.go b/testdata/schedule/cron/receiver.go
+index 38c5aac6e2c4..7b11b7f9f2bb 100644
+--- a/testdata/schedule/cron/receiver.go
++++ b/testdata/schedule/cron/receiver.go
+@@ -9,7 +9,7 @@
+ // Schedule is shaped as the schedule function laravel.New calls, so the
+ // analyzer reads the schedule it receives.
+ func Schedule(ctx context.Context, s *schedule.Schedule) {
+-	s.Command("emails:send").Cron("0 0 * * 8") // want `the task emails:send: the cron expression "0 0 \* \* 8": the day of the week "8" isn't from 0 to 7`
++	s.Command("emails:send").Cron("0 0 * * 8") // want `the task emails:send: unlisted words`
+ }
+ 
+ // Kernel's Schedule method has the same shape.

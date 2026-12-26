@@ -1,0 +1,17 @@
+a form without a pointer has another struct to declare
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..4b8217689e61 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -61,8 +61,6 @@
+ 		t = p.Elem()
+ 	}
+ 	switch u := t.Underlying().(type) {
+-	case *types.Struct:
+-		return ""
+ 	case *types.Pointer:
+ 		if _, ok := u.Elem().Underlying().(*types.Struct); !ok {
+ 			return ""

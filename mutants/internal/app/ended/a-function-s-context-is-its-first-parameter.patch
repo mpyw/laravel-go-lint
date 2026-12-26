@@ -1,0 +1,17 @@
+a function's context is its first parameter
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..9b29f5239971 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -184,7 +184,7 @@
+ 	})
+ 	for i, call := range calls {
+ 		if call != "" {
+-			f.needs[fn] = append(f.needs[fn], Need{i, call, joins[i]})
++			f.needs[fn] = append(f.needs[fn], Need{i - i, call, joins[i]})
+ 		}
+ 	}
+ 

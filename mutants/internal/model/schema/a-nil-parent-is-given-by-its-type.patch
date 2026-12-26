@@ -1,0 +1,17 @@
+a nil parent is given by its type
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..c66d531c7df3 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -69,7 +69,7 @@
+ 		switch t.Kind() {
+ 		case types.UnsafePointer:
+ 			w.WriteString("unsafe.Pointer")
+-		case types.UntypedNil:
++		case types.UntypedRune:
+ 			// A nil has no type to reflect, and %T prints this.
+ 			w.WriteString("<nil>")
+ 		case types.Invalid:

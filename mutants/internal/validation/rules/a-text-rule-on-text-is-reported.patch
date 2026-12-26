@@ -1,0 +1,17 @@
+a text rule on text is reported
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..750b425d972e 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -74,7 +74,7 @@
+ 		return
+ 	}
+ 	value := form.Held(field.Type)
+-	if value == nil || !form.IsValue(value) || form.IsText(value) || rule == writtenRule && form.IsNumber(value) {
++	if value == nil || !form.IsValue(value) || rule == writtenRule && form.IsNumber(value) {
+ 		return
+ 	}
+ 	format := "rule.%s on %s.%s fails for every value: it checks text, not %s"

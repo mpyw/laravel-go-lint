@@ -1,0 +1,17 @@
+a batch's callback whose words aren't known is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..27955a123a0a 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -46,7 +46,7 @@
+ 			}
+ 			words = hint.Add(schema.TypeWords("the batch's "+method+" callback %s has no "+method+" method", value.Type), why)
+ 		}
+-		if words != "" {
++		if true {
+ 			pass.ReportRangef(value.At, "%s", words)
+ 		}
+ 	}

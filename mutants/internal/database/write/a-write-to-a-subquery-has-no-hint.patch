@@ -1,0 +1,17 @@
+a write to a subquery has no hint
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..ff3649e32450 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -145,7 +145,7 @@
+ 		// The framework looks for a subquery first.
+ 		if q.subquery {
+ 			if q.alias != nil {
+-				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(subqueryFormat, constant.StringVal(q.alias)), tableHint))
++				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(subqueryFormat, constant.StringVal(q.alias)), ""))
+ 			}
+ 			return
+ 		}

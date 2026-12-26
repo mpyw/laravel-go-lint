@@ -1,0 +1,17 @@
+any closing tag is a tag's own
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..8860b140688e 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -94,7 +94,7 @@
+ 			continue
+ 		}
+ 		for _, o := range open {
+-			if t.name == "/"+o.name {
++			if strings.HasPrefix(t.name, "/") {
+ 				closed(o, t.at)
+ 			}
+ 		}

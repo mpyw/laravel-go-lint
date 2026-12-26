@@ -1,0 +1,17 @@
+a jitter below zero passes
+
+Check: go test -tags leanmodel -count=1 -run TestTicksAgreeWithLean ./internal/schedule/tick
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..9fa5a37f970f 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -185,7 +185,7 @@
+ 		return "Every", noEvery
+ 	}
+ 	jitter, ok := value(t, "Jitter", boot.Int)
+-	if !ok || 0 <= jitter && jitter < every {
++	if !ok || jitter < every {
+ 		return "", ""
+ 	}
+ 

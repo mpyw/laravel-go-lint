@@ -1,0 +1,16 @@
+a test's context isn't a start
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..d8a5b163116f 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -19,7 +19,6 @@
+ var starts = map[string]bool{
+ 	"context.Background": true,
+ 	"context.TODO":       true,
+-	testContext:          true,
+ }
+ 
+ const testContext = "(*testing.common).Context"

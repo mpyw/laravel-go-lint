@@ -1,0 +1,17 @@
+First given a function is reported
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..819f4a3c56ed 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -44,7 +44,7 @@
+ 				pass.ReportRangef(call.Args[limitArg], limitFormat, fn.Name(), limit)
+ 			}
+ 		case pkgPath + ".First":
+-			if len(call.Args) == 1 {
++			if len(call.Args) >= 1 {
+ 				pass.ReportRangef(call, noFunctions)
+ 			}
+ 		}

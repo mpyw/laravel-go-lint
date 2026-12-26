@@ -1,0 +1,17 @@
+a context without the application has no want
+
+Check: cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle
+
+diff --git a/testdata/appcontext/bare/bare.go b/testdata/appcontext/bare/bare.go
+index 4cca37cd08f4..104b5e7a819b 100644
+--- a/testdata/appcontext/bare/bare.go
++++ b/testdata/appcontext/bare/bare.go
+@@ -46,7 +46,7 @@
+ // Roots are the ways that a context without an application comes to a call.
+ var Roots = []func(){
+ 	func() {
+-		config.From(context.Background()) // want `config\.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
++		config.From(context.Background())
+ 	},
+ 	func() {
+ 		_, _ = hash.Make((context.TODO()), "secret") // want `hash\.Make needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`

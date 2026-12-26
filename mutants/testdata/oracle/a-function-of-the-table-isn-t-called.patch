@@ -1,0 +1,16 @@
+a function of the table isn't called
+
+Check: cd testdata && go test -count=1 -run TestEachFunctionOfTheTablePanics ./oracle
+
+diff --git a/testdata/oracle/appcontext_table_test.go b/testdata/oracle/appcontext_table_test.go
+index 902fcfb0a956..1d9078345bde 100644
+--- a/testdata/oracle/appcontext_table_test.go
++++ b/testdata/oracle/appcontext_table_test.go
+@@ -149,7 +149,6 @@
+ 		"go.laravel.com/cache.Forget":                             func() { cache.Forget(ctx, "") },
+ 		"go.laravel.com/cache.From":                               func() { cache.From(ctx) },
+ 		"go.laravel.com/cache.Get":                                func() { cache.Get[string](ctx, "") },
+-		"go.laravel.com/cache.Has":                                func() { cache.Has(ctx, "") },
+ 		"go.laravel.com/cache.Increment":                          func() { cache.Increment(ctx, "", 0) },
+ 		"go.laravel.com/cache.IncrementOrAdd":                     func() { cache.IncrementOrAdd(ctx, "", 0, 0) },
+ 		"go.laravel.com/cache.Many":                               func() { cache.Many[string](ctx) },

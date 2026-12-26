@@ -1,0 +1,17 @@
+a size rule that measures a field has a want
+
+Check: cd testdata && go test -count=1 -run TestASizeRuleFailsWithoutASize ./oracle
+
+diff --git a/testdata/validation/size/size.go b/testdata/validation/size/size.go
+index fb2cdc365019..8eb9b437728e 100644
+--- a/testdata/validation/size/size.go
++++ b/testdata/validation/size/size.go
+@@ -321,7 +321,7 @@
+ 	},
+ 	func(r *web.Request, n int) (validation.Errors, error) {
+ 		f := made(n)
+-		return validation.Validate(r.Context(), &f, rule.Field(&f.Count, rule.Max(2)))
++		return validation.Validate(r.Context(), &f, rule.Field(&f.Count, rule.Max(2))) // want `fails`
+ 	},
+ 	func(r *web.Request, n int) (validation.Errors, error) {
+ 		f := made(n)

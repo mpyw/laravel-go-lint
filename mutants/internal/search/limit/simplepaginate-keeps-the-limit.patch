@@ -1,0 +1,17 @@
+SimplePaginate keeps the limit
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/limit/limit.go b/internal/search/limit/limit.go
+index 60ca0a2aa053..fdb4f9be3c95 100644
+--- a/internal/search/limit/limit.go
++++ b/internal/search/limit/limit.go
+@@ -17,7 +17,7 @@
+ // models of all pages.
+ func Run(pass *analysis.Pass, chains []chain.Chain) {
+ 	for _, c := range chains {
+-		if !strings.HasSuffix(c.Run.Name, "Paginate") {
++		if !strings.HasPrefix(c.Run.Name, "Paginate") {
+ 			continue
+ 		}
+ 		for _, step := range c.Steps {

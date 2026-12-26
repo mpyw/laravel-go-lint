@@ -1,0 +1,18 @@
+a job without a JobOptions method is told to change it
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..3af10337d849 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -54,7 +54,8 @@
+ 		if at == nil || seen[at.Pos()] || dispatch.InTest(pass, at.Pos()) {
+ 			continue
+ 		}
+-		why, change := none, job.Type
++		_ = none
++		why, change := low, job.Type
+ 		method := jobtype.Method(job.Type, options)
+ 		if method != nil {
+ 			why, change = low, jobtype.Declarer(method)

@@ -270,7 +270,7 @@ A report in the framework's words keeps them word for word, and the diff shows i
 
 ## Running the checks
 
-Most checks run the framework's code: `go test`, the oracles, the `leanmodel` tests, `coverage.sh`, and `controls.sh`. Run them only with the network blocked. `scripts/sandboxed.sh` downloads the modules, then runs `./test_all.sh` under `sandbox-exec -f scripts/nonet.sb` with `GOPROXY=off`. It first checks that the profile blocks the network, and prints a PASS or FAIL line for each check. To run one check, wrap it the same way:
+Most checks run the framework's code: `go test`, the oracles, the `leanmodel` tests, `coverage.sh`, and `mutpatch`. Run them only with the network blocked. `scripts/sandboxed.sh` downloads the modules, then runs `./test_all.sh` under `sandbox-exec -f scripts/nonet.sb` with `GOPROXY=off`. It first checks that the profile blocks the network, and prints a PASS or FAIL line for each check. To run one check, wrap it the same way:
 
 ```bash
 sandbox-exec -f scripts/nonet.sb env GOPROXY=off go test ./modelcolumn
@@ -289,26 +289,29 @@ Before claiming the full gate passes, run `scripts/sandboxed.sh`.
 - Count the shapes and the outcomes that matter, and fail when one is rare.
 - A failure prints the `-rapid.seed` that begins with it. Runs write no files to `testdata/rapid`.
 
-## The controls in CI
+## The controls
 
-`scripts/controls.sh` takes hours of CPU, so a pull request doesn't run all of it. `scripts/plan-controls.py` chooses the controls and splits them into at most 8 shards of even length. The summary of the job "Plan the controls" says how many run, and why.
+Each patch in `mutants` is a control: a bug, and the check that must fail with it. [mutpatch](https://github.com/mpyw/mutpatch) runs them. To add one:
 
-| Run of CI | Controls that run |
-| --- | --- |
-| A pull request | Each one whose entry, file, or command the change can affect. All, when the change touches `controls.sh` outside its entries, `plan-controls.py`, `ci.yml`, or a `go.mod` or `go.sum` |
-| A push to `main` | All |
-| `gh workflow run ci.yml --ref <branch>` | All, for a pull request that you want to see whole |
+1. Put the bug in the code, and save `git diff` to `mutants/<folder of the file>/<name>.patch`. Take the bug out again.
+2. Above the diff, write the name, an empty line, and `Check: ` with the command that must fail. No two controls have one name.
+3. Run it: `sandbox-exec -f scripts/nonet.sb env GOPROXY=off mutpatch --fail-fast mutants/<folder of the file>/<name>.patch`.
 
-What a command reads is found in the code: the packages that its tests are built from, and the files, the folders, and the fixture packages that the strings in that code name. A control whose command isn't a plain `go test` of one package, or one of the scripts that `Repo.reads` names, always runs.
+When the code of a control changes, its patch may no longer apply. It is then `INCONCLUSIVE`, and CI fails. Make the patch again, for the same bug.
 
-- When all controls run, the job "What the controls read" runs each command in a copy that holds only the files that it is said to read. When it fails, the plan misses a file, and pull requests may have left out controls wrongly. Write the file's path as a string in the test, or teach `Repo.reads`. It can't see a test that passes without a file that it does read, as one that skips when the file is missing does, so don't write such a test.
-- To see the plan of a branch, run `python3 -I scripts/plan-controls.py plan --base origin/main` with the branch checked out.
-- The seconds of each control come from the logs of `main`'s last green run. They only make the shards even, and the minutes in the summary are for a runner as fast as those were. With all controls, 4150 controls in 8 shards took 32 to 48 minutes each, on runners of different speed.
+mutpatch keeps the result of a control until something that its check reads changes. `.mutpatch.yaml` says what that is:
+
+- `packages` stands for the packages that the tests are built from. They are found in the code.
+- `files` has the rest, such as the folders in `testdata` whose fixtures a test loads. When a test loads another folder, add it there. The check runs with only these files, so most tests fail without a bug when one is missing.
+- A test that skips or passes when a file is missing hides the mistake, and the kept result can then be wrong. So don't write such a test.
+- A check that no entry matches runs again after each change. So give the package of a new analyzer an entry.
+
+CI runs all controls in 8 shards. It takes the kept results from the last run of the pull request, or of `main`. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them.
 
 > [!WARNING]
-> Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The pull request ran only a part of the controls. You may cancel the run of a commit that a newer one has replaced, since the newer one's run has all the controls too.
+> Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
 
-`tag.yml` and `release.yml` refuse a commit without a green run that had every control. So release only a commit whose run on `main` is green. When it was canceled, run it again with `gh run rerun <id>`. When the run on `main` is red, fix that before anything else is merged.
+`tag.yml` and `release.yml` refuse a commit without a green run on `main`, or by hand. So release only a commit whose run on `main` is green. When it was canceled, run it again with `gh run rerun <id>`. When the run on `main` is red, fix that before anything else is merged.
 
 ## Working as an agent
 

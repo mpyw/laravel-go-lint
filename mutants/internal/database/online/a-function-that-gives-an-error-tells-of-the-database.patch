@@ -1,0 +1,17 @@
+a function that gives an error tells of the database
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..3dd47bba28eb 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -173,7 +173,7 @@
+ 		return false
+ 	}
+ 	sig, ok := r.pass.TypesInfo.TypeOf(expr.Fun).Underlying().(*types.Signature)
+-	if !ok || sig.Results().Len() == 0 || sig.Results().At(0).Type().String() == "error" {
++	if !ok || sig.Results().Len() == 0 {
+ 		return false
+ 	}
+ 

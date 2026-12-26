@@ -1,0 +1,17 @@
+a new model is saved by mistake
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..42ff09b0ae25 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -158,7 +158,7 @@
+ 		return ""
+ 	}
+ 	writer := writerOf(pass.TypesInfo, code, call, stack, v)
+-	if writer == "" || (writers[writer].does == "") != fresh {
++	if writer == "" {
+ 		return ""
+ 	}
+ 	name, model := strings.TrimPrefix(writer, "go.laravel.com/model."), modelOf(v.Type())

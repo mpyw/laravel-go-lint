@@ -1,0 +1,17 @@
+a query in parentheses isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..ecf2161af76a 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -169,7 +169,7 @@
+ // on. It gives false when e isn't written as such a chain, or when a method in
+ // it has no known effect.
+ func read(info *types.Info, e ast.Expr) (query, bool) {
+-	expr, ok := ast.Unparen(e).(*ast.CallExpr)
++	expr, ok := e.(*ast.CallExpr)
+ 	if !ok {
+ 		return query{}, false
+ 	}

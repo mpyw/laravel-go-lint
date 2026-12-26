@@ -1,0 +1,17 @@
+a ranking on a model that stops the boot is reported
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..033cef32565b 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -38,7 +38,7 @@
+ 	schemas := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
+ 	reported, removed := map[token.Pos]bool{}, map[token.Pos]bool{}
+ 	for _, c := range chains {
+-		if model := declared.Read(schemas, c.Model); model == nil || !model.Runs() {
++		if model := declared.Read(schemas, c.Model); model == nil {
+ 			continue
+ 		}
+ 		s := search{Chain: c, info: pass.TypesInfo, removed: removed}

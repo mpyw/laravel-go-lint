@@ -1,0 +1,19 @@
+an email that is replaced is sent
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..7df9b1ddb593 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -203,7 +203,9 @@
+ 		case is(to):
+ 			b = read(value)
+ 		case field(to, "Mail"):
+-			b.mail = value
++			if b.mail == nil {
++				b.mail = value
++			}
+ 		case field(to, "Channels"):
+ 			call, ok := value.(*ast.CallExpr)
+ 			if ok && info.Types[call.Fun].IsBuiltin() && field(call.Args[0], "Channels") {

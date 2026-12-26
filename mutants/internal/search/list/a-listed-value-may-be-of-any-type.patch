@@ -1,0 +1,17 @@
+a listed value may be of any type
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..5f0ad12b814a 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -44,7 +44,7 @@
+ 
+ // problems returns the errors of the framework on a listed value of type t.
+ func problems(reader *schema.Reader, t types.Type) []declared.Problem {
+-	if _, ok := t.Underlying().(*types.Struct); !ok {
++	if _, ok := t.Underlying().(*types.Struct); !ok && reader == nil {
+ 		words := schema.TypeWords("laravel.Options.Searchable lists %v, which isn't a model: list a zero value of each model type, such as models.Post{}", t)
+ 		if words == "" {
+ 			return nil

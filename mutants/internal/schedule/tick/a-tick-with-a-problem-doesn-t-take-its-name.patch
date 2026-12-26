@@ -1,0 +1,16 @@
+a tick with a problem doesn't take its name
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..3d78919b8ba1 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -139,6 +139,7 @@
+ 				at = v
+ 			}
+ 			pass.ReportRangef(at, format, name, problem)
++			continue
+ 		}
+ 		// A name counts though its tick has a problem (ticks.go:146).
+ 		before.seen[name] = true

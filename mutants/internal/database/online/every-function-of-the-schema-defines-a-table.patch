@@ -1,0 +1,17 @@
+every function of the schema defines a table
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..d35dc248d0c3 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -122,7 +122,7 @@
+ 			return false
+ 		case *ast.CallExpr:
+ 			c := call.Of(r.pass.TypesInfo, n)
+-			if c.Owner != call.Schema || len(c.Args) != 3 || !r.is(c.Args[0], tx) {
++			if c.Owner != call.Schema || !r.is(c.Args[0], tx) {
+ 				return true
+ 			}
+ 			// Only Create and Alter take a function third.

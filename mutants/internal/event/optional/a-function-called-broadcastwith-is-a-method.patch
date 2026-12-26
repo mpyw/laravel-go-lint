@@ -1,0 +1,17 @@
+a function called BroadcastWith is a method
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..013a6d0d36b1 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -169,7 +169,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
+ 		decl := n.(*ast.FuncDecl)
+-		if decl.Recv == nil {
++		if decl.Recv == nil && false {
+ 			return
+ 		}
+ 		for _, m := range shaping {

@@ -1,0 +1,17 @@
+an error compared with sql.ErrNoRows is compared with nil
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..1030d7d44785 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -534,7 +534,7 @@
+ // failure == nil, or token.ILLEGAL.
+ func (m missing) comparedWithNil(stmt *ast.IfStmt) token.Token {
+ 	binary, ok := stmt.Cond.(*ast.BinaryExpr)
+-	if !ok || stmt.Init != nil || !m.is(binary.X, m.failure) || !m.info.Types[binary.Y].IsNil() {
++	if !ok || stmt.Init != nil || !m.is(binary.X, m.failure) {
+ 		return token.ILLEGAL
+ 	}
+ 

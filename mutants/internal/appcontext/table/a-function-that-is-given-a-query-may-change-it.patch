@@ -1,0 +1,16 @@
+a function that is given a query may change it
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..2aa4b75fe491 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -20,7 +20,6 @@
+ // A person read each: no field is exported, and each exported method that has
+ // something to change gives a changed copy.
+ var unchanging = map[string]string{
+-	"go.laravel.com/db.Query":      "a method gives a new query",
+ 	"go.laravel.com/model.Builder": "a method gives a new query",
+ }
+ 

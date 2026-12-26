@@ -1,0 +1,17 @@
+a pointer to a variable of the function is no alias of it
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..6e5a166fb5b4 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -258,7 +258,7 @@
+ 		return set{}, false
+ 	}
+ 	// A pointer to a variable of the function changes both.
+-	if slices.ContainsFunc(replaced, func(r replacement) bool { return f.alias(v, r.value) }) {
++	if slices.ContainsFunc(replaced, func(r replacement) bool { return false }) {
+ 		return set{}, false
+ 	}
+ 	// The whole variable may be assigned before the password is set, but not after.

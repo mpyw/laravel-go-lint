@@ -1,0 +1,17 @@
+a list of tools may take another schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..1cf63c79b253 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -148,7 +148,7 @@
+ // replaces only with a type assertion, or with an edit of the map of the framework.
+ func sealed(t types.Type) bool {
+ 	if list, ok := types.Unalias(t).(*types.Slice); ok {
+-		t = list.Elem()
++		_ = list
+ 	}
+ 	named, ok := types.Unalias(t).(*types.Named)
+ 

@@ -1,0 +1,17 @@
+a copy of nil isn't nil
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..9323de8e7cc1 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -881,7 +881,7 @@
+ 	if fn.FullName() == "crypto/rand.Text" {
+ 		return []value{{kind: some}}, result{}
+ 	}
+-	if fn.Pkg() != nil && fn.Pkg().Path() == "slices" && slices.Contains([]string{"Clip", "Clone", "Concat"}, fn.Name()) {
++	if fn.Pkg() != nil && fn.Pkg().Path() == "slices" && slices.Contains([]string{"Clip"}, fn.Name()) {
+ 		// Each gives nil for nothing but nil.
+ 		if !slices.ContainsFunc(args, func(v value) bool { return v.kind != null }) {
+ 			return []value{{kind: null}}, result{}

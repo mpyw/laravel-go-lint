@@ -1,0 +1,17 @@
+webform reports every problem of a form
+
+Check: go test -count=1 ./webform
+
+diff --git a/webform/webform.go b/webform/webform.go
+index 82370186c6d4..614cf9faffc1 100644
+--- a/webform/webform.go
++++ b/webform/webform.go
+@@ -29,7 +29,7 @@
+ 	Requires: []*analysis.Analyzer{inspect.Analyzer},
+ 	Run: func(pass *analysis.Pass) (any, error) {
+ 		destination.Run(pass)
+-		entry.Run(pass, func(p *form.Problem) bool { return p.Web != "" })
++		entry.Run(pass, func(p *form.Problem) bool { return true })
+ 		unasked.Run(pass)
+ 
+ 		return nil, nil

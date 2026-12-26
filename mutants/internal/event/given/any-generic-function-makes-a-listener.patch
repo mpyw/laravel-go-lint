@@ -1,0 +1,17 @@
+any generic function makes a listener
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/given/given.go b/internal/event/given/given.go
+index 7eaee697b27a..b78b81638948 100644
+--- a/internal/event/given/given.go
++++ b/internal/event/given/given.go
+@@ -90,7 +90,7 @@
+ 			return
+ 		}
+ 		fn, ok := pass.TypesInfo.Uses[id].(*types.Func)
+-		if !ok || !makers[fn.FullName()] {
++		if !ok || !makers[fn.FullName()] && false {
+ 			return
+ 		}
+ 		l := Listener{Event: instance.TypeArgs.At(0), At: id}

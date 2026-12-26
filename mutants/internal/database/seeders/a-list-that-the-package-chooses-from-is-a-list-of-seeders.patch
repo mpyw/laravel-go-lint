@@ -1,0 +1,17 @@
+a list that the package chooses from is a list of seeders
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..68b001958da9 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -36,7 +36,7 @@
+ 	used := used(pass)
+ 	for _, set := range pass.TypesInfo.InitOrder {
+ 		// The rest of the package may change the list, or choose from it.
+-		if !used[set.Lhs[0]] {
++		if set.Lhs[0] != nil || used[nil] {
+ 			list(pass, set.Rhs)
+ 		}
+ 	}

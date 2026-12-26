@@ -1,0 +1,17 @@
+a generic type's own mistake is at the field around it
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..80cbeeb2a83f 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -430,7 +430,7 @@
+ 	}
+ 	d := walk{schema: w.schema, request: w.request, declared: true}
+ 	d.visit(f.Origin().Type(), direct, nil, nil)
+-	if d.found != nil {
++	if false {
+ 		return f
+ 	}
+ 

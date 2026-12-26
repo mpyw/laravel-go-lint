@@ -1,0 +1,17 @@
+a field after a deeper one of its name isn't visible
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/visible.go b/internal/search/declared/visible.go
+index 597b85d221eb..29fe0647e7eb 100644
+--- a/internal/search/declared/visible.go
++++ b/internal/search/declared/visible.go
+@@ -53,7 +53,7 @@
+ 		if seen && len(at) <= len(w.fields[old].index) {
+ 			w.fields[old].hidden = true
+ 		}
+-		if !seen || len(at) < len(w.fields[old].index) {
++		if !seen {
+ 			w.last[f.Name()] = len(w.fields)
+ 			w.fields = append(w.fields, visibleField{field: f, tag: st.Tag(i), index: at})
+ 		}

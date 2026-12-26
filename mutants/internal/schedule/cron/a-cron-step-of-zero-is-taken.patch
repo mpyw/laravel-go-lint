@@ -1,0 +1,21 @@
+a cron step of zero is taken
+
+The schedule area. The analyzer's fixtures catch a bug that changes a
+report a case shows; the diff with the Lean
+model catches one that only generated chains reach.
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..e5227fb7f10c 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -174,7 +174,7 @@
+ 	step := 1
+ 	if stepped {
+ 		n, err := strconv.Atoi(stepText)
+-		if err != nil || n < 1 {
++		if err != nil || n < 0 {
+ 			return &Problem{Kind: Step, Text: stepText}, nil
+ 		}
+ 		step = n

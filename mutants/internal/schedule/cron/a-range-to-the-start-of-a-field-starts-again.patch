@@ -1,0 +1,17 @@
+a range to the start of a field starts again
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..4d4cb44b118d 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -161,7 +161,7 @@
+ 	if l < end {
+ 		from += "-" + last
+ 	}
+-	if h > f.min {
++	if h >= f.min {
+ 		to = first + "-" + to
+ 	}
+ 

@@ -1,0 +1,17 @@
+a number that is read from text has a fix
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..7e0b6a295430 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -353,7 +353,7 @@
+ // fix says what to change for a field of the type t, which no string passes. It is empty
+ // when t would be refused, or not decode, without the enum too.
+ func (w *walker) fix(field string, t types.Type) string {
+-	if w.special(t, map[string]bool{}) || encode.Find(t) != nil {
++	if encode.Find(t) != nil {
+ 		return ""
+ 	}
+ 	var item types.Type

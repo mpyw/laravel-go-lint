@@ -1,0 +1,15 @@
+a struct that reads text takes a Rules method
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..58e3f4799c6a 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -289,5 +289,5 @@
+ 	}
+ 	rules, _, _ := types.LookupFieldOrMethod(t, true, nil, "Rules")
+ 
+-	return rules == nil && isPlain(t)
++	return rules == nil
+ }

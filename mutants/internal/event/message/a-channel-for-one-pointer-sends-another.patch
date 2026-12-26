@@ -1,0 +1,17 @@
+a channel for one pointer sends another
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..b35dbdda835e 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -299,7 +299,7 @@
+ func (c checker) hasChannel(spelled string) bool {
+ 	for id, instance := range c.pass.TypesInfo.Instances {
+ 		fn, ok := c.pass.TypesInfo.Uses[id].(*types.Func)
+-		if ok && fn.FullName() == channel.Notification+".NewChannel" && jobtype.Spell(instance.TypeArgs.At(2)) == spelled {
++		if ok && fn.FullName() == channel.Notification+".NewChannel" && jobtype.Spell(instance.TypeArgs.At(2)) != "" {
+ 			return true
+ 		}
+ 	}

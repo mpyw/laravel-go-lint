@@ -1,0 +1,17 @@
+a status of 600 is kept
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/status/status.go b/internal/web/status/status.go
+index f6ac40c61c5f..03c9c896ce9f 100644
+--- a/internal/web/status/status.go
++++ b/internal/web/status/status.go
+@@ -93,7 +93,7 @@
+ 	}
+ 	status, _ := constant.Int64Val(value)
+ 
+-	return status, status < 400 || status >= 600
++	return status, status < 400 || status > 600
+ }
+ 
+ // method reports a StatusCode method that does nothing but return a status that

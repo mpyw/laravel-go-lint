@@ -1,0 +1,17 @@
+a value that is compared with nothing is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..5433220053b1 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -269,7 +269,7 @@
+ 		return false
+ 	}
+ 
+-	return !t.nothing(up.X) && !t.nothing(up.Y) && t.follow(up)
++	return !t.nothing(up.X) && t.follow(up)
+ }
+ 
+ // refuses reports whether the function leaves when a comparison holds.

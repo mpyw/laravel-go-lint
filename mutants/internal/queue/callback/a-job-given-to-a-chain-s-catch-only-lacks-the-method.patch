@@ -1,0 +1,17 @@
+a job given to a chain's Catch only lacks the method
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..2d9c7c8271fc 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -63,7 +63,7 @@
+ 	source := jobtype.Source(method, signatures[0])
+ 	pointer := jobtype.PointerSignature(value.Type, method)
+ 	switch {
+-	case job:
++	case false:
+ 		return "it is a job, not a callback: give " + method + " a type of its own, with the method " + source, true
+ 	case pointer == "":
+ 		fix := ""

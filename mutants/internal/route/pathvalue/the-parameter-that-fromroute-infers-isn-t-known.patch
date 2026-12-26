@@ -1,0 +1,15 @@
+the parameter that FromRoute infers isn't known
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..55be7aa4d348 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -206,5 +206,5 @@
+ 		return ""
+ 	}
+ 
+-	return str.Snake(m.Name)
++	return str.Snake("")
+ }

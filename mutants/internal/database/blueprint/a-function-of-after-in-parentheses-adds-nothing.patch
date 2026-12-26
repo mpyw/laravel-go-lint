@@ -1,0 +1,17 @@
+a function of After in parentheses adds nothing
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..ba3226a434d1 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -153,7 +153,7 @@
+ // adds reports whether define, the function that After is given, adds a column with
+ // a statement of its own, which every run of it reaches.
+ func (d definition) adds(define ast.Expr) bool {
+-	lit, ok := ast.Unparen(define).(*ast.FuncLit)
++	lit, ok := define.(*ast.FuncLit)
+ 	if !ok {
+ 		return false
+ 	}

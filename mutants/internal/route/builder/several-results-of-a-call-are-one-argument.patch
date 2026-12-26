@@ -1,0 +1,17 @@
+several results of a call are one argument
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..90276ee7863e 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -145,7 +145,7 @@
+ 			first = 1
+ 		}
+ 	}
+-	if _, several := pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple); several {
++	if several := false; several {
+ 		return false
+ 	}
+ 	last := first + fn.Signature().Params().Len() - 1

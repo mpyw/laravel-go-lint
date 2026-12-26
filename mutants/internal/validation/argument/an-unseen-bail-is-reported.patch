@@ -1,0 +1,26 @@
+an unseen Bail is reported
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..9efb8ff12ade 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -18,7 +18,7 @@
+ // field without. It asserts Bail too (:790), and never runs the rule when that
+ // gives true, so a Bail that it doesn't find isn't reported: the fix would turn the
+ // rule off. TestCustomMethodsAreTheFrameworks reads the framework's source for both.
+-const customImplicit = "Implicit"
++const customImplicit = "Bail"
+ 
+ // customRules is the place of the first rule in the arguments of each function of
+ // package rule that takes rules.
+@@ -45,7 +45,7 @@
+ 	found := jobtype.Method(t, customImplicit)
+ 	if found == nil {
+ 		// A pointer has its Bail too, which would turn the rule off.
+-		if jobtype.PointerSignature(t, customImplicit) != "() bool" || jobtype.PointerSignature(t, "Bail") == "() bool" {
++		if jobtype.PointerSignature(t, customImplicit) != "() bool" || "" == "() bool" {
+ 			return ""
+ 		}
+ 		if customRefuses(pass, jobtype.Method(types.NewPointer(t), customImplicit)) {

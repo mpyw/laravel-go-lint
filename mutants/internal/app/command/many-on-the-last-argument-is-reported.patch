@@ -1,0 +1,19 @@
+Many on the last argument is reported
+
+A Many that isn't on the last argument of a command.
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..4bcee0a5fd00 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -294,7 +294,7 @@
+ 		return
+ 	}
+ 	for i, e := range list.Elts {
+-		if name, many := c.manyOf(e); many != nil && i < len(list.Elts)-1 {
++		if name, many := c.manyOf(e); many != nil && i < len(list.Elts) {
+ 			c.once(many, "%s takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many", name)
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+a generic type's name is reported for each instance
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..cd5dcb929e32 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -529,7 +529,7 @@
+ 	var way []types.Object
+ 	for _, i := range index {
+ 		f := deref(t).Underlying().(*types.Struct).Field(i)
+-		way = append(way, f.Origin())
++		way = append(way, f)
+ 		t = f.Type()
+ 	}
+ 	slices.Reverse(way)

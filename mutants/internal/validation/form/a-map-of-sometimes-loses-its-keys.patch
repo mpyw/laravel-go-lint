@@ -1,0 +1,17 @@
+a map of Sometimes loses its keys
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..401f75a45716 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -285,7 +285,7 @@
+ 		return types.NewArray(elem, u.Len()), found
+ 	case *types.Map:
+ 		elem, found := bare(u.Elem())
+-		return types.NewMap(u.Key(), elem), found
++		return types.NewMap(types.Typ[types.String], elem), found
+ 	}
+ 
+ 	return t, false

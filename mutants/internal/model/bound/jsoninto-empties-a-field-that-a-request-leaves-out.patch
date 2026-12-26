@@ -1,0 +1,17 @@
+JSONInto empties a field that a request leaves out
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..9a4681645351 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -167,7 +167,7 @@
+ 		words, article = schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model), "the"
+ 	}
+ 	switch {
+-	case fn.Name() == "JSONInto":
++	case fn.Name() == "":
+ 		return words + schema.TypeWords(filled, model)
+ 	case at >= 0 && len(key.methods) > 0:
+ 		// The methods may read what the model holds, as an Authorize that refuses a locked

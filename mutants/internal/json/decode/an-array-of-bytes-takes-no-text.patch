@@ -1,0 +1,17 @@
+an array of bytes takes no text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..d3006f908464 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -120,7 +120,7 @@
+ 	case *types.Slice:
+ 		elem = u.Elem()
+ 	case *types.Array:
+-		elem = u.Elem()
++		return false
+ 	default:
+ 		return false
+ 	}

@@ -1,0 +1,17 @@
+a variable of the name of a transaction's context is it
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/variable/variable.go b/internal/variable/variable.go
+index d9d86fabfb6f..3d3a7d03fea8 100644
+--- a/internal/variable/variable.go
++++ b/internal/variable/variable.go
+@@ -50,7 +50,7 @@
+ func Seen(pass *analysis.Pass, v *types.Var, pos token.Pos) bool {
+ 	_, seen := pass.Pkg.Scope().Innermost(pos).LookupParent(v.Name(), pos)
+ 
+-	return seen == v
++	return seen != nil
+ }
+ 
+ // Names reports whether the name of the parameter id, written at pos in code, stands for

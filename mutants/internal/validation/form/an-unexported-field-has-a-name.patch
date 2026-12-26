@@ -1,0 +1,17 @@
+an unexported field has a name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..85d75163296b 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -617,7 +617,7 @@
+ // around it. It reports false for a field that input can't name.
+ func fieldName(f *types.Var, tag string) (string, bool) {
+ 	name := jsonName(tag)
+-	if !f.Exported() || name == "-" {
++	if name == "-" {
+ 		return "", false
+ 	}
+ 	if name != "" {

@@ -1,0 +1,18 @@
+a Sometimes stays inside a Sometimes
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..9c8901a45b78 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -270,8 +270,7 @@
+ // another name is around.
+ func bare(t types.Type) (types.Type, bool) {
+ 	if value := sometimesValue(t); value != nil {
+-		inner, _ := bare(value)
+-		return inner, true
++		return value, true
+ 	}
+ 	switch u := types.Unalias(t).(type) {
+ 	case *types.Pointer:

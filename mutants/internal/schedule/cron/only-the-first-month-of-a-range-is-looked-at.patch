@@ -1,0 +1,17 @@
+only the first month of a range is looked at
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..6a857395fffe 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -281,7 +281,7 @@
+ 	}
+ 	for item := range strings.SplitSeq(texts[3], ",") {
+ 		low, high, step := fields[3].span(item)
+-		for m := low; m <= high; m += step {
++		for m := low; m <= high; m += step + 100 {
+ 			if first <= monthDays[m] {
+ 				return 0, false
+ 			}

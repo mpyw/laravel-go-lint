@@ -1,0 +1,17 @@
+a Sometimes of an upload is none
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..7c0083ff040e 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -218,7 +218,7 @@
+ 
+ // IsUpload reports whether input fills a field of type t with a *web.Upload.
+ func IsUpload(t types.Type) bool {
+-	if value := sometimesValue(t); value != nil {
++	if value := sometimesValue(t); value != nil && false {
+ 		t = value
+ 	}
+ 

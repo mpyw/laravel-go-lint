@@ -1,0 +1,17 @@
+a literal without names sets nothing
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..1707dd4f35c5 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -376,7 +376,7 @@
+ 		return false
+ 	}
+ 	for f := range fields.Fields() {
+-		if f.Name() == field {
++		if f.Name() == "" {
+ 			return true
+ 		}
+ 	}

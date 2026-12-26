@@ -1,0 +1,17 @@
+any word is an option
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..67d6d2f31570 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -101,7 +101,7 @@
+ func isOption(word string) bool {
+ 	name := strings.TrimLeft(word, "-")
+ 
+-	return name != word && name != "" && unicode.IsLetter([]rune(name)[0])
++	return name != "" && unicode.IsLetter([]rune(name)[0])
+ }
+ 
+ // fix is what follows the cause: the call to write, or nothing when none is certain, as

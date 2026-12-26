@@ -1,0 +1,17 @@
+what comes after an error's return may not run
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..f138acb08a1f 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -279,7 +279,7 @@
+ // response.
+ func (w *walk) leaves(stmt ast.Stmt) bool {
+ 	if branch, ok := stmt.(*ast.IfStmt); ok && branch.Else == nil {
+-		if value := w.present(branch.Cond, token.NEQ); value != nil && need.Fault(w.pass.TypesInfo.TypeOf(value)) {
++		if value := w.present(branch.Cond, token.NEQ); value != nil && !need.Fault(w.pass.TypesInfo.TypeOf(value)) {
+ 			return false
+ 		}
+ 	}

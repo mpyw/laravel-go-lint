@@ -1,0 +1,17 @@
+an AtDispatch that takes a time is meant for the framework
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..bca49fed5606 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -45,7 +45,7 @@
+ // be that of a time too, so another signature is a mistake only when it gives a bool,
+ // or takes and gives nothing.
+ var atDispatch = method{"AtDispatch", "bool", "inside a transaction, its listeners wait for the commit", func(sig *types.Signature) bool {
+-	return sig.Params().Len()+sig.Results().Len() == 0 || returns(sig, func(t types.Type) bool {
++	return sig.Results().Len() == 0 || returns(sig, func(t types.Type) bool {
+ 		basic, ok := t.Underlying().(*types.Basic)
+ 
+ 		return ok && basic.Info() == types.IsBoolean

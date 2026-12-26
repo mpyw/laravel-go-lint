@@ -1,0 +1,17 @@
+a text in the condition of a case is looked at
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..da1d3c91c530 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -151,7 +151,7 @@
+ 	case *ast.ReturnStmt:
+ 		return t.returned(up, e)
+ 	case *ast.CaseClause:
+-		return slices.ContainsFunc(t.branches, func(b branch) bool { return slices.Contains(b.conds, e) })
++		return false
+ 	case *ast.ExprStmt:
+ 		return t.kept(e)
+ 	case *ast.IfStmt:

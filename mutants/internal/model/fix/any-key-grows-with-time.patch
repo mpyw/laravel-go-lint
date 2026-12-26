@@ -1,0 +1,21 @@
+any key grows with time
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..a49c1c7599c0 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -219,11 +219,10 @@
+ 	switch {
+ 	case s.columnIs(near, isTime):
+ 		return hint + fmt.Sprintf(", such as %q", near)
+-	case s.columnIs("id", isInteger):
++	default:
+ 		return hint + `, such as "id"`
+ 	}
+ 
+-	return hint
+ }
+ 
+ func (s Site) columnIs(column string, is func(types.Type) bool) bool {

@@ -1,0 +1,17 @@
+an application has no seeders
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..2e638e2322e9 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -44,7 +44,7 @@
+ 		ast.Inspect(file, func(n ast.Node) bool {
+ 			switch n := n.(type) {
+ 			case *ast.KeyValueExpr:
+-				if id, ok := n.Key.(*ast.Ident); ok && id.Name == "Seeders" {
++				if id, ok := n.Key.(*ast.Ident); ok && id.Name == "Seeder" {
+ 					list(pass, n.Value)
+ 				}
+ 			case *ast.CallExpr:

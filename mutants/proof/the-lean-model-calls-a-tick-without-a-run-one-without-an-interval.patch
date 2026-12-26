@@ -1,0 +1,17 @@
+the Lean model calls a tick without a Run one without an interval
+
+Check: go test -tags leanmodel -count=1 -run TestTicksAgreeWithLean ./internal/schedule/tick
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..16291744b1f9 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -392,7 +392,7 @@
+       let (kind, jitter, every) := match p with
+         | .noName => ("noName", 0, 0)
+         | .sameName => ("sameName", 0, 0)
+-        | .noRun => ("noRun", 0, 0)
++        | .noRun => ("noEvery", 0, 0)
+         | .noEvery => ("noEvery", 0, 0)
+         | .jitter j e => ("jitter", j, e)
+       Json.mkObj [("name", schedText n), ("kind", kind), ("jitter", toJson jitter), ("every", toJson every)])

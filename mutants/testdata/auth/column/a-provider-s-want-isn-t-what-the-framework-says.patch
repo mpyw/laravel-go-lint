@@ -1,0 +1,17 @@
+a provider's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/auth/column/column.go b/testdata/auth/column/column.go
+index 282de0558a0a..6edf05d43d39 100644
+--- a/testdata/auth/column/column.go
++++ b/testdata/auth/column/column.go
+@@ -132,7 +132,7 @@
+ 		return laravel.Users((&auth.ModelUsers[Member]{loginName})) // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`
+ 	},
+ 	func() laravel.UserProvider {
+-		return laravel.Users[Member](Members{Username: ("login")}) // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`
++		return laravel.Users[Member](Members{Username: ("login")}) // want `Member has no column "logon": its columns are id, handle, email, options, address_street, address_city`
+ 	},
+ 	func() laravel.UserProvider {
+ 		return laravel.Users[Member](Accounts{Note: "a", ModelUsers: auth.ModelUsers[Member]{Username: "login"}}) // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`

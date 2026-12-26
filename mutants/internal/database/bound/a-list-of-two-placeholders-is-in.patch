@@ -1,0 +1,17 @@
+a list of two placeholders is in (?)
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..eb1e73ba32db 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -114,7 +114,7 @@
+ 		case c == '?' && i+1 < len(sql) && sql[i+1] == '?':
+ 			i++
+ 		case c == '?':
+-			lists = append(lists, opens.MatchString(sql[:i]) && closes.MatchString(sql[i+1:]))
++			lists = append(lists, opens.MatchString(sql[:i]))
+ 		}
+ 	}
+ 

@@ -1,0 +1,17 @@
+a day ends at the midnight that starts it
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..66a3d5583768 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -105,7 +105,7 @@
+ // it or the one that ends it. A rule that takes only the midnight that starts the day, or
+ // refuses the rest of it, is another check. For rule.DateEquals, no one rule does it.
+ var midnights = map[string]string{
+-	"After":         "use rule.AfterOrEqual with the midnight that ends the day, which AddDays(1) and In give",
++	"After": "convert the date.Date with its In method, which gives the midnight that starts the day",
+ 	"AfterOrEqual":  "convert the date.Date with its In method, which gives the midnight that starts the day",
+ 	"Before":        "convert the date.Date with its In method, which gives the midnight that starts the day",
+ 	"BeforeOrEqual": "use rule.Before with the midnight that ends the day, which AddDays(1) and In give",

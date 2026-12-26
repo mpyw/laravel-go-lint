@@ -1,0 +1,17 @@
+what go test writes is a program
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..28bbc67aafeb 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -148,7 +148,7 @@
+ // programOf gives the main function of a program, or nil for any other package. The one that
+ // go test writes, whose path ends in .test, is no program of the user's.
+ func programOf(pkg *types.Package) types.Object {
+-	if pkg.Name() != "main" || strings.HasSuffix(pkg.Path(), ".test") {
++	if pkg.Name() != "main" {
+ 		return nil
+ 	}
+ 

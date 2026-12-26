@@ -1,0 +1,17 @@
+a query with a surplus value that fails has no want
+
+Check: cd testdata && go test -count=1 -run TestSQLiteRunsAQueryWithAValueWithoutAPlaceholder ./oracle
+
+diff --git a/testdata/database/bound/surplus.go b/testdata/database/bound/surplus.go
+index 5a3e72025cfe..efe567cfc82c 100644
+--- a/testdata/database/bound/surplus.go
++++ b/testdata/database/bound/surplus.go
+@@ -91,7 +91,7 @@
+ 	},
+ 
+ 	// The values are as many as the placeholders.
+-	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byName, name)) },
++	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byName)) },
+ 	func(ctx context.Context) error {
+ 		return only(tags().WhereRaw("name = ? or id = ?", name, id).Exists(ctx))
+ 	},

@@ -1,0 +1,17 @@
+a refusal is reported by two analyzers
+
+Check: go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..db58f508b51b 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -87,7 +87,7 @@
+ func Reads(name string) bool {
+ 	_, ok := checks[name]
+ 
+-	return ok
++	return false && ok
+ }
+ 
+ // Run reports each call of a check whose outcome its statement drops. It reads no test,

@@ -1,0 +1,17 @@
+the site list leaves out the root package
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..7827555dc20d 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1209,7 +1209,7 @@
+ 	for _, p := range checked {
+ 		seen[p.PkgPath] = true
+ 	}
+-	deps := []*packages.Package{root}
++	deps := []*packages.Package{}
+ 	for _, p := range checked {
+ 		deps = append(deps, imported(p, seen)...)
+ 	}

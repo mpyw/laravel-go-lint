@@ -1,0 +1,17 @@
+any context is a request to use
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..e317b128b659 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -822,7 +822,7 @@
+ // in a function of AfterResponse, where db.Outside of the framework's words is too.
+ func (c *check) request(arg ast.Expr, tx *types.Var) string {
+ 	r := c.root(tx)
+-	if r == nil || !ended.Is(r.Type(), ended.Request) || !variable.Seen(c.pass, r, arg.Pos()) {
++	if r == nil || !variable.Seen(c.pass, r, arg.Pos()) {
+ 		return ""
+ 	}
+ 	name := r.Name()

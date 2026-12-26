@@ -1,0 +1,17 @@
+a method has a pointer receiver with any signature
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..0d80211c14ca 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -195,7 +195,7 @@
+ // reportReceiver reports m of t at at when a value of type t lacks it, since it has a
+ // pointer receiver. The what says what the value is.
+ func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
+-	if jobtype.PointerSignature(t, m.name) == m.signature() {
++	if jobtype.PointerSignature(t, m.name) != "" {
+ 		pass.ReportRangef(at, "%s", m.words(pass, t, "it has a pointer receiver and the "+what+" is a value", "the method", "give %s a value receiver"))
+ 	}
+ }

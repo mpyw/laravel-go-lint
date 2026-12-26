@@ -1,0 +1,17 @@
+a pointer to a struct is no row
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..d2138bc3ae3b 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -62,7 +62,7 @@
+ 		return rows, emptyWords
+ 	}
+ 	if p, ok := row.Underlying().(*types.Pointer); ok {
+-		row = p.Elem()
++		_ = p
+ 	}
+ 	switch row.Underlying().(type) {
+ 	case *types.Struct:

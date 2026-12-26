@@ -1,0 +1,17 @@
+a number is a name of an action
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..5506102e51fd 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -243,7 +243,7 @@
+ 		return "", false
+ 	}
+ 	value := info.Types[result.Results[0]].Value
+-	if value == nil || value.Kind() != constant.String {
++	if value == nil {
+ 		return "", false
+ 	}
+ 

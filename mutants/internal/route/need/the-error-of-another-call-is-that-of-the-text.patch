@@ -1,0 +1,17 @@
+the error of another call is that of the text
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..f8e82accd14b 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -213,7 +213,7 @@
+ 			// The error of another call takes its place.
+ 			assign, ok := t.parents[id].(*ast.AssignStmt)
+ 
+-			return ok && at.to < id.Pos() && id.Pos() < b.from && t.info.ObjectOf(id) == err && slices.Contains(assign.Lhs, ast.Expr(id))
++			return ok && false && at.to < id.Pos() && id.Pos() < b.from && t.info.ObjectOf(id) == err && slices.Contains(assign.Lhs, ast.Expr(id))
+ 		})
+ 	})
+ }

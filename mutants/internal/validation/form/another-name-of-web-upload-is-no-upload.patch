@@ -1,0 +1,17 @@
+another name of *web.Upload is no upload
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..3099f126d1c8 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -211,7 +211,7 @@
+ 
+ // isUpload reports whether t is *web.Upload, or nil otherwise.
+ func isUpload(t types.Type) bool {
+-	p, ok := types.Unalias(t).(*types.Pointer)
++	p, ok := t.(*types.Pointer)
+ 
+ 	return ok && isDeclared(p.Elem(), webPath, "Upload")
+ }

@@ -1,0 +1,17 @@
+an embedded field may have any type
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..e7f65c75ca23 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -482,7 +482,7 @@
+ 			if v.Embedded() && !f.named {
+ 				inner := indirect(f.typ)
+ 				if _, ok := inner.Underlying().(*types.Struct); !ok {
+-					return nil, refuse(nameless(v), "embedded Go struct field %s of non-struct type must be explicitly given a JSON name", v.Name())
++					return nil, nil
+ 				}
+ 				if o.set {
+ 					return nil, refuse(optionless(v, inner, o.embed), "Go struct field %s cannot have any options other than `embed` specified", v.Name())

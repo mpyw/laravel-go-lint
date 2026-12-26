@@ -1,0 +1,17 @@
+a chain on any schedule is read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..8dcd4dc2ec0a 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -43,7 +43,7 @@
+ // built on s that Check rejects.
+ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
+ 	calls, ok := read(pass.TypesInfo, call)
+-	if !ok || receiver(pass.TypesInfo, calls[0]) != s {
++	if !ok {
+ 		return
+ 	}
+ 	st := replay(pass.TypesInfo, calls)

@@ -1,0 +1,17 @@
+the arguments of a command in a test are reported
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..8e515db615db 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -280,7 +280,7 @@
+ func (c checker) arguments(fn *types.Func) {
+ 	cursor, ok := c.declaration(fn)
+ 	// A function that is written elsewhere has no body.
+-	if !ok || c.inTest(fn) || cursor.Node().(*ast.FuncDecl).Body == nil {
++	if !ok || cursor.Node().(*ast.FuncDecl).Body == nil {
+ 		return
+ 	}
+ 	body := cursor.Node().(*ast.FuncDecl).Body

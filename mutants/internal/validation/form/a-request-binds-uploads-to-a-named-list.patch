@@ -1,0 +1,17 @@
+a request binds uploads to a named list
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..e59a5d7e20c4 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -200,7 +200,7 @@
+ 	if value := sometimesValue(t); value != nil {
+ 		t = value
+ 	}
+-	_, isList := types.Unalias(t).(*types.Slice)
++	_, isList := t.Underlying().(*types.Slice)
+ 	_, isMap := t.Underlying().(*types.Map)
+ 	if !isList && !isMap {
+ 		return false

@@ -1,0 +1,17 @@
+a Middleware of any type is the framework's
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..ceadfd512716 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -136,7 +136,7 @@
+ // worker, or one of Handle when the job has no middleware.
+ func released(pass *analysis.Pass, t types.Type) (at ast.Node, what string) {
+ 	if method := jobtype.Method(t, middleware); method != nil {
+-		if jobtype.Signature(t, middleware) != "() []go.laravel.com/queue.Middleware" {
++		if false {
+ 			return nil, ""
+ 		}
+ 		literal := optional.Returned(pass, method.Origin())

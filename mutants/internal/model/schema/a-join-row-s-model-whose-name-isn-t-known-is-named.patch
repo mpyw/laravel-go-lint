@@ -1,0 +1,17 @@
+a join row's model whose name isn't known is named
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/schema/read.go b/internal/model/schema/read.go
+index 2a2bd5948c2c..c56827487ba4 100644
+--- a/internal/model/schema/read.go
++++ b/internal/model/schema/read.go
+@@ -156,7 +156,7 @@
+ 		}
+ 		m.JoinRow, m.Model.Model, m.Name = true, embedded.Type(), typeName(embedded.Type())
+ 		// Every message of a join row names one of the two.
+-		if !TypeSpellable(t) || !TypeSpellable(embedded.Type()) {
++		if !TypeSpellable(t) {
+ 			m.stop("", false)
+ 		}
+ 		relationsFrom = embedded.Type()

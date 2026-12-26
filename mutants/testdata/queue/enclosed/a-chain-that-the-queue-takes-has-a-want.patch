@@ -1,0 +1,17 @@
+a chain that the queue takes has a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/enclosed/enclosed.go b/testdata/queue/enclosed/enclosed.go
+index 9533ee24bf61..4f7dd17fa7db 100644
+--- a/testdata/queue/enclosed/enclosed.go
++++ b/testdata/queue/enclosed/enclosed.go
+@@ -118,7 +118,7 @@
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {
+-		_, err := queue.NewChain(Import{}).Then(Index{}).Dispatch(ctx)
++		_, err := queue.NewChain(Import{}).Then(Index{}).Dispatch(ctx) // want `x`
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {

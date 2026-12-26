@@ -1,0 +1,17 @@
+a program may set a stack
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..e1aef3b6857b 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -116,7 +116,7 @@
+ 	var others, calls []string
+ 	given, assigned := 0, false
+ 	for _, p := range fact.Packages {
+-		if p.Read || p.Others.All {
++		if p.Read {
+ 			return nil
+ 		}
+ 		others = append(others, p.Others.Types...)

@@ -1,0 +1,17 @@
+a blueprint that the function replaces is its own
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..a109c6663504 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -96,7 +96,7 @@
+ 		return
+ 	}
+ 	d.blueprint = d.pass.TypesInfo.TypeOf(lit).(*types.Signature).Params().At(0)
+-	if variable.Changed(d.pass.TypesInfo, lit.Body, d.blueprint) {
++	if variable.Changed(d.pass.TypesInfo, lit.Body, d.blueprint) && false {
+ 		return
+ 	}
+ 	ast.Inspect(lit.Body, func(n ast.Node) bool {

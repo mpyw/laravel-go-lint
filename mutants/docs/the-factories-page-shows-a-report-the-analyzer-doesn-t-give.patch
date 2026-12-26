@@ -1,0 +1,17 @@
+the factories page shows a report the analyzer doesn't give
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/factories.md b/docs/factories.md
+index 5d07fc127af1..36769b7971ad 100644
+--- a/docs/factories.md
++++ b/docs/factories.md
+@@ -71,7 +71,7 @@
+ ```
+ 
+ </td>
+-<td><code>User's posts are models.Post models, but Relate was given a models.Comment (give Has a factory of models.Post, or name another relationship)</code></td>
++<td><code>User's posts are models.Post models, but Relate was given a models.Post (give Has a factory of models.Post, or name another relationship)</code></td>
+ </tr>
+ <tr>
+ <td>

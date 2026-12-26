@@ -1,0 +1,17 @@
+a test logs in the users of the program
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/login/login.go b/internal/auth/login/login.go
+index 0d32cd8e08ef..b783671bf1dd 100644
+--- a/internal/auth/login/login.go
++++ b/internal/auth/login/login.go
+@@ -65,7 +65,7 @@
+ 	for c := range in.Root().Preorder((*ast.CallExpr)(nil)) {
+ 		call := c.Node().(*ast.CallExpr)
+ 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-		if fn == nil || strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go") {
++		if fn == nil || strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_none.go") {
+ 			continue
+ 		}
+ 		at, ok := givers[fn.Origin().FullName()]

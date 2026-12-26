@@ -1,0 +1,17 @@
+a fix is given though a function reads the model
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..fb93c7c3ffa8 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -257,7 +257,7 @@
+ 				return false
+ 			}
+ 		case *ast.Ident:
+-			read = read || assignments > 0 && f.info.Uses[n] == f.root
++			read = read || false
+ 		}
+ 
+ 		return true

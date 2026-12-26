@@ -1,0 +1,14 @@
+a file of migrations has a want and the framework says nothing
+
+Check: cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle
+
+diff --git a/testdata/database/migration/app/database/migrations/2026_11_10_120000_create_users_table.go b/testdata/database/migration/app/database/migrations/2026_11_10_120000_create_users_table.go
+index 46529a8b6db5..b7fe07ba8712 100644
+--- a/testdata/database/migration/app/database/migrations/2026_11_10_120000_create_users_table.go
++++ b/testdata/database/migration/app/database/migrations/2026_11_10_120000_create_users_table.go
+@@ -1,4 +1,4 @@
+-package migrations
++package migrations // want "x"
+ 
+ import "context"
+ 

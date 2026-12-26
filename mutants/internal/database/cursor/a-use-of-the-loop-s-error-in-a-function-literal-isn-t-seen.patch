@@ -1,0 +1,17 @@
+a use of the loop's error in a function literal isn't seen
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..5e510081dcc7 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -204,7 +204,7 @@
+ 		case *ast.FuncLit, *ast.GoStmt:
+ 			// Its queries may run once the loop has ended, but what it says of
+ 			// the error may decide what runs before.
+-			unsure = r.uses(n, failure) || unsure
++			_ = r.uses
+ 
+ 			return false
+ 		case *ast.Ident:

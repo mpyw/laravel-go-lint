@@ -1,0 +1,17 @@
+a size rule on a field that isn't known is read
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..7bc7722582a6 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -75,7 +75,7 @@
+ // or it isn't known. The rule isn't checked for a value that is missing or null.
+ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
+ 	dated, ok := sizeRules[name]
+-	if !ok || field == nil {
++	if !ok {
+ 		return
+ 	}
+ 	format := "rule.%s on %s.%s fails for every value"

@@ -1,0 +1,17 @@
+a path past a morph_to relationship filters by another method
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..594939eea583 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -33,7 +33,7 @@
+ // that take a function of the related models too.
+ var filters = map[string]string{
+ 	"Has": "HasWhere", "OrHas": "OrHasWhere",
+-	"DoesntHave": "DoesntHaveWhere", "OrDoesntHave": "OrDoesntHaveWhere",
++	"DoesntHave": "DoesntHaveWhere", "OrDoesntHave": "DoesntHaveWhere",
+ }
+ 
+ // PastMorph is the hint for a path that goes past name, a morph_to relationship. The

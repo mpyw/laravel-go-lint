@@ -1,0 +1,17 @@
+a workflow may have several outputs
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..c00503860eaa 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -211,7 +211,7 @@
+ 	sig := method.Signature()
+ 	last := sig.Results().Len() - 1
+ 
+-	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && (last == 0 || last == 1) && Spell(sig.Results().At(last).Type()) == "error"
++	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && last >= 0 && Spell(sig.Results().At(last).Type()) == "error"
+ }
+ 
+ // Text writes t for a report, with the name of its package. A generic type has only

@@ -1,0 +1,17 @@
+a mistake in a field is reported at the call
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..9eac37adbaf7 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -67,7 +67,7 @@
+ // places returns the places of a problem, given those inside the struct or the
+ // Sometimes, and the field that holds it, or nil.
+ func places(field *types.Var, inner ...types.Object) []types.Object {
+-	if field == nil {
++	if true {
+ 		return inner
+ 	}
+ 

@@ -1,0 +1,17 @@
+a test that sends a user has a report
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/exposed/exposed.go b/internal/auth/exposed/exposed.go
+index 078ffd8edddc..84da90d3e5ed 100644
+--- a/internal/auth/exposed/exposed.go
++++ b/internal/auth/exposed/exposed.go
+@@ -40,7 +40,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	for n := range in.PreorderSeq((*ast.FuncDecl)(nil)) {
+ 		body := n.(*ast.FuncDecl).Body
+-		if body == nil || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
++		if body == nil || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_none.go") {
+ 			continue
+ 		}
+ 		whats, values := sent(pass, body)

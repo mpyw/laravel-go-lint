@@ -1,0 +1,17 @@
+a call of several results has an embedding
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..55be502854b7 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -41,7 +41,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+ 		place, ok := places[c.Owner][c.Name]
+-		if !ok || place >= len(c.Args) {
++		if !ok {
+ 			return
+ 		}
+ 		t := pass.TypesInfo.TypeOf(c.Args[place])

@@ -1,0 +1,17 @@
+a job that can't be read back has the words of one that can't be encoded
+
+Check: cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle
+
+diff --git a/testdata/json/restored/restored.go b/testdata/json/restored/restored.go
+index ef3ef5b7b693..e2dd5c400c4a 100644
+--- a/testdata/json/restored/restored.go
++++ b/testdata/json/restored/restored.go
+@@ -570,7 +570,7 @@
+ 		return err
+ 	}},
+ 	{[]any{Urgent(0)}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Urgent(1)) // want `the queue can't read restored\.Urgent back, since encoding/json/v2 can't decode it from the text that its own method writes: give restored\.Urgent an UnmarshalText method$`
++		_, err := queue.Dispatch(ctx, Urgent(1)) // want `the queue can't read restored\.Urgent back, since encoding/json/v2 can.t encode it from the text that its own method writes: give restored\.Urgent an UnmarshalText method$`
+ 		return err
+ 	}},
+ 

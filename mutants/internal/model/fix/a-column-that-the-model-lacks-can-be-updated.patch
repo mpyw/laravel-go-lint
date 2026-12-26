@@ -1,0 +1,17 @@
+a column that the model lacks can be updated
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..3c2485a85da2 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -72,7 +72,7 @@
+ 		return "call For instead, with the parent"
+ 	}
+ 	owner, columns := s.link(r)
+-	if owner == nil || !hasColumns(owner, columns) {
++	if owner == nil {
+ 		return ""
+ 	}
+ 	update := fmt.Sprintf("update %s's %s", owner.Name, strings.Join(columns, " and "))

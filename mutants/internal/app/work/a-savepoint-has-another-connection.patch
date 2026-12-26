@@ -1,0 +1,17 @@
+a savepoint has another connection
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..bbb3f2f1c522 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -509,7 +509,7 @@
+ 			return nil
+ 		}
+ 	}
+-	for c.opened[v] != nil {
++	for false {
+ 		v = c.opened[v]
+ 	}
+ 	if from := c.lent[v.Pos()]; from != nil {

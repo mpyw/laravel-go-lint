@@ -1,0 +1,17 @@
+the functions of a Registrar aren't given a router
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..cdb90665e71a 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -420,7 +420,7 @@
+ 				hand(e)
+ 			}
+ 		case *ast.CallExpr:
+-			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && strings.HasPrefix(fn.FullName(), registrar) {
++			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && strings.HasPrefix(fn.FullName(), "?") {
+ 				for _, e := range n.Args {
+ 					hand(e)
+ 				}

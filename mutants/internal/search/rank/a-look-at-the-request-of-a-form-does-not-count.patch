@@ -1,0 +1,17 @@
+a look at the request of a form does not count
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..19d0239d0d46 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -224,7 +224,7 @@
+ 		}
+ 		request, ok := ast.Unparen(index.X).(*ast.SelectorExpr).X.(*ast.Ident)
+ 
+-		return ok && s.parameter(request) && !s.seen(request, "") && !s.seen(x, e.Sel.Name)
++		return ok && request != nil && !s.seen(x, e.Sel.Name)
+ 	}
+ 
+ 	return false

@@ -1,0 +1,17 @@
+rule.GTE of an interface with itself never fails
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..9fbc363c0786 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -175,7 +175,7 @@
+ 		}
+ 		format = "rule.%s on %s.%s never fails"
+ 	case "GTE", "LTE":
+-		if measure := form.MeasureOf(field.Type); measure == form.Unmeasured || measure == form.Sizeless {
++		if measure := form.MeasureOf(field.Type); measure == form.Sizeless {
+ 			return false
+ 		}
+ 		format = "rule.%s on %s.%s never fails"

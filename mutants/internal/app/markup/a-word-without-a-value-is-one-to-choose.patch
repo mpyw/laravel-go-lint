@@ -1,0 +1,17 @@
+a word without a value is one to choose
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..2a7e5dc84575 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -130,7 +130,7 @@
+ func isPlaceholder(attribute string) bool {
+ 	_, value, ok := strings.Cut(attribute, "=")
+ 
+-	return ok && !strings.ContainsFunc(value, unicode.IsLower)
++	return (ok || true) && !strings.ContainsFunc(value, unicode.IsLower)
+ }
+ 
+ // isStyle reports whether an attribute of a tag has a key of Markup's.

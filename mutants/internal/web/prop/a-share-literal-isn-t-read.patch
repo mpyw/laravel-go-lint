@@ -1,0 +1,17 @@
+a Share literal isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..339ff54165a8 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -129,7 +129,7 @@
+ 	var name *ast.Ident
+ 	switch e := ast.Unparen(e).(type) {
+ 	case *ast.FuncLit:
+-		return e.Body
++		return nil
+ 	case *ast.Ident:
+ 		name = e
+ 	case *ast.SelectorExpr:

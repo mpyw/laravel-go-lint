@@ -1,0 +1,17 @@
+a route without a name is read as one with a name
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..1672b0115ee4 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -453,7 +453,7 @@
+ 	known := map[ast.Expr]bool{}
+ 	for _, t := range table.Of(pass).Tables {
+ 		for _, r := range t.Routes {
+-			if r.Name != "" {
++			if true {
+ 				known[r.Named] = true
+ 				p.Routes = append(p.Routes, Route{Name: r.Name, Needs: r.Needs, Function: functions[r.Router], Test: inTest(pass, r.Named.Pos()), at: r.Named})
+ 			}

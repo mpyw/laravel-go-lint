@@ -1,0 +1,17 @@
+the receiver of a method expression is its form
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..f109fb504667 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -229,7 +229,7 @@
+ 	if index, ok := fun.(*ast.IndexExpr); ok {
+ 		fun = index.X
+ 	}
+-	if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.MethodExpr {
++	if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.FieldVal {
+ 		return call.Args[1:]
+ 	}
+ 

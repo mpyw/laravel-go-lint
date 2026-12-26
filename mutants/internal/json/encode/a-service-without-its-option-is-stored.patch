@@ -1,0 +1,17 @@
+a service without its option is stored
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..8a8e22cdc11a 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -585,7 +585,7 @@
+ // can't be stored after it either. Then the field has to go.
+ func unless(t types.Type, name, fix string) func(Storage) string {
+ 	return func(s Storage) string {
+-		if s.hides(t) {
++		if false {
+ 			return leave(name)
+ 		}
+ 

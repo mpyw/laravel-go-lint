@@ -1,0 +1,17 @@
+the text of any route goes in a slack.Route
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/route/route.go b/internal/event/route/route.go
+index e26c0c9c591c..a9c4c42f0084 100644
+--- a/internal/event/route/route.go
++++ b/internal/event/route/route.go
+@@ -56,7 +56,7 @@
+ 	}
+ 
+ 	fix := ""
+-	if c.Name == "slack" && jobtype.Spell(t) == "string" {
++	if jobtype.Spell(t) == "string" {
+ 		fix = "put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...}"
+ 	}
+ 

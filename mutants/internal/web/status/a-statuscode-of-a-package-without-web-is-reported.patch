@@ -1,0 +1,17 @@
+a StatusCode of a package without web is reported
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/status/status.go b/internal/web/status/status.go
+index f6ac40c61c5f..2cbe960d9fa7 100644
+--- a/internal/web/status/status.go
++++ b/internal/web/status/status.go
+@@ -103,7 +103,7 @@
+ // package than a web one may have a StatusCode of its own meaning.
+ func method(pass *analysis.Pass, decl *ast.FuncDecl) {
+ 	if decl.Name.Name != "StatusCode" || decl.Recv == nil || decl.Body == nil ||
+-		!slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return p.Path() == "go.laravel.com/web" }) {
++		!slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return true }) && false {
+ 		return
+ 	}
+ 	if len(decl.Body.List) == 0 {

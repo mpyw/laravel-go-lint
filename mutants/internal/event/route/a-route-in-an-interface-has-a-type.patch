@@ -1,0 +1,17 @@
+a route in an interface has a type
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/route/route.go b/internal/event/route/route.go
+index e26c0c9c591c..657aae6e992c 100644
+--- a/internal/event/route/route.go
++++ b/internal/event/route/route.go
+@@ -51,7 +51,7 @@
+ // TypeWords gives nothing. The type of a nil is one of its own, whose text is <nil>. A
+ // slack.Route has two fields for a text, so a hint names both.
+ func refused(c channel.Channel, t types.Type) string {
+-	if types.IsInterface(t) || jobtype.Spell(t) == c.Route {
++	if jobtype.Spell(t) == c.Route {
+ 		return ""
+ 	}
+ 

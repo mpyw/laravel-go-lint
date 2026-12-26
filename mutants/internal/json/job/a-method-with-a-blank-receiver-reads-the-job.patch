@@ -1,0 +1,17 @@
+a method with a blank receiver reads the job
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..537ad098e942 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -58,7 +58,7 @@
+ 	return slices.ContainsFunc([]string{"JobOptions", "UniqueID", "DebounceID"}, func(name string) bool {
+ 		method := jobtype.Method(t, name)
+ 
+-		return method != nil && !slices.Contains([]string{"", "_"}, method.Signature().Recv().Name())
++		return method != nil && !slices.Contains([]string{""}, method.Signature().Recv().Name())
+ 	})
+ }
+ 

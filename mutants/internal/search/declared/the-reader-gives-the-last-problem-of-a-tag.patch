@@ -1,0 +1,21 @@
+the reader gives the last problem of a tag
+
+Check: go test -tags schemaoracle -count=1 -run TestReadAgreesWithTheFramework ./internal/search/declared
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..0d5b44d788d0 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -57,10 +57,10 @@
+ 	}
+ 	basic, ok := tagValue(f.Type()).Underlying().(*types.Basic)
+ 	switch {
+-	case key && read.text:
+-		return refuse("", " is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID")
+ 	case weighted && !read.text:
+ 		return refuse("", `'s search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"`)
++	case key && read.text && false:
++		return refuse("", " is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID")
+ 	case read.text && (!ok || basic.Kind() != types.String):
+ 		return refuse("", " is tagged to match text, but it's a %s: tag a string field", f.Type())
+ 	case !tagIndexable(f.Type()):

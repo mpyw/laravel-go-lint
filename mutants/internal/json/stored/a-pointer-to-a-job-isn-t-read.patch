@@ -1,0 +1,17 @@
+a pointer to a job isn't read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index 77a53b8369b8..a8364ef25c08 100644
+--- a/internal/json/stored/stored.go
++++ b/internal/json/stored/stored.go
+@@ -84,5 +84,7 @@
+ 		return t
+ 	}
+ 
+-	return pointer.Elem()
++	_ = pointer
++
++	return t
+ }

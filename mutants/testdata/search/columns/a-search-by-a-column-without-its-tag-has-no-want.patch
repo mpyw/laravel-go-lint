@@ -1,0 +1,17 @@
+a search by a column without its tag has no want
+
+Check: cd testdata && go test -count=1 -run TestASearchFailsOnTheColumnReported ./oracle
+
+diff --git a/testdata/search/columns/columns.go b/testdata/search/columns/columns.go
+index 83077e3bdec9..bb438b84aaef 100644
+--- a/testdata/search/columns/columns.go
++++ b/testdata/search/columns/columns.go
+@@ -43,7 +43,7 @@
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {
+-		_, err := search.Query[models.Post]("go").WhereGe("address_city", "a").Get(ctx) // want "a search of `models.Post` can't filter on `address_city`, which isn't tagged `search:\"filterable\"`; add `filterable` to the search tag of `models.Post`'s `City` field"
++		_, err := search.Query[models.Post]("go").WhereGe("address_city", "a").Get(ctx)
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {

@@ -1,0 +1,17 @@
+a parameter of any function is what a request shares
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..4001ae5107c1 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -174,7 +174,7 @@
+ 		if !ok {
+ 			continue
+ 		}
+-		if (outermost || serves(info, n)) && slices.Contains(params, v) {
++		if (outermost || true) && slices.Contains(params, v) {
+ 			return !variable.Changed(info, n, v)
+ 		}
+ 		outermost = false

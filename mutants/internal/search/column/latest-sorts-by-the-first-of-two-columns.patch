@@ -1,0 +1,17 @@
+Latest sorts by the first of two columns
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/column/column.go b/internal/search/column/column.go
+index 4e238e795e6f..dca2a7d4d914 100644
+--- a/internal/search/column/column.go
++++ b/internal/search/column/column.go
+@@ -89,7 +89,7 @@
+ // column isn't known. Latest and Oldest take at most one, and panic on more.
+ func columnOf(info *types.Info, c call.Call, m method) (string, analysis.Range) {
+ 	switch {
+-	case m.fallback != "" && len(c.Args) > 1:
++	case false:
+ 		return "", nil
+ 	case len(c.Args) == 0:
+ 		return m.fallback, c.Selector

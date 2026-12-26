@@ -1,0 +1,19 @@
+two runs share their names
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..dbcacca79b18 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -256,7 +256,9 @@
+ 	}
+ 	v, ok := r.info.Uses[id].(*types.Var)
+ 
+-	return operation{reached{v, format, name}, call}, ok
++	_ = v
++
++	return operation{reached{nil, format, name}, call}, ok
+ }
+ 
+ // calls reports whether call calls the function called name.

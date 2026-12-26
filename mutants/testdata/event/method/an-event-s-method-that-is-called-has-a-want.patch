@@ -1,0 +1,17 @@
+an event's method that is called has a want
+
+Check: cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle
+
+diff --git a/testdata/event/method/method.go b/testdata/event/method/method.go
+index 5e440d7aaf02..3938ce6199dd 100644
+--- a/testdata/event/method/method.go
++++ b/testdata/event/method/method.go
+@@ -198,7 +198,7 @@
+ type Kept struct{ Pointed }
+ 
+ // BroadcastWith gives the payload.
+-func (e Kept) BroadcastWith() any { return e.Pointed.BroadcastWith() }
++func (e Kept) BroadcastWith() any { return e.Pointed.BroadcastWith() } // want `the BroadcastWith method of method\.Kept, x`
+ 
+ // BroadcastWhen lets the broadcast go.
+ func (e Kept) BroadcastWhen() bool { return e.Pointed.BroadcastWhen() }

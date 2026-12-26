@@ -1,0 +1,17 @@
+a page keeps the offset before it
+
+Check: go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..87961770e8da 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -67,7 +67,7 @@
+ 	"Reorder":   {clears: orders},
+ 
+ 	"Limit": {adds: limit}, "WithoutLimit": {clears: limit},
+-	"ForPage": {adds: limit, clears: offset}, "Offset": {clears: offset},
++	"ForPage": {adds: limit}, "Offset": {clears: offset},
+ 
+ 	"On": {}, "Select": {}, "Reselect": {}, "SelectRaw": {}, "SelectSub": {}, "SelectExists": {}, "Distinct": {},
+ 	"LimitPer": {}, "LockForUpdate": {}, "SharedLock": {}, "SkipLocked": {}, "NoWait": {}, "Union": {}, "UnionAll": {},

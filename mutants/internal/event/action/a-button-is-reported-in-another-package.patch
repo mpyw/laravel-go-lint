@@ -1,0 +1,17 @@
+a button is reported in another package
+
+Check: go test -count=1 ./internal/event/action
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..cc60699b4876 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -396,7 +396,7 @@
+ 		for _, used := range p.Used {
+ 			switch {
+ 			case listed[used.Name] || !app:
+-			case p.Path == r.own.Path:
++			case used.at != nil:
+ 				add(used.at, "this button or menu", used)
+ 			case r.at != nil:
+ 				add(r.at, "the button or menu of "+used.Place, used)

@@ -1,0 +1,17 @@
+an empty string is an ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..afd92afbc904 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -217,7 +217,7 @@
+ 	}
+ 	if v := info.Types[e].Value; v != nil {
+ 		if v.Kind() == constant.String {
+-			return constant.StringVal(v) == ""
++			return false
+ 		}
+ 		// ToComplex makes a bool Unknown, whose sign is 1.
+ 		return constant.Sign(constant.ToComplex(v)) == 0

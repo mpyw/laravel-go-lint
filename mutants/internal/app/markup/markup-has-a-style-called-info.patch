@@ -1,0 +1,16 @@
+Markup has a style called info
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..4301d3fa1a8d 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -24,7 +24,6 @@
+ // styles are the tags of Laravel's console, which Laravel Go prints as text, each with
+ // the tag of the same colors.
+ var styles = map[string]string{
+-	"info":     "<fg=green>",
+ 	"comment":  "<fg=yellow>",
+ 	"error":    "<fg=white;bg=red>",
+ 	"question": "<fg=black;bg=cyan>",

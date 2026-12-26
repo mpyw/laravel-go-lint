@@ -1,0 +1,17 @@
+a type in a closure isn't in the function around it
+
+Check: go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..6ca759e5b481 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -167,7 +167,7 @@
+ 		if sig.TypeParams().Len() == 0 && sig.RecvTypeParams().Len() == 0 {
+ 			return false
+ 		}
+-		for s := obj.Parent(); s != nil; s = s.Parent() {
++		for s := obj.Parent(); s == obj.Parent(); s = s.Parent() {
+ 			if s == fn.Scope() {
+ 				return true
+ 			}

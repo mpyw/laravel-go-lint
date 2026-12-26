@@ -1,0 +1,17 @@
+a loop over a map is certain to run twice
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..7f965f4b3550 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -155,7 +155,7 @@
+ 	}
+ 	_, keyed := r.info.TypeOf(literal).Underlying().(*types.Map)
+ 
+-	return !keyed
++	return !keyed || keyed
+ }
+ 
+ // operations gives the operations that a statement always runs, in the order of the

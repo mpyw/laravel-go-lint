@@ -1,0 +1,17 @@
+a parameter that one of two routes needs is missing
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..ea2667e38ba0 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -329,7 +329,7 @@
+ 				found, lacking = true, r.Needs
+ 			}
+ 			lacking = slices.DeleteFunc(slices.Clone(lacking), func(param string) bool {
+-				return slices.Contains(given, param) || !slices.Contains(r.Needs, param)
++				return slices.Contains(given, param)
+ 			})
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+tags around no words are meant as styles
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..0aebf72f3d68 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -65,7 +65,7 @@
+ func printed(text string) string {
+ 	first, words := len(text), ""
+ 	closed := func(t tag, end int) {
+-		if w := unknown(t.name); w != "" && t.at < first && strings.ContainsFunc(text[t.end:end], isWord) {
++		if w := unknown(t.name); w != "" && t.at < first {
+ 			first, words = t.at, w
+ 		}
+ 	}

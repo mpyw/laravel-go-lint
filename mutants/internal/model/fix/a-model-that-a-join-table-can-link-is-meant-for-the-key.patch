@@ -1,0 +1,17 @@
+a model that a join table can link is meant for the key
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..1c55629b7ea8 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -94,7 +94,7 @@
+ 	}
+ 
+ 	return !s.holds(r, key) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
+-		return other.Kind.Joined() && s.holds(other, key)
++		return false
+ 	})
+ }
+ 

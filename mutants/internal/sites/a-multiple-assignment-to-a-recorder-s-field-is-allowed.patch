@@ -1,0 +1,18 @@
+a multiple assignment to a recorder's field is allowed
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..496baab5ccef 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -153,6 +153,9 @@
+ 						}
+ 					}
+ 				case *ast.AssignStmt:
++					if len(n.Lhs) != 1 {
++						break
++					}
+ 					for i, lhs := range n.Lhs {
+ 						var rhs ast.Expr
+ 						if len(n.Lhs) == len(n.Rhs) {

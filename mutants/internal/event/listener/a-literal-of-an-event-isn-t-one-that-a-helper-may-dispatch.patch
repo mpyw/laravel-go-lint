@@ -1,0 +1,16 @@
+a literal of an event isn't one that a helper may dispatch
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..7a108310ef71 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -204,7 +204,6 @@
+ 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil), (*ast.UnaryExpr)(nil), (*ast.ValueSpec)(nil)}, func(n ast.Node) {
+ 		switch n := n.(type) {
+ 		case *ast.CompositeLit:
+-			own.Set(pass.TypesInfo.TypeOf(n), true)
+ 		case *ast.UnaryExpr:
+ 			if n.Op == token.AND {
+ 				own.Set(pass.TypesInfo.TypeOf(n), true)

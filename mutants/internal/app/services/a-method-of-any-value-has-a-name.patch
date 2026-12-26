@@ -1,0 +1,19 @@
+a method of any value has a name
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..780fa77e2d74 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -157,8 +157,8 @@
+ 	case *ast.Ident:
+ 		return given.Name
+ 	case *ast.SelectorExpr:
+-		if base, ok := given.X.(*ast.Ident); ok {
+-			return base.Name + "." + given.Sel.Name
++		if true {
++			return types.ExprString(given.X) + "." + given.Sel.Name
+ 		}
+ 	}
+ 

@@ -1,0 +1,17 @@
+a function that gives a middleware is one
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..75c24190920a 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -175,7 +175,7 @@
+ 		if decl == nil {
+ 			return nil
+ 		}
+-		if !called {
++		if !called || true {
+ 			return &ast.FuncLit{Type: decl.Type, Body: decl.Body}
+ 		}
+ 		if result, ok := decl.Body.List[0].(*ast.ReturnStmt); ok && len(result.Results) == 1 {

@@ -1,0 +1,17 @@
+a copy of a struct has maps of its own
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..31e31a108ecf 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -1144,7 +1144,7 @@
+ 	case last != nil && last.Addr == obj:
+ 		// The whole object is a copy of another.
+ 		if load, ok := last.Val.(*ssa.UnOp); ok && load.Op == token.MUL {
+-			return s.part(load.X, i), true
++			return nil, true
+ 		}
+ 
+ 		return s.part(last.Val, i), true

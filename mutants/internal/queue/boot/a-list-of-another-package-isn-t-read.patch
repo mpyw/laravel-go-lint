@@ -1,0 +1,17 @@
+a list of another package isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..23b7678b09b5 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -56,7 +56,7 @@
+ func read(pass *analysis.Pass) Lists {
+ 	lists := Lists{}
+ 	for _, fact := range pass.AllObjectFacts() {
+-		lists[fact.Object.(*types.Var)] = fact.Fact.(*Fact)
++		_ = fact
+ 	}
+ 	for _, set := range pass.TypesInfo.InitOrder {
+ 		fact := &Fact{}

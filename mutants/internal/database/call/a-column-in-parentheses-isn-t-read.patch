@@ -1,0 +1,17 @@
+a column in parentheses isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..6ad1c4714909 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -131,7 +131,7 @@
+ // gives false when that call isn't in e, when the name isn't a constant, and
+ // for a dialectal column.
+ func ColumnOf(info *types.Info, e ast.Expr) (add Call, name string, ok bool) {
+-	expr, ok := ast.Unparen(e).(*ast.CallExpr)
++	expr, ok := e.(*ast.CallExpr)
+ 	if !ok {
+ 		return Call{}, "", false
+ 	}

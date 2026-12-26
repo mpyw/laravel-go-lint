@@ -1,0 +1,17 @@
+a function that gets a guard's context reads no path
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..2f26a9c4edda 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -327,7 +327,7 @@
+ 			return true
+ 		}
+ 		request := isRequest(info.TypeOf(expr))
+-		if !request && !isContext(info.Types[expr]) {
++		if !request {
+ 			return true
+ 		}
+ 		switch parent := stack[len(stack)-1].(type) {

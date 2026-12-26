@@ -1,0 +1,17 @@
+a receiver that a function makes has unknown fields
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/value_test.go b/internal/appcontext/table/value_test.go
+index 9d7768ad85b5..29bf36304da7 100644
+--- a/internal/appcontext/table/value_test.go
++++ b/internal/appcontext/table/value_test.go
+@@ -113,7 +113,7 @@
+ 	}
+ 
+ 	if t := v.typed(name); t != nil {
+-		return zero(t)
++		return value{}
+ 	}
+ 
+ 	return value{}

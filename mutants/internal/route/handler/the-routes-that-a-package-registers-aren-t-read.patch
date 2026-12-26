@@ -1,0 +1,17 @@
+the routes that a package registers aren't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..bd1ad37b8bd0 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -178,7 +178,7 @@
+ 				return
+ 			}
+ 			switch fn.FullName() {
+-			case registrar + "Web", registrar + "Bare":
++			case registrar + "Bare":
+ 				give(n.Args[0], "", false)
+ 			case registrar + "API":
+ 				// The application sets the prefix.

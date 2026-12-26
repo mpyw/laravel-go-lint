@@ -1,0 +1,17 @@
+For reads the first argument of a method expression given one call
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..043c52980520 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -30,7 +30,7 @@
+ //
+ //declscope:shared // calls.go reads the parent that For checks
+ func givenParent(info *types.Info, call *ast.CallExpr, pkg *types.Package) (types.Type, []RefusedParent) {
+-	if len(call.Args) == 0 {
++	if false {
+ 		// A method expression, given its arguments by one call.
+ 		return nil, nil
+ 	}

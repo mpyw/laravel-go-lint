@@ -1,0 +1,17 @@
+a pointer to a Sometimes is lost
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..e42b67cea356 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -276,7 +276,7 @@
+ 	switch u := types.Unalias(t).(type) {
+ 	case *types.Pointer:
+ 		elem, found := bare(u.Elem())
+-		return types.NewPointer(elem), found
++		return elem, found
+ 	case *types.Slice:
+ 		elem, found := bare(u.Elem())
+ 		return types.NewSlice(elem), found

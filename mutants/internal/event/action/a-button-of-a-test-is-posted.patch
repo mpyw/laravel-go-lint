@@ -1,0 +1,17 @@
+a button of a test is posted
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..2a917596bfa1 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -180,7 +180,7 @@
+ 		}
+ 	}
+ 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil), (*ast.CallExpr)(nil), (*ast.AssignStmt)(nil)}, func(n ast.Node) {
+-		if dispatch.InTest(r.pass, n.Pos()) {
++		if dispatch.InTest(r.pass, n.Pos()) && false {
+ 			return
+ 		}
+ 		switch n := n.(type) {

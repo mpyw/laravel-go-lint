@@ -1,0 +1,17 @@
+a StatusCode of 0 is reported
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/status/status.go b/internal/web/status/status.go
+index f6ac40c61c5f..afdc9e21fcb1 100644
+--- a/internal/web/status/status.go
++++ b/internal/web/status/status.go
+@@ -114,7 +114,7 @@
+ 		return
+ 	}
+ 	status, ok := dropped(pass.TypesInfo, result.Results[0])
+-	if !ok || status == 0 {
++	if !ok {
+ 		return
+ 	}
+ 	fn := pass.TypesInfo.Defs[decl.Name].(*types.Func)

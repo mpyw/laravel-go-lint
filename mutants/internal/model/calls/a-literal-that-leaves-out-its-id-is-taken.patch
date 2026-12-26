@@ -1,0 +1,17 @@
+a literal that leaves out its ID is taken
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..9e2eec9b2e93 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -162,7 +162,7 @@
+ 		value := parentElement(e, field.Name(), index[0])
+ 		switch {
+ 		case value == nil:
+-			return parentZeroAt(info.TypeOf(e), index)
++			return parentIDSet
+ 		case len(index) > 1:
+ 			return parentIDAt(info, value, index[1:])
+ 		case parentZero(info, value, field.Type()):

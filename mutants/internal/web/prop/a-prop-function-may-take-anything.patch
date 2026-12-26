@@ -1,0 +1,17 @@
+a prop function may take anything
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..3f2ad87bf3a4 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -356,7 +356,7 @@
+ 		return false
+ 	}
+ 
+-	return sig.Params().Len() != 1 || !is(sig.Params().At(0).Type(), "context.Context") ||
++	return sig.Params().Len() != 1 ||
+ 		sig.Results().Len() != 2 || !is(sig.Results().At(1).Type(), "error")
+ }
+ 

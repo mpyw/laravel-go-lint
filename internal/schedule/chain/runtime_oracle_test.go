@@ -31,7 +31,7 @@ import (
 // leanmodel tests do.
 
 // runtimeChains is the number of chains of a batch: enough that the 3
-// batches controls.sh runs reach every floor.
+// batches the controls run reach every floor.
 const runtimeChains = 500
 
 const runtimeMain = `package main

@@ -1,0 +1,17 @@
+an agent that isn't known has no tools
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..f83885990919 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -165,7 +165,7 @@
+ 		return r.tools(call.Args[0])
+ 	}
+ 
+-	return nil, false
++	return nil, true
+ }
+ 
+ // function reads e as a call of a function of ai, and returns its name, or "".

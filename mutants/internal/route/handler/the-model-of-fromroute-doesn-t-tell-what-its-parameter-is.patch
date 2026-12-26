@@ -1,0 +1,17 @@
+the model of FromRoute doesn't tell what its parameter is
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..12ba07a705cc 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -552,7 +552,7 @@
+ 	}
+ 	finds := read.Func == "FromRoute"
+ 	switch {
+-	case finds && param == read.Model:
++	case false:
+ 		// FromRoute finds the model by the field of the segment, when it has one.
+ 		return true
+ 	case field != "":

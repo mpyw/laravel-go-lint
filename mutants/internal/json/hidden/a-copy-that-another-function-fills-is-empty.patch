@@ -1,0 +1,17 @@
+a copy that another function fills is empty
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..921157fb6f2e 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -276,7 +276,7 @@
+ 		for _, id := range c.named(v, decl.Body) {
+ 			c.model(id)
+ 		}
+-		if !c.unsure {
++		if true {
+ 			uses = append(uses, c.kept()...)
+ 		}
+ 		r.whole, r.related, r.changed = r.whole || c.whole || c.unsure, r.related || c.related, r.changed || c.changed

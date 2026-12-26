@@ -1,0 +1,17 @@
+a parent whose type can't be spelled is refused
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..2073f811f6b5 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -1278,7 +1278,7 @@
+ // reportFix is report with a hint of what to change after the framework's
+ // words, or with none for "".
+ func (ch *checker) reportFix(at ast.Node, change, format string, args ...any) {
+-	if words := hint.Add(schema.TypeWords(format, args...), change); words != "" {
++	if words := hint.Add(schema.TypeWords(format, args...), change); true {
+ 		ch.pass.Report(analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
+ 	}
+ }

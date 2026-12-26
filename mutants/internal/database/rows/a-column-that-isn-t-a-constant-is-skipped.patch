@@ -1,0 +1,17 @@
+a column that isn't a constant is skipped
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..d20797fb78bb 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -91,7 +91,7 @@
+ 	for _, column := range columns {
+ 		name, ok := call.Text(info, column)
+ 		if !ok {
+-			return nil, ""
++			continue
+ 		}
+ 		if names[name] {
+ 			continue

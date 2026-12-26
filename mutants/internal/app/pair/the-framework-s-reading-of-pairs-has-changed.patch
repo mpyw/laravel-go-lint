@@ -1,0 +1,17 @@
+the framework's reading of pairs has changed
+
+Check: go test -count=1 -run TestWalksAreTheFrameworks ./internal/app/pair
+
+diff --git a/internal/app/pair/pair_test.go b/internal/app/pair/pair_test.go
+index 021b7421abaa..ec1b58006a09 100644
+--- a/internal/app/pair/pair_test.go
++++ b/internal/app/pair/pair_test.go
+@@ -109,7 +109,7 @@
+ 		case slog.Attr:
+ 			attrs = append(attrs, toAttribute(a.Key, a.Value))
+ 		case string:
+-			if i+1 == len(args) {
++			if i == len(args) {
+ 				attrs = append(attrs, attribute.String("!BADKEY", a))
+ 				break
+ 			}

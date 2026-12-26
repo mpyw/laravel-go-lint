@@ -1,0 +1,19 @@
+a pattern that no text matches is fine
+
+The patterns that no text matches.
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..d41687ccb442 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -37,7 +37,7 @@
+ // then fails for every value, and NotRegex passes every text
+ // (validation/rule/text.go:280, validation/rule/format.go:246).
+ func Pattern(name, pattern string) string {
+-	if patternMayMatch(pattern) {
++	if true || patternMayMatch(pattern) {
+ 		return ""
+ 	}
+ 	what := "fails for every value"

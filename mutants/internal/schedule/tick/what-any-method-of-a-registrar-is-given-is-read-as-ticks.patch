@@ -1,0 +1,17 @@
+what any method of a registrar is given is read as ticks
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..cde79c5662e8 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -59,7 +59,7 @@
+ 	})
+ 	boot.Calls(pass, registrarParam, func(r *types.Var, call *ast.CallExpr) {
+ 		sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+-		if !ok || sel.Sel.Name != "Ticks" {
++		if !ok {
+ 			return
+ 		}
+ 		if id, ok := ast.Unparen(sel.X).(*ast.Ident); !ok || pass.TypesInfo.Uses[id] != r {

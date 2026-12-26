@@ -1,0 +1,17 @@
+a later fail replaces the first
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..34a0633fafd0 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -322,7 +322,7 @@
+ 
+ // failWith keeps the first fail (schedule/task.go:76-82).
+ func (st *state) failWith(f failKind, p problem, call int) {
+-	if st.fail == noFail {
++	if st.fail != silentFail {
+ 		st.fail, st.problem, st.failCall = f, p, call
+ 	}
+ }

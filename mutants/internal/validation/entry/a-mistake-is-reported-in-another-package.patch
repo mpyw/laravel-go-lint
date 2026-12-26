@@ -1,0 +1,17 @@
+a mistake is reported in another package
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..b1841f43e049 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -136,7 +136,7 @@
+ 		}
+ 		var at analysis.Range = call
+ 		var mistake types.Object
+-		if i := slices.IndexFunc(found.Places, func(o types.Object) bool { return o.Pkg() == pass.Pkg }); i >= 0 {
++		if i := slices.IndexFunc(found.Places, func(o types.Object) bool { return o.Pkg() != nil }); i >= 0 {
+ 			mistake = found.Places[i]
+ 			at = name{mistake}
+ 		} else if len(found.Places) > 0 {

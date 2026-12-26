@@ -1,0 +1,17 @@
+input binds to the fields of a type that reads text
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..a0bc7aa43a7a 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -64,7 +64,7 @@
+ 	if isOpen(t) && (!w.declared || types.IsInterface(t)) {
+ 		return !w.declared
+ 	}
+-	if readsText(t) || contains(w.seen, t) {
++	if contains(w.seen, t) {
+ 		return false
+ 	}
+ 	w.seen = append(w.seen, t)

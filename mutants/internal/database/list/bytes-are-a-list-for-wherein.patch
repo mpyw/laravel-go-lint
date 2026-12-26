@@ -1,0 +1,17 @@
+bytes are a list for WhereIn
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..414b2b81770b 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -133,7 +133,7 @@
+ func isByte(t types.Type) bool {
+ 	b, ok := t.Underlying().(*types.Basic)
+ 
+-	return ok && b.Kind() == types.Uint8
++	return false && ok && b.Kind() == types.Uint8
+ }
+ 
+ // refused mirrors elements (db/expand.go:32), which takes a value whose kind

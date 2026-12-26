@@ -1,0 +1,17 @@
+an option may have an empty value
+
+Check: go test -tags leanmodel -count=1 -run Lean ./internal/model/schema
+
+diff --git a/internal/model/schema/relation.go b/internal/model/schema/relation.go
+index 6611cb6effab..4ed52cb8ecd6 100644
+--- a/internal/model/schema/relation.go
++++ b/internal/model/schema/relation.go
+@@ -148,7 +148,7 @@
+ 		if len(takes) == 0 {
+ 			return fmt.Sprintf("'s tag has the option %q, but a %s relationship takes no options", opt, r.Kind)
+ 		}
+-		if !slices.Contains(takes, key) || value == "" {
++		if !slices.Contains(takes, key) {
+ 			return fmt.Sprintf("'s tag has the option %q, but a %s relationship takes %s, each with a value", opt, r.Kind, strings.Join(takes, ", "))
+ 		}
+ 		fn, column, _ := strings.Cut(value, ":")

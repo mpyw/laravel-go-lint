@@ -1,0 +1,17 @@
+a func is a value that input binds
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/text.go b/internal/validation/form/text.go
+index 5ae00aceb89c..1d7c628a531d 100644
+--- a/internal/validation/form/text.go
++++ b/internal/validation/form/text.go
+@@ -43,7 +43,7 @@
+ 		return u.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0
+ 	}
+ 
+-	return false
++	return true
+ }
+ 
+ // IsScalar reports whether a field of type t never holds a list or a map, which

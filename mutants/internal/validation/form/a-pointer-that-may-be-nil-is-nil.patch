@@ -1,0 +1,17 @@
+a pointer that may be nil is nil
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..93fe277a2f32 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -287,7 +287,7 @@
+ 		default:
+ 			found = &Problem{Type: t, Web: nilPointer, args: []any{inner, t, inner}, embed: f, Places: way}
+ 		}
+-		if filled {
++		if filled && false {
+ 			return nil, true
+ 		}
+ 

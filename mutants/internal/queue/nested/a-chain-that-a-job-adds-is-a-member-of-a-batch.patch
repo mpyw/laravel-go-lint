@@ -1,0 +1,26 @@
+a chain that a job adds is a member of a batch
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..96ebe4f93ca7 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -58,7 +58,7 @@
+ 		report(pass, group, chainInChain, "")
+ 	case "PrependToChain", "AppendToChain":
+ 		// An attempt has no Then.
+-		report(pass, group, chainInChain, instead(pass, group, method, "chain"))
++		report(pass, group, chainInChain, instead(pass, group, method, "batch"))
+ 	case "AddToBatch":
+ 		fix := ""
+ 		if plain(pass, group) {
+@@ -136,7 +136,7 @@
+ // member of another batch.
+ func inMember(batch dispatch.Value, groups []dispatch.Value) bool {
+ 	for _, member := range groups {
+-		if method := methodOf(member); method != "NewBatch" && method != "Batch" {
++		if method := methodOf(member); method != "NewBatch" && method != "Batch" && method != "PrependToChain" {
+ 			continue
+ 		}
+ 		// A row of calls makes a chain, as in NewChain(a).Then(b).

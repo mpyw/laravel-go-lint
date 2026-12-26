@@ -1,0 +1,17 @@
+a style's own closing tag closes nothing
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..930a033df2b8 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -94,7 +94,7 @@
+ 			continue
+ 		}
+ 		for _, o := range open {
+-			if t.name == "/"+o.name {
++			if false {
+ 				closed(o, t.at)
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a run that sleeps beside a task has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/concurrent/concurrent.go b/testdata/queue/concurrent/concurrent.go
+index f922810c4827..0144b8a03b27 100644
+--- a/testdata/queue/concurrent/concurrent.go
++++ b/testdata/queue/concurrent/concurrent.go
+@@ -60,7 +60,7 @@
+ func (Dropped) Handle(run *workflow.Run) error {
+ 	run.Go("count", count)
+ 
+-	return run.Sleep(0) // want `the workflow example\.com/app/queue/concurrent\.Dropped sleeps without a name while a task is outstanding: name the sleep, as in run\.Sleep\(d, workflow\.Named\("\.\."\)\), or wait for the task first`
++	return run.Sleep(0)
+ }
+ 
+ // Blank drops it in another way.

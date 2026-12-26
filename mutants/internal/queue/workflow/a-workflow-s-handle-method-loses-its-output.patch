@@ -1,0 +1,17 @@
+a workflow's Handle method loses its output
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
+index 5bcac43e82aa..86a2ca2f2f03 100644
+--- a/internal/queue/workflow/workflow.go
++++ b/internal/queue/workflow/workflow.go
+@@ -84,7 +84,7 @@
+ func handleOf(t types.Type) string {
+ 	const source = "Handle(run *workflow.Run) "
+ 	results := jobtype.Method(t, jobtype.Handle).Origin().Signature().Results()
+-	if n := results.Len(); n > 0 && n < 3 && jobtype.Spell(results.At(0).Type()) != "error" {
++	if n := results.Len(); n < 0 && jobtype.Spell(results.At(0).Type()) != "error" {
+ 		return source + "(" + types.TypeString(results.At(0).Type(), (*types.Package).Name) + ", error)"
+ 	}
+ 

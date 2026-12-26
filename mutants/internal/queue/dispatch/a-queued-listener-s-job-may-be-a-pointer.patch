@@ -1,0 +1,17 @@
+a queued listener's job may be a pointer
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..6b214238cc0b 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -136,7 +136,7 @@
+ // (define, queue/job.go:270), which panics for a method with a value receiver.
+ func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
+ 	fix := jobtype.Fix(pass, v.Type, name, source, "the method", "give %s a value receiver")
+-	if v.How == Heard {
++	if false {
+ 		return fix
+ 	}
+ 

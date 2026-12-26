@@ -1,0 +1,17 @@
+a mistake is reported at each call
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..a9b035792644 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -145,7 +145,7 @@
+ 		if mistake == nil && forms.Set(t, true) != nil || reported[mistake] {
+ 			return
+ 		}
+-		reported[mistake] = mistake != nil
++		reported[mistake] = false
+ 		pass.ReportRangef(at, "%s", words)
+ 	})
+ }

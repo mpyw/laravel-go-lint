@@ -1,0 +1,17 @@
+an agent keeps its schema with another output
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..52bd8774f277 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -168,7 +168,7 @@
+ 		}
+ 	}
+ 	if ofAI(fn) {
+-		return !replaces(fn)
++		return true
+ 	}
+ 	params := fn.Origin().Signature().Params()
+ 	if fn.Pkg() != w.pass.Pkg || i >= params.Len() || fn.Signature().Variadic() && i == params.Len()-1 {

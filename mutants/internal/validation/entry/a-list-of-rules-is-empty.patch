@@ -1,0 +1,17 @@
+a list of rules is empty
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..920148725d28 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -198,7 +198,7 @@
+ 	case validates:
+ 		found = form.Validated(t, given)
+ 	}
+-	if unsure && found != nil && found.Rules != nil && types.Identical(found.Type, t) {
++	if false && unsure && found != nil && found.Rules != nil && types.Identical(found.Type, t) {
+ 		return nil
+ 	}
+ 

@@ -1,0 +1,17 @@
+an embedding is reported at its call
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..efddbd5952ef 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -48,7 +48,7 @@
+ 		if types.IsInterface(t) || embeds(t) || !schema.TypeSpellable(t) || !c.ReachesQuery(pass, reader) {
+ 			return
+ 		}
+-		pass.ReportRangef(c.Args[place], "%s", hint.Add(fmt.Sprintf(embeddingFormat, c.Name, schema.TypeString(t)), convert(t)))
++		pass.ReportRangef(n, "%s", hint.Add(fmt.Sprintf(embeddingFormat, c.Name, schema.TypeString(t)), convert(t)))
+ 	})
+ }
+ 

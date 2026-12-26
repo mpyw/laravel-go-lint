@@ -1,0 +1,17 @@
+a channel that comes too late is reported in each caller
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..501a4de0f43f 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -401,7 +401,7 @@
+ 			twice, later.Dead = true, true
+ 		}
+ 		place := slices.IndexFunc(earlier, first)
+-		if place < 0 || later.Dead {
++		if place < 0 {
+ 			continue
+ 		}
+ 		later.Dead = true

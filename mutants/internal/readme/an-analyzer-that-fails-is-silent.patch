@@ -1,0 +1,17 @@
+an analyzer that fails is silent
+
+Check: go test -count=1 -run TestAnalyzeGivesTheErrorOfAnAnalyzer ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 88c81b217966..4c57c7328266 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -1368,7 +1368,7 @@
+ 	}
+ 	var reports []report
+ 	for act := range graph.All() {
+-		if act.Err != nil {
++		if false {
+ 			return nil, fmt.Errorf("%s fails on %s: %w", act.Analyzer.Name, act.Package.ID, act.Err)
+ 		}
+ 		if !act.IsRoot {

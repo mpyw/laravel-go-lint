@@ -1,0 +1,17 @@
+a step to the largest int panics
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..2de3755db4d6 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -188,7 +188,7 @@
+ 
+ 		return p, nil
+ 	}
+-	if step > math.MaxInt-l {
++	if step >= math.MaxInt-l {
+ 		return nil, errPanics
+ 	}
+ 

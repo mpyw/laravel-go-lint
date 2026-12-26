@@ -1,0 +1,17 @@
+a package's listed job is dispatched
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..ea0cf38dd077 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -242,7 +242,7 @@
+ 			event := f.info.TypeOf(call).(*types.Named)
+ 			f.add(event.TypeArgs().At(1), Heard, arg)
+ 		default:
+-			f.add(f.info.TypeOf(arg), taker.how, arg)
++			f.add(f.info.TypeOf(arg), One, arg)
+ 		}
+ 	}
+ }

@@ -1,0 +1,17 @@
+a slice given to Bulk is a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..5556307961a4 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -272,7 +272,7 @@
+ 	t := f.info.TypeOf(e)
+ 	for {
+ 		slice, ok := types.Unalias(t).(*types.Slice)
+-		if !ok {
++		if true || !ok {
+ 			break
+ 		}
+ 		t = slice.Elem()

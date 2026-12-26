@@ -1,0 +1,17 @@
+a value that is copied into db.Values isn't set
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..04a55c822417 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -311,7 +311,7 @@
+ 	case *ast.CaseClause:
+ 		return false
+ 	case *ast.KeyValueExpr:
+-		if parent.Key == literal && isField(parent.Value) && nameOf(info.TypeOf(stack[len(stack)-3].(ast.Expr))) != framework+"/db.Values" {
++		if parent.Key == literal && isField(parent.Value) {
+ 			return false
+ 		}
+ 	case *ast.CallExpr:

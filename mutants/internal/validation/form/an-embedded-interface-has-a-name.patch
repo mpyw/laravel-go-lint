@@ -1,0 +1,17 @@
+an embedded interface has a name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..4ab18e54bfcc 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -625,8 +625,6 @@
+ 	}
+ 	if f.Embedded() {
+ 		switch deref(f.Type()).Underlying().(type) {
+-		case *types.Interface:
+-			return "", false
+ 		case *types.Struct:
+ 			return "", true
+ 		}

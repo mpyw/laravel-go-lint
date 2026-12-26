@@ -1,0 +1,17 @@
+a method that takes a value is meant for validation
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..8e493bb1b7a5 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -99,7 +99,7 @@
+ // error, or a type made from bool. A method that takes a value, or gives a rule,
+ // is one of the application's own.
+ func customMistaken(sig *types.Signature) bool {
+-	if sig.Params().Len() != 0 {
++	if false {
+ 		return false
+ 	}
+ 	var results []string

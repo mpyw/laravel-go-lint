@@ -1,0 +1,17 @@
+a call of several results has a path
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..4b0ee53c823d 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -85,7 +85,7 @@
+ 	if m.path >= 0 {
+ 		// The arguments may be one call of several results, as in
+ 		// Match(route()).
+-		if m.path >= len(call.Args) {
++		if false && m.path >= len(call.Args) {
+ 			return Registration{}, false
+ 		}
+ 		own = call.Args[m.path]

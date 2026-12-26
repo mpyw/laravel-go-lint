@@ -1,0 +1,17 @@
+a JobOptions of any type has the options
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..e98cdb6b3a93 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -288,7 +288,7 @@
+ // when the package declares it.
+ func options(pass *analysis.Pass, t types.Type) map[string]bool {
+ 	set := map[string]bool{}
+-	if jobtype.Signature(t, "JobOptions") != "() go.laravel.com/queue.Options" {
++	if jobtype.Method(t, "JobOptions") == nil {
+ 		return set
+ 	}
+ 	literal := optional.Returned(pass, jobtype.Method(t, "JobOptions").Origin())

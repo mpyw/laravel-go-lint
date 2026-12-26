@@ -1,0 +1,17 @@
+a hex color of any length is one
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..1f99cc417d26 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -202,7 +202,7 @@
+ 		}
+ 		_, err := strconv.ParseUint(hex, 16, 32)
+ 
+-		return len(hex) == 6 && err == nil
++		return err == nil
+ 	}
+ 	family, shade, ok := cutLast(value, "-")
+ 

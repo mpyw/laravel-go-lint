@@ -1,0 +1,17 @@
+the names that the framework gives its own routes are read
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..c10e044383e0 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -352,7 +352,7 @@
+ // Name can't tell. A package that doesn't reach the framework has none.
+ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
+ 	p.Path = pass.Pkg.Path()
+-	if p.Path == laravel || strings.HasPrefix(p.Path, laravel+"/") || !pathvalue.Reaches(pass.Pkg) {
++	if !pathvalue.Reaches(pass.Pkg) {
+ 		return p, nil
+ 	}
+ 	// functions has the function that each parameter of a function is given

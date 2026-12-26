@@ -1,0 +1,17 @@
+a ForceDelete is a mistake
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..b14f6b89e036 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -267,7 +267,7 @@
+ 		if function.Recv != nil {
+ 			name += types.ExprString(function.Recv.List[0].Type)
+ 		}
+-		if forGood.MatchString(name) {
++		if forGood.MatchString(name) && false {
+ 			return true
+ 		}
+ 	}

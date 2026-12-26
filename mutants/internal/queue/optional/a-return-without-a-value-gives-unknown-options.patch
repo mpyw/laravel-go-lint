@@ -1,0 +1,17 @@
+a return without a value gives unknown options
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..2f27699b573f 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -200,7 +200,7 @@
+ 		return nil
+ 	}
+ 	if len(result.Results) == 0 {
+-		return &ast.CompositeLit{}
++		return nil
+ 	}
+ 	literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
+ 

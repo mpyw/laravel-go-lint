@@ -1,0 +1,17 @@
+the dispatch doesn't call JobOptions
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..abe61112c085 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -55,7 +55,7 @@
+ // it calls these methods on the value that it is given (encode, queue/queue.go:613,
+ // :620, :627). One whose receiver has no name reads none.
+ func asked(t types.Type) bool {
+-	return slices.ContainsFunc([]string{"JobOptions", "UniqueID", "DebounceID"}, func(name string) bool {
++	return slices.ContainsFunc([]string{"UniqueID", "DebounceID"}, func(name string) bool {
+ 		method := jobtype.Method(t, name)
+ 
+ 		return method != nil && !slices.Contains([]string{"", "_"}, method.Signature().Recv().Name())

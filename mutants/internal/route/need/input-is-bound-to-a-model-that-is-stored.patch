@@ -1,0 +1,17 @@
+input is bound to a model that is stored
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..061807acf86f 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -331,7 +331,7 @@
+ 		path := fn.Pkg().Path()
+ 		if strings.HasPrefix(path+"/", framework+"/") {
+ 			// Input may be bound to it. A model that is stored keeps the text.
+-			return path == framework+"/model" || !t.writes(e)
++			return !t.writes(e)
+ 		}
+ 		if slices.Contains(texts, path) || path == "fmt" && strings.HasPrefix(fn.Name(), "Sprint") {
+ 			return true

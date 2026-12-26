@@ -1,0 +1,17 @@
+the elements of a list have one type
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..d673576b0a8b 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -187,7 +187,7 @@
+ 	}
+ 	what, fix, alike := "field", "make the value in "+r.place, true
+ 	if strings.HasSuffix(path, "]") {
+-		what, alike = "elements", r.alike
++		what = "elements"
+ 	}
+ 	if alike && returns(concrete) {
+ 		fix = "declare the " + what + " as " + schema.TypeString(r.info.TypeOf(e)) + ", or " + fix

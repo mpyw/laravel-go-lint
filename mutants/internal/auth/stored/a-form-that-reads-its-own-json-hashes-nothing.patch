@@ -1,0 +1,17 @@
+a form that reads its own JSON hashes nothing
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..52f0e28b7b4c 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -555,7 +555,7 @@
+ 	}
+ 	rules := f.rules(form, t)
+ 	if !f.own(form) || hashed.MatchString(field.Name()) || hashed.MatchString(tag) || imported.MatchString(name) ||
+-		rules.Unknown || slices.Contains(rules.Odd, field.Name()) || f.forms[form].unmarshals && unmarshals(t) {
++		rules.Unknown || slices.Contains(rules.Odd, field.Name()) {
+ 		return false
+ 	}
+ 	typed := true

@@ -1,0 +1,17 @@
+a middleware fills nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..f666a913953a 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -84,7 +84,7 @@
+ 					continue
+ 				}
+ 				// A middleware runs first, and may fill the model that a pointer shares.
+-				if _, shared := s.Field(i).Type().Underlying().(*types.Pointer); !wrapped || !pointer && !shared {
++				if _, shared := s.Field(i).Type().Underlying().(*types.Pointer); !wrapped || pointer || shared || true {
+ 					b := body{pass: pass, decl: decl, owner: named.Origin(), field: s.Field(i), model: model}
+ 					b.report(jobtype.IsWorkflow(value.Type))
+ 				}

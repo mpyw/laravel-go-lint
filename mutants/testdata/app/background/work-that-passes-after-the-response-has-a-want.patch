@@ -1,0 +1,17 @@
+work that passes after the response has a want
+
+Check: cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle
+
+diff --git a/testdata/app/background/background.go b/testdata/app/background/background.go
+index b8edf6bbbfdd..15b1f317e6a8 100644
+--- a/testdata/app/background/background.go
++++ b/testdata/app/background/background.go
+@@ -51,7 +51,7 @@
+ 		r.Background(func(ctx context.Context) error {
+ 			Sent()
+ 
+-			return model.Create(ctx, &Order{})
++			return model.Create(ctx, &Order{}) // want `x`
+ 		})
+ 
+ 		return web.NoContent()

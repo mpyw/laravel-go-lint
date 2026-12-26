@@ -1,0 +1,17 @@
+a model that can't be read is read
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..b7f0da287174 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -45,7 +45,7 @@
+ // what is wrong with a model as such.
+ func Read(reader *schema.Reader, t types.Type) *Model {
+ 	s := reader.Read(t)
+-	if s == nil || !s.Usable() || s.JoinRow {
++	if s == nil || s.JoinRow {
+ 		return nil
+ 	}
+ 	m := &Model{typ: t, tagged: t, fields: map[string]tagField{}}

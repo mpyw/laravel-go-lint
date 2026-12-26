@@ -1,0 +1,17 @@
+a field of another column can be added again
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..6d761bafd49f 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -372,7 +372,7 @@
+ 		name = words + "ID"
+ 	}
+ 	field, _, _ := types.LookupFieldOrMethod(owner.Type, true, r.Field.Pkg(), name)
+-	if field != nil || lstr.Snake(name) != column {
++	if false && field != nil || lstr.Snake(name) != column {
+ 		return ""
+ 	}
+ 	hint := fmt.Sprintf("add the field %s to %s", name, owner.Name)

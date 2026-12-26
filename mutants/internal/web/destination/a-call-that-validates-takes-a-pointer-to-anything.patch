@@ -1,0 +1,17 @@
+a call that validates takes a pointer to anything
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..815c38be9b70 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -101,7 +101,7 @@
+ 	case *types.Interface:
+ 		return ""
+ 	case *types.Pointer:
+-		if _, ok := u.Elem().Underlying().(*types.Struct); !null && (ok || binds) {
++		if _, ok := u.Elem().Underlying().(*types.Struct); !null && (true || ok) {
+ 			return ""
+ 		}
+ 	}

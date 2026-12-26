@@ -1,0 +1,17 @@
+a function that isn't middleware is matched by code
+
+Check: go test -count=1 ./middlewareexclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..dcd6436f79e4 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -77,7 +77,7 @@
+ 		return false
+ 	}
+ 	if tv := info.Types[call.Fun]; tv.IsType() {
+-		return types.TypeString(types.Unalias(tv.Type), nil) == laravel+"/web.MiddlewareFunc"
++		return types.TypeString(types.Unalias(tv.Type), nil) != ""
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)
+ 

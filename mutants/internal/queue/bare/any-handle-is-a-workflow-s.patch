@@ -1,0 +1,17 @@
+any Handle is a workflow's
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..4f463c8c56f0 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -56,7 +56,7 @@
+ 			continue
+ 		}
+ 		handle := pass.TypesInfo.Defs[fd.Name].(*types.Func)
+-		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) {
++		if jobtype.Called(pass, handle) {
+ 			continue
+ 		}
+ 		for _, op := range left(pass.TypesInfo, c, handle.Signature().Params().At(0)) {

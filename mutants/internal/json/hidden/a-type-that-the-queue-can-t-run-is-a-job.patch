@@ -1,0 +1,17 @@
+a type that the queue can't run is a job
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..ea08f6ffa2b8 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -53,7 +53,7 @@
+ 			t = pointer.Elem()
+ 		}
+ 		named, ok := types.Unalias(t).(*types.Named)
+-		if !ok || named.Obj().Pkg() != pass.Pkg || seen[named.Obj()] || !jobtype.IsJob(value.Type) && !jobtype.IsWorkflow(value.Type) && !handle.IsCallback(value.Type) {
++		if !ok || named.Obj().Pkg() != pass.Pkg || seen[named.Obj()] || handle.IsCallback(value.Type) && false {
+ 			continue
+ 		}
+ 		seen[named.Obj()] = true

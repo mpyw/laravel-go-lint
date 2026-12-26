@@ -1,0 +1,15 @@
+an empty Except loosens
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..636efc9a9a2f 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -386,5 +386,5 @@
+ 	}
+ 	lit, ok := ast.Unparen(value).(*ast.CompositeLit)
+ 
+-	return !ok || len(lit.Elts) > 0
++	return !ok || len(lit.Elts) >= 0
+ }

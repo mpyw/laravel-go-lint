@@ -1,0 +1,17 @@
+the analyzer's words of a name that isn't a string differ from the framework's
+
+Check: go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..77c140dfa8d8 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -22,7 +22,7 @@
+ // TestParametersAreReadAsTheFrameworkDoes holds to its source.
+ const (
+ 	notPairs  = "give the parameters as names and values in pairs, or as one urls.Params"
+-	notString = "the parameter name %v isn't a string"
++	notString = "the name %v isn't a string"
+ )
+ 
+ const generator = "(*go.laravel.com/urls.Generator)."

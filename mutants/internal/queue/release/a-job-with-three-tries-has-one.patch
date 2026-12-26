@@ -1,0 +1,17 @@
+a job with three tries has one
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..a85407e87068 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -121,7 +121,7 @@
+ func Single(field string, value constant.Value) bool {
+ 	switch field {
+ 	case "Tries":
+-		return value != nil && constant.Compare(value, token.LEQ, constant.MakeInt64(1))
++		return value != nil && true
+ 	case "RetryFor":
+ 		// One below zero sets no limit at all.
+ 		return value != nil && constant.Sign(value) == 0

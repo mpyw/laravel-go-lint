@@ -1,0 +1,17 @@
+a function literal of a function that is followed is read
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..95bdd64e2001 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -169,7 +169,7 @@
+ 		if !ok {
+ 			_, literal := n.(*ast.FuncLit)
+ 
+-			return !literal
++			return !literal || n != nil
+ 		}
+ 		for _, given := range f.Given(call) {
+ 			i := slices.Index(params, f.Source(decl.Body, given.Arg))

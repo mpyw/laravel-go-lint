@@ -1,0 +1,17 @@
+a function that may return registers all its channels
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..37acaf8ca38d 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -250,7 +250,7 @@
+ 	for _, ch := range added {
+ 		ch.Sure = ch.Sure && certain
+ 		w.earlier = append(w.earlier, ch)
+-		ch.Sure = ch.Sure && !w.left
++		ch.Sure = ch.Sure
+ 		w.found = append(w.found, ch)
+ 	}
+ 

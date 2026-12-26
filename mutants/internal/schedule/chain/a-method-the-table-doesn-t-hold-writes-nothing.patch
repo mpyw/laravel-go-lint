@@ -1,0 +1,17 @@
+a method the table doesn't hold writes nothing
+
+Check: go test -count=1 -run TestAnalyzeIsSilentPastAMethodTheTableDoesntHold ./internal/schedule/chain
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..482d3f00cf92 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -159,7 +159,7 @@
+ 	st := start(a, calls[0])
+ 	for i, call := range calls[1:] {
+ 		steps, ok := opsOf(a, call)
+-		if !ok {
++		if !ok && false {
+ 			return state{}
+ 		}
+ 		for _, s := range steps {

@@ -1,0 +1,17 @@
+a lifetime with a unit has a want
+
+Check: cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle
+
+diff --git a/testdata/infra/unitless/unitless.go b/testdata/infra/unitless/unitless.go
+index 51838595a7ff..b80c9887ff47 100644
+--- a/testdata/infra/unitless/unitless.go
++++ b/testdata/infra/unitless/unitless.go
+@@ -44,7 +44,7 @@
+ 	},
+ 
+ 	func(ctx context.Context) error { return cache.Lock(Name, seconds*time.Second).Block(ctx, time.Second) },
+-	func(ctx context.Context) error { return cache.Lock(Name, brief).Block(ctx, time.Second) },
++	func(ctx context.Context) error { return cache.Lock(Name, brief).Block(ctx, time.Second) }, // want `x`
+ 	func(ctx context.Context) error { return cache.Lock(Name, named).Block(ctx, time.Second) },
+ 	func(ctx context.Context) error { return cache.Lock(Name, 60_000_000_000).Block(ctx, time.Second) },
+ 	// The lifetime of the lock is that of RefreshFor.

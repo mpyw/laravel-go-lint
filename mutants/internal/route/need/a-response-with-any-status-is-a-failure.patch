@@ -1,0 +1,17 @@
+a response with any status is a failure
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..03defb3d0ae3 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -253,7 +253,7 @@
+ 	case "Abort", "Abortf", "WithStatus":
+ 		status := t.info.Types[call.Args[0]].Value
+ 
+-		return status != nil && constant.Compare(status, token.GEQ, constant.MakeInt64(http.StatusBadRequest))
++		return status != nil && constant.Compare(status, token.GEQ, constant.MakeInt64(http.StatusBadRequest - 400))
+ 	}
+ 
+ 	return false

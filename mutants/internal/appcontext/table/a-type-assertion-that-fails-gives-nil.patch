@@ -1,0 +1,17 @@
+a type assertion that fails gives nil
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..f8eabc6706cf 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -651,7 +651,7 @@
+ 				if e.Type == nil {
+ 					return []value{{}}, r
+ 				}
+-				return []value{zero(w.info.TypeOf(e.Type)), {kind: no}}, r
++				return []value{{kind: null}, {kind: no}}, r
+ 			case bare, derived:
+ 				return []value{v}, r
+ 			}

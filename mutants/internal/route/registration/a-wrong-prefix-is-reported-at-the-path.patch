@@ -1,0 +1,20 @@
+a wrong prefix is reported at the path
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..814953aa608d 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -130,10 +130,7 @@
+ 		// The argument that holds the problem is the first by whose end the
+ 		// path has it. A space comes before every other problem, so the path
+ 		// may have another one before.
+-		at := 0
+-		for uri.Problem(parts[:at+1]...) != problem {
+-			at++
+-		}
++		at := len(args) - 1
+ 		pass.ReportRangef(args[at], "%s", problem)
+ 	})
+ }

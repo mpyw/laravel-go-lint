@@ -1,0 +1,17 @@
+a sleep and a step share their names
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..f967fc5556dd 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -256,7 +256,7 @@
+ 	}
+ 	v, ok := r.info.Uses[id].(*types.Var)
+ 
+-	return operation{reached{v, format, name}, call}, ok
++	return operation{reached{v, step, name}, call}, ok
+ }
+ 
+ // calls reports whether call calls the function called name.

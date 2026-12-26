@@ -1,0 +1,17 @@
+what comes after a return runs
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..40079f625126 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -421,7 +421,7 @@
+ 				return false
+ 			}
+ 		case *ast.BlockStmt:
+-			if !inside && leaves(around.List) {
++			if !inside && leaves(around.List) && i < 0 {
+ 				return false
+ 			}
+ 		case *ast.CaseClause, *ast.CommClause:

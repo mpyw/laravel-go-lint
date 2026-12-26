@@ -1,0 +1,17 @@
+a struct type in parentheses isn't unwrapped
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/modeltag/modeltag.go b/modeltag/modeltag.go
+index 9d6ec3cf9cd5..b3dfefeac234 100644
+--- a/modeltag/modeltag.go
++++ b/modeltag/modeltag.go
+@@ -36,7 +36,7 @@
+ 		spec := cur.Node().(*ast.TypeSpec)
+ 		// type T (struct{ ... }) declares the same type as without the
+ 		// parentheses.
+-		st, ok := ast.Unparen(spec.Type).(*ast.StructType)
++		st, ok := spec.Type.(*ast.StructType)
+ 		if !ok || spec.TypeParams != nil || !hasTags(st) {
+ 			continue
+ 		}

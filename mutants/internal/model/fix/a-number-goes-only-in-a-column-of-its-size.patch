@@ -1,0 +1,17 @@
+a number goes only in a column of its size
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..3876e761a6da 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -316,7 +316,7 @@
+ // takes reports whether the framework's assign (model/hooks.go) can set a field of a type
+ // to a value of another: of the same type, or two numbers, or two texts.
+ func takes(field, value types.Type) bool {
+-	return types.Identical(field, value) || isNumber(field) && isNumber(value) || isText(field) && isText(value)
++	return types.Identical(field, value) || isText(field) && isText(value)
+ }
+ 
+ func isNumber(t types.Type) bool { return isBasic(t, types.IsInteger|types.IsFloat) }

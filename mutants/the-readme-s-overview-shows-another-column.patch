@@ -1,0 +1,17 @@
+the README's Overview shows another column
+
+Check: go test -count=1 -run Overview ./internal/readme
+
+diff --git a/README.md b/README.md
+index 39dcaaefbeb0..e15052a457cd 100644
+--- a/README.md
++++ b/README.md
+@@ -55,7 +55,7 @@
+ 
+ ```console
+ $ laravelgolint ./...
+-app/app.go:27:8: Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)
++app/app.go:27:9: Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)
+ app/app.go:28:9: Post has no column "titel": its columns are id, user_id, title (did you mean "title"?)
+ app/app.go:17:15: the user relationship reads Comment's user_id column, but Comment has no field for it (add the field UserID to Comment, or name its column with foreign_key)
+ ```

@@ -1,0 +1,17 @@
+a test's assertion that passes has a want
+
+Check: cd testdata && go test -count=1 -run TestAnAssertionOnARefusedPathFails ./oracle
+
+diff --git a/testdata/infra/disk/assert.go b/testdata/infra/disk/assert.go
+index 19a49a7ed213..25efa4dd72d5 100644
+--- a/testdata/infra/disk/assert.go
++++ b/testdata/infra/disk/assert.go
+@@ -14,7 +14,7 @@
+ 	func(files *laraveltest.Disk) {
+ 		files.AssertContents("../secret.txt", "x") // want `invalid argument: storage paths can't climb with \.\.$`
+ 	},
+-	func(files *laraveltest.Disk) { files.AssertExists("avatars/1.png") },
++	func(files *laraveltest.Disk) { files.AssertExists("avatars/1.png") }, // want `x`
+ 	func(files *laraveltest.Disk) { files.AssertMissing("avatars/2.png") },
+ 	func(files *laraveltest.Disk) { files.AssertContents("avatars/1.png", "x") },
+ }

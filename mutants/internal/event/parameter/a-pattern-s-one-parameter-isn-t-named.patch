@@ -1,0 +1,17 @@
+a pattern's one parameter isn't named
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..b05d0ee6c992 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -308,7 +308,7 @@
+ func (l lack) words(place string) string {
+ 	var braced, quoted []string
+ 	for _, name := range pattern.Parameters(l.pattern) {
+-		braced, quoted = append(braced, "{"+name+"}"), append(quoted, strconv.Quote(name))
++		braced, quoted = append(braced, name), append(quoted, strconv.Quote(name))
+ 	}
+ 	read := "read " + strings.Join(quoted, " or ")
+ 	if l.inferred {

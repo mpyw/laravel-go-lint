@@ -1,0 +1,17 @@
+the cache's work in a transaction is outside it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..001345adcee7 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -441,7 +441,7 @@
+ 			if work == nil {
+ 				continue
+ 			}
+-			if !to.inside {
++			if !to.inside || true {
+ 				c.openers = nil
+ 			}
+ 			c.finish = c.finish || to.finish

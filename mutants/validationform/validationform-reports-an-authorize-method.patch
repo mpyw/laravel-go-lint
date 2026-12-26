@@ -1,0 +1,17 @@
+validationform reports an Authorize method
+
+Check: go test -count=1 ./validationform
+
+diff --git a/validationform/validationform.go b/validationform/validationform.go
+index 0c1fa35f8b0c..5bb80616a60e 100644
+--- a/validationform/validationform.go
++++ b/validationform/validationform.go
+@@ -24,7 +24,7 @@
+ 	Requires: []*analysis.Analyzer{inspect.Analyzer},
+ 	Run: func(pass *analysis.Pass) (any, error) {
+ 		// webform reports a problem that only web.Request panics on.
+-		entry.Run(pass, func(p *form.Problem) bool { return p.Web == "" })
++		entry.Run(pass, func(p *form.Problem) bool { return true })
+ 		return nil, nil
+ 	},
+ }

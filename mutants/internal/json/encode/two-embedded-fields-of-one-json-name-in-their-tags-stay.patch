@@ -1,0 +1,17 @@
+two embedded fields of one JSON name in their tags stay
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..defc34e5922c 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -427,7 +427,7 @@
+ 		return len(f.index) < len(g.index)
+ 	}
+ 
+-	return f.named || !g.named
++	return !g.named
+ }
+ 
+ // An embed is a struct type whose fields are still to be read.

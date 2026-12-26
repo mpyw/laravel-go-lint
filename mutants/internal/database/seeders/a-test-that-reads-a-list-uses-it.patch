@@ -1,0 +1,17 @@
+a test that reads a list uses it
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..891c193731d4 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -66,7 +66,7 @@
+ func used(pass *analysis.Pass) map[types.Object]bool {
+ 	used := map[types.Object]bool{}
+ 	for id, obj := range pass.TypesInfo.Uses {
+-		if !strings.HasSuffix(pass.Fset.File(id.Pos()).Name(), "_test.go") {
++		if strings.HasSuffix(pass.Fset.File(id.Pos()).Name(), ".go") {
+ 			used[obj] = true
+ 		}
+ 	}

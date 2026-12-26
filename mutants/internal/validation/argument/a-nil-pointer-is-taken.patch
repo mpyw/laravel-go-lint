@@ -1,0 +1,17 @@
+a nil pointer is taken
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..cc2b4bbb17c2 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -62,7 +62,7 @@
+ 		// type it is called with, and an interface under it.
+ 		return ""
+ 	case *types.Pointer:
+-		if !momentIsNilPointer(info, e) {
++		if true || !momentIsNilPointer(info, e) {
+ 			return ""
+ 		}
+ 	}

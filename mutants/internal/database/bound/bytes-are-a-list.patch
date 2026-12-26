@@ -1,0 +1,17 @@
+bytes are a list
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..5c3efc9ffb6e 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -188,7 +188,7 @@
+ 		return false
+ 	}
+ 
+-	return !isBytes(t) && isItem(slice.Elem())
++	return isItem(slice.Elem())
+ }
+ 
+ // isItem reports whether a value of type t can be bound, as each item that db.In

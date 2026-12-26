@@ -1,0 +1,18 @@
+a model of a type defined as a string is a name
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..f40d2002310b 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -165,9 +165,6 @@
+ 		return nil, false
+ 	}
+ 	for i := 0; i < len(params); i += 2 {
+-		if !isString(info, params[i]) {
+-			return nil, false
+-		}
+ 		name, ok := registration.Text(info, params[i])
+ 		if !ok {
+ 			return nil, false

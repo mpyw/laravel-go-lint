@@ -1,0 +1,17 @@
+a search by meaning is sorted by two columns
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..7d67bd16acb5 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -131,7 +131,7 @@
+ 	}
+ 	mode := s.mode(step)
+ 	// Latest and Oldest panic on two columns.
+-	if mode == "" || column == nil || len(step.Args) > 1 {
++	if mode == "" || column == nil {
+ 		return
+ 	}
+ 	s.report(step.At, "", "a %s search of `%s` ranks its matches by similarity, so it can't also order them by `%s`; remove OrderBy, Latest, or Oldest, or search with text alone", mode, s.Model, constant.StringVal(column))

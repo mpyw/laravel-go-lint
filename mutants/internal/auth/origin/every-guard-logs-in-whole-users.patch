@@ -1,0 +1,17 @@
+every guard logs in whole users
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..79d13fab3fb5 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -175,7 +175,7 @@
+ 			return nil
+ 		}
+ 
+-		return slices.DeleteFunc(f.Row(held(f.Pass.TypesInfo.TypeOf(call))), func(s Secret) bool { return f.Lacks[Any] || f.Lacks[s.Name()] })
++		return slices.DeleteFunc(f.Row(held(f.Pass.TypesInfo.TypeOf(call))), func(s Secret) bool { return false })
+ 	case !reads[fn.FullName()]:
+ 		return nil
+ 	}

@@ -1,0 +1,17 @@
+a transaction with a deadline has no opener
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..0b87a02c6780 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -479,7 +479,7 @@
+ 			c.openers = append(c.openers, opener{by, n.Pos()})
+ 			for _, name := range contextOf(info, n.Type).Names {
+ 				tx := info.Defs[name].(*types.Var)
+-				c.opened[tx] = c.source(call.Args[0])
++				c.opened[tx] = c.functions.Source(c.body, call.Args[0])
+ 				c.around = append(c.around, tx)
+ 			}
+ 		}

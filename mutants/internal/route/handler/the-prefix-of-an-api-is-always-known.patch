@@ -1,0 +1,17 @@
+the prefix of an API is always known
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..aebaf81fc319 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -222,7 +222,7 @@
+ 		if e := fields["APIPrefix"]; e != nil {
+ 			prefix, ok = registration.Text(r.pass.TypesInfo, e)
+ 		}
+-		give(e, cmp.Or(prefix, "/api"), !ok)
++		give(e, cmp.Or(prefix, "/api"), !ok && false)
+ 	}
+ }
+ 

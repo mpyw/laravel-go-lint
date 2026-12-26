@@ -1,0 +1,17 @@
+a ^ may come after text
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..ce74d11c92e2 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -119,7 +119,7 @@
+ // without an OpRepeat.
+ func patternEnds(re *syntax.Regexp, from patternPlaces) patternPlaces {
+ 	switch re.Op {
+-	case syntax.OpBeginText:
++	case syntax.OpBeginLine:
+ 		return from & (patternAlone | patternStart)
+ 	case syntax.OpEndText:
+ 		return from & (patternAlone | patternEnd)

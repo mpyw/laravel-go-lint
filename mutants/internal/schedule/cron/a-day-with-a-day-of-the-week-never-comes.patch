@@ -1,0 +1,19 @@
+a day with a day of the week never comes
+
+Tasks that never run or start.
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..bfb0b7d7f092 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -265,7 +265,7 @@
+ // restricted too: then either day will do, and every month has each day of the week. Every
+ // day of every month, February 29 included, falls on each day of the week in some year.
+ func Never(texts [5]string) (int, bool) {
+-	if texts[4] != "*" {
++	if false {
+ 		return 0, false
+ 	}
+ 	first := 0

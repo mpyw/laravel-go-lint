@@ -1,0 +1,17 @@
+a method of an embedded type is the notifiable's own
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..ce3ad52b89bf 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -81,7 +81,7 @@
+ 	}
+ 	source := c.Method + "() " + path.Base(c.Route)
+ 	obj, index, _ := types.LookupFieldOrMethod(named, true, nil, c.Method)
+-	if len(index) != 1 {
++	if len(index) == 0 {
+ 		return schema.TypeWords("give %s a method %s", named, source)
+ 	}
+ 	if _, ok := obj.(*types.Func); !ok {

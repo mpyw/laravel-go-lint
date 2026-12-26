@@ -1,0 +1,17 @@
+a method of a value is one of the builder
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..f8a2e52e87f2 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -139,7 +139,7 @@
+ 	switch fn := ast.Unparen(fn).(type) {
+ 	case *ast.SelectorExpr:
+ 		method := r.info.Selections[fn]
+-		if method == nil || method.Kind() != types.MethodExpr {
++		if method == nil {
+ 			return false
+ 		}
+ 		r.chain.Steps = append(r.chain.Steps, Step{Name: fn.Sel.Name, At: fn.Sel, When: when})

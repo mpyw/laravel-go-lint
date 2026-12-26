@@ -1,0 +1,17 @@
+a child of another model is a parent
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..e22393b3ad6b 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -118,7 +118,7 @@
+ // another relationship that Has takes, or don't fit r, the name may be what is wrong.
+ func (s Site) OwnKey(r *schema.Relation) string {
+ 	given := s.Call.Related
+-	if s.Call.Factory == "" || !s.usable(given) || !s.holds(r, given) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
++	if s.Call.Factory == "" || !s.usable(given) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
+ 		return other.Kind != schema.BelongsTo && other.Kind != schema.MorphTo && s.holds(other, given)
+ 	}) {
+ 		return ""

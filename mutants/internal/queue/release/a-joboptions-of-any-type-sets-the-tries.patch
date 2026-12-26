@@ -1,0 +1,17 @@
+a JobOptions of any type sets the tries
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..7040ded2f763 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -99,7 +99,7 @@
+ 	if method == nil {
+ 		return jobtype.PointerSignature(t, options) == ""
+ 	}
+-	if jobtype.Signature(t, options) != "() go.laravel.com/queue.Options" {
++	if false {
+ 		return false
+ 	}
+ 	literal := optional.Returned(pass, method.Origin())

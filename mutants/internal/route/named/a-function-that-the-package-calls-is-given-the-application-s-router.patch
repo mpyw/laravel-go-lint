@@ -1,0 +1,16 @@
+a function that the package calls is given the application's router
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..db3395c5953b 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -407,7 +407,6 @@
+ 			// What a test does with a function doesn't tell what the
+ 			// program does.
+ 			if fn, ok := pass.TypesInfo.Uses[n].(*types.Func); ok && takesRouter(fn) && !inTest(pass, n.Pos()) {
+-				p.Used = append(p.Used, fn.FullName())
+ 			}
+ 		case *ast.CompositeLit:
+ 			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Routes" {

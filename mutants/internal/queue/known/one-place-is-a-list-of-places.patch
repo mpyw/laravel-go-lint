@@ -1,0 +1,17 @@
+one place is a list of places
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..f0fa7b03f163 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -281,7 +281,7 @@
+ 		places = append(slices.Clone(places[:3]), fmt.Sprintf("%d more", more))
+ 	}
+ 	last := len(places) - 1
+-	if last == 0 {
++	if last < 0 {
+ 		return places[0]
+ 	}
+ 

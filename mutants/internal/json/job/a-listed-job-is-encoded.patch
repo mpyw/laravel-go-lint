@@ -1,0 +1,17 @@
+a listed job is encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..572830f109b3 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -28,7 +28,7 @@
+ // job too, and so do the fakes of a test (readBack, queue/models.go:381).
+ func Run(pass *analysis.Pass) {
+ 	for _, job := range dispatch.Jobs(pass) {
+-		if job.How != dispatch.Listed && jobtype.IsJob(job.Type) {
++		if jobtype.IsJob(job.Type) {
+ 			report(pass, job, stored.Value{Act: "dispatch of %s", Back: "the queue can't read %s back", In: "Handle"})
+ 		}
+ 	}

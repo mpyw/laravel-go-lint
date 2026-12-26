@@ -1,0 +1,17 @@
+a page's field that isn't exported gives a prop
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..3c03ff860567 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -289,7 +289,7 @@
+ 			}
+ 			continue
+ 		}
+-		if !f.Exported() {
++		if false {
+ 			continue
+ 		}
+ 		if _, ok := f.Type().Underlying().(*types.Pointer); ok && inlined {

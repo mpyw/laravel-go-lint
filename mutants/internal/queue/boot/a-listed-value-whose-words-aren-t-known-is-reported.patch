@@ -1,0 +1,19 @@
+a listed value whose words aren't known is reported
+
+The listed jobs that stop the boot, the queuejob analyzer.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..db45264a9ac3 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -150,7 +150,7 @@
+ 		return []string{k.none}
+ 	}
+ 	for _, r := range k.refusals(pass, t) {
+-		if words := hint.Add(schema.TypeWords(r.words, t), r.hint); words != "" {
++		if words := hint.Add(schema.TypeWords(r.words, t), r.hint); words != "" || true {
+ 			all = append(all, words)
+ 		}
+ 	}

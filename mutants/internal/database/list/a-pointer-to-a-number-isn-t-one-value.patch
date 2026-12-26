@@ -1,0 +1,17 @@
+a pointer to a number isn't one value
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..10a8759e8eac 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -110,7 +110,7 @@
+ // text, or a bool, or a pointer to one. A pointer to a list or a map isn't, nor is SQL.
+ func isOne(t types.Type) bool {
+ 	if p, ok := t.Underlying().(*types.Pointer); ok {
+-		t = p.Elem()
++		_ = p
+ 	}
+ 	b, ok := t.Underlying().(*types.Basic)
+ 

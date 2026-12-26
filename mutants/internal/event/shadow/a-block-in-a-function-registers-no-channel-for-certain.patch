@@ -1,0 +1,19 @@
+a block in a function registers no channel for certain
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..96d4bc494160 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -221,9 +221,7 @@
+ 	for _, stmt := range block.List {
+ 		switch stmt := stmt.(type) {
+ 		case *ast.BlockStmt:
+-			w.block(stmt)
+-
+-			continue
++			_ = stmt
+ 		case *ast.ExprStmt:
+ 			if call, ok := ast.Unparen(stmt.X).(*ast.CallExpr); ok && w.call(call, true) {
+ 				continue

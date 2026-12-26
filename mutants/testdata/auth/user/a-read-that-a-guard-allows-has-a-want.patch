@@ -1,0 +1,17 @@
+a read that a guard allows has a want
+
+Check: cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle
+
+diff --git a/testdata/auth/user/user.go b/testdata/auth/user/user.go
+index 14fb6d44cb80..74b9181b2056 100644
+--- a/testdata/auth/user/user.go
++++ b/testdata/auth/user/user.go
+@@ -187,7 +187,7 @@
+ 		views(&Team{ID: 1}).Allowed(r) // want `Allowed of an auth\.GuestAbility\[user\.Team\] panics on every call, since no guard can log in a user of that type: use an ability of the type that auth\.Session or auth\.Via logs in, and check there what this user may do, or, if that is user\.Team, give it the methods of auth\.Authenticatable$`
+ 	},
+ 	func(r *web.Request) {
+-		auth.User[Member](r)
++		auth.User[Member](r) // want `auth\.User\[user\.Member\] panics on every call`
+ 		r.User[Member]()
+ 		auth.Authorize(r, edits(&Team{ID: 1}))
+ 		auth.Can(r, edits(&Team{ID: 1}))

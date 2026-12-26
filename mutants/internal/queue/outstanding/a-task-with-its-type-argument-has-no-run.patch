@@ -1,0 +1,17 @@
+a task with its type argument has no run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..8ef8e72a78db 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -239,7 +239,7 @@
+ 	}
+ 	fun := ast.Unparen(call.Fun)
+ 	if instance, ok := fun.(*ast.IndexExpr); ok {
+-		fun = ast.Unparen(instance.X)
++		_ = instance
+ 	}
+ 	selector, ok := fun.(*ast.SelectorExpr)
+ 	if !ok {

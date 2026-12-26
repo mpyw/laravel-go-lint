@@ -1,0 +1,17 @@
+the value in an interface has the type of its struct
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..456de0b5822d 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -152,7 +152,7 @@
+ 		outer, _ := lastOurs(pass, root, f.at)
+ 
+ 		// What an interface holds has the type that the user gives it.
+-		return outer, given || last != ""
++		return outer, given
+ 	}
+ 
+ 	return last, given

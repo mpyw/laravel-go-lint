@@ -1,0 +1,17 @@
+a shared call that gives both results has two
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..a54db165b371 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -113,7 +113,7 @@
+ 		c.read[body] = true
+ 		ast.Inspect(body, func(n ast.Node) bool {
+ 			result, ok := n.(*ast.ReturnStmt)
+-			if ok && len(result.Results) == 2 && c.TypesInfo.Types[result.Results[1]].IsNil() {
++			if ok && c.TypesInfo.Types[result.Results[1]].IsNil() {
+ 				c.props(result.Results[0], "shared", map[string]bool{})
+ 			}
+ 			_, nested := n.(*ast.FuncLit)

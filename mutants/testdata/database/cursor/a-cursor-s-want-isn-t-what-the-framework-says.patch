@@ -1,0 +1,17 @@
+a cursor's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestAQueryInTheLoopOfACursorIsRefused ./oracle
+
+diff --git a/testdata/database/cursor/cursor.go b/testdata/database/cursor/cursor.go
+index b7193ae75dc5..53bc0be82e44 100644
+--- a/testdata/database/cursor/cursor.go
++++ b/testdata/database/cursor/cursor.go
+@@ -45,7 +45,7 @@
+ 					return err
+ 				}
+ 				m.Name += "!"
+-				if err := model.Save(tx, &m); err != nil { // want `a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries`
++				if err := model.Save(tx, &m); err != nil { // want `a cursor holds the transaction's connection until its loop ends: read the rows with Get first when the loop needs to run queries`
+ 					return err
+ 				}
+ 			}

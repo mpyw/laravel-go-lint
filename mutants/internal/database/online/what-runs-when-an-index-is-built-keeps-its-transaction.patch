@@ -1,0 +1,17 @@
+what runs when an index is built keeps its transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..2225623c2d1b 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -198,7 +198,7 @@
+ 			return false
+ 		}
+ 		cond, ok := ast.Unparen(first.Cond).(*ast.BinaryExpr)
+-		if !ok || cond.Op != token.NEQ || !null(cond.Y) {
++		if !ok || cond.Op == token.ILLEGAL || !null(cond.Y) {
+ 			return false
+ 		}
+ 		// A function with a result has more than an if without an else.

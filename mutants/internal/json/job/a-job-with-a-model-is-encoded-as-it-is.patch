@@ -1,0 +1,17 @@
+a job with a model is encoded as it is
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..1197aea20b1d 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -93,7 +93,7 @@
+ 		fields, tags = append(fields, f), append(tags, s.Tag(i))
+ 	}
+ 	switch {
+-	case !models:
++	case true || !models:
+ 		return t
+ 	case embeds:
+ 		return unknown

@@ -1,0 +1,17 @@
+each return of JobOptions has a value
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..ceb61ce4a999 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -43,7 +43,7 @@
+ 				continue
+ 			}
+ 			ast.Inspect(method.Body, func(n ast.Node) bool {
+-				if result, ok := n.(*ast.ReturnStmt); ok && len(result.Results) == 1 {
++				if result, ok := n.(*ast.ReturnStmt); ok {
+ 					if literal, ok := ast.Unparen(result.Results[0]).(*ast.CompositeLit); ok {
+ 						check(pass, literal)
+ 					}

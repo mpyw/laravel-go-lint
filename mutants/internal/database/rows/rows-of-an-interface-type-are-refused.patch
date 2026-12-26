@@ -1,0 +1,19 @@
+rows of an interface type are refused
+
+The rows of db.Rows, dbquery's check of what an insert writes.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..ff10353c2598 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -52,7 +52,7 @@
+ 	switch list := t.Underlying().(type) {
+ 	case *types.Slice:
+ 		row = list.Elem()
+-	case *types.Array, *types.Interface:
++	case *types.Array:
+ 		// An array may have no items.
+ 		return nil, ""
+ 	default:

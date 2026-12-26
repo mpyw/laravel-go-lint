@@ -1,0 +1,17 @@
+a deferred sleep runs where it is written
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..3b3abfa7ceea 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -179,7 +179,7 @@
+ 			switch n := n.(type) {
+ 			case *ast.LabeledStmt:
+ 				over = true
+-			case *ast.FuncLit, *ast.GoStmt, *ast.DeferStmt:
++			case *ast.FuncLit:
+ 				// It runs at another time.
+ 				over = r.mentions(n, t)
+ 

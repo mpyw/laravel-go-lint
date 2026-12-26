@@ -1,0 +1,18 @@
+a step that Go starts has no name
+
+The names that a run of a workflow reaches twice, the workflow analyzer.
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..76fed80882df 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -50,7 +50,6 @@
+ var operations = map[string]string{
+ 	run + "Step":         step,
+ 	run + "Do":           step,
+-	run + "Go":           step,
+ 	run + "Sleep":        sleep,
+ 	run + "SleepUntil":   sleep,
+ 	run + "WaitFor":      wait,

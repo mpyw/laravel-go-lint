@@ -1,0 +1,17 @@
+an optional value is compared as it is
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..bed5dfc84e4c 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -131,7 +131,7 @@
+ // writesAnyway reports whether a value of type t isn't compared as it is: an encrypted one
+ // is written again when a previous key decrypted it, and an optional one is unwrapped.
+ func writesAnyway(t types.Type) bool {
+-	return has(t, "UsesPreviousKey") || has(t, "OptionalValue")
++	return has(t, "UsesPreviousKey")
+ }
+ 
+ func has(t types.Type, method string) bool {

@@ -1,0 +1,19 @@
+a limit below 1 is the default one
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..4d74ec64cacd 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -334,7 +334,9 @@
+ 			return
+ 		}
+ 		// MaxSteps takes a limit below 1 as 1 (ai/agent.go:202, :559).
+-		most = max(n, 1)
++		if n >= 1 {
++			most = n
++		}
+ 	case repairs != nil:
+ 		// RepairUnknownTools adds a step to a limit that MaxSteps didn't set
+ 		// (ai/loop.go:37). One that isn't constant may.

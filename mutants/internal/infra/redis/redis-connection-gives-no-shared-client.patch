@@ -1,0 +1,17 @@
+redis.Connection gives no shared client
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..08ce67092b5c 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -50,7 +50,7 @@
+ // clients are the functions that give a client of the application's registry, and
+ // changes the methods that take a client out of it.
+ var (
+-	clients = []string{redis + "From", redis + "Connection"}
++	clients = []string{redis + "From"}
+ 	changes = []string{methods + "Add", methods + "Remove"}
+ )
+ 

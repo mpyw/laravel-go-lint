@@ -1,0 +1,17 @@
+a mailable that wraps another changes nothing
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..8ce0f3573e2b 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -310,7 +310,7 @@
+ 				return
+ 			}
+ 			used[fn.Origin()] = true
+-			anyOf = anyOf || types.IsInterface(fn.Signature().Recv().Type())
++			anyOf = anyOf || false && types.IsInterface(fn.Signature().Recv().Type())
+ 		case *ast.TypeAssertExpr:
+ 			anyOf = anyOf || isNamed(pass.TypesInfo.TypeOf(n.X), mailPath, "Mailable")
+ 		}

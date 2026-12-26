@@ -1,0 +1,17 @@
+the last name that two fields have is reported
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..f3d8addd5bba 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -601,7 +601,7 @@
+ 		for _, f := range found {
+ 			if again[f.name] == nil {
+ 				fields = append(fields, f)
+-			} else if twice == nil {
++			} else {
+ 				twice = &twiceNamed{f.name, f.index, again[f.name]}
+ 			}
+ 			hidden[f.name] = true

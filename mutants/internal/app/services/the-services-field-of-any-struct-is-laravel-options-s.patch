@@ -1,0 +1,17 @@
+the Services field of any struct is laravel.Options's
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..0b7b7dcc14c5 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -211,7 +211,7 @@
+ 			}
+ 			switch obj := pass.TypesInfo.Uses[n].(type) {
+ 			case *types.Var:
+-				if obj.Name() == "Services" && obj.Pkg().Path() == laravel {
++				if obj.Name() == "Services" && obj.Pkg() != nil {
+ 					fact.Unknown = true
+ 				}
+ 			case *types.Func:

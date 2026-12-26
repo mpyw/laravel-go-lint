@@ -1,0 +1,17 @@
+a wrong name is reported at its call
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..1af42e04e5fe 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -80,7 +80,7 @@
+ 			// The framework stops at the first name that isn't a string. One
+ 			// of an interface type may hold a string.
+ 			if name, ok := printed.Of(pass.TypesInfo, params[i]); ok {
+-				pass.ReportRangef(params[i], notString, name)
++				pass.ReportRangef(call, notString, name)
+ 			}
+ 
+ 			return

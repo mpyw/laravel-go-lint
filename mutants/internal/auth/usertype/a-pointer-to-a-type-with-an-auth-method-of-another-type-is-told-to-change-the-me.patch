@@ -1,0 +1,17 @@
+a pointer to a type with an auth method of another type is told to change the method
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..9320eb8ed3bf 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -129,7 +129,7 @@
+ 	format += r.fix + loggedIn + r.then
+ 	// A pointer or an interface with the methods is still no user of a guard for a
+ 	// struct, and then there is no report.
+-	if holder != user {
++	if holder != nil {
+ 		if change := implement(pass, user, holder, method.Name(), wrong); change != "" {
+ 			return schema.TypeWords(format+", or, if that is %s, "+change, user, user)
+ 		}

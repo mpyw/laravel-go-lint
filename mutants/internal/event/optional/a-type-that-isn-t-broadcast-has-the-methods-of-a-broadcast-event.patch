@@ -1,0 +1,17 @@
+a type that isn't broadcast has the methods of a broadcast event
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..0d857c17c29e 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -136,7 +136,7 @@
+ 	}
+ 	for _, e := range events {
+ 		for _, m := range shaping {
+-			if isBroadcast(e.Type) && first(e.Type, m) {
++			if first(e.Type, m) {
+ 				reportReceiver(pass, e.Type, m, "event", e.At)
+ 				if !declaredByEvent(e.Type, m) {
+ 					reportSignature(pass, e.Type, m, e.At)

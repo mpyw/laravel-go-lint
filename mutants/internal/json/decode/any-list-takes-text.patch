@@ -1,0 +1,15 @@
+any list takes text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..da70074d8dd7 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -126,5 +126,5 @@
+ 	}
+ 	basic, ok := elem.Underlying().(*types.Basic)
+ 
+-	return ok && basic.Kind() == types.Uint8
++	return ok && basic != nil
+ }

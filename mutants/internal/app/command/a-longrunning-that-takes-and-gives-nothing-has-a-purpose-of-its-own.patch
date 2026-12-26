@@ -1,0 +1,17 @@
+a LongRunning that takes and gives nothing has a purpose of its own
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..1fd8cca8d841 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -101,7 +101,7 @@
+ 
+ // isSwitch reports whether sig is that of a method that turns something on: it gives a
+ // bool, or takes and gives nothing.
+-func isSwitch(sig *types.Signature) bool { return isEmpty(sig) || names(sig.Results(), "bool") }
++func isSwitch(sig *types.Signature) bool { return names(sig.Results(), "bool") }
+ 
+ // names reports whether one of vars is of one of wanted, or a pointer or a slice of it.
+ func names(vars *types.Tuple, wanted ...string) bool {

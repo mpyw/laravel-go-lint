@@ -1,0 +1,17 @@
+a goto passes no channel
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..179847f1e9d8 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -197,7 +197,7 @@
+ 
+ 		return true
+ 	})
+-	if jumps {
++	if jumps && false {
+ 		return nil
+ 	}
+ 	w := &walk{checker: c, on: v}

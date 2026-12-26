@@ -1,0 +1,17 @@
+a query with a Select has every column
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..ee098cf1078e 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -33,7 +33,7 @@
+ // reads are the functions that give whole rows. A model.Builder reads every column, since
+ // its Select gives a db.Query.
+ var reads = map[string]bool{
+-	modelPath + ".Find":                              true,
++	modelPath + ".Find":                              true, "(*go.laravel.com/db.Query).Get": true,
+ 	modelPath + ".FindMany":                          true,
+ 	modelPath + ".Fresh":                             true,
+ 	"(*" + modelPath + ".Builder[T]).Get":            true,

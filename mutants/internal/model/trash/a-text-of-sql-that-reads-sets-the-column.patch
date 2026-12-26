@@ -1,0 +1,17 @@
+a text of SQL that reads sets the column
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..12049cde0a1a 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -321,7 +321,7 @@
+ 		}
+ 	}
+ 
+-	return !strings.Contains(text, " ") || setting.MatchString(text)
++	return strings.Contains(text, " ") || setting.MatchString(text)
+ }
+ 
+ func isField(e ast.Expr) bool {

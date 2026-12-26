@@ -1,0 +1,17 @@
+a guard given to Or isn't read
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..b129e0c88340 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -228,7 +228,7 @@
+ func guards(info *types.Info, call *ast.CallExpr) bool {
+ 	fn := typeutil.StaticCallee(info, call)
+ 
+-	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == authPath && (fn.Name() == "Via" || fn.Name() == "Or") && len(call.Args) == 1
++	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == authPath && (fn.Name() == "Via") && len(call.Args) == 1
+ }
+ 
+ // userResult returns U when signature gives (*U, error), or nil.

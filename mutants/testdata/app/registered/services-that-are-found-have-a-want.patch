@@ -1,0 +1,17 @@
+services that are found have a want
+
+Check: cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle
+
+diff --git a/testdata/app/registered/registered.go b/testdata/app/registered/registered.go
+index 7f65d0ebafe4..b0d75777125b 100644
+--- a/testdata/app/registered/registered.go
++++ b/testdata/app/registered/registered.go
+@@ -138,7 +138,7 @@
+ 	func() func(env *config.Env, app *laravel.App) any {
+ 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Shelf](ctx) }
+ 
+-		return laravel.BuildServices(newShelf)
++		return laravel.BuildServices(newShelf) // want `laravel\.ServicesOf\[\*registered\.Shelf\] panics, since newShelf returns a pointer and laravel\.BuildServices adds another, which makes a \*registered\.Shelf: declare newShelf to return registered\.Shelf, not \*registered\.Shelf$`
+ 	},
+ 	// Nobody writes this, but it is what the application holds.
+ 	func() func(env *config.Env, app *laravel.App) any {

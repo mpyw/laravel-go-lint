@@ -1,0 +1,17 @@
+a struct holds only its own fields
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..d36c54519f2a 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -160,7 +160,7 @@
+ 		return holds(u.Elem(), inner)
+ 	case *types.Struct:
+ 		for i := range u.NumFields() {
+-			if holds(u.Field(i).Type(), inner) {
++			if sameMemory(u.Field(i).Type(), inner) {
+ 				return true
+ 			}
+ 		}

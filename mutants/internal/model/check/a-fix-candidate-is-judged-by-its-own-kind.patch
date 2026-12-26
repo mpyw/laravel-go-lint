@@ -1,0 +1,17 @@
+a fix candidate is judged by its own kind
+
+Check: go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..3cd1f1a29850 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -522,7 +522,7 @@
+ 	for _, r := range m.Relations {
+ 		// A name is judged by the relationship it finds, which isn't r
+ 		// when two relationships share a name.
+-		if found := m.Relation(r.Name); (last || found.Kind != schema.MorphTo) && !slices.Contains(names, r.Name) {
++		if found := r; (last || found.Kind != schema.MorphTo) && !slices.Contains(names, r.Name) {
+ 			names = append(names, r.Name)
+ 		}
+ 	}

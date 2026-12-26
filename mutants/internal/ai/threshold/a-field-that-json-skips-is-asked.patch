@@ -1,0 +1,17 @@
+a field that JSON skips is asked
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/threshold/threshold.go b/internal/ai/threshold/threshold.go
+index 779c32d4b5c0..e2f795f8aed2 100644
+--- a/internal/ai/threshold/threshold.go
++++ b/internal/ai/threshold/threshold.go
+@@ -80,7 +80,7 @@
+ 		if !field.Exported() || strings.TrimSpace(tag.Get("ask")) == "" {
+ 			continue
+ 		}
+-		if name, _, _ := strings.Cut(tag.Get("json"), ","); name == "-" {
++		if name, _, _ := strings.Cut(tag.Get("json"), ","); name == "none" {
+ 			continue
+ 		}
+ 		if basic, ok := field.Type().Underlying().(*types.Basic); !ok || basic.Info()&types.IsBoolean == 0 {

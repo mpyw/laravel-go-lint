@@ -1,0 +1,17 @@
+a field without a name in its tag has none
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..4a477df1eaac 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -510,7 +510,7 @@
+ 				}
+ 			}
+ 			if !f.named {
+-				f.name = v.Name()
++				_ = f.name
+ 			}
+ 			if other, ok := names[f.name]; ok {
+ 				return nil, refuse(renamed(other, v), "Go struct fields %s and %s conflict over JSON object name %q", other.Name(), v.Name(), f.name)

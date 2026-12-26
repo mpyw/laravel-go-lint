@@ -1,0 +1,17 @@
+an error that a function literal changes is given back as it is
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..ccc04b3411b9 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -412,7 +412,7 @@
+ 		case *ast.DeferStmt:
+ 			certain = false
+ 		case *ast.FuncLit:
+-			certain = certain && !m.uses(n, m.failure)
++			_ = n
+ 		case *ast.UnaryExpr:
+ 			if n.Op == token.AND && m.is(n.X, m.failure) {
+ 				certain = false

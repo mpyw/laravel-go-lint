@@ -1,0 +1,17 @@
+another value of the call reads nothing
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..dbc6be759bca 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -234,7 +234,7 @@
+ 		}
+ 	}
+ 	ast.Inspect(stack[1], func(n ast.Node) bool {
+-		if n == nil || skipped[n] || n.Pos() >= call.End() {
++		if n == nil || skipped[n] || n.Pos() >= call.Pos() {
+ 			return false
+ 		}
+ 		switch n := n.(type) {

@@ -1,0 +1,17 @@
+an unexported embedded field with a JSON name may have any type
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..dbce62f6c0c8 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -502,7 +502,7 @@
+ 			if !v.Exported() {
+ 				inner := indirect(f.typ)
+ 				if _, ok := inner.Underlying().(*types.Struct); !ok {
+-					return nil, refuse(nameless(v), "Go struct field %s is not exported", v.Name())
++					return nil, nil
+ 				}
+ 				// It can't call a method of such a field.
+ 				if has(inner, marshalMethods) || has(inner, unmarshalMethods) || o.omitzero && has(inner, []string{"IsZero"}) {

@@ -1,0 +1,17 @@
+a word in capitals is a part of the next
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..68127184a416 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -165,7 +165,7 @@
+ 	runes := []rune(name)
+ 	for i := range runes {
+ 		// A word ends before the next capital, and at the last of several: HTTPRequest.
+-		if i+1 < len(runes) && (!unicode.IsUpper(runes[i+1]) || unicode.IsUpper(runes[i]) && (i+2 == len(runes) || !unicode.IsLower(runes[i+2]))) {
++		if i+1 < len(runes) && (!unicode.IsUpper(runes[i+1]) || unicode.IsUpper(runes[i])) {
+ 			continue
+ 		}
+ 		word := strings.ToLower(string(runes[start : i+1]))

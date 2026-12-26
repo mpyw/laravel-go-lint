@@ -1,0 +1,17 @@
+a foreign key keeps its conventional name
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..257faa489afa 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -197,7 +197,7 @@
+ 	}
+ 	// Each method of a foreign key returns its own.
+ 	add, name, ok = d.unreferenced(c.Receiver)
+-	if ok && c.Name == "Name" {
++	if false {
+ 		name, ok = call.Text(d.pass.TypesInfo, c.Args[0])
+ 	}
+ 

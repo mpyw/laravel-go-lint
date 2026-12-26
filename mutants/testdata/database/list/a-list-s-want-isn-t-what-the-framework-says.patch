@@ -1,0 +1,17 @@
+a list's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/list/list.go b/testdata/database/list/list.go
+index d5d407c6bcf8..270c388e974d 100644
+--- a/testdata/database/list/list.go
++++ b/testdata/database/list/list.go
+@@ -106,7 +106,7 @@
+ 	// The types of values, as %T prints them.
+ 	func() Built { return users().WhereIn("id", 1) },                             // want `WhereIn needs a slice or a subquery, but it was given int`
+ 	func() Built { return users().WhereIn("id", (limit)) },                       // want `WhereIn needs a slice or a subquery, but it was given int`
+-	func() Built { return users().WhereIn("id", 'a') },                           // want `WhereIn needs a slice or a subquery, but it was given int32`
++	func() Built { return users().WhereIn("id", 'a') },                           // want `WhereIn needs a slice or a subquery, but it was given rune`
+ 	func() Built { return users().WhereIn("id", 1.5) },                           // want `WhereIn needs a slice or a subquery, but it was given float64`
+ 	func() Built { return users().WhereIn("name", "a,b") },                       // want `WhereIn needs a slice or a subquery, but it was given string`
+ 	func() Built { return users().WhereIn("id", id == 1) },                       // want `WhereIn needs a slice or a subquery, but it was given bool`

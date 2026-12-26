@@ -1,0 +1,17 @@
+a constant hides its unit
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..4d87d884ad86 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -171,7 +171,7 @@
+ 		id, _ := n.(*ast.Ident)
+ 		if named, ok := r.pass.TypesInfo.Uses[id].(*types.Const); ok {
+ 			if value := r.declared(named); value != nil {
+-				found = found || r.hasUnit(value)
++				_ = value
+ 			} else if basic, ok := named.Type().(*types.Basic); !ok || basic.Info()&types.IsUntyped == 0 {
+ 				found = true
+ 			}

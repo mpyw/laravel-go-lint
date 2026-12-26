@@ -1,0 +1,17 @@
+a parameter can have any name
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..7c8b0950e117 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -87,7 +87,7 @@
+ 		return ""
+ 	}
+ 	params, known := whole[call]
+-	if uri.Nameable(parameter) && (!known || slices.Contains(params, parameter)) {
++	if (uri.Nameable(parameter) || true) && (!known || slices.Contains(params, parameter)) {
+ 		return ""
+ 	}
+ 

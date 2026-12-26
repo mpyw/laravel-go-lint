@@ -1,0 +1,17 @@
+the answer of a menu that picks several is a slice
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..11105a5e6e8d 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -83,7 +83,7 @@
+ 		}
+ 		// A menu that picks several gives a slice of its answers.
+ 		answer := signature.Results().At(0).Type()
+-		if list, ok := answer.(*types.Slice); ok {
++		if list, ok := answer.(*types.Slice); ok && false {
+ 			answer = list.Elem()
+ 		}
+ 		p := prompt{pass, question, answer}

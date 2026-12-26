@@ -1,0 +1,17 @@
+a constraint's pattern has a want that isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestMatchesPanicsExactlyOnThePatternsReported ./oracle
+
+diff --git a/testdata/route/constraint/pattern.go b/testdata/route/constraint/pattern.go
+index c11c0c227806..a481e157393d 100644
+--- a/testdata/route/constraint/pattern.go
++++ b/testdata/route/constraint/pattern.go
+@@ -14,7 +14,7 @@
+ 	func() { _ = (routing.Matches)(("(a")) },      // want "routing\\.Matches: error parsing regexp: missing closing \\): `\\^\\(\\?:\\(a\\)\\$`"
+ 	func() { _ = routing.Matches("a)") },          // want "routing\\.Matches: error parsing regexp: unexpected \\): `\\^\\(\\?:a\\)\\)\\$`"
+ 	func() { _ = routing.Matches("(?=x)") },       // want "routing\\.Matches: error parsing regexp: invalid or unsupported Perl syntax: `\\(\\?=`"
+-	func() { _ = routing.Matches("*a") },          // want "routing\\.Matches: error parsing regexp: missing argument to repetition operator: `\\*`"
++	func() { _ = routing.Matches("*a") },          // want "routing\\.Matches: error parsing regexp: missing argument for repetition operator: `\\*`"
+ 	func() { _ = routing.Matches(`(a)\1`) },       // want "routing\\.Matches: error parsing regexp: invalid escape sequence: `\\\\1`"
+ 
+ 	// These compile alone, and not in the group that Matches puts them in.

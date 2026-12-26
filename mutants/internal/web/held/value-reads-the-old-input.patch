@@ -1,0 +1,17 @@
+Value reads the old input
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..0ab879dc4667 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -159,7 +159,7 @@
+ 		words += ", but " + as
+ 	}
+ 	get := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+-	if get.Sel.Name == "Get" && r.pass.TypesInfo.Types[get.X].IsValue() && returns(t, map[types.Type]bool{}) {
++	if r.pass.TypesInfo.Types[get.X].IsValue() && returns(t, map[types.Type]bool{}) {
+ 		words += ": read it with " + types.ExprString(get.X) + ".Value[" + name + "](" + types.ExprString(call.Args[0]) + ")"
+ 	}
+ 	r.pass.ReportRangef(at, "%s", words)

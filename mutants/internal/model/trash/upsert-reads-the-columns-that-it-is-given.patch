@@ -1,0 +1,17 @@
+Upsert reads the columns that it is given
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..c7318148502b 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -316,7 +316,7 @@
+ 		}
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(info, parent)
+-		if fn != nil && fn.Pkg() != nil && strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/") && !slices.Contains(writers, fn.Name()) {
++		if fn != nil && fn.Pkg() != nil && strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/") {
+ 			return setting.MatchString(text)
+ 		}
+ 	}

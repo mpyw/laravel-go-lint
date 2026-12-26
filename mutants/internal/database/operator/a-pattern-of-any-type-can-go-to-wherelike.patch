@@ -1,0 +1,17 @@
+a pattern of any type can go to WhereLike
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..e53edec876cc 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -76,7 +76,7 @@
+ 		if list.Holds(value) {
+ 			return "use " + to + ", which takes no operator"
+ 		}
+-	case types.Identical(value, types.Typ[types.String]):
++	case value != nil:
+ 		return "use " + to + ", with false to ignore case"
+ 	}
+ 

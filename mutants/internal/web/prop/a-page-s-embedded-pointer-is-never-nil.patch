@@ -1,0 +1,17 @@
+a page's embedded pointer is never nil
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..d051c4e46636 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -292,7 +292,7 @@
+ 		if !f.Exported() {
+ 			continue
+ 		}
+-		if _, ok := f.Type().Underlying().(*types.Pointer); ok && inlined {
++		if _, ok := f.Type().Underlying().(*types.Pointer); ok && inlined && false {
+ 			return false
+ 		}
+ 		fields[cmp.Or(name, f.Name())] = field{f, t, strings.Contains(options, "omitzero") || strings.Contains(options, "omitempty")}

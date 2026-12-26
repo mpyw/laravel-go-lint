@@ -1,0 +1,17 @@
+a lookup that another package gives to auth has no fact
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..a9374e92826a 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -107,7 +107,7 @@
+ 		faults := faultsOf(pass.TypesInfo, found)
+ 		if found.method != nil && !slices.ContainsFunc(given, func(g provider) bool { return g.method == found.method }) {
+ 			if len(faults) > 0 {
+-				pass.ExportObjectFact(found.method, &Fact{faults[0].fix})
++				_ = faults
+ 			}
+ 
+ 			continue

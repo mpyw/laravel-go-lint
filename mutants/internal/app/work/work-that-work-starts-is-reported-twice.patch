@@ -1,0 +1,17 @@
+work that work starts is reported twice
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..39aec2de8ed9 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -639,7 +639,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+ 			// Run reads work that is started here with the call that is given it.
+-			if c.works.apart[n] {
++			if false {
+ 				return false
+ 			}
+ 			if inner := contextOf(info, n.Type); inner != nil {

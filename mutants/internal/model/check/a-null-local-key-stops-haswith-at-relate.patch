@@ -1,0 +1,17 @@
+a null local key stops HasWith at Relate
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..1b17ac644e0d 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -715,7 +715,7 @@
+ 	// zero value of its type.
+ 	switch zeroKey(local) {
+ 	case nullKey:
+-		return true
++		return false
+ 	case unknownKey:
+ 		return false
+ 	}

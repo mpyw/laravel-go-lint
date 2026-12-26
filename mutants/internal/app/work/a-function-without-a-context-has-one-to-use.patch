@@ -1,0 +1,17 @@
+a function without a context has one to use
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..499725c1d0fc 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -799,7 +799,7 @@
+ // stands for another context at arg.
+ func (c *check) outlives(own *ast.Field, arg ast.Expr, tx *types.Var) string {
+ 	switch {
+-	case own == nil:
++	case false:
+ 		return c.request(arg, tx)
+ 	case !c.replaces(own, arg):
+ 		return ""

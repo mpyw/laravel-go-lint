@@ -1,0 +1,17 @@
+a pointer to a pointer to a pointer is one to a form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..3d5daf3872a1 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -64,7 +64,7 @@
+ 	case *types.Struct:
+ 		return ""
+ 	case *types.Pointer:
+-		if _, ok := u.Elem().Underlying().(*types.Struct); !ok {
++		if _, ok := u.Elem().Underlying().(*types.Struct); !ok && false {
+ 			return ""
+ 		}
+ 		if given {

@@ -1,0 +1,20 @@
+only == compares two decimals
+
+Values that Go takes for others than PHP does: decimals compared with ==, the options
+of a job with a single try, and the types of session values.
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..635bb34eaac0 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -82,7 +82,7 @@
+ 	in.Preorder([]ast.Node{(*ast.BinaryExpr)(nil), (*ast.SwitchStmt)(nil), (*ast.MapType)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		switch n := n.(type) {
+ 		case *ast.BinaryExpr:
+-			if n.Op == token.EQL || n.Op == token.NEQ {
++			if n.Op == token.EQL {
+ 				c.compare(n, n.Op.String(), n.X, n.Y)
+ 			}
+ 		case *ast.SwitchStmt:

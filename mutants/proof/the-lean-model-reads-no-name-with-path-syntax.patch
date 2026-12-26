@@ -1,0 +1,17 @@
+the Lean model reads no name with path syntax
+
+Check: go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..62bf86cf463e 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -424,7 +424,7 @@
+   | "wrap" => return .wrap (← j.getObjValAs? Nat "of")
+   | "struct" =>
+     return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds",
+-                     fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",
++                     fields := (← j.getObjValAs? (List (Nat × Bool)) "fields").map fun f => (f.1, false), twice := ← j.getObjValAs? Bool "twice",
+                      text := ← j.getObjValAs? Bool "text", refuses := ← j.getObjValAs? Bool "refuses",
+                      fails := false, doubt := ← j.getObjValAs? Bool "doubt",
+                      scalarFails := false, scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }

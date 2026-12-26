@@ -1,0 +1,17 @@
+the fields of a named field are the struct's
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/visible.go b/internal/search/declared/visible.go
+index 597b85d221eb..b64f585da8cf 100644
+--- a/internal/search/declared/visible.go
++++ b/internal/search/declared/visible.go
+@@ -57,7 +57,7 @@
+ 			w.last[f.Name()] = len(w.fields)
+ 			w.fields = append(w.fields, visibleField{field: f, tag: st.Tag(i), index: at})
+ 		}
+-		if !f.Embedded() {
++		if false {
+ 			continue
+ 		}
+ 		inner := f.Type()

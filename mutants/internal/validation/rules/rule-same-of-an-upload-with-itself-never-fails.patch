@@ -1,0 +1,17 @@
+rule.Same of an upload with itself never fails
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..3e1683b5dbc0 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -170,7 +170,7 @@
+ 			return false
+ 		}
+ 	case "Same":
+-		if !noUpload(field.Type) {
++		if false && !noUpload(field.Type) {
+ 			return false
+ 		}
+ 		format = "rule.%s on %s.%s never fails"

@@ -1,0 +1,16 @@
+each button of an action has a report
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..ff04740c8d06 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -384,7 +384,6 @@
+ 	}
+ 	add := func(at ast.Expr, where string, used Used) {
+ 		// A menu has an action of one type in each option.
+-		listed[used.Name] = true
+ 		words := fmt.Sprintf("a click on %s does nothing, since no list of the application has %s", where, used.Type)
+ 		// The options of a package that this one imports may not be able to import the action.
+ 		if r.at != nil {

@@ -1,0 +1,17 @@
+a value without an error is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..453019d357eb 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -262,7 +262,7 @@
+ // compared follows e, an operand of a comparison or of another operator.
+ func (t trace) compared(up *ast.BinaryExpr, e ast.Expr) bool {
+ 	if Fault(t.info.TypeOf(e)) {
+-		return up.Op == token.NEQ && t.info.Types[up.Y].IsNil() && t.refuses(up)
++		return t.info.Types[up.Y].IsNil() && t.refuses(up)
+ 	}
+ 	switch up.Op {
+ 	case token.LSS, token.LEQ, token.GTR, token.GEQ:

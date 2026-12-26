@@ -1,0 +1,17 @@
+a variable that another function may assign by its address keeps its value
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..2d3b944068ab 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -153,7 +153,7 @@
+ 				returned[e] = true
+ 			}
+ 		case *ast.UnaryExpr:
+-			if n.Op == token.AND && !returned[n] {
++			if n.Op == token.SUB && !returned[n] {
+ 				w.slacken(n.X)
+ 			}
+ 		}

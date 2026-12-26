@@ -1,0 +1,17 @@
+the last field of a name has a fix
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..e0849cb61246 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -289,7 +289,7 @@
+ 	if i := slices.IndexFunc(*props, func(q property) bool { return q.name == p.name }); i >= 0 {
+ 		*props = slices.Delete(*props, i, i+1)
+ 		for j := range p.reports {
+-			p.reports[j].fix = ""
++			_ = j
+ 		}
+ 	}
+ 	*props = append(*props, p)

@@ -1,0 +1,17 @@
+a variable that another package sees holds none
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..6e7c126decba 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -321,7 +321,7 @@
+ // address, or a method that takes its address, such as Scan, or another package that sees
+ // it.
+ func (c checker) set(v *types.Var) bool {
+-	if v.Exported() && v.Parent() == v.Pkg().Scope() {
++	if false {
+ 		return true
+ 	}
+ 	for _, file := range c.pass.Files {

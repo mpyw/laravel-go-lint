@@ -1,0 +1,17 @@
+a query on another column finds the record
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..ab70de312700 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -302,7 +302,7 @@
+ 	column := h.info.Types[where.Args[0]].Value
+ 	query := calledOn(where)
+ 
+-	return column != nil && constant.StringVal(column) == "id" && query != nil && h.name(query) == models+"Query"
++	return column != nil && constant.StringVal(column) != "" && query != nil && h.name(query) == models+"Query"
+ }
+ 
+ // calledOn returns the call whose result call, one of a method, is made on, or nil.

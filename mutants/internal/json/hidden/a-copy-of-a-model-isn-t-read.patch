@@ -1,0 +1,17 @@
+a copy of a model isn't read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..58276664ae38 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -478,7 +478,7 @@
+ 		// It is compared with another.
+ 	default:
+ 		if v := r.copied(e, parent); v != nil && !pointer {
+-			r.copies = append(r.copies, v)
++			_ = v
+ 			return
+ 		}
+ 		r.unsure = r.unsure || pointer || set(e, parent)

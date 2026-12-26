@@ -1,0 +1,18 @@
+a prefix it can't read is skipped
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..8453886df002 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -165,7 +165,8 @@
+ 		if name == "Prefix" {
+ 			prefix, ok := Text(info, call.Args[0])
+ 			if !ok {
+-				break
++				router = on
++				continue
+ 			}
+ 			args, parts = append(args, call.Args[0]), append(parts, prefix)
+ 		}

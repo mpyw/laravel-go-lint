@@ -1,0 +1,25 @@
+a prefix is read after the ones before it
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..322b0d46e447 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -9,7 +9,6 @@
+ 	"go/ast"
+ 	"go/constant"
+ 	"go/types"
+-	"slices"
+ 	"strings"
+ 
+ 	"golang.org/x/tools/go/analysis"
+@@ -171,8 +170,6 @@
+ 		}
+ 		router = on
+ 	}
+-	slices.Reverse(args)
+-	slices.Reverse(parts)
+ 
+ 	return args, parts
+ }

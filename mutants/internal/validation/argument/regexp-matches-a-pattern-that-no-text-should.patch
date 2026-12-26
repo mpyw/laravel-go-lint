@@ -1,0 +1,17 @@
+regexp matches a pattern that no text should
+
+Check: go test -count=1 -run TestPatternMayMatchAgreesWithRegexp ./internal/validation/argument
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..41d7c0ac53f8 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -119,7 +119,7 @@
+ // without an OpRepeat.
+ func patternEnds(re *syntax.Regexp, from patternPlaces) patternPlaces {
+ 	switch re.Op {
+-	case syntax.OpBeginText:
++	case syntax.OpBeginText, syntax.OpBeginLine, syntax.OpEndLine:
+ 		return from & (patternAlone | patternStart)
+ 	case syntax.OpEndText:
+ 		return from & (patternAlone | patternEnd)

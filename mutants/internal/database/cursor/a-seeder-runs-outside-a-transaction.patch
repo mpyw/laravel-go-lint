@@ -1,0 +1,17 @@
+a seeder runs outside a transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..6facbd9dda65 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -74,7 +74,7 @@
+ 			return nil
+ 		}
+ 		switch named.Obj().Pkg().Path() + "." + named.Obj().Name() {
+-		case "go.laravel.com.Seeder":
++		case "Seeder":
+ 			return field(n, "Run")
+ 		case "go.laravel.com/db.Migration":
+ 			if without := field(n, "NoTransaction"); without == nil || isFalse(info, without) {

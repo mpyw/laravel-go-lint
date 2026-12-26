@@ -1,0 +1,17 @@
+a dispatch whose words aren't known is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
+index f3eb3e1f4615..1eaf34de6e24 100644
+--- a/internal/queue/handle/handle.go
++++ b/internal/queue/handle/handle.go
+@@ -24,7 +24,7 @@
+ 		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
+ 			continue
+ 		}
+-		if words := schema.TypeWords("every dispatch of %s fails, since ", job.Type); words != "" {
++		if words := schema.TypeWords("every dispatch of %s fails, since ", job.Type); words != "" || true {
+ 			pass.ReportRangef(job.At, "%s", words+reason(pass, job))
+ 		}
+ 	}

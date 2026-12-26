@@ -1,0 +1,17 @@
+a string option fails a type parameter
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..909e382652ad 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -628,7 +628,7 @@
+ 	if has(t, marshalMethods) {
+ 		return true
+ 	}
+-	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
++	if _, ok := types.Unalias(t).(*types.TypeParam); ok && false {
+ 		return true
+ 	}
+ 	switch u := t.Underlying().(type) {

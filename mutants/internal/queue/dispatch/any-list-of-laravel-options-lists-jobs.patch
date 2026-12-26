@@ -1,0 +1,17 @@
+any list of laravel.Options lists jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..4c0da6b943ae 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -294,7 +294,7 @@
+ 		return nil
+ 	}
+ 	for _, field := range lit.Elts {
+-		if field, ok := field.(*ast.KeyValueExpr); ok && field.Key.(*ast.Ident).Name == list {
++		if field, ok := field.(*ast.KeyValueExpr); ok {
+ 			return field.Value
+ 		}
+ 	}

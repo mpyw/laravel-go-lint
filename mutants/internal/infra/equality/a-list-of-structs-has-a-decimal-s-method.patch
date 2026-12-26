@@ -1,0 +1,17 @@
+a list of structs has a decimal's method
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..cc39b86cda87 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -269,7 +269,7 @@
+ 	}
+ 	fix := ""
+ 	switch {
+-	case !isDecimal(slice.Elem()):
++	case false:
+ 	case !to.one:
+ 		fix = "call " + to.with + " with numeric.Decimal.Equal"
+ 	case len(call.Args) == 2:

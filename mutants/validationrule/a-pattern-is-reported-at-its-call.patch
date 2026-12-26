@@ -1,0 +1,17 @@
+a pattern is reported at its call
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..430881ac2962 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -103,7 +103,7 @@
+ 				}
+ 				text := constant.StringVal(pattern)
+ 				if message := cmp.Or(hint.Add(compilePanic(text), argument.PatternHint(text)), argument.Pattern(fn.Name(), text)); message != "" {
+-					pass.ReportRangef(call.Args[0], "%s", message)
++					pass.ReportRangef(call, "%s", message)
+ 				}
+ 			case rulePath + ".DateFormat":
+ 				if message := argument.Layouts(pass.TypesInfo, call); message != "" {

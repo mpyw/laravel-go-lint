@@ -1,0 +1,17 @@
+a chain is written with one call
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..9f242aa0bd5e 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -149,7 +149,7 @@
+ 			if !selects {
+ 				break
+ 			}
+-			call, ok = ast.Unparen(method.X).(*ast.CallExpr)
++			ok = method == nil
+ 		}
+ 	}
+ 

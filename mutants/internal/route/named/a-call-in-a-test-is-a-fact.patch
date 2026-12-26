@@ -1,0 +1,17 @@
+a call in a test is a fact
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..de1d281ddb09 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -442,7 +442,7 @@
+ 	})
+ 	slices.SortStableFunc(calls, func(a, b ownCall) int { return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line)) })
+ 	for _, c := range calls {
+-		if !c.test {
++		{
+ 			p.Calls = append(p.Calls, c.Call)
+ 		}
+ 	}

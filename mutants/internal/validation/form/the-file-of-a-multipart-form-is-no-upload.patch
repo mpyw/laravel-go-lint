@@ -1,0 +1,17 @@
+the file of a multipart form is no upload
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..d2cbe0215151 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -61,7 +61,7 @@
+ // isUploadHint reports whether t is the interface that validation's rules read an upload
+ // as, or the one of the standard library.
+ func isUploadHint(t types.Type) bool {
+-	return isDeclared(t, validationPath, "File") || isDeclared(t, "mime/multipart", "File")
++	return isDeclared(t, validationPath, "File")
+ }
+ 
+ // fieldHint is the hint for an embedded type that isn't a struct, whose Authorize method

@@ -1,0 +1,17 @@
+an offset in a variable is a clause
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..ea689b268e63 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -88,7 +88,7 @@
+ // added gives the clauses that c, whose effect is e, is known to add.
+ func (e effect) added(info *types.Info, c call.Call) clause {
+ 	if c.Name == "Offset" {
+-		if v := info.Types[c.Args[0]].Value; v != nil && constant.Sign(v) > 0 {
++		if v := info.Types[c.Args[0]].Value; v == nil || constant.Sign(v) > 0 {
+ 			return offset
+ 		}
+ 	}

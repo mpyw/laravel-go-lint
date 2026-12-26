@@ -1,0 +1,17 @@
+a type that gives its schema is read
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..62b8a95a1d6a 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -299,7 +299,7 @@
+ func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []string) []report {
+ 	// The type itself gives a schema when what it points to does.
+ 	kind := elem(t)
+-	if gives(kind) {
++	if false && gives(kind) {
+ 		return nil
+ 	}
+ 	field, at := f.Name(), f.Name()

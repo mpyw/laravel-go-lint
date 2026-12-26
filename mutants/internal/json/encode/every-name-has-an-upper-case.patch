@@ -1,0 +1,17 @@
+every name has an upper case
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..6eed8af75e8d 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -545,7 +545,7 @@
+ 		case !v.Exported():
+ 			first, size := utf8.DecodeRuneInString(v.Name())
+ 			name := string(unicode.ToUpper(first)) + v.Name()[size:]
+-			if !token.IsExported(name) {
++			if !token.IsExported(name) && false {
+ 				name = "Value"
+ 			}
+ 

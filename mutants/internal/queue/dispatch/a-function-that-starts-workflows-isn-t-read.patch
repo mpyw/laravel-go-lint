@@ -1,0 +1,18 @@
+a function that starts workflows isn't read
+
+The workflows that the framework is given, the workflow analyzer.
+
+Check: go test -count=1 ./internal/queue/dispatch
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..fa704e3b52aa 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -104,7 +104,6 @@
+ // TestStartersAreTheFrameworks reads the framework's source for them.
+ var starters = map[string]taker{
+ 	workflow + "Start":                      {1, One},
+-	workflow + "StartOnce":                  {2, One},
+ 	start + "Start":                         {1, One},
+ 	start + "StartOnce":                     {2, One},
+ 	"(*go.laravel.com.Registrar).Workflows": {0, Listed},

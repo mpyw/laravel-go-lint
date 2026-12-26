@@ -1,0 +1,17 @@
+the scheduler's own commands pass the kind checks
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..2cdbae66ffea 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -459,7 +459,7 @@
+ 		}
+ 	}
+ 	if st.kind == runCommand {
+-		tests[3].fails = maybe[bool]{strings.HasPrefix(st.command.v, "schedule:"), st.command.known}
++		tests[3].fails = known(false)
+ 	}
+ 
+ 	return tests

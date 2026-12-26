@@ -1,0 +1,17 @@
+a package keeps the fact of its import to itself
+
+Check: go test -count=1 ./internal/infra/redis
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..dcd3b20b3713 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -80,7 +80,7 @@
+ 	// A driver gives a package only the facts of its direct imports, so each package has
+ 	// one for those below it too.
+ 	changes := len(pass.AllPackageFacts()) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
+-	if changes {
++	if changes && len(pass.AllPackageFacts()) == 0 {
+ 		pass.ExportPackageFact(new(Changes))
+ 	}
+ 

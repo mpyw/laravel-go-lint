@@ -1,0 +1,17 @@
+a struct in the form embeds no pointer
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..ba59384a63cd 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -235,7 +235,7 @@
+ 		}
+ 		switch {
+ 		case types.Identical(inner, f.Type()):
+-			e.walk(inner, past)
++			_ = past
+ 		case name == "" && !contains(e.structs, inner):
+ 			e.structs = append(e.structs, inner)
+ 			e.walk(inner, true)

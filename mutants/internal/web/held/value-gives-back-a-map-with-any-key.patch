@@ -1,0 +1,17 @@
+Value gives back a map with any key
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..07c7d5d9cd45 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -237,7 +237,7 @@
+ 	case *types.Slice:
+ 		return returns(u.Elem(), seen)
+ 	case *types.Map:
+-		return types.Identical(u.Key(), types.Typ[types.String]) && returns(u.Elem(), seen)
++		return returns(u.Elem(), seen)
+ 	case *types.Struct:
+ 		for i := range u.NumFields() {
+ 			if field := u.Field(i); !field.Exported() || field.Embedded() || reflect.StructTag(u.Tag(i)).Get("json") == "-" || !returns(field.Type(), seen) {

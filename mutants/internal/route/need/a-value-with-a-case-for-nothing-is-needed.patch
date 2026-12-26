@@ -1,0 +1,17 @@
+a value with a case for nothing is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..504969db6011 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -154,7 +154,7 @@
+ 		return slices.ContainsFunc(t.branches, func(b branch) bool { return slices.Contains(b.conds, e) })
+ 	case *ast.ExprStmt:
+ 		return t.kept(e)
+-	case *ast.IfStmt:
++	case *ast.IfStmt, *ast.SwitchStmt:
+ 		return true
+ 	}
+ 

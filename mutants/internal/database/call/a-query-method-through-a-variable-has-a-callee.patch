@@ -1,0 +1,17 @@
+a query method through a variable has a callee
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..9df264d4a95c 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -54,7 +54,7 @@
+ // function or a method, as when it calls a variable or an interface's method.
+ func Of(info *types.Info, expr *ast.CallExpr) Call {
+ 	fn := typeutil.StaticCallee(info, expr)
+-	if fn == nil {
++	if false && fn == nil {
+ 		return Call{}
+ 	}
+ 	c := Call{

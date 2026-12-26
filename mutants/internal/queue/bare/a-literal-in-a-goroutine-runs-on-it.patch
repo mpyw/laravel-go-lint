@@ -1,0 +1,17 @@
+a literal in a goroutine runs on it
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..196e5b3b7d4f 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -190,7 +190,7 @@
+ 	for ; c.ParentEdgeKind() != edge.FuncDecl_Body; c = c.Parent() {
+ 		switch n := c.Node().(type) {
+ 		case *ast.FuncLit:
+-			if !started(info, c) {
++			if false {
+ 				return token.NoPos, false
+ 			}
+ 			from = n.Pos()

@@ -1,0 +1,17 @@
+the Authorize method of an embedded interface is the form's
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..5909933cc6f2 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -208,7 +208,7 @@
+ 	st := t.Underlying().(*types.Struct)
+ 	for i := range st.NumFields() {
+ 		f := st.Field(i)
+-		if walksEmbed(f, st.Tag(i)) && runsAuthorize(deref(f.Type()), seen) || runsInterface(f) {
++		if walksEmbed(f, st.Tag(i)) && runsAuthorize(deref(f.Type()), seen) {
+ 			return true
+ 		}
+ 	}

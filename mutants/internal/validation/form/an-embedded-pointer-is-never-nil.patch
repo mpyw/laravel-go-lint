@@ -1,0 +1,17 @@
+an embedded pointer is never nil
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..a9b3895b1749 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -282,7 +282,7 @@
+ 				return found, true
+ 			}
+ 			continue
+-		case !holdsAuthorize(inner, nil):
++		case true:
+ 			continue
+ 		default:
+ 			found = &Problem{Type: t, Web: nilPointer, args: []any{inner, t, inner}, embed: f, Places: way}

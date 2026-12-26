@@ -1,0 +1,17 @@
+a call without an effect has no want
+
+Check: cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle
+
+diff --git a/testdata/route/builder/builder.go b/testdata/route/builder/builder.go
+index 7668c6fdf24f..e1ffeeb71bca 100644
+--- a/testdata/route/builder/builder.go
++++ b/testdata/route/builder/builder.go
+@@ -50,7 +50,7 @@
+ 		func(route *routing.Router) *routing.Router { return route.Domain("tenant.test") },
+ 	},
+ 	{
+-		func(route *routing.Router) { route.JSON() }, // want "JSON returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns"
++		func(route *routing.Router) { route.JSON() },
+ 		func(route *routing.Router) *routing.Router { return route.JSON() },
+ 	},
+ 	{

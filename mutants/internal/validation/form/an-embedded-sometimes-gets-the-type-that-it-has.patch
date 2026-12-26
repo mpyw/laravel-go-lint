@@ -1,0 +1,17 @@
+an embedded Sometimes gets the type that it has
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..281821052e10 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -259,7 +259,7 @@
+ 	inner, found := bare(f.Type())
+ 	whole, _ := types.Instantiate(nil, types.Unalias(p.Type).(*types.Named).Origin(), []types.Type{inner}, false)
+ 	// One in a type with another name stays where it is.
+-	if !found || !f.Embedded() && types.Identical(whole, f.Type()) {
++	if !found || types.Identical(whole, f.Type()) {
+ 		return nil, nil
+ 	}
+ 

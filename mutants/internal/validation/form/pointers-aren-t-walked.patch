@@ -1,0 +1,17 @@
+pointers aren't walked
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..a85d5ac122c4 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -454,7 +454,7 @@
+ func element(t types.Type) types.Type {
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Pointer:
+-		return u.Elem()
++		return nil
+ 	case *types.Slice:
+ 		return u.Elem()
+ 	case *types.Array:

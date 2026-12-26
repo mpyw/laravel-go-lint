@@ -1,0 +1,17 @@
+a repair adds no step
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..ca6a126f2db3 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -339,7 +339,7 @@
+ 		// RepairUnknownTools adds a step to a limit that MaxSteps didn't set
+ 		// (ai/loop.go:37). One that isn't constant may.
+ 		if v := info.Types[repairs].Value; v == nil || constant.BoolVal(v) {
+-			most++
++			most += 0
+ 		}
+ 	}
+ 	var first ast.Expr

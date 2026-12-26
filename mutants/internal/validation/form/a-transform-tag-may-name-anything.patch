@@ -1,0 +1,17 @@
+a transform tag may name anything
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..414c0b0aa73d 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -104,7 +104,7 @@
+ 	t := f.v.Type()
+ 	if tag := reflect.StructTag(f.tag).Get("transform"); tag != "" {
+ 		switch {
+-		case tag != "lowercase" && tag != "uppercase":
++		case false:
+ 			return w.refuse(at, unknownTransform, tag)
+ 		case !mayHoldText(t):
+ 			return w.refuse(at, misplacedTransform, tag, t)

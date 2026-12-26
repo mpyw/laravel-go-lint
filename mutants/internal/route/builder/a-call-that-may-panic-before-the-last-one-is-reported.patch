@@ -1,0 +1,17 @@
+a call that may panic before the last one is reported
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..05aece5eed85 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -89,7 +89,7 @@
+ 	ast.Inspect(e, func(n ast.Node) bool {
+ 		if call, ok := n.(*ast.CallExpr); ok {
+ 			_, b, _ := called(pass, call)
+-			may = may || b.Refuses
++			may = may || n == e && b.Refuses
+ 		}
+ 
+ 		return !may

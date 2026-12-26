@@ -1,0 +1,18 @@
+a text of a pattern matches any part
+
+The channels that come too late, and the listeners for a user's events.
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..f99fee6ad3f5 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -449,6 +449,6 @@
+ 		other := bs[0]
+ 		bs = bs[1:]
+ 
+-		return !strings.HasPrefix(part, "{") && part != other
++		return !strings.HasPrefix(part, "{") && part == "" && other == ""
+ 	})
+ }

@@ -1,0 +1,17 @@
+a literal without values is no new form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..48fbd206a62b 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -212,7 +212,7 @@
+ 	case *ast.UnaryExpr:
+ 		form, ok := ast.Unparen(arg.X).(*ast.CompositeLit)
+ 
+-		return ok && len(form.Elts) == 0
++		return ok && len(form.Elts) < 0
+ 	case *ast.CallExpr:
+ 		// new is the only builtin that gives a pointer to a form.
+ 		return info.Types[arg.Fun].IsBuiltin() && info.Types[arg.Args[0]].IsType()

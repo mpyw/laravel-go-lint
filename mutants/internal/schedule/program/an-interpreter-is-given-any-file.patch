@@ -1,0 +1,17 @@
+an interpreter is given any file
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..7bf2bc20af68 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -88,7 +88,7 @@
+ 
+ // isKnown reports whether words start with an interpreter and its script, or with a tool.
+ func isKnown(words []string) bool {
+-	return slices.Contains(scripts[words[0]], path.Ext(words[1])) || slices.Contains(tools, words[0])
++	return (scripts[words[0]] != nil && path.Ext(words[1]) != "") || slices.Contains(tools, words[0])
+ }
+ 
+ // isShell reports whether s has what only a shell reads, and hardly any file's name holds:

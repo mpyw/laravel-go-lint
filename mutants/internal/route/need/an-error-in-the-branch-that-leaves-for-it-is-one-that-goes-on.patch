@@ -1,0 +1,17 @@
+an error in the branch that leaves for it is one that goes on
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..a42a8f5eaac2 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -455,7 +455,7 @@
+ 			return result
+ 		}
+ 
+-		return t.info.Uses[id] == v && !t.refusal(id) && !t.follow(id)
++		return t.info.Uses[id] == v && !t.follow(id)
+ 	})
+ }
+ 

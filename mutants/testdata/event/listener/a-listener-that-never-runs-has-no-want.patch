@@ -1,0 +1,17 @@
+a listener that never runs has no want
+
+Check: cd testdata && go test -count=1 -run TestAListenerForAPointersEventNeverRuns ./oracle
+
+diff --git a/testdata/event/listener/listener.go b/testdata/event/listener/listener.go
+index 4199581fad19..e570190cad8a 100644
+--- a/testdata/event/listener/listener.go
++++ b/testdata/event/listener/listener.go
+@@ -52,7 +52,7 @@
+ 		return laravel.Listen(run[model.Created[*User]]) // want `the listener for model\.Created\[\*listener\.User\] never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
+ 	},
+ 	func() laravel.Listener {
+-		return laravel.Listen(renamed) // want `the listener for model\.Updated\[\*listener\.User\] never runs, since the model package dispatches model\.Updated\[listener\.User\]: declare the listener's event as model\.Updated\[listener\.User\]$`
++		return laravel.Listen(renamed)
+ 	},
+ 	func() laravel.Listener {
+ 		return laravel.ListenAtDispatch(run[model.Deleted[*User]]) // want `the listener for model\.Deleted\[\*listener\.User\] never runs, since the model package dispatches model\.Deleted\[listener\.User\]: declare the listener's event as model\.Deleted\[listener\.User\]$`

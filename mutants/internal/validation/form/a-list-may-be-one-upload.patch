@@ -1,0 +1,17 @@
+a list may be one upload
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..e13d7186802f 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -184,7 +184,7 @@
+ 		return false
+ 	}
+ 	switch t.Underlying().(type) {
+-	case *types.Slice, *types.Array, *types.Map:
++	case *types.Array, *types.Map:
+ 		return true
+ 	}
+ 

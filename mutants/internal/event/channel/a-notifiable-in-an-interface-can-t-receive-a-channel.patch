@@ -1,0 +1,17 @@
+a notifiable in an interface can't receive a channel
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..afbab51f16be 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -49,7 +49,7 @@
+ // type that mentions a type parameter. The framework asserts t to an interface, which
+ // looks in the same method set as the reflection that jobtype follows.
+ func (c Channel) Refuses(pass *analysis.Pass, t types.Type) string {
+-	if types.IsInterface(t) || jobtype.Spell(t) == Notification+".Routes" || jobtype.Signature(t, c.Method) == "() "+c.Route {
++	if jobtype.Spell(t) == Notification+".Routes" || jobtype.Signature(t, c.Method) == "() "+c.Route {
+ 		return ""
+ 	}
+ 

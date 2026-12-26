@@ -1,0 +1,17 @@
+a parameter that the pattern has has a want
+
+Check: cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle
+
+diff --git a/testdata/event/subscribed/subscribed.go b/testdata/event/subscribed/subscribed.go
+index b906ee6f13bd..2aeca9ca6fc5 100644
+--- a/testdata/event/subscribed/subscribed.go
++++ b/testdata/event/subscribed/subscribed.go
+@@ -184,7 +184,7 @@
+ 	}},
+ 	{Subscribe: "private-orders.first", Options: func() laravel.Options {
+ 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
+-			channel.PrivateRequest("orders.{slug}", func(r *web.Request) (bool, error) { return found(model.FromRouteBy[Order](r, "slug", "slug")) })
++			channel.PrivateRequest("orders.{slug}", func(r *web.Request) (bool, error) { return found(model.FromRouteBy[Order](r, "slug", "slug")) }) // want `x`
+ 		}})
+ 	}},
+ 	{Subscribe: "private-teams.7.orders.1", Options: func() laravel.Options {

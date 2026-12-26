@@ -1,0 +1,17 @@
+a name of a type defined as a string has no text
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/printed/printed.go b/internal/printed/printed.go
+index 9c600341e43b..6eb52e2ddb29 100644
+--- a/internal/printed/printed.go
++++ b/internal/printed/printed.go
+@@ -21,7 +21,7 @@
+ 	}
+ 	switch kind := tv.Type.Underlying().(*types.Basic).Info(); {
+ 	case kind&types.IsString != 0:
+-		return constant.StringVal(tv.Value), true
++		return constant.StringVal(tv.Value), false
+ 	case kind&(types.IsInteger|types.IsBoolean) != 0:
+ 		return tv.Value.ExactString(), true
+ 	}

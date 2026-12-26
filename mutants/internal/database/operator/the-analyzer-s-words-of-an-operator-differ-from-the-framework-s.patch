@@ -1,0 +1,17 @@
+the analyzer's words of an operator differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/operator
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..0ae8abe40db9 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -47,7 +47,7 @@
+ // TestCheckIsTheFrameworks reads from its source.
+ var operators = []string{"=", "<>", "!=", "<", "<=", ">", ">=", "like", "not like"}
+ 
+-const refusedFormat = "%q isn't an operator: use one of %s"
++const refusedFormat = "%q is no operator: use one of %s"
+ 
+ // refused mirrors checkOperator (db/query.go:427), which ignores case and
+ // the spaces around an operator.

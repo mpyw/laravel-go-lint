@@ -1,0 +1,16 @@
+inertia.Defer runs nothing
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..8f5d14231aaf 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -89,7 +89,6 @@
+ 	"go.laravel.com/web.Events":                   {place: 0, after: true},
+ 	"go.laravel.com/inertia.Lazy":                 {place: 0, after: true},
+ 	"go.laravel.com/inertia.Optional":             {place: 0, after: true},
+-	"go.laravel.com/inertia.Defer":                {place: 0, after: true},
+ }
+ 
+ // errTransactionEnded is the framework's error of a query on a transaction that has

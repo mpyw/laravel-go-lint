@@ -1,0 +1,17 @@
+the fields of two values are of one
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..df10473aacac 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -151,7 +151,7 @@
+ 	}
+ 	of := c.root(x)
+ 
+-	return fields, of != nil && of == c.root(y)
++	return fields, of != nil
+ }
+ 
+ // root is the variable that e is, or is a field of, or points to, or nil.

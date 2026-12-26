@@ -1,0 +1,17 @@
+a listed job that can't run is reported as a dispatch
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
+index f3eb3e1f4615..cd558c45988f 100644
+--- a/internal/queue/handle/handle.go
++++ b/internal/queue/handle/handle.go
+@@ -21,7 +21,7 @@
+ // (encode, queue/queue.go:606). A report says what is true of all three.
+ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
+ 	for _, job := range jobs {
+-		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
++		if jobtype.IsJob(job.Type) {
+ 			continue
+ 		}
+ 		if words := schema.TypeWords("every dispatch of %s fails, since ", job.Type); words != "" {

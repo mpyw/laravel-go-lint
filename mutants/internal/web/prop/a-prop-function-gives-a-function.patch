@@ -1,0 +1,17 @@
+a prop function gives a function
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..fd9fc456c86b 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -337,7 +337,7 @@
+ 		value = result.Type()
+ 	}
+ 	if value != nil {
+-		if _, ok := value.Underlying().(*types.Signature); ok {
++		if _, ok := value.Underlying().(*types.Signature); ok && false {
+ 			return nil
+ 		}
+ 	}

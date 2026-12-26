@@ -1,0 +1,17 @@
+an overlap lock of zero is silent
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..8ea0f548d184 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -384,7 +384,7 @@
+ 		case !o.d.known:
+ 			st.failWith(silentFail, problem{}, 0)
+ 		case o.d.v <= 0:
+-			st.failWith(oursFail, problem{kind: overlapProblem, d: o.d.v}, call)
++			st.failWith(silentFail, problem{}, 0)
+ 		}
+ 	case nameOp:
+ 		st.name, st.nameAt = o.s, call

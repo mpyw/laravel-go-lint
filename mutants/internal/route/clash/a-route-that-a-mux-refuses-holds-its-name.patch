@@ -1,0 +1,17 @@
+a route that a mux refuses holds its name
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..3e41ddc17ff9 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -88,8 +88,6 @@
+ 				problems[i].fix = fix
+ 				problems[i].conflict = refused
+ 			}
+-
+-			continue
+ 		}
+ 		if r.Name == "" {
+ 			continue

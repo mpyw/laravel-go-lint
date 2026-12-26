@@ -1,0 +1,17 @@
+a callback can declare the Handle method of a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..0726806e9abf 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -69,7 +69,7 @@
+ 	case sameName(declarer, t) && hint.Editable(pass, t):
+ 	case hint.Editable(pass, declarer) && !types.IsInterface(declarer):
+ 		it = "the " + name + " method of " + spell(declarer)
+-	case hint.Editable(pass, t) && source != "":
++	case hint.Editable(pass, t):
+ 		return "declare " + source + " on " + spell(t)
+ 	default:
+ 		return ""

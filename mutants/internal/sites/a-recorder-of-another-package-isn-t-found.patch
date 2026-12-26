@@ -1,0 +1,16 @@
+a recorder of another package isn't found
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..b65fb9255ef7 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1267,6 +1267,7 @@
+ 	}
+ 	words := wordsOf(append(slices.Clone(pkgs), imported(root, seen)...))
+ 	for _, pkg := range pkgs {
++		words = wordsOf([]*packages.Package{pkg})
+ 		s, w, e := enumerate(pkg, words)
+ 		sites, errs = append(sites, s...), append(errs, e...)
+ 		maps.Copy(wraps, w)

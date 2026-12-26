@@ -1,0 +1,17 @@
+WhereIn takes any value in place of an operator
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..c81d76bf3485 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -73,7 +73,7 @@
+ 	case !ok:
+ 		return ""
+ 	case !strings.HasSuffix(operator, "like"):
+-		if list.Holds(value) {
++		if list.Holds(value) || true {
+ 			return "use " + to + ", which takes no operator"
+ 		}
+ 	case types.Identical(value, types.Typ[types.String]):

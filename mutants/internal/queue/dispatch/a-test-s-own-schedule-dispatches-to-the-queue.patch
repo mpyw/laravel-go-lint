@@ -1,0 +1,17 @@
+a test's own schedule dispatches to the queue
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..ea459ef30337 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -220,7 +220,7 @@
+ 	taker, ok := f.takers[name]
+ 	args := entry.Args(f.info, call)
+ 	// One call may give all the arguments, as in (*queue.Queue).Dispatch(next()).
+-	if !ok || taker.first >= len(args) || name == schedule+"Job" && !onParameter(f.info, call) {
++	if !ok || taker.first >= len(args) {
+ 		return
+ 	}
+ 	// A list that is given with ... is no value of its own.

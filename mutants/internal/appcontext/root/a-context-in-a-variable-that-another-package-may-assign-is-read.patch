@@ -1,0 +1,17 @@
+a context in a variable that another package may assign is read
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..bc6e94259d8a 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -97,7 +97,7 @@
+ // package. It is nil when another package may assign v.
+ func (r *Roots) reach(v *types.Var) []ast.Node {
+ 	shared := v.Parent() == r.pass.Pkg.Scope()
+-	if shared && v.Exported() {
++	if shared && v.Exported() && false {
+ 		return nil
+ 	}
+ 	var nodes []ast.Node

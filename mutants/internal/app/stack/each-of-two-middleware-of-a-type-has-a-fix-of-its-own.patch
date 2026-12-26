@@ -1,0 +1,17 @@
+each of two middleware of a type has a fix of its own
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..094c9b2ce800 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -247,7 +247,7 @@
+ 		if first.settings == nil || seen[first.kind] || slices.Contains(own.Types, first.kind) {
+ 			continue
+ 		}
+-		seen[first.kind] = true
++		seen[first.kind] = false
+ 		l := Loose{Kind: first.kind, Func: name, Param: fn.Param.Name, Settings: first.settings, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
+ 		// Replace puts one middleware in the place of each of its type. So another one that
+ 		// is stricter, that runs under another condition, or in another stack, would go.

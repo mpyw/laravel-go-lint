@@ -1,0 +1,17 @@
+the limit of Map isn't read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..83eb50d07c35 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -39,7 +39,7 @@
+ 			return
+ 		}
+ 		switch fn.FullName() {
+-		case pkgPath + ".Map", pkgPath + ".Each":
++		case pkgPath + ".Each":
+ 			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); ok && limit < 1 {
+ 				pass.ReportRangef(call.Args[limitArg], limitFormat, fn.Name(), limit)
+ 			}

@@ -1,0 +1,17 @@
+a receiver that may have an application is one without
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..da957c3b0b7d 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -112,7 +112,7 @@
+ 			if same(both, st.value) {
+ 				return st
+ 			}
+-			if both.kind == built && s.holds(st, methods[of], both) {
++			if both.kind == built {
+ 				st.value = both
+ 				if !slices.Contains(queue, st) {
+ 					queue = append(queue, st)

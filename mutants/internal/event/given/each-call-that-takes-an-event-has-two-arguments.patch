@@ -1,0 +1,17 @@
+each call that takes an event has two arguments
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/given/given.go b/internal/event/given/given.go
+index 7eaee697b27a..ab696d1a7646 100644
+--- a/internal/event/given/given.go
++++ b/internal/event/given/given.go
+@@ -59,7 +59,7 @@
+ 		}
+ 		args := entry.Args(pass.TypesInfo, call)
+ 		// One call may give all the arguments, as in event.Dispatch(next()).
+-		if len(args) < 2 {
++		if len(args) < 1 {
+ 			return
+ 		}
+ 		events = append(events, Event{pass.TypesInfo.TypeOf(args[1]), fn.FullName() != broadcaster, args[1]})

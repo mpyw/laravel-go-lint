@@ -1,0 +1,16 @@
+a function that takes pairs isn't read
+
+Check: go test -count=1 -run TestTakersAreTheFrameworks ./internal/app/pair
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..0c6187ea29d7 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -36,7 +36,6 @@
+ // TestTakersAreTheFrameworks holds them to the framework's source.
+ var takers = map[string]taker{
+ 	"go.laravel.com/log.With":      {"log.With", 1, []string{slogAttr}},
+-	"go.laravel.com/tracing.Start": {"tracing.Start", 2, []string{slogAttr, otelAttr}},
+ }
+ 
+ // Run reports the first argument of each call that gets the key "!BADKEY".

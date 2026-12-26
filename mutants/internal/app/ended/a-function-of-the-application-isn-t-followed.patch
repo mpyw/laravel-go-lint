@@ -1,0 +1,17 @@
+a function of the application isn't followed
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..0a9fd2090196 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -155,7 +155,7 @@
+ 		return []Need{{Call: Name(fn)}}
+ 	}
+ 	decl := f.decls[fn]
+-	if decl == nil {
++	if true || decl == nil {
+ 		return nil
+ 	}
+ 	// A function that calls itself needs what its other calls do.

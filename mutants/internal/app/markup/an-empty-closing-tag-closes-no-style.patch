@@ -1,0 +1,18 @@
+an empty closing tag closes no style
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..0b56aff9433c 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -87,8 +87,7 @@
+ 		i += end
+ 		if t.name == "/" {
+ 			if len(open) > 0 {
+-				closed(open[len(open)-1], t.at)
+-				open = open[:len(open)-1]
++								open = open[:len(open)-1]
+ 			}
+ 
+ 			continue

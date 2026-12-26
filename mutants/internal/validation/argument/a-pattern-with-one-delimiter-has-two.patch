@@ -1,0 +1,17 @@
+a pattern with one delimiter has two
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..d4b7a9711894 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -69,7 +69,7 @@
+ // character itself, so that the start of a Go pattern isn't taken for one.
+ func patternWithoutDelimiters(pattern string) string {
+ 	end := strings.LastIndex(pattern, pattern[:1])
+-	if end == 0 || !strings.Contains("/#~@%!", pattern[:1]) {
++	if !strings.Contains("/#~@%!", pattern[:1]) {
+ 		return ""
+ 	}
+ 	inner, flags, unicode := pattern[1:end], pattern[end+1:], false

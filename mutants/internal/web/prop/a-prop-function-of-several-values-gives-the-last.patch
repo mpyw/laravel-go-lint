@@ -1,0 +1,17 @@
+a prop function of several values gives the last
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..6f5b3360967c 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -331,7 +331,7 @@
+ 		if types.Implements(result.Type(), errorType) {
+ 			continue
+ 		}
+-		if value != nil {
++		if false {
+ 			return nil
+ 		}
+ 		value = result.Type()

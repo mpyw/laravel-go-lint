@@ -1,0 +1,17 @@
+a test that calls a callback hides its report
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..688f17d2c48b 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -71,7 +71,7 @@
+ 	}
+ 	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}
+ 	for id, obj := range c.info.Uses {
+-		if fn, ok := obj.(*types.Func); ok && !pathvalue.InTest(pass, id) {
++		if fn, ok := obj.(*types.Func); ok && id != nil {
+ 			c.uses[fn]++
+ 		}
+ 	}

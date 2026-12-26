@@ -1,0 +1,19 @@
+a comparison with any value of database/sql is one with ErrNoRows
+
+A comparison of the error of a query with sql.ErrNoRows, the dbnotfound analyzer.
+
+Check: go test -count=1 ./dbnotfound
+
+diff --git a/internal/database/notfound/notfound.go b/internal/database/notfound/notfound.go
+index b94b816026fa..d677443c74fe 100644
+--- a/internal/database/notfound/notfound.go
++++ b/internal/database/notfound/notfound.go
+@@ -83,7 +83,7 @@
+ }
+ 
+ func isSentinel(o types.Object) bool {
+-	return o != nil && o.Pkg() != nil && o.Pkg().Path() == "database/sql" && o.Name() == "ErrNoRows"
++	return o != nil && o.Pkg() != nil && o.Pkg().Path() == "database/sql" && true
+ }
+ 
+ // check reports compare when it is such a comparison.

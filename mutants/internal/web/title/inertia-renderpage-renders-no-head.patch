@@ -1,0 +1,17 @@
+inertia.RenderPage renders no head
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..0b19c556aa02 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -85,7 +85,7 @@
+ 			}
+ 			call, ok := ast.Unparen(result.Results[0]).(*ast.CallExpr)
+ 
+-			return ok && calls(info, call, "go.laravel.com/inertia.Render", "go.laravel.com/inertia.RenderPage")
++			return ok && calls(info, call, "go.laravel.com/inertia.Render")
+ 		}
+ 	}
+ 

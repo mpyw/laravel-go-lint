@@ -1,0 +1,17 @@
+a package imports what its tests do
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..91cd1d11c8cd 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -74,7 +74,7 @@
+ // Imported returns the packages that a package imports outside its tests.
+ func Imported(pass *analysis.Pass) (packages []*types.Package) {
+ 	for _, file := range pass.Files {
+-		if InTest(pass, file) {
++		if InTest(pass, file) && false {
+ 			continue
+ 		}
+ 		for _, spec := range file.Imports {

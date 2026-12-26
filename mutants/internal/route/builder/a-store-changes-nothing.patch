@@ -1,0 +1,17 @@
+a store changes nothing
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..fb0174912286 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -260,7 +260,7 @@
+ func (s *effects) instruction(in ssa.Instruction) {
+ 	switch in := in.(type) {
+ 	case *ssa.Store:
+-		s.change(s.object(in.Addr))
++		_ = in
+ 	case *ssa.MapUpdate:
+ 		s.change(s.refers(in.Map))
+ 	case *ssa.Send, *ssa.Select:

@@ -1,0 +1,17 @@
+a query on an ended transaction has no want
+
+Check: cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle
+
+diff --git a/testdata/app/outlived/outlived.go b/testdata/app/outlived/outlived.go
+index b879948779db..0a45b4ed2a2d 100644
+--- a/testdata/app/outlived/outlived.go
++++ b/testdata/app/outlived/outlived.go
+@@ -40,7 +40,7 @@
+ 			laravel.Background(tx, func(context.Context) error {
+ 				Ran()
+ 
+-				return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
++				return model.Create(tx, &Order{})
+ 			})
+ 
+ 			return nil

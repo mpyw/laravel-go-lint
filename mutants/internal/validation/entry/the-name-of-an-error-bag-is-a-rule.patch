@@ -1,0 +1,17 @@
+the name of an error bag is a rule
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..f6b95f840ecd 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -188,7 +188,7 @@
+ 	// The rules may be in a list, as in rules..., which may be empty. Then the
+ 	// form's own Rules method is read, or not.
+ 	unsure := g.call.Ellipsis.IsValid()
+-	given := g.Pointer && len(Args(info, g.call)) > g.point.target+1 && !unsure
++	given := len(Args(info, g.call)) > g.point.target+1 && !unsure
+ 	var found *form.Problem
+ 	switch g.point.walk {
+ 	case binds:

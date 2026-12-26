@@ -1,0 +1,17 @@
+a blueprint in parentheses isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..ab678b19607d 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -172,7 +172,7 @@
+ 
+ // owns reports whether c is a call on the function's own blueprint.
+ func (d definition) owns(c call.Call) bool {
+-	id, ok := ast.Unparen(c.Receiver).(*ast.Ident)
++	id, ok := c.Receiver.(*ast.Ident)
+ 
+ 	return ok && d.pass.TypesInfo.Uses[id] == d.blueprint
+ }

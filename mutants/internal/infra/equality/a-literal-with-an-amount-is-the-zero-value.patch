@@ -1,0 +1,17 @@
+a literal with an amount is the zero value
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..68e11d91fbd7 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -303,7 +303,7 @@
+ func (c checker) zero(e ast.Expr) bool {
+ 	switch e := ast.Unparen(e).(type) {
+ 	case *ast.CompositeLit:
+-		return len(e.Elts) == 0
++		return true
+ 	case *ast.Ident:
+ 		v, ok := c.pass.TypesInfo.Uses[e].(*types.Var)
+ 		if !ok {

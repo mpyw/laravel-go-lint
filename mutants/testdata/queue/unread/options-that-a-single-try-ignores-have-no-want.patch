@@ -1,0 +1,17 @@
+options that a single try ignores have no want
+
+Check: cd testdata && go test -count=1 -run TestAJobWithASingleTryIgnoresTheseOptions ./oracle
+
+diff --git a/testdata/queue/unread/unread.go b/testdata/queue/unread/unread.go
+index e59d096e504e..ca178f5208fa 100644
+--- a/testdata/queue/unread/unread.go
++++ b/testdata/queue/unread/unread.go
+@@ -41,7 +41,7 @@
+ 
+ // JobOptions says nothing of the tries.
+ func (Waiting) JobOptions() queue.Options {
+-	return queue.Options{Backoff: []time.Duration{10 * time.Second}} // want `^the queue never waits for this Backoff, since these options allow a single try, and a Backoff is the wait before the next: set Tries to 2 or more beside it, or RetryFor, such as time\.Hour$`
++	return queue.Options{Backoff: []time.Duration{10 * time.Second}}
+ }
+ 
+ // JobOptions gives the job one try.

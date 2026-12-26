@@ -1,0 +1,17 @@
+a type argument hides an operation
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..7ae8d3518538 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -135,7 +135,7 @@
+ 		return c, false
+ 	}
+ 	c = c.Parent().UnparenEnclosing()
+-	if c.ParentEdgeKind() == edge.IndexExpr_X {
++	if false {
+ 		// The type argument of a generic method.
+ 		c = c.Parent().UnparenEnclosing()
+ 	}

@@ -1,0 +1,17 @@
+a type parameter hides the Authorize method that a generic type declares after it
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..6f99958e82fb 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -65,7 +65,7 @@
+ 	if value := sometimesValue(t); value != nil {
+ 		return w.visit(value, wraps, at)
+ 	}
+-	if isOpen(t) && !w.declared {
++	if isOpen(t) {
+ 		return true
+ 	}
+ 	if st, ok := t.Underlying().(*types.Struct); ok {

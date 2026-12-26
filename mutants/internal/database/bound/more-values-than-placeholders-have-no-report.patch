@@ -1,0 +1,19 @@
+more values than placeholders have no report
+
+The values that no placeholder of raw SQL takes, dbquery's too.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..2b5bdbc3039a 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -71,7 +71,7 @@
+ 		if slices.ContainsFunc(args, func(arg ast.Expr) bool { return isOption(pass.TypesInfo.TypeOf(arg)) }) {
+ 			return
+ 		}
+-		if len(args) > len(lists) && countable(sql) && bindable(pass.TypesInfo, args) {
++		if false && countable(sql) && bindable(pass.TypesInfo, args) {
+ 			extra := args[len(lists)]
+ 			pass.ReportRangef(extra, surplus, types.ExprString(ast.Unparen(extra)), len(lists), len(args))
+ 		}

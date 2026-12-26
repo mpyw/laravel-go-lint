@@ -1,0 +1,17 @@
+a function with two names in its panic has the last
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/derive_test.go b/internal/appcontext/table/derive_test.go
+index e3c14159d1d6..75c5c2f3eb4b 100644
+--- a/internal/appcontext/table/derive_test.go
++++ b/internal/appcontext/table/derive_test.go
+@@ -44,7 +44,7 @@
+ 			delete(left, fn.FullName())
+ 			for got = range maybe {
+ 			}
+-		} else if len(maybe) > 0 {
++		} else if len(maybe) > 0 && got == "" {
+ 			continue
+ 		}
+ 		if name, ok := strings.CutSuffix(got, Words); ok {

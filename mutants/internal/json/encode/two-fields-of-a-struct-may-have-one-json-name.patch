@@ -1,0 +1,17 @@
+two fields of a struct may have one JSON name
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..76d5ac7cb629 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -512,7 +512,7 @@
+ 			if !f.named {
+ 				f.name = v.Name()
+ 			}
+-			if other, ok := names[f.name]; ok {
++			if other, ok := names[f.name]; ok && false {
+ 				return nil, refuse(renamed(other, v), "Go struct fields %s and %s conflict over JSON object name %q", other.Name(), v.Name(), f.name)
+ 			}
+ 			names[f.name] = v

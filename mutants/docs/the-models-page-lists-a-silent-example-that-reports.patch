@@ -1,0 +1,17 @@
+the models page lists a silent example that reports
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/models.md b/docs/models.md
+index fcd9f2f9da50..2f37b42f8b88 100644
+--- a/docs/models.md
++++ b/docs/models.md
+@@ -652,7 +652,7 @@
+ <td>
+ 
+ ```go
+-model.Query[User]().With(name)
++model.Query[User]().With("nope")
+ ```
+ 
+ </td>

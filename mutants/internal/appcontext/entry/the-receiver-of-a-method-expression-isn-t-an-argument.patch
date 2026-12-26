@@ -1,0 +1,18 @@
+the receiver of a method expression isn't an argument
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..6a01200c8228 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -43,6 +43,9 @@
+ 		// The type of a method expression has the receiver as a parameter, as
+ 		// the call has it as an argument. One call may give all the arguments.
+ 		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
++		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
++			params = fn.Signature().Params()
++		}
+ 		for i, arg := range call.Args {
+ 			if i >= params.Len() || types.TypeString(params.At(i).Type(), nil) != "context.Context" {
+ 				continue

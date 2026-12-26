@@ -1,0 +1,17 @@
+channels that are set again keep what they had
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..e98355d7bc5c 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -187,7 +187,7 @@
+ // table reads what body registers on v, a variable of its function, and reports each
+ // channel whose callback never decides. It returns nil when it can't tell the order.
+ func (c *checker) table(body *ast.BlockStmt, v *types.Var) []Channel {
+-	if !is(v.Type(), channels) && !is(v.Type(), registrar) || variable.Changed(c.pass.TypesInfo, body, v) {
++	if !is(v.Type(), channels) && !is(v.Type(), registrar) || variable.Changed(c.pass.TypesInfo, body, v) && false {
+ 		return nil
+ 	}
+ 	jumps := false
