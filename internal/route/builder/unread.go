@@ -1,4 +1,3 @@
-//declscope:namespace builder
 package builder
 
 import (
@@ -13,6 +12,8 @@ import (
 
 // runUnread reports q = q.Where("active", "=", true) when nothing else reads q, as in
 // a function that is given q and doesn't return it. A caller's q stays as it was.
+//
+//declscope:shared // Run of builder.go starts with it
 func runUnread(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	// changed are the calls that give a variable its own changed copy, and own are the
@@ -55,32 +56,6 @@ func runUnread(pass *analysis.Pass) {
 			}
 			fn, _, _ := called(pass, call)
 			pass.ReportRangef(call, "this %s changes nothing, since nothing uses the new %s", fn.Name(), v.Name())
-		}
-	}
-}
-
-// startOf is the variable that a chain of builders starts from, as q in
-// q.Where("id", ">", 1).Limit(5) or ctx in log.With(ctx, "tenant", id).
-func startOf(pass *analysis.Pass, call *ast.CallExpr) *ast.Ident {
-	for {
-		fn, b, ok := called(pass, call)
-		if !ok || b.Makes || !quiet(pass, call, fn, b) {
-			return nil
-		}
-		// Each builder that isn't a method is given the value that it copies first.
-		var from ast.Expr
-		if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil {
-			from = sel.X
-		} else {
-			from = call.Args[0]
-		}
-		switch x := ast.Unparen(from).(type) {
-		case *ast.Ident:
-			return x
-		case *ast.CallExpr:
-			call = x
-		default:
-			return nil
 		}
 	}
 }
