@@ -8,8 +8,9 @@
 //
 // The framework's message names the command and the list that it is from. A package that
 // shows both has a report in these words. Most commands are in a list such as
-// commands.All, which another package gives laravel.Options. They have one in our words,
-// since no type has a command's methods for another purpose, and every command is listed.
+// commands.All, beside their types, which another package gives laravel.Options. They have
+// one in our words. A type that its package doesn't list has none for a method that stops
+// the boot: a command that is listed may embed it, and declare the method again.
 package command
 
 import (
@@ -77,7 +78,7 @@ func Run(pass *analysis.Pass) {
 	found := c.listings()
 	scope := pass.Pkg.Scope()
 	for _, name := range scope.Names() {
-		if declared, ok := scope.Lookup(name).(*types.TypeName); ok && !declared.IsAlias() && isCommand(types.NewPointer(declared.Type())) {
+		if declared, ok := scope.Lookup(name).(*types.TypeName); ok && isCommand(types.NewPointer(declared.Type())) {
 			c.command(declared, c.listingOf(found, declared))
 		}
 	}
@@ -139,11 +140,15 @@ func (c checker) command(declared *types.TypeName, l listing) {
 		}
 		switch {
 		case jobtype.Signature(t, m.name) != m.signature:
-			c.once(at, m.name, c.wrongSignature(declared, l, m, fn))
+			if l.typ != nil {
+				c.once(at, m.name, c.wrongSignature(declared, l, m, fn))
+			}
 		case m.name == "Arguments":
 			c.arguments(fn)
 		case m.name == withTicks && jobtype.Method(t, longRunning) == nil:
-			c.once(at, m.name, c.withoutLongRunning(declared, l))
+			if l.typ != nil {
+				c.once(at, m.name, c.withoutLongRunning(declared, l))
+			}
 		case m.name == flags:
 			decl, ok := c.declaration(fn)
 			if !ok {
@@ -174,19 +179,16 @@ func (c checker) wrongSignature(declared *types.TypeName, l listing, m method, f
 	default:
 		note = fix
 	}
-	words := ""
-	if l.typ != nil {
-		receiver := l.typ
-		if jobtype.Method(receiver, m.name) == nil {
-			receiver = types.NewPointer(receiver)
-		}
-		sig := jobtype.Method(receiver, m.name).Signature()
-		params := append([]*types.Var{types.NewVar(token.NoPos, nil, "", receiver)}, slices.Collect(sig.Params().Variables())...)
-		called := types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
-		words = c.named(l, func(name string) string {
-			return schema.TypeWords("the %s method of command %s (%s) from %s has signature %s, so Laravel would ignore it: declare it as %s", m.name, name, receiver, l.from, called, m.source)
-		})
+	receiver := l.typ
+	if jobtype.Method(receiver, m.name) == nil {
+		receiver = types.NewPointer(receiver)
 	}
+	sig := jobtype.Method(receiver, m.name).Signature()
+	params := append([]*types.Var{types.NewVar(token.NoPos, nil, "", receiver)}, slices.Collect(sig.Params().Variables())...)
+	called := types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
+	words := c.named(l, func(name string) string {
+		return schema.TypeWords("the %s method of command %s (%s) from %s has signature %s, so Laravel would ignore it: declare it as %s", m.name, name, receiver, l.from, called, m.source)
+	})
 
 	return cmp.Or(hint.Add(words, note), jobtype.Because(refused(declared.Type())+jobtype.WrongSignature(m.name), fix))
 }
@@ -196,7 +198,7 @@ func (c checker) wrongSignature(declared *types.TypeName, l listing, m method, f
 func (c checker) withoutLongRunning(declared *types.TypeName, l listing) string {
 	words := ""
 	// A value may lack a WithTicks with a pointer receiver, which is another mistake.
-	if l.typ != nil && jobtype.Method(l.typ, withTicks) != nil {
+	if jobtype.Method(l.typ, withTicks) != nil {
 		words = c.named(l, func(name string) string {
 			return schema.TypeWords("command %s (%s) from %s defines WithTicks without LongRunning, so ticks would never run: declare LongRunning() bool returning true", name, l.typ, l.from)
 		})

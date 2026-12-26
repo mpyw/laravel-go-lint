@@ -91,6 +91,8 @@ A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `L
 <td>
 
 ```diff
+ var All = []laravel.Command{&Prune{}}
+
  type Prune struct{ Base }
 
 -func (p *Prune) Isolation() console.Isolation {
@@ -323,6 +325,18 @@ The results of a `Search` come from its function, so it takes no default. A prom
 <tr><th>Code</th><th>Why it isn't checked</th></tr>
 </thead>
 <tbody>
+<tr>
+<td>
+
+```go
+type Shared struct{ Base }
+
+func (Shared) Aliases() string { return "shared" }
+```
+
+</td>
+<td>The package doesn't list this command. One that it lists may embed the type, and declare the method again.</td>
+</tr>
 <tr>
 <td>
 

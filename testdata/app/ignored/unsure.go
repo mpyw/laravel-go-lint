@@ -79,3 +79,31 @@ type table struct{}
 
 // Commands isn't the registrar's.
 func (*table) Commands(...laravel.Command) {}
+
+// A Common has a command's methods, and is only embedded in one that is listed. Its own
+// Aliases and WithTicks would stop the boot, and Whole declares both as the framework
+// asks for them.
+type (
+	Common struct{ runs }
+	Whole  struct{ Common }
+)
+
+// Aliases gives one name.
+func (Common) Aliases() string { return "common" }
+
+// WithTicks asks for ticks.
+func (Common) WithTicks() bool { return true }
+
+// Aliases gives the names.
+func (w Whole) Aliases() []string { return []string{w.Common.Aliases()} }
+
+// LongRunning says that the command runs on.
+func (Whole) LongRunning() bool { return true }
+
+var _ = []laravel.Command{Whole{}, &Twin{}}
+
+// A Twin embeds what Mixed does, whose method has its report for Mixed.
+type Twin struct {
+	runs
+	aside
+}

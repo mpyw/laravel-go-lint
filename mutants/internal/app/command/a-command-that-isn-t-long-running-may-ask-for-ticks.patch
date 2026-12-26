@@ -3,15 +3,15 @@ a command that isn't long-running may ask for ticks
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 157f74717560..d2133528a7c3 100644
+index c5a4ef60..262426f1 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -142,7 +142,7 @@ func (c checker) command(declared *types.TypeName, l listing) {
- 			c.once(at, m.name, c.wrongSignature(declared, l, m, fn))
+@@ -145,7 +145,7 @@ func (c checker) command(declared *types.TypeName, l listing) {
+ 			}
  		case m.name == "Arguments":
  			c.arguments(fn)
 -		case m.name == withTicks && jobtype.Method(t, longRunning) == nil:
 +		case m.name == "" && jobtype.Method(t, longRunning) == nil:
- 			c.once(at, m.name, c.withoutLongRunning(declared, l))
- 		case m.name == flags:
- 			decl, ok := c.declaration(fn)
+ 			if l.typ != nil {
+ 				c.once(at, m.name, c.withoutLongRunning(declared, l))
+ 			}

@@ -1,0 +1,28 @@
+a command that is only embedded is reported
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index c5a4ef60..437cc0d2 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -146,9 +146,7 @@ func (c checker) command(declared *types.TypeName, l listing) {
+ 		case m.name == "Arguments":
+ 			c.arguments(fn)
+ 		case m.name == withTicks && jobtype.Method(t, longRunning) == nil:
+-			if l.typ != nil {
+-				c.once(at, m.name, c.withoutLongRunning(declared, l))
+-			}
++			c.once(at, m.name, c.withoutLongRunning(declared, l))
+ 		case m.name == flags:
+ 			decl, ok := c.declaration(fn)
+ 			if !ok {
+@@ -198,7 +196,7 @@ func (c checker) wrongSignature(declared *types.TypeName, l listing, m method, f
+ func (c checker) withoutLongRunning(declared *types.TypeName, l listing) string {
+ 	words := ""
+ 	// A value may lack a WithTicks with a pointer receiver, which is another mistake.
+-	if jobtype.Method(l.typ, withTicks) != nil {
++	if l.typ != nil && jobtype.Method(l.typ, withTicks) != nil {
+ 		words = c.named(l, func(name string) string {
+ 			return schema.TypeWords("command %s (%s) from %s defines WithTicks without LongRunning, so ticks would never run: declare LongRunning() bool returning true", name, l.typ, l.from)
+ 		})
