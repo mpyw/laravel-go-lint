@@ -239,7 +239,7 @@ var Dispatches = []Dispatch{
 		return event.Dispatch(ctx, Single{ID: 1}) // want `method\.Single is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
 	}},
 	{&Failing{}, func(ctx context.Context) error {
-		return event.Dispatch(ctx, &Failing{ID: 1}) // want `method\.Failing is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
+		return event.Dispatch(ctx, &Failing{ID: 1}) // want `^method\.Failing is never broadcast by a dispatch, since its BroadcastOn method has the wrong signature: declare it as BroadcastOn\(\) \[\]broadcast\.Channel$`
 	}},
 	{Late{}, func(ctx context.Context) error {
 		return (*event.Dispatcher).Dispatch(event.New(nil), ctx, Late{ID: 1}) // want `in a transaction, the listeners of method\.Late wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch\(\) bool$`

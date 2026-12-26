@@ -108,11 +108,10 @@ func (m method) mistake(pass *analysis.Pass, value dispatch.Value, what, use str
 
 // Returned gives the literal that method returns, or nil when it does anything
 // else, or when another package declares it. A return without a value gives the
-// zero value, as an empty literal does.
+// zero value, as an empty literal does. The method has a result, so its body isn't empty.
 func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
 	fd := Declared(pass, method)
-	// A method with another signature than the framework's may have an empty body.
-	if fd == nil || len(fd.Body.List) == 0 {
+	if fd == nil {
 		return nil
 	}
 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)
