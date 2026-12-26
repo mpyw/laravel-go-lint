@@ -193,7 +193,7 @@ func check(pass *analysis.Pass) Result {
 		}
 	}
 
-	pages := pagesLacking(fact, handovers)
+	pages := pagesLacking(fact, own.Path, handovers)
 
 	fact.Packages[slices.IndexFunc(fact.Packages, func(p Package) bool { return p.Path == own.Path })] = own
 	fact.Packages = slices.DeleteFunc(fact.Packages, func(p Package) bool {

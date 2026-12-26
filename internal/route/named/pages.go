@@ -88,9 +88,9 @@ func pagesPrefixes(pass *analysis.Pass, literal *ast.CompositeLit) map[string]st
 }
 
 // pagesLacking returns the reports on the routes of the functions that handovers give an
-// application's router. A route of the package itself is reported at its name, and
+// application's router. A route of the package own is reported at its name, and
 // another where the function is given.
-func pagesLacking(fact *Fact, handovers []pagesHandover) (reports Reports) {
+func pagesLacking(fact *Fact, own string, handovers []pagesHandover) (reports Reports) {
 	type reported struct {
 		at      token.Pos
 		message string
@@ -114,7 +114,8 @@ func pagesLacking(fact *Fact, handovers []pagesHandover) (reports Reports) {
 					}
 					var at analysis.Range = h.at
 					place := "the route is at " + r.Page.Place
-					if r.at != nil {
+					// Where one process runs all packages, a route of another has its expression too.
+					if p.Path == own {
 						at, place = r.at, ""
 					}
 					message := hint.Add(fmt.Sprintf(pagesUnfilled, r.Name, path, page.links, param, page.example), place)

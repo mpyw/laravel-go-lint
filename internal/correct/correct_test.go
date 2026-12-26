@@ -852,6 +852,12 @@ func reportsOf(t *testing.T, pkgs []*packages.Package, home func(pkg int, file s
 		for _, d := range act.Diagnostics {
 			pos := act.Package.Fset.Position(d.Pos)
 			key := place{act.Analyzer.Name, pos.Filename, pos.Line}
+			if !slices.Contains(act.Package.GoFiles, pos.Filename) {
+				// A place that comes from a fact is there only where one process runs all packages.
+				t.Errorf("%s reports on %s in a file of another package, %s: %s", act.Analyzer.Name, act.Package.PkgPath, pos, d.Message)
+
+				continue
+			}
 			key.line = home(i, pos.Filename, pos.Line)
 			reports[i][key]++
 			words[i][key] += "\n" + d.Message

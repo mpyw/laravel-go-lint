@@ -188,7 +188,8 @@ func read(pass *analysis.Pass) Package {
 		case *types.Var:
 			p.Changed = p.Changed || !keys[id] && program.Option(pass.TypesInfo, id) == "Middleware"
 		case *types.TypeName:
-			if object.Pkg().Path() != authPath || object.Name() != "Session" || user == nil {
+			user, ok := sessionUser(pass, id, object)
+			if !ok || renames(cur) {
 				continue
 			}
 			if stacks.Generic(user) {
@@ -210,6 +211,38 @@ func read(pass *analysis.Pass) Package {
 	}
 
 	return p
+}
+
+// sessionUser reports whether id names the type auth.Session, by itself or with an alias, and
+// gives its user type.
+func sessionUser(pass *analysis.Pass, id *ast.Ident, object *types.TypeName) (types.Type, bool) {
+	t := object.Type()
+	if inst, ok := pass.TypesInfo.Instances[id]; ok {
+		t = inst.Type
+	}
+	named, ok := types.Unalias(t).(*types.Named)
+	if !ok || removed.Named(named, authPath) != "Session" || named.TypeArgs().Len() == 0 {
+		return nil, false
+	}
+
+	return named.TypeArgs().At(0), true
+}
+
+// renames reports whether the type that cur names is only given another name there, as in
+// type Guard = auth.Session[User]. What uses that name says what the guard is.
+func renames(cur inspector.Cursor) bool {
+	for {
+		parent := cur.Parent()
+		switch n := parent.Node().(type) {
+		case *ast.SelectorExpr, *ast.IndexExpr:
+			cur = parent
+			continue
+		case *ast.TypeSpec:
+			return n.Assign.IsValid() && n.Type == cur.Node()
+		}
+
+		return false
+	}
 }
 
 // around names the innermost function around cur, or gives "" outside of any.
