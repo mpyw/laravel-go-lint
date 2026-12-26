@@ -12,33 +12,34 @@ import (
 )
 
 // TestNeedsAreTheFrameworks holds needs to the framework's source: it has
-// each exported function and method that hands a parameter to scanSet, to
-// scanOne, or, as returning does, to both, with that parameter at place, and
-// each that hands one to the SelectSets of db.DB, which gives scanSet its
-// elements. SoleInto hands its parameter to neither, and has a check of its
-// own. TestCheckIsTheFrameworks reads it and SelectSets.
+// each exported function and method that hands a parameter to checkSlicePointer
+// or checkRowPointer, with that parameter at place, and each that hands one to
+// the SelectSets of db.DB, which checks its elements. What a write returns gets
+// to both, and its method checks for a row's first. TestCheckIsTheFrameworks
+// reads that, SelectSets, and SoleInto, whose words are its own.
 func TestNeedsAreTheFrameworks(t *testing.T) {
 	pkgs := framework.Builders(t)
-	const selectSets = "(*go.laravel.com/db.DB).SelectSets"
-	got := map[string]need{"(*go.laravel.com/db.Query).SoleInto": sole}
-	for _, scan := range []struct {
-		name string
-		need need
-	}{{"go.laravel.com/db.scanSet", rows}, {"go.laravel.com/db.scanOne", row}, {selectSets, sets}} {
-		for fn, handed := range framework.Handed(pkgs, scan.name, 1) {
+	got := map[string]need{}
+	for _, check := range []struct {
+		name  string
+		place int
+		need  need
+	}{
+		{"go.laravel.com/db.checkSlicePointer", 0, rows},
+		{"go.laravel.com/db.checkRowPointer", 0, row},
+		{"(*go.laravel.com/db.DB).SelectSets", 1, sets},
+	} {
+		for fn, handed := range framework.Handed(pkgs, check.name, check.place) {
 			if !fn.Exported() {
 				continue
 			}
 			if !maps.Equal(handed, map[int]bool{place: true}) {
 				t.Errorf("%s takes destinations at %v, not at %d", fn.FullName(), handed, place)
 			}
-			needed := scan.need
-			if _, ok := got[fn.FullName()]; ok {
-				needed = returned
-			}
-			got[fn.FullName()] = needed
+			got[fn.FullName()] = check.need
 		}
 	}
+	got["(*go.laravel.com/db.Query).SoleInto"] = sole
 	want := map[string]need{}
 	for owner, names := range needs {
 		for name, needed := range names {
@@ -50,10 +51,8 @@ func TestNeedsAreTheFrameworks(t *testing.T) {
 	}
 }
 
-// TestCheckIsTheFrameworks holds what each scan panics on, what it does
-// before that, and the words of the reports to the framework's source.
-// scanSet and scanOne get rows, so the query has succeeded, and they read no
-// row before they panic.
+// TestCheckIsTheFrameworks holds what each check panics on, that it comes
+// before the query, and the words of the reports to the framework's source.
 func TestCheckIsTheFrameworks(t *testing.T) {
 	db := framework.Builders(t)[0]
 	got := map[string]string{}
@@ -64,51 +63,52 @@ func TestCheckIsTheFrameworks(t *testing.T) {
 		}
 		got[fn.FullName()] = b.String()
 	}
-	for name, part := range map[string]string{
-		"go.laravel.com/db.scanAll": `{
-	defer rows.Close()
-
-	return scanSet(rows, dst, from)
-}`,
-		"go.laravel.com/db.scanSet": `{
-	slice := reflect.ValueOf(dst)
-	if slice.Kind() != reflect.Pointer || slice.Elem().Kind() != reflect.Slice {
-		panic(fmt.Sprintf("db: ` + strings.ReplaceAll(rowsFormat, "%s", "%T") + `", dst))
-	}
-`,
-		"go.laravel.com/db.scanOne": `{
-	defer rows.Close()
-
-	columns, err := rows.Columns()
-	if err != nil {
-		return err
-	}
-	ptr := reflect.ValueOf(dst)
-	elem := ptr.Elem()
-`,
-		"(*go.laravel.com/db.Query).SoleInto": `{
-	target := reflect.ValueOf(dst)
-	if target.Kind() != reflect.Pointer {
-		panic(fmt.Sprintf("db: ` + strings.ReplaceAll(soleFormat, "%s", "%T") + `", dst))
-	}
-`,
-		"(*go.laravel.com/db.Query).returning": `
-	if target := reflect.TypeOf(dst); target.Kind() == reflect.Pointer && target.Elem().Kind() == reflect.Slice && target.Elem() != bytesType {
-		return scanAll(rows, dst, q.source(conn))
-	}
-
-	return scanOne(rows, dst, q.source(conn))
-}`,
-		"(*go.laravel.com/db.DB).SelectSets": `
-	for i, dst := range dsts {
-		if i > 0 && !rows.NextResultSet() {
-			if err := rows.Err(); err != nil {
-				return err
-			}
-			return fmt.Errorf("db: the query returned %d result sets, but SelectSets was given %d slices to scan them into", i, len(dsts))
+	quoted := func(words string) string { return `"db: ` + strings.ReplaceAll(words, "%s", "%T") + `"` }
+	// A check of a row is given the first words of its panics.
+	named := func(words, start string) string {
+		rest, ok := strings.CutPrefix(words, start)
+		if !ok {
+			t.Errorf("%q doesn't start with %q", words, start)
 		}
-		if err := scanSet(rows, dst, source{}); err != nil {
+
+		return `"db: %s` + strings.ReplaceAll(rest, "%s", "%T") + `", what`
+	}
+	for _, start := range []struct {
+		need need
+		what string
+	}{{row, "scanning a row"}, {sole, "Sole"}} {
+		if want := `{
+	ptr := reflect.ValueOf(dst)
+	if ptr.Kind() != reflect.Pointer {
+		panic(fmt.Sprintf(` + named(panics[start.need].other, start.what) + `, dst))
+	}
+	if ptr.IsNil() {
+		panic(fmt.Sprintf(` + named(panics[start.need].null, start.what) + `, dst))
+	}
+`; !strings.Contains(got["go.laravel.com/db.checkRowPointer"], want) {
+			t.Errorf("checkRowPointer is\n%s\nwithout\n%s", got["go.laravel.com/db.checkRowPointer"], want)
+		}
+	}
+	const oneRow = "{\n\tcheckRowPointer(dst, \"scanning a row\")\n"
+	for name, part := range map[string]string{
+		"go.laravel.com/db.checkSlicePointer": `{
+	slice := reflect.ValueOf(dst)
+	if slice.Kind() != reflect.Pointer || slice.Type().Elem().Kind() != reflect.Slice {
+		panic(fmt.Sprintf(` + quoted(panics[rows].other) + `, dst))
+	}
+	if slice.IsNil() {
+		panic(fmt.Sprintf(` + quoted(panics[rows].null) + `, dst))
+	}
 `,
+		"(*go.laravel.com/db.DB).SelectInto":             "{\n\tcheckSlicePointer(dst)\n",
+		"(*go.laravel.com/db.Query).GetInto":             "{\n\tcheckSlicePointer(dst)\n",
+		"(*go.laravel.com/db.DB).SelectSets":             "{\n\tfor _, dst := range dsts {\n\t\tcheckSlicePointer(dst)\n\t}\n",
+		"(*go.laravel.com/db.DB).SelectOneInto":          oneRow,
+		"(*go.laravel.com/db.Query).FirstInto":           oneRow,
+		"(*go.laravel.com/db.Query).InsertReturningInto": oneRow,
+		"(*go.laravel.com/db.Query).UpdateReturningInto": oneRow,
+		"(*go.laravel.com/db.Query).DeleteReturningInto": oneRow,
+		"(*go.laravel.com/db.Query).SoleInto":            "{\n\telem := checkRowPointer(dst, \"Sole\")\n",
 	} {
 		if !strings.Contains(got[name], part) {
 			t.Errorf("%s is\n%s\nwithout\n%s", name, got[name], part)

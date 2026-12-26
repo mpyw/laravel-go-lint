@@ -3,15 +3,15 @@ a destination of an interface type is refused
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index da504b736d60..9b614f0c058b 100644
+index 274583c..381110d 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -165,8 +165,6 @@
- 	}
+@@ -146,8 +146,6 @@ func refused(info *types.Info, needed need, value ast.Expr) string {
+ 	t := info.TypeOf(value)
  	// A type parameter's underlying type is its constraint, an interface.
- 	switch t := value.Type.Underlying().(type) {
+ 	switch u := t.Underlying().(type) {
 -	case *types.Interface:
 -		return ""
  	case *types.Pointer:
- 		if _, ok := t.Elem().Underlying().(*types.Slice); ok || needed != rows {
- 			return ""
+ 		if _, ok := u.Elem().Underlying().(*types.Slice); !ok && needed == rows {
+ 			break

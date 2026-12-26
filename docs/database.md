@@ -399,7 +399,7 @@ A method that scans rows into a value needs the value's pointer. `GetInto`, `Sel
 ```
 
 </td>
-<td>❌ <code>reflect: call of reflect.Value.Elem on struct Value (give FirstInto a pointer, such as &amp;user)</code></td>
+<td>❌ <code>scanning a row needs a pointer, but it was given models.User</code></td>
 </tr>
 <tr>
 <td>
@@ -412,27 +412,23 @@ A method that scans rows into a value needs the value's pointer. `GetInto`, `Sel
 ```
 
 </td>
-<td>❌ <code>reflect: call of reflect.Value.Elem on slice Value (give DeleteReturningInto a pointer, such as &amp;users)</code></td>
+<td>❌ <code>scanning a row needs a pointer, but it was given []models.User</code></td>
 </tr>
 </tbody>
 </table>
 
-The report is at the destination. It is the framework's panic without its `db: ` prefix, or, for the methods that don't check their destination, that of Go's `reflect` package. Its words name nothing of the call, so the hint does.
+The report is at the destination. It is the framework's panic without its `db: ` prefix.
 
-| Functions and methods | They need | They panic |
-| --- | --- | --- |
-| `GetInto`, `SelectInto`, `SelectSets` | A pointer to a slice | After the query |
-| `FirstInto`, `FindInto`, `SelectOneInto` | A pointer | After the query |
-| `InsertReturningInto`, `UpdateReturningInto`, `DeleteReturningInto` | A pointer, to a slice for every row | After the write |
-| `SoleInto` | A pointer | Before the query |
+| Functions and methods | They need |
+| --- | --- |
+| `GetInto`, `SelectInto`, `SelectSets` | A pointer to a slice |
+| `FirstInto`, `FindInto`, `SelectOneInto`, `SoleInto` | A pointer |
+| `InsertReturningInto`, `UpdateReturningInto`, `DeleteReturningInto` | A pointer, to a slice for every row |
 
-`SelectInto`, `SelectOneInto`, and `SelectSets` are checked as functions of `db` and as methods of `*db.DB`.
+They panic before the query runs, so a write changes nothing. `SelectInto`, `SelectOneInto`, and `SelectSets` are checked as functions of `db` and as methods of `*db.DB`.
 
 > [!TIP]
 > Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
-
-> [!NOTE]
-> Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, as a returning clause does on MySQL, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
 
 #### Updates and deletes that the query can't take
 
@@ -516,7 +512,7 @@ The report is at the method that writes. It is the framework's error without its
 
 | | Methods |
 | --- | --- |
-| Checked | `Update`, `UpdateReturning`, `UpdateReturningInto`, `Increment`, `Decrement`, `Delete`, `DeleteReturning`, `DeleteReturningInto` |
+| Checked | `Update`, `UpdateFrom`, `UpdateReturning`, `UpdateReturningInto`, `Increment`, `Decrement`, `Delete`, `DeleteReturning`, `DeleteReturningInto` |
 | Add a clause | The joins, `GroupBy`, `Having`, `OrHaving`, `HavingRaw`, each `OrderBy…`, `WhereVectorSimilarTo`, `Latest`, `Oldest`, `InRandomOrder`, `InOrderOf`, `Limit`, `ForPage`, and `Offset` of a positive number |
 | Take one away | `Reorder` the orders, `WithoutLimit` the limit, and `Offset(0)` the offset |
 
@@ -1740,9 +1736,7 @@ On a model's builder, a call with a wrong column or relationship gets only the [
 
 A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant. `model.FindMany` isn't read either when its model is an instance or a type parameter.
 
-A value whose type is declared in a generic function isn't reported, since Go adds the function's type arguments to the type's name, as in `app.row[int]`. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`, or a type declared in a function there, such as `Box[row]`. Where the report is `reflect`'s, it names only the kind, so both are reported.
-
-A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
+A value whose type is declared in a generic function isn't reported, since Go adds the function's type arguments to the type's name, as in `app.row[int]`. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`, or a type declared in a function there, such as `Box[row]`.
 
 For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant.
 

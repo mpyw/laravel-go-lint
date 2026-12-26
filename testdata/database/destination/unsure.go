@@ -10,8 +10,9 @@ var (
 	// value holds a slice, and lists a slice of destinations.
 	value any = people
 	lists     = []any{people}
-	// empty is a pointer to a slice that holds no slice.
+	// empty and none are pointers that nothing sets.
 	empty *[]member
+	none  *member
 	// getInto is a method that a variable holds, which may be any function.
 	getInto = (*db.Query).GetInto
 )
@@ -34,12 +35,9 @@ var Unsure = []func() Built{
 	func() Built { return ran{db.SelectSets(ctx, lists, all)} },
 	func() Built { return ran{db.SelectSets(ctx, append([]any{people}, &people), all)} },
 
-	// The pointer is nil.
+	// The pointer is nil, and in a variable.
 	func() Built { return ran{members().GetInto(ctx, empty)} },
-	func() Built { return ran{members().FirstInto(ctx, (*member)(nil))} },
-
-	// The framework crashes on a nil here, in no words of its own.
-	func() Built { return ran{nobody().DeleteReturningInto(ctx, nil)} },
+	func() Built { return ran{members().FirstInto(ctx, (*member)(none))} },
 
 	// The words aren't known: a struct literal in a type argument.
 	func() Built { return ran{members().GetInto(ctx, box[struct{ X int }]{})} },
@@ -66,14 +64,6 @@ func generic[T any, L []T, P *[]T | *[]string](one T, list L, into P) []Built {
 		ran{members().GetInto(ctx, into)},
 		ran{members().SoleInto(ctx, one)},
 		ran{members().FirstInto(ctx, one)},
-		ran{members().FirstInto(ctx, []T{one})}, // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(to read every row, use GetInto with a pointer to the slice\))$`
+		ran{members().FirstInto(ctx, []T{one})},
 	}
-}
-
-// failing are queries that fail. The oracle doesn't run them, since the
-// framework returns the query's error, and panics once the query succeeds.
-var failing = []func() Built{
-	func() Built { return ran{missing().GetInto(ctx, people)} },                  // want `scanning rows needs a pointer to a slice, but it was given \[\]destination\.member`
-	func() Built { return ran{members().InsertReturningInto(ctx, one)} },         // want `reflect: call of reflect\.Value\.Elem on struct Value(?<hint> \(give InsertReturningInto a pointer, such as &one\))$`
-	func() Built { return ran{db.SelectSets(ctx, []any{&people, people}, all)} }, // want `scanning rows needs a pointer to a slice, but it was given \[\]destination\.member`
 }
