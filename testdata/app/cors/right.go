@@ -52,6 +52,10 @@ var Right = func(s *web.Stack, m *laravel.Middleware, debug bool, credentials bo
 		must(`https://.*\.example\.com`),
 		// Domains that nobody lists, by a class.
 		regexp.MustCompile(`\w+\.com$`),
+		regexp.MustCompile(`^https://shop\d\.com`),
+		regexp.MustCompile(`^https?://.*$`),
+		regexp.MustCompile(`^https?://.*\.test$`),
+		regexp.MustCompile(`\.local$`),
 		regexp.MustCompile(`example\.org$|[a-z]+\.com$`),
 		// Each asks for a . before the domain, or names what may stand there.
 		regexp.MustCompile(`^https://(www\.|api\.)?example\.com(:\d+)?$`),
