@@ -49,6 +49,7 @@ Each area of the framework is a run of its own: `internal/<area>`, with the anal
 | --- | --- |
 | `analyzers`, `internal/readme`, `internal/correct`, `internal/oddcode`, `internal/sites` | They test everything at once, and take minutes and gigabytes. `--integration` would run them for each survivor |
 | The tests of another area | The same. So a survivor in a shared package, such as `internal/queue/jobtype`, may be caught there |
+| No change is made in `plugin`, `cmd`, and the packages that only tests use, such as `internal/want` and `internal/framework` | No user gets them, but for the first two, which hold no check. A bug there needs a patch |
 | The tests behind a build tag, and the oracle in `testdata` | gomutants runs neither |
 
 No result is kept between runs. gomutants doesn't see that a file in `testdata` changed, so a kept result could be wrong.

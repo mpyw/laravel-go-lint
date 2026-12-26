@@ -70,6 +70,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false # gomutants' action restores the same one
 
       # The tests load testdata with GOPROXY=off, so the module cache must hold its
       # modules first.
@@ -124,6 +125,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # Each report gets a folder of its name. A run of one area alone would have none.
       - name: Download the reports
         uses: actions/download-artifact@v8
         with:

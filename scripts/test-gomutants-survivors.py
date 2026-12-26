@@ -125,6 +125,11 @@ class CompareTests(Folder):
         self.report("a", change(old="{\n\ta || b\n}", new="{ _ = 0 }"))
         self.assertIn("<code>{ a &#124;&#124; b }</code> | <code>{ &#95; = 0 }</code>", self.compare()[1])
 
+    def test_a_row_keeps_a_backslash(self):
+        self.after()
+        self.report("a", change(old=r"`\.`"))
+        self.assertIn("<code>&#96;&#92;.&#96;</code>", self.compare()[1])
+
 
 class CheckTests(Folder):
     def test_it_counts(self):

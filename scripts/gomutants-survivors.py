@@ -83,7 +83,7 @@ def code(text: str) -> str:
     """The text as code in a cell of a table."""
     line = " ".join(text.split())
     line = line if len(line) <= 80 else line[:79] + "…"
-    return f"<code>{line.translate({ord(c): f'&#{ord(c)};' for c in '&<>|`*_[]~'})}</code>" if line else ""
+    return f"<code>{line.translate({ord(c): f'&#{ord(c)};' for c in '&<>|`*_[]~\\'})}</code>" if line else ""
 
 
 def compare(base: Path, reports: Path, out: Path, areas: list[str]) -> int:
@@ -95,7 +95,7 @@ def compare(base: Path, reports: Path, out: Path, areas: list[str]) -> int:
     counts = Counter(m["status"] for m in now)
     print(f"Survivors in all: {counts['LIVED']} LIVED, {counts['NOT COVERED']} NOT COVERED.\n")
     if not base.exists():
-        print("No complete run on `main` came before this one, so there is nothing to compare with.")
+        print("No survivors of an earlier complete run on `main` are kept, so there is nothing to compare with.")
         return 0
     new = added(json.loads(base.read_text()), now)
     if not new:
@@ -133,6 +133,8 @@ def get_base(to: Path) -> int:
         return subprocess.run(["gh", *args], check=True, stdout=subprocess.PIPE, text=True).stdout
 
     found = json.loads(gh("api", f"repos/{{owner}}/{{repo}}/actions/artifacts?name={ARTIFACT}&per_page=100"))
+    if found["total_count"] > len(found["artifacts"]):
+        return fail(f"There are {found['total_count']} artifacts named {ARTIFACT}, and only the newest 100 were read.")
     run = base_run(found["artifacts"], int(os.environ["GITHUB_RUN_ID"]))
     if run is not None:
         gh("run", "download", str(run), "--name", ARTIFACT, "--dir", str(to.parent))
