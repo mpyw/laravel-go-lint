@@ -19,7 +19,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "modelrelation",
 	Doc:      "report relationship names passed to go.laravel.com/model that it would panic on",
-	URL:      "https://mpyw.github.io/laravel-go-lint/models/#modelrelation",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/models/#modelrelation",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		check.Run(pass, check.Relations)

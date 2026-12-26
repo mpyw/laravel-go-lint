@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "cryptconfig",
 	Doc:      "report the constant settings of go.laravel.com/hash and go.laravel.com/crypt that fail on each run: a hash.Hasher whose Rounds is below 4 or above 31, whose Make returns an error, a name that crypt.ParseCipher doesn't know, and a key that crypt.New refuses, such as one of the wrong length for its cipher",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#cryptconfig",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/auth/#cryptconfig",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		setting.Run(pass)

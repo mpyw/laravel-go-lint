@@ -37,7 +37,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "dbmigrate",
 	Doc:      "report column defaults that the schema builder of go.laravel.com/db refuses, such as a time.Duration, a value of a type defined as string, or a db.Raw with arguments, given to Default, the calls of a blueprint that it refuses, such as an Enum without values or a Foreign that references no table, and mistakes in the migration list All, such as a file of database/migrations that isn't in it, columns placed with After in Create, which MySQL refuses, indexes built with Online in a transaction, which PostgreSQL refuses, and seeders that never run, since an earlier one has their name",
-	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbmigrate",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/database/#dbmigrate",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		defaults.Run(pass)

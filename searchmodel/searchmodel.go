@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "searchmodel",
 	Doc:      "report models listed in laravel.Options.Searchable that stop the boot, for a wrong search tag, or for a method, such as SearchDocument, with a wrong signature, and values listed there that aren't models, such as a pointer to one",
-	URL:      "https://mpyw.github.io/laravel-go-lint/search/#searchmodel",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/search/#searchmodel",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		list.Run(pass)

@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "authuser",
 	Doc:      "report reads of the logged-in user, such as auth.User[models.Team](ctx), that panic each time, since the type doesn't implement auth.Authenticatable and so no guard can log it in, as a user model whose auth methods have pointer receivers",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#authuser",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/auth/#authuser",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		usertype.Run(pass)

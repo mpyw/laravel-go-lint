@@ -38,7 +38,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "routetable",
 	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, a Where on a parameter that the route is certain to lack, such as {user}, a pattern of routing.Matches that doesn't compile, and two routes with one name, or that match the same requests. Report also a second Fallback for the same paths, which never answers, a routing.In without values in a Where, which accepts nothing, and a handler that reads a parameter that none of its routes has, such as model.FromRoute[Order](r) on /orders/{id}, and a route that the function of a Group registers on a router outside the group, so that it has none of the group's middleware, prefix, and domain, and the routes named password.reset and verification.verify that lack a parameter that auth's emails fill, such as {token}",
-	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#routetable",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/routes/#routetable",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, handler.Analyzer, named.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		registration.Run(pass)

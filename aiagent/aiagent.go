@@ -19,7 +19,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "aiagent",
 	Doc:      "report a Timeout of an agent or a prompt, which ai never reads, a Provider and a Failover in one chain, of which only the later counts, a Meta or a ConversationTitle of a prompt that stores no conversation, a sub-agent given to ai.AgentTool whose tool needs an approval, which nobody can give, a StepCountIs above the limit of steps, which the run never reaches, and a threshold above 1, which no probability passes",
-	URL:      "https://mpyw.github.io/laravel-go-lint/ai/#aiagent",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/ai/#aiagent",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		chain.Run(pass)
