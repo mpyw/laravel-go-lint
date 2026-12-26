@@ -70,12 +70,87 @@ var owned, foreign = func() (owned, foreign []string) {
 		owned = append(owned, all(name)...)
 		foreign = append(foreign, all(name+".attacker.net")...)
 	}
-	for _, host := range []string{"a", "attacker.net", "nas.local", "a.co.jp", "10.0.0.5", "10.attacker.net", "192.168.1.2"} {
+	for _, host := range []string{"my-app-evil.vercel.app", "a", "attacker.net", "nas.local", "a.co.jp", "10.0.0.5", "10.attacker.net", "192.168.1.2"} {
 		foreign = append(foreign, all(host)...)
 	}
 
 	return owned, foreign
 }()
+
+// suffixes are the names of two labels in the tests that anyone registers a name under.
+var suffixes = []string{"co.jp", "co.uk", "com.au", "me.uk", "vercel.app"}
+
+// owner is the name that someone has registered of host, or "" for a suffix itself.
+func owner(host string) string {
+	labels := strings.Split(host, ".")
+	n := 2
+	if slices.ContainsFunc(suffixes, func(suffix string) bool { return host == suffix || strings.HasSuffix(host, "."+suffix) }) {
+		n = 3
+	}
+	if len(labels) < n {
+		return ""
+	}
+
+	return strings.Join(labels[len(labels)-n:], ".")
+}
+
+var (
+	// unwritten are the parts of a pattern that stand for more than what is written.
+	unwritten = regexp.MustCompile(`\\[bdw]|\[[^\[\]]*\]|\.[*+]`)
+	// host is a name of a domain among the rest of a pattern.
+	host = regexp.MustCompile(`[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}`)
+)
+
+// attacks are origins of others than the owners of the hosts that a pattern writes out, made
+// from these hosts: longer names, hosts that go on, and hosts with a letter for a dot. It
+// asks nothing of the check.
+func attacks(pattern string) []string {
+	plain := strings.NewReplacer(`\.`, ".", "[.]", ".", `\/`, "/").Replace(pattern)
+	written := host.FindAllString(unwritten.ReplaceAllString(plain, "#"), -1)
+	owners := map[string]bool{}
+	for _, name := range written {
+		owners[owner(name)] = true
+	}
+	var origins []string
+	for _, name := range written {
+		if owner(name) == "" || strings.HasSuffix(name, ".test") {
+			continue
+		}
+		names := []string{"evil" + name, "evil-" + name, "evil1" + name, "a.evil-" + name, "my-app-evil" + name, name + ".evil.net", "www." + name + ".evil.net"}
+		for i := range strings.LastIndexByte(name, '.') {
+			if name[i] == '.' {
+				names = append(names, name[:i]+"x"+name[i+1:], "www."+name[:i]+"x"+name[i+1:])
+			}
+		}
+		for _, other := range names {
+			if own := owner(other); own != "" && !owners[own] {
+				for _, port := range []string{"", ":3000", ":8443"} {
+					origins = append(origins, "https://"+other+port, "http://"+other+port)
+				}
+			}
+		}
+	}
+
+	return origins
+}
+
+// TestAttacksFindTheOtherSite holds that attacks gets into patterns that only end a match
+// where a name before a host is written out in part.
+func TestAttacksFindTheOtherSite(t *testing.T) {
+	for _, pattern := range []string{
+		`^https://.*?example\.me\.uk$`, `^https://[\w-]+example\.me\.uk$`, `^https://.*-example\.me\.uk$`, `^https://[a-z]*example\.me\.uk(:\d+)?$`,
+		`^https://.*?example\.com$`, `^https://www.example.com$`, `^https://example\.com`,
+	} {
+		if !slices.ContainsFunc(attacks(pattern), regexp.MustCompile(pattern).MatchString) {
+			t.Errorf("no attack gets into %s", pattern)
+		}
+	}
+	for _, pattern := range []string{`^https://([^/]+\.)?example\.me\.uk$`, `^https://app\.example\.com(:\d+)?$`} {
+		if i := slices.IndexFunc(attacks(pattern), regexp.MustCompile(pattern).MatchString); i >= 0 {
+			t.Errorf("%s gets into %s", attacks(pattern)[i], pattern)
+		}
+	}
+}
 
 // follow does what a report on a pattern says. Each pattern that comes of it must be another
 // than the first, match no origin that the first one refused, and none of another site, and
@@ -92,8 +167,10 @@ func follow(t rapid.TB, pattern, advice string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if i := slices.IndexFunc(foreign, fixed.MatchString); i >= 0 {
-			t.Errorf("%s, in place of %s, lets %s in", write, pattern, foreign[i])
+		for _, others := range [][]string{foreign, attacks(pattern)} {
+			if i := slices.IndexFunc(others, fixed.MatchString); i >= 0 {
+				t.Errorf("%s, in place of %s, lets %s in", write, pattern, others[i])
+			}
 		}
 		if other, _ := hole(write); other != "" {
 			t.Errorf("%s, in place of %s, has a report, for %s", write, pattern, other)
@@ -131,10 +208,8 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://(app|admin).example.com`:               "$ ends",
 		`https://(.+\.)?example\.com`:                    "$ ends",
 		`https?://([a-z0-9-]+\.)*example\.com`:           "$ ends",
-		`^https:\/\/pr-\d+\.preview\.example\.com`:       "$ ends",
-		`^https:\/\/pr-\d+.preview.example.com`:          "$ ends",
-		`https://my-app-.*\.vercel\.app`:                 "$ ends",
-		`https://my-app-.*.vercel.app`:                   "$ ends",
+		`^https:\/\/[a-z]+\.preview\.example\.com`:       "$ ends",
+		`^https:\/\/\d+.preview.example.com`:             "$ ends",
 		`^https://example\.com|^https://example\.org`:    none,
 		`^https://www.example.com|^https://example.org`:  none,
 		`^(https://)?example\.com`:                       none,
@@ -169,6 +244,30 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://.+app\.example\.com`: none,
 		`^https://example\.me\.uk`:     "$ ends",
 		`^https://.*\.example\.me\.uk`: "$ ends",
+		// A name before the host is written out in part, and the host may be one that
+		// anyone registers a name under.
+		`^https://.*?example\.me\.uk`:                 none,
+		`^https://.*?example\.me\.uk$`:                silent,
+		`^https://.*?example.me.uk$`:                  none,
+		`^https://.+?example\.me\.uk(:\d+)?`:          none,
+		`^https://[\w-]+example\.me\.uk`:              none,
+		`^https://[\w-]*example\.me\.uk:3000$`:        silent,
+		`^https://.*-example\.me\.uk`:                 none,
+		`^https://[a-z]*example\.me\.uk`:              none,
+		`^https://(www\.)?[a-z]*example\.me\.uk`:      none,
+		`^https://[a-z]example\.me\.uk`:               none,
+		`^https://\w+example\.me\.uk`:                 none,
+		`^https://\dexample.me.uk`:                    none,
+		`^https://a*example\.me\.uk`:                  none,
+		`^https://(a|b)*example\.me\.uk`:              none,
+		`^https://(.*?example\.)?me\.uk`:              none,
+		`^https:\/\/pr-\d+\.preview\.example\.com`:    none,
+		`^https://pr-\d+.preview.example.com$`:        none,
+		`https://my-app-.*\.vercel\.app`:              none,
+		`https://my-app-.*.vercel.app`:                none,
+		`^https://(app|api)-eu\.example\.me\.uk`:      "$ ends",
+		`^https://[a-z-]+\.example\.me\.uk(:\d+)?`:    "$ ends",
+		`^https://([a-z-]+\.)?example\.me\.uk:3000.*`: silent,
 		// No ^ starts these.
 		`example.com`:                             "^ starts",
 		`example\.com`:                            "^ starts",
@@ -193,12 +292,13 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`example\.com$|^https?://localhost:\d+$`:  none,
 		`example\.com$|^https://www\.my-shop.com`: none,
 		// Only a dot is left of these.
-		`^https://app.example.com$`:            ". in",
-		`https://.*.example.com$`:              ". in",
-		`https://.*.example.com(:\d+)?$`:       ". in",
-		`^https://(www.)?example.com$`:         ". in",
-		`^https://pr-\d+.preview.example.com$`: ". in",
-		`^https://www.example.co.jp$`:          ". in",
+		`^https://app.example.com$`:         ". in",
+		`https://.*.example.com$`:           ". in",
+		`https://.*.example.com(:\d+)?$`:    ". in",
+		`^https://(www.)?example.com$`:      ". in",
+		`^https://\d+.preview.example.com$`: ". in",
+		`^https://(\d+.)?example.com$`:      ". in",
+		`^https://www.example.co.jp$`:       ". in",
 		// A name that ends with the domain gets in.
 		`^https://.*example\.com$`: "require a",
 		// These let in what they say, or what no advice here would mend.
@@ -273,14 +373,14 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 // TestAdviceOnRandomPatterns follows the report on patterns that are put together from
 // usual starts, hosts, and ends. Some name no site, and have no report.
 func TestAdviceOnRandomPatterns(t *testing.T) {
-	sites := []string{`example\.com`, `example.com`, `app\.example\.com`, `app.example.com`, `example\.co\.jp`, `example.co.jp`, `example\.co\.uk`, `example.co.uk`, `(example\.com|example\.org)`, `(app|admin).example.com`, `(?:www\.)?my-shop.com`, `my-app-.*\.vercel\.app`, `[a-z]*example\.com`, `-example\.com`, `myapp\.test`, `example[.]com`, "localhost", `127.0.0.1`, `example\.com$|example\.org`}
+	sites := []string{`example\.com`, `example.com`, `app\.example\.com`, `app.example.com`, `example\.co\.jp`, `example.co.jp`, `example\.co\.uk`, `example.co.uk`, `example\.me\.uk`, `example.me.uk`, `app\.example\.me\.uk`, `example\.com\.au`, `(example\.com|example\.org)`, `(app|admin).example.com`, `(?:www\.)?my-shop.com`, `my-app-.*\.vercel\.app`, `[a-z]*example\.com`, `-example\.com`, `myapp\.test`, `example[.]com`, "localhost", `127.0.0.1`, `example\.com$|example\.org`}
 	nameless := []string{"", ".*", ".+", "[^/]+", `[\w.-]+`, `[a-z]+\.com`, `shop\d\.com`, `.*\.test`, `\.local`, `.*\.internal`, `\.co\.jp`, `10\..*`, `192\.168\..*`}
 	pick := func(of ...string) *rapid.Generator[string] {
 		return rapid.Custom(func(t *rapid.T) string { return random.Pick(random.From(t), of...) })
 	}
 	starts := pick("", "^", "https://", "^https://", "^https?://", "http://", `^https:\/\/`, "^(https?://)?", "//", "(?i)^https://")
 	befores := pick("", ".", `\.`, ".*", ".+", `.*\.`, `.+\.`, `.*.`, `.+.`, "[^/]+", "[^/]*", `[^.]+\.`, `[^.]+.`, `(.*\.)?`, `(.+.)?`, `(^|\.)`, `(www.)?`, `(www\.|api\.)?`, `[a-z0-9-]+\.`, `([a-z0-9-]+\.)*`, `pr-\d+.preview.`,
-		`(app|api)\.`, `(app|admin).`, `(staging|www)\.`, `(?:www)\.`, `(app|admin)-x\.`, `[a-z0-9-]*`, `[\w.-]*`, `[a-z]+`, `.*?`, `.+?`, `.*?\.`, `.*-`, `[a-z]*-`)
+		`(app|api)\.`, `(app|admin).`, `(staging|www)\.`, `(?:www)\.`, `(app|admin)-x\.`, `[a-z0-9-]*`, `[\w.-]*`, `[a-z]+`, `.*?`, `.+?`, `.*?\.`, `.*-`, `[a-z]*-`, `[\w-]+`, `\w*`, `[a-z]`, `.*?www\.`, `\d+-app\.`, `app-\d+\.`, `(.*?app\.)?`)
 	ends := pick("", "$", ".*", ".*$", ".+$", `(:\d+)?`, `(:\d+)?$`, `:\d+$`, `(:3000)?`, `(:3000)?$`, `(:(3000|8080))?$`, ":3000$", `:3000`, `\b`, "/?$", "|localhost", `$|^https?://.*\.test$`)
 	advised, bare, none := 0, 0, 0
 	random.Check(t, 3000, func(t *rapid.T) {

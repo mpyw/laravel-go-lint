@@ -446,6 +446,21 @@ var written = func() *regexp.Regexp {
 		`(` + port + `|\((?:\?:)?` + port + `\)\??)?(\.\*)?(\$?)$`)
 }()
 
+// wild is a part of a name in a pattern that stands for more than what is written.
+var wild = regexp.MustCompile(`(?:\\[dw]|\[[^\[\]]+\]|\([^()]*\)|[a-z0-9.-])[*+?]+|\\[dw]|\[[^\[\]]+\]`)
+
+// mixes reports whether the last name of names, which stand before a host and end in a dot,
+// is written out in part only, as those of .*?example\. and my-app-.*\. are. That host may
+// be one that anyone registers a name under, as me.uk is, and then no change to its end
+// keeps another site out.
+func mixes(names string) bool {
+	// No name has a #.
+	all := strings.Split(strings.TrimSuffix(wild.ReplaceAllString(names, "#"), `\.`), `\.`)
+	last := all[len(all)-1]
+
+	return strings.Contains(last, "#") && strings.Trim(last, "#") != ""
+}
+
 // mend says how to change a pattern that a hole is found in, or "" when it isn't of the
 // shape that written has, or its host names no site. Each change only takes origins away: it
 // ends the match, escapes a dot, or takes a ([^/]+\.)? for what stands before the host and
@@ -465,6 +480,10 @@ func mend(pattern string) string {
 	own := registrable(name)
 	// optional is a group that the host may do without, as (www\.)? is and (www)\. isn't.
 	optional := strings.HasPrefix(before, "(") && !strings.HasSuffix(before, `\.`)
+	names := before
+	if optional {
+		names = strings.TrimPrefix(strings.TrimPrefix(strings.TrimRight(before, ")?*"), "("), "?:")
+	}
 	// joined is a .* or its like that takes a part of the host's name too.
 	joined := before != "" && strings.Contains("*+", before[len(before)-1:]) && !optional
 	// Without a scheme, a . before the host may be the / of one.
@@ -478,6 +497,8 @@ func mend(pattern string) string {
 		}
 	}
 	switch {
+	case mixes(names):
+		return ""
 	case loose && before != `.*\.` && before != `.+\.`, scheme == "" && start == "^" && !strings.HasPrefix(before, "."):
 		// The scheme is matched by a part that isn't written for it.
 		return ""

@@ -125,6 +125,8 @@ var Cases = []Case{
 			regexp.MustCompile(`^https://[a-z0-9-]*example\.co\.uk$`), // want `such as https://evil-example\.co\.uk, since it doesn't require a \\\. before example\.co\.uk$`
 			regexp.MustCompile(`^https://.*-example\.co\.uk$`),        // want `such as https://evil-example\.co\.uk, since any name may stand before -example\.co\.uk$`
 			regexp.MustCompile(`^https://[\w.-]*example\.co\.uk`),     // want `such as https://example\.co\.uk\.evil\.test, since no \$ ends its match$`
+			regexp.MustCompile(`^https://.*?example\.me\.uk`),         // want `such as https://aexample\.me\.uk\.evil\.test, since no \$ ends its match$`
+			regexp.MustCompile(`^https://pr-\d+\.example\.com`),       // want `such as https://pr-1\.example\.com\.evil\.test, since no \$ ends its match$`
 		}})
 	},
 	func(s *web.Stack) {
