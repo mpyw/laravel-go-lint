@@ -1,5 +1,6 @@
-// Package enum reports the enums of ai tags that no answer passes. Line numbers are
-// those of go.laravel.com v0.5.0.
+// Package enum walks the types that ai makes a schema of, and reports the enums of ai
+// tags that no answer passes, and the types that are read from text, which the schema
+// asks for in another form. Line numbers are those of go.laravel.com v0.5.0.
 //
 // The values of an enum are strings, put on the node of the field itself
 // (ai/schema.go:272), and compared with reflect.DeepEqual (:436). A number, a bool, or a
@@ -107,8 +108,12 @@ type walker struct {
 	depth int
 }
 
-// A report is of one enum. Fix is empty when no fix is certain.
-type report struct{ words, fix string }
+// A report is of one field. Fix is empty when no fix is certain.
+type report struct {
+	words, fix string
+	// refused is whether the report says that an answer is refused.
+	refused bool
+}
 
 // A property is a name in the schema of an object, with the reports of its value.
 type property struct {
@@ -187,8 +192,11 @@ func (w *walker) node(t types.Type) ([]report, bool) {
 		if key, ok := u.Key().Underlying().(*types.Basic); !ok || key.Info()&types.IsString == 0 {
 			return nil, false
 		}
+		// The values of a map are never checked: validateNode goes into the properties
+		// of an object and the items of a list alone (ai/schema.go:497, :512).
+		reports, ok := w.node(u.Elem())
 
-		return w.node(u.Elem())
+		return slices.DeleteFunc(reports, func(r report) bool { return r.refused }), ok
 	case *types.Interface:
 		return nil, true
 	case *types.Struct:
@@ -219,11 +227,7 @@ func isByte(t types.Type) bool {
 	return ok && b.Kind() == types.Uint8
 }
 
-func isTime(t types.Type) bool {
-	named, ok := types.Unalias(t).(*types.Named)
-
-	return ok && named.Obj().Name() == "Time" && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "time"
-}
+func isTime(t types.Type) bool { return isNamed(t, "time", "Time") }
 
 // fields walks a struct as collectStructFields does (ai/schema.go:177), and adds its
 // fields to props.
@@ -258,8 +262,11 @@ func (w *walker) fields(owner types.Type, s *types.Struct, props *[]property) bo
 			continue
 		}
 		t := f.Type()
+		name, options, _ := strings.Cut(json, ",")
+		// An answer may leave out a pointer, and a field that JSON may omit (:197).
+		optional := slices.ContainsFunc(strings.Split(options, ","), func(o string) bool { return o == "omitempty" || o == "omitzero" })
 		if p, ok := t.Underlying().(*types.Pointer); ok {
-			t = p.Elem()
+			t, optional = p.Elem(), true
 		}
 		reports, ok := w.node(t)
 		if !ok {
@@ -269,10 +276,15 @@ func (w *walker) fields(owner types.Type, s *types.Struct, props *[]property) bo
 		if !ok {
 			return false
 		}
-		if values != nil {
+		if required, said := override(tag.Get("ai")); said {
+			optional = !required
+		}
+		if read, ok := w.text(owner, f, t, 0); ok && !optional {
+			// What else is wrong in such a field says nothing: no answer gets there.
+			reports = []report{read}
+		} else if values != nil {
 			reports = append(reports, w.enum(owner, f, t, values)...)
 		}
-		name, _, _ := strings.Cut(json, ",")
 		if name == "" {
 			name = f.Name()
 		}
@@ -316,7 +328,7 @@ func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []str
 		}
 		of := types.TypeString(t, types.RelativeTo(w.pass.Pkg))
 
-		return []report{{"every answer that sets " + at + " is refused, since the values of an enum are strings and " + field + " has the type " + of, fix}}
+		return []report{{"every answer that sets " + at + " is refused, since the values of an enum are strings and " + field + " has the type " + of, fix, true}}
 	}
 	var spaced []string
 	for _, v := range values {
@@ -333,7 +345,7 @@ func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []str
 		fix = "remove the spaces around each |"
 	}
 
-	return []report{{"the enum of " + at + " allows " + strings.Join(spaced, " and ") + ", since ai splits it at | without trimming", fix}}
+	return []report{{"the enum of " + at + " allows " + strings.Join(spaced, " and ") + ", since ai splits it at | without trimming", fix, false}}
 }
 
 // takesText reports whether the schema of t lets a string through.
@@ -410,6 +422,86 @@ func (w *walker) special(t types.Type, seen map[string]bool) bool {
 	return false
 }
 
+// text reports a field of the type t, or of a list with items of it, that is
+// read from a string alone, and whose schema isn't that of a string: each string is
+// refused (ai/schema.go:452), and what the schema asks for doesn't decode
+// (ai/loop.go:1113). The report is false for a type that gives its own schema.
+func (w *walker) text(owner types.Type, f *types.Var, t types.Type, depth int) (report, bool) {
+	if depth > deepest || gives(t) || isTime(t) {
+		return report{}, false
+	}
+	// numeric.Decimal reads a number too, and no other JSON (numeric/numeric.go:324).
+	decimal := isNamed(t, "go.laravel.com/numeric", "Decimal")
+	asked := ""
+	switch u := t.Underlying().(type) {
+	case *types.Pointer:
+		return w.text(owner, f, u.Elem(), depth+1)
+	case *types.Struct:
+		asked = "an object"
+	case *types.Array:
+		asked = "a list"
+		if !decimal && !decode.OnlyText(t) {
+			return w.text(owner, f, u.Elem(), depth+1)
+		}
+	case *types.Slice:
+		if isByte(u.Elem()) {
+			return report{}, false
+		}
+		asked = "a list"
+		if !decode.OnlyText(t) {
+			return w.text(owner, f, u.Elem(), depth+1)
+		}
+	case *types.Map:
+		// The values of a map aren't checked, so a string passes there.
+		asked = "an object"
+	case *types.Basic:
+		switch {
+		case u.Info()&types.IsBoolean != 0:
+			asked = "a boolean"
+		case u.Info()&(types.IsInteger|types.IsFloat) != 0:
+			asked = "a number"
+		}
+	}
+	if asked == "" || !decimal && !decode.OnlyText(t) {
+		return report{}, false
+	}
+	at := f.Name()
+	if named, ok := types.Unalias(owner).(*types.Named); ok {
+		at = named.Obj().Name() + "." + at
+	}
+	of := types.TypeString(t, func(p *types.Package) string {
+		if p == w.pass.Pkg {
+			return ""
+		}
+
+		return p.Name()
+	})
+	// An empty list or map passes.
+	sets := "sets "
+	if depth > 0 && !pointed(f.Type(), t) {
+		sets = "puts a value in "
+	}
+	words := "every answer that " + sets + at + " is refused, since " + of + " is read from a string, and ai asks the model for " + asked
+	fix := ""
+	switch named, ok := types.Unalias(t).(*types.Named); {
+	case ok && hint.Ours(w.pass, named.Obj().Pkg()):
+		fix = "give " + of + " a Schema method that returns the schema of a string"
+	case hint.Ours(w.pass, f.Pkg()) && types.Identical(f.Type(), t) && types.Identical(f.Type(), f.Origin().Type()):
+		fix = "make " + f.Name() + " a string, and parse it"
+	}
+
+	return report{words, fix, true}, true
+}
+
+// pointed reports whether u is what field points to.
+func pointed(field, u types.Type) bool { return types.Identical(elem(field), u) }
+
+func isNamed(t types.Type, path, name string) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Name() == name && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == path
+}
+
 // parse reads an ai tag as applyAITag does (ai/schema.go:247), and returns the values of
 // its enum, the last one when there are several. It reports false for a tag that the
 // framework panics on.
@@ -447,4 +539,19 @@ func parse(tag string) ([]string, bool) {
 	}
 
 	return slices.Clip(values), true
+}
+
+// override returns whether an ai tag says that its field is required, and whether it
+// says either that or that the field is optional. The last word counts.
+func override(tag string) (required, said bool) {
+	for part := range strings.SplitSeq(tag, ",") {
+		switch key, _, _ := strings.Cut(part, "="); strings.TrimSpace(key) {
+		case "required":
+			required, said = true, true
+		case "optional":
+			required, said = false, true
+		}
+	}
+
+	return required, said
 }

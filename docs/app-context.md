@@ -4,7 +4,7 @@ Most functions of Laravel Go find the application in the `ctx` that they are giv
 
 | Analyzer | Reports |
 | --- | --- |
-| [`appcontext`](#appcontext) | A context that is certain to have no application, given to a function or a method that panics without one, such as `queue.Dispatch(context.Background(), job)` or `model.Query[User]().First(t.Context())` |
+| [`appcontext`](#appcontext) | A context that is certain to have no application, given to a function or a method that panics without one, such as `queue.Dispatch(context.Background(), job)` or `model.Query[User]().First(t.Context())`, also [while Laravel starts](#a-context-that-laravel-gives-while-it-starts) |
 
 ## What it reports
 
@@ -236,6 +236,48 @@ These start such a value. The methods that take a `ctx` are checked on it.
 
 A test that expects this panic on purpose is reported too. To silence it, give the context through a parameter, as `theme` below does. With golangci-lint, a `//nolint:laravelgolint` on the line works too.
 
+#### A context that Laravel gives while it starts
+
+`laravel.New` parses the views, and calls every `ViewFuncs` with `context.Background()` to learn the names of the functions. So a call in one that takes its `ctx` panics at the start, or at the first render when the views are read from disk. A later render calls `ViewFuncs` again with its own context, so call it in a function that `ViewFuncs` returns. The same goes for `ViewFuncs` of a `laravel.Registrar`.
+
+`laravel.CallSeeder` needs more than the application: the context of a seeding run, which the `Run` of a seeder receives.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{ViewFuncs: func(ctx context.Context) template.FuncMap {
+-	name := config.From(ctx).App.Name
+-
+-	return template.FuncMap{"app_name": func() string { return name }}
++	return template.FuncMap{"app_name": func() string { return config.From(ctx).App.Name }}
+ }}
+```
+
+</td>
+<td><code>config.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (ViewFuncs runs at startup without the app: call it in a returned function)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Seeder{Name: "comments", Run: func(ctx context.Context) error {
+-	return laravel.CallSeeder(context.Background(), "posts")
++	return laravel.CallSeeder(ctx, "posts")
+ }}
+```
+
+</td>
+<td><code>laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 <table>
@@ -383,11 +425,21 @@ _, _ = model.Query[User]().Update(context.Background(), values)
 </td>
 <td>The panic has one name or another, by the hooks and the fields of the model. <code>Update</code> does nothing when there are no values. The first call panics.</td>
 </tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{ViewFuncs: func(ctx context.Context) template.FuncMap {
+	if ctx != context.Background() {
+		_ = config.From(ctx)
+	}
+
+	return nil
+}}
+```
+
+</td>
+<td>A call in a <code>ViewFuncs</code> that not every run of it gets to may be kept from the startup.</td>
+</tr>
 </tbody>
 </table>
-
-## What is still planned
-
-- The contexts that Laravel gives while the application starts, such as that of `laravel.Options.ViewFuncs`, which have no application
-
-The plan is in [mpyw/laravel-go-lint#14](https://github.com/mpyw/laravel-go-lint/issues/14), which lists every planned check, in order of value.

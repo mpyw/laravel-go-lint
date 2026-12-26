@@ -43,10 +43,10 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `searchmodel` | The search area's analyzer of the models that `laravel.Options.Searchable` lists: those that stop the boot, and those with a `SearchIndexed` that a search ignores, in our words |
 | `searchquery` | The search area's analyzer of searches. It is an analyzer of its own since a mistake there fails one call, not the boot, and since it doesn't see the list. Its report of a limit is in our words. The checks of a search's lists and numbers that are planned belong here |
 | `aiagent` | The AI area's analyzer of the chains of agents, prompts, and media: a setting that nothing reads or that a later call undoes, a setting of a conversation that isn't stored, a sub-agent whose tool needs an approval, a `StepCountIs` above the limit of steps, and a threshold above 1. Its reports are in our words |
-| `aischema` | The AI area's analyzer of the types that a model answers with: an `enum` that no answer passes, or that keeps spaces. Its reports are in our words. It is an analyzer of its own since it reads types and tags, not calls |
+| `aischema` | The AI area's analyzer of the types that a model answers with: an `enum` that no answer passes, or that keeps spaces, and a type that is read from text, which the schema asks for in another form. Its reports are in our words. It is an analyzer of its own since it reads types and tags, not calls |
 | `appcontext` | The analyzer of the contexts that have no application. It belongs to no area: one analyzer checks the functions of every package of the framework, so that no area's repeats it |
 | `notification` | The events area's analyzer of notifications: those that panic when they are sent. It takes the name of the framework's package, and other checks of notifications belong here too. Those of events, broadcasting, and mail go to analyzers of their own |
-| `jsontype` | The JSON area's analyzer of the values that the framework stores as JSON: those that `encoding/json/v2` can't encode, those that it encodes and can't decode, and those that lose a field. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`, and what `workflow` stores of a run, and the columns of a model that both lose, and that the cache loses too. Its reports are in our words |
+| `jsontype` | The JSON area's analyzer of the values that the framework stores as JSON: those that `encoding/json/v2` can't encode, those that it encodes and can't decode, and those that lose a field. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`, what `workflow` stores of a run, the values that `cache`, `httpclient`, responses, `session`, `crypt`, `db`, `feature`, `broadcast`, `slack`, and queued `mail` store or send, the hidden values of `log` that a workflow carries, and the columns of a model that jobs, workflows, and the cache lose. Its reports are in our words |
 | `event` | The events area's analyzer of events and their listeners: the optional methods that the framework never calls, and the listeners that never run. Its reports are in our words. Checks of what an event broadcasts belong here too |
 | `broadcastchannel` | The events area's analyzer of broadcast channels: the patterns that stop the boot, those that no one can subscribe to, those whose names an earlier pattern takes, so that another callback decides, and the callbacks that read a parameter that their pattern doesn't have. It is an analyzer of its own since its reports are about the application's routes, not about an event. The first are the framework's panics, and the others are in our words. Checks of channel names and of what a callback returns belong here too |
 | `queuedmessage` | The events area's analyzer of the emails, texts, and notifications that are given a delay, a queue, or a connection, and sent at once. Its reports are in our words. It is an analyzer of its own since it reads the calls of three packages, and nothing of the message |
@@ -176,12 +176,13 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/ai/chain` | The checks of one chain of calls: `Timeout`, `Provider` with `Failover`, `Meta` and `ConversationTitle`, and `StepCountIs` with `MaxSteps`. A test fails when the framework begins to read the timeout of a run |
 | `internal/ai/subagent` | The check of the agent that `ai.AgentTool` is given |
 | `internal/ai/threshold` | The check of the thresholds above 1 |
-| `internal/ai/enum` | The framework's walk over a type that it makes a schema of, mirrored, and the check of each `enum` |
+| `internal/ai/enum` | The framework's walk over a type that it makes a schema of, mirrored, the check of each `enum`, and that of the types that are read from text |
 | `internal/ai/kept` | Whether an agent, a prompt, or a tool is certain to keep the schema that it is made with: it follows the value through its package |
 | `internal/appcontext/table` | The functions and methods of the framework that panic for a context without the application, and the name that each panic gives. `unbound.go` holds the methods that do so only on a receiver without an application, such as a query of `db.Table`, with what makes and gives such receivers. A test makes the tables from the framework's source, and `go test ./internal/appcontext/table -args -update` writes them. The oracle needs a call of each entry |
 | `internal/appcontext/root` | Whether a context is certain to have no application, from where it starts |
 | `internal/appcontext/receiver` | Whether what a method is called on is certain to have no application, from where it starts |
-| `internal/appcontext/entry` | The check of the contexts that those functions are given |
+| `internal/appcontext/entry` | The check of the contexts that those functions are given, and of the context of `CallSeeder` |
+| `internal/appcontext/startup` | Whether a call is given the context that a `ViewFuncs` has while the application starts, which every run of it gets to |
 | `internal/event/channel` | The channels that every application sends notifications through, and which notifiables can't receive one. A test compares them with the framework's source |
 | `internal/event/message` | The check of the messages that a notification's `Messages` method returns |
 | `internal/event/route` | The check of the routes in a `notification.Routes` |
@@ -191,6 +192,16 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/json/stored` | The report of a value that the framework stores, which every place that stores one uses |
 | `internal/json/job` | The check of the jobs and callbacks that the queue stores |
 | `internal/json/run` | The check of what a workflow stores: the workflow, the results of its steps, its output, and the values that it is resumed with |
+| `internal/json/cached` | The check of what the cache stores, and of the types that it reads a value as |
+| `internal/json/posted` | The check of the JSON bodies of `httpclient` |
+| `internal/json/answered` | The check of what a response writes: `web.JSON`, streams, events, `inertia.Flash`, and a head's schemas |
+| `internal/json/kept` | The check of what a session and `crypt` write |
+| `internal/json/column` | The check of the JSON of a column: `db.JSON` and `crypt.Encrypted` fields, the values that a query looks for in a document, and those that it writes into one |
+| `internal/json/flagged` | The check of the values of feature flags |
+| `internal/json/broadcasted` | The check of the payloads and Inertia props of broadcast events |
+| `internal/json/carried` | The check of the values of `log.WithHidden` that a started workflow carries. A dispatched job is left out, since the `sync` connection stores none. It follows the context back through its function |
+| `internal/json/mailed` | An analyzer that finds, across packages, the emails with a transport option that JSON can't hold, and reports one once it is queued |
+| `internal/json/acted` | The check of the actions of Slack buttons and menus, with the carriers of `internal/event/action` |
 | `internal/json/hidden` | The check of the columns that JSON leaves out of a model in a job, a workflow, or the cache, and that code then reads, or empties with `model.Save` |
 | `internal/event/given` | The events that a package dispatches or broadcasts, and the listeners that it makes |
 | `internal/event/optional` | The check of the optional methods of an event, and of `ShouldQueue`, that the framework never calls, since they have another signature or a pointer receiver. It reads the methods with `internal/queue/jobtype` |
@@ -239,7 +250,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `testdata/search` | The search area's fixtures |
 | `testdata/ai` | The AI area's fixtures. Those of its streams are in `testdata/app` |
 | `testdata/appcontext` | The fixtures of `appcontext` |
-| `testdata/json` | The JSON area's fixtures |
+| `testdata/json` | The JSON area's fixtures. `cases` holds what the oracle runs of those that store or send a value outside a job |
 | `testdata/infra` | The infrastructure area's fixtures |
 | `testdata/localization` | The localization area's fixtures, with their `lang` folders |
 | `testdata/through` | A package that uses the framework through another one, without importing it, for the test of `go vet` in `internal/oddcode` |

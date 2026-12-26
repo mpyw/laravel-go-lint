@@ -157,6 +157,7 @@ A call with several mistakes panics at the first. So each other mistake also has
 | [Settings](../testdata/ai/settings) | The oracle runs each case with the fakes of `aitest`. It reads the requests that a model is given for their timeout, which provider is asked when all are overloaded, and the tables of conversations, after a resumed run too. A case with a report must lose the setting. |
 | [Limits](../testdata/ai/limits) | A fake model calls a tool at every step: a run with a report fails with `*ai.TooManyStepsError`, and each without one ends. A fake classification answers with probability 1: a threshold with a report isn't passed. |
 | [Sub-agents](../testdata/ai/subagent/subagent.go) | Both models call their tools. With a report, the parent model reads an empty answer, or a zero value such as `{"Refunded":false}`, and the tool that needs approval never runs. Another test runs the fix, whose run asks for the approval. |
+| [Types read from text](../testdata/ai/typed/read.go) | The model answers with what the schema asks for, and with a string. A case with a report must refuse both, and each case without one must accept its answers. |
 | [Enums](../testdata/ai/typed/typed.go) | The model answers with the values that would set each field. A case with a report must refuse every one of them for the enum, and each case without one must accept one of them. So must the agents of [another package](../testdata/ai/leaving), which it gives another schema. |
 | [Streams](../testdata/app/streamed/streamed.go) | The oracle serves each handler. One with a report must send no text, and one without must send the model's. Another test shows that a tool of a stream can't query with a transaction that has ended. |
 | [The timeout](../internal/ai/chain/chain_test.go) | A test reads the framework's source, and fails when something reads the timeout of a run. |
@@ -181,6 +182,7 @@ The reports are in our words, since the framework says nothing. The invariants a
 | [The table of functions](../internal/appcontext/table/table.go) | A test makes the table from the framework's source. It follows each function that takes a context through the code, and keeps those that reach the panic in every case. A framework upgrade that changes one fails the test. |
 | [Each function of the table](../testdata/oracle/appcontext_table_test.go) | The oracle calls all of them with `t.Context()`. Each must panic, with the name that the table has. |
 | [Each receiver](../testdata/oracle/appcontext_unbound_test.go) | [Their table](../internal/appcontext/table/unbound.go) comes from the source too. The oracle calls each function that makes one, each method that gives another, and each method that needs the application, and each must panic with the table's name. |
+| [`ViewFuncs` and `CallSeeder`](../testdata/appcontext/startup) | The oracle starts an application with each `ViewFuncs`, and runs each call of `CallSeeder`. Each case with a report must panic with its words, and each case without one must start. |
 | [Where contexts come from](../testdata/appcontext) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
@@ -266,6 +268,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
 
 | Check | What it shows |
 | --- | --- |
+| [Stored and sent values](../testdata/oracle/json_served_test.go) | The oracle runs each case in a handler of an application. One with a report must fail with the framework's error or panic for that boundary, or, for a value that can't be read back without an error, run its function or resolver again. Each other must neither fail nor log an error. |
 | [Dispatches](../testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
 | [Hidden columns](../testdata/json/hidden) | The oracle runs each job and each workflow with a user whose row has a password and a token. One with a report must read an empty password, or leave the row without the columns that the report names. Each other must read and keep both. |
 | [Random types](../internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |
