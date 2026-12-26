@@ -1,0 +1,21 @@
+package iterated
+
+import (
+	"context"
+
+	"go.laravel.com/db"
+)
+
+// holding has two mistakes in one loop, and a report of each: it drops the error, and it
+// queries in the transaction that its cursor holds.
+func holding(ctx context.Context) error {
+	return db.Transaction(ctx, func(tx context.Context) error {
+		for range db.Cursor[row](tx, "select title from posts") { // want `error that Cursor gives`
+			for i := range 2 {
+				_, err := db.Table("posts").WhereEq("id", i).Delete(tx) // want `a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries`
+				return err
+			}
+		}
+		return nil
+	})
+}
