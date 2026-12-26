@@ -156,10 +156,11 @@ var Cases = []cases.Case{
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
 		// Another program fills the columns, with numbers and a text.
-		var row struct {
+		type Row struct {
 			Level db.JSON[Level]
 			Span  db.JSON[Span]
 		}
+		var row Row
 		if err := row.Level.Scan("3"); err != nil {
 			return nil, err
 		}
@@ -168,10 +169,11 @@ var Cases = []cases.Case{
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
 		// A field that isn't exported is no column, so a scan leaves it alone.
-		row := struct {
+		type Row struct {
 			ID    int64
 			prefs db.JSON[Prefs]
-		}{prefs: db.JSON[Prefs]{V: Prefs{time.Second}}}
+		}
+		row := Row{prefs: db.JSON[Prefs]{V: Prefs{time.Second}}}
 		if err := db.Table("named").Insert(r, db.Values{"id": 3, "name": "a", "meta": "{}"}); err != nil {
 			return nil, err
 		}
@@ -199,10 +201,11 @@ var Cases = []cases.Case{
 		return nil, nil
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
-		var row struct {
+		type Row struct {
 			Prefs db.JSON[Plain]
 			Token crypt.Encrypted[string]
 		}
+		var row Row
 		if _, err := row.Prefs.Value(); err != nil {
 			return nil, err
 		}
