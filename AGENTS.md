@@ -375,10 +375,11 @@ CI runs all controls in 8 shards. It takes the kept results from the last run of
 | Branch | Holds | Takes |
 | --- | --- | --- |
 | `main` | The newest minor version, or the one that comes next | Everything |
-| `v0.5.x`, and so on | The minor version before | Fixes of false reports, of crashes, and of its docs. No new check |
+| `v0.5.x`, and so on | An older minor version, or the newest released one while `main` is for the next | Fixes of false reports, of crashes, and of its docs. No new check |
 
-- Before the first change for a new minor version of Laravel Go, cut a branch such as `v0.6.x` from `main`. Then `main` is for the new one, and the branch before the last gets no more fixes.
-- Fix on `main` first, then `git cherry-pick -x` to the branch. When the bug is only in the old version, fix it on the branch alone.
+- Right before the first change for the next minor version of Laravel Go, cut a branch such as `v0.6.x` from `main`, and not earlier: until then `main` holds the same, and each fix would run CI twice. Releases of v0.6 come from `main` before the cut, and from `v0.6.x` after it.
+- The newest released minor version and the one before it get fixes. So `v0.5.x` ends when v0.7.0 is released, not when `v0.6.x` is cut.
+- Fix on `main` first, then `git cherry-pick -x` to each branch that gets fixes and has the bug. When the bug is only in the old version, fix it on the branch alone.
 - A pull request goes to the branch that it is for, and CI, the site, and releases work the same on each: `gh workflow run tag_and_release.yml --ref v0.5.x -f version=v0.5.12`.
 - The bump of the README's version is a part of each release.
 
