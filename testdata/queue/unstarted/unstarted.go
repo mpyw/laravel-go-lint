@@ -15,6 +15,7 @@ type (
 	Approve struct{ ID int64 }
 	Remind  struct{ ID int64 }
 	Titled  struct{ ID int64 }
+	Named   struct{ ID int64 }
 )
 
 // Handle runs the workflow.
@@ -32,6 +33,12 @@ func (Titled) Handle(*workflow.Run) error { return nil }
 // WorkflowName names the pointer only, so the boot refuses the value, and says to list a
 // pointer.
 func (*Titled) WorkflowName() string { return "titled" }
+
+// Handle runs the workflow.
+func (Named) Handle(*workflow.Run) error { return nil }
+
+// WorkflowName names the pointer only.
+func (*Named) WorkflowName() string { return "named" }
 
 // All is a list of a package.
 var All = []any{&Approve{}}
@@ -70,9 +77,12 @@ var Cases = []Case{
 	}},
 }
 
-// Unsure has no report on a start.
+// Unsure has a start of a value that can't be listed, for its WorkflowName. The pointer is
+// listed, so the start has one report, with the fix that is enough. The other has none.
 func Unsure(ctx context.Context) error {
 	_ = laravel.Options{Workflows: []any{Titled{}}} // want `the method unstarted\.Titled\.WorkflowName has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*unstarted\.Titled instead$`
+	_ = laravel.Options{Workflows: []any{&Named{}}}
+	_, _ = workflow.Start(ctx, Named{ID: 1}) // want `unstarted\.Named isn't a workflow the application knows: add unstarted\.Named\{\} to laravel\.Options\.Workflows(?<hint> \(the list has &unstarted\.Named\{\}: don't add this, and start that\))$`
 	_, err := workflow.Start(ctx, &Titled{ID: 1})
 
 	return err

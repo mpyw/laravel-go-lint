@@ -1,6 +1,6 @@
-the method of a generic job is another type's
+the method of a generic command is another type's
 
-Check: go test -count=1 ./queuejob
+Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
 index da273eff0095..de328185df80 100644
