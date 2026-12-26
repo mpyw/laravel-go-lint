@@ -472,17 +472,20 @@ func report(pass *analysis.Pass, packages []Package) (reports Reports) {
 			}
 		}
 	}
+	// The calls that name their type are read in the program that installs a session guard
+	// of it. Another program of the module may import the package of such a call, and not
+	// the one that registers the providers.
 	for _, call := range called["Validate"] {
 		// Validate looks a login up by the Username of the session's guard when the
 		// request has one, and by email when it has none.
 		email := !slices.ContainsFunc(sessions[call.User], func(s Session) bool { return !s.Read || s.Username != "" })
-		if email && !anySession && len(providers[call.User]) == 0 {
+		if email && !anySession && len(sessions[call.User]) > 0 && len(providers[call.User]) == 0 {
 			at(&reports.Columns, call.At, "auth.Validate", call.Words, "give laravel.Users a provider with its own FindForLogin")
 		}
 	}
 	for _, name := range []string{"SendResetLink", "SendResetLinkWith", "ValidateResetToken", "ResetPassword"} {
 		for _, call := range called[name] {
-			if !slices.ContainsFunc(providers[call.User], func(p Provider) bool { return !p.Reset }) {
+			if len(sessions[call.User]) > 0 && !slices.ContainsFunc(providers[call.User], func(p Provider) bool { return !p.Reset }) {
 				at(&reports.Columns, call.At, "auth."+name, call.Words, "give laravel.Users a provider with its own FindByEmail")
 			}
 		}

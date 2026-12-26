@@ -153,14 +153,16 @@ Which user type has a provider is known only from the whole program, so these re
 <td>
 
 ```diff
--func options() laravel.Options {
--	return laravel.Options{}
--}
-+func options() laravel.Options {
-+	return laravel.Options{Users: []laravel.UserProvider{
+ func options() laravel.Options {
+-	return laravel.Options{Middleware: staff}
++	return laravel.Options{Middleware: staff, Users: []laravel.UserProvider{
 +		laravel.Users[Staff](staffUsers{}),
 +	}}
-+}
+ }
+ 
+ func staff(m *laravel.Middleware, _ *config.Config) {
+ 	m.Web.Append(auth.Session[Staff]{Username: "handle"})
+ }
  
  func reset(r *web.Request, email, token string) error {
  	_, err := auth.ResetPassword[Staff](r, email, token, "secret")
@@ -200,7 +202,7 @@ Which user type has a provider is known only from the whole program, so these re
 </tbody>
 </table>
 
-`auth.Attempt` and `auth.Logout` name no user type, so they are read only where every `auth.Session` of the program is of one type.
+`auth.Attempt` and `auth.Logout` name no user type, so they are read only where every `auth.Session` of the program is of one type. A function that names one, such as `auth.ResetPassword`, is read where the program has an `auth.Session` of it.
 
 ### authuser
 
