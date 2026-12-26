@@ -76,7 +76,17 @@ theme:
     - search.suggest
     - search.highlight
 
+# The version selector in the header. mike keeps each version in a folder of the
+# gh-pages branch, and "latest" is another name of the newest (see pages.yml).
+extra:
+  version:
+    provider: mike
+    alias: true
+
 plugins:
+  # Search engines get the page of the latest version.
+  - mike:
+      canonical_version: latest
   # Converts GitHub callouts (> [!NOTE]/[!TIP]/…) into Material admonitions;
   # runs before rendering.
   - callouts

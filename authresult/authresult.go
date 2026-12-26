@@ -16,7 +16,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "authresult",
 	Doc:      "report checks that refuse nobody because their outcome is dropped, such as auth.Authorize(r, ability) as a statement of its own, _, err := auth.Can(r, ability), whose error is nil for a user who may not, and web.Fail(err) without a return",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#authresult",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/auth/#authresult",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		enforce.Run(pass)

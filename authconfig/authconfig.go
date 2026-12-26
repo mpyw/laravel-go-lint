@@ -21,7 +21,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "authconfig",
 	Doc:      "report two auth.Session middleware of different user types in one stack, two providers of one user type in Options.Users, a provider without MarkEmailAsVerified for a user type that auth.VerifyEmail is called with, a social login provider that (*laravel.Registrar).SocialProvider adds with an empty name, without a User function, or, in a package, with the name of one of Laravel's, all of which laravel.New refuses, and a social.Redirect or social.User with a constant provider that nothing registers, which answers 404",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#authconfig",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/auth/#authconfig",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, setup.Analyzer, register.Analyzer, unregistered.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		twice.Run(pass)

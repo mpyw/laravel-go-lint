@@ -18,7 +18,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "inertiapage",
 	Doc:      "report an Inertia prop that is a function of a type that Laravel doesn't call, a prop called head, which would replace the page's head, a scroll prop that isn't a page of items, a page that isn't a struct, a title template without exactly one %s, and a JSON-LD schema with an empty value, which fail the page each time that it renders",
-	URL:      "https://mpyw.github.io/laravel-go-lint/web/#inertiapage",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/web/#inertiapage",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		prop.Run(pass)

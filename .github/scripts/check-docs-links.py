@@ -85,7 +85,7 @@ MOVED_RE = re.compile(
 SECTIONS = ["What it reports", "When it stays silent", "What is still planned"]
 HEADING_RE = re.compile(r"^(#+) (.+?)[ \t]*$", re.MULTILINE)
 ANALYZER_RE = re.compile(r"^\t(\w+)\.Analyzer,$", re.MULTILINE)
-URL_RE = re.compile(r'^\tURL:\s+"https://mpyw\.github\.io/laravel-go-lint/([\w-]+)/#([^"]*)"', re.MULTILINE)
+URL_RE = re.compile(r'^\tURL:\s+"https://mpyw\.github\.io/laravel-go-lint/latest/([\w-]+)/#([^"]*)"', re.MULTILINE)
 
 
 def analyzer_names() -> list[str]:
@@ -149,7 +149,7 @@ def url_errors(docs: Path, analyzers: list[str]) -> list[str]:
         m = URL_RE.search((REPO / n / f"{n}.go").read_text(encoding="utf-8"))
         page = docs / f"{m.group(1)}.md" if m else None
         if not m or m.group(2) != n or not page.is_file() or n not in reported(page.read_text(encoding="utf-8")):
-            errors.append(f'{n}/{n}.go: the URL must be that of "### {n}" on a docs page, such as …/laravel-go-lint/models/#{n}')
+            errors.append(f'{n}/{n}.go: the URL must be that of "### {n}" on a docs page, such as …/laravel-go-lint/latest/models/#{n}')
     return errors
 
 

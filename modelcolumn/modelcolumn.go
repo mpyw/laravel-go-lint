@@ -22,7 +22,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "modelcolumn",
 	Doc:      "report column names passed to go.laravel.com/model that it would panic on, the columns that auth.ModelUsers reads and a user model lacks, and conditions, such as WhereEq or model.Unique, on a crypt.Encrypted column, which no value equals",
-	URL:      "https://mpyw.github.io/laravel-go-lint/models/#modelcolumn",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/models/#modelcolumn",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer, setup.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		check.Run(pass, check.Columns)

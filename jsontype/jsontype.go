@@ -30,7 +30,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "jsontype",
 	Doc:      "report values that Laravel stores as JSON, and that encoding/json/v2 can't encode, such as a job, a workflow, or a step's result with a time.Duration, or can't decode again, such as a job with a value in an interface with methods, or decodes without an unexported field that was set, and what a job or a workflow does with a column of a stored model that JSON leaves out, such as a password that model.Save then empties, and with a column of a model that comes from the cache",
-	URL:      "https://mpyw.github.io/laravel-go-lint/json/#jsontype",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/json/#jsontype",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, mailed.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		job.Run(pass)

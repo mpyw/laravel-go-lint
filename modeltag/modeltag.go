@@ -24,7 +24,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "modeltag",
 	Doc:      "report model and db struct tags that go.laravel.com/model would panic on",
-	URL:      "https://mpyw.github.io/laravel-go-lint/models/#modeltag",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/models/#modeltag",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run:      run,
 }

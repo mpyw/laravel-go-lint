@@ -20,7 +20,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "faker",
 	Doc:      "report a factory faker's method given constant arguments that it panics on, such as Number(10, 1)",
-	URL:      "https://mpyw.github.io/laravel-go-lint/factories/#faker",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/factories/#faker",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
 }

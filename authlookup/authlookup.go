@@ -12,7 +12,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "authlookup",
 	Doc:      "report a Find, FindForLogin, or FindByEmail of auth.Users, or a guard of auth.Via, that returns a query's not-found error and not nil, nil",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#authlookup",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/auth/#authlookup",
 	Requires: []*analysis.Analyzer{lookup.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		lookup.Run(pass)

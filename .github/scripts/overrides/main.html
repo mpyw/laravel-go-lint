@@ -18,8 +18,8 @@
   {% if page and page.meta and page.meta.description %}
     {% set og_description = page.meta.description %}
   {% endif %}
-  {#- site_url ends with a trailing slash, so this yields an absolute image URL. -#}
-  {% set og_image = config.site_url ~ "assets/social-preview.png" %}
+  {#- An absolute image URL. mike gives a site_url without the trailing slash. -#}
+  {% set og_image = config.site_url.rstrip("/") ~ "/assets/social-preview.png" %}
   {% set og_image_alt = config.site_name ~ " — " ~ config.site_description %}
 
   <meta property="og:type" content="website">

@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "translation",
 	Doc:      "report a text of lang.Get or lang.Choice with a placeholder that no name fills, while a name that is given fills nothing, such as lang.Get(ctx, \"Welcome, :name!\", \"user\", name)",
-	URL:      "https://mpyw.github.io/laravel-go-lint/localization/#translation",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/localization/#translation",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		placeholder.Run(pass)

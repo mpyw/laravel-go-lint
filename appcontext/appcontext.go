@@ -16,7 +16,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "appcontext",
 	Doc:      "report context.Background(), context.TODO(), and a test's t.Context() where a function needs the context of an application, as in queue.Dispatch(context.Background(), job), which panics on every call, and a call on the context of a ViewFuncs, which has none while the application starts",
-	URL:      "https://mpyw.github.io/laravel-go-lint/app-context/#appcontext",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/app-context/#appcontext",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		entry.Run(pass)

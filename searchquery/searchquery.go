@@ -21,7 +21,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "searchquery",
 	Doc:      "report searches that filter or sort by a column that isn't tagged filterable or sortable, or that the model doesn't have, those that rank by meaning and sort too, or have no terms, those with a limit that has no effect, and those whose option filter or filter_by replaces the filter built of their Where methods",
-	URL:      "https://mpyw.github.io/laravel-go-lint/search/#searchquery",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/search/#searchquery",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		chains := chain.All(pass)

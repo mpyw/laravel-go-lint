@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "sessionvalue",
 	Doc:      "report a session value that is read as a type that JSON never gives back, such as an int64",
-	URL:      "https://mpyw.github.io/laravel-go-lint/web/#sessionvalue",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/web/#sessionvalue",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		held.Run(pass)

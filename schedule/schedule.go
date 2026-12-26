@@ -45,7 +45,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "schedule",
 	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; laravel.Tick literals that laravel.New rejects; and calls of go.laravel.com/task's Map, Each, and First that panic for a limit below 1 or no functions; tasks that never run, since their cron fields name no day that exists; programs of Schedule.Exec that are whole command lines; and tasks that are due at other times than their chains read, such as Daily().Between of hours without midnight, At(..).Weekly(), Monthly().Mondays(), and Mondays() alone",
-	URL:      "https://mpyw.github.io/laravel-go-lint/scheduling/#schedule",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/scheduling/#schedule",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		chain.Run(pass)

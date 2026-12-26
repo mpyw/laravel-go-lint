@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "rawinput",
 	Doc:      "report the text of a request that is a part of raw SQL, a shell line, HTML, Slack markup, or the path of a file, as in WhereRaw(\"name = '\" + r.FormValue(\"name\") + \"'\"), so that a visitor can write a query or a script of their own",
-	URL:      "https://mpyw.github.io/laravel-go-lint/web/#rawinput",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/web/#rawinput",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, credential.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		raw.Run(pass, pass.ResultOf[credential.Analyzer].(*credential.Facts))

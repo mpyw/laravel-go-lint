@@ -18,7 +18,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "userpassword",
 	Doc:      "report a user's password that a model stores as a form gave it, without hash.Make, and a password hash or remember token that web.JSON or an Inertia prop sends, since its field has no json:\"-\" tag",
-	URL:      "https://mpyw.github.io/laravel-go-lint/auth/#userpassword",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/auth/#userpassword",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, credential.Analyzer, login.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		facts := pass.ResultOf[credential.Analyzer].(*credential.Facts)

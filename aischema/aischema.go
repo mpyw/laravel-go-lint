@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "aischema",
 	Doc:      "report an ai:\"enum=...\" tag, in the output type of an agent or the input of a tool, on a field that isn't a string, so that every answer that sets it is refused, or whose values have spaces around them, and a required field of a type that is read from text, such as numeric.Decimal, which the schema asks for as an object",
-	URL:      "https://mpyw.github.io/laravel-go-lint/ai/#aischema",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/ai/#aischema",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		enum.Run(pass)

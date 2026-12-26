@@ -19,7 +19,7 @@ var bypass, _ = txbypass.New(txbypass.Config{})
 var Analyzer = &analysis.Analyzer{
 	Name:       "dbtransaction",
 	Doc:        "report the queries that run outside the transaction around them, such as one given the request instead of the ctx that db.Transaction gives its callback, as txbypass does",
-	URL:        "https://mpyw.github.io/laravel-go-lint/database/#dbtransaction",
+	URL:        "https://mpyw.github.io/laravel-go-lint/latest/database/#dbtransaction",
 	Requires:   bypass.Requires,
 	FactTypes:  bypass.FactTypes,
 	ResultType: bypass.ResultType,

@@ -11,6 +11,7 @@ on:
       - .github/assets/**
       - mkdocs.yml
       - .github/scripts/**
+      - .github/pages/**
       - .github/workflows/pages.yml
   # Build and validate, without deploying, on PRs that touch the site.
   pull_request:
@@ -20,6 +21,7 @@ on:
       - .github/assets/**
       - mkdocs.yml
       - .github/scripts/**
+      - .github/pages/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -65,28 +67,58 @@ jobs:
       - name: Validate rendered links, anchors and assets
         run: .venv/bin/python .github/scripts/check-site-links.py
 
-      # The deploy job ships this artifact as is, so what is deployed is exactly
-      # what passed the checks above. On a PR the deploy job is skipped and the
-      # artifact expires.
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: .site/out
-          retention-days: 1
-
-  # Main only, and the only job with the Pages write scopes. It does not rebuild.
+  # Main only, and the only job with write scopes. mike builds the site into the
+  # folder of its version on the gh-pages branch, which keeps the older versions.
+  # The whole branch is then deployed, so the Pages source stays GitHub Actions.
   deploy:
     name: Deploy to GitHub Pages
     needs: validate
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up docs toolchain
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r .github/scripts/docs-requirements.txt
+
+      - name: Assemble the site source
+        run: .venv/bin/python .github/scripts/build-docs-site.py
+
+      # The version is the one that the README installs. A new minor version gets a
+      # folder of its own, and "latest" moves to it.
+      - name: Build the version into gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages:gh-pages || echo "gh-pages doesn't exist yet"
+          version=$(sed -n 's/^VERSION=\([0-9]*\.[0-9]*\)\..*/\1/p' README.md)
+          test -n "$version"
+          # mike runs the mkdocs that it finds in the PATH.
+          PATH="$PWD/.venv/bin:$PATH" mike deploy --push --allow-empty --update-aliases --title "v$version.*" "$version" latest
+
+      - name: Put the site together
+        run: |
+          git worktree add .site/all gh-pages
+          rm .site/all/.git
+          cp .github/pages/404.html .site/all/404.html
+          cp .github/pages/404.html .site/all/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .site/all
+          retention-days: 1
+
       - name: Configure Pages
         # enablement: true turns Pages on, with GitHub Actions as the source, on the first run.
         uses: actions/configure-pages@v6

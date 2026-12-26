@@ -21,7 +21,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "validationform",
 	Doc:      "report a form's validation.Sometimes that isn't a struct field's type, its Rules method that can't be called or reached, or its JSON name that two fields have or that has a dot, which binding and validation panic on",
-	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#validationform",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/validation/#validationform",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		// webform reports a problem that only web.Request panics on.

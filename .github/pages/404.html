@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- The page of the site's root, and of each URL that has no page. pages.yml copies
+     it there. The site was once at the root, without versions, and the linter's
+     reports of v0.5.11 and before link there. So a path without a version leads to
+     the same page of the latest one. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>laravel-go-lint</title>
+<p>This page doesn't exist. Go to <a href="/laravel-go-lint/latest/">the documentation</a>.</p>
+<script>
+  const root = "/laravel-go-lint/";
+  const path = location.pathname.slice(root.length);
+  if (!/^(latest|\d+\.\d+)(\/|$)/.test(path)) {
+    location.replace(root + "latest/" + path + location.search + location.hash);
+  }
+</script>
+</html>

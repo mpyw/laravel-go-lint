@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "dbnotfound",
 	Doc:      "report err == sql.ErrNoRows, err != sql.ErrNoRows, and case sql.ErrNoRows of the error of a query of go.laravel.com/db or go.laravel.com/model, which returns a *db.NotFoundError for a missing row, so that only errors.Is matches it",
-	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbnotfound",
+	URL:      "https://mpyw.github.io/laravel-go-lint/latest/database/#dbnotfound",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, lazyssa.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		notfound.Run(pass)
