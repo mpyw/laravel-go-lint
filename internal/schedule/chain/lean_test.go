@@ -9,6 +9,8 @@ package chain
 
 import (
 	"fmt"
+	"go/ast"
+	"go/types"
 	"strings"
 	"testing"
 
@@ -19,19 +21,24 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
 	"github.com/mpyw/laravel-go-lint/internal/random"
+	"github.com/mpyw/laravel-go-lint/internal/schedule/boot"
 )
 
 var diffAnalyzer = &analysis.Analyzer{
 	Name:     "schedulediff",
-	Doc:      "the schedule analyzer's checks",
+	Doc:      "the schedule analyzer's reports of tasks that Check rejects",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
-		Run(pass)
+		boot.Calls(pass, scheduleParam, func(s *types.Var, call *ast.CallExpr) {
+			if calls, st, ok := taskOf(pass, s, call); ok {
+				refused(pass, calls, st)
+			}
+		})
 		return nil, nil
 	},
 }
 
-// TestScheduleAgreesWithLean holds the analyzer's reports on generated
+// TestScheduleAgreesWithLean holds the analyzer's reports of rejected tasks on generated
 // chains to the Lean model's, Analyze.analyze: the same calls report,
 // at the same call, with the same task name and problem. It type-checks
 // the framework, and runs none of it.

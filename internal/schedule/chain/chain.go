@@ -40,21 +40,38 @@ func Run(pass *analysis.Pass) {
 	boot.Calls(pass, scheduleParam, func(s *types.Var, call *ast.CallExpr) { check(pass, s, call) })
 }
 
-// check reports the chain whose last call is call, when it is a task
-// built on s that Check rejects.
+// check reports the chain whose last call is call, when it is a task built on s that Check
+// rejects, or one that never runs or is due at other times than it reads.
 func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
-	calls, ok := read(pass.TypesInfo, call)
-	if !ok || receiver(pass.TypesInfo, calls[0]) != s {
+	calls, st, ok := taskOf(pass, s, call)
+	if !ok || refused(pass, calls, st) {
 		return
 	}
-	st := replay(pass.TypesInfo, calls)
-	if at, name, p, ok := st.report(); ok {
-		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, hint.Add(p.message(), p.hint()))
-	} else if at, expr, day, ok := st.never(); ok {
+	if at, expr, day, ok := st.never(); ok {
 		pass.ReportRangef(selector(calls[at]).Sel, "the task %s never runs, since no month of the cron expression %q has a day %d or later", st.name.v, expr, day)
 	} else if at, message, ok := dueElsewhere(pass.TypesInfo, st, calls); ok {
 		pass.ReportRangef(selector(calls[at]).Sel, "%s", message)
 	}
+}
+
+// taskOf are the calls of the chain whose last call is call, and the task that they build,
+// when it is built on s.
+func taskOf(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) ([]*ast.CallExpr, state, bool) {
+	calls, ok := read(pass.TypesInfo, call)
+	if !ok || receiver(pass.TypesInfo, calls[0]) != s {
+		return nil, state{}, false
+	}
+	return calls, replay(pass.TypesInfo, calls), true
+}
+
+// refused reports a task that Check rejects, and says whether it did. The Lean model holds
+// these reports, and no others of the package.
+func refused(pass *analysis.Pass, calls []*ast.CallExpr, st state) bool {
+	at, name, p, ok := st.report()
+	if ok {
+		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, hint.Add(p.message(), p.hint()))
+	}
+	return ok
 }
 
 // scheduleParam is the schedule parameter of a function shaped
