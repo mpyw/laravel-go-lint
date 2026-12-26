@@ -341,7 +341,10 @@ func Given(info *types.Info, fields []ast.Expr, v *types.Var) *Rules {
 		}
 		form, ok := ast.Unparen(field.X).(*ast.Ident)
 		if !ok || info.Uses[form] != v {
-			// A field of a field, or of another form.
+			// A field of a field, or of another form. A form of the same type may be this one,
+			// under another name.
+			rules.Unknown = rules.Unknown || types.Identical(pointed(info.TypeOf(field.X)), pointed(v.Type()))
+
 			continue
 		}
 		for _, rule := range call.Args[1:] {
@@ -356,6 +359,15 @@ func Given(info *types.Info, fields []ast.Expr, v *types.Var) *Rules {
 	}
 
 	return rules
+}
+
+// pointed gives the type that t points to, or t.
+func pointed(t types.Type) types.Type {
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		return pointer.Elem()
+	}
+
+	return t
 }
 
 // called gives the variable or the function of the framework that e starts with, such as

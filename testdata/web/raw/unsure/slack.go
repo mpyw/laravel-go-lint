@@ -109,6 +109,22 @@ func Ruled(r *web.Request) *web.Response {
 	return web.JSON(slack.Message{Text: slack.Markdown(form.Email + " bought " + form.Plan + " as " + form.Name)})
 }
 
+// Renamed names its form in another way for its rules.
+type Renamed struct{ Name string }
+
+func (f *Renamed) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&struct{ form *Renamed }{f}.form.Name, rule.Regex("^[a-z]+$")))
+}
+
+func RuledByAnother(r *web.Request) *web.Response {
+	form, err := r.Validate[Renamed]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(slack.Message{Text: slack.Markdown("New order from " + form.Name)})
+}
+
 // CheckedText refuses the text before it is markup.
 func CheckedText(r *web.Request) *web.Response {
 	form, err := r.Bind[forms.Search]()
