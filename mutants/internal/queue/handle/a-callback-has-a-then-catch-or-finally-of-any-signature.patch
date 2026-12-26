@@ -3,15 +3,15 @@ a callback has a Then, Catch, or Finally of any signature
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index f3eb3e1f4615..ff1f0adb50a7 100644
+index 2cbe1203e047..f9508532c3a1 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
-@@ -74,7 +74,7 @@
- func IsCallback(t types.Type) bool {
+@@ -76,7 +76,7 @@
+ // ends returns the names of those methods of t.
+ func ends(t types.Type) (names []string) {
  	for name, signatures := range Callbacks {
- 		for _, signature := range signatures {
--			if jobtype.Signature(t, name) == signature {
-+			if jobtype.Signature(t, name) != "" && signature != "" {
- 				return true
- 			}
+-		if slices.Contains(signatures, jobtype.Signature(t, name)) {
++		if jobtype.Signature(t, name) != "" || slices.Contains(signatures, "") {
+ 			names = append(names, name)
  		}
+ 	}

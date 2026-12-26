@@ -77,19 +77,19 @@ func (c *check) text(name string, e ast.Expr, field *form.Field) {
 	if value == nil || !form.IsValue(value) || form.IsText(value) || rule == writtenRule && form.IsNumber(value) {
 		return
 	}
-	format := "rule.%s on %s.%s fails for every value: it checks text, not %s"
+	reason, fix := "it checks text, not %s", ""
 	if rule == writtenRule {
-		format = "rule.%s on %s.%s fails for every value: it checks text or a number, not %s"
+		reason = "it checks text or a number, not %s"
 	}
 	item, _ := form.Item(field.Type)
 	if held := form.Held(item); held != nil && !isByte(held) && (form.IsText(held) || rule == writtenRule && form.IsNumber(held)) {
-		format += eachFix
+		fix = eachFix
 	}
 	named := value
 	if form.IsUpload(field.Type) {
 		named = field.Type
 	}
-	if words := schema.TypeWords(format, name, c.form.Type, field.Path, named); words != "" {
+	if words := schema.TypeWords("rule.%s on %s.%s fails for every value"+because(reason, fix), name, c.form.Type, field.Path, named); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
 }
@@ -105,18 +105,11 @@ func (c *check) password(e ast.Expr, field *form.Field) {
 	if value == nil || !form.IsValue(value) || types.Identical(value, types.Typ[types.String]) {
 		return
 	}
-	format := "rule.Password on %s.%s fails for every value"
-	args := []any{c.form.Type, field.Path}
-	if form.IsText(value) {
-		fix := ""
-		if c.declares(field) && !inEach(field) && isBare(field.Type) {
-			fix = "declare " + field.Var.Name() + " as string"
-		}
-		format += because("it checks a string exactly, not %s", fix)
-	} else {
-		format += ": it checks text, not %s"
+	fix := ""
+	if form.IsText(value) && c.declares(field) && !inEach(field) && isBare(field.Type) {
+		fix = "declare " + field.Var.Name() + " as string"
 	}
-	if words := schema.TypeWords(format, append(args, value)...); words != "" {
+	if words := schema.TypeWords("rule.Password on %s.%s fails for every value"+because("it checks only a string, not %s", fix), c.form.Type, field.Path, article(value)); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
 }
@@ -141,7 +134,7 @@ func (c *check) collection(name string, e ast.Expr, field *form.Field) {
 	if value == nil || !form.IsScalar(value) {
 		return
 	}
-	if words := schema.TypeWords("rule.%s on %s.%s fails for every value: it checks a list or a map, not %s", name, c.form.Type, field.Path, value); words != "" {
+	if words := schema.TypeWords("rule.%s on %s.%s fails for every value, since it checks a list or a map, not %s", name, c.form.Type, field.Path, value); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
 }

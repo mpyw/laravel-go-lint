@@ -28,21 +28,20 @@ import (
 // against a plain one, and it must be the same each time, which hash.Make's is not.
 // The framework has no function for one, so the reports name HMAC, which Go has.
 const (
-	cause = " is a crypt.Encrypted, which is stored as another text each time it is encrypted"
-	keyed = "a keyed hash (HMAC) of the value, kept in a column of its own"
-	hash  = ": compare " + keyed
-	look  = ": look the row up by " + keyed
+	cause = " is encrypted differently each time"
+	keyed = ": store a keyed hash (HMAC) of it in its own column, and "
+	hash  = keyed + "compare that"
 	// The rules compare the field's own value, so naming the hash's column does nothing.
-	query = ": in place of this rule, query for " + keyed
+	query = keyed + "query for that in place of this rule"
 
 	equal   = "no row matches this, since %s" + cause + hash
-	differs = "every row that holds %s matches this, since it" + cause + hash
+	differs = "every row with a %s matches this, since it" + cause + hash
 	// No hash keeps the order of the values.
-	ordered = "this compares the stored text of %s, not its value, since it" + cause
-	found   = "%s finds no row, so it tries to create one on each call, since %s" + cause + look
-	unique  = "model.Unique lets through a value that a row already holds, since %s" + cause + query
+	ordered = "this compares the encrypted text of %s, which is another one each time it is encrypted"
+	found   = "%s tries to create a row on each call, since %s" + cause + keyed + "look the row up by that"
+	unique  = "model.Unique accepts a value that is already taken, since %s" + cause + query
 	exists  = "model.Exists refuses every value, since %s" + cause + query
-	upsert  = "model.Upsert never updates a row for a conflict of %s, since it" + cause + ": name columns that are not encrypted"
+	upsert  = "model.Upsert never updates a row by %s, since it" + cause + ": name a column that isn't encrypted"
 )
 
 // methods are the methods of model.Builder that compare a column with a value: the

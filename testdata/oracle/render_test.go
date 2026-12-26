@@ -87,7 +87,7 @@ var renderArea = func() area {
 }()
 
 // failingFunction finds the type of the function in a report of inertiapage.
-var failingFunction = regexp.MustCompile(`and (?:this|its field \w+) is a (.+?)(?:: (?:use a|declare) .*)?\$$`)
+var failingFunction = regexp.MustCompile(`can't call (?:its field \w+, )?an? (.+?)(?:, but only .*|: (?:make|declare) .*)?\$$`)
 
 // TestAPropFunctionThatIsntCalledFailsThePage runs each case of package propfunc.
 // The words of a report are ours, since encoding/json/v2 picks one of its own at
@@ -138,7 +138,7 @@ func TestAPropFunctionThatIsntCalledFailsThePage(t *testing.T) {
 func TestAPageWithAnEmptyValueFailsToRender(t *testing.T) {
 	// What the framework says, by what the report says.
 	words := []struct{ ours, theirs string }{
-		{"isn't a page of items", "which isn't a page of items"},
+		{"isn't a paginator", "which isn't a page of items"},
 		{"empty", "leave the field out instead"},
 	}
 	for _, page := range unfilled.Cases {

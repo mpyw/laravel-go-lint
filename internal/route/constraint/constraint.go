@@ -36,7 +36,7 @@ func Run(pass *analysis.Pass, whole table.Whole) {
 		call := n.(*ast.CallExpr)
 		problem := ""
 		if at := valueless(pass, call); at != nil {
-			pass.ReportRangef(at, "each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts")
+			pass.ReportRangef(at, "each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts")
 		}
 		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
 			problem = restricted(pass, whole, route, call.Args[0])
@@ -105,7 +105,7 @@ func bare(pass *analysis.Pass, call *ast.CallExpr, written string) string {
 	// What follows the name is a field, a ?, or a "...", since the framework reads the path.
 	end := strings.IndexAny(written, ":?.")
 
-	return fmt.Sprintf("write %q, without the %s", written[:end], written[end:])
+	return fmt.Sprintf("write %q", written[:end])
 }
 
 // uncompiled is what routing.Matches panics with for a constant pattern, or ""

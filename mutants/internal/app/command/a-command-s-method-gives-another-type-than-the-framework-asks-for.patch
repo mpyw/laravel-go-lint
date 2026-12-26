@@ -6,15 +6,15 @@ consolecommand analyzer.
 Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..95c3646894d6 100644
+index 9e12055a2de1..29304c6c0637 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -76,7 +76,7 @@
+@@ -77,7 +77,7 @@
  		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
  	},
  	{
 -		"Signals", "() []os.Signal", "Signals() []os.Signal",
 +		"Signals", "() os.Signal", "Signals() []os.Signal",
- 		"the command traps no signal",
+ 		"%s traps no signal",
  		func(sig *types.Signature) bool { return names(sig.Results(), "os.Signal", "syscall.Signal") },
  	},

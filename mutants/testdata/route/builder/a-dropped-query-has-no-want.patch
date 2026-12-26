@@ -3,14 +3,14 @@ a dropped query has no want
 Check: cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle
 
 diff --git a/testdata/route/builder/queries.go b/testdata/route/builder/queries.go
-index 0fbd2c9c00e6..af6c72219862 100644
+index e51f994e6f43..0cecdab4b700 100644
 --- a/testdata/route/builder/queries.go
 +++ b/testdata/route/builder/queries.go
 @@ -16,7 +16,7 @@
  // column team_id.
  var Queries = []Case[*db.Query]{
  	{
--		func(q *db.Query) { q.Where("status", "=", "live") }, // want "Where returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+-		func(q *db.Query) { q.Where("status", "=", "live") }, // want "this Where changes nothing, since it returns a new query, which is dropped: use the query it returns"
 +		func(q *db.Query) { q.Where("status", "=", "live") },
  		func(q *db.Query) *db.Query { return q.Where("status", "=", "live") },
  	},

@@ -3,14 +3,14 @@ work with a canceled context that fails has no want
 Check: cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle
 
 diff --git a/testdata/app/background/canceled.go b/testdata/app/background/canceled.go
-index 3f04096f4e69..0632a8e1dc73 100644
+index 2482fd25d5ac..7a6abf20d0a6 100644
 --- a/testdata/app/background/canceled.go
 +++ b/testdata/app/background/canceled.go
 @@ -25,7 +25,7 @@
  		laravel.Background(ctx, func(context.Context) error {
  			Sent()
  
--			return webhooks.Send(ctx, URL) // want `^ctx is canceled by defer cancel\(\) once the function around this work returns, and this work may still run then, so httpclient\.Post in webhooks\.Send fails: name the context of this function literal, such as ctx, and use it instead$`
+-			return webhooks.Send(ctx, URL) // want `^httpclient\.Post in webhooks\.Send fails when it runs after the function around it returns, since defer cancel\(\) cancels ctx then: name the context of this function literal, such as ctx, and use it$`
 +			return webhooks.Send(ctx, URL)
  		})
  

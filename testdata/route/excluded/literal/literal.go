@@ -38,15 +38,15 @@ func page(*web.Request) *web.Response { return web.Text("ok") }
 // Routes are routes behind a middleware that each leaves out.
 var Routes = []func(route *routing.Router){
 	func(route *routing.Router) {
-		route.Middleware(web.MiddlewareFunc(Stamp)).Get("/", page).Without(web.MiddlewareFunc( // want `Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware`
+		route.Middleware(web.MiddlewareFunc(Stamp)).Get("/", page).Without(web.MiddlewareFunc( // want `Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware`
 			func(r *web.Request, next web.Next) *web.Response { return Stamp(r, next) }))
 	},
 	func(route *routing.Router) {
-		route.Middleware(web.MiddlewareFunc(Stamp)).Without(Alias( // want `Without excludes nothing for this function literal`
+		route.Middleware(web.MiddlewareFunc(Stamp)).Without(Alias( // want `Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) })).Get("/", page)
 	},
 	func(route *routing.Router) {
-		route.Middleware(web.WrapMiddleware(Standard)).Get("/", page).Without((web.WrapMiddleware( // want `Without excludes nothing for this function literal`
+		route.Middleware(web.WrapMiddleware(Standard)).Get("/", page).Without((web.WrapMiddleware( // want `Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware`
 			func(h http.Handler) http.Handler { return Standard(h) })))
 	},
 	func(route *routing.Router) {
@@ -67,11 +67,11 @@ var Routes = []func(route *routing.Router){
 // Stacks are changes of a stack that holds Stamps("set").
 var Stacks = []func(stack *web.Stack){
 	func(stack *web.Stack) {
-		stack.Remove(web.MiddlewareFunc( // want `Remove removes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware`
+		stack.Remove(web.MiddlewareFunc( // want `Remove removes nothing here, since no middleware is this function literal: give it the function that you added as middleware`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(stack *web.Stack) {
-		stack.Replace(web.MiddlewareFunc( // want `^Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right$`
+		stack.Replace(web.MiddlewareFunc( // want `^Replace replaces nothing here, since no middleware is this function literal: take the old one out with Remove, and add this one where its order is right$`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(stack *web.Stack) {
@@ -87,11 +87,11 @@ var Stacks = []func(stack *web.Stack){
 // holds Stamps("set").
 var Applications = []func(m *laravel.Middleware){
 	func(m *laravel.Middleware) {
-		m.Remove(web.MiddlewareFunc( // want `Remove removes nothing for this function literal`
+		m.Remove(web.MiddlewareFunc( // want `Remove removes nothing here, since no middleware is this function literal: give it the function that you added as middleware`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(m *laravel.Middleware) {
-		m.Replace(web.MiddlewareFunc( // want `^Replace replaces nothing for this function literal, since it tells functions apart by their code: take the old middleware out with Remove, and add this one where its order is right$`
+		m.Replace(web.MiddlewareFunc( // want `^Replace replaces nothing here, since no middleware is this function literal: take the old one out with Remove, and add this one where its order is right$`
 			func(r *web.Request, next web.Next) *web.Response { return next(r) }))
 	},
 	func(m *laravel.Middleware) {

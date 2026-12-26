@@ -3,15 +3,15 @@ the fix of a date rule is never the other rule
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index dd4ecf556802..da1128d50efa 100644
+index 8c22af793521..717034a64afa 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -86,7 +86,7 @@
+@@ -85,7 +85,7 @@
+ 		item, _ := form.Item(field.Type)
  		if _, held := form.DatesIn(item); held&want != 0 {
- 			format += eachFix
+ 			fix = eachFix
+-		} else if read != 0 {
++		} else if false {
+ 			fix = rule.fix
  		}
--		if read != 0 {
-+		if false {
- 			format += rule.fix
- 		}
- 	}
+ 		format += because("it checks "+rule.words+", not %s", fix)

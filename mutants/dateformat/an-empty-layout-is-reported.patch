@@ -3,7 +3,7 @@ an empty layout is reported
 Check: go test -count=1 ./dateformat
 
 diff --git a/dateformat/dateformat.go b/dateformat/dateformat.go
-index 9d8ff9ea5075..5fe643463ae0 100644
+index 4b6af976343b..7481aa5f1a80 100644
 --- a/dateformat/dateformat.go
 +++ b/dateformat/dateformat.go
 @@ -48,7 +48,7 @@
@@ -14,4 +14,4 @@ index 9d8ff9ea5075..5fe643463ae0 100644
 +	if !datelayout.Plain(layout) {
  		return
  	}
- 	pass.ReportRangef(arg, "Format writes the text %#q for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`", layout)
+ 	pass.ReportRangef(arg, "Format writes the text %#q for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`", layout)

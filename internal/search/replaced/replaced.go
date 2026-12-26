@@ -6,11 +6,11 @@
 package replaced
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -106,26 +106,26 @@ func report(pass *analysis.Pass, c chain.Chain, option chain.Step, pair *ast.Key
 	if len(columns) == 0 {
 		return
 	}
-	what, are, them := "the condition on "+columns[0], "is", "it"
+	what, them, each := "the condition on "+columns[0], "it", "the condition"
 	if len(columns) > 1 {
-		what, are, them = "the conditions on "+strings.Join(columns, " and "), "are", "them"
+		what, them, each = "the conditions on "+strings.Join(columns, " and "), "them", "each condition"
 	}
-	pass.ReportRangef(pair.Key, "%s %s never sent to %s, since the option %s replaces the filter built of %s: %s", what, are, engine, strconv.Quote(key), them, fix(key, filter, constantFilter))
+	pass.ReportRangef(pair.Key, "%s ignores %s, since the option %q replaces %s: %s", engine, what, key, them, fix(key, filter, each, constantFilter))
 }
 
 // fix is what to do about the option called key. A Where method escapes its value, so its
-// condition stays one, and it joins the others.
-func fix(key, filter string, constantFilter bool) string {
+// condition stays one, and it joins the others. each names what the option lacks.
+func fix(key, filter, each string, constantFilter bool) string {
 	if !constantFilter || strings.TrimSpace(filter) == "" {
 		// It is nil, or says nothing to keep.
 		return "remove the option"
 	}
 	says := conditions[key]
 	if slices.ContainsFunc(says.and.Split(filter, -1), func(one string) bool { return !says.one.MatchString(one) }) {
-		return "put the rest of the option in parentheses, and join each condition to it with " + map[string]string{"filter": "AND", "filter_by": "&&"}[key] + ", its value escaped"
+		return "put the option in parentheses, and add " + map[string]string{"filter": "AND", "filter_by": "&&"}[key] + " and " + each + ", its value escaped"
 	}
 
-	return "remove the option, and call a Where method for each condition in it"
+	return fmt.Sprintf("write the conditions of %q as Where calls, and remove the option", key)
 }
 
 // stringOf is the string that e is, when it is a constant.

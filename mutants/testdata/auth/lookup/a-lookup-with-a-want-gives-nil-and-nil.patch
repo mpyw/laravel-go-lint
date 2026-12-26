@@ -3,15 +3,15 @@ a lookup with a want gives nil and nil
 Check: cd testdata && go test -count=1 -run TestALookupThatGivesTheNotFoundErrorAnswers404 ./oracle
 
 diff --git a/testdata/auth/lookup/lookup.go b/testdata/auth/lookup/lookup.go
-index 497947ebb8b9..2e27d76c5e6e 100644
+index 06c1ba778050..9ddd8ff07d30 100644
 --- a/testdata/auth/lookup/lookup.go
 +++ b/testdata/auth/lookup/lookup.go
 @@ -56,7 +56,7 @@
  func (Based) Find(ctx context.Context, id string) (*Member, error) {
  	member, err := model.Find[Member](ctx, id)
  
--	return &member, err // want `a session of a user who is gone gets a 404`
-+	return auth.Found(&member, err) // want `a session of a user who is gone gets a 404`
+-	return &member, err // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&member, err\)`
++	return auth.Found(&member, err) // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&member, err\)`
  }
  
  // Users looks up with each query, and gives back its error.

@@ -44,24 +44,24 @@ func both(a, b numeric.Decimal) ([]numeric.Decimal, numeric.Decimal) {
 // Comparisons find two equal amounts equal, but for those with a report.
 var Comparisons = []Comparison{
 	func(a, b numeric.Decimal) bool {
-		return a == b // want `^== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric\.Decimal holds: write a\.Equal\(b\)$`
+		return a == b // want `^== can be false for two equal amounts, since it compares pointers, not amounts: write a\.Equal\(b\)$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return !(a != b) // want `^!= takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric\.Decimal holds: write !a\.Equal\(b\)$`
+		return !(a != b) // want `^!= can be true for two equal amounts, since it compares pointers, not amounts: write !a\.Equal\(b\)$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return *one(a) == (b) // want `a numeric\.Decimal holds: write \(\*one\(a\)\)\.Equal\(b\)$`
-	},
-	func(a, b numeric.Decimal) bool {
-		var other any = b
-		return a == other // want `^== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric\.Decimal holds$`
+		return *one(a) == (b) // want `== can be false for two equal amounts, since it compares pointers, not amounts: write \(\*one\(a\)\)\.Equal\(b\)$`
 	},
 	func(a, b numeric.Decimal) bool {
 		var other any = b
-		return other == a // want `since it compares the pointer that a numeric\.Decimal holds$`
+		return a == other // want `^== can be false for two equal amounts, since it compares pointers, not amounts$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return Price(a) == Price(b) // want `^== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a equality\.Price holds$`
+		var other any = b
+		return other == a // want `== can be false for two equal amounts, since it compares pointers, not amounts$`
+	},
+	func(a, b numeric.Decimal) bool {
+		return Price(a) == Price(b) // want `^== can be false for two equal amounts, since it compares pointers, not amounts$`
 	},
 	func(a, b numeric.Decimal) bool {
 		var total numeric.Decimal
@@ -78,7 +78,7 @@ var Comparisons = []Comparison{
 	// A switch compares each value of a case with its tag.
 	func(a, b numeric.Decimal) bool {
 		switch a {
-		case numeric.FromInt(-1), b: // want `^this case takes .* holds: write a\.Equal\(numeric\.FromInt\(-1\)\) as a case of a switch without a value$` `^this case takes .* holds: write a\.Equal\(b\) as a case of a switch without a value$`
+		case numeric.FromInt(-1), b: // want `^this case can miss an equal amount, since it compares pointers, not amounts: write a\.Equal\(numeric\.FromInt\(-1\)\) as a case of a switch without a value$` `^this case can miss an equal amount, since it compares pointers, not amounts: write a\.Equal\(b\) as a case of a switch without a value$`
 			return true
 		default:
 			return false
@@ -87,7 +87,7 @@ var Comparisons = []Comparison{
 
 	func(a, b numeric.Decimal) bool {
 		switch *one(a) {
-		case b: // want `^this case takes .* holds$`
+		case b: // want `^this case can miss an equal amount, since it compares pointers, not amounts$`
 			return true
 		}
 		return false
@@ -96,7 +96,7 @@ var Comparisons = []Comparison{
 		amounts := make(chan numeric.Decimal, 1)
 		amounts <- a
 		switch <-amounts {
-		case b: // want `^this case takes .* holds$`
+		case b: // want `^this case can miss an equal amount, since it compares pointers, not amounts$`
 			return true
 		}
 		return false
@@ -106,13 +106,13 @@ var Comparisons = []Comparison{
 	func(a, b numeric.Decimal) bool {
 		line, other := Line{Amount: a}, Line{Amount: b}
 		before := other
-		return line == before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		return line == before // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 	},
 	func(a, b numeric.Decimal) bool {
 		var kept, last struct{ before Line }
 		line := Line{Amount: a}
 		kept.before, last.before = line, Line{Amount: b}
-		return line == last.before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		return line == last.before // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 	},
 	func(a, b numeric.Decimal) bool {
 		before := a
@@ -122,24 +122,24 @@ var Comparisons = []Comparison{
 
 	// The values that hold an amount.
 	func(a, b numeric.Decimal) bool {
-		return Line{Amount: a} == Line{Amount: b} // want `^== takes two equal values of equality\.Line for different ones, unless one is a copy of the other, since it compares the pointer that the numeric\.Decimal in Amount holds$`
+		return Line{Amount: a} == Line{Amount: b} // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return Order{First: [2]Line{{Amount: a}}} == Order{First: [2]Line{{Amount: b}}} // want `values of equality\.Order .* the numeric\.Decimal in First\[0\]\.Amount holds$`
+		return Order{First: [2]Line{{Amount: a}}} == Order{First: [2]Line{{Amount: b}}} // want `== can be false for two equal values of equality\.Order, since it compares the pointer in First\[0\]\.Amount, not its amount$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return [1]numeric.Decimal{a} == [1]numeric.Decimal{b} // want `values of \[1\]numeric\.Decimal .* the numeric\.Decimal in \[0\] holds$`
+		return [1]numeric.Decimal{a} == [1]numeric.Decimal{b} // want `== can be false for two equal values of \[1\]numeric\.Decimal, since it compares the pointer in \[0\], not its amount$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return Total{a} == Total{b} // want `values of equality\.Total .* the numeric\.Decimal in Decimal holds$`
+		return Total{a} == Total{b} // want `== can be false for two equal values of equality\.Total, since it compares the pointer in Decimal, not its amount$`
 	},
 
 	// A map compares its keys.
 	func(a, b numeric.Decimal) bool {
-		return map[numeric.Decimal]bool{a: true}[b] // want `^this map takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric\.Decimal holds$`
+		return map[numeric.Decimal]bool{a: true}[b] // want `^this map can hold two entries for equal amounts, since it compares pointers, not amounts$`
 	},
 	func(a, b numeric.Decimal) bool {
-		seen := make(map[Line]struct{}) // want `^this map takes two equal values of equality\.Line for different ones, .* the numeric\.Decimal in Amount holds$`
+		seen := make(map[Line]struct{}) // want `^this map can hold two entries for equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 		seen[Line{Amount: a}] = struct{}{}
 		_, found := seen[Line{Amount: b}]
 
@@ -148,7 +148,7 @@ var Comparisons = []Comparison{
 
 	// These functions compare with ==.
 	func(a, b numeric.Decimal) bool {
-		return slices.Contains([]numeric.Decimal{a}, b) // want `^slices\.Contains takes two equal amounts for different ones, .* holds: write slices\.ContainsFunc\(\[\]numeric\.Decimal{…}, b\.Equal\)$`
+		return slices.Contains([]numeric.Decimal{a}, b) // want `^slices\.Contains can miss an equal amount, since it compares pointers, not amounts: write slices\.ContainsFunc\(\[\]numeric\.Decimal\{…\}, b\.Equal\)$`
 	},
 	func(a, b numeric.Decimal) bool {
 		amounts := []numeric.Decimal{a}
@@ -161,10 +161,10 @@ var Comparisons = []Comparison{
 		return len(slices.Compact([]numeric.Decimal{a, b})) == 1 // want `: call slices\.CompactFunc with numeric\.Decimal\.Equal$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return slices.Contains(both(a, b)) // want `^slices\.Contains takes two equal amounts .* a numeric\.Decimal holds$`
+		return slices.Contains(both(a, b)) // want `^slices\.Contains can miss an equal amount, since it compares pointers, not amounts$`
 	},
 	func(a, b numeric.Decimal) bool {
-		return slices.Contains([]Line{{Amount: a}}, Line{Amount: b}) // want `^slices\.Contains takes two equal values of equality\.Line .* the numeric\.Decimal in Amount holds$`
+		return slices.Contains([]Line{{Amount: a}}, Line{Amount: b}) // want `^slices\.Contains can miss an equal equality\.Line, since it compares the pointer in Amount, not its amount$`
 	},
 
 	// The fixes.
@@ -314,7 +314,7 @@ var Repeats = []func(lines [2]Line) (repeated bool){
 	func(lines [2]Line) (repeated bool) {
 		var last Line
 		for _, line := range lines {
-			if line == last { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+			if line == last { // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 				repeated = true
 				continue
 			}
@@ -325,7 +325,7 @@ var Repeats = []func(lines [2]Line) (repeated bool){
 	func(lines [2]Line) (repeated bool) {
 		var last Line
 		for i := range lines {
-			if lines[i] == last { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+			if lines[i] == last { // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 				repeated = true
 			}
 			last = lines[i]
@@ -334,7 +334,7 @@ var Repeats = []func(lines [2]Line) (repeated bool){
 	},
 	func(lines [2]Line) bool {
 		kept := struct{ last, other Line }{last: lines[0]}
-		if lines[1] == kept.last { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		if lines[1] == kept.last { // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 			return true
 		}
 		kept.last = lines[1]
@@ -342,7 +342,7 @@ var Repeats = []func(lines [2]Line) (repeated bool){
 	},
 	func(lines [2]Line) bool {
 		kept := Edit{line: lines[0], stored: lines[1]}
-		if kept.line == kept.stored { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		if kept.line == kept.stored { // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 			return true
 		}
 		kept.stored = kept.line
@@ -350,7 +350,7 @@ var Repeats = []func(lines [2]Line) (repeated bool){
 	},
 	func(lines [2]Line) bool {
 		stored := []Line{lines[0]}
-		if stored[0] == lines[1] { // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		if stored[0] == lines[1] { // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 			return true
 		}
 		stored[0] = lines[1]
@@ -362,11 +362,11 @@ var Repeats = []func(lines [2]Line) (repeated bool){
 		stored[i] = lines[i]
 		i++
 		stored[i] = lines[0]
-		return stored[i] == lines[i] // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		return stored[i] == lines[i] // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 	},
 	func(lines [2]Line) bool {
 		one, other := Edit{line: lines[0]}, Edit{stored: lines[1]}
-		return one.line == other.stored // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+		return one.line == other.stored // want `^== can be false for two equal values of equality\.Line, since it compares the pointer in Amount, not its amount$`
 	},
 }
 

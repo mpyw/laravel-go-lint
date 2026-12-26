@@ -3,15 +3,15 @@ the error of auth.Can is a denial
 Check: go test -count=1 ./authresult
 
 diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
-index dbe0dbb238db..a9bfadbe73ee 100644
+index 4b0ae36e29c5..9be3222b7b32 100644
 --- a/internal/auth/enforce/enforce.go
 +++ b/internal/auth/enforce/enforce.go
-@@ -113,7 +113,7 @@
+@@ -115,7 +115,7 @@
  			case !ok:
  			case d.whole:
  				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 -			case c.outcome == answers:
 +			case false:
- 				pass.ReportRangef(call, "%s refuses nobody here, since its error is nil for a user who may not: call %s, and stop when its error isn't nil", c.name, c.hint)
+ 				pass.ReportRangef(call, "%s refuses nobody here, since it returns false, not an error, for a user who may not: call %s, and stop when it returns an error", c.name, c.hint)
  			case c.outcome == finds:
  				// The code already has a place for the error, whatever the function returns.

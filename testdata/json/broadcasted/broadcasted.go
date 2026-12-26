@@ -27,7 +27,7 @@ func (Progress) BroadcastOn() []broadcast.Channel { return channels() }
 
 // BroadcastWith returns the payload.
 func (p Progress) BroadcastWith() any {
-	return map[string]any{"took": p.Took} // want `this broadcast of map\[string\]interface \{\} fails, since encoding/json/v2 can't encode its element \["took"\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+	return map[string]any{"took": p.Took} // want `this broadcast of map\[string\]interface \{\} fails, since its element \["took"\], a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 }
 
 // A Live has props.
@@ -60,7 +60,7 @@ func sent(r *web.Request, e broadcast.Event) (*web.Response, error) {
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
-		return nil, broadcast.From(r).Event(r, Shipped{}) // want `every broadcast of broadcasted\.Shipped fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return nil, broadcast.From(r).Event(r, Shipped{}) // want `every broadcast of broadcasted\.Shipped fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
 		return nil, event.Dispatch(r, &Shipped{}) // want `every broadcast of \*broadcasted\.Shipped fails, since`

@@ -15,33 +15,33 @@ type Chain struct {
 // Replaced each undo a Provider or a Failover in the same chain.
 var Replaced = []Chain{
 	{[]string{"openai", "anthropic", "gemini"}, func(ctx context.Context) error {
-		_, err := ai.Prompt("q").Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic"), ai.Provider("gemini")).Run(ctx) // want `"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai\.Provider\("openai"\) first`
+		_, err := ai.Prompt("q").Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic"), ai.Provider("gemini")).Run(ctx) // want `"openai" is never asked, since the Failover after this Provider replaces it: put ai\.Provider\("openai"\) first in Failover`
 
 		return err
 	}},
 	{[]string{"openai", "anthropic"}, func(ctx context.Context) error {
-		_, err := ai.Agent("a").Provider(ai.Provider("openai").WithModel(ai.Smartest)).MaxSteps(2).Failover(ai.Provider("anthropic")).Prompt("q").Run(ctx) // want `"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai\.Provider\("openai"\)\.WithModel\(ai\.Smartest\) first`
+		_, err := ai.Agent("a").Provider(ai.Provider("openai").WithModel(ai.Smartest)).MaxSteps(2).Failover(ai.Provider("anthropic")).Prompt("q").Run(ctx) // want `"openai" is never asked, since the Failover after this Provider replaces it: put ai\.Provider\("openai"\)\.WithModel\(ai\.Smartest\) first in Failover`
 
 		return err
 	}},
 	{[]string{"anthropic", "openai"}, func(ctx context.Context) error {
-		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx) // want `Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider`
+		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx) // want `this Failover is never used, since the Provider after it replaces it: put ai\.Provider\("openai"\) first in the list, and remove Provider`
 
 		return err
 	}},
 	// Only the provider with the user's key is asked.
 	{[]string{"anthropic", "openai"}, func(ctx context.Context) error {
-		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.OpenAI("key")).Run(ctx) // want `Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider`
+		_, err := ai.Prompt("q").Failover(ai.Provider("anthropic")).Provider(ai.OpenAI("key")).Run(ctx) // want `this Failover is never used, since the Provider after it replaces it: put ai\.OpenAI\("key"\) first in the list, and remove Provider`
 
 		return err
 	}},
 	{[]string{"openai", "anthropic"}, func(ctx context.Context) error {
-		_, err := ai.Image("a cat").Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Run(ctx) // want `"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai\.Provider\("openai"\) first`
+		_, err := ai.Image("a cat").Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Run(ctx) // want `"openai" is never asked, since the Failover after this Provider replaces it: put ai\.Provider\("openai"\) first in Failover`
 
 		return err
 	}},
 	{[]string{"openai", "anthropic"}, func(ctx context.Context) error {
-		_, err := ai.Classify("x").Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Decide("Is it spam?").Bool(ctx) // want `"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai\.Provider\("openai"\) first`
+		_, err := ai.Classify("x").Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Decide("Is it spam?").Bool(ctx) // want `"openai" is never asked, since the Failover after this Provider replaces it: put ai\.Provider\("openai"\) first in Failover`
 
 		return err
 	}},

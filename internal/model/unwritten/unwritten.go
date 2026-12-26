@@ -31,7 +31,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-const report = "model.Update and model.Save don't write this to %[1]s, since they write values, not what Updating sets on the model: set values[%[1]q] instead"
+const report = "this %[1]s is never written, since an update writes what is in values, not the model: set values[%[1]q]"
 
 // Run reports each such field of each Updating hook of the package.
 func Run(pass *analysis.Pass) {

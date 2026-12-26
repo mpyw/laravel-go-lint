@@ -73,7 +73,7 @@ func (m *Model) readMethods(reader *schema.Reader, s *schema.Model) {
 // methodHint is the hint for a method with a wrong signature. What the framework calls
 // its signature is the one that it wants, and reads as the one that the method has.
 func methodHint(name string) string {
-	return "declare " + name + " with this signature, not the one it has now"
+	return "declare it so"
 }
 
 // methodSignature returns the signature of the method called name of a pointer to

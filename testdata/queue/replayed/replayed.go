@@ -190,7 +190,7 @@ type Welcome struct{}
 
 // Handle runs the workflow.
 func (Welcome) Handle(run *workflow.Run) error {
-	if err := mail.Send(run, welcome()); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Send(run, welcome()); err != nil { // want `mail\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	if err := run.Sleep(day); err != nil {
@@ -204,7 +204,7 @@ type Assigned struct{}
 
 // Handle runs the workflow.
 func (Assigned) Handle(run *workflow.Run) error {
-	err := mail.Send(run, welcome()) // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	err := mail.Send(run, welcome()) // want `mail\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 	if err != nil {
 		return err
 	}
@@ -217,7 +217,7 @@ type Queued struct{}
 
 // Handle runs the workflow.
 func (Queued) Handle(run *workflow.Run) error {
-	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Queue(run, welcome()); err != nil { // want `mail\.Queue runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		count := 1
 		return fmt.Errorf("queueing %d: %w", count, err)
 	}
@@ -229,7 +229,7 @@ type Texted struct{}
 
 // Handle runs the workflow.
 func (Texted) Handle(run *workflow.Run) error {
-	if err := sms.To("+15555550123").Send(run, "Hi"); err != nil { // want `sms.Texter.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := sms.To("+15555550123").Send(run, "Hi"); err != nil { // want `sms\.Texter\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	return run.Sleep(day)
@@ -240,7 +240,7 @@ type Texting struct{}
 
 // Handle runs the workflow.
 func (Texting) Handle(run *workflow.Run) error {
-	if err := sms.To("+15555550123").Delay(time.Minute).Queue(run, "Hi"); err != nil { // want `sms.Texter.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := sms.To("+15555550123").Delay(time.Minute).Queue(run, "Hi"); err != nil { // want `sms\.Texter\.Queue runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	return run.Sleep(day)
@@ -254,7 +254,7 @@ func (Between) Handle(run *workflow.Run) error {
 	if err := run.Sleep(day); err != nil {
 		return err
 	}
-	if err := mail.Send(run, welcome()); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Send(run, welcome()); err != nil { // want `mail\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	if err := run.Do("mark", mark); err != nil {
@@ -268,10 +268,10 @@ type Twice struct{}
 
 // Handle runs the workflow.
 func (Twice) Handle(run *workflow.Run) error {
-	if err := mail.Send(run, welcome()); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Send(run, welcome()); err != nil { // want `mail\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
-	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Queue(run, welcome()); err != nil { // want `mail\.Queue runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	return run.Sleep(day)
@@ -286,7 +286,7 @@ func (Marking) Handle(run *workflow.Run) error {
 	if err != nil {
 		return err
 	}
-	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	if err := run.Do("mark", mark); err != nil {
@@ -304,7 +304,7 @@ func (Found) Handle(run *workflow.Run) error {
 	if err != nil {
 		return err
 	}
-	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
+	if err := mail.Send(run, digest(stat.ID)); err != nil { // want `mail\.Send runs a second time after run\.Sleep, since Handle then starts again from the top: call it in run\.Do, with the context of the step$`
 		return err
 	}
 	return run.Sleep(day)

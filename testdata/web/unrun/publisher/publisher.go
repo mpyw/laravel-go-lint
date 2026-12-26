@@ -10,12 +10,12 @@ import (
 	"example.com/app/web/unrun/publisher/requests"
 )
 
-func main() { // want `^Request\.Bind at example\.com/app/web/unrun/publisher/drafts/drafts\.go:19 never runs the Rules method of requests\.StoreNote, since it only reads the input: call Request\.Validate, which reads the input and runs the method$` `^Request\.JSONInto at example\.com/app/web/unrun/publisher/drafts/drafts\.go:24 never runs the Rules method of drafts\.Reply, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+func main() { // want `^the Rules method of requests\.StoreNote checks nothing, since Request\.Bind at example\.com/app/web/unrun/publisher/drafts/drafts\.go:19 never runs it: call Request\.Validate$` `^the Rules method of drafts\.Reply checks nothing, since Request\.JSONInto at example\.com/app/web/unrun/publisher/drafts/drafts\.go:24 never runs it: call Request\.ValidateInto$`
 	_ = laravel.Options{Logger: nil}
 	_ = []func(r *web.Request) error{drafts.Store, posts.Store, note}
 }
 
 func note(r *web.Request) error {
-	_, err := r.Bind[requests.StoreNote]() // want `^Request\.Bind never runs the Rules method of requests\.StoreNote, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+	_, err := r.Bind[requests.StoreNote]() // want `^the Rules method of requests\.StoreNote checks nothing, since Request\.Bind never runs it: call Request\.Validate$`
 	return err
 }

@@ -3,15 +3,15 @@ the fix of a comparison is always a rule of dates
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..c7544978b0ea 100644
+index efeb21c46498..911dcdf398c0 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -93,7 +93,7 @@
+@@ -91,7 +91,7 @@
+ 		if dated == "" {
+ 			fix = sizelessFix(field.Type)
  		}
- 		format += because("it needs a size, and %s has none", fix)
- 		args = append(args, field.Type)
 -		if other != nil && form.AreDates(field.Type, other.Type) {
 +		if other != nil {
- 			format += "; use rule." + dated + " to compare dates"
+ 			fix = "use rule." + dated + " to compare dates"
  		}
- 	case against == form.Sizeless:
+ 		format += because("%s has no size", fix)

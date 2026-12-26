@@ -3,11 +3,11 @@ any method without arguments adds an index
 Check: go test -count=1 -run TestAnalyzer ./dbmigrate
 
 diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
-index 4f78c3efb939..6089bf7027bd 100644
+index 9eb4cbd6167d..e108476d48c8 100644
 --- a/internal/database/blueprint/blueprint.go
 +++ b/internal/database/blueprint/blueprint.go
 @@ -135,7 +135,7 @@
- 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to where they belong among the others")
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to their place")
  		}
  		d.check(c.Args[1])
 -	case indexes[c.Name] && len(c.Args) == 0:

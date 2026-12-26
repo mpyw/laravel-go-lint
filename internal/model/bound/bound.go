@@ -32,14 +32,14 @@ const (
 	framework = "go.laravel.com/"
 	request   = "(*go.laravel.com/web.Request)."
 
-	created = "the request can choose the ID of the row that model.%s stores, since %s reads %q into the %s"
-	loaded  = "the request can choose the row that model.%s %s, since %s reads %q into the %s that was loaded"
+	created = "a request can choose the ID of the new %s, since %s reads %q into it"
+	loaded  = "a request can %s any %s, since %s reads %q into the one that model.%s %s"
 
 	// The first fix is of a method that empties each field which the request leaves out, as
 	// the new struct does. JSONInto keeps what the model holds there, so its struct has to
 	// hold it too.
-	copied = ": read the request into a struct that has only the fields it may set, %sand copy them into %s %s"
-	filled = ": read the request into a struct that has only the fields it may set, filled from the %s first, and copy them back"
+	copied = ": read the request into a struct with only the fields that it may set, %sand copy them"
+	filled = ": read the request into a struct with only the fields that it may set, filled from the %s first, and copy them back"
 )
 
 // A Ruled is a fact of a method of a form, such as Rules, that names an ID. It may refuse
@@ -110,16 +110,17 @@ var takers = map[string]int{
 }
 
 // writers are the functions of the model package that write a model by its ID, with the
-// place of the model in their arguments. does is what a loaded model is given to them for.
+// place of the model in their arguments. does is what they do with a loaded model, and can
+// what a request can then do with any other.
 var writers = map[string]struct {
-	model int
-	does  string
+	model     int
+	does, can string
 }{
-	"go.laravel.com/model.Create":        {1, ""},
-	"go.laravel.com/model.CreateRelated": {2, ""},
-	"go.laravel.com/model.Save":          {1, "writes"},
-	"go.laravel.com/model.Update":        {1, "writes"},
-	"go.laravel.com/model.Delete":        {1, "deletes"},
+	"go.laravel.com/model.Create":        {1, "", ""},
+	"go.laravel.com/model.CreateRelated": {2, "", ""},
+	"go.laravel.com/model.Save":          {1, "writes", "overwrite"},
+	"go.laravel.com/model.Update":        {1, "writes", "overwrite"},
+	"go.laravel.com/model.Delete":        {1, "deletes", "delete"},
 }
 
 // read gives the reports on a package. A test may send an ID on purpose, so one has none.
@@ -162,9 +163,9 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 		return ""
 	}
 	name, model := strings.TrimPrefix(writer, "go.laravel.com/model."), modelOf(v.Type())
-	words, article := schema.TypeWords(created, name, fn.Name(), key.name, model), "a"
+	words := schema.TypeWords(created, model, fn.Name(), key.name)
 	if !fresh {
-		words, article = schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model), "the"
+		words = schema.TypeWords(loaded, writers[writer].can, model, fn.Name(), key.name, name, writers[writer].does)
 	}
 	switch {
 	case fn.Name() == "JSONInto":
@@ -175,7 +176,7 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 		return words
 	}
 
-	return words + schema.TypeWords(copied, key.moved(model), article, model)
+	return words + schema.TypeWords(copied, key.moved(model))
 }
 
 // given finds the variable that call reads the request into, and whether it holds a new

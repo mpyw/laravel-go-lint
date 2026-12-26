@@ -118,7 +118,7 @@ func Sure(r *web.Request, kind int, key string, results chan int) {
 	}
 	select {
 	case <-results:
-		var ctx context.Context = log.WithHidden(r, "a", make(chan int)) // want `every start of a workflow with the hidden value chan int fails, since encoding/json/v2 can't encode it \(JSON has no form for a chan\)`
+		var ctx context.Context = log.WithHidden(r, "a", make(chan int)) // want `every start of a workflow with the hidden value chan int fails, since it can't be written as JSON \(JSON has no form for a chan\)`
 		ctx = log.WithHidden(ctx, "b", 1)
 		_, _ = workflow.StartOnce(ctx, "a", Onboard{})
 	}

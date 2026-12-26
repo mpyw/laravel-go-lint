@@ -3,7 +3,6 @@
 package stack
 
 import (
-	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -132,9 +131,9 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 			switch {
 			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
 			case p.Path == pass.Pkg.Path():
-				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("this middleware." + l.Kind)})
+				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("")})
 			case hint.Ours(pass, types.NewPackage(p.Path, "")):
-				reports = append(reports, analysis.Diagnostic{Pos: main.Pos(), Message: l.words("the middleware." + l.Kind + " at " + l.Place)})
+				reports = append(reports, analysis.Diagnostic{Pos: main.Pos(), Message: l.words(l.Place)})
 			}
 		}
 	}
@@ -142,23 +141,22 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	return reports
 }
 
-// words are the report on l, which it names by what.
-func (l Loose) words(what string) string {
-	settings, has := strings.Join(l.Settings, " and "), "has"
+// words are the report on l, which is at place, or where the report is for "".
+func (l Loose) words(place string) string {
+	settings, the, one, has := strings.Join(l.Settings, " and "), "this ", "this one", "has"
 	if len(l.Settings) > 1 {
-		has = "have"
+		settings, the, has = settings+" settings", "these ", "have"
 	}
-	start := fmt.Sprintf("the %s of %s %s no effect, since the default one still runs without it: ", settings, what, has)
+	if place != "" {
+		the, one, settings = "the ", "that one", settings+" at "+place
+	}
+	start := the + settings + " " + has + " no effect, since the default middleware." + l.Kind + " still runs: "
 	if l.Others == 0 {
-		return start + "give it to " + l.Param + ".Replace instead"
-	}
-	others := "the other one"
-	if l.Others > 1 {
-		others = "the others"
+		return start + "pass " + one + " to " + l.Param + ".Replace"
 	}
 
 	// Each Replace takes the place of the one before.
-	return start + "join its settings with those of " + others + " after it in a single middleware." + l.Kind + ", and give that to " + l.Param + ".Replace instead"
+	return start + "put all settings in one middleware." + l.Kind + ", and pass it to " + l.Param + ".Replace"
 }
 
 // read reads what the package does, but for its tests.

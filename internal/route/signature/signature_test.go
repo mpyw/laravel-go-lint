@@ -101,7 +101,7 @@ func TestWholePrograms(t *testing.T) {
 	}
 	got := vetted.Messages(t, Analyzer, "example.com/app", sources)
 	for name, count := range want {
-		if len(got[name]) != count || !strings.HasPrefix(got[name][0], "the signed link that example.com/app/route/signature/links/links.go:") {
+		if len(got[name]) != count || !strings.HasPrefix(got[name][0], "anyone can change the signed link that example.com/app/route/signature/links/links.go:") {
 			t.Errorf("%s has the reports %q, with this code beside it: %s", name, got[name], codes[name])
 		}
 		delete(got, name)

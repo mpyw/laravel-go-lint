@@ -32,8 +32,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-const report = "a dispatch of %[1]s removes the one that still waits, also one for another %[2]s, since %[1]s has no DebounceID: " +
-	"declare DebounceID() string on %[1]s that returns %[3]s"
+const report = "a dispatch of %[1]s replaces the waiting one of any other %[2]s, since %[1]s has no DebounceID: " +
+	"declare DebounceID() string on %[1]s, and return %[3]s"
 
 // passing are the words of a field's name that say that the field may tell more of the
 // dispatch than of a record: which run it belongs to, which version or point in time

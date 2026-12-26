@@ -11,35 +11,19 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
-// obeyed are the patterns that a reader writes who does what an advice says, in each
-// way that it names. whole is the one that takes the ports that the first pattern takes.
-func obeyed(t rapid.TB, pattern, advice string) (all []string, whole string) {
-	const port = `(:\d+)?$`
-	first, second := "", ""
-	switch {
-	case strings.HasPrefix(advice, ": end it with $"):
-		first, second = pattern+"$", ", or with "+port+" to allow any port"
-		if rest := strings.TrimPrefix(advice, ": end it with $"); rest == "" {
-			return []string{first}, first
-		} else if rest != second {
-			t.Fatalf("no one knows how to do %q", advice)
+// obeyed is the pattern that a reader writes who does what an advice says.
+func obeyed(t rapid.TB, pattern, advice string) string {
+	if advice == ": end it with $" {
+		return pattern + "$"
+	}
+	for _, start := range []string{`: write \., as in `, ": write "} {
+		if write, ok := strings.CutPrefix(advice, start); ok {
+			return write
 		}
-
-		return []string{first, pattern + port}, pattern + port
-	case strings.HasPrefix(advice, `: escape it with a \, as in `):
-		first = strings.TrimPrefix(advice, `: escape it with a \, as in `)
-
-		return []string{first}, first
-	case !strings.HasPrefix(advice, ": write "):
-		t.Fatalf("no one knows how to do %q", advice)
 	}
-	first, offered := strings.CutSuffix(strings.TrimPrefix(advice, ": write "), ", or end it with "+port+" to allow any port")
-	if !offered {
-		return []string{first}, first
-	}
-	whole = strings.TrimSuffix(first, "$") + port
+	t.Fatalf("no one knows how to do %q", advice)
 
-	return []string{first, whole}, whole
+	return ""
 }
 
 // Origins of the sites that the patterns of the tests name, and of others.
@@ -177,38 +161,37 @@ func TestAttacksFindTheOtherSite(t *testing.T) {
 	}
 }
 
-// follow does what a report on a pattern says. Each pattern that comes of it must be another
+// follow does what a report on a pattern says. The pattern that comes of it must be another
 // than the first, match no origin that the first one refused, and none of another site, and
-// have no report of its own. One of them must match each origin of the named sites that the
-// first one did.
+// have no report of its own. It must match each origin of the named sites that the first one
+// did, but for those with a port that the pattern doesn't name. On the developer's own
+// machine, it must match those too.
 func follow(t rapid.TB, pattern, advice string) {
-	old := regexp.MustCompile(pattern)
-	all, whole := obeyed(t, pattern, advice)
-	for _, write := range all {
-		if write == pattern {
-			t.Errorf("the advice for %s is to leave it as it is", pattern)
+	old, write := regexp.MustCompile(pattern), obeyed(t, pattern, advice)
+	if write == pattern {
+		t.Errorf("the advice for %s is to leave it as it is", pattern)
+	}
+	fixed, err := regexp.Compile(write)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, others := range [][]string{foreign, attacks(pattern)} {
+		if i := slices.IndexFunc(others, fixed.MatchString); i >= 0 {
+			t.Errorf("%s, in place of %s, lets %s in", write, pattern, others[i])
 		}
-		fixed, err := regexp.Compile(write)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, others := range [][]string{foreign, attacks(pattern)} {
-			if i := slices.IndexFunc(others, fixed.MatchString); i >= 0 {
-				t.Errorf("%s, in place of %s, lets %s in", write, pattern, others[i])
-			}
-		}
-		if other, _ := hole(write); other != "" {
-			t.Errorf("%s, in place of %s, has a report, for %s", write, pattern, other)
-		}
-		for _, o := range owned {
-			// A pattern that names its ports isn't written for another.
-			named := !strings.Contains(pattern, "3000") || strings.HasSuffix(o, ":3000") || strings.Count(o, ":") == 1
-			switch {
-			case fixed.MatchString(o) && !old.MatchString(o):
-				t.Errorf("%s lets %s in, which %s refused", write, o, pattern)
-			case !fixed.MatchString(o) && old.MatchString(o) && named && (write == whole || strings.Count(o, ":") == 1):
-				t.Errorf("%s refuses %s, which %s let in", write, o, pattern)
-			}
+	}
+	if other, _ := hole(write); other != "" {
+		t.Errorf("%s, in place of %s, has a report, for %s", write, pattern, other)
+	}
+	for _, o := range owned {
+		bare := strings.Count(o, ":") == 1
+		local := strings.Contains(o, "//localhost") || strings.Contains(o, "//127.0.0.1")
+		named := strings.HasSuffix(o, ":3000") && strings.Contains(pattern, "3000") || local && !strings.Contains(pattern, "3000")
+		switch {
+		case fixed.MatchString(o) && !old.MatchString(o):
+			t.Errorf("%s lets %s in, which %s refused", write, o, pattern)
+		case !fixed.MatchString(o) && old.MatchString(o) && (bare || named):
+			t.Errorf("%s refuses %s, which %s let in", write, o, pattern)
 		}
 	}
 }
@@ -337,7 +320,7 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://(\d+.)?example.com$`:      none,
 		`^https://www.example.co.jp$`:       ". in",
 		// A name that ends with the domain gets in.
-		`^https://.*example\.com$`: "require a",
+		`^https://.*example\.com$`: `needs no \.`,
 		// These let in what they say, or what no advice here would mend.
 		`^https://app\.example\.com$`:              silent,
 		`^https://example.com$`:                    silent,
@@ -356,8 +339,8 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^\Qhttps://a.com`:                       none,
 		`^https://app\.example\.com$|^https?://`: silent,
 		// The pattern names its ports.
-		`^https://.*example\.com(:3000)?$`:        "require a",
-		`^https://.*example\.com(:(3000|8080))?$`: "require a",
+		`^https://.*example\.com(:3000)?$`:        `needs no \.`,
+		`^https://.*example\.com(:(3000|8080))?$`: `needs no \.`,
 		`^https://app\.example\.com(:3000)?`:      "$ ends",
 		`^https://app\.example\.com:3000.*`:       silent,
 		`^https://app\.example\.com.*$`:           "before the $",

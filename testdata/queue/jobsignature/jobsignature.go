@@ -26,7 +26,7 @@ type Retried struct{}
 func (Retried) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
-func (Retried) JobOptions(context.Context) queue.Options { // want `the queue never calls the JobOptions method of jobsignature\.Retried, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+func (Retried) JobOptions(context.Context) queue.Options { // want `jobsignature\.Retried runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 	shared.Call("JobOptions")
 
 	return queue.Options{Tries: 5}
@@ -39,7 +39,7 @@ type Loose struct{}
 func (Loose) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
-func (*Loose) JobOptions() *queue.Options { // want `the queue never calls the JobOptions method of jobsignature\.Loose, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options, with a value receiver$`
+func (*Loose) JobOptions() *queue.Options { // want `jobsignature\.Loose runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options, with a value receiver$`
 	shared.Call("JobOptions")
 
 	return &queue.Options{Tries: 5}
@@ -52,7 +52,7 @@ type Linked struct{}
 func (*Linked) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
-func (*Linked) JobOptions() []queue.Options { // want `the queue never calls the JobOptions method of jobsignature\.Linked, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+func (*Linked) JobOptions() []queue.Options { // want `jobsignature\.Linked runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 	shared.Call("JobOptions")
 
 	return nil
@@ -62,7 +62,7 @@ func (*Linked) JobOptions() []queue.Options { // want `the queue never calls the
 type Tried struct{}
 
 // JobOptions gives the job five tries.
-func (Tried) JobOptions() (queue.Options, error) { // want `the queue never calls the JobOptions method of jobsignature\.Fallible, since it has another signature, so the job gets the default options, such as a single try: declare the JobOptions method of jobsignature\.Tried as JobOptions\(\) queue\.Options$`
+func (Tried) JobOptions() (queue.Options, error) { // want `jobsignature\.Fallible runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare the JobOptions method of jobsignature\.Tried as JobOptions\(\) queue\.Options$`
 	shared.Call("JobOptions")
 
 	return queue.Options{Tries: 5}, nil
@@ -87,7 +87,7 @@ type Crossed struct{}
 func (Crossed) Handle(context.Context) error { return nil }
 
 // JobOptions names a queue.
-func (Crossed) JobOptions() workflow.Options { // want `the queue never calls the JobOptions method of jobsignature\.Crossed, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+func (Crossed) JobOptions() workflow.Options { // want `jobsignature\.Crossed runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 	shared.Call("JobOptions")
 
 	return workflow.Options{Queue: "slow"}
@@ -100,7 +100,7 @@ type Filled struct{}
 func (Filled) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
-func (Filled) JobOptions(options *queue.Options) { // want `the queue never calls the JobOptions method of jobsignature\.Filled, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+func (Filled) JobOptions(options *queue.Options) { // want `jobsignature\.Filled runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 	shared.Call("JobOptions")
 	options.Tries = 5
 }
@@ -119,7 +119,7 @@ func (Debounced) JobOptions() queue.Options {
 }
 
 // DebounceID tells the jobs apart.
-func (j Debounced) DebounceID() int64 { // want `the queue never calls the DebounceID method of jobsignature\.Debounced, since it has another signature, so a debounced job gives way to the next one with any values: declare it as DebounceID\(\) string$`
+func (j Debounced) DebounceID() int64 { // want `a debounced jobsignature\.Debounced replaces the one that waits, whatever its values, since its DebounceID method has the wrong signature: declare it as DebounceID\(\) string$`
 	shared.Call("DebounceID")
 
 	return j.ID
@@ -141,7 +141,7 @@ func (Slow) JobOptions() queue.Options {
 }
 
 // DebounceID tells the jobs apart.
-func (j *Slow) DebounceID(context.Context) string { // want `the queue never calls the DebounceID method of jobsignature\.Slow, since it has another signature, so a debounced job gives way to the next one with any values: declare it as DebounceID\(\) string, with a value receiver$`
+func (j *Slow) DebounceID(context.Context) string { // want `a debounced jobsignature\.Slow replaces the one that waits, whatever its values, since its DebounceID method has the wrong signature: declare it as DebounceID\(\) string, with a value receiver$`
 	shared.Call("DebounceID")
 
 	return j.ID
@@ -149,7 +149,7 @@ func (j *Slow) DebounceID(context.Context) string { // want `the queue never cal
 
 // Tuned is what an Optioned gets its options from.
 type Tuned interface {
-	JobOptions(ctx context.Context) queue.Options // want `the queue never calls the JobOptions method of jobsignature\.Optioned, since it has another signature, so the job gets the default options, such as a single try: declare JobOptions\(\) queue\.Options on jobsignature\.Optioned$`
+	JobOptions(ctx context.Context) queue.Options // want `jobsignature\.Optioned runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare JobOptions\(\) queue\.Options on jobsignature\.Optioned$`
 }
 
 // Optioned embeds an interface.
@@ -167,7 +167,7 @@ type Boxed[T any] struct{ Value T }
 func (Boxed[T]) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
-func (Boxed[T]) JobOptions(context.Context) queue.Options { // want `the queue never calls the JobOptions method of jobsignature\.Boxed\[T\], since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions\(\) queue\.Options$`
+func (Boxed[T]) JobOptions(context.Context) queue.Options { // want `jobsignature\.Boxed\[T\] runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions\(\) queue\.Options$`
 	return queue.Options{Tries: 5}
 }
 

@@ -3,15 +3,15 @@ the web page shows a prop function in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/web.md b/docs/web.md
-index 25eb475f4167..835f5d822a21 100644
+index c2869011d364..10a5065cfe8f 100644
 --- a/docs/web.md
 +++ b/docs/web.md
-@@ -668,7 +668,7 @@
+@@ -757,7 +757,7 @@
  ```
  
  </td>
--<td><code>a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is a func() int: use a func(context.Context) (int, error) instead</code></td>
-+<td><code>a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is func() int: use a func(context.Context) (int, error) instead</code></td>
+-<td><code>a page with this prop fails to render, since Laravel can't call a func() int: make it a func(context.Context) (int, error)</code></td>
++<td><code>a page with this prop fails to render, since Laravel can't call func() int: make it a func(context.Context) (int, error)</code></td>
  </tr>
  <tr>
  <td>

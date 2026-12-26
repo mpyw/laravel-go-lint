@@ -258,7 +258,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 ```
 
 </td>
-<td><code>it restricts the parameter "post:slug", but the route has no such parameter (write "post", without the :slug)</code></td>
+<td><code>it restricts the parameter "post:slug", but the route has no such parameter (write "post")</code></td>
 </tr>
 <tr>
 <td>
@@ -408,7 +408,7 @@ The application boots with these. `routing.In` without values accepts no paramet
 ```
 
 </td>
-<td><code>each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
+<td><code>each request that has this parameter gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
 </tr>
 <tr>
 <td>
@@ -476,7 +476,7 @@ Register the route on the group's router. A route that is meant to be open belon
 ```
 
 </td>
-<td><code>this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group</code></td>
+<td><code>this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register it on admin</code></td>
 </tr>
 </tbody>
 </table>
@@ -505,7 +505,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
 ```
 
 </td>
-<td><code>Middleware returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. Anyone can open <code>/admin</code></td>
+<td><code>this Middleware changes nothing, since it returns a new router, which is dropped: write route = route.Middleware(…)</code>. Anyone can open <code>/admin</code></td>
 </tr>
 <tr>
 <td>
@@ -517,7 +517,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
 ```
 
 </td>
-<td><code>Name returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. The report names the last call, whose result is dropped</td>
+<td><code>this Name changes nothing, since it returns a new router, which is dropped: use the router it returns</code>. The report names the last call, whose result is dropped</td>
 </tr>
 <tr>
 <td>
@@ -530,7 +530,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
 ```
 
 </td>
-<td><code>WithKey returns a new throttle and leaves the old one as it was, so this call has no effect: use the throttle it returns</code></td>
+<td><code>this WithKey changes nothing, since it returns a new throttle, which is dropped: use the throttle it returns</code></td>
 </tr>
 <tr>
 <td>
@@ -545,7 +545,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
 ```
 
 </td>
-<td><code>Share returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
+<td><code>this Share changes nothing, since it returns a new request, which is dropped: write r = view.Share(r, …)</code></td>
 </tr>
 </tbody>
 </table>
@@ -577,7 +577,7 @@ A query never changes either, nor does a page of a paginator, a mailer, an HTTP 
 ```
 
 </td>
-<td><code>Where returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns</code></td>
+<td><code>this Where changes nothing, since it returns a new builder, which is dropped: write q = q.Where(…)</code></td>
 </tr>
 <tr>
 <td>
@@ -594,7 +594,7 @@ A query never changes either, nor does a page of a paginator, a mailer, an HTTP 
 ```
 
 </td>
-<td><code>Where returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns</code>. A group without a condition is left out</td>
+<td><code>this Where changes nothing, since it returns a new query, which is dropped: write q = q.Where(…)</code>. A group without a condition is left out</td>
 </tr>
 <tr>
 <td>
@@ -608,7 +608,7 @@ A query never changes either, nor does a page of a paginator, a mailer, an HTTP 
 ```
 
 </td>
-<td><code>this call of Where has no effect, since nothing uses the new query that it gives q</code>. The query of the caller stays as it was</td>
+<td><code>this Where changes nothing, since nothing uses the new q</code>. The query of the caller stays as it was</td>
 </tr>
 </tbody>
 </table>
@@ -630,7 +630,7 @@ The methods that change their receiver have no report, such as those of a `*sche
 
 #### An answer that isn't returned
 
-In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `queue.Release` only makes an error, and `web.JSON` only a response. Neither does anything until the function returns it.
+In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `queue.Release` only makes an error, and `web.JSON` only a response. Neither does anything until the function returns it, and the code after the call runs.
 
 <table>
 <thead>
@@ -652,7 +652,7 @@ In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `q
 ```
 
 </td>
-<td><code>Release only returns an error, so this call has no effect, and the code after it runs: return the error</code>. The job counts as done</td>
+<td><code>this Release does nothing, since its error isn't returned: return it</code>. The job counts as done</td>
 </tr>
 <tr>
 <td>
@@ -669,7 +669,7 @@ In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `q
 ```
 
 </td>
-<td><code>JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response</code></td>
+<td><code>this JSON sends nothing, since its response isn't returned: return it</code></td>
 </tr>
 </tbody>
 </table>
@@ -698,7 +698,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 ```
 
 </td>
-<td><code>With returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
+<td><code>this With changes nothing, since it returns a new context, which is dropped: use the context it returns</code></td>
 </tr>
 <tr>
 <td>
@@ -713,7 +713,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 ```
 
 </td>
-<td><code>WithContext returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
+<td><code>this WithContext changes nothing, since it returns a new request, which is dropped: write r = r.WithContext(…)</code></td>
 </tr>
 <tr>
 <td>
@@ -728,7 +728,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 ```
 
 </td>
-<td><code>Connection returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The query runs on the default connection</td>
+<td><code>this Connection changes nothing, since it returns a new context, which is dropped: write ctx = db.Connection(ctx, …)</code>. The query runs on the default connection</td>
 </tr>
 <tr>
 <td>
@@ -743,7 +743,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 ```
 
 </td>
-<td><code>ToOthers returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
+<td><code>this ToOthers changes nothing, since it returns a new context, which is dropped: write ctx = broadcast.ToOthers(ctx, …)</code></td>
 </tr>
 <tr>
 <td>
@@ -758,7 +758,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 ```
 
 </td>
-<td><code>WithLocale returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The text stays in the language of the request</td>
+<td><code>this WithLocale changes nothing, since it returns a new context, which is dropped: write ctx = lang.WithLocale(ctx, …)</code>. The text stays in the language of the request</td>
 </tr>
 </tbody>
 </table>
@@ -796,7 +796,7 @@ The agents, prompts, classifications, and other builders of `go.laravel.com/ai` 
 ```
 
 </td>
-<td><code>Tools returns a new definition and leaves the old one as it was, so this call has no effect: use the definition it returns</code></td>
+<td><code>this Tools changes nothing, since it returns a new definition, which is dropped: write agent = agent.Tools(…)</code></td>
 </tr>
 <tr>
 <td>
@@ -811,7 +811,7 @@ The agents, prompts, classifications, and other builders of `go.laravel.com/ai` 
 ```
 
 </td>
-<td><code>Approve returns a new decision list and leaves the old one as it was, so this call has no effect: use the decision list it returns</code></td>
+<td><code>this Approve changes nothing, since it returns a new decision list, which is dropped: write decisions = decisions.Approve(…)</code></td>
 </tr>
 </tbody>
 </table>
@@ -841,7 +841,7 @@ Keep the function in a package variable when its value is the same for the whole
 ```
 
 </td>
-<td><code>nothing shares this value, since each call of laravel.Once makes a memo of its own</code></td>
+<td><code>this function runs each time, since every call of laravel.Once makes a new memo</code></td>
 </tr>
 </tbody>
 </table>
@@ -1009,7 +1009,7 @@ To silence a wrong report on a function that another one calls, give the functio
 ```
 
 </td>
-<td><code>this signed link is never checked, since nothing in the program verifies a signature: add middleware.ValidateSignature{} to the route "leave", or call Request.HasValidSignature in its handler</code></td>
+<td><code>anyone can change this signed link, since nothing in the program verifies its signature: add middleware.ValidateSignature{} to the route "leave"</code></td>
 </tr>
 </tbody>
 </table>
@@ -1036,7 +1036,7 @@ Middleware of a type is matched by the type. A function, made with `web.Middlewa
 ```
 
 </td>
-<td><code>Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware</code></td>
+<td><code>Without excludes nothing here, since no middleware is this function literal: give it the function that you added as middleware</code></td>
 </tr>
 </tbody>
 </table>

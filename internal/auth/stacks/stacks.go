@@ -220,7 +220,7 @@ func Overtaken(pass *analysis.Pass, stack []ast.Expr, in string) (all []analysis
 			if types.Identical(user, last) {
 				continue
 			}
-			words := schema.TypeWords("auth.Session[%s] logs no one in on "+in+", since auth.Session[%s] runs after it and takes its place: keep one of them", user, last)
+			words := schema.TypeWords("auth.Session[%s] logs no one in on "+in+", since the auth.Session[%s] after it replaces it: keep one of them", user, last)
 			if words != "" {
 				all = append(all, analysis.Diagnostic{Pos: e.Pos(), End: e.End(), Message: words})
 			}

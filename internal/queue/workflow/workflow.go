@@ -49,7 +49,6 @@ const (
 	none      = "isn't a workflow: give it a method Handle(run *workflow.Run) error"
 	badHandle = "has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"
 	badFailed = "has the wrong signature: it takes (ctx context.Context, err error) and returns an error"
-	another   = "has another signature than the framework's"
 )
 
 // Refuse gives the first of the errors that define returns for a workflow that doesn't
@@ -61,20 +60,20 @@ func Refuse(pass *analysis.Pass, workflow dispatch.Value) Refusal {
 	case jobtype.IsWorkflow(t):
 		fix := jobtype.Redeclare(pass, t, jobtype.Failed, jobtype.FailedSignature)
 
-		return Refusal{"the method %s.Failed " + badFailed, fix, jobtype.Because("its Failed method "+another, fix)}
+		return Refusal{"the method %s.Failed " + badFailed, fix, jobtype.Because(jobtype.WrongSignature(jobtype.Failed), fix)}
 	case jobtype.Method(t, jobtype.Handle) != nil:
 		source := handleOf(t)
 		fix := jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source)
 		// It may be a job that is given in the wrong place.
 		if jobtype.IsJob(t) {
-			return Refusal{"the method %s.Handle " + badHandle, jobtype.Or(fix, "list it with the jobs"), "its Handle method is a job's: " + jobtype.Or(fix, "dispatch it with queue.Dispatch")}
+			return Refusal{"the method %s.Handle " + badHandle, jobtype.Or(fix, "list it with the jobs"), "it is a job: dispatch it with queue.Dispatch"}
 		}
 
-		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because("its Handle method "+another, fix)}
+		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because(jobtype.WrongSignature(jobtype.Handle), fix)}
 	case jobtype.IsWorkflow(types.NewPointer(t)):
 		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "list and start a pointer")
 
-		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because("its Handle method has a pointer receiver and the workflow is a value", fix)}
+		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "workflow"), fix)}
 	}
 
 	return Refusal{"%s " + none, "", "it " + none}

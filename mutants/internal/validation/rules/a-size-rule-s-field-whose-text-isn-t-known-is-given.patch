@@ -3,12 +3,12 @@ a size rule's field whose text isn't known is given
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..6334f81aedd7 100644
+index efeb21c46498..afecaaf2a2b2 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -116,7 +116,7 @@
- 			args = append(args, c.form.Type, text.Path)
- 		}
+@@ -113,7 +113,7 @@
+ 		format += because("%s is %s and %s %s", fix)
+ 		args = append(args, field.Path, article(field.Type), other.Path, article(other.Type))
  	}
 -	if words := schema.TypeWords(format, args...); words != "" {
 +	if words := schema.TypeWords(format, args...); true {

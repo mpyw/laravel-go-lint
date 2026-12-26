@@ -34,7 +34,7 @@ func (j Tally) Handle(ctx context.Context) error {
 }
 
 func (Tally) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Tally removes the one that still waits, also one for another PostID, since Tally has no DebounceID: declare DebounceID\(\) string on Tally that returns the PostID as text`
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Tally replaces the waiting one of any other PostID, since Tally has no DebounceID: declare DebounceID\(\) string on Tally, and return the PostID as text`
 }
 
 // Stamp writes the record without a load.
@@ -47,7 +47,7 @@ func (j Stamp) Handle(ctx context.Context) error {
 }
 
 func (Stamp) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Stamp removes the one that still waits, also one for another PostID, since Stamp has no DebounceID: declare DebounceID\(\) string on Stamp that returns the PostID as text`
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Stamp replaces the waiting one of any other PostID, since Stamp has no DebounceID: declare DebounceID\(\) string on Stamp, and return the PostID as text`
 }
 
 // RebuildSitemap and the next rebuild everything, and the post is only the cause. One

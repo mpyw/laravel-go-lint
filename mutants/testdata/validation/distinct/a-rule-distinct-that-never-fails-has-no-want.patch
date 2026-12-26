@@ -3,14 +3,14 @@ a rule.Distinct that never fails has no want
 Check: cd testdata && go test -count=1 -run TestADistinctOutsideAnEachNeverFails ./oracle
 
 diff --git a/testdata/validation/distinct/distinct.go b/testdata/validation/distinct/distinct.go
-index e21f673e6daf..9e96b11d6b72 100644
+index 282df9237373..caa6e489c74b 100644
 --- a/testdata/validation/distinct/distinct.go
 +++ b/testdata/validation/distinct/distinct.go
 @@ -110,7 +110,7 @@
  	},
  	func(ctx context.Context) (validation.Errors, error) {
  		f := post{Meta: map[string]string{"a": "b", "c": "b"}}
--		return validation.Validate(ctx, &f, rule.Field(&f.Meta, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Meta never fails: outside rule\.Each, it has no other value to compare with; use rule\.Each to check each element$`
+-		return validation.Validate(ctx, &f, rule.Field(&f.Meta, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Meta never fails, since it compares values only inside rule\.Each: put it in rule\.Each$`
 +		return validation.Validate(ctx, &f, rule.Field(&f.Meta, rule.Distinct))
  	},
  	func(ctx context.Context) (validation.Errors, error) {

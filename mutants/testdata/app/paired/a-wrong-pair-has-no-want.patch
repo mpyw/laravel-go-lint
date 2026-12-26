@@ -3,15 +3,15 @@ a wrong pair has no want
 Check: cd testdata && go test -count=1 -run TestAWrongPairHasNoKey ./oracle
 
 diff --git a/testdata/app/paired/paired.go b/testdata/app/paired/paired.go
-index 1d8de0156fc5..360f6f25c5bd 100644
+index eae29cd3ff46..a9315d9274f9 100644
 --- a/testdata/app/paired/paired.go
 +++ b/testdata/app/paired/paired.go
 @@ -51,7 +51,7 @@
  // Logged are calls of log.With.
  var Logged = []Case{
  	// A key without a value.
--	{func(ctx c) c { return log.With(ctx, "tenant") }, "tenant"},                                              // want `^log\.With gives "tenant" the key "!BADKEY", since no value follows it$`
-+	{func(ctx c) c { return log.With(ctx, "tenant") }, "tenant"},                                              
+-	{func(ctx c) c { return log.With(ctx, "tenant") }, "tenant"},                                              // want `^log\.With puts "tenant" under the key "!BADKEY", since no value follows it$`
++	{func(ctx c) c { return log.With(ctx, "tenant") }, "tenant"},
  	{func(ctx c) c { return log.With(ctx, "tenant", Acme.Slug) }, nil},                                        // the fix
- 	{func(ctx c) c { return log.With(ctx, "tenant", Acme.Slug, tier) }, "tier"},                               // want `^log\.With gives tier the key "!BADKEY", since no value follows it$`
- 	{func(ctx c) c { return log.With(ctx, "tenant", "plan", "pro") }, "pro"},                                  // want `^log\.With gives "pro" the key "!BADKEY", since no value follows it$`
+ 	{func(ctx c) c { return log.With(ctx, "tenant", Acme.Slug, tier) }, "tier"},                               // want `^log\.With puts tier under the key "!BADKEY", since no value follows it$`
+ 	{func(ctx c) c { return log.With(ctx, "tenant", "plan", "pro") }, "pro"},                                  // want `^log\.With puts "pro" under the key "!BADKEY", since no value follows it$`

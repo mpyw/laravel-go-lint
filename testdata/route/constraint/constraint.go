@@ -43,13 +43,13 @@ var Names = []table.Case{
 		route.Get("/users/{user}", home).Where(braced, routing.Number) // want `it restricts the parameter "{user}", but the route has no such parameter`
 	},
 	func(route *routing.Router) {
-		route.Get("/posts/{post:slug}", home).Where("post:slug", routing.Alpha) // want `it restricts the parameter "post:slug", but the route has no such parameter(?<hint> \(write "post", without the :slug\))$`
+		route.Get("/posts/{post:slug}", home).Where("post:slug", routing.Alpha) // want `it restricts the parameter "post:slug", but the route has no such parameter(?<hint> \(write "post"\))$`
 	},
 	func(route *routing.Router) {
-		route.Get("/archive/{year?}", home).Where("year?", routing.Number) // want `it restricts the parameter "year\?", but the route has no such parameter(?<hint> \(write "year", without the \?\))$`
+		route.Get("/archive/{year?}", home).Where("year?", routing.Number) // want `it restricts the parameter "year\?", but the route has no such parameter(?<hint> \(write "year"\))$`
 	},
 	func(route *routing.Router) {
-		route.Get("/files/{path...}", home).Where("path...", routing.Alpha) // want `it restricts the parameter "path\.\.\.", but the route has no such parameter(?<hint> \(write "path", without the \.\.\.\))$`
+		route.Get("/files/{path...}", home).Where("path...", routing.Alpha) // want `it restricts the parameter "path\.\.\.", but the route has no such parameter(?<hint> \(write "path"\))$`
 	},
 	func(route *routing.Router) {
 		route.Get("/users/{user_id}", home).Where("user-id", routing.Number) // want `it restricts the parameter "user-id", but the route has no such parameter$`

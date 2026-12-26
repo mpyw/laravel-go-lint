@@ -3,13 +3,13 @@ an Aliases that takes a language is meant for the framework
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..c8a929206739 100644
+index 9e12055a2de1..e84efebedbe4 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -83,7 +83,7 @@
+@@ -84,7 +84,7 @@
  	{
  		"Aliases", "() []string", "Aliases() []string",
- 		"the command has no other name",
+ 		"%s has no alias",
 -		func(sig *types.Signature) bool { return sig.Params().Len() == 0 && names(sig.Results(), "string") },
 +		func(sig *types.Signature) bool { return names(sig.Results(), "string") },
  	},

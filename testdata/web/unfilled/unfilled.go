@@ -152,16 +152,16 @@ const unwritten Text = ""
 // Cases are handlers that each render a page.
 var Cases = []func(*web.Request) *web.Response{
 	func(*web.Request) *web.Response {
-		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll([]Post{{}})}) // want `a page with this scroll prop fails to render, since a \[\]unfilled\.Post isn't a page of items: give inertia\.Scroll a paginator, such as a query's CursorPaginate returns`
+		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll([]Post{{}})}) // want `a page with this scroll prop fails to render, since a \[\]unfilled\.Post isn't a paginator: give inertia\.Scroll what a query's CursorPaginate returns`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(Pages{})}) // want `since a unfilled\.Pages isn't a page of items`
+		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(Pages{})}) // want `a page with this scroll prop fails to render, since an unfilled\.Pages isn't a paginator: give inertia\.Scroll what a query's CursorPaginate returns`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(&Odd{})}) // want `since a \*unfilled\.Odd isn't a page of items`
+		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(&Odd{})}) // want `a page with this scroll prop fails to render, since a \*unfilled\.Odd isn't a paginator: give inertia\.Scroll what a query's CursorPaginate returns`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(nil)}) // want `since a <nil> isn't a page of items`
+		return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(nil)}) // want `a page with this scroll prop fails to render, since nil isn't a paginator: give inertia\.Scroll what a query's CursorPaginate returns`
 	},
 	func(r *web.Request) *web.Response {
 		head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "x"}}}) // want `the page fails to render, since this unfilled\.Job leaves Description empty: set it, or tag it json:"description,omitzero"`

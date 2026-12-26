@@ -32,7 +32,7 @@ var sizeRules = map[string]string{
 // compared with has to do too.
 var measured = map[form.Measure]string{
 	form.Unmeasured: "has a size",
-	form.Length:     "holds text, whose length it compares",
+	form.Length:     "holds text",
 	form.Value:      "holds a number",
 	form.ItemCount:  "holds a list or a map",
 }
@@ -43,11 +43,11 @@ var measured = map[form.Measure]string{
 func sizelessFix(t types.Type) string {
 	value, dates := form.DatesIn(t)
 	if dates != 0 {
-		return "remove the rule, or compare the date with a rule such as rule.After"
+		return "compare it with a rule such as rule.After"
 	}
 	// Only a bool is a basic type without a size.
 	if _, ok := value.Underlying().(*types.Basic); ok {
-		return "remove the rule, or use rule.Accepted or rule.Declined if one value is wrong"
+		return "remove the rule"
 	}
 
 	return ""
@@ -91,30 +91,27 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
 		if dated == "" {
 			fix = sizelessFix(field.Type)
 		}
-		format += because("it needs a size, and %s has none", fix)
-		args = append(args, field.Type)
 		if other != nil && form.AreDates(field.Type, other.Type) {
-			format += "; use rule." + dated + " to compare dates"
+			fix = "use rule." + dated + " to compare dates"
 		}
+		format += because("%s has no size", fix)
+		args = append(args, article(field.Type))
 	case against == form.Sizeless:
-		format += ", since it compares two sizes, and %s, the type of %s.%s, has none"
-		args = append(args, other.Type, c.form.Type, other.Path)
-		if fix := comparedFix(measure, other.Type, dated); fix != "" {
-			format += ": " + fix
-		}
+		format += because("%s is %s, which has no size", comparedFix(measure, other.Type, dated))
+		args = append(args, other.Path, article(other.Type))
 	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
 		return
 	default:
-		format += ", since it can't compare the %s of %s with the %s of %s, which %s.%s holds"
-		args = append(args, measure, field.Type, against, other.Type, c.form.Type, other.Path)
+		fix := ""
 		text := field
 		if against == form.Length {
 			text = other
 		}
 		if measure != form.ItemCount && against != form.ItemCount && c.declares(text) {
-			format += ": make %s.%s a number, such as int, if it holds one"
-			args = append(args, c.form.Type, text.Path)
+			fix = "make " + text.Path + " a number, such as int, if it holds one"
 		}
+		format += because("%s is %s and %s %s", fix)
+		args = append(args, field.Path, article(field.Type), other.Path, article(other.Type))
 	}
 	if words := schema.TypeWords(format, args...); words != "" {
 		c.pass.ReportRangef(e, "%s", words)

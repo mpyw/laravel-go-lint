@@ -123,6 +123,16 @@ func Or(fix, other string) string {
 	return fix + ", or " + other
 }
 
+// PointerReceiver is the cause of a report on a value that lacks its method called name,
+// since only a pointer has it. The what is what the value is, such as "job".
+func PointerReceiver(name, what string) string {
+	return "its " + name + " method has a pointer receiver and the " + what + " is a value"
+}
+
+// WrongSignature is the cause of a report on a method called name that the framework
+// doesn't take for its own.
+func WrongSignature(name string) string { return "its " + name + " method has the wrong signature" }
+
 // Because ends a report in our words with its fix, after a colon, or with the cause when
 // there is no fix.
 func Because(cause, fix string) string {

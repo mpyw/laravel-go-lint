@@ -48,7 +48,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r is canceled once the response is sent, and this work may still run then, so model.Create fails: use ctx instead</code></td>
+<td><code>model.Create fails when it runs after the response, since r is canceled then: use ctx</code></td>
 </tr>
 <tr>
 <td>
@@ -64,7 +64,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Client.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+<td><code>httpclient.Client.Post fails when it runs after the response, since r.Context() is canceled then: name the context of this function literal, such as ctx, and use it</code></td>
 </tr>
 <tr>
 <td>
@@ -83,7 +83,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r is canceled once the response is sent, and this work may still run then, so httpclient.Client.Post in requests.orderShipped fails: use ctx instead</code></td>
+<td><code>httpclient.Client.Post in requests.orderShipped fails when it runs after the response, since r is canceled then: use ctx</code></td>
 </tr>
 <tr>
 <td>
@@ -97,7 +97,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r is canceled once the response is sent, and this work may still run then, so model.Builder.Count fails: use ctx instead</code></td>
+<td><code>model.Builder.Count fails when it runs after the response, since r is canceled then: use ctx</code></td>
 </tr>
 <tr>
 <td>
@@ -112,7 +112,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r is canceled once the response is sent, and this work may still run then, so model.Create fails: use tx instead</code></td>
+<td><code>model.Create fails when it runs after the response, since r is canceled then: use tx</code></td>
 </tr>
 </tbody>
 </table>
@@ -156,7 +156,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -173,7 +173,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -192,7 +192,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use r instead of tx, whose transaction has ended)</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use r: the transaction of tx has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -209,7 +209,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx: the transaction of tx has ended)</code></td>
 </tr>
 </tbody>
 </table>
@@ -238,7 +238,7 @@ The report is in the analyzer's own words.
 ```
 
 </td>
-<td><code>r is canceled before this function runs, so model.Create fails: use context.WithoutCancel(r) instead</code></td>
+<td><code>model.Create fails here, since r is canceled before this function runs: use context.WithoutCancel(r)</code></td>
 </tr>
 </tbody>
 </table>
@@ -269,7 +269,7 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 ```
 
 </td>
-<td><code>ctx is canceled by defer cancel() once the function around this work returns, and this work may still run then, so httpclient.Client.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+<td><code>httpclient.Client.Post fails when it runs after the function around it returns, since defer cancel() cancels ctx then: name the context of this function literal, such as ctx, and use it</code></td>
 </tr>
 <tr>
 <td>
@@ -284,7 +284,7 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 ```
 
 </td>
-<td><code>ctx is canceled by defer cancel() before this function runs, so model.Create fails: use context.WithoutCancel(ctx) instead</code></td>
+<td><code>model.Create fails here, since defer cancel() cancels ctx before this function runs: use context.WithoutCancel(ctx)</code></td>
 </tr>
 </tbody>
 </table>
@@ -311,7 +311,7 @@ A stream of `go.laravel.com/ai` starts when its response is sent, which is after
 ```
 
 </td>
-<td><code>ctx is canceled by defer cancel() as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead</code></td>
+<td><code>the visitor gets no answer, since defer cancel() cancels ctx before the stream runs: pass r to Stream</code></td>
 </tr>
 </tbody>
 </table>
@@ -351,7 +351,7 @@ The framework says that the application has no services of the type, and to buil
 ```
 
 </td>
-<td><code>laravel.ServicesOf[*requests.Services] panics, since New returns a pointer and laravel.BuildServices adds another, which makes a **requests.Services: declare New to return requests.Services, not *requests.Services</code></td>
+<td><code>laravel.ServicesOf[*requests.Services] panics, since laravel.BuildServices makes a pointer of what New returns, which is one already: declare New to return requests.Services</code></td>
 </tr>
 </tbody>
 </table>
@@ -461,7 +461,7 @@ The results of a `Search` come from its function, so it takes no default. A prom
 
 #### A method that is never called
 
-A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `LongRunning`, or `WithTicks` method. Laravel looks for each by its exact signature, in the value that is listed. It ignores a method with another signature, or one with a pointer receiver when the command is listed as a value. It runs the command as if the method weren't there.
+A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `LongRunning`, or `WithTicks` method. Laravel looks for each by its exact signature, in the value that is listed. It ignores a method with another signature, or one with a pointer receiver when the command is listed as a value. It runs the command as if the method weren't there. Without `Isolation`, the command has no `--isolated` option. Without `LongRunning`, no tick runs while the command does.
 
 `WithTicks` counts only for a command whose `LongRunning` returns `true`.
 
@@ -486,7 +486,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>the framework never calls the Arguments method of requests.Prune, since it has another signature, so the command accepts no arguments: declare it as Arguments() []laravel.Argument</code></td>
+<td><code>requests.Prune accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments() []laravel.Argument</code></td>
 </tr>
 <tr>
 <td>
@@ -501,7 +501,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>the framework never calls the Isolation method of requests.Prune, since it has another signature, so the command has no --isolated option, and two runs of it may overlap: declare it as Isolation(args []string) console.Isolation</code></td>
+<td><code>two runs of requests.Prune may overlap, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
 </tr>
 <tr>
 <td>
@@ -515,7 +515,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>the framework never calls the WithTicks method of requests.Work, since the command has no LongRunning method, so no tick runs while the command does: declare LongRunning() bool on requests.Work, and return true</code></td>
+<td><code>no tick runs while requests.Work does, since WithTicks needs a LongRunning method: declare LongRunning() bool on requests.Work, and return true</code></td>
 </tr>
 <tr>
 <td>
@@ -534,7 +534,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>the framework never calls the Signals method of requests.Prune, since it has a pointer receiver and the command is a value, so the command traps no signal: list a *requests.Prune instead</code></td>
+<td><code>requests.Prune traps no signal, since its Signals method has a pointer receiver and the command is a value: list a *requests.Prune</code></td>
 </tr>
 </tbody>
 </table>
@@ -576,7 +576,7 @@ A `Flags` method with a value receiver gets a copy of the command. An option tha
 ```
 
 </td>
-<td><code>Run never sees the option in p.days, since the Flags method of requests.Prune has a value receiver and fills a copy: change the receiver of Flags to *requests.Prune, and list a pointer to the command</code></td>
+<td><code>p.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver *requests.Prune, and list a *requests.Prune</code></td>
 </tr>
 </tbody>
 </table>
@@ -585,7 +585,7 @@ A method that binds several options has one report, at the first.
 
 #### Many before the last argument
 
-Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. The report is in our words, and reads a method that starts by returning a literal.
+Laravel reads `Many` on the last argument of `Arguments` alone. On another one it does nothing, and a run with more values than arguments fails. When the argument takes one value, remove `Many`. The report is in our words, and reads a method that starts by returning a literal.
 
 <table>
 <thead>
@@ -608,7 +608,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 ```
 
 </td>
-<td><code>IDS takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many</code></td>
+<td><code>IDS takes only one value, since Many works only on the last argument: list it last</code></td>
 </tr>
 </tbody>
 </table>
@@ -635,7 +635,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 ```
 
 </td>
-<td><code>log.With gives "order" the key "!BADKEY", since no value follows it</code></td>
+<td><code>log.With puts "order" under the key "!BADKEY", since no value follows it</code></td>
 </tr>
 <tr>
 <td>
@@ -646,7 +646,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 ```
 
 </td>
-<td><code>log.With gives order.ID the key "!BADKEY", since a key is a string, and this is int64</code></td>
+<td><code>log.With puts order.ID under the key "!BADKEY", since a key must be a string, not an int64</code></td>
 </tr>
 <tr>
 <td>
@@ -658,7 +658,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 ```
 
 </td>
-<td><code>tracing.Start gives semconv.UserIDKey the key "!BADKEY", since a key is a string, and this is attribute.Key: write string(semconv.UserIDKey)</code>. <code>semconv.UserIDKey.String(id)</code> works too</td>
+<td><code>tracing.Start puts semconv.UserIDKey under the key "!BADKEY", since a key must be a string, not an attribute.Key: write string(semconv.UserIDKey)</code>. <code>semconv.UserIDKey.String(id)</code> works too</td>
 </tr>
 <tr>
 <td>
@@ -670,7 +670,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 ```
 
 </td>
-<td><code>log.With gives pairs the key "!BADKEY", since a key is a string, and this is []any: write pairs... to give what it holds</code></td>
+<td><code>log.With puts pairs under the key "!BADKEY", since a key must be a string, not a []any: write pairs...</code></td>
 </tr>
 <tr>
 <td>
@@ -681,7 +681,7 @@ Laravel reads `Many` on the last argument of `Arguments` alone. On another one i
 ```
 
 </td>
-<td><code>log.With gives map[string]any{…} the key "!BADKEY", since a key is a string, and this is map[string]any</code></td>
+<td><code>log.With puts map[string]any{…} under the key "!BADKEY", since a key must be a string, not a map[string]any</code></td>
 </tr>
 </tbody>
 </table>
@@ -756,7 +756,7 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 ```
 
 </td>
-<td><code>every user gets what the first one cached under "orders", since the function reads auth.ID: add the user's ID to the key, as in "orders:"+auth.ID(r)</code></td>
+<td><code>every user sees the value of the first user, since the function reads auth.ID and the key is "orders" for all: write "orders:"+auth.ID(r)</code></td>
 </tr>
 </tbody>
 </table>
@@ -781,7 +781,7 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 ```
 
 </td>
-<td><code>Markup prints &lt;info&gt; as text, since it has no style of that name: write &lt;fg=green&gt; before the text and &lt;/&gt; after it</code></td>
+<td><code>Markup prints &lt;info&gt; as text, since it isn't a style of Markup: write &lt;fg=green&gt;...&lt;/&gt;</code></td>
 </tr>
 <tr>
 <td>
@@ -825,7 +825,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 ```
 
 </td>
-<td><code>the Except of this middleware.ValidateCSRFToken has no effect, since the default one still runs without it: give it to m.Replace instead</code></td>
+<td><code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: pass this one to m.Replace</code></td>
 </tr>
 <tr>
 <td>
@@ -841,7 +841,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 ```
 
 </td>
-<td><code>the Except of this middleware.ValidateCSRFToken has no effect, since the default one still runs without it: join its settings with those of the other one after it in a single middleware.ValidateCSRFToken, and give that to m.Replace instead</code></td>
+<td><code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: put all settings in one middleware.ValidateCSRFToken, and pass it to m.Replace</code></td>
 </tr>
 </tbody>
 </table>
@@ -850,7 +850,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 
 #### CORS that lets other sites in
 
-Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. The reports are in our words.
+Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. When no other site needs the cookies, remove `AllowCredentials`. The reports are in our words.
 
 <table>
 <thead>
@@ -870,7 +870,7 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 ```
 
 </td>
-<td><code>any site may call these paths with the visitor's cookies and read the answers, since AllowCredentials is set and no origin is listed: list the origins in AllowedOrigins, or remove AllowCredentials</code></td>
+<td><code>any site can read these answers with the visitor's cookies (open CORS), since AllowCredentials is set and no origin is listed: list your sites in AllowedOrigins</code></td>
 </tr>
 <tr>
 <td>
@@ -887,7 +887,7 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 ```
 
 </td>
-<td><code>this pattern also matches the origin of another site, such as https://a.example.com.evil.test, since no $ ends its match: end it with $, or with (:\d+)?$ to allow any port</code></td>
+<td><code>https://a.example.com.evil.test can read your answers too, since no $ ends the match of this pattern: end it with $</code></td>
 </tr>
 <tr>
 <td>
@@ -904,7 +904,7 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 ```
 
 </td>
-<td><code>this pattern also matches the origin of another site, such as https://appxexample.com, since a . in it matches any character: escape it with a \, as in ^https://app\.example\.com$</code></td>
+<td><code>https://appxexample.com can read your answers too, since a . in this pattern matches any character: write \., as in ^https://app\.example\.com$</code></td>
 </tr>
 <tr>
 <td>
@@ -921,12 +921,12 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 ```
 
 </td>
-<td><code>this pattern also matches the origin of another site, such as https://evil-example.com, since it doesn't require a \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
+<td><code>https://evil-example.com can read your answers too, since this pattern needs no \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
 </tr>
 </tbody>
 </table>
 
-A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to write `^https?://([^/]+\.)?example\.com$`, which lets in the domain and its subdomains. A pattern that already says which ports it takes, such as with `(:3000)?`, keeps them.
+A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to write `^https?://([^/]+\.)?example\.com$`, which lets in the domain and its subdomains. A pattern that already says which ports it takes, such as with `(:3000)?`, keeps them. One of `localhost` or `127.0.0.1` gets an end of `(:\d+)?$`, which lets in every port. For another host, write that end yourself if you need it.
 
 The report says how to fix a domain alone or after a `.*`, such as `example\.com$`, and a pattern that begins with `https://`, `http://`, or `https?://` and goes on with hosts that are written out, such as `^https://(app|admin)\.example\.com`, or with one wildcard and a dot before them, such as `^https://.*\.example\.com` or `^https://([a-z0-9-]+\.)?example\.com`. For any other, such as `(app|admin)\.example\.com` or `^https://pr-\d+\.example\.com`, it says what is wrong and no more. A fix only takes origins away, so a wildcard still lets in every name under its domain: for a host that anyone gets a name under, such as `vercel.app`, write out your own names instead. A pattern that writes out no site, such as `^https?://.*$`, `\.local$`, or `^https://shop\d\.com`, has no report.
 

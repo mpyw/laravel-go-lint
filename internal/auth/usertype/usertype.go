@@ -14,6 +14,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A reader is a function that reads the logged-in user as its type argument U.
@@ -29,7 +30,7 @@ type reader struct {
 // loggedIn is the type that a reader has to ask for. In a program that compiles, that is an
 // auth.Authenticatable, and so never the type of a report. In one that is still being
 // written, or that needs a change for a new version of the framework, it may be.
-const loggedIn = " the type that auth.Session or auth.Via logs in"
+const loggedIn = " the type that auth.Session logs in"
 
 // readers are the exported functions that read the logged-in user as a type that
 // may be any. The others, such as auth.Login, take only an auth.Authenticatable, so
@@ -115,33 +116,27 @@ func userOf(info *types.Info, id *ast.Ident, fn *types.Func) types.Type {
 func (r reader) words(pass *analysis.Pass, user types.Type) string {
 	// A pointer has the methods with either receiver, but one to an interface or to
 	// another pointer has none.
-	holder := user
-	switch user.Underlying().(type) {
-	case *types.Interface, *types.Pointer:
-	default:
-		holder = types.NewPointer(user)
-	}
-	format := r.panics + ", since no guard can log in a user of that type: "
+	holder := types.NewPointer(user)
 	method, wrong := types.MissingMethod(holder, authenticatable, true)
 	if method == nil {
-		return schema.TypeWords(format+"only *%s implements auth.Authenticatable, so give its auth methods value receivers", user, user)
+		return schema.TypeWords(r.panics+", since its auth methods have pointer receivers: give them value receivers", user)
 	}
-	format += r.fix + loggedIn + r.then
-	// A pointer or an interface with the methods is still no user of a guard for a
-	// struct, and then there is no report.
-	if holder != user {
-		if change := implement(pass, user, holder, method.Name(), wrong); change != "" {
-			return schema.TypeWords(format+", or, if that is %s, "+change, user, user)
-		}
+	if why := meant(pass, user, holder, method.Name(), wrong); why != "" {
+		return schema.TypeWords(r.panics+", since "+why, user)
+	}
+	name := schema.TypeWords("%s", user)
+	if name == "" {
+		return ""
 	}
 
-	return schema.TypeWords(format, user)
+	return schema.TypeWords(r.panics+", since "+typename.WithArticle(name)+" can't log in: "+r.fix+loggedIn+r.then, user)
 }
 
-// implement says how user, whose pointer is holder, becomes an auth.Authenticatable, or ""
-// when it isn't the user's to change. The method called name is the first that it lacks, or
-// that is wrong, since it has another signature.
-func implement(pass *analysis.Pass, user, holder types.Type, name string, wrong bool) string {
+// meant is for a user, whose pointer is holder, that is meant to log in, since it lacks one
+// method of an auth.Authenticatable alone, or has them all, one of them wrong, with another
+// signature. It says which that is, called name, and how to change it. It is "" for another
+// type, and for one that isn't the user's to change.
+func meant(pass *analysis.Pass, user, holder types.Type, name string, wrong bool) string {
 	source := name + "() string"
 	lacks := 0
 	for method := range authenticatable.Methods() {
@@ -151,13 +146,13 @@ func implement(pass *analysis.Pass, user, holder types.Type, name string, wrong 
 	}
 	switch {
 	// Method finds none with type parameters of its own.
-	case wrong && jobtype.Method(holder, name) != nil:
-		return jobtype.Fix(pass, user, name, source, "its "+name+" method", "declare %s as "+source)
-	case !hint.Editable(pass, user):
-		return ""
-	case !wrong && lacks == 1:
-		return "give it the method " + source
+	case wrong && lacks == 0:
+		if fix := jobtype.Fix(pass, user, name, source, "it", "declare %s as "+source); fix != "" {
+			return jobtype.WrongSignature(name) + ": " + fix
+		}
+	case !wrong && lacks == 1 && hint.Editable(pass, user):
+		return "it has no " + name + " method: give it " + source
 	}
 
-	return "give it the methods of auth.Authenticatable"
+	return ""
 }

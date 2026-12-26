@@ -40,100 +40,100 @@ var (
 // admin, and the application has a connection called reporting.
 var Contexts = []Case[context.Context]{
 	{
-		func(ctx context.Context) { log.With(ctx, "tenant", "acme") }, // want "With returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { log.With(ctx, "tenant", "acme") }, // want "this With changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return log.With(ctx, "tenant", "acme") },
 	},
 	{
-		func(ctx context.Context) { ctx = log.With(ctx, "tenant", "acme") }, // want "this call of With has no effect, since nothing uses the new context that it gives ctx"
+		func(ctx context.Context) { ctx = log.With(ctx, "tenant", "acme") }, // want "this With changes nothing, since nothing uses the new ctx"
 		func(ctx context.Context) context.Context {
 			ctx = log.With(ctx, "tenant", "acme")
 			return ctx
 		},
 	},
 	{
-		func(ctx context.Context) { log.Without(ctx, "plan") }, // want "Without returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { log.Without(ctx, "plan") }, // want "this Without changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return log.Without(ctx, "plan") },
 	},
 	{
-		func(ctx context.Context) { log.WithHidden(ctx, "admin", "2") }, // want "WithHidden returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { log.WithHidden(ctx, "admin", "2") }, // want "this WithHidden changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return log.WithHidden(ctx, "admin", "2") },
 	},
 	{
-		func(ctx context.Context) { log.WithoutHidden(ctx, "admin") }, // want "WithoutHidden returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { log.WithoutHidden(ctx, "admin") }, // want "this WithoutHidden changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return log.WithoutHidden(ctx, "admin") },
 	},
 	{
-		func(ctx context.Context) { _ = log.With(ctx, "tenant", "acme") }, // want "With returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { _ = log.With(ctx, "tenant", "acme") }, // want "this With changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return log.With(ctx, "tenant", "acme") },
 	},
 	{
-		func(ctx context.Context) { auth.WithUser(ctx, &Member{"7"}) }, // want "WithUser returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { auth.WithUser(ctx, &Member{"7"}) }, // want "this WithUser changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return auth.WithUser(ctx, &Member{"7"}) },
 	},
 	{
-		func(ctx context.Context) { event.Muted(ctx) }, // want "Muted returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { event.Muted(ctx) }, // want "this Muted changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return event.Muted(ctx) },
 	},
 	{
-		func(ctx context.Context) { search.Muted(ctx) }, // want "Muted returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { search.Muted(ctx) }, // want "this Muted changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return search.Muted(ctx) },
 	},
 	{
-		func(ctx context.Context) { broadcast.ToOthers(ctx) }, // want "ToOthers returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { broadcast.ToOthers(ctx) }, // want "this ToOthers changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return broadcast.ToOthers(ctx) },
 	},
 	{
-		func(ctx context.Context) { broadcast.ExceptSocket(ctx, "1.2") }, // want "ExceptSocket returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { broadcast.ExceptSocket(ctx, "1.2") }, // want "this ExceptSocket changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return broadcast.ExceptSocket(ctx, "1.2") },
 	},
 	{
-		func(ctx context.Context) { broadcast.WithRequestSocket(ctx, "1.2") }, // want "WithRequestSocket returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { broadcast.WithRequestSocket(ctx, "1.2") }, // want "this WithRequestSocket changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return broadcast.WithRequestSocket(ctx, "1.2") },
 	},
 	{
-		func(ctx context.Context) { vite.WithCSPNonce(ctx, "abc") }, // want "WithCSPNonce returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { vite.WithCSPNonce(ctx, "abc") }, // want "this WithCSPNonce changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return vite.WithCSPNonce(ctx, "abc") },
 	},
 	{
-		func(ctx context.Context) { head.NewContext(ctx, head.Config{}, head.Page{}) }, // want "NewContext returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { head.NewContext(ctx, head.Config{}, head.Page{}) }, // want "this NewContext changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return head.NewContext(ctx, head.Config{}, head.Page{}) },
 	},
 	{
-		func(ctx context.Context) { factory.WithFaker(ctx, nil) }, // want "WithFaker returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { factory.WithFaker(ctx, nil) }, // want "this WithFaker changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return factory.WithFaker(ctx, nil) },
 	},
 	{
-		func(ctx context.Context) { social.FakeDenied(ctx, social.Google) }, // want "FakeDenied returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { social.FakeDenied(ctx, social.Google) }, // want "this FakeDenied changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return social.FakeDenied(ctx, social.Google) },
 	},
 	{
-		func(ctx context.Context) { social.Fake(ctx, social.Google, &social.Profile{}) }, // want "Fake returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { social.Fake(ctx, social.Google, &social.Profile{}) }, // want "this Fake changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context {
 			return social.Fake(ctx, social.Google, &social.Profile{})
 		},
 	},
 	{
-		func(ctx context.Context) { db.Connection(ctx, "reporting") }, // want "Connection returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { db.Connection(ctx, "reporting") }, // want "this Connection changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return db.Connection(ctx, "reporting") },
 	},
 	{
-		func(ctx context.Context) { db.Writer(ctx) }, // want "Writer returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { db.Writer(ctx) }, // want "this Writer changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return db.Writer(ctx) },
 	},
 	{
-		func(ctx context.Context) { db.TrackWrites(ctx) }, // want "TrackWrites returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { db.TrackWrites(ctx) }, // want "this TrackWrites changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return db.TrackWrites(ctx) },
 	},
 	{
-		func(ctx context.Context) { db.Concurrent(ctx) }, // want "Concurrent returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { db.Concurrent(ctx) }, // want "this Concurrent changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return db.Concurrent(ctx) },
 	},
 	{
-		func(ctx context.Context) { Pool.Context(ctx) }, // want "Context returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { Pool.Context(ctx) }, // want "this Context changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return Pool.Context(ctx) },
 	},
 	{
-		func(ctx context.Context) { Running.Context(ctx) }, // want "Context returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(ctx context.Context) { Running.Context(ctx) }, // want "this Context changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return Running.Context(ctx) },
 	},
 }
@@ -142,7 +142,7 @@ var Contexts = []Case[context.Context]{
 // given is in one.
 var InTransaction = []Case[context.Context]{
 	{
-		func(tx context.Context) { db.Outside(tx) }, // want "Outside returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+		func(tx context.Context) { db.Outside(tx) }, // want "this Outside changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(tx context.Context) context.Context { return db.Outside(tx) },
 	},
 }

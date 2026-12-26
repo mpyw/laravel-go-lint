@@ -17,6 +17,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A Builder is a function whose only effect is its result.
@@ -59,13 +61,17 @@ func Run(pass *analysis.Pass) {
 			case b.Answers:
 				fix := ""
 				if returned(pass, call, stack) {
-					fix = ": return the " + b.Returns
+					fix = ": return it"
 				}
-				pass.ReportRangef(call, "%s only returns %s, so this call has no effect, and the code after it runs%s", fn.Name(), answers[b.Returns], fix)
+				pass.ReportRangef(call, "this %s %s, since its %s isn't returned%s", fn.Name(), answers[b.Returns], b.Returns, fix)
 			case b.Makes:
-				pass.ReportRangef(call, "%s only returns a new %s, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
+				pass.ReportRangef(call, "this %s does nothing, since it returns %s, which is dropped: use the %s it returns", fn.Name(), typename.WithArticle("new "+b.Returns), b.Returns)
 			default:
-				pass.ReportRangef(call, "%s returns a new %s and leaves the old one as it was, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
+				fix := "use the " + b.Returns + " it returns"
+				if code := kept(pass, call, fn, stack); code != "" {
+					fix = "write " + code
+				}
+				pass.ReportRangef(call, "this %s changes nothing, since it returns a new %s, which is dropped: %s", fn.Name(), b.Returns, fix)
 			}
 		}
 
@@ -132,8 +138,64 @@ func returned(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) bool {
 	return results.Len() > 0 && types.Identical(results.At(results.Len()-1).Type(), pass.TypesInfo.TypeOf(call))
 }
 
-// answers are what a function that Answers returns, by its word.
-var answers = map[string]string{"error": "an error", "response": "a response and doesn't send it"}
+// kept is the code that keeps what call gives, which stack drops, in the local variable that
+// call changes a copy of. It is "" where the code after it reads the variable nowhere but in
+// such a call, since a parameter of the caller stays as it was.
+func kept(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func, stack []ast.Node) string {
+	switch stack[len(stack)-1].(type) {
+	case *ast.GoStmt, *ast.DeferStmt:
+		return ""
+	}
+	from, given := ast.Expr(nil), "(…)"
+	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil {
+		from = sel.X
+	} else if len(call.Args) > 0 {
+		from, given = call.Args[0], "("+types.ExprString(call.Args[0])+", …)"
+	}
+	id, ok := from.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	v, ok := pass.TypesInfo.Uses[id].(*types.Var)
+	if !ok || v.Parent() == nil || v.Parent() == v.Pkg().Scope() || !types.AssignableTo(pass.TypesInfo.TypeOf(call), v.Type()) {
+		return ""
+	}
+	read := false
+	ast.Inspect(around(stack), func(n ast.Node) bool {
+		if s, ok := n.(*ast.ExprStmt); ok {
+			if other, ok := ast.Unparen(s.X).(*ast.CallExpr); ok && startOf(pass, other) != nil {
+				return false
+			}
+		}
+		other, ok := n.(*ast.Ident)
+		read = read || ok && other.Pos() > call.End() && pass.TypesInfo.Uses[other] == v
+
+		return !read
+	})
+	if !read {
+		return ""
+	}
+
+	return id.Name + " = " + types.ExprString(call.Fun) + given
+}
+
+// around is the body of the function around a statement, the last node of stack.
+func around(stack []ast.Node) *ast.BlockStmt {
+	for _, n := range slices.Backward(stack) {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			return n.Body
+		case *ast.FuncLit:
+			return n.Body
+		}
+	}
+
+	return nil
+}
+
+// answers are what a function that Answers doesn't do when its result is dropped, by the
+// word of what it returns.
+var answers = map[string]string{"error": "does nothing", "response": "sends nothing"}
 
 // called is the builder that a call names.
 func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool) {

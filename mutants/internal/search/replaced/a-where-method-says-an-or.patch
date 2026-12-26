@@ -3,6 +3,7 @@ a Where method says an OR
 Check: go test -count=1 ./searchquery
 
 diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/replaced.go
+index ea5de01cb568..af0268f27300 100644
 --- a/internal/search/replaced/replaced.go
 +++ b/internal/search/replaced/replaced.go
 @@ -121,7 +121,7 @@
@@ -11,6 +12,6 @@ diff --git a/internal/search/replaced/replaced.go b/internal/search/replaced/rep
  	says := conditions[key]
 -	if slices.ContainsFunc(says.and.Split(filter, -1), func(one string) bool { return !says.one.MatchString(one) }) {
 +	if slices.ContainsFunc(says.and.Split(filter, -1), func(one string) bool { return false }) {
- 		return "put the rest of the option in parentheses, and join each condition to it with " + map[string]string{"filter": "AND", "filter_by": "&&"}[key] + ", its value escaped"
+ 		return "put the option in parentheses, and add " + map[string]string{"filter": "AND", "filter_by": "&&"}[key] + " and " + each + ", its value escaped"
  	}
  

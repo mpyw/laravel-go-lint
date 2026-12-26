@@ -3,15 +3,15 @@ a function in a page's field isn't reported
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
-index 2f1e13e2de7f..45f5b9dc7843 100644
+index d5224308b871..cbfdf7903fd2 100644
 --- a/internal/web/prop/prop.go
 +++ b/internal/web/prop/prop.go
-@@ -240,7 +240,7 @@
+@@ -283,7 +283,7 @@
  		if isHead(name) {
  			c.ReportRangef(e, headFormat, "page", name)
  		}
 -		if neverCalled(f.of.Type()) {
 +		if false {
- 			c.words(e, c.redeclared(f), fieldFormat, t, f.of.Name(), f.of.Type())
+ 			c.words(e, c.redeclared(t, f), fieldFormat, t, f.of.Name(), f.of.Type())
  		}
  	}

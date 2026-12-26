@@ -64,47 +64,47 @@ func refunds(context.Context, input) (string, error) {
 // Pausing each make a tool of an agent that pauses at refund.
 var Pausing = []func() ai.DynamicTool{
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval())) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund\.NeedsApproval\(\) to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval())) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give refund\.NeedsApproval\(\) to the agent that the handler runs, not to this one`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", billing) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", billing) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", billing.Instructions("Be kind.").Tools(lookup)) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", billing.Instructions("Be kind.").Tools(lookup)) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(lookup, approved.Timeout(0))) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved\.Timeout\(0\) to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(lookup, approved.Timeout(0))) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved\.Timeout\(0\) to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.WithOutput[struct{}](billing)) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.WithOutput[struct{}](billing)) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", billing.Output[struct{}]()) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", billing.Output[struct{}]()) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(ai.Function("refund", "Refunds.", refunds).NeedsApproval())) // want `this sub-agent gives an empty or zero answer once it calls a tool that needs approval, which never runs, since AgentTool drops the pause that asks for it: keep NeedsApproval, and give that tool to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(ai.Function("refund", "Refunds.", refunds).NeedsApproval())) // want `a tool that needs approval never runs in this sub-agent, since AgentTool can't ask for its approval: give it to the agent that the handler runs, and keep NeedsApproval`
 	},
 	// The parent reads {"Refunded":false}, which looks like an answer.
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.WithOutput[outcome](billing)) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.WithOutput[outcome](billing)) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.AgentOf[outcome]("billing").Tools(approved, lookup, billed)) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give approved to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.AgentOf[outcome]("billing").Tools(approved, lookup, billed)) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give approved to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.WithSchema(ai.Schema{Name: "refund"}).NeedsApproval())) // want `keep NeedsApproval, and give that tool to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.WithSchema(ai.Schema{Name: "refund"}).NeedsApproval())) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give it to the agent that the handler runs, and keep NeedsApproval`
 	},
 	func() ai.DynamicTool {
 		own := refund
 
-		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(own.NeedsApproval())) // want `it calls own, which never runs, since own needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give own\.NeedsApproval\(\) to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(own.NeedsApproval())) // want `own never runs in this sub-agent, since AgentTool can't ask for its approval: give own\.NeedsApproval\(\) to the agent that the handler runs, not to this one`
 	},
 	// The later one of a name counts, and it needs approval too.
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", billing.Tools(refund.NeedsApproval())) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund\.NeedsApproval\(\) to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", billing.Tools(refund.NeedsApproval())) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give refund\.NeedsApproval\(\) to the agent that the handler runs, not to this one`
 	},
 	func() ai.DynamicTool {
-		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval().Timeout(0))) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund\.NeedsApproval\(\)\.Timeout\(0\) to the agent that the handler runs`
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval().Timeout(0))) // want `refund never runs in this sub-agent, since AgentTool can't ask for its approval: give refund\.NeedsApproval\(\)\.Timeout\(0\) to the agent that the handler runs, not to this one`
 	},
 }
 

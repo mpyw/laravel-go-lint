@@ -3,15 +3,15 @@ an auth method of another type only needs a value receiver
 Check: go test -count=1 ./authuser
 
 diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
-index cd3f387ed793..99f7f29021cc 100644
+index 95a6fb9435d3..232666407278 100644
 --- a/internal/auth/usertype/usertype.go
 +++ b/internal/auth/usertype/usertype.go
-@@ -123,7 +123,7 @@
- 	}
- 	format := r.panics + ", since no guard can log in a user of that type: "
+@@ -118,7 +118,7 @@
+ 	// another pointer has none.
+ 	holder := types.NewPointer(user)
  	method, wrong := types.MissingMethod(holder, authenticatable, true)
 -	if method == nil {
 +	if method == nil || wrong {
- 		return schema.TypeWords(format+"only *%s implements auth.Authenticatable, so give its auth methods value receivers", user, user)
+ 		return schema.TypeWords(r.panics+", since its auth methods have pointer receivers: give them value receivers", user)
  	}
- 	format += r.fix + loggedIn + r.then
+ 	if why := meant(pass, user, holder, method.Name(), wrong); why != "" {

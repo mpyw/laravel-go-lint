@@ -71,7 +71,7 @@ var Handlers = []func(r *web.Request) error{
 			return db.AfterCommit(tx, func(ctx context.Context) error {
 				Ran()
 
-				return model.Create(tx, &Order{ID: 1}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				return model.Create(tx, &Order{ID: 1}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 			})
 		})
 	},
@@ -307,7 +307,7 @@ var Handlers = []func(r *web.Request) error{
 				return db.Transaction(ctx, func(inner context.Context) error {
 					Ran()
 
-					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use inner instead of tx, whose transaction has ended\))$`
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use inner: the transaction of tx has ended\))$`
 				})
 			})
 		})
@@ -318,7 +318,7 @@ var Handlers = []func(r *web.Request) error{
 				return db.Transaction(r, func(inner context.Context) error {
 					Ran()
 
-					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use inner instead of tx, whose transaction has ended\))$`
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use inner: the transaction of tx has ended\))$`
 				})
 			})
 		})

@@ -21,6 +21,9 @@ import (
 // rule off. TestCustomMethodsAreTheFrameworks reads the framework's source for both.
 const customImplicit = "Implicit"
 
+// customUnimplied begins a report on a rule whose Implicit method validation doesn't find.
+const customUnimplied = "%s is skipped on a blank field, since "
+
 // customRules is the place of the first rule in the arguments of each function of
 // package rule that takes rules.
 var customRules = map[string]int{"Each": 0, "Field": 1, "Message": 0, "When": 1}
@@ -52,7 +55,7 @@ func customWords(pass *analysis.Pass, t types.Type) string {
 		if customRefuses(pass, jobtype.Method(types.NewPointer(t), customImplicit)) {
 			return ""
 		}
-		words := schema.TypeWords("validation never calls the Implicit method of %s, since it has a pointer receiver and the rule is a value, so the rule is skipped on a blank field", t)
+		words := schema.TypeWords(customUnimplied+jobtype.PointerReceiver(customImplicit, "rule"), t)
 		if words == "" {
 			return ""
 		}
@@ -66,7 +69,7 @@ func customWords(pass *analysis.Pass, t types.Type) string {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	words := schema.TypeWords("validation never calls the Implicit method of %s, since it has another signature, so the rule is skipped on a blank field", t)
+	words := schema.TypeWords(customUnimplied+jobtype.WrongSignature(customImplicit), t)
 	if words == "" {
 		return ""
 	}

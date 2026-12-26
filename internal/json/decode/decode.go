@@ -21,19 +21,24 @@ import (
 
 // A Failure is why a value can't be decoded.
 type Failure struct {
-	// Path is where in the value json.Unmarshal stops, such as Rule.Level, or "" for
-	// the value itself.
-	Path string
-	// Type is the type there.
-	Type types.Type
-	// Why goes after the place, and Fix says what to change.
-	Why, Fix string
+	// why goes after a "since", and fix says what to change. The words are ours, as those
+	// of package encode are.
+	why, fix string
 }
 
-// Words says why, to go after a "since". They are ours, as those of package encode
-// are.
-func (f *Failure) Words() string {
-	return "encoding/json/v2 can't decode " + encode.Place(f.Path, f.Type) + f.Why + ": " + f.Fix
+// Words gives both.
+func (f *Failure) Words() string { return f.why + ": " + f.fix }
+
+// Hidden is the Failure of an interface with methods at path in a value, such as
+// Rule.Level, or "" for the value itself. json.Unmarshal can't tell which type to make for
+// what it held (arshal_default.go:1921).
+func Hidden(path, fix string) *Failure {
+	what := "the interface"
+	if path != "" {
+		what = encode.Place(path) + ", an interface,"
+	}
+
+	return &Failure{"JSON doesn't say which type " + what + " held", fix}
 }
 
 // Find returns the first Failure of each value of t that json.Marshal encodes, or nil
@@ -47,7 +52,9 @@ func find(t types.Type, path string) *Failure {
 	}
 	if encode.Itself(t) {
 		if WritesText(t) && !takesText(t) {
-			return &Failure{path, t, " from the text that its own method writes", "give " + schema.TypeString(t) + " an UnmarshalText method"}
+			name := schema.TypeString(t)
+
+			return &Failure{encode.Place(path) + " is stored as text by a method of " + name + ", and none reads it", "give " + name + " an UnmarshalText method"}
 		}
 
 		return nil

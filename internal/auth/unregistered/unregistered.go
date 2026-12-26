@@ -23,6 +23,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -46,7 +47,7 @@ const (
 	options   = "go.laravel.com.Options"
 	option    = "SocialProviders"
 
-	words = `%s%s %s for the provider %q, since nothing registers it: %s`
+	words = `%s%s %s, since no provider has the name %q: %s`
 )
 
 // logins are the functions that log in with the provider of their second argument, and what
@@ -152,7 +153,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		fix := "add it to laravel.Options.SocialProviders"
 		for _, name := range slices.Sorted(maps.Keys(added)) {
 			if strings.EqualFold(name, l.Name) {
-				fix = "give " + l.By + ` "` + name + `"`
+				fix = "write " + strconv.Quote(name)
 			}
 		}
 		by := l.By

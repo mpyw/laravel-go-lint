@@ -3,15 +3,15 @@ a workflow's Handle method of the pointer is none
 Check: go test -count=1 ./workflow
 
 diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
-index 5bcac43e82aa..bb476a3010d6 100644
+index 3e3507cd53bb..1560d8336cef 100644
 --- a/internal/queue/workflow/workflow.go
 +++ b/internal/queue/workflow/workflow.go
 @@ -70,7 +70,7 @@
  		}
  
- 		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because("its Handle method "+another, fix)}
+ 		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because(jobtype.WrongSignature(jobtype.Handle), fix)}
 -	case jobtype.IsWorkflow(types.NewPointer(t)):
 +	case false:
  		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "list and start a pointer")
  
- 		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because("its Handle method has a pointer receiver and the workflow is a value", fix)}
+ 		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "workflow"), fix)}

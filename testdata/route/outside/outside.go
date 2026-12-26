@@ -33,57 +33,57 @@ var Cases = []Case{
 	{func(route *routing.Router) {
 		route.Prefix("/admin").Middleware(guard{}).Group(func(admin *routing.Router) {
 			admin.Get("/", ok)
-			route.Get("/users", ok) // want `this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group`
+			route.Get("/users", ok) // want `this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register it on admin`
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {
 		route.Middleware(guard{}).Group(func(admin *routing.Router) {
-			route.Get("/users", ok) // want `this route gets none of the group's middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group`
+			route.Get("/users", ok) // want `this route gets none of the group's middleware, since it is registered on route, not on admin: register it on admin`
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {
 		route.Prefix("/admin").Group(func(admin *routing.Router) {
-			route.Match([]string{http.MethodGet}, "/users", ok) // want `this route gets none of the group's prefix, since it is registered on route, not on admin: register on admin, or move this out of the Group`
+			route.Match([]string{http.MethodGet}, "/users", ok) // want `this route gets none of the group's prefix, since it is registered on route, not on admin: register it on admin`
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {
 		route.Domain("admin.example.com").Middleware(guard{}).Group(func(admin *routing.Router) {
-			route.Get("/users", ok) // want `this route gets none of the group's domain and middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group`
+			route.Get("/users", ok) // want `this route gets none of the group's domain and middleware, since it is registered on route, not on admin: register it on admin`
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {
 		admin := route.Prefix("/admin")
 		guarded := admin.Middleware(guard{})
 		guarded.Group(func(inner *routing.Router) {
-			route.Get("/users", ok) // want `this route gets none of the group's prefix and middleware, since it is registered on route, not on inner: register on inner, or move this out of the Group`
+			route.Get("/users", ok) // want `this route gets none of the group's prefix and middleware, since it is registered on route, not on inner: register it on inner`
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {
 		var admin = route.Middleware(guard{})
 		admin.Group(func(inner *routing.Router) {
 			if len(prefix) > 0 {
-				route.Any("/users", ok) // want `this route gets none of the group's middleware, since it is registered on route, not on inner: register on inner, or move this out of the Group`
+				route.Any("/users", ok) // want `this route gets none of the group's middleware, since it is registered on route, not on inner: register it on inner`
 			}
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {
 		route.Prefix("/admin").Group(func(admin *routing.Router) {
 			admin.Middleware(guard{}).Group(func(inner *routing.Router) {
-				route.Get("/users", ok) // want `this route gets none of the group's prefix and middleware, since it is registered on route, not on inner: register on inner, or move this out of the Group`
-				admin.Get("/roles", ok) // want `this route gets none of the group's middleware, since it is registered on admin, not on inner: register on inner, or move this out of the Group`
+				route.Get("/users", ok) // want `this route gets none of the group's prefix and middleware, since it is registered on route, not on inner: register it on inner`
+				admin.Get("/roles", ok) // want `this route gets none of the group's middleware, since it is registered on admin, not on inner: register it on inner`
 			})
 		})
 	}, "/admin/roles", 204},
 	{func(route *routing.Router) {
 		route.Middleware(guard{}).Group(func(admin *routing.Router) {
-			route.Resource("posts", routing.Resource{Index: ok})    // want `these routes get none of the group's middleware, since they are registered on route, not on admin: register on admin, or move this out of the Group`
-			route.Singleton("profile", routing.Singleton{Show: ok}) // want `these routes get none of the group's middleware, since they are registered on route, not on admin: register on admin, or move this out of the Group`
+			route.Resource("posts", routing.Resource{Index: ok})    // want `these routes get none of the group's middleware, since they are registered on route, not on admin: register them on admin`
+			route.Singleton("profile", routing.Singleton{Show: ok}) // want `these routes get none of the group's middleware, since they are registered on route, not on admin: register them on admin`
 		})
 	}, "/posts", 204},
 	{func(route *routing.Router) {
 		// Another middleware of the route's own doesn't stand for the group's.
 		route.Middleware(guard{}).Group(func(admin *routing.Router) {
-			route.Get("/users", ok).Middleware(middleware.TrimStrings{}) // want `this route gets none of the group's middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group`
+			route.Get("/users", ok).Middleware(middleware.TrimStrings{}) // want `this route gets none of the group's middleware, since it is registered on route, not on admin: register it on admin`
 		})
 	}, "/users", 204},
 	{func(route *routing.Router) {

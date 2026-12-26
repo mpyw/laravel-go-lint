@@ -3,14 +3,14 @@ a step that can't be read back has no want
 Check: cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle
 
 diff --git a/testdata/json/stepped/stepped.go b/testdata/json/stepped/stepped.go
-index a875eda7f965..8c9e71672d85 100644
+index e18cf0106797..b7ddf6f921ee 100644
 --- a/testdata/json/stepped/stepped.go
 +++ b/testdata/json/stepped/stepped.go
 @@ -206,7 +206,7 @@
  		return err
  	},
  	func(run *workflow.Run) error {
--		_, err := run.Step("rank", rank) // want `a run can't read the stepped\.Level of a step back, since encoding/json/v2 can't decode it from the text that its own method writes: give stepped\.Level an UnmarshalText method$`
+-		_, err := run.Step("rank", rank) // want `a run can't read the stepped\.Level of a step back, since it is stored as text by a method of stepped\.Level, and none reads it: give stepped\.Level an UnmarshalText method$`
 +		_, err := run.Step("rank", rank)
  		return err
  	},

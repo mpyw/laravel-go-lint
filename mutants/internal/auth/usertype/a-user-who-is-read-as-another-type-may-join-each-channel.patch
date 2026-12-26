@@ -3,15 +3,15 @@ a user who is read as another type may join each channel
 Check: go test -count=1 ./authuser
 
 diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
-index cd3f387ed793..671a9fd8d6b5 100644
+index c082d403b829..c31e2d0b8601 100644
 --- a/internal/auth/usertype/usertype.go
 +++ b/internal/auth/usertype/usertype.go
-@@ -126,7 +126,7 @@
- 	if method == nil {
- 		return schema.TypeWords(format+"only *%s implements auth.Authenticatable, so give its auth methods value receivers", user, user)
+@@ -138,7 +138,7 @@
+ 		return ""
  	}
--	format += r.fix + loggedIn + r.then
-+	format += r.fix + loggedIn
- 	// A pointer or an interface with the methods is still no user of a guard for a
- 	// struct, and then there is no report.
- 	if holder != user {
+ 
+-	return schema.TypeWords(r.panics+", since "+typename.WithArticle(name)+" can't log in: "+r.fix+loggedIn+r.then, user)
++	return schema.TypeWords(r.panics+", since "+typename.WithArticle(name)+" can't log in: "+r.fix+loggedIn, user)
+ }
+ 
+ // meant is for a user, whose pointer is holder, that is meant to log in, since it lacks one

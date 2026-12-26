@@ -198,7 +198,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 
 ```diff
 -s.Command("emails:send").OnQueue("emails")
-+s.Job(SendEmails{}).OnQueue("emails")
++s.Command("emails:send")
 ```
 
 </td>
@@ -251,6 +251,8 @@ It reads a task built in one statement on the schedule a schedule function recei
 </tbody>
 </table>
 
+Only a job runs on a queue. To put work on one, write a job, and schedule it with `s.Job`.
+
 The report is `Check`'s error without its `schedule: ` prefix, but for the hint. The task's name is the one the framework gives it: the name passed to `Call` or `Name`, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of the job, such as `jobs.Digest`.
 
 > [!NOTE]
@@ -297,7 +299,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>this task never starts its program, since Exec takes all of "node scripts/report.js" as the program's name: pass each argument on its own, as in Exec("node", "scripts/report.js")</code></td>
+<td><code>this task never starts its program, since Exec takes all of "node scripts/report.js" as its name: write Exec("node", "scripts/report.js")</code></td>
 </tr>
 <tr>
 <td>
@@ -308,7 +310,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as the program's name: call Shell with it</code></td>
+<td><code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as its name: call Shell</code></td>
 </tr>
 </tbody>
 </table>
@@ -336,7 +338,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>the task emails:send never runs, since it is due at 00:00 only, and Between("08:00", "17:00") doesn't let it run then: give it a time in the window, as in At("08:00")</code></td>
+<td><code>the task emails:send never runs, since it is due at 00:00, outside Between("08:00", "17:00"): give it a time inside, such as At("08:00")</code></td>
 </tr>
 <tr>
 <td>
@@ -358,7 +360,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>the task emails:send runs on the days that Monthly names and on those that Mondays names, since cron takes a day that matches either</code></td>
+<td><code>the task emails:send runs on the days of Monthly and also on those of Mondays, since cron runs a task when either matches</code></td>
 </tr>
 <tr>
 <td>
@@ -369,7 +371,7 @@ These chains pass `Check`, and the scheduler follows them. It runs the task at o
 ```
 
 </td>
-<td><code>the task emails:send runs every minute of every Monday, since Mondays picks no time: give it one, as in At("08:00"), or call EveryMinute if each minute is meant</code></td>
+<td><code>the task emails:send runs every minute of every Monday, since Mondays picks no time: add one, such as At("08:00")</code></td>
 </tr>
 </tbody>
 </table>

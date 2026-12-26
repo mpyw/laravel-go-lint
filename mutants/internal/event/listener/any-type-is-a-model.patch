@@ -3,15 +3,15 @@ any type is a model
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
-index 20b7839bc371..4646243d4c9e 100644
+index e4f41342aa93..03e1c96d6601 100644
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
-@@ -147,7 +147,7 @@
+@@ -133,7 +133,7 @@
  		right, _ := types.Instantiate(nil, event.Origin(), []types.Type{model}, false)
  		switch {
  		case own.At(l.Event) != nil:
 -		case !mayBeModel(model):
 +		case !mayBeModel(model) && false:
- 			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
+ 			pass.ReportRangef(l.At, "the listener for %s never runs, since each event has the type of its model: declare one listener for each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
  		case !types.Identical(right, l.Event):
  			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches %s: declare the listener's event as %[2]s", given.Name(l.Event), given.Name(right))

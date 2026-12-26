@@ -33,7 +33,7 @@ func (Early) Name() string { return "early" }
 // Arguments lists them.
 func (Early) Arguments() []laravel.Argument {
 	return []laravel.Argument{
-		{Name: "IDS", Required: true, Many: true}, // want `IDS takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many`
+		{Name: "IDS", Required: true, Many: true}, // want `IDS takes only one value, since Many works only on the last argument: list it last`
 		{Name: "MODE"},
 	}
 }
@@ -47,7 +47,7 @@ func (Unkeyed) Name() string { return "unkeyed" }
 // Arguments lists them.
 func (*Unkeyed) Arguments() []laravel.Argument {
 	return []laravel.Argument{
-		{"IDS", "", false, yes}, // want `IDS takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many`
+		{"IDS", "", false, yes}, // want `IDS takes only one value, since Many works only on the last argument: list it last`
 		{Name: "MODE"},
 	}
 }
@@ -61,7 +61,7 @@ func (Unnamed) Name() string { return "unnamed" }
 // Arguments lists them.
 func (Unnamed) Arguments() []laravel.Argument {
 	return []laravel.Argument{
-		{Many: true}, // want `an argument takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many`
+		{Many: true}, // want `an argument takes only one value, since Many works only on the last argument: list it last`
 		{Name: "MODE"},
 	}
 }

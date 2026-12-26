@@ -34,7 +34,7 @@ var Cases = []Case{
 	{Subscribe: "private-orders.latest", Meant: "orders.latest", Options: func() laravel.Options {
 		return serve(func(channel *routing.Channels) {
 			channel.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
-			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 		})
 	}},
 	{Subscribe: "private-orders.latest", Meant: "orders.latest", Options: func() laravel.Options {
@@ -46,7 +46,7 @@ var Cases = []Case{
 	{Subscribe: "private-orders.1", Meant: "orders.{id}", Options: func() laravel.Options {
 		return serve(func(channel *routing.Channels) {
 			channel.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
-			channel.PrivateRequest("orders.{id}", billing.Asks("orders.{id}")) // want `^the callback of the private channel orders\.\{id\} is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides$`
+			channel.PrivateRequest("orders.{id}", billing.Asks("orders.{id}")) // want `^the callback of the private channel orders\.\{id\} never decides who may join, since orders\.\{order\} comes first and matches it$`
 		})
 	}},
 	{Subscribe: "presence-teams.7.staff", Meant: "teams.{team}.staff", Options: func() laravel.Options {
@@ -54,13 +54,13 @@ var Cases = []Case{
 			channel.PrivateRequest("teams.{team}.{room}", billing.Asks("private teams.{team}.{room}"))
 			channel.PresenceRequest("teams.{team}", billing.Joins("teams.{team}"))
 			channel.PresenceRequest("teams.{team}.{room}", billing.Joins("teams.{team}.{room}"))
-			channel.PresenceRequest("teams.{team}.staff", billing.Joins("teams.{team}.staff")) // want `^the callback of the presence channel teams\.\{team\}\.staff is never asked who may join, since teams\.\{team\}\.\{room\} is registered before it and matches each of its names, so the callback of teams\.\{team\}\.\{room\} decides: register teams\.\{team\}\.staff before teams\.\{team\}\.\{room\}$`
+			channel.PresenceRequest("teams.{team}.staff", billing.Joins("teams.{team}.staff")) // want `^the callback of the presence channel teams\.\{team\}\.staff never decides who may join, since teams\.\{team\}\.\{room\} comes first and matches it: register teams\.\{team\}\.staff before teams\.\{team\}\.\{room\}$`
 		})
 	}},
 	{Subscribe: "private-orders.latest", Meant: "orders.latest", Options: func() laravel.Options {
 		return serve(func(channel *routing.Channels) {
 			channel.Private("orders.{order}", func(*web.Request, *subscribed.User) (bool, error) { return billing.Asks("orders.{order}")(nil) })
-			channel.Private[subscribed.User]("orders.latest", func(*web.Request, *subscribed.User) (bool, error) { return billing.Asks("orders.latest")(nil) }) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+			channel.Private[subscribed.User]("orders.latest", func(*web.Request, *subscribed.User) (bool, error) { return billing.Asks("orders.latest")(nil) }) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 		})
 	}},
 	// The second channel has names of its own too.
@@ -76,7 +76,7 @@ var Cases = []Case{
 				channel.PrivateRequest("{table}.{row}", billing.Asks("{table}.{row}"))
 			}
 			if channel != nil {
-				channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since \{table\}\.\{row\} is registered before it and matches each of its names, so the callback of \{table\}\.\{row\} decides: register orders\.latest before \{table\}\.\{row\}$`
+				channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since \{table\}\.\{row\} comes first and matches it: register orders\.latest before \{table\}\.\{row\}$`
 			}
 		})
 	}},
@@ -84,7 +84,7 @@ var Cases = []Case{
 		return serve(func(channel *routing.Channels) {
 			channel.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
 			func() {
-				channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+				channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 			}()
 		})
 	}},
@@ -95,7 +95,7 @@ var Cases = []Case{
 				channel.PrivateRequest("{table}.{row}", billing.Asks("{table}.{row}"))
 			}
 			channel.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
-			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names$`
+			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it$`
 		})
 	}},
 	{Subscribe: "private-orders.latest", Meant: "orders.latest", Options: func() laravel.Options {
@@ -104,7 +104,7 @@ var Cases = []Case{
 			if channel != nil {
 				channel.PrivateRequest("{table}.{row}", billing.Asks("{table}.{row}"))
 			}
-			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+			channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 		})
 	}},
 	// The one callback decides for both.
@@ -117,13 +117,13 @@ var Cases = []Case{
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
 		return serve(func(channel *routing.Channels) {
 			billing.Invoices(channel)
-			channel.PrivateRequest("invoices.latest", billing.Asks("invoices.latest")) // want `^the callback of the private channel invoices\.latest is never asked who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 is registered before it and matches each of its names, so the callback of invoices\.\{invoice\} decides: register invoices\.latest before invoices\.\{invoice\}$`
+			channel.PrivateRequest("invoices.latest", billing.Asks("invoices.latest")) // want `^the callback of the private channel invoices\.latest never decides who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 comes first and matches it: register invoices\.latest before invoices\.\{invoice\}$`
 		})
 	}},
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
 		return serve(func(channel *routing.Channels) {
 			channel.PrivateRequest("invoices.{invoice}", billing.Asks("invoices.{invoice}"))
-			billing.Latest(channel) // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 is never asked who may join, since invoices\.\{invoice\} is registered before it and matches each of its names, so the callback of invoices\.\{invoice\} decides: register invoices\.latest before invoices\.\{invoice\}$`
+			billing.Latest(channel) // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 never decides who may join, since invoices\.\{invoice\} comes first and matches it: register invoices\.latest before invoices\.\{invoice\}$`
 		})
 	}},
 	{Subscribe: "private-orders.latest", Meant: "orders.latest", Callback: "generic", Options: func() laravel.Options { return serve(generic[subscribed.User]) }},
@@ -131,7 +131,7 @@ var Cases = []Case{
 	{Subscribe: "private-orders.1", Meant: "orders.{order}", Options: func() laravel.Options {
 		return serve(func(channel *routing.Channels) {
 			channel.PrivateRequest("{table}.{row}", billing.Asks("{table}.{row}"))
-			generic[subscribed.User](channel) // want `^the callback of the private channel orders\.\{order\} at example\.com/app/event/shadowed/shadowed\.go:208 is never asked who may join, since \{table\}\.\{row\} is registered before it and matches each of its names, so the callback of \{table\}\.\{row\} decides: register orders\.\{order\} before \{table\}\.\{row\}$`
+			generic[subscribed.User](channel) // want `^the callback of the private channel orders\.\{order\} at example\.com/app/event/shadowed/shadowed\.go:208 never decides who may join, since \{table\}\.\{row\} comes first and matches it: register orders\.\{order\} before \{table\}\.\{row\}$`
 		})
 	}},
 	{Subscribe: "private-orders.latest", Meant: "orders.latest", Callback: "own", Path: "/own/broadcasting/auth", Options: func() laravel.Options {
@@ -143,12 +143,12 @@ var Cases = []Case{
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
 		return laravel.Options{
 			Packages: []laravel.Package{billing.Billing{}},
-			Routes:   laravel.Routes{Health: "/up", Channels: billing.Latest}, // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 is never asked who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 is registered before it and matches each of its names, so the callback of invoices\.\{invoice\} decides$`
+			Routes:   laravel.Routes{Health: "/up", Channels: billing.Latest}, // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 never decides who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 comes first and matches it$`
 		}
 	}},
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
 		return laravel.Options{
-			Routes: laravel.Routes{Channels: func(channel *routing.Channels) { // want `^the callback of the private channel invoices\.latest at example\.com/app/event/shadowed/shadowed\.go:152 is never asked who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 is registered before it and matches each of its names, so the callback of invoices\.\{invoice\} decides$`
+			Routes: laravel.Routes{Channels: func(channel *routing.Channels) { // want `^the callback of the private channel invoices\.latest at example\.com/app/event/shadowed/shadowed\.go:152 never decides who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 comes first and matches it$`
 				channel.PrivateRequest("invoices.latest", billing.Asks("invoices.latest"))
 			}},
 			Packages: []laravel.Package{&billing.Billing{}},
@@ -157,13 +157,13 @@ var Cases = []Case{
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
 		return laravel.Options{Packages: []laravel.Package{
 			billing.Billing{},
-			Late{}, // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 is never asked who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 is registered before it and matches each of its names, so the callback of invoices\.\{invoice\} decides$`
+			Late{}, // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 never decides who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 comes first and matches it$`
 		}}
 	}},
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
 		return laravel.Options{
 			Packages: []laravel.Package{Panel[subscribed.User]{}},
-			Routes:   laravel.Routes{Channels: billing.Latest}, // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 is never asked who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 is registered before it and matches each of its names, so the callback of invoices\.\{invoice\} decides$`
+			Routes:   laravel.Routes{Channels: billing.Latest}, // want `^the callback of the private channel invoices\.latest at example\.com/app/event/billing/billing\.go:50 never decides who may join, since invoices\.\{invoice\} at example\.com/app/event/billing/billing\.go:45 comes first and matches it$`
 		}
 	}},
 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {
@@ -206,14 +206,14 @@ func either(*web.Request) (bool, error) { return billing.Asks("either")(nil) }
 
 func generic[U any](channel *routing.Channels) {
 	channel.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
-	channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+	channel.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 	channel.Private("users.{user}.posts", func(*web.Request, *U) (bool, error) { return true, nil })
 }
 
 func own(route *routing.Router, _ *config.Config) {
 	channels := &routing.Channels{}
 	channels.PrivateRequest("orders.{order}", billing.Asks("orders.{order}"))
-	channels.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest is never asked who may join, since orders\.\{order\} is registered before it and matches each of its names, so the callback of orders\.\{order\} decides: register orders\.latest before orders\.\{order\}$`
+	channels.PrivateRequest("orders.latest", billing.Asks("orders.latest")) // want `^the callback of the private channel orders\.latest never decides who may join, since orders\.\{order\} comes first and matches it: register orders\.latest before orders\.\{order\}$`
 	route.Post("/own/broadcasting/auth", channels.Authorize)
 }
 
@@ -225,7 +225,7 @@ func (Reports) Register(app *laravel.Registrar) error {
 	app.Channels(func(channel *routing.Channels) {
 		channel.PrivateRequest("reports.{report}", billing.Asks("reports.{report}"))
 	})
-	app.Channels(func(channel *routing.Channels) { // want `^the callback of the private channel reports\.latest at example\.com/app/event/shadowed/shadowed\.go:229 is never asked who may join, since reports\.\{report\} at example\.com/app/event/shadowed/shadowed\.go:226 is registered before it and matches each of its names, so the callback of reports\.\{report\} decides: register reports\.latest before reports\.\{report\}$`
+	app.Channels(func(channel *routing.Channels) { // want `^the callback of the private channel reports\.latest at example\.com/app/event/shadowed/shadowed\.go:229 never decides who may join, since reports\.\{report\} at example\.com/app/event/shadowed/shadowed\.go:226 comes first and matches it: register reports\.latest before reports\.\{report\}$`
 		channel.PrivateRequest("reports.latest", billing.Asks("reports.latest"))
 	})
 

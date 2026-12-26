@@ -316,23 +316,16 @@ func (l lack) words(place string) string {
 		read = "pass " + strings.Join(quoted, " or ") + " to FromRoute"
 	}
 	has := "only " + strings.Join(braced, " and ")
-	var fixes []string
 	if len(quoted) == 0 {
 		has = "no parameters"
-	} else if !l.reads {
-		fixes = append(fixes, read)
-	}
-	switch {
-	case !uri.Nameable(l.name):
-		// A pattern can't have it.
-	case len(quoted) == 1 && !l.reads:
-		fixes = append(fixes, fmt.Sprintf("name the parameter {%s} in the pattern", l.name))
-	default:
-		fixes = append(fixes, fmt.Sprintf("add {%s} to the pattern", l.name))
 	}
 	fix := ""
-	if len(fixes) > 0 {
-		fix = ": " + strings.Join(fixes, ", or ")
+	switch {
+	case len(quoted) > 0 && !l.reads:
+		fix = ": " + read
+	// A pattern can't have any other name.
+	case uri.Nameable(l.name):
+		fix = fmt.Sprintf(": add {%s} to the pattern", l.name)
 	}
 
 	return fmt.Sprintf("the callback of the channel %s always gets an empty %q%s, since the pattern has %s%s", l.pattern, l.name, place, has, fix)

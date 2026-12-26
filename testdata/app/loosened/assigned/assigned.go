@@ -10,7 +10,7 @@ import (
 func main() {
 	var options laravel.Options
 	options.Middleware = func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(middleware.EncryptCookies{Except: []string{"theme"}}) // want `the Except of this middleware\.EncryptCookies has no effect`
+		m.Web.Append(middleware.EncryptCookies{Except: []string{"theme"}}) // want `this Except has no effect, since the default middleware\.EncryptCookies still runs: pass this one to m\.Replace`
 	}
 	_ = options.Env
 }

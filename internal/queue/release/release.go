@@ -30,13 +30,14 @@ const (
 	options    = "JobOptions"
 	middleware = "Middleware"
 
-	never = "the queue never runs %s again after "
+	never = "%s never runs again after "
 
 	// low and none are the cause and the fix, for a job that has a JobOptions method and
-	// for one that has none. The report is at the release, so they name the type to change:
-	// the one that declares the method, which the job may only embed, or the job.
-	low  = ", since its JobOptions method allows a single try: set RetryFor, such as time.Hour, or a Tries of 2 or more, in the JobOptions method of %s"
-	none = ", since it has no JobOptions method, and so a single try: declare JobOptions() queue.Options on %s, and return a RetryFor, such as time.Hour, or a Tries of 2 or more"
+	// for one that has none. The report is at the release, so none names the type to change.
+	// embedded is low for a job that only embeds the type that declares the method.
+	low      = ", since its JobOptions method allows a single try: set RetryFor there, such as time.Hour"
+	embedded = ", since its JobOptions method allows a single try: set RetryFor in that of %s, such as time.Hour"
+	none     = ", since a job has a single try by default: declare JobOptions() queue.Options on %s, and return a RetryFor, such as time.Hour"
 )
 
 // Run reports the first release of each Handle method and of each middleware that a
@@ -54,12 +55,15 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) (told map[*types.Func]bool)
 		if at == nil || seen[at.Pos()] || dispatch.InTest(pass, at.Pos()) {
 			continue
 		}
-		why, change := none, job.Type
+		format, args := never+what+none, []any{job.Type, declared(job.Type)}
 		method := jobtype.Method(job.Type, options)
 		if method != nil {
-			why, change = low, jobtype.Declarer(method)
+			format, args = never+what+low, args[:1]
+			if by := jobtype.Declarer(method); declared(by) != declared(pointee(job.Type)) {
+				format, args = never+what+embedded, append(args, declared(by))
+			}
 		}
-		if words := schema.TypeWords(never+what+why, job.Type, declared(change)); words != "" {
+		if words := schema.TypeWords(format, args...); words != "" {
 			seen[at.Pos()] = true
 			if method != nil {
 				told[method.Origin()] = true
@@ -69,6 +73,15 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) (told map[*types.Func]bool)
 	}
 
 	return told
+}
+
+// pointee is what t points to, or t.
+func pointee(t types.Type) types.Type {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		return pointer.Elem()
+	}
+
+	return t
 }
 
 // declared is what a fix calls t, whose methods are those of its declaration: the text

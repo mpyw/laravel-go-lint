@@ -3,11 +3,12 @@ a header is a hole in a page
 Check: go test -count=1 ./rawinput
 
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+index 236bfc11f266..beef4058adcc 100644
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -380,7 +380,7 @@
+@@ -382,7 +382,7 @@
  	case slack:
- 		return text + " comes from the request, and Slack reads it as markup, such as <!channel> or a link, since slack.Markdown sends its text as it is: build the text with slack.Markdownf, which escapes each argument"
+ 		return "a visitor can write links and <!channel> into this message, since " + text + " comes from the request and slack.Markdown doesn't escape it: use slack.Markdownf"
  	case html:
 -		if origin == input.Header {
 +		if false {

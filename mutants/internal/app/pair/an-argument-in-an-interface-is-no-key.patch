@@ -3,15 +3,15 @@ an argument in an interface is no key
 Check: go test -count=1 ./logattr
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
-index 9301b1c98ae6..1091cc187c66 100644
+index 406b322dc81e..0ae85b1f9d3e 100644
 --- a/internal/app/pair/pair.go
 +++ b/internal/app/pair/pair.go
-@@ -75,8 +75,6 @@
+@@ -77,8 +77,6 @@
  
  			return args[i], "no value follows it"
  		case to.stands(t):
 -		case mayBeKey(t):
 -			return nil, ""
  		default:
- 			return args[i], "a key is a string, and " + to.other(info, args, i)
+ 			return args[i], "a key must be a string, not " + to.other(info, args, i)
  		}

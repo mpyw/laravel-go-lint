@@ -3,14 +3,14 @@ the Failed method isn't an optional one
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
-index fed6a896a495..809b088834f0 100644
+index 9a4900d86daf..e2a95f780b8d 100644
 --- a/internal/queue/optional/optional.go
 +++ b/internal/queue/optional/optional.go
-@@ -67,7 +67,6 @@
+@@ -71,7 +71,6 @@
  var methods = []method{
- 	{options, "() go.laravel.com/queue.Options", "the job gets the default options, such as a single try", nil, givesOptions},
- 	{"Middleware", "() []go.laravel.com/queue.Middleware", "the job runs without its middleware", nil, nil},
--	{jobtype.Failed, jobtype.FailedSignature, "nothing runs when the job fails for good", nil, nil},
- 	{"JobName", "() string", "the job is stored under the name of its type", nil, nil},
- 	{"UniqueID", "() string", "a unique job has one lock for all its values", []string{"Unique", "UniqueFor"}, nil},
- 	{"DebounceID", "() string", "a debounced job gives way to the next one with any values", []string{"DebounceFor"}, anySignature},
+ 	{options, "() go.laravel.com/queue.Options", "%s runs with the default options, such as a single try", nil, givesOptions},
+ 	{"Middleware", "() []go.laravel.com/queue.Middleware", "%s runs without its middleware", nil, nil},
+-	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
+ 	{"JobName", "() string", "%s is stored under the name of its type", nil, nil},
+ 	{"UniqueID", "() string", "a unique %s blocks every other, whatever its values", []string{"Unique", "UniqueFor"}, nil},
+ 	{"DebounceID", "() string", "a debounced %s replaces the one that waits, whatever its values", []string{"DebounceFor"}, anySignature},

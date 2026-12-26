@@ -36,7 +36,7 @@ func Commands() []laravel.Command {
 		Kept{&Pointed{}},
 		&Kept{&Pointed{}},
 		&Pointed{},
-		Pointed{}, // want `the framework never calls the Flags method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so the command has no options of its own: list a \*ignored\.Pointed instead$` `the Arguments method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so the command accepts no arguments: ` `the Isolation method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so the command has no --isolated option, and two runs of it may overlap: ` `the Signals method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so the command traps no signal: ` `the Aliases method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so the command has no other name: ` `the LongRunning method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so one trace span lasts as long as the command, and no tick runs while it does: ` `the WithTicks method of ignored\.Pointed, since it has a pointer receiver and the command is a value, so no tick runs while the command does: `
+		Pointed{}, // want `ignored\.Pointed has none of its options, since its Flags method has a pointer receiver and the command is a value: list a \*ignored\.Pointed$` `ignored\.Pointed accepts no arguments, since its Arguments method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `two runs of ignored\.Pointed may overlap, since its Isolation method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed traps no signal, since its Signals method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed has no alias, since its Aliases method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed has one trace span for its whole run, since its LongRunning method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `no tick runs while ignored\.Pointed does, since its WithTicks method has a pointer receiver and the command is a value: list a \*ignored\.Pointed`
 	}
 }
 
@@ -44,45 +44,45 @@ func Commands() []laravel.Command {
 type Wrong struct{ runs }
 
 // Flags takes a flag set without its pointer.
-func (*Wrong) Flags(flag.FlagSet) { called.Note("Flags") } // want `the framework never calls the Flags method of ignored\.Wrong, since it has another signature, so the command has no options of its own: declare it as Flags\(flags \*flag\.FlagSet\)$`
+func (*Wrong) Flags(flag.FlagSet) { called.Note("Flags") } // want `ignored\.Wrong has none of its options, since its Flags method has the wrong signature: declare it as Flags\(flags \*flag\.FlagSet\)$`
 
 // Arguments gives the names only.
-func (*Wrong) Arguments() []string { // want `the framework never calls the Arguments method of ignored\.Wrong, since it has another signature, so the command accepts no arguments: declare it as Arguments\(\) \[\]laravel\.Argument$`
+func (*Wrong) Arguments() []string { // want `ignored\.Wrong accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments\(\) \[\]laravel\.Argument$`
 	called.Note("Arguments")
 
 	return []string{"team"}
 }
 
 // Isolation doesn't take the arguments.
-func (Wrong) Isolation() console.Isolation { // want `the framework never calls the Isolation method of ignored\.Wrong, since it has another signature, so the command has no --isolated option, and two runs of it may overlap: declare it as Isolation\(args \[\]string\) console\.Isolation$`
+func (Wrong) Isolation() console.Isolation { // want `two runs of ignored\.Wrong may overlap, since its Isolation method has the wrong signature: declare it as Isolation\(args \[\]string\) console\.Isolation$`
 	called.Note("Isolation")
 
 	return console.Isolation{}
 }
 
 // Signals gives one signal.
-func (*Wrong) Signals() os.Signal { // want `the framework never calls the Signals method of ignored\.Wrong, since it has another signature, so the command traps no signal: declare it as Signals\(\) \[\]os\.Signal$`
+func (*Wrong) Signals() os.Signal { // want `ignored\.Wrong traps no signal, since its Signals method has the wrong signature: declare it as Signals\(\) \[\]os\.Signal$`
 	called.Note("Signals")
 
 	return os.Interrupt
 }
 
 // Aliases gives the names or an error.
-func (*Wrong) Aliases() ([]string, error) { // want `the framework never calls the Aliases method of ignored\.Wrong, since it has another signature, so the command has no other name: declare it as Aliases\(\) \[\]string$`
+func (*Wrong) Aliases() ([]string, error) { // want `ignored\.Wrong has no alias, since its Aliases method has the wrong signature: declare it as Aliases\(\) \[\]string$`
 	called.Note("Aliases")
 
 	return []string{"wrong"}, nil
 }
 
 // LongRunning gives an error too.
-func (*Wrong) LongRunning() (bool, error) { // want `the framework never calls the LongRunning method of ignored\.Wrong, since it has another signature, so one trace span lasts as long as the command, and no tick runs while it does: declare it as LongRunning\(\) bool$`
+func (*Wrong) LongRunning() (bool, error) { // want `ignored\.Wrong has one trace span for its whole run, since its LongRunning method has the wrong signature: declare it as LongRunning\(\) bool$`
 	called.Note("LongRunning")
 
 	return true, nil
 }
 
 // WithTicks takes a context.
-func (*Wrong) WithTicks(context.Context) bool { // want `the framework never calls the WithTicks method of ignored\.Wrong, since it has another signature, so no tick runs while the command does: declare it as WithTicks\(\) bool$`
+func (*Wrong) WithTicks(context.Context) bool { // want `no tick runs while ignored\.Wrong does, since its WithTicks method has the wrong signature: declare it as WithTicks\(\) bool$`
 	called.Note("WithTicks")
 
 	return true
@@ -92,47 +92,47 @@ func (*Wrong) WithTicks(context.Context) bool { // want `the framework never cal
 type Bare struct{ runs }
 
 // Flags uses the flags of the process.
-func (Bare) Flags() { called.Note("Flags") } // want `the framework never calls the Flags method of ignored\.Bare, `
+func (Bare) Flags() { called.Note("Flags") } // want `ignored\.Bare has none of its options, since its Flags method has the wrong signature: declare it as Flags\(flags \*flag\.FlagSet\)`
 
 // Arguments gives one argument.
-func (Bare) Arguments() laravel.Argument { // want `the framework never calls the Arguments method of ignored\.Bare, `
+func (Bare) Arguments() laravel.Argument { // want `ignored\.Bare accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments\(\) \[\]laravel\.Argument`
 	called.Note("Arguments")
 
 	return laravel.Argument{Name: "TEAM"}
 }
 
 // Isolation takes any number of arguments, which isn't one slice of them.
-func (Bare) Isolation(...string) console.Isolation { // want `the framework never calls the Isolation method of ignored\.Bare, `
+func (Bare) Isolation(...string) console.Isolation { // want `two runs of ignored\.Bare may overlap, since its Isolation method has the wrong signature: declare it as Isolation\(args \[\]string\) console\.Isolation`
 	called.Note("Isolation")
 
 	return console.Isolation{}
 }
 
 // Signals gives the signals by their own type.
-func (Bare) Signals() []syscall.Signal { // want `the framework never calls the Signals method of ignored\.Bare, `
+func (Bare) Signals() []syscall.Signal { // want `ignored\.Bare traps no signal, since its Signals method has the wrong signature: declare it as Signals\(\) \[\]os\.Signal`
 	called.Note("Signals")
 
 	return []syscall.Signal{syscall.SIGTERM}
 }
 
 // Aliases gives one name.
-func (Bare) Aliases() string { // want `the framework never calls the Aliases method of ignored\.Bare, `
+func (Bare) Aliases() string { // want `ignored\.Bare has no alias, since its Aliases method has the wrong signature: declare it as Aliases\(\) \[\]string`
 	called.Note("Aliases")
 
 	return "bare"
 }
 
 // LongRunning marks the command.
-func (Bare) LongRunning() { called.Note("LongRunning") } // want `the framework never calls the LongRunning method of ignored\.Bare, `
+func (Bare) LongRunning() { called.Note("LongRunning") } // want `ignored\.Bare has one trace span for its whole run, since its LongRunning method has the wrong signature: declare it as LongRunning\(\) bool`
 
 // WithTicks marks the command.
-func (Bare) WithTicks() { called.Note("WithTicks") } // want `the framework never calls the WithTicks method of ignored\.Bare, `
+func (Bare) WithTicks() { called.Note("WithTicks") } // want `no tick runs while ignored\.Bare does, since its WithTicks method has the wrong signature: declare it as WithTicks\(\) bool`
 
 // An aside is embedded in commands, and is none itself.
 type aside struct{}
 
 // Flags returns the flag set.
-func (aside) Flags() *flag.FlagSet { // want `the framework never calls the Flags method of ignored\.Mixed, since it has another signature, so the command has no options of its own: declare it as Flags\(flags \*flag\.FlagSet\)$`
+func (aside) Flags() *flag.FlagSet { // want `ignored\.Mixed has none of its options, since its Flags method has the wrong signature: declare it as Flags\(flags \*flag\.FlagSet\)$`
 	called.Note("Flags")
 
 	return nil
@@ -158,7 +158,7 @@ type Idle struct {
 }
 
 // WithTicks asks for the application's ticks.
-func (i Idle) WithTicks() bool { // want `the framework never calls the WithTicks method of ignored\.Idle, since the command has no LongRunning method, so no tick runs while the command does: declare LongRunning\(\) bool on ignored\.Idle, and return true$`
+func (i Idle) WithTicks() bool { // want `no tick runs while ignored\.Idle does, since WithTicks needs a LongRunning method: declare LongRunning\(\) bool on ignored\.Idle, and return true$`
 	called.Note("WithTicks")
 	if i.on {
 		return false

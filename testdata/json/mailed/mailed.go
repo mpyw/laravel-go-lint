@@ -23,7 +23,7 @@ const refused = "mail: the email can't be queued"
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	queued(refused, func(r *web.Request) (*web.Response, error) {
-		return nil, to().Queue(r, mails.Welcome{}) // want `every queued mails\.Welcome with the option \*mails\.Track fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return nil, to().Queue(r, mails.Welcome{}) // want `every queued mails\.Welcome with the option \*mails\.Track fails, since its field Wait, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}),
 	queued(refused, func(r *web.Request) (*web.Response, error) {
 		return nil, to().Queue(r, mail.Message{
@@ -34,7 +34,7 @@ var Cases = []cases.Case{
 	queued(refused, func(r *web.Request) (*web.Response, error) {
 		return nil, to().QueueEmail(r, &mail.Email{
 			To:      []mail.Address{mail.Addr("a@example.com")},
-			Options: []mail.TransportOption{mails.Custom{Data: map[string]any{"wait": time.Second}}}, // want `this queued email with the option mails\.Custom fails, since encoding/json/v2 can't encode its field Data\["wait"\] of type time\.Duration`
+			Options: []mail.TransportOption{mails.Custom{Data: map[string]any{"wait": time.Second}}}, // want `this queued email with the option mails\.Custom fails, since its field Data\["wait"\], a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds`
 		})
 	}),
 	queued("", func(r *web.Request) (*web.Response, error) { return nil, to().Queue(r, mails.Digest{}) }),

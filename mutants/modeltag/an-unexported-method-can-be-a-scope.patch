@@ -3,7 +3,7 @@ an unexported method can be a scope
 Check: go test -count=1 ./modeltag
 
 diff --git a/modeltag/modeltag.go b/modeltag/modeltag.go
-index 9d6ec3cf9cd5..1215c6b34be9 100644
+index 4a1084741f36..091847a4cb7c 100644
 --- a/modeltag/modeltag.go
 +++ b/modeltag/modeltag.go
 @@ -329,7 +329,7 @@
@@ -14,4 +14,4 @@ index 9d6ec3cf9cd5..1215c6b34be9 100644
 +	if false {
  		return "the framework finds only an exported method: start its name with a capital"
  	}
- 	none := related.Obj().Name() + " has no method with this signature"
+ 	if hint.Editable(pass, related) {

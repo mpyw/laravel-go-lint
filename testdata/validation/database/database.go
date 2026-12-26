@@ -138,23 +138,23 @@ func named(q *model.Builder[Tag]) *model.Builder[Tag] { return q.Where("name", "
 var Rules = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Unique("tags", "id"))) // want `rule\.Unique on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Unique("tags", "id"))) // want `rule\.Unique on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Exists[Tag]())) // want `model\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Exists[Tag]())) // want `model\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Exists[Tag]("id"))) // want `model\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Exists[Tag]("id"))) // want `model\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Unique[Tag]("id"))) // want `model\.Unique on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Unique[Tag]("id"))) // want `model\.Unique on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagID: 1}
@@ -179,25 +179,25 @@ var Rules = []Case{
 	// The rule takes the column from the field's name, and an element has none.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Names: []string{"a"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Names, model.Unique[Tag]())) // want `model\.Unique on database\.post\.names fails for every value, without a query: it can't compare \[\]string with a column; use rule\.Each to check each element, and name the column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Names, model.Unique[Tag]())) // want `model\.Unique on database\.post\.names fails for every value, since it can't compare \[\]string with a column: put it in rule\.Each, and name the column$`
 	},
 
 	// Each method of a rule returns a copy that compares the same value.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Unique("tags", "id").Ignore(1).IgnoreCase().Where("team_id", 1).WhereGroup(open).Message("Wrong."))) // want `rule\.Unique on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Unique("tags", "id").Ignore(1).IgnoreCase().Where("team_id", 1).WhereGroup(open).Message("Wrong."))) // want `rule\.Unique on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id").Where("team_id", 1).WhereGroup(open).Message("Wrong."))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id").Where("team_id", 1).WhereGroup(open).Message("Wrong."))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Unique[Tag]("id").Ignore(1).IgnoreCase().Where("name", "a").WhereGroup(named).Message("Wrong."))) // want `model\.Unique on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Unique[Tag]("id").Ignore(1).IgnoreCase().Where("name", "a").WhereGroup(named).Message("Wrong."))) // want `model\.Unique on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Exists[Tag]().Where("name", "a").WhereGroup(named).Message("Wrong."))) // want `model\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Exists[Tag]().Where("name", "a").WhereGroup(named).Message("Wrong."))) // want `model\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagID: 1}
@@ -219,19 +219,19 @@ var Rules = []Case{
 	// The rules around it.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Required, rule.Max(3), rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Required, rule.Max(3), rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.When(yes, rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.When(yes, rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Message(rule.Exists("tags", "id"), "Wrong."))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Message(rule.Exists("tags", "id"), "Wrong."))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Lines: [][]string{{"a"}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Lines, rule.Each(rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.Lines\.\* fails for every value, without a query: it can't compare \[\]string with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Lines, rule.Each(rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.Lines\.\* fails for every value, since it can't compare \[\]string with a column: put it in rule\.Each$`
 	},
 }
 
@@ -239,107 +239,107 @@ var Rules = []Case{
 var Fields = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Codes, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Codes fails for every value, without a query: it can't compare \[2\]int with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Codes, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Codes fails for every value, since it can't compare \[2\]int with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Lists: &[]string{"a"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Lists, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Lists fails for every value, without a query: it can't compare \*\[\]string with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Lists, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Lists fails for every value, since it can't compare \*\[\]string with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Labels: validation.Sometimes[*[]string]{Value: &[]string{"a"}, Present: true}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Labels, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Labels fails for every value, without a query: it can't compare validation\.Sometimes\[\*\[\]string\] with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Labels, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Labels fails for every value, since it can't compare validation\.Sometimes\[\*\[\]string\] with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Meta: map[string]string{"a": "b"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Meta, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Meta fails for every value, without a query: it can't compare map\[string\]string with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Meta, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Meta fails for every value, since it can't compare map\[string\]string with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Keys: []uuid.UUID{{}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Keys, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Keys fails for every value, without a query: it can't compare \[\]uuid\.UUID with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Keys, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Keys fails for every value, since it can't compare \[\]uuid\.UUID with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Written: written{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Written, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Written fails for every value, without a query: it can't compare database\.written with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Written, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Written fails for every value, since it can't compare database\.written with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Scanned: scanned{1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Scanned, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Scanned fails for every value, without a query: it can't compare database\.scanned with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Scanned, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Scanned fails for every value, since it can't compare database\.scanned with a column: put it in rule\.Each$`
 	},
 	// An empty list is a value.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{}}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 
 	// The rule can't compare an element either, or isn't known to, or rule.Each
 	// takes no field of the type.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Scores: map[int]int{1: 1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Scores, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Scores fails for every value, without a query: it can't compare map\[int\]int with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Scores, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Scores fails for every value, since it can't compare map\[int\]int with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Lines: [][]string{{"a"}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Lines, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Lines fails for every value, without a query: it can't compare \[\]\[\]string with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Lines, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Lines fails for every value, since it can't compare \[\]\[\]string with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Any: []any{"a"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Any, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Any fails for every value, without a query: it can't compare \[\]interface \{\} with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Any, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Any fails for every value, since it can't compare \[\]interface \{\} with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Authors: []author{{}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Authors fails for every value, without a query: it can't compare \[\]database\.author with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Authors fails for every value, since it can't compare \[\]database\.author with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Pointeds: []pointed{{}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Pointeds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Pointeds fails for every value, without a query: it can't compare \[\]database\.pointed with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Pointeds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Pointeds fails for every value, since it can't compare \[\]database\.pointed with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Odds: []strange{{1}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Odds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Odds fails for every value, without a query: it can't compare \[\]database\.strange with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Odds, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Odds fails for every value, since it can't compare \[\]database\.strange with a column$`
 	},
 	// Bytes are one value, though the rule compares a byte.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Raw: []byte("a")}
-		return validation.Validate(ctx, &f, rule.Field(&f.Raw, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Raw fails for every value, without a query: it can't compare \[\]uint8 with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Raw, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Raw fails for every value, since it can't compare \[\]uint8 with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Digest, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Digest fails for every value, without a query: it can't compare \[32\]uint8 with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Digest, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Digest fails for every value, since it can't compare \[32\]uint8 with a column$`
 	},
 
 	// A struct is a value even when nothing in it is set.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, without a query, since it can't compare a struct with a column: give the rule to the field of database\.author whose value the column holds$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, since it can't compare a struct with a column: give the rule to a field of database\.author$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Editor: &author{}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Editor, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Editor fails for every value, without a query: it can't compare \*database\.author with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Editor, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Editor fails for every value, since it can't compare \*database\.author with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Late: validation.Sometimes[author]{Present: true}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Late, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Late fails for every value, without a query: it can't compare validation\.Sometimes\[example\.com/app/validation/database\.author\] with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Late, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Late fails for every value, since it can't compare validation\.Sometimes\[example\.com/app/validation/database\.author\] with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Crew, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Crew fails for every value, without a query: it can't compare database\.crew with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Crew, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Crew fails for every value, since it can't compare database\.crew with a column$`
 	},
 	// No pointer leads to a field of an element.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Authors: []author{{}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Each(rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.Authors\.\* fails for every value, without a query: it can't compare database\.author with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Each(rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.Authors\.\* fails for every value, since it can't compare database\.author with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Stamp: stamp(time.Now())}
-		return validation.Validate(ctx, &f, rule.Field(&f.Stamp, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Stamp fails for every value, without a query: it can't compare database\.stamp with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Stamp, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Stamp fails for every value, since it can't compare database\.stamp with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Total: big.NewInt(1)}
-		return validation.Validate(ctx, &f, rule.Field(&f.Total, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Total fails for every value, without a query: it can't compare \*big\.Int with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Total, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Total fails for every value, since it can't compare \*big\.Int with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Ratio: 1}
-		return validation.Validate(ctx, &f, rule.Field(&f.Ratio, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Ratio fails for every value, without a query: it can't compare complex128 with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Ratio, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Ratio fails for every value, since it can't compare complex128 with a column$`
 	},
 
 	// These have a value to compare.
@@ -458,17 +458,17 @@ var Elements = []Case{
 var Inputs = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{1}}
-		rules := validation.For(&f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		rules := validation.For(&f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 		return validation.Validator{Rules: rules}.Validate(ctx, validation.Input{Target: &f, Data: map[string]any{"tag_ids": []any{1.0}}})
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{TagIDs: []int64{}}
-		rules := validation.For(&f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		rules := validation.For(&f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 		return validation.Validator{Rules: rules}.Validate(ctx, validation.Input{Target: &f, Data: map[string]any{"tag_ids": []any{}}})
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Author: author{Name: "a"}}
-		rules := validation.For(&f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, without a query, since it can't compare a struct with a column: give the rule to the field of database\.author whose value the column holds$`
+		rules := validation.For(&f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, since it can't compare a struct with a column: give the rule to a field of database\.author$`
 		return validation.Validator{Rules: rules}.Validate(ctx, validation.Input{Target: &f, Data: map[string]any{"author": map[string]any{"Name": "a"}}})
 	},
 	func(ctx context.Context) (validation.Errors, error) {
@@ -483,19 +483,19 @@ var Inputs = []Case{
 var Skipped = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Editor, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Editor fails for every value, without a query: it can't compare \*database\.author with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Editor, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Editor fails for every value, since it can't compare \*database\.author with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Labels, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Labels fails for every value, without a query: it can't compare validation\.Sometimes\[\*\[\]string\] with a column; use rule\.Each to check each element$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Labels, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Labels fails for every value, since it can't compare validation\.Sometimes\[\*\[\]string\] with a column: put it in rule\.Each$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		rules := validation.For(&f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element$`
+		rules := validation.For(&f, rule.Field(&f.TagIDs, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each$`
 		return validation.Validator{Rules: rules}.Validate(ctx, validation.Input{Target: &f, Data: map[string]any{"tag_ids": nil}})
 	},
 }
@@ -506,5 +506,5 @@ var Skipped = []Case{
 func later(ctx context.Context) (validation.Errors, error) {
 	f := post{TagIDs: []int64{1}}
 
-	return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Unique[Tag]())) // want `model\.Unique on database\.post\.tag_ids fails for every value, without a query: it can't compare \[\]int64 with a column; use rule\.Each to check each element, and name the column$`
+	return validation.Validate(ctx, &f, rule.Field(&f.TagIDs, model.Unique[Tag]())) // want `model\.Unique on database\.post\.tag_ids fails for every value, since it can't compare \[\]int64 with a column: put it in rule\.Each, and name the column$`
 }

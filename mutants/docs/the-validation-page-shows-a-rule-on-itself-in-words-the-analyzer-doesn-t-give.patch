@@ -3,15 +3,15 @@ the validation page shows a rule on itself in words the analyzer doesn't give
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/validation.md b/docs/validation.md
-index f2bdf33d38bf..52cc752610aa 100644
+index edac8a3b6050..528d93ef414a 100644
 --- a/docs/validation.md
 +++ b/docs/validation.md
-@@ -926,7 +926,7 @@
+@@ -1017,7 +1017,7 @@
  ```
  
  </td>
--<td><code>rule.Distinct on requests.OrderLine.SKU never fails, since it compares only the values that one rule.Each gives it, and here no rule.Each does</code></td>
-+<td><code>rule.Distinct on requests.OrderLine.SKU never fails as it compares only the values that one rule.Each gives it, and here no rule.Each does</code></td>
+-<td><code>rule.Distinct on requests.OrderLine.SKU never fails, since it compares values only inside rule.Each</code></td>
++<td><code>rule.Distinct on requests.OrderLine.SKU never fails as it compares values only inside rule.Each</code></td>
  </tr>
  </tbody>
  </table>

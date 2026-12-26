@@ -23,6 +23,8 @@ What the framework says depends on `laravel.Options.Jobs`. When the job isn't th
 
 Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-never-calls).
 
+A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a job, declare the method as `Handle(ctx context.Context) error`.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -41,7 +43,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.SendMail fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>every dispatch of requests.SendMail fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -59,7 +61,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.ImportChunk fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>every dispatch of requests.ImportChunk fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -74,7 +76,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.SendDigest fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>every dispatch of requests.SendDigest fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -112,7 +114,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.Cleanup fails, since its Handle method has another signature than the queue's: declare it as Handle(ctx context.Context) error</code></td>
+<td><code>every dispatch of requests.Cleanup fails, since its Handle method has the wrong signature: declare it as Handle(ctx context.Context) error</code></td>
 </tr>
 <tr>
 <td>
@@ -150,7 +152,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.ImportFinished fails, since it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch</code></td>
+<td><code>every dispatch of requests.ImportFinished fails, since it is a callback, not a job: give it to a batch's Then</code></td>
 </tr>
 <tr>
 <td>
@@ -165,7 +167,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.Checkout fails, since its Handle method is a workflow's: start it with workflow.Start, or declare it as Handle(ctx context.Context) error</code></td>
+<td><code>every dispatch of requests.Checkout fails, since it is a workflow: start it with workflow.Start</code></td>
 </tr>
 <tr>
 <td>
@@ -198,7 +200,7 @@ Two fixes are right for a `Handle` with a pointer receiver. The examples give it
 ```
 
 </td>
-<td><code>every dispatch of requests.Resizes fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to []requests.Resize</code></td>
+<td><code>every dispatch of requests.Resizes fails, since the queue doesn't look into a slice whose type has a name: convert it to []requests.Resize</code></td>
 </tr>
 </tbody>
 </table>
@@ -243,7 +245,7 @@ After "it takes" stands the signature that the framework wants, not the one that
 ```
 
 </td>
-<td><code>requests.SendMail isn't a job or a callback: give it a method Handle(ctx context.Context) error (its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer)</code></td>
+<td><code>requests.SendMail isn't a job or a callback: give it a method Handle(ctx context.Context) error (its Handle method has a pointer receiver: give the method a value receiver)</code></td>
 </tr>
 <tr>
 <td>
@@ -437,7 +439,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the JobOptions method of requests.ProcessPodcast, since it has a pointer receiver and the job is a value, so the job gets the default options, such as a single try: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>requests.ProcessPodcast runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -458,7 +460,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the Middleware method of requests.SyncContacts, since it has a pointer receiver and the job is a value, so the job runs without its middleware: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>requests.SyncContacts runs without its middleware, since its Middleware method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -479,7 +481,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the Failed method of requests.Charge, since it has a pointer receiver and the job is a value, so nothing runs when the job fails for good: give the Failed method of requests.Notifies a value receiver, or list and dispatch a pointer</code></td>
+<td><code>nothing of its own runs when requests.Charge fails for good, since its Failed method has a pointer receiver and the job is a value: give the Failed method of requests.Notifies a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -496,7 +498,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the JobName method of requests.Charge, since it has a pointer receiver and the job is a value, so the job is stored under the name of its type: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>requests.Charge is stored under the name of its type, since its JobName method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -517,7 +519,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the UniqueID method of requests.UpdateIndex, since it has a pointer receiver and the job is a value, so a unique job has one lock for all its values: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>a unique requests.UpdateIndex blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -538,7 +540,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the DebounceID method of requests.UpdateIndex, since it has a pointer receiver and the job is a value, so a debounced job gives way to the next one with any values: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>a debounced requests.UpdateIndex replaces the one that waits, whatever its values, since its DebounceID method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -557,7 +559,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the JobOptions method of requests.ProcessPodcast, since it has another signature, so the job gets the default options, such as a single try: declare it as JobOptions() queue.Options</code></td>
+<td><code>requests.ProcessPodcast runs with the default options, such as a single try, since its JobOptions method has the wrong signature: declare it as JobOptions() queue.Options</code></td>
 </tr>
 <tr>
 <td>
@@ -578,7 +580,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 ```
 
 </td>
-<td><code>the queue never calls the DebounceID method of requests.UpdateIndex, since it has another signature, so a debounced job gives way to the next one with any values: declare it as DebounceID() string</code></td>
+<td><code>a debounced requests.UpdateIndex replaces the one that waits, whatever its values, since its DebounceID method has the wrong signature: declare it as DebounceID() string</code></td>
 </tr>
 </tbody>
 </table>
@@ -628,7 +630,7 @@ The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.
 ```
 
 </td>
-<td><code>*requests.SendMail isn't a job the application knows: add *requests.SendMail{} to laravel.Options.Jobs (the list has requests.SendMail{}, and can't have both: dispatch that)</code></td>
+<td><code>*requests.SendMail isn't a job the application knows: add *requests.SendMail{} to laravel.Options.Jobs (the list has requests.SendMail{}: don't add this, and dispatch that)</code></td>
 </tr>
 <tr>
 <td>
@@ -649,7 +651,7 @@ The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.
 ```
 
 </td>
-<td><code>requests.SendMail isn't a job the application knows: add requests.SendMail{} to laravel.Options.Jobs (the list has &amp;requests.SendMail{}, and can't have both: dispatch that)</code></td>
+<td><code>requests.SendMail isn't a job the application knows: add requests.SendMail{} to laravel.Options.Jobs (the list has &amp;requests.SendMail{}: don't add this, and dispatch that)</code></td>
 </tr>
 <tr>
 <td>
@@ -672,7 +674,7 @@ The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.
 ```
 
 </td>
-<td><code>*requests.ImportFinished isn't a job the application knows: add *requests.ImportFinished{} to laravel.Options.Jobs (the list has requests.ImportFinished{}, and can't have both: give that)</code></td>
+<td><code>*requests.ImportFinished isn't a job the application knows: add *requests.ImportFinished{} to laravel.Options.Jobs (the list has requests.ImportFinished{}: don't add this, and give that)</code></td>
 </tr>
 </tbody>
 </table>
@@ -718,7 +720,7 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 ```
 
 </td>
-<td><code>the queue never runs requests.ProcessPodcast again after this release, since it has no JobOptions method, and so a single try: declare JobOptions() queue.Options on requests.ProcessPodcast, and return a RetryFor, such as time.Hour, or a Tries of 2 or more</code></td>
+<td><code>requests.ProcessPodcast never runs again after this release, since a job has a single try by default: declare JobOptions() queue.Options on requests.ProcessPodcast, and return a RetryFor, such as time.Hour</code></td>
 </tr>
 <tr>
 <td>
@@ -745,7 +747,7 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 ```
 
 </td>
-<td><code>the queue never runs requests.SyncContacts again after this middleware releases it, since its JobOptions method allows a single try: set RetryFor, such as time.Hour, or a Tries of 2 or more, in the JobOptions method of requests.SyncContacts</code></td>
+<td><code>requests.SyncContacts never runs again after this middleware releases it, since its JobOptions method allows a single try: set RetryFor there, such as time.Hour</code></td>
 </tr>
 </tbody>
 </table>
@@ -782,7 +784,7 @@ In PHP, `queue:work --tries=3` gives each job three tries, so `$backoff = 10` on
 ```
 
 </td>
-<td><code>the queue never waits for this Backoff, since these options allow a single try, and a Backoff is the wait before the next: set Tries to 2 or more beside it, or RetryFor, such as time.Hour</code></td>
+<td><code>this Backoff is never used, since these options allow a single try: set Tries to 2 or more</code></td>
 </tr>
 <tr>
 <td>
@@ -801,7 +803,7 @@ In PHP, `queue:work --tries=3` gives each job three tries, so `$backoff = 10` on
 ```
 
 </td>
-<td><code>this MaxErrors changes nothing, since these options allow a single try, so the first error is the last: set Tries to 3 or more beside it, or RetryFor, such as time.Hour</code><br>With a <code>RetryFor</code>, the job runs again until it has failed three times, or until the hour is over.</td>
+<td><code>this MaxErrors does nothing, since these options allow a single try: set Tries to 3 or more</code><br>With a <code>RetryFor</code>, the job runs again until it has failed three times, or until the hour is over.</td>
 </tr>
 </tbody>
 </table>
@@ -843,7 +845,7 @@ A job with `DebounceFor` waits, and a later dispatch with the same ID removes it
 ```
 
 </td>
-<td><code>a dispatch of CountComments removes the one that still waits, also one for another PostID, since CountComments has no DebounceID: declare DebounceID() string on CountComments that returns the PostID as text</code></td>
+<td><code>a dispatch of CountComments replaces the waiting one of any other PostID, since CountComments has no DebounceID: declare DebounceID() string on CountComments, and return the PostID as text</code></td>
 </tr>
 </tbody>
 </table>
@@ -1131,7 +1133,7 @@ The framework finds a workflow's methods as the queue finds a job's: `workflows.
 
 #### A workflow that the framework can't run
 
-`laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error, with a hint in parentheses as for a [listed job](#a-listed-job-that-stops-the-boot).
+`laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error, with a hint in parentheses as for a [listed job](#a-listed-job-that-stops-the-boot). A type whose `Handle` takes a `context.Context` is a job. When you meant a workflow, declare the method as `Handle(run *workflow.Run) error`.
 
 A start of such a type fails whether or not the application lists it. When it doesn't, the error says only to list the type. So the report on a start says why in the analyzer's own words.
 
@@ -1155,7 +1157,7 @@ A start of such a type fails whether or not the application lists it. When it do
 ```
 
 </td>
-<td><code>requests.OnboardUser isn't a workflow: give it a method Handle(run *workflow.Run) error (its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer)</code></td>
+<td><code>requests.OnboardUser isn't a workflow: give it a method Handle(run *workflow.Run) error (its Handle method has a pointer receiver: give the method a value receiver)</code></td>
 </tr>
 <tr>
 <td>
@@ -1170,7 +1172,7 @@ A start of such a type fails whether or not the application lists it. When it do
 ```
 
 </td>
-<td><code>every start of requests.OnboardUser fails, since its Handle method has a pointer receiver and the workflow is a value: give the method a value receiver, or list and start a pointer</code></td>
+<td><code>every start of requests.OnboardUser fails, since its Handle method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -1202,7 +1204,7 @@ A start of such a type fails whether or not the application lists it. When it do
 ```
 
 </td>
-<td><code>every start of requests.Checkout fails, since its Handle method is a job's: declare it as Handle(run *workflow.Run) error, or dispatch it with queue.Dispatch</code></td>
+<td><code>every start of requests.Checkout fails, since it is a job: dispatch it with queue.Dispatch</code></td>
 </tr>
 <tr>
 <td>
@@ -1259,7 +1261,7 @@ A start of such a type fails whether or not the application lists it. When it do
 ```
 
 </td>
-<td><code>every start of requests.Checkout fails, since its Failed method has another signature than the framework's: declare it as Failed(ctx context.Context, err error) error</code></td>
+<td><code>every start of requests.Checkout fails, since its Failed method has the wrong signature: declare it as Failed(ctx context.Context, err error) error</code></td>
 </tr>
 <tr>
 <td>
@@ -1521,7 +1523,7 @@ A run suspends by ending the goroutine that reached a step, a sleep, or a wait. 
 ```
 
 </td>
-<td><code>the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle</code></td>
+<td><code>the run can end without this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle</code></td>
 </tr>
 </tbody>
 </table>
@@ -1606,7 +1608,7 @@ No other work outside a step is looked at: not a notification, a `Mailer` such a
 ```
 
 </td>
-<td><code>mail.Send runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step</code></td>
+<td><code>mail.Send runs a second time after run.Sleep, since Handle then starts again from the top: call it in run.Do, with the context of the step</code></td>
 </tr>
 </tbody>
 </table>
@@ -1663,7 +1665,7 @@ A job's field that is tagged `queue:"model"` is stored as the model's ID, and th
 
 #### A method that the framework never calls
 
-The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there.
+The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there. Without `WorkflowOptions`, for example, it has no queue of its own.
 
 <table>
 <thead>
@@ -1687,7 +1689,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td><code>the framework never calls the WorkflowOptions method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so the workflow gets the default options, without a queue of its own: give the method a value receiver, or list and start a pointer</code></td>
+<td><code>requests.Checkout runs with the default options, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -1706,7 +1708,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td><code>the framework never calls the WorkflowName method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so its runs are stored under the name of its type: give the method a value receiver, or list and start a pointer</code></td>
+<td><code>requests.Checkout is stored under the name of its type, since its WorkflowName method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -1725,7 +1727,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td><code>the framework never calls the Failed method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so nothing of its own runs when a run fails for good: give the method a value receiver, or list and start a pointer</code></td>
+<td><code>nothing of its own runs when requests.Checkout fails for good, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -1743,7 +1745,7 @@ The framework says nothing when a value lacks one of these, or when a `WorkflowO
 ```
 
 </td>
-<td><code>the framework never calls the WorkflowOptions method of requests.Checkout, since it has another signature, so the workflow gets the default options, without a queue of its own: declare it as WorkflowOptions() workflow.Options</code></td>
+<td><code>requests.Checkout runs with the default options, since its WorkflowOptions method has the wrong signature: declare it as WorkflowOptions() workflow.Options</code></td>
 </tr>
 </tbody>
 </table>
@@ -1785,7 +1787,7 @@ As for a [job](#a-job-in-a-form-that-the-application-doesnt-know), a value and a
 ```
 
 </td>
-<td><code>*requests.Checkout isn't a workflow the application knows: add *requests.Checkout{} to laravel.Options.Workflows (the list has requests.Checkout{}, and can't have both: start that)</code></td>
+<td><code>*requests.Checkout isn't a workflow the application knows: add *requests.Checkout{} to laravel.Options.Workflows (the list has requests.Checkout{}: don't add this, and start that)</code></td>
 </tr>
 </tbody>
 </table>

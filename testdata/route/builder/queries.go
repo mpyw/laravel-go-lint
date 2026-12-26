@@ -16,21 +16,21 @@ import (
 // column team_id.
 var Queries = []Case[*db.Query]{
 	{
-		func(q *db.Query) { q.Where("status", "=", "live") }, // want "Where returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+		func(q *db.Query) { q.Where("status", "=", "live") }, // want "this Where changes nothing, since it returns a new query, which is dropped: use the query it returns"
 		func(q *db.Query) *db.Query { return q.Where("status", "=", "live") },
 	},
 	{
-		func(q *db.Query) { q.Where("status", "=", "live").Limit(5) }, // want "Limit returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+		func(q *db.Query) { q.Where("status", "=", "live").Limit(5) }, // want "this Limit changes nothing, since it returns a new query, which is dropped: use the query it returns"
 		func(q *db.Query) *db.Query { return q.Where("status", "=", "live").Limit(5) },
 	},
 	{
-		func(q *db.Query) { q.WhereEqIf(true, "status", "live") }, // want "WhereEqIf returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+		func(q *db.Query) { q.WhereEqIf(true, "status", "live") }, // want "this WhereEqIf changes nothing, since it returns a new query, which is dropped: use the query it returns"
 		func(q *db.Query) *db.Query { return q.WhereEqIf(true, "status", "live") },
 	},
 	// The function of a group only adds to the query that it returns.
 	{
 		func(q *db.Query) {
-			q.WhereGroup( // want "WhereGroup returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+			q.WhereGroup( // want "this WhereGroup changes nothing, since it returns a new query, which is dropped: use the query it returns"
 				func(q *db.Query) *db.Query {
 					votes := int64(100)
 					votes++
@@ -48,7 +48,7 @@ var Queries = []Case[*db.Query]{
 	},
 	{
 		func(q *db.Query) {
-			(*db.Query).WhereGroup(q, // want "WhereGroup returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+			(*db.Query).WhereGroup(q, // want "this WhereGroup changes nothing, since it returns a new query, which is dropped: use the query it returns"
 				func(q *db.Query) *db.Query { return q.Where("votes", ">", 100) })
 		},
 		func(q *db.Query) *db.Query {
@@ -58,7 +58,7 @@ var Queries = []Case[*db.Query]{
 	// Only this function has the new query.
 	{
 		func(q *db.Query) {
-			q = q.Where("status", "=", "live") // want "this call of Where has no effect, since nothing uses the new query that it gives q"
+			q = q.Where("status", "=", "live") // want "this Where changes nothing, since nothing uses the new q"
 		},
 		func(q *db.Query) *db.Query {
 			q = q.Where("status", "=", "live")
@@ -69,7 +69,7 @@ var Queries = []Case[*db.Query]{
 	{
 		func(q *db.Query) {
 			if q := q.Latest("id"); true {
-				q = q.OrderBy("title").Limit(3) // want "this call of Limit has no effect, since nothing uses the new query that it gives q"
+				q = q.OrderBy("title").Limit(3) // want "this Limit changes nothing, since nothing uses the new q"
 			}
 		},
 		func(q *db.Query) *db.Query {
@@ -91,16 +91,16 @@ type Post struct {
 // Models are methods of a query of Post, which has the condition of Queries.
 var Models = []Case[*model.Builder[Post]]{
 	{
-		func(q *model.Builder[Post]) { q.Where("status", "=", "live") }, // want "Where returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns"
+		func(q *model.Builder[Post]) { q.Where("status", "=", "live") }, // want "this Where changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
 		func(q *model.Builder[Post]) *model.Builder[Post] { return q.Where("status", "=", "live") },
 	},
 	{
-		func(q *model.Builder[Post]) { q.Latest("id") }, // want "Latest returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns"
+		func(q *model.Builder[Post]) { q.Latest("id") }, // want "this Latest changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
 		func(q *model.Builder[Post]) *model.Builder[Post] { return q.Latest("id") },
 	},
 	{
 		func(q *model.Builder[Post]) {
-			q.When(true, // want "When returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns"
+			q.When(true, // want "this When changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
 				func(q *model.Builder[Post]) *model.Builder[Post] { return q.Where("votes", ">", 100) })
 		},
 		func(q *model.Builder[Post]) *model.Builder[Post] {
@@ -114,8 +114,8 @@ var Models = []Case[*model.Builder[Post]]{
 var Groups = []struct{ Drop, Keep func(*db.Query) *db.Query }{
 	{
 		func(q *db.Query) *db.Query {
-			q.Where("votes", ">", 100)     // want "Where returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
-			q.OrWhere("pinned", "=", true) // want "OrWhere returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+			q.Where("votes", ">", 100)     // want "this Where changes nothing, since it returns a new query, which is dropped: write q = q\\.Where\\(…\\)"
+			q.OrWhere("pinned", "=", true) // want "this OrWhere changes nothing, since it returns a new query, which is dropped: write q = q\\.OrWhere\\(…\\)"
 
 			return q
 		},
@@ -126,11 +126,11 @@ var Groups = []struct{ Drop, Keep func(*db.Query) *db.Query }{
 // Pages are methods of a page of posts.
 var Pages = []Case[*pagination.Paginator[Post]]{
 	{
-		func(p *pagination.Paginator[Post]) { p.WithPath("/admin/posts") }, // want "WithPath returns a new paginator and leaves the old one as it was, so this call has no effect: use the paginator it returns"
+		func(p *pagination.Paginator[Post]) { p.WithPath("/admin/posts") }, // want "this WithPath changes nothing, since it returns a new paginator, which is dropped: use the paginator it returns"
 		func(p *pagination.Paginator[Post]) *pagination.Paginator[Post] { return p.WithPath("/admin/posts") },
 	},
 	{
-		func(p *pagination.Paginator[Post]) { p.Appends(map[string][]string{"sort": {"votes"}}) }, // want "Appends returns a new paginator and leaves the old one as it was, so this call has no effect: use the paginator it returns"
+		func(p *pagination.Paginator[Post]) { p.Appends(map[string][]string{"sort": {"votes"}}) }, // want "this Appends changes nothing, since it returns a new paginator, which is dropped: use the paginator it returns"
 		func(p *pagination.Paginator[Post]) *pagination.Paginator[Post] {
 			return p.Appends(map[string][]string{"sort": {"votes"}})
 		},
@@ -140,7 +140,7 @@ var Pages = []Case[*pagination.Paginator[Post]]{
 // Dates are methods of a date.
 var Dates = []Case[date.Date]{
 	{
-		func(d date.Date) { d.AddDays(7) }, // want "AddDays returns a new date and leaves the old one as it was, so this call has no effect: use the date it returns"
+		func(d date.Date) { d.AddDays(7) }, // want "this AddDays changes nothing, since it returns a new date, which is dropped: use the date it returns"
 		func(d date.Date) date.Date { return d.AddDays(7) },
 	},
 }
@@ -148,11 +148,11 @@ var Dates = []Case[date.Date]{
 // Decimals are methods of a decimal number.
 var Decimals = []Case[numeric.Decimal]{
 	{
-		func(n numeric.Decimal) { n.Add(numeric.FromInt(5)) }, // want "Add returns a new decimal and leaves the old one as it was, so this call has no effect: use the decimal it returns"
+		func(n numeric.Decimal) { n.Add(numeric.FromInt(5)) }, // want "this Add changes nothing, since it returns a new decimal, which is dropped: use the decimal it returns"
 		func(n numeric.Decimal) numeric.Decimal { return n.Add(numeric.FromInt(5)) },
 	},
 	{
-		func(n numeric.Decimal) { n.Round(0) }, // want "Round returns a new decimal and leaves the old one as it was, so this call has no effect: use the decimal it returns"
+		func(n numeric.Decimal) { n.Round(0) }, // want "this Round changes nothing, since it returns a new decimal, which is dropped: use the decimal it returns"
 		func(n numeric.Decimal) numeric.Decimal { return n.Round(0) },
 	},
 }
@@ -164,7 +164,7 @@ var errSecret = errors.New("secret")
 var Answers = []struct{ Drop, Keep web.Handler }{
 	{
 		func(*web.Request) *web.Response {
-			web.JSON(map[string]bool{"closed": true}) // want "JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
+			web.JSON(map[string]bool{"closed": true}) // want "this JSON sends nothing, since its response isn't returned: return it"
 
 			return web.Text("the secret")
 		},
@@ -172,7 +172,7 @@ var Answers = []struct{ Drop, Keep web.Handler }{
 	},
 	{
 		func(*web.Request) *web.Response {
-			web.NoContent() // want "NoContent only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
+			web.NoContent() // want "this NoContent sends nothing, since its response isn't returned: return it"
 
 			return web.Text("the secret")
 		},
@@ -185,7 +185,7 @@ var Answers = []struct{ Drop, Keep web.Handler }{
 var Verdicts = []struct{ Drop, Keep func() error }{
 	{
 		func() error {
-			queue.Delete() // want "Delete only returns an error, so this call has no effect, and the code after it runs: return the error"
+			queue.Delete() // want "this Delete does nothing, since its error isn't returned: return it"
 
 			return nil
 		},
@@ -193,7 +193,7 @@ var Verdicts = []struct{ Drop, Keep func() error }{
 	},
 	{
 		func() error {
-			queue.Release(60) // want "Release only returns an error, so this call has no effect, and the code after it runs: return the error"
+			queue.Release(60) // want "this Release does nothing, since its error isn't returned: return it"
 
 			return nil
 		},
@@ -201,7 +201,7 @@ var Verdicts = []struct{ Drop, Keep func() error }{
 	},
 	{
 		func() error {
-			queue.Fail(errSecret) // want "Fail only returns an error, so this call has no effect, and the code after it runs: return the error"
+			queue.Fail(errSecret) // want "this Fail does nothing, since its error isn't returned: return it"
 
 			return nil
 		},
@@ -210,7 +210,7 @@ var Verdicts = []struct{ Drop, Keep func() error }{
 	// A deferred call runs once the function has gone on.
 	{
 		func() error {
-			defer queue.Release(60) // want "Release only returns an error, so this call has no effect, and the code after it runs$"
+			defer queue.Release(60) // want "this Release does nothing, since its error isn't returned$"
 
 			return nil
 		},
@@ -221,9 +221,9 @@ var Verdicts = []struct{ Drop, Keep func() error }{
 // Without are functions that can't return what they make.
 var Without = []func(){
 	func() {
-		queue.Release(60) // want "Release only returns an error, so this call has no effect, and the code after it runs$"
+		queue.Release(60) // want "this Release does nothing, since its error isn't returned$"
 	},
 	func() {
-		web.JSON("closed") // want "JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs$"
+		web.JSON("closed") // want "this JSON sends nothing, since its response isn't returned$"
 	},
 }

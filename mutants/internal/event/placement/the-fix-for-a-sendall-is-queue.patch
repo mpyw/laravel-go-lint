@@ -3,7 +3,7 @@ the fix for a SendAll is Queue
 Check: go test -count=1 ./queuedmessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
-index 841b8e251d87..2d54f8c55a1d 100644
+index 7b0e39d5a750..be91a61e2124 100644
 --- a/internal/event/placement/placement.go
 +++ b/internal/event/placement/placement.go
 @@ -45,7 +45,7 @@
@@ -12,6 +12,6 @@ index 841b8e251d87..2d54f8c55a1d 100644
  		if names := placed(pass.TypesInfo, selector.X); len(names) > 0 {
 -			queue := "Queue" + strings.TrimPrefix(fn.Name(), "Send")
 +			queue := "Queue"
- 			set := strings.Join(names, " and ") + " set"
- 			if len(names) == 1 {
- 				set += "s"
+ 			pass.ReportRangef(selector.Sel, "%s sends %s at once, since only %s reads %s: call %[3]s",
+ 				fn.Name(), senders[fn.Pkg().Path()], queue, strings.Join(names, " and "))
+ 		}

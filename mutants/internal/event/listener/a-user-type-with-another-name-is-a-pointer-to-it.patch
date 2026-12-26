@@ -3,10 +3,11 @@ a user type with another name is a pointer to it
 Check: go test -count=1 -run TestAliasesChangeNoReport ./internal/correct
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index e4f41342aa93..3de76a575f31 100644
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
-@@ -174,7 +174,7 @@
- 		return fmt.Sprintf("it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", event.Obj().Name())
+@@ -160,7 +160,7 @@
+ 		return fmt.Sprintf("no user who logs in has the type %s: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", given.Name(argument), event.Obj().Name())
  	}
  	right, _ := types.Instantiate(nil, event.Origin(), []types.Type{account}, false)
 -	if types.Identical(right, listened) || !types.Identical(argument, account) && guards(pass, argument) {

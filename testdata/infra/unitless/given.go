@@ -26,30 +26,30 @@ const (
 
 // given gives other parts of the framework durations.
 func given(ctx context.Context, cfg *config.Config, run *workflow.Run, store cache.Store, pair func() (int, time.Duration)) []any {
-	cfg.Session.Lifetime, cfg.Session.Driver = 120, "file"                // want `^Lifetime gets a duration of 120ns`
-	cfg.Session.Lifetime += 30                                            // want `^Lifetime gets a duration of 30ns`
-	(cfg.Session.Lifetime) -= 15                                          // want `^Lifetime gets a duration of 15ns`
-	_ = cache.Put(ctx, Name, 1, typed)                                    // want `^cache\.Put gets a duration of 60ns`
-	_ = cache.Put(ctx, Name, 1, twice)                                    // want `^cache\.Put gets a duration of 120ns`
-	_ = cache.Put(ctx, Name, 1, periods.Bare)                             // want `^cache\.Put gets a duration of 60ns`
-	link, err := urls.TemporarySignedRoute(ctx, "invoice", 3600, "id", 1) // want `^urls\.TemporarySignedRoute gets a duration of 3\.6µs`
-	_ = store.Put(ctx, Name, nil, 60)                                     // want `^Put gets a duration of 60ns`
-	_ = run.Sleep(30)                                                     // want `^Sleep gets a duration of 30ns`
-	client := httpclient.Retry(3, 100, 5*time.Second).Timeout(30)         // want `^httpclient\.Retry gets a duration of 100ns` `^Timeout gets a duration of 30ns`
+	cfg.Session.Lifetime, cfg.Session.Driver = 120, "file"                // want `^Lifetime gets 120 nanoseconds, since the number has no unit: write its unit, as in 120\*time\.Second`
+	cfg.Session.Lifetime += 30                                            // want `^Lifetime gets 30 nanoseconds, since the number has no unit: write its unit, as in 30\*time\.Second`
+	(cfg.Session.Lifetime) -= 15                                          // want `^Lifetime gets 15 nanoseconds, since the number has no unit: write its unit, as in 15\*time\.Second`
+	_ = cache.Put(ctx, Name, 1, typed)                                    // want `^cache\.Put gets 60 nanoseconds, since the number has no unit: write its unit, as in typed\*time\.Second`
+	_ = cache.Put(ctx, Name, 1, twice)                                    // want `^cache\.Put gets 120 nanoseconds, since the number has no unit: write its unit, as in twice\*time\.Second`
+	_ = cache.Put(ctx, Name, 1, periods.Bare)                             // want `^cache\.Put gets 60 nanoseconds, since the number has no unit: write its unit, as in periods\.Bare\*time\.Second`
+	link, err := urls.TemporarySignedRoute(ctx, "invoice", 3600, "id", 1) // want `^urls\.TemporarySignedRoute gets 3600 nanoseconds, since the number has no unit: write its unit, as in 3600\*time\.Second`
+	_ = store.Put(ctx, Name, nil, 60)                                     // want `^Put gets 60 nanoseconds, since the number has no unit: write its unit, as in 60\*time\.Second`
+	_ = run.Sleep(30)                                                     // want `^Sleep gets 30 nanoseconds, since the number has no unit: write its unit, as in 30\*time\.Second`
+	client := httpclient.Retry(3, 100, 5*time.Second).Timeout(30)         // want `^httpclient\.Retry gets 100 nanoseconds, since the number has no unit: write its unit, as in 100\*time\.Second` `^Timeout gets 30 nanoseconds, since the number has no unit: write its unit, as in 30\*time\.Second`
 
 	return []any{
 		link, err, client,
-		cookie.New("seen", "1", 31536000), // want `^cookie\.New gets a duration of 31\.536ms`
+		cookie.New("seen", "1", 31536000), // want `^cookie\.New gets 31536000 nanoseconds, since the number has no unit: write its unit, as in 31536000\*time\.Second`
 		queue.Options{
 			Tries:     3,
-			UniqueFor: 3600,                                       // want `^UniqueFor gets a duration of 3\.6µs`
-			Timeout:   (120),                                      // want `^Timeout gets a duration of 120ns`
-			Backoff:   []time.Duration{10, 1: 60, 2: time.Minute}, // want `^Backoff gets a duration of 10ns` `^Backoff gets a duration of 60ns`
+			UniqueFor: 3600,                                       // want `^UniqueFor gets 3600 nanoseconds, since the number has no unit: write its unit, as in 3600\*time\.Second`
+			Timeout:   (120),                                      // want `^Timeout gets 120 nanoseconds, since the number has no unit: write its unit, as in 120\*time\.Second`
+			Backoff:   []time.Duration{10, 1: 60, 2: time.Minute}, // want `^Backoff gets 10 nanoseconds, since the number has no unit: write its unit, as in 10\*time\.Second` `^Backoff gets 60 nanoseconds, since the number has no unit: write its unit, as in 60\*time\.Second`
 		},
-		cookie.New("seen", "1", 60),                                    // want `^cookie\.New gets a duration of 60ns`
-		middleware.CacheHeaders{MaxAge: 3600, SharedMaxAge: time.Hour}, // want `^MaxAge gets a duration of 3\.6µs`
-		queue.Release(10),                                              // want `^queue\.Release gets a duration of 10ns`
-		queue.Release(time.Duration(seconds)),                          // want `^queue\.Release gets a duration of 10ns`
+		cookie.New("seen", "1", 60),                                    // want `^cookie\.New gets 60 nanoseconds, since the number has no unit: write its unit, as in 60\*time\.Second`
+		middleware.CacheHeaders{MaxAge: 3600, SharedMaxAge: time.Hour}, // want `^MaxAge gets 3600 nanoseconds, since the number has no unit: write its unit, as in 3600\*time\.Second`
+		queue.Release(10),                                              // want `^queue\.Release gets 10 nanoseconds, since the number has no unit: write its unit, as in 10\*time\.Second`
+		queue.Release(time.Duration(seconds)),                          // want `^queue\.Release gets 10 nanoseconds, since the number has no unit: write its unit, as in time\.Duration\(seconds\)\*time\.Second`
 
 		// These have a unit, or may have, or are meant in nanoseconds.
 		queue.Release(time.Duration(micros)),

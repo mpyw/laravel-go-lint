@@ -3,14 +3,14 @@ a limit that a paginator ignores has no want
 Check: cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle
 
 diff --git a/testdata/search/limited/limited.go b/testdata/search/limited/limited.go
-index 4002114588d2..b781b519042d 100644
+index 50b1e786a2ac..689278bb5572 100644
 --- a/testdata/search/limited/limited.go
 +++ b/testdata/search/limited/limited.go
 @@ -15,7 +15,7 @@
  // follows. The table has five.
  var Searches = []func(ctx context.Context) (n int, more bool, err error){
  	func(ctx context.Context) (int, bool, error) {
--		found, err := search.Query[models.Ticket]("").Limit(2).Paginate(ctx, pagination.Page{Number: 1, Size: 3}) // want `Limit has no effect on this search, since Paginate has a page size of its own, and its pages go on past the limit$`
+-		found, err := search.Query[models.Ticket]("").Limit(2).Paginate(ctx, pagination.Page{Number: 1, Size: 3}) // want `Limit does nothing here, since Paginate goes on past it, page by page$`
 +		found, err := search.Query[models.Ticket]("").Limit(2).Paginate(ctx, pagination.Page{Number: 1, Size: 3})
  		if err != nil {
  			return 0, false, err

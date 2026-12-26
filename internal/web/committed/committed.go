@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -24,7 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-const words = "this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web.Fail is given, and call web.Fail outside the transaction"
+const words = "the transaction isn't rolled back here, since its function returns a nil error: return %s, and call web.Fail outside the transaction"
 
 // transactions are the functions that run the function that is their last argument in a
 // transaction.
@@ -93,7 +94,11 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			if response := tx.commits(branch, before); response != nil {
-				pass.ReportRangef(response, "%s", words)
+				failure := types.ExprString(response.Args[0])
+				if strings.Contains(failure, "…") {
+					failure = "the error"
+				}
+				pass.ReportRangef(response, words, failure)
 			}
 		}
 	})

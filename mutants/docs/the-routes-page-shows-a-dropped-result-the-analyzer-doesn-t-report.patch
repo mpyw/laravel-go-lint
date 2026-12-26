@@ -3,15 +3,15 @@ the routes page shows a dropped result the analyzer doesn't report
 Check: go test -count=1 -timeout=20m ./internal/readme
 
 diff --git a/docs/routes.md b/docs/routes.md
-index 5ceac3afd5d8..2c1ce518cca2 100644
+index 76219f5d4840..0d6055b664fe 100644
 --- a/docs/routes.md
 +++ b/docs/routes.md
-@@ -473,7 +473,7 @@
+@@ -530,7 +530,7 @@
  ```
  
  </td>
--<td><code>WithKey returns a new throttle and leaves the old one as it was, so this call has no effect: use the throttle it returns</code></td>
-+<td><code>WithKey gives a new throttle and leaves the old one as it was, so this call has no effect: use the throttle it returns</code></td>
+-<td><code>this WithKey changes nothing, since it returns a new throttle, which is dropped: use the throttle it returns</code></td>
++<td><code>this WithKey changes nothing, since it gives a new throttle, which is dropped: use the throttle it returns</code></td>
  </tr>
  <tr>
  <td>

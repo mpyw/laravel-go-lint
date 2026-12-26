@@ -3,11 +3,11 @@ Markup takes no tag
 Check: go test -count=1 ./consolemarkup
 
 diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
-index 6bcb4b44e8c3..f829e3fa8bc8 100644
+index 23e322d91318..200849232ff9 100644
 --- a/internal/app/markup/markup.go
 +++ b/internal/app/markup/markup.go
 @@ -114,7 +114,7 @@
- 		return "Markup prints <" + name + "> as text, since it has no style of that name: write " + style + " before the text and </> after it"
+ 		return "Markup prints <" + name + "> as text, since it isn't a style of Markup: write " + style + "...</>"
  	}
  	attributes := strings.Split(name, ";")
 -	if !slices.ContainsFunc(attributes, isStyle) || slices.ContainsFunc(attributes, isPlaceholder) || taken(attributes) {

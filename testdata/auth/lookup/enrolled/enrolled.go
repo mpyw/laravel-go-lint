@@ -14,7 +14,7 @@ type Admins struct{ accounts.Users }
 
 // Provider gives them to auth.
 func Provider() laravel.UserProvider {
-	return laravel.Users[lookup.Member](Admins{}) // want `^a session of a user who is gone gets a 404 on every page instead of being logged out, since accounts.Users.Find returns the query's not-found error: return auth.Found\(&member, err\) there$`
+	return laravel.Users[lookup.Member](Admins{}) // want `^a deleted user who is still logged in gets a 404 on every page, since accounts\.Users\.Find returns the query's not-found error: return auth\.Found\(&member, err\) there$`
 }
 
 // Default has lookups that give nil and nil.

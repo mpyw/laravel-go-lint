@@ -3,13 +3,13 @@ a method whose job's words aren't known is reported
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
-index fed6a896a495..396f3814c8fc 100644
+index 0bd2b4378405..24e3422de618 100644
 --- a/internal/queue/optional/optional.go
 +++ b/internal/queue/optional/optional.go
-@@ -110,7 +110,7 @@
+@@ -113,7 +113,7 @@
  				continue
  			}
- 			words := schema.TypeWords(format, m.name, value.Type, m.without)
+ 			words := schema.TypeWords(m.without+", since "+jobtype.PointerReceiver(m.name, what), value.Type)
 -			if words != "" {
 +			if words != "" || true {
  				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), "list and "+use+" a pointer")))

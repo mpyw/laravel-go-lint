@@ -10,6 +10,7 @@ package absent
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"reflect"
@@ -37,6 +38,8 @@ var updates = map[string]string{
 // A given is x.F.Value in the values of an update.
 type given struct {
 	update string
+	// column is that of the value, or "this column" when it isn't a constant.
+	column string
 	value  *ast.SelectorExpr
 	// root is x, and path the indexes of the fields that lead from it to F.
 	root *types.Var
@@ -108,7 +111,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		field := types.ExprString(g.value.X)
 		reports = append(reports, analysis.Diagnostic{
 			Pos: g.value.Pos(), End: g.value.End(),
-			Message: fmt.Sprintf("%s.Value writes a zero value for a request that omits it, since %s leaves out a Sometimes, not its Value: give %s", field, g.update, field),
+			Message: fmt.Sprintf("%s sets %s to a zero value for a request without one, since %s.Value is a zero value then: pass %[3]s", g.update, g.column, field),
 		})
 	}
 
@@ -139,7 +142,11 @@ func givenTo(info *types.Info, call *ast.CallExpr, stack []ast.Node) []given {
 			continue
 		}
 		if root, path := chain(info, value.X); root != nil && len(path) > 0 {
-			found = append(found, given{update, value, root, path})
+			column := "this column"
+			if key := info.Types[entry.Key].Value; key != nil {
+				column = constant.StringVal(key)
+			}
+			found = append(found, given{update, column, value, root, path})
 		}
 	}
 

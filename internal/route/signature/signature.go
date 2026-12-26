@@ -133,7 +133,7 @@ func Run(pass *analysis.Pass) {
 }
 
 const (
-	never = "never checked, since nothing in the program verifies a signature: add middleware.ValidateSignature{} to the route %q, or call Request.HasValidSignature in its handler"
+	unverified = ", since nothing in the program verifies its signature: add middleware.ValidateSignature{} to the route %q"
 )
 
 func check(pass *analysis.Pass) Reports {
@@ -182,9 +182,9 @@ func check(pass *analysis.Pass) Reports {
 			continue
 		}
 		if at := own[c]; at != nil {
-			reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf("this signed link is "+never, c.Name)})
+			reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf("anyone can change this signed link"+unverified, c.Name)})
 		} else if entry != nil && c.Package != pass.Pkg.Path() {
-			reports = append(reports, analysis.Diagnostic{Pos: entry.Pos(), End: entry.End(), Message: fmt.Sprintf("the signed link that %s/%s:%d builds is "+never, c.Package, c.File, c.Line, c.Name)})
+			reports = append(reports, analysis.Diagnostic{Pos: entry.Pos(), End: entry.End(), Message: fmt.Sprintf("anyone can change the signed link that %s/%s:%d builds"+unverified, c.Package, c.File, c.Line, c.Name)})
 		}
 	}
 

@@ -28,7 +28,7 @@ func none() (*web.Response, error) { return nil, nil }
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	{Fails: "can't be stored", Run: func(r *web.Request) (*web.Response, error) {
-		r.Session().Put("cart", Cart{items: 1}) // want `every session write of sessioned\.Cart panics, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field items$`
+		r.Session().Put("cart", Cart{items: 1}) // want `every session write of sessioned\.Cart panics, since it can't be written as JSON \(Go struct has no exported fields\): export the field items$`
 
 		return none()
 	}},
@@ -43,7 +43,7 @@ var Cases = []cases.Case{
 		return none()
 	}},
 	{Fails: "can't be stored", Run: func(r *web.Request) (*web.Response, error) {
-		return web.Back().With("visit", Visit{}), nil // want `every session write of sessioned\.Visit panics, since encoding/json/v2 can't encode its field Stayed of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return web.Back().With("visit", Visit{}), nil // want `every session write of sessioned\.Visit panics, since its field Stayed, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "crypt: couldn't serialize the data", Run: func(r *web.Request) (*web.Response, error) {
 		_, err := crypt.Encrypt(r, Visit{}) // want `every encryption of sessioned\.Visit fails, since`

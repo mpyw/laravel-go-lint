@@ -54,10 +54,10 @@ var Listeners = []func() laravel.Listener{
 		return laravel.Listen(run[*LoggedIn]) // want `^the listener for \*signedin\.LoggedIn never runs, since the auth package dispatches auth\.LoggedIn\[signedin\.User\]: declare the listener's event as auth\.LoggedIn\[signedin\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.Listen(run[auth.LoggedIn[any]]) // want `^the listener for auth\.LoggedIn\[any\] never runs, since the auth package dispatches it only for a user type that implements auth\.Authenticatable: declare the listener's event with the type that auth\.Session logs in, such as auth\.LoggedIn\[models\.User\]$`
+		return laravel.Listen(run[auth.LoggedIn[any]]) // want `^the listener for auth\.LoggedIn\[any\] never runs, since no user who logs in has the type any: declare the listener's event with the type that auth\.Session logs in, such as auth\.LoggedIn\[models\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.Listen(run[auth.CurrentDeviceLoggedOut[Team]]) // want `^the listener for auth\.CurrentDeviceLoggedOut\[signedin\.Team\] never runs, since the auth package dispatches it only for a user type that implements auth\.Authenticatable: declare the listener's event with the type that auth\.Session logs in, such as auth\.CurrentDeviceLoggedOut\[models\.User\]$`
+		return laravel.Listen(run[auth.CurrentDeviceLoggedOut[Team]]) // want `^the listener for auth\.CurrentDeviceLoggedOut\[signedin\.Team\] never runs, since no user who logs in has the type signedin\.Team: declare the listener's event with the type that auth\.Session logs in, such as auth\.CurrentDeviceLoggedOut\[models\.User\]$`
 	},
 	func() laravel.Listener { return laravel.Listen(run[LoggedIn]) },
 	func() laravel.Listener { return laravel.Listen(run[auth.UserAuthenticated[User]]) },

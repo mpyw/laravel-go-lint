@@ -3,15 +3,15 @@ a type switch on a session value is an assertion
 Check: go test -count=1 ./sessionvalue
 
 diff --git a/internal/web/held/held.go b/internal/web/held/held.go
-index 1f48f7568173..538af8e777b9 100644
+index d2ac9e7978b2..a816668171d7 100644
 --- a/internal/web/held/held.go
 +++ b/internal/web/held/held.go
-@@ -45,7 +45,7 @@
+@@ -46,7 +46,7 @@
  		switch n := n.(type) {
  		case *ast.TypeAssertExpr:
  			// A type switch names the types that its author isn't sure of.
 -			if n.Type != nil {
 +			if true {
- 				r.check(n, n.X, pass.TypesInfo.TypeOf(n.Type), "this assertion never holds")
+ 				r.check(n, n.X, pass.TypesInfo.TypeOf(n.Type), "this assertion always fails")
  			}
  		case *ast.BinaryExpr:

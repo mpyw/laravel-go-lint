@@ -3,14 +3,15 @@ an order on an encrypted column has the fix of a hash
 Check: go test -count=1 ./modelcolumn
 
 diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
+index 78ac4294920d..5fc3063e98f1 100644
 --- a/internal/model/encrypted/encrypted.go
 +++ b/internal/model/encrypted/encrypted.go
-@@ -38,7 +38,7 @@
+@@ -37,7 +37,7 @@
  	equal   = "no row matches this, since %s" + cause + hash
- 	differs = "every row that holds %s matches this, since it" + cause + hash
+ 	differs = "every row with a %s matches this, since it" + cause + hash
  	// No hash keeps the order of the values.
--	ordered = "this compares the stored text of %s, not its value, since it" + cause
-+	ordered = "this compares the stored text of %s, not its value, since it" + cause + hash
- 	found   = "%s finds no row, so it tries to create one on each call, since %s" + cause + look
- 	unique  = "model.Unique lets through a value that a row already holds, since %s" + cause + query
+-	ordered = "this compares the encrypted text of %s, which is another one each time it is encrypted"
++	ordered = "this compares the encrypted text of %s, which is another one each time it is encrypted" + hash
+ 	found   = "%s tries to create a row on each call, since %s" + cause + keyed + "look the row up by that"
+ 	unique  = "model.Unique accepts a value that is already taken, since %s" + cause + query
  	exists  = "model.Exists refuses every value, since %s" + cause + query

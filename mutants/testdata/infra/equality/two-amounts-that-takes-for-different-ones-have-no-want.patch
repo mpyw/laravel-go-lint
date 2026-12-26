@@ -3,15 +3,15 @@ two amounts that == takes for different ones have no want
 Check: cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle
 
 diff --git a/testdata/infra/equality/equality.go b/testdata/infra/equality/equality.go
-index 20a22306e1e2..c88e633368d5 100644
+index dee7bf39b1bd..ce8e14269872 100644
 --- a/testdata/infra/equality/equality.go
 +++ b/testdata/infra/equality/equality.go
 @@ -44,7 +44,7 @@
  // Comparisons find two equal amounts equal, but for those with a report.
  var Comparisons = []Comparison{
  	func(a, b numeric.Decimal) bool {
--		return a == b // want `^== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric\.Decimal holds: write a\.Equal\(b\)$`
+-		return a == b // want `^== can be false for two equal amounts, since it compares pointers, not amounts: write a\.Equal\(b\)$`
 +		return a == b
  	},
  	func(a, b numeric.Decimal) bool {
- 		return !(a != b) // want `^!= takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric\.Decimal holds: write !a\.Equal\(b\)$`
+ 		return !(a != b) // want `^!= can be true for two equal amounts, since it compares pointers, not amounts: write !a\.Equal\(b\)$`

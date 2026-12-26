@@ -469,216 +469,216 @@ type Case struct {
 var Dispatches = []Case{
 	// The value in the call can't be encoded.
 	{[]any{Notify{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since its field Sender, a restored\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Payload{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Payload{Data: time.Second}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := queue.Dispatch(ctx, Payload{Data: time.Second}) // want `this dispatch of restored\.Payload fails, since its field Data, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{[]any{Payload{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Payload{Rest: []any{1, &struct{ Then func() }{}}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Rest\[1\]\.Then of type func\(\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Payload{Rest: []any{1, &struct{ Then func() }{}}}) // want `this dispatch of restored\.Payload fails, since its field Rest\[1\]\.Then, a func\(\), can't be written as JSON: remove the field, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Payload{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Payload{Data: [2]time.Duration{}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data\[0\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := queue.Dispatch(ctx, Payload{Data: [2]time.Duration{}}) // want `this dispatch of restored\.Payload fails, since its field Data\[0\], a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	{[]any{Payload{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Payload{Data: http.Client{}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data\.CheckRedirect of type func\(\*http\.Request, \[\]\*http\.Request\) error: take the field Data out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Payload{Data: http.Client{}}) // want `this dispatch of restored\.Payload fails, since its field Data\.CheckRedirect, a func\(\*http\.Request, \[\]\*http\.Request\) error, can't be written as JSON: remove the field Data, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Search{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Search{Arg: sql.NamedArg{Name: "a", Value: work}}) // want `this dispatch of restored\.Search fails, since encoding/json/v2 can't encode its field Arg\.Value of type func\(\): take the field Arg out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Search{Arg: sql.NamedArg{Name: "a", Value: work}}) // want `this dispatch of restored\.Search fails, since its field Arg\.Value, a func\(\), can't be written as JSON: remove the field Arg, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Payload{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Payload{Data: sql.DBStats{}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data\.WaitDuration of type time\.Duration: take the field Data out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Payload{Data: sql.DBStats{}}) // want `this dispatch of restored\.Payload fails, since its field Data\.WaitDuration, a time\.Duration, can't be written as JSON: remove the field Data, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Search{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Search{Arg: sql.NamedArg{Name: "a", Value: time.Second}}) // want `this dispatch of restored\.Search fails, since encoding/json/v2 can't encode its field Arg\.Value of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		_, err := queue.Dispatch(ctx, Search{Arg: sql.NamedArg{Name: "a", Value: time.Second}}) // want `this dispatch of restored\.Search fails, since its field Arg\.Value, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 		return err
 	}},
 	// That comes before what the worker can't decode.
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}}, Pair: [2]Sender{Client{}, Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Pair\[0\] of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}}, Pair: [2]Sender{Client{}, Client{}}}) // want `this dispatch of restored\.Fanout fails, since its field Pair\[0\], a restored\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Backup: &Route{Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Backup\.Via of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.Dispatch(ctx, Fanout{Backup: &Route{Client{}}}) // want `this dispatch of restored\.Fanout fails, since its field Backup\.Via, a restored\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
 		return err
 	}},
 
 	// The worker can't decode the value.
 	{[]any{Table{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Table{Senders: map[string]Sender{"a": Mail{}}}) // want `the queue can't read restored\.Table back, since encoding/json/v2 can't decode its field Senders\["a"\] of type restored\.Sender, an interface with methods: declare the elements as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Table{Senders: map[string]Sender{"a": Mail{}}}) // want `the queue can't read restored\.Table back, since JSON doesn't say which type its field Senders\["a"\], an interface, held: declare the elements as restored\.Mail$`
 		return err
 	}},
 	{[]any{Notify{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Notify{ID: 1, Sender: Mail{From: "a"}}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: declare the field as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Notify{ID: 1, Sender: Mail{From: "a"}}) // want `the queue can't read restored\.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as restored\.Mail$`
 		return err
 	}},
 	{[]any{&Notify{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, &Notify{1, (&Mail{})}) // want `the queue can't read \*restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: declare the field as \*restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, &Notify{1, (&Mail{})}) // want `the queue can't read \*restored\.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as \*restored\.Mail$`
 		return err
 	}},
 	{[]any{Notify{}}, func(ctx context.Context) error {
 		var port Port
-		return queue.DispatchSync(ctx, Notify{Sender: port}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: declare the field as restored\.Port, or make the value in Handle$`
+		return queue.DispatchSync(ctx, Notify{Sender: port}) // want `the queue can't read restored\.Notify back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as restored\.Port$`
 	}},
 	{[]any{Notify{}}, func(ctx context.Context) error {
 		pager := Pager{number: 1}
-		_, err := queue.Dispatch(ctx, Notify{Sender: &pager}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Notify{Sender: &pager}) // want `the queue can't read restored\.Notify back, since JSON doesn't say which type its field Sender, an interface, held: make the value in Handle$`
 		return err
 	}},
 	{[]any{Notify{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Notify{Sender: Rated{Level: 1}}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Notify{Sender: Rated{Level: 1}}) // want `the queue can't read restored\.Notify back, since JSON doesn't say which type its field Sender, an interface, held: make the value in Handle$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{nil, Mail{}, Port(1)}}) // want `the queue can't read restored\.Fanout back, since encoding/json/v2 can't decode its field Senders\[1\] of type restored\.Sender, an interface with methods: make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{nil, Mail{}, Port(1)}}) // want `the queue can't read restored\.Fanout back, since JSON doesn't say which type its field Senders\[1\], an interface, held: make the value in Handle$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}, Mail{}}}) // want `the queue can't read restored\.Fanout back, since encoding/json/v2 can't decode its field Senders\[0\] of type restored\.Sender, an interface with methods: declare the elements as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}, Mail{}}}) // want `the queue can't read restored\.Fanout back, since JSON doesn't say which type its field Senders\[0\], an interface, held: declare the elements as restored\.Mail$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Pair: [2]Sender{Mail{}}}) // want `the queue can't read restored\.Fanout back, since encoding/json/v2 can't decode its field Pair\[0\] of type restored\.Sender, an interface with methods: declare the elements as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Fanout{Pair: [2]Sender{Mail{}}}) // want `the queue can't read restored\.Fanout back, since JSON doesn't say which type its field Pair\[0\], an interface, held: declare the elements as restored\.Mail$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Route: Route{Via: Mail{}}}) // want `the queue can't read restored\.Fanout back, since encoding/json/v2 can't decode its field Route\.Via of type restored\.Sender, an interface with methods: declare the field as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Fanout{Route: Route{Via: Mail{}}}) // want `the queue can't read restored\.Fanout back, since JSON doesn't say which type its field Route\.Via, an interface, held: declare the field as restored\.Mail$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Backup: &Route{Mail{}}}) // want `the queue can't read restored\.Fanout back, since encoding/json/v2 can't decode its field Backup\.Via of type restored\.Sender, an interface with methods: declare the field as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Fanout{Backup: &Route{Mail{}}}) // want `the queue can't read restored\.Fanout back, since JSON doesn't say which type its field Backup\.Via, an interface, held: declare the field as restored\.Mail$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Routes: []*Route{{Via: Mail{}}}}) // want `the queue can't read restored\.Fanout back, since encoding/json/v2 can't decode its field Routes\[0\]\.Via of type restored\.Sender, an interface with methods: declare the field as restored\.Mail, or make the value in Handle$`
+		_, err := queue.Dispatch(ctx, Fanout{Routes: []*Route{{Via: Mail{}}}}) // want `the queue can't read restored\.Fanout back, since JSON doesn't say which type its field Routes\[0\]\.Via, an interface, held: declare the field as restored\.Mail$`
 		return err
 	}},
 
 	// It can't decode the type.
 	{[]any{Alert{}}, func(ctx context.Context) error {
 		job := Alert{ID: 1}
-		_, err := queue.Dispatch(ctx, job) // want `the queue can't read restored\.Alert back, since encoding/json/v2 can't decode its field Level of type restored\.Level from the text that its own method writes: give restored\.Level an UnmarshalText method$`
+		_, err := queue.Dispatch(ctx, job) // want `the queue can't read restored\.Alert back, since its field Level is stored as text by a method of restored\.Level, and none reads it: give restored\.Level an UnmarshalText method$`
 		return err
 	}},
 	{[]any{Visit{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Visit{}) // want `the queue can't read restored\.Visit back, since encoding/json/v2 can't decode its field Stop\.At of type restored\.Place from the text that its own method writes: give restored\.Place an UnmarshalText method$`
+		_, err := queue.Dispatch(ctx, Visit{}) // want `the queue can't read restored\.Visit back, since its field Stop\.At is stored as text by a method of restored\.Place, and none reads it: give restored\.Place an UnmarshalText method$`
 		return err
 	}},
 	{[]any{Vote{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Vote{}) // want `the queue can't read restored\.Vote back, since encoding/json/v2 can't decode its field Signs\[0\] of type restored\.Sign from the text that its own method writes: give restored\.Sign an UnmarshalText method$`
+		_, err := queue.Dispatch(ctx, Vote{}) // want `the queue can't read restored\.Vote back, since its field Signs\[0\] is stored as text by a method of restored\.Sign, and none reads it: give restored\.Sign an UnmarshalText method$`
 		return err
 	}},
 	{[]any{Shelf{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Shelf{}) // want `the queue can't read restored\.Shelf back, since encoding/json/v2 can't decode its field Titles of type restored\.Titles from the text that its own method writes: give restored\.Titles an UnmarshalText method$`
+		_, err := queue.Dispatch(ctx, Shelf{}) // want `the queue can't read restored\.Shelf back, since its field Titles is stored as text by a method of restored\.Titles, and none reads it: give restored\.Titles an UnmarshalText method$`
 		return err
 	}},
 	{[]any{Urgent(0)}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Urgent(1)) // want `the queue can't read restored\.Urgent back, since encoding/json/v2 can't decode it from the text that its own method writes: give restored\.Urgent an UnmarshalText method$`
+		_, err := queue.Dispatch(ctx, Urgent(1)) // want `the queue can't read restored\.Urgent back, since it is stored as text by a method of restored\.Urgent, and none reads it: give restored\.Urgent an UnmarshalText method$`
 		return err
 	}},
 
 	// The job runs without a field.
 	{[]any{Charge{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Charge{OrderID: 1, key: "a"}) // want `this dispatch of restored\.Charge loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Charge{OrderID: 1, key: "a"}) // want `this dispatch of restored\.Charge loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{&Charge{}}, func(ctx context.Context) error {
 		key := "a"
-		_, err := queue.Dispatch(ctx, &Charge{1, key}) // want `this dispatch of \*restored\.Charge loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, &Charge{1, key}) // want `this dispatch of \*restored\.Charge loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Invoice{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Invoice{key: "a"}) // want `this dispatch of restored\.Invoice loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Invoice{key: "a"}) // want `this dispatch of restored\.Invoice loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Invoice{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Invoice{Charge: Charge{key: "a"}, key: "b"}) // want `this dispatch of restored\.Invoice loses a value, since encoding/json/v2 leaves out its field Charge\.key of type string, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Invoice{Charge: Charge{key: "a"}, key: "b"}) // want `this dispatch of restored\.Invoice loses Charge\.key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Invoice{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Invoice{Rows: []Charge{{OrderID: 1}, {key: "a"}}}) // want `this dispatch of restored\.Invoice loses a value, since encoding/json/v2 leaves out its field Rows\[1\]\.key of type string, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Invoice{Rows: []Charge{{OrderID: 1}, {key: "a"}}}) // want `this dispatch of restored\.Invoice loses Rows\[1\]\.key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 
 	{[]any{Basket{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Basket{ID: 1, items: []string{"a"}}) // want `this dispatch of restored\.Basket loses a value, since encoding/json/v2 leaves out its field items of type \[\]string, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Basket{ID: 1, items: []string{"a"}}) // want `this dispatch of restored\.Basket loses items, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, wait: time.Second}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field wait of type time\.Duration, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, wait: time.Second}) // want `this dispatch of restored\.Closed loses wait, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, waits: []time.Duration{1}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field waits of type \[\]time\.Duration, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, waits: []time.Duration{1}}) // want `this dispatch of restored\.Closed loses waits, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, client: &Client{}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field client of type \*restored\.Client, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, client: &Client{}}) // want `this dispatch of restored\.Closed loses client, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, then: work}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field then of type func\(\), which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, then: work}) // want `this dispatch of restored\.Closed loses then, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, sender: Mail{}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field sender of type restored\.Sender, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, sender: Mail{}}) // want `this dispatch of restored\.Closed loses sender, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, levels: map[string]Level{"a": 1}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field levels of type map\[string\]restored\.Level, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, levels: map[string]Level{"a": 1}}) // want `this dispatch of restored\.Closed loses levels, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, read: Read{ID: 1}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field read of type restored\.Read, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, read: Read{ID: 1}}) // want `this dispatch of restored\.Closed loses read, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, visit: Visit{struct{ At Place }{Place{X: 1}}}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field visit of type restored\.Visit, which isn't exported: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, visit: Visit{struct{ At Place }{Place{X: 1}}}}) // want `this dispatch of restored\.Closed loses visit, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, data: 0}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field data of type interface \{\}, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, data: 0}) // want `this dispatch of restored\.Closed loses data, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, tree: Tree{nil}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field tree of type restored\.Tree, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, tree: Tree{nil}}) // want `this dispatch of restored\.Closed loses tree, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, pair: [2]bool{false, true}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field pair of type \[2\]bool, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, pair: [2]bool{false, true}}) // want `this dispatch of restored\.Closed loses pair, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, place: Spot{Y: 1}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field place of type restored\.Spot, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, place: Spot{Y: 1}}) // want `this dispatch of restored\.Closed loses place, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, rows: []bool{false}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field rows of type \[\]bool, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, rows: []bool{false}}) // want `this dispatch of restored\.Closed loses rows, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, spots: [1]*Spot{{}}}) // want `this dispatch of restored\.Closed loses a value, since encoding/json/v2 leaves out its field spots of type \[1\]\*restored\.Spot, which isn't exported: export the field, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, spots: [1]*Spot{{}}}) // want `this dispatch of restored\.Closed loses spots, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 
 	// These are callbacks, whose errors the queue logs.
 	{[]any{Broken{}, Escalate{}}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Broken{}).Catch(Escalate{Sender: Client{}}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		_, err := queue.NewChain(Broken{}).Catch(Escalate{Sender: Client{}}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate fails, since its field Sender, a restored\.Client, can't be written as JSON \(Go struct has no exported fields\): remove the field, or tag it json:"-"$`
 		return err
 	}},
 	{[]any{Broken{}, Escalate{}}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Broken{}).Catch(Escalate{Sender: Mail{}, key: "a"}).Dispatch(ctx) // want `the queue can't read the callback restored\.Escalate back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: declare the field as restored\.Mail, or make the value in the callback's method$`
+		_, err := queue.NewChain(Broken{}).Catch(Escalate{Sender: Mail{}, key: "a"}).Dispatch(ctx) // want `the queue can't read the callback restored\.Escalate back, since JSON doesn't say which type its field Sender, an interface, held: declare the field as restored\.Mail$`
 		return err
 	}},
 	{[]any{Broken{}, Escalate{}}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Broken{}).Catch(Escalate{key: "a"}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in the callback's method$`
+		_, err := queue.NewChain(Broken{}).Catch(Escalate{key: "a"}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate loses key, since JSON leaves out unexported fields: export it, or set it in the callback's method$`
 		return err
 	}},
 

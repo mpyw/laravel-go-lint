@@ -3,7 +3,7 @@ a zero or less needs a unit
 Check: go test -count=1 ./durationunit
 
 diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
-index 68dbadf20ad2..1ba2bc308cd8 100644
+index ec0e9fc142b7..ccae25143645 100644
 --- a/internal/infra/duration/duration.go
 +++ b/internal/infra/duration/duration.go
 @@ -134,7 +134,7 @@
@@ -12,10 +12,10 @@ index 68dbadf20ad2..1ba2bc308cd8 100644
  	}
 -	if d := r.short(e); d > 0 {
 +	if d := r.short(e); d != 0 {
- 		r.pass.ReportRangef(e, "%s gets a duration of %s, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second", name, d)
- 	}
- }
-@@ -155,7 +155,7 @@
+ 		unit := "nanoseconds"
+ 		if d == 1 {
+ 			unit = "nanosecond"
+@@ -169,7 +169,7 @@
  		return 0
  	}
  	n, _ := constant.Int64Val(constant.ToInt(value))

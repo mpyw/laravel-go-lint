@@ -41,17 +41,17 @@ type (
 
 // JobOptions says nothing of the tries.
 func (Waiting) JobOptions() queue.Options {
-	return queue.Options{Backoff: []time.Duration{10 * time.Second}} // want `^the queue never waits for this Backoff, since these options allow a single try, and a Backoff is the wait before the next: set Tries to 2 or more beside it, or RetryFor, such as time\.Hour$`
+	return queue.Options{Backoff: []time.Duration{10 * time.Second}} // want `^this Backoff is never used, since these options allow a single try: set Tries to 2 or more$`
 }
 
 // JobOptions gives the job one try.
 func (*Single) JobOptions() queue.Options {
-	return (queue.Options{Queue: "slow", Tries: 1, Backoff: []time.Duration{time.Second, time.Minute}}) // want `^the queue never waits for this Backoff, .*`
+	return (queue.Options{Queue: "slow", Tries: 1, Backoff: []time.Duration{time.Second, time.Minute}}) // want `^this Backoff is never used, since these options allow a single try: set Tries to 2 or more`
 }
 
 // JobOptions allows three errors.
 func (Counting) JobOptions() queue.Options {
-	return queue.Options{MaxErrors: 3} // want `^this MaxErrors changes nothing, since these options allow a single try, so the first error is the last: set Tries to 3 or more beside it, or RetryFor, such as time\.Hour$`
+	return queue.Options{MaxErrors: 3} // want `^this MaxErrors does nothing, since these options allow a single try: set Tries to 3 or more$`
 }
 
 // JobOptions has both.
@@ -59,8 +59,8 @@ func (Zero) JobOptions() queue.Options {
 	return queue.Options{
 		Tries:     0,
 		RetryFor:  0,
-		Backoff:   []time.Duration{time.Second}, // want `^the queue never waits for this Backoff, .*`
-		MaxErrors: 2,                            // want `^this MaxErrors changes nothing, .*: set Tries to 2 or more .*`
+		Backoff:   []time.Duration{time.Second}, // want `^this Backoff is never used, since these options allow a single try: set Tries to 2 or more`
+		MaxErrors: 2,                            // want `^this MaxErrors does nothing, since these options allow a single try: set Tries to 2 or more`
 	}
 }
 
@@ -70,12 +70,12 @@ func (j Either) JobOptions() queue.Options {
 		return queue.Options{Tries: 3, Backoff: []time.Duration{time.Second}}
 	}
 
-	return queue.Options{Backoff: []time.Duration{time.Second}} // want `^the queue never waits for this Backoff, .*`
+	return queue.Options{Backoff: []time.Duration{time.Second}} // want `^this Backoff is never used, since these options allow a single try: set Tries to 2 or more`
 }
 
 // JobOptions waits as long as the job says.
 func (j Named) JobOptions() queue.Options {
-	return queue.Options{Backoff: every(j.Seconds)} // want `^the queue never waits for this Backoff, .*`
+	return queue.Options{Backoff: every(j.Seconds)} // want `^this Backoff is never used, since these options allow a single try: set Tries to 2 or more`
 }
 
 func every(seconds int64) []time.Duration {

@@ -3,14 +3,15 @@ a user type lacks the methods of its pointer
 Check: go test -count=1 ./authuser
 
 diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
-index cd3f387ed793..3456e31ee0bb 100644
+index 95a6fb9435d3..6c83df8a419f 100644
 --- a/internal/auth/usertype/usertype.go
 +++ b/internal/auth/usertype/usertype.go
-@@ -119,7 +119,6 @@
- 	switch user.Underlying().(type) {
- 	case *types.Interface, *types.Pointer:
- 	default:
--		holder = types.NewPointer(user)
- 	}
- 	format := r.panics + ", since no guard can log in a user of that type: "
+@@ -116,7 +116,7 @@
+ func (r reader) words(pass *analysis.Pass, user types.Type) string {
+ 	// A pointer has the methods with either receiver, but one to an interface or to
+ 	// another pointer has none.
+-	holder := types.NewPointer(user)
++	holder := user
  	method, wrong := types.MissingMethod(holder, authenticatable, true)
+ 	if method == nil {
+ 		return schema.TypeWords(r.panics+", since its auth methods have pointer receivers: give them value receivers", user)

@@ -3,15 +3,15 @@ a size is compared with an unknown one
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index 10c3ad05d5d2..40b94b96c06b 100644
+index efeb21c46498..027aa24298e0 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -102,7 +102,7 @@
- 		if fix := comparedFix(measure, other.Type, dated); fix != "" {
- 			format += ": " + fix
- 		}
+@@ -99,7 +99,7 @@
+ 	case against == form.Sizeless:
+ 		format += because("%s is %s, which has no size", comparedFix(measure, other.Type, dated))
+ 		args = append(args, other.Path, article(other.Type))
 -	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
 +	case measure == against || measure == form.Unmeasured:
  		return
  	default:
- 		format += ", since it can't compare the %s of %s with the %s of %s, which %s.%s holds"
+ 		fix := ""

@@ -3,7 +3,7 @@ the other arguments are left out of the fix
 Check: go test -count=1 ./schedule
 
 diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
-index cb6bed0dad07..9d7c9d175c44 100644
+index db7be7caadda..c6a2094b68a2 100644
 --- a/internal/schedule/program/program.go
 +++ b/internal/schedule/program/program.go
 @@ -125,7 +125,7 @@
@@ -14,4 +14,4 @@ index cb6bed0dad07..9d7c9d175c44 100644
 +		words = append(words)
  	}
  
- 	return ": pass each argument on its own, as in Exec(" + strings.Join(words, ", ") + ")"
+ 	return ": write Exec(" + strings.Join(words, ", ") + ")"

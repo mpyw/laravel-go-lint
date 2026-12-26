@@ -3,14 +3,15 @@ the social providers of the options aren't read
 Check: go test -count=1 ./authsetup
 
 diff --git a/internal/auth/unregistered/unregistered.go b/internal/auth/unregistered/unregistered.go
+index 49e7b6bf346a..47ee64f78f51 100644
 --- a/internal/auth/unregistered/unregistered.go
 +++ b/internal/auth/unregistered/unregistered.go
-@@ -44,7 +44,7 @@ const (
+@@ -45,7 +45,7 @@
  	method    = "SocialProvider"
  	registrar = "(*go.laravel.com.Registrar)." + method
  	options   = "go.laravel.com.Options"
 -	option    = "SocialProviders"
 +	option    = "Providers"
  
- 	words = `%s%s %s for the provider %q, since nothing registers it: %s`
+ 	words = `%s%s %s, since no provider has the name %q: %s`
  )

@@ -279,6 +279,15 @@ func (c checker) call(call *ast.CallExpr) {
 	c.report(call, fn.FullName(), slice.Elem(), fix)
 }
 
+// misses say what a comparison does with two equal amounts, or with values that hold them.
+var misses = map[string]string{
+	"==":             "can be false for two equal %s",
+	"!=":             "can be true for two equal %s",
+	"this map":       "can hold two entries for equal %s",
+	"slices.Equal":   "can be false for lists of equal %s",
+	"slices.Compact": "can keep two equal %s",
+}
+
 // report says that what doesn't take two equal values of t for equal ones, when t holds
 // a Decimal.
 func (c checker) report(at ast.Node, what string, t types.Type, fix string) {
@@ -286,13 +295,16 @@ func (c checker) report(at ast.Node, what string, t types.Type, fix string) {
 	if !holds {
 		return
 	}
-	equal, holder := "amounts", "a numeric.Decimal holds"
-	if name := types.TypeString(t, (*types.Package).Name); path != "" {
-		equal, holder = "values of "+name, "the numeric.Decimal in "+path+" holds"
-	} else if !isDecimal(t) {
-		holder = "a " + name + " holds"
+	many, one, why := "amounts", "amount", "pointers, not amounts"
+	if path != "" {
+		one = types.TypeString(t, (*types.Package).Name)
+		many, why = "values of "+one, "the pointer in "+path+", not its amount"
 	}
-	words := fmt.Sprintf("%s takes two equal %s for different ones, unless one is a copy of the other, since it compares the pointer that %s", what, equal, holder)
+	missed := "can miss an equal " + one
+	if format := misses[what]; format != "" {
+		missed = fmt.Sprintf(format, many)
+	}
+	words := what + " " + missed + ", since it compares " + why
 	if fix != "" {
 		words += ": " + fix
 	}

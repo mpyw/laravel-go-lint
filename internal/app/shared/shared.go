@@ -307,11 +307,11 @@ func cachedCall(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 	}
 	context := types.ExprString(call.Args[0])
 	quoted := constant.StringVal(key)
-	who, fix := "user", `add the user's ID to the key, as in `+strconv.Quote(strings.TrimSuffix(quoted, ":")+":")+`+auth.ID(`+context+`)`
+	who, fix := "user", "write "+strconv.Quote(strings.TrimSuffix(quoted, ":")+":")+`+auth.ID(`+context+`)`
 	if strings.HasSuffix(read, "Session()") {
 		who, fix = "visitor", "put what it reads into the key"
 	}
-	pass.ReportRangef(call.Args[1], "every %s gets what the first one cached under %s, since the function reads %s: %s", who, strconv.Quote(quoted), read, fix)
+	pass.ReportRangef(call.Args[1], "every %[1]s sees the value of the first %[1]s, since the function reads %[2]s and the key is %[3]s for all: %[4]s", who, read, strconv.Quote(quoted), fix)
 }
 
 // cachedStore reports whether the cache that the method of call is called on is one of the

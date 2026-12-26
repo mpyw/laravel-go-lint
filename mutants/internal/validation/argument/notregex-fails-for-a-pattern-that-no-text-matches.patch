@@ -3,7 +3,7 @@ NotRegex fails for a pattern that no text matches
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
-index fc451698bc3a..33766c617aad 100644
+index d59d3470038d..b1ea5893ed64 100644
 --- a/internal/validation/argument/pattern.go
 +++ b/internal/validation/argument/pattern.go
 @@ -41,7 +41,7 @@
@@ -14,4 +14,4 @@ index fc451698bc3a..33766c617aad 100644
 +	if false {
  		what = "passes every text"
  	}
- 	why := "which needs a character before the start or after the end of the text"
+ 	if fix := patternWithoutDelimiters(pattern); fix != "" {

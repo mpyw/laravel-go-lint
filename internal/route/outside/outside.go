@@ -187,12 +187,12 @@ func (f *finder) route(g group, call *ast.CallExpr) {
 			return
 		}
 	}
-	what, it := "this route gets", "it is"
+	what, it, them := "this route gets", "it is", "it"
 	if name == "Resource" || name == "Singleton" {
-		what, it = "these routes get", "they are"
+		what, it, them = "these routes get", "they are", "them"
 	}
-	f.pass.ReportRangef(id, "%s none of the group's %s, since %s registered on %s, not on %s: register on %s, or move this out of the Group",
-		what, list(lost), it, id.Name, g.parameter.Name(), g.parameter.Name())
+	f.pass.ReportRangef(id, "%s none of the group's %s, since %s registered on %s, not on %s: register %s on %[5]s",
+		what, list(lost), it, id.Name, g.parameter.Name(), them)
 }
 
 // shares reports whether a route's own middleware may be one of its group's, so

@@ -220,7 +220,7 @@ A visitor chooses the name of an uploaded file. `StoreAs` overwrites what is at 
 ```
 
 </td>
-<td><code>another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns</code></td>
+<td><code>a visitor can overwrite this file, since the name comes from the upload: call Upload.Store, which makes a random name, and keep the path that it returns</code></td>
 </tr>
 </tbody>
 </table>
@@ -274,7 +274,7 @@ A visitor chooses the name of an uploaded file. `StoreAs` overwrites what is at 
 
 #### Decimals compared with `==`
 
-In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
+In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. A copy of a value is equal to it. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
 
 A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
 
@@ -294,7 +294,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write order.Total.Equal(invoice.Total)</code></td>
+<td><code>== can be false for two equal amounts, since it compares pointers, not amounts: write order.Total.Equal(invoice.Total)</code></td>
 </tr>
 <tr>
 <td>
@@ -307,7 +307,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>!= takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write !order.Total.Equal(invoice.Total)</code></td>
+<td><code>!= can be true for two equal amounts, since it compares pointers, not amounts: write !order.Total.Equal(invoice.Total)</code></td>
 </tr>
 <tr>
 <td>
@@ -322,7 +322,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>this case takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write order.Total.Equal(numeric.FromInt(0)) as a case of a switch without a value</code><br><code>IsZero</code> says the same here.</td>
+<td><code>this case can miss an equal amount, since it compares pointers, not amounts: write order.Total.Equal(numeric.FromInt(0)) as a case of a switch without a value</code><br><code>IsZero</code> says the same here.</td>
 </tr>
 <tr>
 <td>
@@ -334,7 +334,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>slices.Contains takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write slices.ContainsFunc(prices, invoice.Total.Equal)</code><br><code>slices.Index</code>, <code>slices.Equal</code>, and <code>slices.Compact</code> are read too.</td>
+<td><code>slices.Contains can miss an equal amount, since it compares pointers, not amounts: write slices.ContainsFunc(prices, invoice.Total.Equal)</code><br><code>slices.Index</code>, <code>slices.Equal</code>, and <code>slices.Compact</code> are read too.</td>
 </tr>
 <tr>
 <td>
@@ -349,7 +349,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>this map takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds</code><br>Each price gets an entry of its own. The text of 1.5 isn't that of 1.50, so round to the digits that your amounts have. <code>Round</code> drops what is after them.</td>
+<td><code>this map can hold two entries for equal amounts, since it compares pointers, not amounts</code><br>Each price gets an entry of its own. The text of 1.5 isn't that of 1.50, so round to the digits that your amounts have. <code>Round</code> drops what is after them.</td>
 </tr>
 <tr>
 <td>
@@ -368,7 +368,7 @@ A map, a `switch`, and the functions of `slices` that take no function compare i
 ```
 
 </td>
-<td><code>== takes two equal values of requests.Line for different ones, unless one is a copy of the other, since it compares the pointer that the numeric.Decimal in Price holds</code></td>
+<td><code>== can be false for two equal values of requests.Line, since it compares the pointer in Price, not its amount</code></td>
 </tr>
 </tbody>
 </table>
@@ -404,7 +404,7 @@ Each call of `cache.Lock` makes a lock with an owner of its own, also for the sa
 ```
 
 </td>
-<td><code>this Release never frees the lock, since each cache.Lock has an owner of its own, and only the owner that took a lock frees it: call Release on the lock that was acquired, or on one that cache.RestoreLock makes with its Owner</code></td>
+<td><code>this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on the lock that was acquired</code></td>
 </tr>
 </tbody>
 </table>
@@ -434,7 +434,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 ```
 
 </td>
-<td><code>the code after this Acquire runs while another holds the lock too, since the first result is dropped: read it, and go on only when it is true</code></td>
+<td><code>two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true</code></td>
 </tr>
 <tr>
 <td>
@@ -450,7 +450,7 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 ```
 
 </td>
-<td><code>the code after this Block runs while another holds the lock too, since the error is dropped: read it, and go on only when it is nil</code></td>
+<td><code>two processes can run this work at once, since the error of Block is dropped: go on only when it is nil</code></td>
 </tr>
 </tbody>
 </table>
@@ -509,7 +509,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>cache.Put gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
+<td><code>cache.Put gets 60 nanoseconds, since the number has no unit: write its unit, as in 60*time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
 </tr>
 <tr>
 <td>
@@ -521,7 +521,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>cache.Lock gets a duration of 10ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The lock is free before the work starts, so two processes do it at once.</td>
+<td><code>cache.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in 10*time.Second</code><br>The lock is free before the work starts, so two processes do it at once.</td>
 </tr>
 <tr>
 <td>
@@ -534,7 +534,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>urls.TemporarySignedRoute gets a duration of 3.6µs, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>Each visitor finds the link expired.</td>
+<td><code>urls.TemporarySignedRoute gets 3600 nanoseconds, since the number has no unit: write its unit, as in 3600*time.Second</code><br>Each visitor finds the link expired.</td>
 </tr>
 <tr>
 <td>
@@ -548,7 +548,7 @@ The analyzer reads every function, method, and field of the framework that takes
 ```
 
 </td>
-<td><code>Timeout gets a duration of 120ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The context of the job is over before it runs.</td>
+<td><code>Timeout gets 120 nanoseconds, since the number has no unit: write its unit, as in 120*time.Second</code><br>The context of the job is over before it runs.</td>
 </tr>
 </tbody>
 </table>
@@ -623,7 +623,7 @@ if response.Status != http.StatusConflict {
 ```
 
 </td>
-<td><code>Format writes the text `Y-m-d` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`</code></td>
+<td><code>Format writes the text `Y-m-d` for every date, since Go finds no date or time in it: write it with January 2, 2006, as in `2006-01-02`</code></td>
 </tr>
 </tbody>
 </table>

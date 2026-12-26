@@ -316,10 +316,10 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{nil}} // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
+		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Box[int]{}}} // want `boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
+		return laravel.Options{Jobs: []any{Box[int]{}}} // want `boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{&User{}}} // want `\*boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
@@ -328,7 +328,7 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{[]Ping{}}} // want `\[\]boot\.Ping isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
+		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(Ping{}, User{}) }) }, // want `boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(nil) }) },            // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
@@ -402,7 +402,7 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{Idle{}}} // want `boot\.Idle isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Rung{}}} // want `boot\.Rung isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Then method has a pointer receiver: give the method a value receiver, or list a pointer, and give one to the batch or the chain\))$`
+		return laravel.Options{Jobs: []any{Rung{}}} // want `boot\.Rung isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Then method has a pointer receiver: give the method a value receiver\))$`
 	},
 
 	// These are two things at once.
@@ -418,10 +418,10 @@ var Lists = []func() laravel.Options{
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Jobs: Jobs} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
+		return laravel.Options{Jobs: Jobs} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: (shared.Jobs)} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
+		return laravel.Options{Jobs: (shared.Jobs)} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver\))$`
 	},
 
 	// An application boots with these.

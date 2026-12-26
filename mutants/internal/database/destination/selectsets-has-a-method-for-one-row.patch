@@ -3,11 +3,11 @@ SelectSets has a method for one row
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index da504b736d60..90c4df3d5355 100644
+index 066a626ef378..9cf5b48083f9 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -116,7 +116,7 @@
- 		return name + " needs a pointer as its destination"
+@@ -121,7 +121,7 @@
+ 		return "give " + name + " a pointer"
  	}
  	p, ok := t.Underlying().(*types.Pointer)
 -	if !ok || single[name] == "" {

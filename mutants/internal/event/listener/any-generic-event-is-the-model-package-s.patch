@@ -3,10 +3,11 @@ any generic event is the model package's
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index e4f41342aa93..77b52f22a844 100644
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
-@@ -139,7 +139,7 @@
- 				pass.ReportRangef(l.At, "the listener for %s never runs, since the auth package dispatches %s", given.Name(l.Event), words)
+@@ -125,7 +125,7 @@
+ 				pass.ReportRangef(l.At, "the listener for %s never runs, since %s", given.Name(l.Event), words)
  			}
  		}
 -		if !ok || !modelEvents[typename.Of(event)] {

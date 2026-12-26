@@ -13,27 +13,27 @@ import (
 const moved = http.StatusMovedPermanently
 
 func aborted(*web.Request) *web.Response {
-	return web.Abort(http.StatusFound) // want `web.Abort answers with a 500, not a 302, since the framework keeps a status from 400 to 599 alone: use web.Redirect`
+	return web.Abort(http.StatusFound) // want `web\.Abort answers with a 500, not a 302, since an error can only have a status from 400 to 599: use web\.Redirect`
 }
 
 func formatted(*web.Request) *web.Response {
-	return web.Abortf(200, "Done %d times.", 1) // want `web.Abortf answers with a 500, not a 200, since the framework keeps a status from 400 to 599 alone: use a response that is no error, such as web.Text with WithStatus\(200\)`
+	return web.Abortf(200, "Done %d times.", 1) // want `web\.Abortf answers with a 500, not a 200, since an error can only have a status from 400 to 599: return a response such as web\.Text\(""\)\.WithStatus\(200\)`
 }
 
 func returned(*web.Request) *web.Response {
-	return web.Fail(web.Errorf(moved, "Moved.")) // want `the error of web.Errorf answers with a 500, not a 301, since the framework keeps a status from 400 to 599 alone$`
+	return web.Fail(web.Errorf(moved, "Moved.")) // want `the error of web\.Errorf answers with a 500, not a 301, since an error can only have a status from 400 to 599$`
 }
 
 func beyond(*web.Request) *web.Response {
-	return web.Abort(600) // want `web.Abort answers with a 500, not a 600, since the framework keeps a status from 400 to 599 alone: give it such a status`
+	return web.Abort(600) // want `web\.Abort answers with a 500, not a 600, since an error can only have a status from 400 to 599: give it such a status`
 }
 
 func permanent(*web.Request) *web.Response {
-	return web.Abort(moved) // want `web.Abort answers with a 500, not a 301, since the framework keeps a status from 400 to 599 alone: use web.Redirect with WithStatus\(301\)`
+	return web.Abort(moved) // want `web\.Abort answers with a 500, not a 301, since an error can only have a status from 400 to 599: use web\.Redirect with WithStatus\(301\)`
 }
 
 func unmodified(*web.Request) *web.Response {
-	return web.Abort(http.StatusNotModified) // want `web.Abort answers with a 500, not a 304, since the framework keeps a status from 400 to 599 alone$`
+	return web.Abort(http.StatusNotModified) // want `web\.Abort answers with a 500, not a 304, since an error can only have a status from 400 to 599$`
 }
 
 // Three are written as the reports say.
@@ -50,7 +50,7 @@ func (Beyond) Error() string { return "beyond" }
 
 // StatusCode returns 600.
 func (Beyond) StatusCode() int {
-	return 600 // want `this error answers with a 500, not a 600, since the framework keeps a status from 400 to 599 alone: return such a status`
+	return 600 // want `this error answers with a 500, not a 600, since an error can only have a status from 400 to 599: return such a status`
 }
 
 func failed(*web.Request) *web.Response { return web.Fail(Beyond{}) }
@@ -62,7 +62,7 @@ func (Redirected) Error() string { return "redirected" }
 
 // StatusCode returns 302.
 func (Redirected) StatusCode() int {
-	return http.StatusFound // want `this error answers with a 500, not a 302, since the framework keeps a status from 400 to 599 alone$`
+	return http.StatusFound // want `this error answers with a 500, not a 302, since an error can only have a status from 400 to 599$`
 }
 
 func redirected(*web.Request) *web.Response { return web.Fail(Redirected{}) }
@@ -74,7 +74,7 @@ func (e *Accepted) Error() string { return e.Name }
 
 // StatusCode returns 202.
 func (e *Accepted) StatusCode() int {
-	return 202 // want `this error answers with a 500, not a 202, since the framework keeps a status from 400 to 599 alone$`
+	return 202 // want `this error answers with a 500, not a 202, since an error can only have a status from 400 to 599$`
 }
 
 func accepted(*web.Request) *web.Response { return web.Fail(&Accepted{"queued"}) }

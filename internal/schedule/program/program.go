@@ -62,7 +62,7 @@ func Run(pass *analysis.Pass) {
 		if !ok || !isLine(line) {
 			return
 		}
-		pass.ReportRangef(args[0], "this task never starts its program, since Exec takes all of %q as the program's name%s", line, fix(line, len(args) > 1))
+		pass.ReportRangef(args[0], "this task never starts its program, since Exec takes all of %q as its name%s", line, fix(line, len(args) > 1))
 	})
 }
 
@@ -117,7 +117,7 @@ func fix(line string, more bool) string {
 			return ""
 		}
 
-		return ": call Shell with it"
+		return ": call Shell"
 	case strings.ContainsAny(line, "&;") || !isKnown(words) && !isOption(words[1]) && words[1][0] != '/':
 		return ""
 	}
@@ -128,5 +128,5 @@ func fix(line string, more bool) string {
 		words = append(words, "...")
 	}
 
-	return ": pass each argument on its own, as in Exec(" + strings.Join(words, ", ") + ")"
+	return ": write Exec(" + strings.Join(words, ", ") + ")"
 }

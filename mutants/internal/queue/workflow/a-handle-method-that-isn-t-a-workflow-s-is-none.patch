@@ -3,13 +3,13 @@ a Handle method that isn't a workflow's is none
 Check: go test -count=1 ./workflow
 
 diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
-index 5bcac43e82aa..28945ce643bc 100644
+index 3e3507cd53bb..28998fb99fd1 100644
 --- a/internal/queue/workflow/workflow.go
 +++ b/internal/queue/workflow/workflow.go
 @@ -61,7 +61,7 @@
  		fix := jobtype.Redeclare(pass, t, jobtype.Failed, jobtype.FailedSignature)
  
- 		return Refusal{"the method %s.Failed " + badFailed, fix, jobtype.Because("its Failed method "+another, fix)}
+ 		return Refusal{"the method %s.Failed " + badFailed, fix, jobtype.Because(jobtype.WrongSignature(jobtype.Failed), fix)}
 -	case jobtype.Method(t, jobtype.Handle) != nil:
 +	case false:
  		source := handleOf(t)

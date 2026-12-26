@@ -3,14 +3,15 @@ ExecContext is told to take db.In
 Check: go test -count=1 ./rawinput
 
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+index 236bfc11f266..3316a4ebd74a 100644
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -361,7 +361,7 @@
- 		return fmt.Sprintf(": write a %s in place of the whole text in quotes, quotes included, and give that text as its argument", placeholder)
+@@ -463,7 +463,7 @@
+ 		return fmt.Sprintf(": write %s for the whole text and its quotes, and pass the text as an argument", placeholder)
  	case strings.Count(before, "'")%2 == 0 && compared.MatchString(before) && ended.MatchString(after):
- 		return fmt.Sprintf(": write a %s in its place, and give it as an argument, converted with strconv when it is a number", placeholder)
+ 		return fmt.Sprintf(": write %s for it, and pass it as an argument, converted with strconv if it is a number", placeholder)
 -	case strings.Count(before, "'")%2 == 0 && t.binds != native && listing.MatchString(before) && listed.MatchString(after):
 +	case strings.Count(before, "'")%2 == 0 && listing.MatchString(before) && listed.MatchString(after):
- 		return ": write a ? in its place, and give db.In with a slice of the values as the argument, each converted with strconv when it is a number"
- 	}
- 
+ 		return ": write in (?), and pass db.In with a slice of the values, each converted with strconv if it is a number"
+ 	case orders && !valued.MatchString(before):
+ 		return ": choose the column or the order in a switch over the ones that you allow"

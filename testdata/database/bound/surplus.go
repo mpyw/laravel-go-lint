@@ -32,62 +32,62 @@ const byName = "select * from bound_tags where name = ?"
 // SQLite: one with a want must run all the same, and one without must run too.
 var Surplus = []func(ctx context.Context) error{
 	// Each function that takes SQL and its values.
-	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byName, name, id)) },           // want `^SQLite drops id, or gives it to a later \? of the query, and other databases refuse the query, since this SQL has 1 \? outside quotes for 2 values: remove id, or write a \? for it$`
-	func(ctx context.Context) error { return only(db.SelectOne[Tag](ctx, byName, name, id)) },        // want `^SQLite drops id, `
-	func(ctx context.Context) error { return db.SelectInto(ctx, &[]Tag{}, byName, name, id) },        // want `^SQLite drops id, `
-	func(ctx context.Context) error { return db.SelectOneInto(ctx, &Tag{}, byName, name, id) },       // want `^SQLite drops id, `
-	func(ctx context.Context) error { return db.SelectSets(ctx, []any{&[]Tag{}}, byName, name, id) }, // want `^SQLite drops id, `
+	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byName, name, id)) },           // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id$`
+	func(ctx context.Context) error { return only(db.SelectOne[Tag](ctx, byName, name, id)) },        // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
+	func(ctx context.Context) error { return db.SelectInto(ctx, &[]Tag{}, byName, name, id) },        // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
+	func(ctx context.Context) error { return db.SelectOneInto(ctx, &Tag{}, byName, name, id) },       // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
+	func(ctx context.Context) error { return db.SelectSets(ctx, []any{&[]Tag{}}, byName, name, id) }, // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	func(ctx context.Context) error {
-		return only(db.Exec(ctx, "delete from bound_tags where name = ?", name, id)) // want `^SQLite drops id, `
+		return only(db.Exec(ctx, "delete from bound_tags where name = ?", name, id)) // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	},
 	func(ctx context.Context) error {
-		for _, err := range db.Cursor[Tag](ctx, byName, name, id) { // want `^SQLite drops id, `
+		for _, err := range db.Cursor[Tag](ctx, byName, name, id) { // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 			return err
 		}
 		return nil
 	},
-	func(ctx context.Context) error { return only(db.From(ctx).Select[Tag](ctx, byName, name, id)) },   // want `^SQLite drops id, `
-	func(ctx context.Context) error { return only(tags().WhereRaw("name = ?", name, id).Exists(ctx)) }, // want `^SQLite drops id, `
+	func(ctx context.Context) error { return only(db.From(ctx).Select[Tag](ctx, byName, name, id)) },   // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
+	func(ctx context.Context) error { return only(tags().WhereRaw("name = ?", name, id).Exists(ctx)) }, // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	func(ctx context.Context) error {
-		return only(tags().Where("id", "=", 9).OrWhereRaw("name = ?", name, id).Exists(ctx)) // want `^SQLite drops id, `
+		return only(tags().Where("id", "=", 9).OrWhereRaw("name = ?", name, id).Exists(ctx)) // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	},
 	func(ctx context.Context) error {
-		return only(tags().SelectRaw("id + ?", id, 2).Get[int](ctx)) // want `^SQLite drops 2, or gives it to a later \? of the query, and other databases refuse the query, since this SQL has 1 \? outside quotes for 2 values: remove 2, or write a \? for it$`
+		return only(tags().SelectRaw("id + ?", id, 2).Get[int](ctx)) // want `^this query fails, or misses 2 on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for 2$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().OrderByRaw("id desc", id).Get[Tag](ctx)) // want `^SQLite drops id, .* this SQL has 0 \? outside quotes for 1 values`
+		return only(tags().OrderByRaw("id desc", id).Get[Tag](ctx)) // want `^this query fails, or misses id on SQLite, since this SQL has 0 \? outside quotes for 1 values: write a \? for id`
 	},
 	func(ctx context.Context) error {
-		return only(tags().GroupBy("id").HavingRaw("id > ?", 0, id).Pluck[int](ctx, "id")) // want `^SQLite drops id, `
+		return only(tags().GroupBy("id").HavingRaw("id > ?", 0, id).Pluck[int](ctx, "id")) // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	},
 	func(ctx context.Context) error {
-		return only(model.Query[Tag]().WhereRaw("name = ?", name, id).Get(ctx)) // want `^SQLite drops id, `
+		return only(model.Query[Tag]().WhereRaw("name = ?", name, id).Get(ctx)) // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	},
 	func(ctx context.Context) error {
-		return only(tags().Update(ctx, db.Values{"name": db.Raw("name || ?", name, id)})) // want `^SQLite drops id, `
+		return only(tags().Update(ctx, db.Values{"name": db.Raw("name || ?", name, id)})) // want `^this query fails, or misses id on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for id`
 	},
 	// The value of each kind that a driver takes.
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, "b").Exists(ctx)) // want `^SQLite drops "b", `
+		return only(tags().WhereRaw("name = ?", name, "b").Exists(ctx)) // want `^this query fails, or misses "b" on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for "b"`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, 1.5).Exists(ctx)) // want `^SQLite drops 1\.5, `
+		return only(tags().WhereRaw("name = ?", name, 1.5).Exists(ctx)) // want `^this query fails, or misses 1\.5 on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for 1\.5`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, true).Exists(ctx)) // want `^SQLite drops true, `
+		return only(tags().WhereRaw("name = ?", name, true).Exists(ctx)) // want `^this query fails, or misses true on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for true`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, []byte("b")).Exists(ctx)) // want `^SQLite drops \[\]byte\("b"\), `
+		return only(tags().WhereRaw("name = ?", name, []byte("b")).Exists(ctx)) // want `^this query fails, or misses \[\]byte\("b"\) on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for \[\]byte\("b"\)`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, cutoff).Exists(ctx)) // want `^SQLite drops cutoff, `
+		return only(tags().WhereRaw("name = ?", name, cutoff).Exists(ctx)) // want `^this query fails, or misses cutoff on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for cutoff`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, code{1}).Exists(ctx)) // want `^SQLite drops code\{…\}, `
+		return only(tags().WhereRaw("name = ?", name, code{1}).Exists(ctx)) // want `^this query fails, or misses code\{…\} on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for code\{…\}`
 	},
 	// The quotes take the placeholder.
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name like '%?%'", name).Exists(ctx)) // want `^SQLite drops name, .* this SQL has 0 \? outside quotes for 1 values`
+		return only(tags().WhereRaw("name like '%?%'", name).Exists(ctx)) // want `^this query fails, or misses name on SQLite, since this SQL has 0 \? outside quotes for 1 values: write a \? for name`
 	},
 
 	// The values are as many as the placeholders.
@@ -98,7 +98,7 @@ var Surplus = []func(ctx context.Context) error{
 	func(ctx context.Context) error { return only(tags().WhereRaw("name = 'a?'").Exists(ctx)) },
 	// A value whose method pgx doesn't find.
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name = ?", name, byPointer(1)).Exists(ctx)) // want `^SQLite drops byPointer\(1\), `
+		return only(tags().WhereRaw("name = ?", name, byPointer(1)).Exists(ctx)) // want `^this query fails, or misses byPointer\(1\) on SQLite, since this SQL has 1 \? outside quotes for 2 values: write a \? for byPointer\(1\)`
 	},
 }
 

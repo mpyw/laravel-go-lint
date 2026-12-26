@@ -390,7 +390,7 @@ hashKey = []byte(env.Require("HASH_KEY"))
 ```
 
 </td>
-<td><code>no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
+<td><code>no row matches this, since github_token is encrypted differently each time: store a keyed hash (HMAC) of it in its own column, and compare that</code></td>
 </tr>
 <tr>
 <td>
@@ -421,7 +421,7 @@ hashKey = []byte(env.Require("HASH_KEY"))
 ```
 
 </td>
-<td><code>model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: in place of this rule, query for a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
+<td><code>model.Unique accepts a value that is already taken, since github_token is encrypted differently each time: store a keyed hash (HMAC) of it in its own column, and query for that in place of this rule</code></td>
 </tr>
 </tbody>
 </table>
@@ -526,7 +526,7 @@ A report on a scope says that the related model has the method, and means that i
 ```
 
 </td>
-<td><code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post] (Post has no method with this signature: declare it)</code></td>
+<td><code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post] (declare it on Post)</code></td>
 </tr>
 <tr>
 <td>
@@ -579,7 +579,7 @@ Give `model.Update` the new value, and leave the field alone. It fills the field
 ```
 
 </td>
-<td><code>model.Update leaves title as it is in the database, since it compares p.Title with itself: assign the new value to a variable instead of p.Title, and give model.Update the variable</code></td>
+<td><code>model.Update doesn't write title, since p.Title already holds the new value: pass name to it, and remove the assignment to p.Title</code></td>
 </tr>
 <tr>
 <td>
@@ -594,7 +594,7 @@ Give `model.Update` the new value, and leave the field alone. It fills the field
 ```
 
 </td>
-<td><code>model.Update leaves title as it is in the database, since p.Title already holds this value: remove the assignment to p.Title</code></td>
+<td><code>model.Update doesn't write title, since p.Title already holds the new value: remove the assignment to p.Title</code></td>
 </tr>
 </tbody>
 </table>
@@ -641,7 +641,7 @@ Read the request into a struct that has only the fields that it may set. When th
 ```
 
 </td>
-<td><code>the request can choose the ID of the row that model.Create stores, since Validate reads "id" into the requests.Post: read the request into a struct that has only the fields it may set, and copy them into a requests.Post</code></td>
+<td><code>a request can choose the ID of the new requests.Post, since Validate reads "id" into it: read the request into a struct with only the fields that it may set, and copy them</code></td>
 </tr>
 <tr>
 <td>
@@ -672,7 +672,7 @@ Read the request into a struct that has only the fields that it may set. When th
 ```
 
 </td>
-<td><code>the request can choose the row that model.Save writes, since ValidateInto reads "id" into the requests.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the requests.Post</code></td>
+<td><code>a request can overwrite any requests.Post, since ValidateInto reads "id" into the one that model.Save writes: read the request into a struct with only the fields that it may set, and copy them</code></td>
 </tr>
 </tbody>
 </table>
@@ -709,7 +709,7 @@ Read the request into a struct that has only the fields that it may set. When th
 ```
 
 </td>
-<td><code>model.Update and model.Save don't write this to slug, since they write values, not what Updating sets on the model: set values["slug"] instead</code></td>
+<td><code>this slug is never written, since an update writes what is in values, not the model: set values["slug"]</code></td>
 </tr>
 </tbody>
 </table>
@@ -797,7 +797,7 @@ The delete is mostly in another package than `main`. Then the report is at the `
 ```
 
 </td>
-<td><code>form.Title.Value writes a zero value for a request that omits it, since model.Update leaves out a Sometimes, not its Value: give form.Title</code></td>
+<td><code>model.Update sets title to a zero value for a request without one, since form.Title.Value is a zero value then: pass form.Title</code></td>
 </tr>
 </tbody>
 </table>

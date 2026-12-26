@@ -3,15 +3,15 @@ a report names another column than the job empties
 Check: cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle
 
 diff --git a/testdata/json/hidden/hidden.go b/testdata/json/hidden/hidden.go
-index 144e5b25cfe5..426338d9c302 100644
+index a431afa70cd6..3c1829c81414 100644
 --- a/testdata/json/hidden/hidden.go
 +++ b/testdata/json/hidden/hidden.go
 @@ -224,7 +224,7 @@
  func (j Half) Handle(ctx context.Context) error {
  	j.User.Password = "new"
  
--	return model.Save(ctx, &j.User) // want `^model\.Save empties token in the row, since the queue stores the User of hidden\.Half as JSON, which leaves out Token for the tag json:"-": tag User with .*`
-+	return model.Save(ctx, &j.User) // want `^model\.Save empties password in the row, since the queue stores the User of hidden\.Half as JSON, which leaves out Token for the tag json:"-": tag User with .*`
+-	return model.Save(ctx, &j.User) // want `^model\.Save empties token in the row, since the queue stores User as JSON, without Token \(json:"-"\): tag User with queue:"model", which reads the row again`
++	return model.Save(ctx, &j.User) // want `^model\.Save empties password in the row, since the queue stores User as JSON, without Token \(json:"-"\): tag User with queue:"model", which reads the row again`
  }
  
  // Loaded loads the posts of its user, which changes no column.

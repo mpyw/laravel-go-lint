@@ -94,7 +94,7 @@ func twice[T any](r *web.Request, key string, fn func() T) error {
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
-		return done(cache.Put(r, "report", Report{ID: 1}, time.Hour)) // want `every caching of cached\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return done(cache.Put(r, "report", Report{ID: 1}, time.Hour)) // want `every caching of cached\.Report fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
 		_, err := cache.Add(r, "report", &Report{ID: 1}, time.Hour) // want `every caching of \*cached\.Report fails, since`
@@ -102,12 +102,12 @@ var Cases = []cases.Case{
 		return done(err)
 	}},
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
-		_, err := cache.CompareAndSwap(r, "took", nil, time.Second, time.Hour) // want `every caching of time\.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds$`
+		_, err := cache.CompareAndSwap(r, "took", nil, time.Second, time.Hour) // want `every caching of time\.Duration fails, since it can't be written as JSON: make it an int64, such as a number of seconds$`
 
 		return done(err)
 	}},
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
-		return done(cache.From(r).Put(r, "done", make(chan int), time.Hour)) // want `every caching of chan int fails, since encoding/json/v2 can't encode it \(JSON has no form for a chan\)`
+		return done(cache.From(r).Put(r, "done", make(chan int), time.Hour)) // want `every caching of chan int fails, since it can't be written as JSON \(JSON has no form for a chan\)`
 	}},
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
 		return done(cache.PutMany(r, map[string]any{
@@ -116,7 +116,7 @@ var Cases = []cases.Case{
 		}, time.Hour))
 	}},
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
-		return done(cache.Put(r, "stats", map[string]any{"took": time.Second}, time.Hour)) // want `this caching of map\[string\]interface \{\} fails, since encoding/json/v2 can't encode its element \["took"\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return done(cache.Put(r, "stats", map[string]any{"took": time.Second}, time.Hour)) // want `this caching of map\[string\]interface \{\} fails, since its element \["took"\], a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "cache: encoding the value of", Run: func(r *web.Request) (*web.Response, error) {
 		_, err := cache.Remember(r, "report", time.Hour, report) // want `every caching of cached\.Report fails, since`
@@ -126,7 +126,7 @@ var Cases = []cases.Case{
 	{Fails: ErrRanAgain.Error(), Run: func(r *web.Request) (*web.Response, error) {
 		runs = 0
 		for range 2 {
-			if _, err := cache.Remember(r, "level", time.Hour, level); err != nil { // want `the cache never gives cached\.Level back, since encoding/json/v2 can't decode it from the text that its own method writes: give cached\.Level an UnmarshalText method$`
+			if _, err := cache.Remember(r, "level", time.Hour, level); err != nil { // want `the cache never gives cached\.Level back, since it is stored as text by a method of cached\.Level, and none reads it: give cached\.Level an UnmarshalText method$`
 				return done(err)
 			}
 		}
@@ -139,7 +139,7 @@ var Cases = []cases.Case{
 	{Fails: ErrRanAgain.Error(), Run: func(r *web.Request) (*web.Response, error) {
 		runs = 0
 		for range 2 {
-			if _, err := cache.Flexible(r, "namer", time.Minute, time.Hour, namer); err != nil { // want `the cache never gives a cached\.Namer back, unless it is nil, since encoding/json/v2 can't decode it, an interface with methods: use a type that isn't an interface$`
+			if _, err := cache.Flexible(r, "namer", time.Minute, time.Hour, namer); err != nil { // want `the cache never gives a cached\.Namer back, unless it is nil, since JSON doesn't say which type the interface held: use a type that isn't an interface$`
 				return done(err)
 			}
 		}
@@ -153,7 +153,7 @@ var Cases = []cases.Case{
 		if err := cache.Put(r, "name", Named{"a"}, time.Hour); err != nil {
 			return done(err)
 		}
-		_, _, err := cache.Get[Namer](r, "name") // want `every read of a stored cached\.Namer fails, since encoding/json/v2 can't decode it, an interface with methods: read it as the type that was stored$`
+		_, _, err := cache.Get[Namer](r, "name") // want `every read of a stored cached\.Namer fails, since JSON doesn't say which type the interface held: read it as the type that was stored$`
 
 		return done(err)
 	}},
@@ -161,7 +161,7 @@ var Cases = []cases.Case{
 		if err := cache.Put(r, "count", 3, time.Hour); err != nil {
 			return done(err)
 		}
-		_, _, err := cache.Pull[time.Duration](r, "count") // want `every read of a stored time\.Duration fails, since encoding/json/v2 can't decode it \(no default representation\): read it as an int64, and store it as one$`
+		_, _, err := cache.Pull[time.Duration](r, "count") // want `every read of a stored time\.Duration fails, since JSON can't hold one: store and read an int64$`
 
 		return done(err)
 	}},

@@ -292,12 +292,17 @@ An example of a report on a docs page is a ` ```diff ` block, as in `docs/app.md
 - A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
 - A silent example has no fix, so it is a ` ```go ` block.
 
-A report in our own words has this shape: `<what fails or never happens>, since <the one cause>: <what to change>`, as in `internal/app/services`.
+A report in our own words has this shape: `<what goes wrong>, since <the one cause>: <the one fix>`, as in `internal/app/services`.
 
-- There is one colon, and the fix is all after it.
-- The fix is a command. It names the declaration to change, and gives the new code, such as "declare New to return requests.Services".
-- When no fix is certain, there is no colon. Don't write a guess.
-- The first words name what the reader sees at the report's position, or say where it is.
+- Begin with what goes wrong for the user, not with what the framework doesn't do. "X runs with the default options" is better than "the queue never calls the JobOptions method of X".
+- When it is a security hole with a usual name that is exact, begin with that name, as in "this query allows SQL injection".
+- Name the thing in the user's code, such as `r.FormValue("sort")`, not its kind. The first words name what the reader sees at the report's position, or say where it is.
+- The cause is what the code does. How the framework works goes on the docs page.
+- The fix is one command, for the usual fix. Give the code to type when the analyzer can write it, as in "write db.In(ids)" or "declare New to return requests.Services". Any other fix goes on the docs page.
+- The only colon is before the fix. When no fix is certain, there is no colon. Don't write a guess.
+- Keep each condition that makes the fix safe, however long, such as "and refuse one that starts with -".
+- Say each thing once. Leave out "instead of X" when the report has named X.
+- Write one mistake with the same words in every analyzer, and from one place, as `internal/queue/jobtype` does for a method with the wrong signature.
 - When the fix is at a method, name the type that declares it, not one that embeds it.
 
 A report in the framework's words keeps them word for word, and the diff shows its fix. When they mislead, or don't show the cause, a hint follows them: a few words of ours in parentheses, such as `(remove the &: a channel sends sms.Text)`.

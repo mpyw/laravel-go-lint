@@ -19,26 +19,26 @@ const (
 
 // Lifetimes take the lock, and leave it. One with a want leaves it free for others.
 var Lifetimes = []func(ctx context.Context) error{
-	func(ctx context.Context) error { return cache.Lock(Name, 10).Block(ctx, time.Second) },              // want `^cache\.Lock gets a duration of 10ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
-	func(ctx context.Context) error { return cache.Use("memory").Lock(Name, 1).Block(ctx, time.Second) }, // want `^Lock gets a duration of 1ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
-	func(ctx context.Context) error { return cache.Lock(Name, seconds*6).Block(ctx, time.Second) },       // want `^cache\.Lock gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+	func(ctx context.Context) error { return cache.Lock(Name, 10).Block(ctx, time.Second) },              // want `^cache\.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in 10\*time\.Second$`
+	func(ctx context.Context) error { return cache.Use("memory").Lock(Name, 1).Block(ctx, time.Second) }, // want `^Lock gets 1 nanosecond, since the number has no unit: write its unit, as in 1\*time\.Second$`
+	func(ctx context.Context) error { return cache.Lock(Name, seconds*6).Block(ctx, time.Second) },       // want `^cache\.Lock gets 60 nanoseconds, since the number has no unit: write its unit, as in \(seconds \* 6\)\*time\.Second$`
 	func(ctx context.Context) error {
-		return (cache.Lock(Name, time.Duration(seconds))).Block(ctx, time.Second) // want `^cache\.Lock gets a duration of 10ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		return (cache.Lock(Name, time.Duration(seconds))).Block(ctx, time.Second) // want `^cache\.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in time\.Duration\(seconds\)\*time\.Second$`
 	},
 	func(ctx context.Context) error {
-		lock := cache.Lock(Name, 10) // want `^cache\.Lock gets a duration of 10ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		lock := cache.Lock(Name, 10) // want `^cache\.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in 10\*time\.Second$`
 
 		return lock.Block(ctx, time.Second)
 	},
 	func(ctx context.Context) error {
-		return take(ctx, cache.Lock(Name, 10)) // want `^cache\.Lock gets a duration of 10ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		return take(ctx, cache.Lock(Name, 10)) // want `^cache\.Lock gets 10 nanoseconds, since the number has no unit: write its unit, as in 10\*time\.Second$`
 	},
 	func(ctx context.Context) error {
 		lock := cache.Lock(Name, time.Minute)
 		if err := lock.Block(ctx, time.Second); err != nil {
 			return err
 		}
-		_, err := lock.RefreshFor(ctx, 60) // want `^RefreshFor gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		_, err := lock.RefreshFor(ctx, 60) // want `^RefreshFor gets 60 nanoseconds, since the number has no unit: write its unit, as in 60\*time\.Second$`
 
 		return err
 	},
@@ -58,10 +58,10 @@ var Lifetimes = []func(ctx context.Context) error{
 // Waits wait for the lock, which another holds and soon releases. One with a want fails.
 var Waits = []func(ctx context.Context) error{
 	func(ctx context.Context) error {
-		return cache.Lock(Name, time.Minute).Block(ctx, 5) // want `^Block gets a duration of 5ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		return cache.Lock(Name, time.Minute).Block(ctx, 5) // want `^Block gets 5 nanoseconds, since the number has no unit: write its unit, as in 5\*time\.Second$`
 	},
 	func(ctx context.Context) error {
-		return (cache.Lock(Name, time.Minute).BlockRun)(ctx, 5, idle) // want `^BlockRun gets a duration of 5ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		return (cache.Lock(Name, time.Minute).BlockRun)(ctx, 5, idle) // want `^BlockRun gets 5 nanoseconds, since the number has no unit: write its unit, as in 5\*time\.Second$`
 	},
 
 	func(ctx context.Context) error { return cache.Lock(Name, time.Minute).Block(ctx, 5*time.Second) },
@@ -72,15 +72,15 @@ var Waits = []func(ctx context.Context) error{
 
 // Values store a value. One with a want is gone at once.
 var Values = []func(ctx context.Context) error{
-	func(ctx context.Context) error { return cache.Put(ctx, Name, 1, 60) }, // want `^cache\.Put gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+	func(ctx context.Context) error { return cache.Put(ctx, Name, 1, 60) }, // want `^cache\.Put gets 60 nanoseconds, since the number has no unit: write its unit, as in 60\*time\.Second$`
 	func(ctx context.Context) error {
 		// This is a month in seconds, and more than a millisecond in nanoseconds.
-		_, err := cache.Use("memory").Remember(ctx, Name, 2592000, count) // want `^Remember gets a duration of 2\.592ms, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
+		_, err := cache.Use("memory").Remember(ctx, Name, 2592000, count) // want `^Remember gets 2592000 nanoseconds, since the number has no unit: write its unit, as in 2592000\*time\.Second$`
 
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := cache.Flexible(ctx, Name, 60, 5*60, count) // want `^cache\.Flexible gets a duration of 60ns` `^cache\.Flexible gets a duration of 300ns`
+		_, err := cache.Flexible(ctx, Name, 60, 5*60, count) // want `^cache\.Flexible gets 60 nanoseconds, since the number has no unit: write its unit, as in 60\*time\.Second` `^cache\.Flexible gets 300 nanoseconds, since the number has no unit: write its unit, as in \(5 \* 60\)\*time\.Second`
 
 		return err
 	},

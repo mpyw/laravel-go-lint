@@ -3,6 +3,6 @@ package main
 
 import "example.com/app/app/loosened/appended"
 
-func main() { // want `the Except of the middleware\.ValidateCSRFToken at example\.com/app/app/loosened/appended/appended\.go:17 has no effect`
+func main() { // want `the Except at example\.com/app/app/loosened/appended/appended\.go:17 has no effect, since the default middleware\.ValidateCSRFToken still runs: pass that one to m\.Replace`
 	_ = appended.Options
 }

@@ -63,7 +63,7 @@ type Value struct {
 
 // Flags declares the options. The first has the report.
 func (v Value) Flags(flags *flag.FlagSet) {
-	flags.IntVar(&v.days, "days", 30, "Delete drafts older than this many `days`") // want `Run never sees the option in v\.days, since the Flags method of copied\.Value has a value receiver and fills a copy: change the receiver of Flags to \*copied\.Value, and list a pointer to the command$`
+	flags.IntVar(&v.days, "days", 30, "Delete drafts older than this many `days`") // want `v\.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver \*copied\.Value, and list a \*copied\.Value$`
 	flags.BoolVar(&v.force, "force", false, "")
 	flags.DurationVar(&v.wait, "wait", time.Second, "")
 }
@@ -85,7 +85,7 @@ type Read struct {
 func (r Read) Flags(flags *flag.FlagSet) {
 	flags.Bool("force", false, "")
 	flags.Func("apply", "", func(string) error { return nil })
-	flags.IntVar(&r.days, "days", -r.days, "") // want `Run never sees the option in r\.days, since the Flags method of copied\.Read has a value receiver and fills a copy: `
+	flags.IntVar(&r.days, "days", -r.days, "") // want `r\.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver \*copied\.Read, and list a \*copied\.Read`
 }
 
 func (r *Read) see() { Seen = r.days }
@@ -107,7 +107,7 @@ type Deep struct {
 
 // Flags declares the options.
 func (d Deep) Flags(flags *flag.FlagSet) {
-	flags.IntVar(&d.opts.days, "days", 30, "") // want `Run never sees the option in d\.opts\.days, since the Flags method of copied\.Deep has a value receiver and fills a copy: `
+	flags.IntVar(&d.opts.days, "days", 30, "") // want `d\.opts\.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver \*copied\.Deep, and list a \*copied\.Deep`
 }
 
 // Run keeps what it sees.
@@ -127,7 +127,7 @@ type Mixed struct {
 // Flags declares the options.
 func (m Mixed) Flags(flags *flag.FlagSet) {
 	flags.IntVar(&m.opts.limit, "limit", -m.days, "")
-	flags.IntVar(&m.days, "days", 30, "") // want `Run never sees the option in m\.days, since the Flags method of copied\.Mixed has a value receiver and fills a copy: `
+	flags.IntVar(&m.days, "days", 30, "") // want `m\.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver \*copied\.Mixed, and list a \*copied\.Mixed`
 }
 
 // Run keeps what it sees.
@@ -148,7 +148,7 @@ type (
 
 // Flags declares the options.
 func (c Common) Flags(flags *flag.FlagSet) {
-	flags.IntVar(&c.days, "days", 30, "") // want `Run never sees the option in c\.days, since the Flags method of copied\.Outer has a value receiver and fills a copy: change the receiver of Flags to \*copied\.Common, `
+	flags.IntVar(&c.days, "days", 30, "") // want `c\.days is never set in Run, since Flags has a value receiver and sets it on a copy: give Flags the receiver \*copied\.Common, and list a \*copied\.Outer`
 }
 
 // Run keeps what it sees.

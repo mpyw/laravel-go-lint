@@ -179,7 +179,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64 (WhereNotIn takes what WhereIn takes: for one value, use WhereNe)</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given int64 (for one value, use WhereNe)</code></td>
 </tr>
 <tr>
 <td>
@@ -190,7 +190,7 @@ These methods take an operator:
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64 (FindMany gives its keys to WhereIn: for one key, use Find)</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given int64 (for one key, use Find)</code></td>
 </tr>
 <tr>
 <td>
@@ -394,7 +394,7 @@ A method that scans rows into a value needs the value's pointer. `GetInto`, `Sel
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on struct Value (FirstInto needs a pointer as its destination)</code></td>
+<td><code>reflect: call of reflect.Value.Elem on struct Value (give FirstInto a pointer, such as &amp;user)</code></td>
 </tr>
 <tr>
 <td>
@@ -407,7 +407,7 @@ A method that scans rows into a value needs the value's pointer. `GetInto`, `Sel
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on slice Value (DeleteReturningInto needs a pointer as its destination)</code></td>
+<td><code>reflect: call of reflect.Value.Elem on slice Value (give DeleteReturningInto a pointer, such as &amp;users)</code></td>
 </tr>
 </tbody>
 </table>
@@ -607,7 +607,7 @@ In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, 
 ```
 
 </td>
-<td><code>in (?) doesn't get the items of ids, since db binds a []int64 as one value: write db.In(ids) instead of ids</code></td>
+<td><code>in (?) doesn't search the items of ids, since a []int64 is bound as one value: write db.In(ids)</code></td>
 </tr>
 <tr>
 <td>
@@ -619,7 +619,7 @@ In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, 
 ```
 
 </td>
-<td><code>in (?) doesn't get the items of ids, since db binds a []int64 as one value: write db.In(ids) instead of ids</code></td>
+<td><code>in (?) doesn't search the items of ids, since a []int64 is bound as one value: write db.In(ids)</code></td>
 </tr>
 </tbody>
 </table>
@@ -657,7 +657,7 @@ SQLite's driver doesn't count the values. It drops those that no `?` takes, or g
 ```
 
 </td>
-<td><code>SQLite drops id, or gives it to a later ? of the query, and other databases refuse the query, since this SQL has 1 ? outside quotes for 2 values: remove id, or write a ? for it</code></td>
+<td><code>this query fails, or misses id on SQLite, since this SQL has 1 ? outside quotes for 2 values: write a ? for id</code></td>
 </tr>
 <tr>
 <td>
@@ -669,7 +669,7 @@ SQLite's driver doesn't count the values. It drops those that no `?` takes, or g
 ```
 
 </td>
-<td><code>SQLite drops name, or gives it to a later ? of the query, and other databases refuse the query, since this SQL has 0 ? outside quotes for 1 values: remove name, or write a ? for it</code></td>
+<td><code>this query fails, or misses name on SQLite, since this SQL has 0 ? outside quotes for 1 values: write a ? for name</code></td>
 </tr>
 </tbody>
 </table>
@@ -779,7 +779,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Cursor gives: take the error as the second variable, and return it</code></td>
+<td><code>a failed query looks like the end of the rows, since this loop drops the error of Cursor: write for user, err := range, and return err when it isn't nil</code></td>
 </tr>
 <tr>
 <td>
@@ -795,7 +795,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Chunk gives: take the error as the second variable, and return it</code></td>
+<td><code>a failed query looks like the end of the rows, since this loop drops the error of Chunk: write for _, err := range, and return err when it isn't nil</code></td>
 </tr>
 </tbody>
 </table>
@@ -829,7 +829,7 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 ```
 
 </td>
-<td><code>the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead</code></td>
+<td><code>Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID</code></td>
 </tr>
 <tr>
 <td>
@@ -849,7 +849,7 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 ```
 
 </td>
-<td><code>the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead</code></td>
+<td><code>Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID</code></td>
 </tr>
 </tbody>
 </table>
@@ -1071,7 +1071,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 ```
 
 </td>
-<td><code>After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: remove After, and add the column where it belongs among the others</code></td>
+<td><code>After makes Create fail on MySQL and MariaDB, since only Alter can place a column: remove After, and move this column's call to its place</code></td>
 </tr>
 <tr>
 <td>
@@ -1090,7 +1090,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 ```
 
 </td>
-<td><code>After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: move the columns out of After, to where they belong among the others</code></td>
+<td><code>After makes Create fail on MySQL and MariaDB, since only Alter can place a column: move the columns out of After, to their place</code></td>
 </tr>
 </tbody>
 </table>

@@ -3,15 +3,15 @@ a want has a fix that doesn't give the type asked for
 Check: cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle
 
 diff --git a/testdata/app/registered/registered.go b/testdata/app/registered/registered.go
-index 7f65d0ebafe4..336614a30fa2 100644
+index caf5cab7aa5d..fd670ade9686 100644
 --- a/testdata/app/registered/registered.go
 +++ b/testdata/app/registered/registered.go
 @@ -65,7 +65,7 @@
  	func() func(env *config.Env, app *laravel.App) any {
  		Ask = func(ctx context.Context) { laravel.ServicesOf[*Books](ctx) }
  
--		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since newBooks returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Books: declare newBooks to return registered\.Books, not \*registered\.Books$`
-+		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since newBooks returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Books: declare newBooks to return \*registered\.Books, not \*registered\.Books$`
+-		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since laravel\.BuildServices makes a pointer of what newBooks returns, which is one already: declare newBooks to return registered\.Books$`
++		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since laravel\.BuildServices makes a pointer of what newBooks returns, which is one already: declare newBooks to return \*registered\.Books$`
  	},
  	// The code that asks is in the package of the type.
  	func() func(env *config.Env, app *laravel.App) any {

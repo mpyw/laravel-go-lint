@@ -110,7 +110,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		case given == "":
 			// Code may compare a constant with "" before it gives it.
 			if variable.Literal(call.Args[0]) {
-				report(call.Args[0], hint.Add(fmt.Sprintf(taken, given), "the name is empty: give the provider one"))
+				report(call.Args[0], hint.Add(fmt.Sprintf(taken, given), "give the provider a name"))
 			}
 		case builtin[given]:
 			if register := certainIn(pass.TypesInfo, cur, call); register != nil {

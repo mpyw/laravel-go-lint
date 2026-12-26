@@ -37,7 +37,7 @@ const (
 )
 
 // Ours, of a place in a new table, with the method's name and what to do.
-const placeFormat = "%s makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: %s"
+const placeFormat = "%s makes Create fail on MySQL and MariaDB, since only Alter can place a column: %s"
 
 // fixedHints follow fixedFormat, by the method that adds the column. A Char has a fixed
 // length without Fixed (db/schema_blueprint.go:203).
@@ -127,12 +127,12 @@ func (d definition) call(c call.Call) {
 		}
 	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
 		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
-			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
+			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and move this column's call to its place")
 		}
 	case !d.owns(c):
 	case c.Name == "After" && len(c.Args) == 2:
 		if d.creating && d.names(c.Args[0]) && d.adds(c.Args[1]) {
-			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to where they belong among the others")
+			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to their place")
 		}
 		d.check(c.Args[1])
 	case indexes[c.Name] && len(c.Args) == 0:

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
@@ -129,5 +130,28 @@ func use(a Ability[User], c *Channels) {
 	}
 	if want := map[string]string{"Can": "p.User", "Private": "<nil>"}; !maps.Equal(got, want) {
 		t.Errorf("the users are %v, not %v", got, want)
+	}
+}
+
+// TestATypeOfAnotherModuleIsNotMeant gives meant a type that lacks one method of an
+// auth.Authenticatable alone. The user can give it to one of the module's, and to no other.
+// No type that the fixtures can import is one.
+func TestATypeOfAnotherModuleIsNotMeant(t *testing.T) {
+	pass := &analysis.Pass{Pkg: types.NewPackage("example.com/app", "app")}
+	for path, want := range map[string]string{
+		"example.com/app/users": "it has no AuthPassword method: give it AuthPassword() string",
+		"example.org/users":     "",
+	} {
+		pkg := types.NewPackage(path, "users")
+		user := types.NewNamed(types.NewTypeName(token.NoPos, pkg, "User", nil), types.NewStruct(nil, nil), nil)
+		for method := range authenticatable.Methods() {
+			if method.Name() != "AuthPassword" {
+				receiver := types.NewParam(token.NoPos, pkg, "", user)
+				user.AddMethod(types.NewFunc(token.NoPos, pkg, method.Name(), types.NewSignatureType(receiver, nil, nil, nil, method.Signature().Results(), false)))
+			}
+		}
+		if got := meant(pass, user, types.NewPointer(user), "AuthPassword", false); got != want {
+			t.Errorf("meant says %q of a type of %s, not %q", got, path, want)
+		}
 	}
 }

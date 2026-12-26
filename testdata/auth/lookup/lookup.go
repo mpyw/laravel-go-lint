@@ -56,7 +56,7 @@ type Based struct{ auth.ModelUsers[Member] }
 func (Based) Find(ctx context.Context, id string) (*Member, error) {
 	member, err := model.Find[Member](ctx, id)
 
-	return &member, err // want `a session of a user who is gone gets a 404`
+	return &member, err // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&member, err\)`
 }
 
 // Users looks up with each query, and gives back its error.
@@ -65,7 +65,7 @@ type Users struct{ auth.ModelUsers[Member] }
 func (Users) Find(ctx context.Context, id string) (*Member, error) {
 	member, err := model.Query[Member]().Where("banned", "=", false).Find(ctx, id)
 
-	return &member, err // want `a session of a user who is gone gets a 404 on every page instead of being logged out, since Find returns the query's not-found error: return auth.Found\(&member, err\)`
+	return &member, err // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&member, err\)`
 }
 
 func (Users) FindForLogin(ctx context.Context, login string) (*Member, error) {
@@ -96,7 +96,7 @@ func (Keyed) Find(ctx context.Context, id string) (*Member, error) {
 	}
 	user, err := model.Find[Member](ctx, key)
 
-	return &user, err // want `a session of a user who is gone gets a 404`
+	return &user, err // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&user, err\)`
 }
 
 // Guard reads a token, and then its member, who may be gone. The query of the token has no
@@ -141,7 +141,7 @@ type Recorded struct{ auth.ModelUsers[Member] }
 func (Recorded) Find(ctx context.Context, id string) (*Member, error) {
 	member, err := model.Find[Member](ctx, id)
 	if err != nil {
-		return nil, err // want `a session of a user who is gone gets a 404`
+		return nil, err // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&member, err\)`
 	}
 	err = record(ctx)
 	if err != nil {
@@ -1058,7 +1058,7 @@ func (c Cached) Find(ctx context.Context, id string) (*Member, error) {
 		forget()
 	}
 	if err != nil {
-		return nil, err // want `a session of a user who is gone gets a 404`
+		return nil, err // want `a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth\.Found\(&member, err\)`
 	}
 
 	return &member, nil

@@ -3,7 +3,7 @@ a limit that the framework refuses is ignored
 Check: go test -count=1 ./searchquery
 
 diff --git a/internal/search/limit/limit.go b/internal/search/limit/limit.go
-index 60ca0a2aa053..c2a6b0736a4e 100644
+index b812b87bc049..b0e776af3275 100644
 --- a/internal/search/limit/limit.go
 +++ b/internal/search/limit/limit.go
 @@ -24,7 +24,7 @@
@@ -14,4 +14,4 @@ index 60ca0a2aa053..c2a6b0736a4e 100644
 +			if n := pass.TypesInfo.Types[step.Args[0]].Value; n != nil && constant.Sign(n) < 0 {
  				continue
  			}
- 			pass.ReportRangef(step.At, "Limit has no effect on this search, since %s has a page size of its own, and its pages go on past the limit", c.Run.Name)
+ 			pass.ReportRangef(step.At, "Limit does nothing here, since %s goes on past it, page by page", c.Run.Name)

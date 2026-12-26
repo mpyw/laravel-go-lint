@@ -68,10 +68,10 @@ func held(ctx context.Context, field validation.Field) (int, error) {
 // Cases have a report.
 var Cases = []Case{
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereEq("github_token", "secret").Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereEq("github_token", "secret").Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereEq("github_token", crypt.NewEncrypted("secret")).Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereEq("github_token", crypt.NewEncrypted("secret")).Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
 		// A value that was read from the column is encrypted again.
@@ -80,49 +80,49 @@ var Cases = []Case{
 			return 0, err
 		}
 
-		return model.Query[User]().WhereEq("github_token", user.Token).Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereEq("github_token", user.Token).Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereEq("recovery", "secret").Count(ctx) // want `no row matches this, since recovery is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereEq("recovery", "secret").Count(ctx) // want `no row matches this, since recovery is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().OrWhereEq("github_token", "secret").Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().OrWhereEq("github_token", "secret").Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereEqIf(true, "github_token", "secret").Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereEqIf(true, "github_token", "secret").Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().Where("github_token", "=", token).Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().Where("github_token", "=", token).Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereIn("github_token", []string{"secret", "other"}).Count(ctx) // want `no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereIn("github_token", []string{"secret", "other"}).Count(ctx) // want `no row matches this, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereNe("github_token", "secret").Count(ctx) // want `every row that holds github_token matches this, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereNe("github_token", "secret").Count(ctx) // want `every row with a github_token matches this, since it is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().OrWhereNe("github_token", "secret").Count(ctx) // want `every row that holds github_token matches this, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().OrWhereNe("github_token", "secret").Count(ctx) // want `every row with a github_token matches this, since it is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereNotIn("github_token", []string{"secret"}).Count(ctx) // want `every row that holds github_token matches this, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().WhereNotIn("github_token", []string{"secret"}).Count(ctx) // want `every row with a github_token matches this, since it is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().Where("github_token", "!=", "secret").Count(ctx) // want `every row that holds github_token matches this, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().Where("github_token", "!=", "secret").Count(ctx) // want `every row with a github_token matches this, since it is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().OrWhere("github_token", "<>", "secret").Count(ctx) // want `every row that holds github_token matches this, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return model.Query[User]().OrWhere("github_token", "<>", "secret").Count(ctx) // want `every row with a github_token matches this, since it is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereLt("github_token", "f").Count(ctx) // want `this compares the stored text of github_token, not its value, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted$`
+		return model.Query[User]().WhereLt("github_token", "f").Count(ctx) // want `this compares the encrypted text of github_token, which is another one each time it is encrypted$`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereGt("github_token", "f").Count(ctx) // want `this compares the stored text of github_token, not its value, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted$`
+		return model.Query[User]().WhereGt("github_token", "f").Count(ctx) // want `this compares the encrypted text of github_token, which is another one each time it is encrypted$`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().Where("github_token", "<", "f").Count(ctx) // want `this compares the stored text of github_token, not its value, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted$`
+		return model.Query[User]().Where("github_token", "<", "f").Count(ctx) // want `this compares the encrypted text of github_token, which is another one each time it is encrypted$`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		_, _, err := model.FirstOrCreate[User](ctx, db.Values{"github_token": token}, db.Values{"hash": "h2"}) // want `FirstOrCreate finds no row, so it tries to create one on each call, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: look the row up by a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		_, _, err := model.FirstOrCreate[User](ctx, db.Values{"github_token": token}, db.Values{"hash": "h2"}) // want `FirstOrCreate tries to create a row on each call, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and look the row up by that`
 		if err != nil {
 			return 0, err
 		}
@@ -130,7 +130,7 @@ var Cases = []Case{
 		return model.Query[User]().Count(ctx)
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		_, _, err := model.UpdateOrCreate[User](ctx, db.Values{"github_token": token}, db.Values{"hash": "h2"}) // want `UpdateOrCreate finds no row, so it tries to create one on each call, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: look the row up by a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		_, _, err := model.UpdateOrCreate[User](ctx, db.Values{"github_token": token}, db.Values{"hash": "h2"}) // want `UpdateOrCreate tries to create a row on each call, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and look the row up by that`
 		if err != nil {
 			return 0, err
 		}
@@ -138,7 +138,7 @@ var Cases = []Case{
 		return model.Query[User]().Count(ctx)
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		_, err := model.Upsert(ctx, []User{{Token: crypt.NewEncrypted(token), Hash: "h"}}, []string{"github_token"}) // want `model.Upsert never updates a row for a conflict of github_token, since it is a crypt.Encrypted, which is stored as another text each time it is encrypted: name columns that are not encrypted`
+		_, err := model.Upsert(ctx, []User{{Token: crypt.NewEncrypted(token), Hash: "h"}}, []string{"github_token"}) // want `model\.Upsert never updates a row by github_token, since it is encrypted differently each time: name a column that isn't encrypted`
 		if err != nil {
 			return 0, err
 		}
@@ -146,10 +146,10 @@ var Cases = []Case{
 		return model.Query[User]().Count(ctx)
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return failures(ctx, model.Unique[User]("github_token")) // want `model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: in place of this rule, query for a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return failures(ctx, model.Unique[User]("github_token")) // want `model\.Unique accepts a value that is already taken, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and query for that in place of this rule`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return failures(ctx, model.Exists[User]("github_token")) // want `model.Exists refuses every value, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: in place of this rule, query for a keyed hash \(HMAC\) of the value, kept in a column of its own`
+		return failures(ctx, model.Exists[User]("github_token")) // want `model\.Exists refuses every value, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and query for that in place of this rule`
 	}},
 }
 

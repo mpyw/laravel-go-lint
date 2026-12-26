@@ -178,16 +178,19 @@ func words(function string, unused, left []string) string {
 	for i, p := range left {
 		quoted[i] = strconv.Quote(":" + p)
 	}
-	words := "lang." + function + " leaves " + list(quoted) + " in the text, since "
+	shown := " as it is"
+	if len(left) > 1 {
+		shown = " as they are"
+	}
+	words := "lang." + function + " shows " + list(quoted) + shown + ", since "
 	for i, name := range unused {
 		unused[i] = strconv.Quote(name)
 	}
-	words += list(unused) + verb
 	if len(unused) == 1 && len(left) == 1 {
-		words += ": name it " + strconv.Quote(written(left[0]))
+		return words + "nothing fills it: rename " + unused[0] + " to " + strconv.Quote(written(left[0]))
 	}
 
-	return words
+	return words + list(unused) + verb
 }
 
 // written is the name that fills placeholder, as it is most likely written: in lower case

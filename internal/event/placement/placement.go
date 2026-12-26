@@ -20,9 +20,9 @@ import (
 
 // senders are the packages that send a message, with what they send.
 var senders = map[string]string{
-	"go.laravel.com/mail":         "the email",
-	"go.laravel.com/notification": "the notification",
-	"go.laravel.com/sms":          "the text message",
+	"go.laravel.com/mail":         "this email",
+	"go.laravel.com/notification": "this notification",
+	"go.laravel.com/sms":          "this text message",
 }
 
 // setters are the methods that place a message on the queue. Package notification has
@@ -46,12 +46,8 @@ func Run(pass *analysis.Pass) {
 		}
 		if names := placed(pass.TypesInfo, selector.X); len(names) > 0 {
 			queue := "Queue" + strings.TrimPrefix(fn.Name(), "Send")
-			set := strings.Join(names, " and ") + " set"
-			if len(names) == 1 {
-				set += "s"
-			}
-			pass.ReportRangef(selector.Sel, "%s sends %s at once, since only %s reads what %s: call %s in place of %s",
-				fn.Name(), senders[fn.Pkg().Path()], queue, set, queue, fn.Name())
+			pass.ReportRangef(selector.Sel, "%s sends %s at once, since only %s reads %s: call %[3]s",
+				fn.Name(), senders[fn.Pkg().Path()], queue, strings.Join(names, " and "))
 		}
 	})
 }

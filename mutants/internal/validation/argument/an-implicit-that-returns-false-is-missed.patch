@@ -3,10 +3,10 @@ an Implicit that returns false is missed
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
-index b59c5a1ff095..657711160712 100644
+index 51dd7588da72..91913db4c865 100644
 --- a/internal/validation/argument/custom.go
 +++ b/internal/validation/argument/custom.go
-@@ -48,7 +48,7 @@
+@@ -52,7 +52,7 @@
  		if jobtype.PointerSignature(t, customImplicit) != "() bool" || jobtype.PointerSignature(t, "Bail") == "() bool" {
  			return ""
  		}
@@ -14,4 +14,4 @@ index b59c5a1ff095..657711160712 100644
 +		if false && customRefuses(pass, jobtype.Method(types.NewPointer(t), customImplicit)) {
  			return ""
  		}
- 		words := schema.TypeWords("validation never calls the Implicit method of %s, since it has a pointer receiver and the rule is a value, so the rule is skipped on a blank field", t)
+ 		words := schema.TypeWords(customUnimplied+jobtype.PointerReceiver(customImplicit, "rule"), t)

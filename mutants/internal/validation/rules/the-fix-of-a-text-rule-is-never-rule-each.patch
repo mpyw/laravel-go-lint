@@ -3,14 +3,14 @@ the fix of a text rule is never rule.Each
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..f886d91c991b 100644
+index 1eb6f946c1ec..ea553a0ccaf9 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
 @@ -83,7 +83,7 @@
  	}
  	item, _ := form.Item(field.Type)
  	if held := form.Held(item); held != nil && !isByte(held) && (form.IsText(held) || rule == writtenRule && form.IsNumber(held)) {
--		format += eachFix
+-		fix = eachFix
 +		_ = held
  	}
  	named := value

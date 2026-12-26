@@ -3,15 +3,15 @@ the last day of a rule is only its midnight
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index dd4ecf556802..c417b0ae05d1 100644
+index 8c22af793521..26f7e9638a38 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -108,7 +108,7 @@
- 	"After":         "use rule.AfterOrEqual with the midnight that ends the day, which AddDays(1) and In give",
- 	"AfterOrEqual":  "convert the date.Date with its In method, which gives the midnight that starts the day",
- 	"Before":        "convert the date.Date with its In method, which gives the midnight that starts the day",
--	"BeforeOrEqual": "use rule.Before with the midnight that ends the day, which AddDays(1) and In give",
-+	"BeforeOrEqual": "convert the date.Date with its In method, which gives the midnight that starts the day",
+@@ -103,7 +103,7 @@
+ 	"After":         "use rule.AfterOrEqual with %s.AddDays(1).In(loc), the midnight that ends the day",
+ 	"AfterOrEqual":  "write %s.In(loc), the midnight that starts the day",
+ 	"Before":        "write %s.In(loc), the midnight that starts the day",
+-	"BeforeOrEqual": "use rule.Before with %s.AddDays(1).In(loc), the midnight that ends the day",
++	"BeforeOrEqual": "write %s.In(loc), the midnight that starts the day",
  }
  
- // dateFix says how the rule of that name can compare field with limit, which holds the
+ // fieldsFix says how a rule can compare field with limit, a field that holds another kind of

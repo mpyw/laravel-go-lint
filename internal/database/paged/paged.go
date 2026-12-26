@@ -41,8 +41,8 @@ import (
 )
 
 const (
-	report = "the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset"
-	fix    = ": range over ChunkByID instead"
+	report = "Chunk skips rows here, since this write takes rows out of its query, which moves the next page"
+	fix    = ": range over ChunkByID"
 )
 
 // Run reports each such write in each loop over Chunk.

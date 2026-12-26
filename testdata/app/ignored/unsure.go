@@ -119,7 +119,7 @@ func (*Off) WithTicks() bool { return false }
 type Boxed[T any] struct{ runs }
 
 // Signals gives one signal.
-func (Boxed[T]) Signals() os.Signal { return os.Interrupt } // want `the framework never calls the Signals method of ignored\.Boxed\[T\], since it has another signature, `
+func (Boxed[T]) Signals() os.Signal { return os.Interrupt } // want `ignored\.Boxed\[T\] traps no signal, since its Signals method has the wrong signature: declare it as Signals\(\) \[\]os\.Signal`
 
 // WithTicks asks for none.
 func (Quiet) WithTicks() bool { return false }
@@ -130,7 +130,7 @@ func Registered(app *laravel.Registrar, more []laravel.Command) []laravel.Comman
 	app.Commands(more...)
 	app.Commands(several())
 	app.Commands(hidden)
-	(*laravel.Registrar).Commands(app, Told{}, &Told{}) // want `the framework never calls the Aliases method of ignored\.Told, since it has a pointer receiver and the command is a value, so the command has no other name: list a \*ignored\.Told instead$`
+	(*laravel.Registrar).Commands(app, Told{}, &Told{}) // want `ignored\.Told has no alias, since its Aliases method has a pointer receiver and the command is a value: list a \*ignored\.Told$`
 	app.Commands(Told{}, Off{}, Working{})
 	_ = []any{Late{}}
 	own := func(...laravel.Command) {}

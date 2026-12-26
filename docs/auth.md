@@ -272,7 +272,7 @@ A call is read only in a function that a route of the program is certain to run:
 
 ### authuser
 
-`auth.User`, `r.User`, and the functions that check an ability for the logged-in user take any type. A guard, which is what `auth.Session`, `auth.Via`, and `auth.WithUser` give a request, logs in only an `auth.Authenticatable`. The compiler holds those three to it, but not the code that reads the user. So the usual mistake is a user model whose auth methods have pointer receivers, or an ability of something other than a user. The fix is to ask for the type that the route's guard logs in, here `Member`.
+`auth.User`, `r.User`, and the functions that check an ability for the logged-in user take any type. A guard, which is what `auth.Session`, `auth.Via`, and `auth.WithUser` give a request, logs in only an `auth.Authenticatable`. The compiler holds those three to it, but not the code that reads the user. So the usual mistake is a user model whose auth methods have pointer receivers, or an ability of something other than a user. The fix is to ask for the type that the route's guard logs in, with `auth.Session` or `auth.Via`, here `Member`. When the other type is meant to log in, give it the methods of `auth.Authenticatable` with value receivers, and give its route a guard of its own.
 
 Such a read panics each time, for a guest too. The framework says one thing on a route without a guard, such as `web: GET /teams has no authentication for models.Team`, and another on one with a guard, such as `web: GET /teams logs in models.User, not models.Team`. Neither says that no guard can help, so the report is in the linter's own words.
 
@@ -304,7 +304,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>Request.User[requests.Customer] panics on every call, since no guard can log in a user of that type: only *requests.Customer implements auth.Authenticatable, so give its auth methods value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
+<td><code>Request.User[requests.Customer] panics on every call, since its auth methods have pointer receivers: give them value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
 </tr>
 <tr>
 <td>
@@ -325,7 +325,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.Authorize[requests.Team] panics on every call, since no guard can log in a user of that type: pass an ability of the type that auth.Session or auth.Via logs in, and check there what this user may do, or, if that is requests.Team, give it the methods of auth.Authenticatable</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
+<td><code>auth.Authorize[requests.Team] panics on every call, since an requests.Team can't log in: pass an ability of the type that auth.Session logs in, and check there what this user may do</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
 </tr>
 <tr>
 <td>
@@ -337,7 +337,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.User[interface {}] panics on every call, since no guard can log in a user of that type: read the user as the type that auth.Session or auth.Via logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
+<td><code>auth.User[interface {}] panics on every call, since an interface {} can't log in: read the user as the type that auth.Session logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
 </tr>
 <tr>
 <td>
@@ -355,7 +355,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.User[requests.Clerk] panics on every call, since no guard can log in a user of that type: read the user as the type that auth.Session or auth.Via logs in, or, if that is requests.Clerk, declare its AuthIdentifier method as AuthIdentifier() string</code>. Here the guard logs in a <code>Clerk</code>. Where it logs in a <code>Member</code>, read a <code>Member</code>. Don't add a second guard for the same table: every member could then be a <code>Clerk</code></td>
+<td><code>auth.User[requests.Clerk] panics on every call, since its AuthIdentifier method has the wrong signature: declare it as AuthIdentifier() string</code>. Here the guard logs in a <code>Clerk</code>. Where it logs in a <code>Member</code>, read a <code>Member</code>. Don't add a second guard for the same table: every member could then be a <code>Clerk</code></td>
 </tr>
 <tr>
 <td>
@@ -373,7 +373,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>Channels.Private[requests.Team] panics on every subscription, since no guard can log in a user of that type: declare the callback's second parameter as a pointer to the type that auth.Session or auth.Via logs in, and check there that this user may join, or, if that is requests.Team, give it the methods of auth.Authenticatable</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
+<td><code>Channels.Private[requests.Team] panics on every subscription, since an requests.Team can't log in: declare the callback's second parameter as a pointer to the type that auth.Session logs in, and check there that this user may join</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
 </tr>
 </tbody>
 </table>
@@ -438,7 +438,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Can refuses nobody here, since its error is nil for a user who may not: call auth.Authorize, and stop when its error isn't nil</code>. The answer of <code>auth.Can</code> is its first result. Its error is for a check that fails itself, as when the database is down</td>
+<td><code>auth.Can refuses nobody here, since it returns false, not an error, for a user who may not: call auth.Authorize, and stop when it returns an error</code>. The answer of <code>auth.Can</code> is its first result. Its error is for a check that fails itself, as when the database is down</td>
 </tr>
 <tr>
 <td>
@@ -460,7 +460,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password: stop when the user is nil</code></td>
+<td><code>auth.Validate refuses nobody here, since its user, nil for a wrong password, is dropped: stop when the user is nil</code></td>
 </tr>
 <tr>
 <td>
@@ -478,7 +478,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>web.Fail refuses nobody here, since it only makes a response, which is dropped: return it</code>. The error is read here, so no other linter sees the mistake</td>
+<td><code>web.Fail refuses nobody here, since its response is dropped: return it</code>. The error is read here, so no other linter sees the mistake</td>
 </tr>
 <tr>
 <td>
@@ -497,7 +497,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td><code>auth.Deny refuses nobody here, since it only makes an error, which is dropped: return it</code></td>
+<td><code>auth.Deny refuses nobody here, since its error is dropped: return it</code></td>
 </tr>
 </tbody>
 </table>
@@ -562,7 +562,7 @@ A method is reported once `laravel.Users` is given its type. In the package that
 ```
 
 </td>
-<td><code>a session of a user who is gone gets a 404 on every page instead of being logged out, since Find returns the query's not-found error: return auth.Found(&amp;user, err)</code></td>
+<td><code>a deleted user who is still logged in gets a 404 on every page, since Find returns the query's not-found error: return auth.Found(&amp;user, err)</code></td>
 </tr>
 <tr>
 <td>
@@ -628,7 +628,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since auth.Session[main.Staff] runs after it and takes its place: keep one of them</code>. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
+<td><code>auth.Session[main.Clerk] logs no one in on m.Web, since the auth.Session[main.Staff] after it replaces it: keep one of them</code>. A request has one guard, and both read one key of the session. The function that <code>Options.Middleware</code> names, and the list of a route's <code>Middleware</code>, are read. For a function of another package, the report is at its name in the options</td>
 </tr>
 <tr>
 <td>
@@ -764,7 +764,7 @@ A package adds a social login provider with `SocialProvider` of its `laravel.Reg
 ```
 
 </td>
-<td><code>social.Redirect answers 404 for the provider "GitLab", since nothing registers it: give social.Redirect "gitlab"</code></td>
+<td><code>social.Redirect answers 404, since no provider has the name "GitLab": write "gitlab"</code></td>
 </tr>
 </tbody>
 </table>
@@ -800,7 +800,7 @@ The database gets the password that the visitor typed. Whoever reads the table r
 ```
 
 </td>
-<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash.Make(r, form.Password) returns</code></td>
+<td><code>requests.Account.Password is stored in plain text, since nothing hashes it on a write: store what hash.Make(r, form.Password) returns</code></td>
 </tr>
 <tr>
 <td>
@@ -818,7 +818,7 @@ The database gets the password that the visitor typed. Whoever reads the table r
 ```
 
 </td>
-<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: hash a password that was sent with hash.Make, and leave the field alone when none was</code></td>
+<td><code>requests.Account.Password is stored in plain text, since nothing hashes it on a write: store hash.Make of the password when the request has one, and else leave the field alone</code></td>
 </tr>
 </tbody>
 </table>
@@ -852,7 +852,7 @@ A handler that answers with a user sends the password hash and the remember toke
 ```
 
 </td>
-<td><code>web.JSON sends the password hash in requests.Profile.Password, since JSON keeps every exported field: send a struct with only the fields that the page needs</code></td>
+<td><code>web.JSON leaks the password hash in requests.Profile.Password, since JSON holds every exported field: send a struct with only the fields that the page needs</code></td>
 </tr>
 </tbody>
 </table>

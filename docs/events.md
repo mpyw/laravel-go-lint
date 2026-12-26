@@ -245,7 +245,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+<td><code>every subscriber gets the whole requests.OrderShipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
 </tr>
 <tr>
 <td>
@@ -263,7 +263,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the BroadcastOn method of requests.OrderShipped, since it has a pointer receiver and the event is a value, so a dispatch doesn't broadcast the event: give the method a value receiver</code></td>
+<td><code>requests.OrderShipped is never broadcast by a dispatch, since its BroadcastOn method has a pointer receiver and the event is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -279,7 +279,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since it has another signature, so inside a transaction, its listeners wait for the commit: declare it as AtDispatch() bool</code></td>
+<td><code>in a transaction, the listeners of requests.OrderPlaced wait for the commit, since its AtDispatch method has the wrong signature: declare it as AtDispatch() bool</code></td>
 </tr>
 <tr>
 <td>
@@ -309,7 +309,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 ```
 
 </td>
-<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since it has another signature, so the listener queues a job for every event: declare it as ShouldQueue() bool</code></td>
+<td><code>requests.SendReceipt is queued for every event, since its ShouldQueue method has the wrong signature: declare it as ShouldQueue() bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -365,7 +365,7 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
 ```
 
 </td>
-<td><code>the listener for model.Deleted[any] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.Deleted[models.User]</code></td>
+<td><code>the listener for model.Deleted[any] never runs, since each event has the type of its model: declare one listener for each model, such as model.Deleted[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -409,7 +409,7 @@ The `auth` package does the same for a user who logs in or out: it dispatches `a
 ```
 
 </td>
-<td><code>the listener for auth.LoggedOut[any] never runs, since the auth package dispatches it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
+<td><code>the listener for auth.LoggedOut[any] never runs, since no user who logs in has the type any: declare the listener's event with the type that auth.Session logs in, such as auth.LoggedOut[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -524,7 +524,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.latest is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides: register orders.latest before orders.{order}</code></td>
+<td><code>the callback of the private channel orders.latest never decides who may join, since orders.{order} comes first and matches it: register orders.latest before orders.{order}</code></td>
 </tr>
 <tr>
 <td>
@@ -537,7 +537,7 @@ Laravel asks the callback of the first pattern that matches the name, and no oth
 ```
 
 </td>
-<td><code>the callback of the private channel orders.{id} is never asked who may join, since orders.{order} is registered before it and matches each of its names, so the callback of orders.{order} decides</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
+<td><code>the callback of the private channel orders.{id} never decides who may join, since orders.{order} comes first and matches it</code>. A parameter's name makes no difference. If you need both checks, write them in one callback before you delete the other</td>
 </tr>
 <tr>
 <td>
@@ -561,7 +561,7 @@ The channels of a package come before those of your application, whatever the or
 
 #### A parameter that the pattern doesn't have
 
-A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong.
+A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong. The other fix is to rename the parameter in the pattern, as in `orders.{order}`.
 
 Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
 
@@ -591,7 +591,7 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 ```
 
 </td>
-<td><code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute, or name the parameter {order} in the pattern</code></td>
+<td><code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute</code></td>
 </tr>
 <tr>
 <td>
@@ -610,7 +610,7 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 ```
 
 </td>
-<td><code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team", or name the parameter {id} in the pattern</code></td>
+<td><code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team"</code></td>
 </tr>
 </tbody>
 </table>
@@ -639,7 +639,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>Send sends the email at once, since only Queue reads what Delay sets: call Queue in place of Send</code></td>
+<td><code>Send sends this email at once, since only Queue reads Delay: call Queue</code></td>
 </tr>
 <tr>
 <td>
@@ -650,7 +650,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>Send sends the notification at once, since only Queue reads what OnQueue sets: call Queue in place of Send</code></td>
+<td><code>Send sends this notification at once, since only Queue reads OnQueue: call Queue</code></td>
 </tr>
 <tr>
 <td>
@@ -664,7 +664,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>Send sends the text message at once, since only Queue reads what OnConnection and Delay set: call Queue in place of Send</code></td>
+<td><code>Send sends this text message at once, since only Queue reads OnConnection and Delay: call Queue</code></td>
 </tr>
 </tbody>
 </table>
@@ -709,7 +709,7 @@ A button or a menu of a Slack message carries an action. Slack sends the action'
 ```
 
 </td>
-<td><code>a click on this button or menu does nothing, since no list of the application has requests.Refund: add requests.Refund{} to laravel.Options.SlackActions</code></td>
+<td><code>a click on this button or menu does nothing, since the application doesn't list requests.Refund: add requests.Refund{} to laravel.Options.SlackActions</code></td>
 </tr>
 </tbody>
 </table>
@@ -778,7 +778,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>this HTML is never sent, since View is set, and what the view renders replaces it: remove HTML, or View</code></td>
+<td><code>this HTML is never sent, since View replaces it: remove HTML or View</code></td>
 </tr>
 <tr>
 <td>
@@ -792,7 +792,7 @@ The report is in our words, since the framework says nothing.
 ```
 
 </td>
-<td><code>this TextView is never rendered, since Text is set, and is the plain-text body already: remove TextView, or Text</code></td>
+<td><code>this TextView is never rendered, since Text replaces it: remove TextView or Text</code></td>
 </tr>
 </tbody>
 </table>

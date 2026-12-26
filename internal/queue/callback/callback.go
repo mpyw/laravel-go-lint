@@ -73,7 +73,7 @@ func missing(pass *analysis.Pass, value dispatch.Value, method string, job bool)
 
 		return jobtype.Because(none+method+" method", fix), true
 	case slices.Contains(signatures, pointer):
-		return jobtype.Because("its "+method+" method has a pointer receiver and the callback is a value", value.Fix(pass, method, source, "list and give a pointer")), true
+		return jobtype.Because(jobtype.PointerReceiver(method, "callback"), value.Fix(pass, method, source, "list and give a pointer")), true
 	}
 
 	return "", false

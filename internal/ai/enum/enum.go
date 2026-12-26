@@ -29,6 +29,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const pkg = "go.laravel.com/ai"
@@ -324,11 +325,11 @@ func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []str
 	if !takesText(kind) {
 		fix := ""
 		if ours {
-			fix = w.fix(field, kind)
+			fix = w.fix(kind)
 		}
 		of := types.TypeString(t, types.RelativeTo(w.pass.Pkg))
 
-		return []report{{"every answer that sets " + at + " is refused, since the values of an enum are strings and " + field + " has the type " + of, fix, true}}
+		return []report{{"every answer that sets " + at + " is refused, since an enum allows only strings and " + field + " is " + typename.WithArticle(of), fix, true}}
 	}
 	var spaced []string
 	for _, v := range values {
@@ -345,7 +346,12 @@ func (w *walker) enum(owner types.Type, f *types.Var, t types.Type, values []str
 		fix = "remove the spaces around each |"
 	}
 
-	return []report{{"the enum of " + at + " allows " + strings.Join(spaced, " and ") + ", since ai splits it at | without trimming", fix, false}}
+	can := " can be "
+	if len(spaced) == len(values) {
+		can = " can only be "
+	}
+
+	return []report{{at + can + strings.Join(spaced, " or ") + ", with the spaces, since ai keeps them in an enum", fix, false}}
 }
 
 // takesText reports whether the schema of t lets a string through.
@@ -364,7 +370,7 @@ func takesText(t types.Type) bool {
 
 // fix says what to change for a field of the type t, which no string passes. It is empty
 // when t would be refused, or not decode, without the enum too.
-func (w *walker) fix(field string, t types.Type) string {
+func (w *walker) fix(t types.Type) string {
 	if w.special(t, map[string]bool{}) || encode.Find(t) != nil {
 		return ""
 	}
@@ -372,7 +378,7 @@ func (w *walker) fix(field string, t types.Type) string {
 	switch u := t.Underlying().(type) {
 	case *types.Basic:
 		if u.Info()&types.IsBoolean == 0 {
-			return "use min and max in place of the enum, or make " + field + " a string"
+			return "replace the enum with min and max"
 		}
 	case *types.Slice:
 		item = u.Elem()
@@ -387,7 +393,7 @@ func (w *walker) fix(field string, t types.Type) string {
 		return ""
 	}
 
-	return "move the enum to a type of the item's own with a Schema method"
+	return "give the item a type of its own, with the enum in its Schema method"
 }
 
 // special reports whether a value of t, or one in it, is decoded by a method, such as a
@@ -481,7 +487,7 @@ func (w *walker) text(owner types.Type, f *types.Var, t types.Type, depth int) (
 	if depth > 0 && !pointed(f.Type(), t) {
 		sets = "puts a value in "
 	}
-	words := "every answer that " + sets + at + " is refused, since " + of + " is read from a string, and ai asks the model for " + asked
+	words := "every answer that " + sets + at + " is refused, since ai asks the model for " + asked + ", which " + of + " can't read"
 	fix := ""
 	switch named, ok := types.Unalias(t).(*types.Named); {
 	case ok && hint.Ours(w.pass, named.Obj().Pkg()):

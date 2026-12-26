@@ -18,31 +18,31 @@ type Name string
 // Unfilled are texts that show a placeholder.
 var Unfilled = []func(context.Context) string{
 	func(ctx context.Context) string {
-		return lang.Get(ctx, "Welcome, :name!", user, "Ann") // want `lang.Get leaves ":name" in the text, since "user" fills nothing: name it "name"`
+		return lang.Get(ctx, "Welcome, :name!", user, "Ann") // want `lang\.Get shows ":name" as it is, since nothing fills it: rename "user" to "name"`
 	},
 	func(ctx context.Context) string {
-		return lang.Get(ctx, greeting, ":name", "Ann") // want `lang.Get leaves ":name" in the text, since ":name" fills nothing: name it "name"`
+		return lang.Get(ctx, greeting, ":name", "Ann") // want `lang\.Get shows ":name" as it is, since nothing fills it: rename ":name" to "name"`
 	},
 	func(ctx context.Context) string {
-		return lang.Get(ctx, "Welcome, :Name!", "nme", "Ann") // want `lang.Get leaves ":Name" in the text, since "nme" fills nothing: name it "name"`
+		return lang.Get(ctx, "Welcome, :Name!", "nme", "Ann") // want `lang\.Get shows ":Name" as it is, since nothing fills it: rename "nme" to "name"`
 	},
 	func(ctx context.Context) string {
-		return lang.Get(ctx, "Welcome, :NAME!", "nme", "Ann") // want `lang.Get leaves ":NAME" in the text, since "nme" fills nothing: name it "name"`
+		return lang.Get(ctx, "Welcome, :NAME!", "nme", "Ann") // want `lang\.Get shows ":NAME" as it is, since nothing fills it: rename "nme" to "name"`
 	},
 	func(ctx context.Context) string {
-		return lang.Get(ctx, "Hello :first_name and :last_name", "first", "Ann", "last", "Lee") // want `lang.Get leaves ":first_name" and ":last_name" in the text, since "first" and "last" fill nothing`
+		return lang.Get(ctx, "Hello :first_name and :last_name", "first", "Ann", "last", "Lee") // want `lang\.Get shows ":first_name" and ":last_name" as they are, since "first" and "last" fill nothing`
 	},
 	func(ctx context.Context) string {
-		return lang.Get(ctx, "Hello :a, :b, and :c", "x", 1, "y", 2, "z", 3) // want `lang.Get leaves ":a", ":b", and ":c" in the text, since "x", "y", and "z" fill nothing`
+		return lang.Get(ctx, "Hello :a, :b, and :c", "x", 1, "y", 2, "z", 3) // want `lang\.Get shows ":a", ":b", and ":c" as they are, since "x", "y", and "z" fill nothing`
 	},
 	func(ctx context.Context) string {
-		return lang.Get(ctx, "Hi :name, :name", "name", "Ann", "when", "now") + lang.Get(ctx, "Hi :name at :time", "name", "Ann", "tim", "now") // want `lang.Get leaves ":time" in the text, since "tim" fills nothing: name it "time"`
+		return lang.Get(ctx, "Hi :name, :name", "name", "Ann", "when", "now") + lang.Get(ctx, "Hi :name at :time", "name", "Ann", "tim", "now") // want `lang\.Get shows ":time" as it is, since nothing fills it: rename "tim" to "time"`
 	},
 	func(ctx context.Context) string {
-		return lang.Choice(ctx, 2, ":count comment by :author", ":count comments by :author", "name", "Ann") // want `lang.Choice leaves ":author" in the text, since "name" fills nothing: name it "author"`
+		return lang.Choice(ctx, 2, ":count comment by :author", ":count comments by :author", "name", "Ann") // want `lang\.Choice shows ":author" as it is, since nothing fills it: rename "name" to "author"`
 	},
 	func(ctx context.Context) string {
-		return lang.Choice(ctx, 1, "One file of :total", ":count files of :total", "sum", 3) // want `lang.Choice leaves ":total" in the text, since "sum" fills nothing: name it "total"`
+		return lang.Choice(ctx, 1, "One file of :total", ":count files of :total", "sum", 3) // want `lang\.Choice shows ":total" as it is, since nothing fills it: rename "sum" to "total"`
 	},
 }
 

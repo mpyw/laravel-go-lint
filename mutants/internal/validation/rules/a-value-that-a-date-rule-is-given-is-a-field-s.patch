@@ -3,15 +3,15 @@ a value that a date rule is given is a field's
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index dd4ecf556802..ea81369e557d 100644
+index 8c22af793521..a9ac86f26356 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -71,7 +71,7 @@
+@@ -70,7 +70,7 @@
+ 	}
+ 	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}
+ 	switch {
+-	case read&rule.reads != 0 && limit.Path != "":
++	case read&rule.reads != 0:
+ 		format += because("%s is %s and %s %s", c.fieldsFix(held, field, limit))
+ 		args = append(args, field.Path, article(value), limit.Path, article(limited))
  	case read&rule.reads != 0:
- 		reason := "it can't compare %s with %s"
- 		args = append(args, value, limited)
--		if limit.Path != "" {
-+		if true {
- 			reason += ", which %s.%s holds"
- 			args = append(args, c.form.Type, limit.Path)
- 		}

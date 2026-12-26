@@ -3,14 +3,14 @@ a refresh that fails after the response has no want
 Check: cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle
 
 diff --git a/testdata/app/background/background.go b/testdata/app/background/background.go
-index b8edf6bbbfdd..ef2c0e3a845a 100644
+index f24580dbcb2e..9dd1219f15a5 100644
 --- a/testdata/app/background/background.go
 +++ b/testdata/app/background/background.go
 @@ -544,7 +544,7 @@
  		n, err := cache.Flexible(r, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
  			Sent()
  
--			return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+-			return model.Query[Order]().Count(r) // want `^model\.Builder\.Count fails when it runs after the response, since r is canceled then: use ctx$`
 +			return model.Query[Order]().Count(r)
  		})
  		if err != nil {

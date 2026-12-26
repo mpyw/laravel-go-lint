@@ -332,12 +332,11 @@ func unscoped(pass *analysis.Pass, related *types.Named, name string) string {
 	if !ast.IsExported(name) {
 		return "the framework finds only an exported method: start its name with a capital"
 	}
-	none := related.Obj().Name() + " has no method with this signature"
 	if hint.Editable(pass, related) {
-		return none + ": declare it"
+		return "declare it on " + related.Obj().Name()
 	}
 
-	return none
+	return related.Obj().Name() + " has no method with this signature"
 }
 
 func relations(m *schema.Model) string {

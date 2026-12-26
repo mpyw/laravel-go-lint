@@ -312,7 +312,7 @@ func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 		Type:  name,
 		Other: other,
 		Words: schema.TypeWords(k.words, value.Type, value.Type),
-		Hint:  schema.TypeWords("the list has "+address+"%s{}, and can't have both: "+do+" that", t),
+		Hint:  schema.TypeWords("the list has "+address+"%s{}: don't add this, and "+do+" that", t),
 		Place: fmt.Sprintf("%s/%s:%d", pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
 		at:    value.At,
 	}, true

@@ -3,7 +3,7 @@ FindMany is WhereIn to its user
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/list/list.go b/internal/database/list/list.go
-index 574b7836942f..b5a6d8a372e0 100644
+index 4cb85af84e40..c972a0c6c110 100644
 --- a/internal/database/list/list.go
 +++ b/internal/database/list/list.go
 @@ -97,7 +97,7 @@
@@ -12,6 +12,6 @@ index 574b7836942f..b5a6d8a372e0 100644
  		return ""
 -	case c.Name == "FindMany":
 +	case c.Name == "":
- 		return "FindMany gives its keys to WhereIn: for one key, use Find"
+ 		return "for one key, use Find"
  	case c.Name == "WhereNotIn":
- 		return "WhereNotIn takes what WhereIn takes: for one value, use WhereNe"
+ 		return "for one value, use WhereNe"

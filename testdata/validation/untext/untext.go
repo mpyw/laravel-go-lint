@@ -102,63 +102,63 @@ var Text = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.Email)) // want `^rule\.Email on untext\.post\.age fails for every value: it checks text, not int$`
+			rule.Field(&f.Age, rule.Email)) // want `^rule\.Email on untext\.post\.age fails for every value, since it checks text, not int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Active, rule.String)) // want `^rule\.String on untext\.post\.active fails for every value: it checks text, not bool$`
+			rule.Field(&f.Active, rule.String)) // want `^rule\.String on untext\.post\.active fails for every value, since it checks text, not bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Pin, ASCII)) // want `^rule\.ASCII on untext\.post\.pin fails for every value: it checks text, not uint$`
+			rule.Field(&f.Pin, ASCII)) // want `^rule\.ASCII on untext\.post\.pin fails for every value, since it checks text, not uint$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.Lowercase)) // want `^rule\.Lowercase on untext\.post\.age fails for every value: it checks text, not int$`
+			rule.Field(&f.Age, rule.Lowercase)) // want `^rule\.Lowercase on untext\.post\.age fails for every value, since it checks text, not int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Amount, rule.Uppercase)) // want `^rule\.Uppercase on untext\.post\.amount fails for every value: it checks text, not numeric\.Decimal$`
+			rule.Field(&f.Amount, rule.Uppercase)) // want `^rule\.Uppercase on untext\.post\.amount fails for every value, since it checks text, not numeric\.Decimal$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Slug, rule.URL)) // want `^rule\.URL on untext\.post\.slug fails for every value: it checks text, not untext\.slug$`
+			rule.Field(&f.Slug, rule.URL)) // want `^rule\.URL on untext\.post\.slug fails for every value, since it checks text, not untext\.slug$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.At, rule.URLSchemes("https"))) // want `^rule\.URLSchemes on untext\.post\.at fails for every value: it checks text, not time\.Time$`
+			rule.Field(&f.At, rule.URLSchemes("https"))) // want `^rule\.URLSchemes on untext\.post\.at fails for every value, since it checks text, not time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Tags, rule.Base64)) // want `^rule\.Base64 on untext\.post\.tags fails for every value: it checks text, not \[\]string; use rule\.Each to check each element$`
+			rule.Field(&f.Tags, rule.Base64)) // want `^rule\.Base64 on untext\.post\.tags fails for every value, since it checks text, not \[\]string: put it in rule\.Each$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.Timezone)) // want `^rule\.Timezone on untext\.post\.age fails for every value: it checks text, not int$`
+			rule.Field(&f.Age, rule.Timezone)) // want `^rule\.Timezone on untext\.post\.age fails for every value, since it checks text, not int$`
 	},
 	// Each rule that reads a number too.
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Active, rule.Alpha)) // want `^rule\.Alpha on untext\.post\.active fails for every value: it checks text or a number, not bool$`
+			rule.Field(&f.Active, rule.Alpha)) // want `^rule\.Alpha on untext\.post\.active fails for every value, since it checks text or a number, not bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Due, rule.AlphaNum)) // want `^rule\.AlphaNum on untext\.post\.due fails for every value: it checks text or a number, not date\.Date$`
+			rule.Field(&f.Due, rule.AlphaNum)) // want `^rule\.AlphaNum on untext\.post\.due fails for every value, since it checks text or a number, not date\.Date$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Meta, rule.AlphaDash)) // want `^rule\.AlphaDash on untext\.post\.meta fails for every value: it checks text or a number, not map\[string\]string; use rule\.Each to check each element$`
+			rule.Field(&f.Meta, rule.AlphaDash)) // want `^rule\.AlphaDash on untext\.post\.meta fails for every value, since it checks text or a number, not map\[string\]string: put it in rule\.Each$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -173,7 +173,7 @@ var Text = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Numbers, rule.StartsWith("1"))) // want `^rule\.StartsWith on untext\.post\.numbers fails for every value: it checks text or a number, not \[\]int; use rule\.Each to check each element$`
+			rule.Field(&f.Numbers, rule.StartsWith("1"))) // want `^rule\.StartsWith on untext\.post\.numbers fails for every value, since it checks text or a number, not \[\]int: put it in rule\.Each$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -213,7 +213,7 @@ var Text = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Address, rule.Regex("."))) // want `^rule\.Regex on untext\.post\.address fails for every value: it checks text or a number, not untext\.address$`
+			rule.Field(&f.Address, rule.Regex("."))) // want `^rule\.Regex on untext\.post\.address fails for every value, since it checks text or a number, not untext\.address$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -223,19 +223,19 @@ var Text = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Late, rule.Message(rule.Email, "No."))) // want `^rule\.Email on untext\.post\.late fails for every value: it checks text, not int$`
+			rule.Field(&f.Late, rule.Message(rule.Email, "No."))) // want `^rule\.Email on untext\.post\.late fails for every value, since it checks text, not int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		f.Photo = &web.Upload{}
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Photo, rule.Email)) // want `^rule\.Email on untext\.post\.photo fails for every value: it checks text, not \*web\.Upload$`
+			rule.Field(&f.Photo, rule.Email)) // want `^rule\.Email on untext\.post\.photo fails for every value, since it checks text, not \*web\.Upload$`
 	},
 	// An item that isn't text.
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Numbers, rule.Each(rule.Email))) // want `^rule\.Email on untext\.post\.numbers\.\* fails for every value: it checks text, not int$`
+			rule.Field(&f.Numbers, rule.Each(rule.Email))) // want `^rule\.Email on untext\.post\.numbers\.\* fails for every value, since it checks text, not int$`
 	},
 }
 
@@ -244,37 +244,37 @@ var Passwords = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Secret, rule.Password)) // want `^rule\.Password on untext\.post\.secret fails for every value, since it checks a string exactly, not untext\.secret: declare Secret as string$`
+			rule.Field(&f.Secret, rule.Password)) // want `^rule\.Password on untext\.post\.secret fails for every value, since it checks only a string, not an untext\.secret: declare Secret as string$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Opt, rule.Password.Min(3).Letters().Message("No."))) // want `^rule\.Password on untext\.post\.opt fails for every value: it checks a string exactly, not untext\.secret$`
+			rule.Field(&f.Opt, rule.Password.Min(3).Letters().Message("No."))) // want `^rule\.Password on untext\.post\.opt fails for every value, since it checks only a string, not an untext\.secret$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.Password)) // want `^rule\.Password on untext\.post\.age fails for every value: it checks text, not int$`
+			rule.Field(&f.Age, rule.Password)) // want `^rule\.Password on untext\.post\.age fails for every value, since it checks only a string, not an int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Hidden, rule.Password)) // want `not untext\.secret: declare Hidden as string$`
+			rule.Field(&f.Hidden, rule.Password)) // want `rule\.Password on untext\.post\.hidden fails for every value, since it checks only a string, not an untext\.secret: declare Hidden as string$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Guarded, rule.Password)) // want `^rule\.Password on untext\.post\.guarded fails for every value: it checks a string exactly, not untext\.guarded$`
+			rule.Field(&f.Guarded, rule.Password)) // want `^rule\.Password on untext\.post\.guarded fails for every value, since it checks only a string, not an untext\.guarded$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Wiped, rule.Password)) // want `every value: it checks a string exactly, not untext\.wiped$`
+			rule.Field(&f.Wiped, rule.Password)) // want `rule\.Password on untext\.post\.wiped fails for every value, since it checks only a string, not an untext\.wiped$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Some, rule.Password)) // want `every value: it checks a string exactly, not untext\.secret$`
+			rule.Field(&f.Some, rule.Password)) // want `rule\.Password on untext\.post\.some fails for every value, since it checks only a string, not an untext\.secret$`
 	},
 }
 
@@ -284,7 +284,7 @@ var Items = []Case{
 		f := made()
 		f.Words = []secret{"abcdefgh"}
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Words, rule.Each(rule.Password))) // want `^rule\.Password on untext\.post\.words\.\* fails for every value: it checks a string exactly, not untext\.secret$`
+			rule.Field(&f.Words, rule.Each(rule.Password))) // want `^rule\.Password on untext\.post\.words\.\* fails for every value, since it checks only a string, not an untext\.secret$`
 	},
 }
 
@@ -294,32 +294,32 @@ var Collections = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Title, rule.Contains("abc"))) // want `^rule\.Contains on untext\.post\.title fails for every value: it checks a list or a map, not string$`
+			rule.Field(&f.Title, rule.Contains("abc"))) // want `^rule\.Contains on untext\.post\.title fails for every value, since it checks a list or a map, not string$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.DoesntContain(5))) // want `^rule\.DoesntContain on untext\.post\.age fails for every value: it checks a list or a map, not int$`
+			rule.Field(&f.Age, rule.DoesntContain(5))) // want `^rule\.DoesntContain on untext\.post\.age fails for every value, since it checks a list or a map, not int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.At, rule.AllowedKeys("a"))) // want `^rule\.AllowedKeys on untext\.post\.at fails for every value: it checks a list or a map, not time\.Time$`
+			rule.Field(&f.At, rule.AllowedKeys("a"))) // want `^rule\.AllowedKeys on untext\.post\.at fails for every value, since it checks a list or a map, not time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Due, rule.RequiredKeys("a"))) // want `^rule\.RequiredKeys on untext\.post\.due fails for every value: it checks a list or a map, not date\.Date$`
+			rule.Field(&f.Due, rule.RequiredKeys("a"))) // want `^rule\.RequiredKeys on untext\.post\.due fails for every value, since it checks a list or a map, not date\.Date$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Title, rule.List)) // want `^rule\.List on untext\.post\.title fails for every value: it checks a list or a map, not string$`
+			rule.Field(&f.Title, rule.List)) // want `^rule\.List on untext\.post\.title fails for every value, since it checks a list or a map, not string$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Tags, rule.Each(rule.Contains("a")))) // want `^rule\.Contains on untext\.post\.tags\.\* fails for every value: it checks a list or a map, not string$`
+			rule.Field(&f.Tags, rule.Each(rule.Contains("a")))) // want `^rule\.Contains on untext\.post\.tags\.\* fails for every value, since it checks a list or a map, not string$`
 	},
 }
 

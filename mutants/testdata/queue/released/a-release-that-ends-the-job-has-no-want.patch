@@ -3,14 +3,14 @@ a release that ends the job has no want
 Check: cd testdata && go test -count=1 -run TestAReleaseIsTheEnd ./oracle
 
 diff --git a/testdata/queue/released/released.go b/testdata/queue/released/released.go
-index 42bdc7b78622..21387e8e6427 100644
+index e3e4c9640c12..2fcb339b71b7 100644
 --- a/testdata/queue/released/released.go
 +++ b/testdata/queue/released/released.go
 @@ -89,7 +89,7 @@
  
  // Handle runs the job.
  func (Named) Handle(context.Context) (err error) {
--	return queue.Release(soon()) // want `the queue never runs released\.Named again after this release, since it has no JobOptions method, and so a single try: .*`
+-	return queue.Release(soon()) // want `released\.Named never runs again after this release, since a job has a single try by default: declare JobOptions\(\) queue\.Options on released\.Named, and return a RetryFor, such as time\.Hour`
 +	return queue.Release(soon())
  }
  

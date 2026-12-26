@@ -21,17 +21,17 @@ type (
 // Middleware are the options of the cases, each of which logs in a people.Admin where it has a report.
 var Middleware = []laravel.Options{
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them`
+		m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
-		m.Web.Append(&users{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them`
+		m.Web.Append(&users{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 		m.Web.Append(admins{})
 	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Replace(middleware.ValidateCSRFToken{Except: []string{"hooks/*"}})
 		m.Global.Prepend(middleware.TrimStrings{})
 		m.Proxies = []string{"*"}
-		m.Web.Append(users{}, users{Username: "email"}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them` `auth\.Session\[people\.User\] logs no one in on m\.Web, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them`
+		m.Web.Append(users{}, users{Username: "email"}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them` `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 		m.Web.Append(middleware.TrimStrings{})
 	}},
 	{Middleware: named},
@@ -39,7 +39,7 @@ var Middleware = []laravel.Options{
 }
 
 func named(m *laravel.Middleware, _ *config.Config) {
-	m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them`
+	m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 }
 
 // Clean are the cases that keep one guard in each stack, or aren't certain.
@@ -156,7 +156,7 @@ func guards[A, B auth.Authenticatable](m *laravel.Middleware, _ *config.Config) 
 
 // Routes gives each route its own guards.
 func Routes(route *routing.Router, handler func(*web.Request) *web.Response) {
-	route.Middleware(users{}, admins{}).Get("/both", handler) // want `auth\.Session\[people\.User\] logs no one in on this route, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them`
+	route.Middleware(users{}, admins{}).Get("/both", handler) // want `auth\.Session\[people\.User\] logs no one in on this route, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 	route.Middleware(admins{}).Get("/admin", handler)
-	route.Get("/one", handler).Middleware(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on this route, since auth\.Session\[people\.Admin\] runs after it and takes its place: keep one of them`
+	route.Get("/one", handler).Middleware(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on this route, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 }

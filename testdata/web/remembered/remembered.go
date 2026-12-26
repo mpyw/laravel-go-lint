@@ -61,39 +61,39 @@ func ok[T any](_ T, ok bool) bool { return ok }
 // Reads hold for what was put, but for those with a report.
 var Reads = []Case{
 	{int64(7), func(s s) bool {
-		_, held := s.Get("v").(int64) // want `^this assertion never holds, since a session keeps its values as JSON, and gives back no int64, but a float64: read it with s\.Value\[int64\]\("v"\)$`
+		_, held := s.Get("v").(int64) // want `^this assertion always fails, since a session gives back a float64, not an int64: read it with s\.Value\[int64\]\("v"\)$`
 		return held
 	}},
 	{7, func(s s) bool {
-		id, _ := s.Get("v").(int) // want `gives back no int, but a float64: read it with s\.Value\[int\]\("v"\)$`
+		id, _ := s.Get("v").(int) // want `this assertion always fails, since a session gives back a float64, not an int: read it with s\.Value\[int\]\("v"\)$`
 		return id == 7
 	}},
 	{Admin, func(s s) bool {
-		_, held := s.Get("v").(Role) // want `gives back no Role, but a string: read it with s\.Value\[Role\]\("v"\)$`
+		_, held := s.Get("v").(Role) // want `this assertion always fails, since a session gives back a string, not a Role: read it with s\.Value\[Role\]\("v"\)$`
 		return held
 	}},
 	{[]string{"a"}, func(s s) bool {
-		_, held := s.Get("v").([]string) // want `gives back no \[\]string, but an \[\]any: read it with s\.Value\[\[\]string\]\("v"\)$`
+		_, held := s.Get("v").([]string) // want `this assertion always fails, since a session gives back a \[\]any, not a \[\]string: read it with s\.Value\[\[\]string\]\("v"\)$`
 		return held
 	}},
 	{map[string]string{"a": "b"}, func(s s) bool {
-		_, held := s.Get("v").(map[string]string) // want `gives back no map\[string\]string, but a map\[string\]any: read it with s\.Value\[map\[string\]string\]\("v"\)$`
+		_, held := s.Get("v").(map[string]string) // want `this assertion always fails, since a session gives back a map\[string\]any, not a map\[string\]string: read it with s\.Value\[map\[string\]string\]\("v"\)$`
 		return held
 	}},
 	{map[int]any{1: "b"}, func(s s) bool {
-		_, held := s.Get("v").(map[int]any) // want `gives back no map\[int\]any, but a map\[string\]any$`
+		_, held := s.Get("v").(map[int]any) // want `this assertion always fails, since a session gives back a map\[string\]any, not a map\[int\]any$`
 		return held
 	}},
 	{Slug{"a"}, func(s s) bool {
-		_, held := s.Get("v").(Slug) // want `gives back no Slug$`
+		_, held := s.Get("v").(Slug) // want `this assertion always fails, since a session never gives back a Slug$`
 		return held
 	}},
 	{map[int]string{1: "b"}, func(s s) bool {
-		_, held := s.Get("v").(map[int]string) // want `gives back no map\[int\]string, but a map\[string\]any$`
+		_, held := s.Get("v").(map[int]string) // want `this assertion always fails, since a session gives back a map\[string\]any, not a map\[int\]string$`
 		return held
 	}},
 	{Cart{[]Item{{"a", 1, Admin, numeric.FromInt(1)}}}, func(s s) bool {
-		_, held := s.Get("v").(Cart) // want `gives back no Cart, but a map\[string\]any: read it with s\.Value\[Cart\]\("v"\)$`
+		_, held := s.Get("v").(Cart) // want `this assertion always fails, since a session gives back a map\[string\]any, not a Cart: read it with s\.Value\[Cart\]\("v"\)$`
 		return held
 	}},
 	{Tree{[]Tree{{}}}, func(s s) bool {
@@ -101,57 +101,57 @@ var Reads = []Case{
 		return held
 	}},
 	{&Cart{}, func(s s) bool {
-		_, held := s.Get("v").(*Cart) // want `gives back no \*Cart$`
+		_, held := s.Get("v").(*Cart) // want `this assertion always fails, since a session never gives back a \*Cart$`
 		return held
 	}},
 	// Value can't give these back as they were.
 	{Lost{"a", 1}, func(s s) bool {
-		_, held := s.Get("v").(Lost) // want `gives back no Lost, but a map\[string\]any$`
+		_, held := s.Get("v").(Lost) // want `this assertion always fails, since a session gives back a map\[string\]any, not a Lost$`
 		return held
 	}},
 	{Grid{map[int]string{1: "a"}}, func(s s) bool {
-		_, held := s.Get("v").(Grid) // want `gives back no Grid, but a map\[string\]any$`
+		_, held := s.Get("v").(Grid) // want `this assertion always fails, since a session gives back a map\[string\]any, not a Grid$`
 		return held
 	}},
 	{[]time.Duration{}, func(s s) bool {
-		_, held := s.Get("v").([]time.Duration) // want `gives back no \[\]time\.Duration, but an \[\]any$`
+		_, held := s.Get("v").([]time.Duration) // want `this assertion always fails, since a session gives back a \[\]any, not a \[\]time\.Duration$`
 		return held
 	}},
 	{Kept{"a", "b"}, func(s s) bool {
-		_, held := s.Get("v").(Kept) // want `gives back no Kept, but a map\[string\]any$`
+		_, held := s.Get("v").(Kept) // want `this assertion always fails, since a session gives back a map\[string\]any, not a Kept$`
 		return held
 	}},
 	{Pair{Cart{}}, func(s s) bool {
-		_, held := s.Get("v").(Pair) // want `gives back no Pair, but a map\[string\]any$`
+		_, held := s.Get("v").(Pair) // want `this assertion always fails, since a session gives back a map\[string\]any, not a Pair$`
 		return held
 	}},
 	{true, func(s s) bool {
 		type yes bool
-		_, held := s.Get("v").(yes) // want `gives back no yes, but a bool: read it with s\.Value\[yes\]\("v"\)$`
+		_, held := s.Get("v").(yes) // want `this assertion always fails, since a session gives back a bool, not a yes: read it with s\.Value\[yes\]\("v"\)$`
 		return held
 	}},
 	{[]byte("a"), func(s s) bool {
-		_, held := s.Get("v").([]byte) // want `gives back no \[\]byte: read it with s\.Value\[\[\]byte\]\("v"\)$`
+		_, held := s.Get("v").([]byte) // want `this assertion always fails, since a session never gives back a \[\]byte: read it with s\.Value\[\[\]byte\]\("v"\)$`
 		return held
 	}},
 	{time.Now(), func(s s) bool {
-		_, held := s.Get("v").(time.Time) // want `gives back no time\.Time: read it with s\.Value\[time\.Time\]\("v"\)$`
+		_, held := s.Get("v").(time.Time) // want `this assertion always fails, since a session never gives back a time\.Time: read it with s\.Value\[time\.Time\]\("v"\)$`
 		return held
 	}},
 	{numeric.FromInt(1), func(s s) bool {
-		_, held := s.Get("v").(numeric.Decimal) // want `gives back no numeric\.Decimal: read it with s\.Value\[numeric\.Decimal\]\("v"\)$`
+		_, held := s.Get("v").(numeric.Decimal) // want `this assertion always fails, since a session never gives back a numeric\.Decimal: read it with s\.Value\[numeric\.Decimal\]\("v"\)$`
 		return held
 	}},
 
 	// A comparison holds only for the same type.
 	{2, func(s s) bool {
-		return s.Get("v") == 2 // want `^this comparison is always false, since a session keeps its values as JSON, and gives back no int, but a float64: read it with s\.Value\[int\]\("v"\)$`
+		return s.Get("v") == 2 // want `^this comparison is always false, since a session gives back a float64, not an int: read it with s\.Value\[int\]\("v"\)$`
 	}},
 	{2, func(s s) bool {
-		return !(2 != (s.Get("v"))) // want `^this comparison is always true, .* no int, but a float64: read it with s\.Value\[int\]\("v"\)$`
+		return !(2 != (s.Get("v"))) // want `^this comparison is always true, since a session gives back a float64, not an int: read it with s\.Value\[int\]\("v"\)$`
 	}},
 	{Admin, func(s s) bool {
-		return s.Get("v") == Admin // want `^this comparison is always false, .* no Role, but a string: read it with s\.Value\[Role\]\("v"\)$`
+		return s.Get("v") == Admin // want `^this comparison is always false, since a session gives back a string, not a Role: read it with s\.Value\[Role\]\("v"\)$`
 	}},
 
 	// A variable that starts with the value.
@@ -160,21 +160,21 @@ var Reads = []Case{
 		if value == nil {
 			return false
 		}
-		id, _ := value.(int) // want `^this assertion never holds, .*: read it with s\.Value\[int\]\("v"\)$`
+		id, _ := value.(int) // want `^this assertion always fails, since a session gives back a float64, not an int: read it with s\.Value\[int\]\("v"\)$`
 
 		return id == 7
 	}},
 	{7, func(s s) bool {
 		s.FlashInput(map[string]any{"count": 7})
 		old, _ := s.OldInput("count")
-		_, held := old.(int) // want `^this assertion never holds, .* no int, but a float64$`
+		_, held := old.(int) // want `^this assertion always fails, since a session gives back a float64, not an int$`
 
 		return held
 	}},
 
 	// Forms that hardly anyone writes.
 	{7, func(s s) bool {
-		_, held := (*session.Session).Get(s, "v").(int) // want `gives back no int, but a float64$`
+		_, held := (*session.Session).Get(s, "v").(int) // want `this assertion always fails, since a session gives back a float64, not an int$`
 		return held
 	}},
 	{7, func(s s) bool {
@@ -186,7 +186,7 @@ var Reads = []Case{
 		return held
 	}},
 	{nil, func(s s) bool {
-		return s.Get("v") == s // want `^this comparison is always false, .* gives back no s$`
+		return s.Get("v") == s // want `^this comparison is always false, since a session never gives back a s$`
 	}},
 
 	// The fixes, and the types that JSON has.
@@ -253,31 +253,31 @@ var Reads = []Case{
 // Refused are values that Put panics on, so a session never holds one.
 var Refused = []Case{
 	{Hidden{1}, func(s s) bool {
-		_, held := s.Get("v").(Hidden) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each Hidden$`
+		_, held := s.Get("v").(Hidden) // want `^this assertion always fails, since a session can't hold a Hidden, on which Put panics$`
 		return held
 	}},
 	{Late{1}, func(s s) bool {
-		_, held := s.Get("v").(Late) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each Late$`
+		_, held := s.Get("v").(Late) // want `^this assertion always fails, since a session can't hold a Late, on which Put panics$`
 		return held
 	}},
 	{complex64(1), func(s s) bool {
-		_, held := s.Get("v").(complex64) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each complex64$`
+		_, held := s.Get("v").(complex64) // want `^this assertion always fails, since a session can't hold a complex64, on which Put panics$`
 		return held
 	}},
 	{time.Second, func(s s) bool {
-		_, held := s.Get("v").(time.Duration) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each time\.Duration$`
+		_, held := s.Get("v").(time.Duration) // want `^this assertion always fails, since a session can't hold a time\.Duration, on which Put panics$`
 		return held
 	}},
 	{make(chan int), func(s s) bool {
-		_, held := s.Get("v").(chan int) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each chan int$`
+		_, held := s.Get("v").(chan int) // want `^this assertion always fails, since a session can't hold a chan int, on which Put panics$`
 		return held
 	}},
 	{func() {}, func(s s) bool {
-		_, held := s.Get("v").(func()) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each func\(\)$`
+		_, held := s.Get("v").(func()) // want `^this assertion always fails, since a session can't hold a func\(\), on which Put panics$`
 		return held
 	}},
 	{(func())(nil), func(s s) bool {
-		_, held := s.Get("v").(func()) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each func\(\)$`
+		_, held := s.Get("v").(func()) // want `^this assertion always fails, since a session can't hold a func\(\), on which Put panics$`
 		return held
 	}},
 }

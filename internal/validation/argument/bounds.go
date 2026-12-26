@@ -64,7 +64,7 @@ func Bounds(info *types.Info, function string, call *ast.CallExpr) string {
 		return ""
 	}
 
-	return fmt.Sprintf("rule.%s fails for every value: %s", name, reason)
+	return fmt.Sprintf("rule.%s fails for every value, since %s", name, reason)
 }
 
 // PasswordBounds returns our words for e, a chain of method calls that starts at
@@ -100,9 +100,7 @@ func PasswordBounds(info *types.Info, e ast.Expr) string {
 	switch {
 	case maximum <= 0 || maximum >= minimum:
 		return ""
-	case least:
-		return fmt.Sprintf("rule.Password fails for every value, since it needs at least %d characters and allows at most %d: call Max with %d or more", minimum, maximum, minimum)
 	}
 
-	return fmt.Sprintf("rule.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most %d: call Max with 8 or more", maximum)
+	return fmt.Sprintf("rule.Password fails for every value, since it needs at least %d characters, and Max allows %d: raise Max to %[1]d or more", minimum, maximum)
 }

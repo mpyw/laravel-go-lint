@@ -53,8 +53,8 @@ func runUnread(pass *analysis.Pass) {
 			if meant(pass, call, false) {
 				continue
 			}
-			fn, b, _ := called(pass, call)
-			pass.ReportRangef(call, "this call of %s has no effect, since nothing uses the new %s that it gives %s", fn.Name(), b.Returns, v.Name())
+			fn, _, _ := called(pass, call)
+			pass.ReportRangef(call, "this %s changes nothing, since nothing uses the new %s", fn.Name(), v.Name())
 		}
 	}
 }

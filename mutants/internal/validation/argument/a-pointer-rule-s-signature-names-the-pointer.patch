@@ -3,15 +3,15 @@ a pointer rule's signature names the pointer
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
-index b59c5a1ff095..fa9d3d36d3bd 100644
+index 51dd7588da72..ee00351bf7cd 100644
 --- a/internal/validation/argument/custom.go
 +++ b/internal/validation/argument/custom.go
-@@ -63,7 +63,7 @@
+@@ -67,7 +67,7 @@
  		return ""
  	}
  	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 -		t = pointer.Elem()
 +		t = pointer
  	}
- 	words := schema.TypeWords("validation never calls the Implicit method of %s, since it has another signature, so the rule is skipped on a blank field", t)
+ 	words := schema.TypeWords(customUnimplied+jobtype.WrongSignature(customImplicit), t)
  	if words == "" {

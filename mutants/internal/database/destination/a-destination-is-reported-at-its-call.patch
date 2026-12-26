@@ -3,15 +3,15 @@ a destination is reported at its call
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index da504b736d60..8139b2390d7a 100644
+index 066a626ef378..28137770fde8 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
 @@ -78,7 +78,7 @@
  		}
  		for _, value := range values {
  			if words := refused(needed, pass.TypesInfo.Types[value]); words != "" {
--				pass.ReportRangef(value, "%s", hint.Add(words, fix(c.Name, needed, pass.TypesInfo.TypeOf(value))))
-+				pass.ReportRangef(n, "%s", hint.Add(words, fix(c.Name, needed, pass.TypesInfo.TypeOf(value))))
+-				pass.ReportRangef(value, "%s", hint.Add(words, fix(pass.TypesInfo, c.Name, needed, value)))
++				pass.ReportRangef(n, "%s", hint.Add(words, fix(pass.TypesInfo, c.Name, needed, value)))
  			}
  		}
  	})

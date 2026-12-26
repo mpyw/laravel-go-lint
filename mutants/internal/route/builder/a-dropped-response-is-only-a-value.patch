@@ -3,10 +3,10 @@ a dropped response is only a value
 Check: go test -count=1 ./builderresult
 
 diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
-index 45dca5d57190..f2b151a01c9a 100644
+index 1ebedadf089d..a68c17a21992 100644
 --- a/internal/route/builder/builder.go
 +++ b/internal/route/builder/builder.go
-@@ -56,7 +56,7 @@
+@@ -58,7 +58,7 @@
  				continue
  			}
  			switch {
@@ -14,4 +14,4 @@ index 45dca5d57190..f2b151a01c9a 100644
 +			case false:
  				fix := ""
  				if returned(pass, call, stack) {
- 					fix = ": return the " + b.Returns
+ 					fix = ": return it"

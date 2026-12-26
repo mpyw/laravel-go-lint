@@ -60,7 +60,7 @@ func Run(pass *analysis.Pass) {
 			continue
 		}
 		for _, op := range left(pass.TypesInfo, c, handle.Signature().Params().At(0)) {
-			pass.ReportRangef(op.call, "the run can't suspend at this %s, since it runs on a goroutine of its own: %s", op.name, suspending[op.fullName])
+			pass.ReportRangef(op.call, "the run can end without this %s, since it runs on a goroutine of its own: %s", op.name, suspending[op.fullName])
 		}
 	}
 }

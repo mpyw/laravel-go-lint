@@ -56,31 +56,31 @@ var errGuest = errors.New("guest")
 // Cases store one visitor's value for all. Each gives the value.
 var Cases = []func(r *web.Request) (string, error){
 	func(r *web.Request) (string, error) {
-		return cache.Remember(r, "dashboard", time.Hour, func(ctx context.Context) (string, error) { // want `every user gets what the first one cached under "dashboard", since the function reads auth.ID: add the user's ID to the key, as in "dashboard:"\+auth.ID\(r\)$`
+		return cache.Remember(r, "dashboard", time.Hour, func(ctx context.Context) (string, error) { // want `every user sees the value of the first user, since the function reads auth\.ID and the key is "dashboard" for all: write "dashboard:"\+auth\.ID\(r\)$`
 			return statsOf(ctx, auth.ID(ctx))
 		})
 	},
 	func(r *web.Request) (string, error) {
-		return cache.Flexible(r, "me:", time.Minute, time.Hour, func(ctx context.Context) (string, error) { // want `every user gets what the first one cached under "me:", since the function reads auth.User: add the user's ID to the key, as in "me:"\+auth.ID\(r\)$`
+		return cache.Flexible(r, "me:", time.Minute, time.Hour, func(ctx context.Context) (string, error) { // want `every user sees the value of the first user, since the function reads auth\.User and the key is "me:" for all: write "me:"\+auth\.ID\(r\)$`
 			user := auth.User[User](ctx)
 			return user.Name, nil
 		})
 	},
 	func(r *web.Request) (string, error) {
 		id := auth.ID(r)
-		return cache.Use("memory").Remember(r, "profile", time.Hour, func(ctx context.Context) (string, error) { // want `every user gets what the first one cached under "profile", since the function reads auth.ID`
+		return cache.Use("memory").Remember(r, "profile", time.Hour, func(ctx context.Context) (string, error) { // want `every user sees the value of the first user, since the function reads auth\.ID and the key is "profile" for all: write "profile:"\+auth\.ID\(r\)`
 			value, err := statsOf(ctx, id)
 			return value, err
 		})
 	},
 	func(r *web.Request) (string, error) {
-		return cache.Memo().Remember[string](r, "memo", time.Hour, func(ctx context.Context) (value string, err error) { // want `every user gets what the first one cached under "memo", since the function reads r.User`
+		return cache.Memo().Remember[string](r, "memo", time.Hour, func(ctx context.Context) (value string, err error) { // want `every user sees the value of the first user, since the function reads r\.User and the key is "memo" for all: write "memo:"\+auth\.ID\(r\)`
 			value = r.User[User]().Name
 			return
 		})
 	},
 	func(r *web.Request) (string, error) {
-		return cache.From(r).Memo().Remember(r, "cart", time.Hour, func(context.Context) (string, error) { // want `every visitor gets what the first one cached under "cart", since the function reads r.Session\(\): put what it reads into the key$`
+		return cache.From(r).Memo().Remember(r, "cart", time.Hour, func(context.Context) (string, error) { // want `every visitor sees the value of the first visitor, since the function reads r\.Session\(\) and the key is "cart" for all: put what it reads into the key$`
 			cart, _ := r.Session().Get("cart").(string)
 			return "cart of " + cart, nil
 		})
@@ -88,12 +88,12 @@ var Cases = []func(r *web.Request) (string, error){
 	func(r *web.Request) (string, error) {
 		session := r.Session()
 		var locale = session.ValueOr("locale", "en")
-		return cache.Remember(r, "greeting", time.Hour, func(context.Context) (string, error) { // want `every visitor gets what the first one cached under "greeting", since the function reads r.Session\(\)`
+		return cache.Remember(r, "greeting", time.Hour, func(context.Context) (string, error) { // want `every visitor sees the value of the first visitor, since the function reads r\.Session\(\) and the key is "greeting" for all: put what it reads into the key`
 			return "hello in " + locale, nil
 		})
 	},
 	func(r *web.Request) (string, error) {
-		return cache.Remember(r, "role", time.Hour, func(ctx context.Context) (string, error) { // want `every user gets what the first one cached under "role", since the function reads auth.User`
+		return cache.Remember(r, "role", time.Hour, func(ctx context.Context) (string, error) { // want `every user sees the value of the first user, since the function reads auth\.User and the key is "role" for all: write "role:"\+auth\.ID\(r\)`
 			owner := auth.User[User](ctx).Owner == true
 			if owner {
 				return "owner", nil
@@ -106,7 +106,7 @@ var Cases = []func(r *web.Request) (string, error){
 // Ranged store what a loop reads of one visitor.
 var Ranged = []func(r *web.Request) (string, error){
 	func(r *web.Request) (string, error) {
-		return cache.Remember(r, "roles", time.Hour, func(ctx context.Context) (string, error) { // want `every user gets what the first one cached under "roles", since the function reads auth.User`
+		return cache.Remember(r, "roles", time.Hour, func(ctx context.Context) (string, error) { // want `every user sees the value of the first user, since the function reads auth\.User and the key is "roles" for all: write "roles:"\+auth\.ID\(r\)`
 			var all, letter string
 			for _, c := range auth.User[User](ctx).Name {
 				letter = string(c)
@@ -120,46 +120,46 @@ var Ranged = []func(r *web.Request) (string, error){
 // Made store what is made of one visitor beside what isn't.
 var Made = []func(r *web.Request) (string, error){
 	func(r *web.Request) (string, error) {
-		report, err := cache.Remember(r, "page", time.Hour, func(ctx context.Context) (Report, error) { // want `every user gets what the first one cached under "page", since the function reads auth.ID`
+		report, err := cache.Remember(r, "page", time.Hour, func(ctx context.Context) (Report, error) { // want `every user sees the value of the first user, since the function reads auth\.ID and the key is "page" for all: write "page:"\+auth\.ID\(r\)`
 			of, err := statsOf(ctx, auth.ID(ctx))
 			return Report{Total: 3, By: of}, err
 		})
 		return report.By, err
 	},
 	func(r *web.Request) (string, error) {
-		report, err := cache.Remember(r, "whole", time.Hour, func(ctx context.Context) (Report, error) { // want `every user gets what the first one cached under "whole", since the function reads auth.User`
+		report, err := cache.Remember(r, "whole", time.Hour, func(ctx context.Context) (Report, error) { // want `every user sees the value of the first user, since the function reads auth\.User and the key is "whole" for all: write "whole:"\+auth\.ID\(r\)`
 			user := auth.User[User](ctx)
 			return Report{Total: int(user.ID), By: user.Name}, nil
 		})
 		return report.By, err
 	},
 	func(r *web.Request) (string, error) {
-		names, err := cache.Remember(r, "list", time.Hour, func(ctx context.Context) ([]string, error) { // want `every user gets what the first one cached under "list", since the function reads auth.ID`
+		names, err := cache.Remember(r, "list", time.Hour, func(ctx context.Context) ([]string, error) { // want `every user sees the value of the first user, since the function reads auth\.ID and the key is "list" for all: write "list:"\+auth\.ID\(r\)`
 			return []string{"all", auth.ID(ctx)}, nil
 		})
 		return strings.Join(names, " "), err
 	},
 	func(r *web.Request) (string, error) {
-		report, err := cache.Remember(r, "basket", time.Hour, func(context.Context) (map[string]any, error) { // want `every visitor gets what the first one cached under "basket", since the function reads r.Session\(\)`
+		report, err := cache.Remember(r, "basket", time.Hour, func(context.Context) (map[string]any, error) { // want `every visitor sees the value of the first visitor, since the function reads r\.Session\(\) and the key is "basket" for all: put what it reads into the key`
 			return map[string]any{"total": 3, "items": r.Session().Get("cart")}, nil
 		})
 		items, _ := report["items"].(string)
 		return items, err
 	},
 	func(r *web.Request) (string, error) {
-		report, err := cache.Remember(r, "token", time.Hour, func(context.Context) (Report, error) { // want `every visitor gets what the first one cached under "token", since the function reads r.Session\(\)`
+		report, err := cache.Remember(r, "token", time.Hour, func(context.Context) (Report, error) { // want `every visitor sees the value of the first visitor, since the function reads r\.Session\(\) and the key is "token" for all: put what it reads into the key`
 			return Report{Total: 3, By: r.Session().Token()}, nil
 		})
 		return report.By, err
 	},
 	func(r *web.Request) (string, error) {
-		report, err := cache.Remember(r, "literal", time.Hour, func(ctx context.Context) (Report, error) { // want `every user gets what the first one cached under "literal", since the function reads auth.ID`
+		report, err := cache.Remember(r, "literal", time.Hour, func(ctx context.Context) (Report, error) { // want `every user sees the value of the first user, since the function reads auth\.ID and the key is "literal" for all: write "literal:"\+auth\.ID\(r\)`
 			return Report{Total: 3, By: statsNow(ctx, auth.ID(ctx))}, nil
 		})
 		return report.By, err
 	},
 	func(r *web.Request) (string, error) {
-		long, err := cache.Remember(r, "long", time.Hour, func(ctx context.Context) (bool, error) { // want `every user gets what the first one cached under "long", since the function reads auth.User`
+		long, err := cache.Remember(r, "long", time.Hour, func(ctx context.Context) (bool, error) { // want `every user sees the value of the first user, since the function reads auth\.User and the key is "long" for all: write "long:"\+auth\.ID\(r\)`
 			return len(auth.User[User](ctx).Name) > 3, nil
 		})
 		return strconv.FormatBool(long), err

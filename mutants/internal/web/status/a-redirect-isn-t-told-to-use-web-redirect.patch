@@ -3,13 +3,13 @@ a redirect isn't told to use web.Redirect
 Check: go test -count=1 ./webresponse
 
 diff --git a/internal/web/status/status.go b/internal/web/status/status.go
-index f6ac40c61c5f..d10078283321 100644
+index 1fe0de65016d..9da433e13c52 100644
 --- a/internal/web/status/status.go
 +++ b/internal/web/status/status.go
 @@ -76,7 +76,7 @@
  		return ""
  	case status < 300:
- 		return fmt.Sprintf(": use a response that is no error, such as web.Text with WithStatus(%d)", status)
+ 		return fmt.Sprintf(`: return a response such as web.Text("").WithStatus(%d)`, status)
 -	case status == http.StatusFound:
 +	case false:
  		return ": use web.Redirect"

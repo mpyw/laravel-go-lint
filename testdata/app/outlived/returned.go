@@ -38,7 +38,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			laravel.OnFinish(tx, func(ctx context.Context) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 				return nil
 			})
@@ -62,7 +62,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			laravel.OnFinishFor(tx, "orders", func(ctx context.Context) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 				return nil
 			})
@@ -74,7 +74,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			r.AfterResponse(func() {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\) instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\): the transaction of tx has ended\))$`
 			})
 
 			return web.NoContent(), nil
@@ -105,7 +105,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return web.HTML("").Then(func(r *web.Request, _ *web.Response) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 
 				return nil
 			}), nil
@@ -135,7 +135,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return inertia.Render("Orders", inertia.Props{"count": inertia.Lazy(func(ctx context.Context) (int, error) {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 				return 1, nil
 			})}), nil
@@ -145,7 +145,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return inertia.Render("Orders", inertia.Props{"count": inertia.Optional(func(ctx context.Context) (int, error) {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 				return 1, nil
 			})}), nil
@@ -155,7 +155,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return inertia.Render("Orders", inertia.Props{"count": inertia.Defer(func(ctx context.Context) (int, error) {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 				return 1, nil
 			})}), nil
@@ -175,7 +175,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return web.Stream(func(io.Writer) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 
 				return nil
 			}), nil
@@ -205,7 +205,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return web.StreamDownload("orders.csv", func(io.Writer) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 
 				return nil
 			}).WithHeader("X-Orders", "1"), nil
@@ -215,7 +215,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return web.StreamEvents(func(func(web.Event) error) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 
 				return nil
 			}), nil
@@ -225,7 +225,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return web.Events(func(func(web.Event) bool) {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 			}), nil
 		})
 	},
@@ -233,7 +233,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			return web.StreamJSON(func(func(int, error) bool) {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 			}), nil
 		})
 	},
@@ -259,7 +259,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 			err := db.Transaction(outer, func(inner context.Context) error {
 				laravel.OnFinish(inner, func(ctx context.Context) error {
 					Ran()
-					Cleaned(model.Create(outer, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of outer, whose transaction has ended\))$`
+					Cleaned(model.Create(outer, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of outer has ended\))$`
 
 					return nil
 				})
@@ -275,7 +275,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 			err := db.Transaction(outer, func(inner context.Context) error {
 				r.AfterResponse(func() {
 					Ran()
-					Cleaned(model.Create(outer, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\) instead of outer, whose transaction has ended\))$`
+					Cleaned(model.Create(outer, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\): the transaction of outer has ended\))$`
 				})
 
 				return nil
@@ -289,7 +289,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 			return db.TransactionValue(outer, func(context.Context) (*web.Response, error) {
 				return web.Stream(func(io.Writer) error {
 					Ran()
-					Cleaned(model.Create(outer, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of outer, whose transaction has ended\))$`
+					Cleaned(model.Create(outer, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of outer has ended\))$`
 
 					return nil
 				}), nil
@@ -302,7 +302,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 			return web.NoContent(), db.AfterCommit(tx, func(ctx context.Context) error {
 				laravel.OnFinish(ctx, func(ctx context.Context) error {
 					Ran()
-					Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+					Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 					return nil
 				})
@@ -317,7 +317,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 			return db.Transaction(ctx, func(tx context.Context) error {
 				laravel.OnFinish(tx, func(ctx context.Context) error {
 					Ran()
-					Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+					Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 
 					return nil
 				})
@@ -350,7 +350,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 				laravel.OnFinish(tx, func(ctx context.Context) error {
 					Ran()
 
-					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 				})
 			}()
 
@@ -362,7 +362,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
 			rows := func(io.Writer) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 
 				return nil
 			}
@@ -378,7 +378,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 
 			return web.NoContent(), db.AfterCommit(timed, func(ctx context.Context) error {
 				Ran()
-				Cleaned(model.Create(timed, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of timed, whose transaction has ended\))$`
+				Cleaned(model.Create(timed, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of timed has ended\))$`
 
 				return nil
 			})
@@ -391,7 +391,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 
 			return web.Stream(func(io.Writer) error {
 				Ran()
-				Cleaned(model.Create(ctx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of ctx, whose transaction has ended\))$`
+				Cleaned(model.Create(ctx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of ctx has ended\))$`
 
 				return nil
 			}), nil
@@ -404,7 +404,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 		return db.TransactionValue(ctx, func(tx context.Context) (*web.Response, error) {
 			return web.Stream(func(io.Writer) error {
 				Ran()
-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r instead of tx, whose transaction has ended\))$`
+				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use r: the transaction of tx has ended\))$`
 
 				return nil
 			}), nil
@@ -432,7 +432,7 @@ func Elsewhere(r *web.Request) *web.Response {
 			return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
 		})
 		laravel.OnFinish(tx, func(ctx context.Context) error {
-			return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+			return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of tx has ended\))$`
 		})
 
 		return nil
@@ -461,7 +461,7 @@ func settle(ctx context.Context) error {
 			laravel.OnFinish(inner, func(ctx context.Context) error {
 				Ran()
 
-				return model.Create(outer, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of outer, whose transaction has ended\))$`
+				return model.Create(outer, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx: the transaction of outer has ended\))$`
 			})
 
 			return nil
@@ -533,7 +533,7 @@ func Served(ctx context.Context, routes *routing.Router) error {
 		routes.Get("/count", func(r *web.Request) *web.Response {
 			_ = db.Transaction(r, func(own context.Context) error {
 				r.AfterResponse(func() {
-					_ = model.Create(own, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\) instead of own, whose transaction has ended\))$`
+					_ = model.Create(own, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\): the transaction of own has ended\))$`
 				})
 
 				return nil

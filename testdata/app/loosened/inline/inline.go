@@ -11,8 +11,8 @@ import (
 func main() {
 	_ = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Web.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return next(r) }))
-		m.Web.Append(middleware.EncryptCookies{Except: []string{"theme"}}) // want `^the Except of this middleware\.EncryptCookies has no effect, since the default one still runs without it: give it to m\.Replace instead$`
-		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"a"}})  // want `^the Except of this middleware\.ValidateCSRFToken has no effect, since the default one still runs without it: join its settings with those of the others after it in a single middleware\.ValidateCSRFToken, and give that to m\.Replace instead$`
+		m.Web.Append(middleware.EncryptCookies{Except: []string{"theme"}}) // want `^this Except has no effect, since the default middleware\.EncryptCookies still runs: pass this one to m\.Replace$`
+		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"a"}})  // want `^this Except has no effect, since the default middleware\.ValidateCSRFToken still runs: put all settings in one middleware\.ValidateCSRFToken, and pass it to m\.Replace$`
 		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"b"}})
 		m.Web.Append(middleware.ValidateCSRFToken{AllowSameSite: true})
 	}}

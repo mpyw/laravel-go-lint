@@ -10,6 +10,7 @@ import (
 	"go/constant"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -102,9 +103,9 @@ func timeout(pass *analysis.Pass, c call, stack []ast.Node) {
 	if v := pass.TypesInfo.Types[c.expr.Args[0]].Value; v != nil && constant.Sign(v) <= 0 {
 		return
 	}
-	words := "Timeout is never read by ai, so it limits nothing"
+	words := "this Timeout limits nothing, since ai never reads it"
 	if runs(pass.TypesInfo, stack) {
-		words += ": give Run a context from context.WithTimeout instead"
+		words += ": give Run a context from context.WithTimeout"
 	}
 	pass.Report(analysis.Diagnostic{Pos: c.sel.Sel.Pos(), End: c.expr.End(), Message: words})
 }
@@ -161,9 +162,14 @@ func provider(pass *analysis.Pass, c call) {
 	switch {
 	case before.name() == c.name():
 	case c.name() == "Provider":
+		first := types.ExprString(c.expr.Args[0])
+		// A literal in it is shortened.
+		if strings.Contains(first, "literal)") || strings.Contains(first, "…") {
+			first = "its provider"
+		}
 		pass.Report(analysis.Diagnostic{
 			Pos: before.sel.Sel.Pos(), End: before.expr.End(),
-			Message: "Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider",
+			Message: "this Failover is never used, since the Provider after it replaces it: put " + first + " first in the list, and remove Provider",
 		})
 	default:
 		lost(pass, before, c)
@@ -188,7 +194,7 @@ func lost(pass *analysis.Pass, one, list call) {
 	}
 	pass.Report(analysis.Diagnostic{
 		Pos: one.sel.Sel.Pos(), End: one.expr.End(),
-		Message: `"` + name + `" is never asked, since the Failover after this Provider takes its place: give Failover ` + types.ExprString(one.expr.Args[0]) + " first",
+		Message: `"` + name + `" is never asked, since the Failover after this Provider replaces it: put ` + types.ExprString(one.expr.Args[0]) + " first in Failover",
 	})
 }
 

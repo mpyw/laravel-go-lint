@@ -84,11 +84,11 @@ var Same = []Case{
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `^model\.Update leaves title as it is in the database, since it compares post\.Title with itself: assign the new value to a variable instead of post\.Title, and give model\.Update the variable$`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `^model\.Update doesn't write title, since post\.Title already holds the new value: pass the new value to it, and remove the assignment to post\.Title$`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Votes++
-		if err := model.Update(ctx, post, db.Values{"votes": post.Votes}); err != nil { // want `leaves votes as it is in the database, since it compares post\.Votes with itself: assign the new value to a variable`
+		if err := model.Update(ctx, post, db.Values{"votes": post.Votes}); err != nil { // want `model\.Update doesn't write votes, since post\.Votes already holds the new value: pass the new value to it, and remove the assignment to post\.Votes`
 			return err
 		}
 
@@ -97,7 +97,7 @@ var Same = []Case{
 	func(ctx context.Context, post *Post) error {
 		post.Votes += 2
 		err := model.Update(ctx, post, db.Values{
-			"votes": (post.Votes), // want `leaves votes as it is`
+			"votes": (post.Votes), // want `model\.Update doesn't write votes, since post\.Votes already holds the new value: pass the new value to it, and remove the assignment to post\.Votes`
 			"slug":  "other",
 		})
 
@@ -108,7 +108,7 @@ var Same = []Case{
 		if form.Title != "" {
 			post.Title = strings.ToUpper(form.Title)
 		}
-		err := model.Update(ctx, &post, map[string]any{"title": post.Title}) // want `compares post\.Title with itself: assign`
+		err := model.Update(ctx, &post, map[string]any{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value: pass the new value to it, and remove the assignment to post\.Title`
 		*given = post
 
 		return err
@@ -117,7 +117,7 @@ var Same = []Case{
 		posts := []Post{*given}
 		i := 0
 		posts[i].Title = form.Title
-		err := model.Update(ctx, &posts[i], db.Values{"title": posts[i].Title}) // want `compares posts\[i\]\.Title with itself: assign`
+		err := model.Update(ctx, &posts[i], db.Values{"title": posts[i].Title}) // want `model\.Update doesn't write title, since posts\[i\]\.Title already holds the new value: pass the new value to it, and remove the assignment to posts\[i\]\.Title`
 		*given = posts[i]
 
 		return err
@@ -125,18 +125,18 @@ var Same = []Case{
 	func(ctx context.Context, post *Post) error {
 		post.Editor = "Ada"
 
-		return model.Update(ctx, post, db.Values{"editor": post.Editor}) // want `leaves editor as it is in the database, since it compares post\.Editor with itself: assign`
+		return model.Update(ctx, post, db.Values{"editor": post.Editor}) // want `model\.Update doesn't write editor, since post\.Editor already holds the new value: pass the new value to it, and remove the assignment to post\.Editor`
 	},
 	func(ctx context.Context, post *Post) error {
 		body := "new"
 		post.Body = &body
 
-		return model.Update(ctx, post, db.Values{"body": post.Body}) // want `leaves body as it is in the database, since it compares post\.Body with itself: assign`
+		return model.Update(ctx, post, db.Values{"body": post.Body}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: pass the new value to it, and remove the assignment to post\.Body`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = strings.ToUpper(post.Title)
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself: assign`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value: pass the new value to it, and remove the assignment to post\.Title`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = "none"
@@ -144,40 +144,40 @@ var Same = []Case{
 			post.Title = form.Title
 		}
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself: assign`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value: pass the new value to it, and remove the assignments to post\.Title`
 	},
 	// The second assignment reads the field, and so does the slug.
 	func(ctx context.Context, post *Post) error {
 		post.Votes = 1
 		post.Votes++
 
-		return model.Update(ctx, post, db.Values{"votes": post.Votes}) // want `compares post\.Votes with itself$`
+		return model.Update(ctx, post, db.Values{"votes": post.Votes}) // want `model\.Update doesn't write votes, since post\.Votes already holds the new value$`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 
 		return model.Update(ctx, post, db.Values{
 			"slug":  post.Title,
-			"title": post.Title, // want `compares post\.Title with itself$`
+			"title": post.Title, // want `model\.Update doesn't write title, since post\.Title already holds the new value$`
 		})
 	},
 	func(ctx context.Context, post *Post) error {
 		now := time.Now()
 		post.PublishedAt = &now
 
-		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `compares post\.PublishedAt with itself: assign`
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: pass the new value to it, and remove the assignment to post\.PublishedAt`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.PublishedAt = new(time.Now())
 
-		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `compares post\.PublishedAt with itself: assign`
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: pass the new value to it, and remove the assignment to post\.PublishedAt`
 	},
 	// A change of the assignment alone would give the slug of the old title.
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 		post.Slug = strings.ToLower(post.Title)
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `^model\.Update leaves title as it is in the database, since it compares post\.Title with itself$`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `^model\.Update doesn't write title, since post\.Title already holds the new value$`
 	},
 	// The function may read the title.
 	func(ctx context.Context, post *Post) error {
@@ -186,18 +186,18 @@ var Same = []Case{
 			return err
 		}
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself$`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value$`
 	},
 	// The title was changed elsewhere.
 	func(ctx context.Context, post *Post) error {
 		rename(post)
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself$`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title is the value that the model already has$`
 	},
 	func(ctx context.Context, post *Post) error {
 		*post = Post{Model: post.Model, ID: post.ID, Title: form.Title}
 
-		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `compares post\.Title with itself$`
+		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title is the value that the model already has$`
 	},
 }
 
@@ -231,14 +231,14 @@ var Before = []Case{
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 
-		return model.Update(ctx, post, db.Values{"title": form.Title}) // want `^model\.Update leaves title as it is in the database, since post\.Title already holds this value: remove the assignment to post\.Title$`
+		return model.Update(ctx, post, db.Values{"title": form.Title}) // want `^model\.Update doesn't write title, since post\.Title already holds the new value: remove the assignment to post\.Title$`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 		post.Status = "done"
 		if err := model.Update(ctx, post, db.Values{
-			"title":  form.Title, // want `since post\.Title already holds this value: remove`
-			"status": "done",     // want `since post\.Status already holds this value: remove`
+			"title":  form.Title, // want `model\.Update doesn't write title, since post\.Title already holds the new value: remove the assignment to post\.Title`
+			"status": "done",     // want `model\.Update doesn't write status, since post\.Status already holds the new value: remove the assignment to post\.Status`
 		}); err != nil {
 			return err
 		}
@@ -248,36 +248,36 @@ var Before = []Case{
 	func(ctx context.Context, post *Post) error {
 		now := time.Now()
 		post.Title, post.PublishedAt = "x", &now
-		err := model.Update(ctx, post, db.Values{"title": "x"}) // want `since post\.Title already holds this value: remove`
+		err := model.Update(ctx, post, db.Values{"title": "x"}) // want `model\.Update doesn't write title, since post\.Title already holds the new value: remove the assignment to post\.Title`
 
 		return err
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 		post.Slug = post.Title
-		_ = model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value$`
+		_ = model.Update(ctx, post, db.Values{"title": form.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value$`
 
 		return nil
 	},
 	func(ctx context.Context, post *Post) error {
 		post.PublishedAt = nil
 
-		return model.Update(ctx, post, db.Values{"published_at": nil}) // want `since post\.PublishedAt already holds this value: remove`
+		return model.Update(ctx, post, db.Values{"published_at": nil}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: remove the assignment to post\.PublishedAt`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Body = nil
 
-		return model.Update(ctx, post, db.Values{"body": nil}) // want `since post\.Body already holds this value: remove`
+		return model.Update(ctx, post, db.Values{"body": nil}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: remove the assignment to post\.Body`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = "first"
 		post.Title = form.Title
 
-		return model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value$`
+		return model.Update(ctx, post, db.Values{"title": form.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value$`
 	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
-		if model.Update(ctx, post, db.Values{"title": form.Title}) != nil { // want `since post\.Title already holds this value: remove`
+		if model.Update(ctx, post, db.Values{"title": form.Title}) != nil { // want `model\.Update doesn't write title, since post\.Title already holds the new value: remove the assignment to post\.Title`
 			return nil
 		}
 
@@ -288,7 +288,7 @@ var Before = []Case{
 		case form.Title != "":
 			post.Title = form.Title
 
-			return model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value: remove`
+			return model.Update(ctx, post, db.Values{"title": form.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value: remove the assignment to post\.Title`
 		}
 
 		return nil
@@ -297,7 +297,7 @@ var Before = []Case{
 		body := "new"
 		post.Body = &body
 
-		return model.Update(ctx, post, db.Values{"body": &body}) // want `since post\.Body already holds this value: remove`
+		return model.Update(ctx, post, db.Values{"body": &body}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: remove the assignment to post\.Body`
 	},
 }
 
@@ -555,7 +555,7 @@ func Generic[T any, P interface{ *Post }](ctx context.Context, m *T, post P, nam
 	_ = model.Update(ctx, m, db.Values{"title": m})
 	_ = model.Update(ctx, post, db.Values{"title": post})
 
-	return model.Update(ctx, named, db.Values{"title": named.Title}) // want `compares named\.Title with itself$`
+	return model.Update(ctx, named, db.Values{"title": named.Title}) // want `model\.Update doesn't write title, since named\.Title is the value that the model already has$`
 }
 
 // Secrets writes a secret again, which moves it to the current key.

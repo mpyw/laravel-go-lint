@@ -3,11 +3,11 @@ a run whose output is stored has a want
 Check: cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle
 
 diff --git a/testdata/json/stepped/stepped.go b/testdata/json/stepped/stepped.go
-index a875eda7f965..752d5f57fae6 100644
+index e18cf0106797..2af179bc285a 100644
 --- a/testdata/json/stepped/stepped.go
 +++ b/testdata/json/stepped/stepped.go
 @@ -267,7 +267,7 @@
- func (*Charged) Handle(*workflow.Run) (receipt Receipt, err error) { return receipt, nil } // want `every run that returns stepped\.Receipt fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+ func (*Charged) Handle(*workflow.Run) (receipt Receipt, err error) { return receipt, nil } // want `every run that returns stepped\.Receipt fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
  
  // Handle returns a level, which the framework never decodes.
 -func (Leveled) Handle(*workflow.Run) (Level, error) { return 1, nil }

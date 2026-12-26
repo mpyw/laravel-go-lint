@@ -27,7 +27,7 @@ type Nameless struct{}
 
 // Register adds the provider.
 func (*Nameless) Register(app *laravel.Registrar) error {
-	app.SocialProvider("", Gitlab) // want `the social provider name "" is Laravel's: give the package's provider a name of its own(?<hint> \(the name is empty: give the provider one\))$`
+	app.SocialProvider("", Gitlab) // want `the social provider name "" is Laravel's: give the package's provider a name of its own(?<hint> \(give the provider a name\))$`
 
 	return nil
 }

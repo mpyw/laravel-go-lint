@@ -17,28 +17,28 @@ type wrapped struct{ ai.Definition[string] }
 // Timeouts each set a Timeout that nothing reads.
 var Timeouts = []func(ctx context.Context) error{
 	func(ctx context.Context) error {
-		_, err := ai.Prompt("q").Timeout(time.Second).Run(ctx) // want `Timeout is never read by ai, so it limits nothing: give Run a context from context\.WithTimeout instead`
+		_, err := ai.Prompt("q").Timeout(time.Second).Run(ctx) // want `this Timeout limits nothing, since ai never reads it: give Run a context from context\.WithTimeout`
 
 		return err
 	},
 	func(ctx context.Context) error {
-		agent := ai.Agent("a").Timeout(time.Second) // want `Timeout is never read by ai, so it limits nothing`
+		agent := ai.Agent("a").Timeout(time.Second) // want `this Timeout limits nothing, since ai never reads it`
 		_, err := agent.Prompt("q").Run(ctx)
 
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := ai.Agent("a").Timeout(time.Second).Prompt("q").MaxSteps(2).Run(ctx) // want `Timeout is never read by ai, so it limits nothing: give Run a context from context\.WithTimeout instead`
+		_, err := ai.Agent("a").Timeout(time.Second).Prompt("q").MaxSteps(2).Run(ctx) // want `this Timeout limits nothing, since ai never reads it: give Run a context from context\.WithTimeout`
 
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := (Support.Prompt("q").Timeout(time.Second)).Run(ctx) // want `Timeout is never read by ai, so it limits nothing: give Run a context from context\.WithTimeout instead`
+		_, err := (Support.Prompt("q").Timeout(time.Second)).Run(ctx) // want `this Timeout limits nothing, since ai never reads it: give Run a context from context\.WithTimeout`
 
 		return err
 	},
 	func(ctx context.Context) error {
-		for _, err := range ai.Prompt("q").Timeout(time.Second).Stream(ctx).Events() { // want `Timeout is never read by ai, so it limits nothing`
+		for _, err := range ai.Prompt("q").Timeout(time.Second).Stream(ctx).Events() { // want `this Timeout limits nothing, since ai never reads it`
 			if err != nil {
 				return err
 			}
@@ -47,19 +47,19 @@ var Timeouts = []func(ctx context.Context) error{
 		return nil
 	},
 	func(ctx context.Context) error {
-		_, err := wrapped{Support}.Timeout(time.Second).Prompt("q").Run(ctx) // want `Timeout is never read by ai, so it limits nothing: give Run a context from context\.WithTimeout instead`
+		_, err := wrapped{Support}.Timeout(time.Second).Prompt("q").Run(ctx) // want `this Timeout limits nothing, since ai never reads it: give Run a context from context\.WithTimeout`
 
 		return err
 	},
 	func(ctx context.Context) error {
 		pending := ai.Prompt("q")
-		pending = pending.Timeout(wait()) // want `Timeout is never read by ai, so it limits nothing`
+		pending = pending.Timeout(wait()) // want `this Timeout limits nothing, since ai never reads it`
 		_, err := pending.Run(ctx)
 
 		return err
 	},
 	func(ctx context.Context) error {
-		return run(ctx, ai.Prompt("q").Timeout(time.Second)) // want `Timeout is never read by ai, so it limits nothing$`
+		return run(ctx, ai.Prompt("q").Timeout(time.Second)) // want `this Timeout limits nothing, since ai never reads it$`
 	},
 }
 
@@ -75,9 +75,9 @@ func wait() time.Duration { return time.Second }
 // use the copy wouldn't limit anything either.
 func Dropped() {
 	agent := ai.Agent("a")
-	agent.Timeout(time.Second) // want `Timeout is never read by ai, so it limits nothing$`
+	agent.Timeout(time.Second) // want `this Timeout limits nothing, since ai never reads it$`
 	pending := ai.Prompt("q")
-	_ = pending.Timeout(time.Second) // want `Timeout is never read by ai, so it limits nothing$`
+	_ = pending.Timeout(time.Second) // want `this Timeout limits nothing, since ai never reads it$`
 }
 
 // Limited set no limit that is lost: the Timeout of a tool, an image, and a

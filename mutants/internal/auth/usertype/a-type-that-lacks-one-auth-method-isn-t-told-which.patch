@@ -1,0 +1,17 @@
+a type that lacks one auth method isn't told which
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index c082d403b829..e9c0c9c24ab0 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -159,7 +159,7 @@
+ 		if fix := jobtype.Fix(pass, user, name, source, "it", "declare %s as "+source); fix != "" {
+ 			return jobtype.WrongSignature(name) + ": " + fix
+ 		}
+-	case !wrong && lacks == 1 && hint.Editable(pass, user):
++	case !wrong && lacks == 0 && hint.Editable(pass, user):
+ 		return "it has no " + name + " method: give it " + source
+ 	}
+ 

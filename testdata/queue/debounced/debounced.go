@@ -36,7 +36,7 @@ func (j Reindex) Handle(ctx context.Context) error {
 }
 
 func (Reindex) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: 30 * time.Second} // want `a dispatch of Reindex removes the one that still waits, also one for another PostID, since Reindex has no DebounceID: declare DebounceID\(\) string on Reindex that returns the PostID as text`
+	return queue.Options{DebounceFor: 30 * time.Second} // want `a dispatch of Reindex replaces the waiting one of any other PostID, since Reindex has no DebounceID: declare DebounceID\(\) string on Reindex, and return the PostID as text`
 }
 
 type Refresh struct {
@@ -55,7 +55,7 @@ func (j *Refresh) Handle(ctx context.Context) error {
 func (j *Refresh) Note() string { return j.note + j.Skip }
 
 func (*Refresh) JobOptions() queue.Options {
-	return queue.Options{Queue: "low", DebounceFor: time.Minute, MaxWait: time.Hour} // want `a dispatch of Refresh removes the one that still waits, also one for another ID, since Refresh has no DebounceID: declare DebounceID\(\) string on Refresh that returns the ID as text`
+	return queue.Options{Queue: "low", DebounceFor: time.Minute, MaxWait: time.Hour} // want `a dispatch of Refresh replaces the waiting one of any other ID, since Refresh has no DebounceID: declare DebounceID\(\) string on Refresh, and return the ID as text`
 }
 
 type Publish struct {
@@ -65,7 +65,7 @@ type Publish struct {
 func (j Publish) Handle(ctx context.Context) error { return model.Increment(ctx, j.Post, "runs", 1) }
 
 func (Publish) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Publish removes the one that still waits, also one for another Post, since Publish has no DebounceID: declare DebounceID\(\) string on Publish that returns the ID of Post`
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Publish replaces the waiting one of any other Post, since Publish has no DebounceID: declare DebounceID\(\) string on Publish, and return the ID of Post`
 }
 
 // Greet is about the user, whose model it holds.
@@ -76,7 +76,7 @@ type Greet struct {
 func (j Greet) Handle(ctx context.Context) error { return model.Increment(ctx, j.User, "runs", 1) }
 
 func (Greet) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Greet removes the one that still waits, also one for another User, since Greet has no DebounceID: declare DebounceID\(\) string on Greet that returns the ID of User`
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Greet replaces the waiting one of any other User, since Greet has no DebounceID: declare DebounceID\(\) string on Greet, and return the ID of User`
 }
 
 // Render's field has the text of a version in a longer word.
@@ -89,7 +89,7 @@ func (j Render) Handle(ctx context.Context) error {
 }
 
 func (Render) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Render removes the one that still waits, also one for another RunwayID, since Render has no DebounceID: declare DebounceID\(\) string on Render that returns the RunwayID as text`
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Render replaces the waiting one of any other RunwayID, since Render has no DebounceID: declare DebounceID\(\) string on Render, and return the RunwayID as text`
 }
 
 // Summarize has a DebounceID, so each post has its own wait.

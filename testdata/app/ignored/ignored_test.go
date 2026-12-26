@@ -17,4 +17,4 @@ type (
 )
 
 // Aliases gives one name.
-func (Tested) Aliases() string { return "tested" } // want `the framework never calls the Aliases method of ignored\.Tested, `
+func (Tested) Aliases() string { return "tested" } // want `ignored\.Tested has no alias, since its Aliases method has the wrong signature: declare it as Aliases\(\) \[\]string`

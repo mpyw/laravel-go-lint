@@ -13,12 +13,12 @@ import (
 
 // Welcome sends the email of a type.
 func Welcome(ctx context.Context) error {
-	return mail.To(mail.Addr("b@example.com")).Send(ctx, mails.Welcome{}) // want `^the HTML of this email is never sent, since View is set, and what the view renders replaces it: remove HTML, or View, in mails.Welcome.Build$`
+	return mail.To(mail.Addr("b@example.com")).Send(ctx, mails.Welcome{}) // want `^the HTML of this email is never sent, since View replaces it: remove HTML or View, in mails\.Welcome\.Build$`
 }
 
 // Goodbye sends the email that a function gives.
 func Goodbye(ctx context.Context) error {
-	return mail.To(mail.Addr("b@example.com")).Send(ctx, mails.Goodbye()) // want `^the TextView of this email is never rendered, since Text is set, and is the plain-text body already: remove TextView, or Text, in mails.Goodbye$`
+	return mail.To(mail.Addr("b@example.com")).Send(ctx, mails.Goodbye()) // want `^the TextView of this email is never rendered, since Text replaces it: remove TextView or Text, in mails\.Goodbye$`
 }
 
 // Embedding has the Build of mails.Invoice.
@@ -28,7 +28,7 @@ type Embedding struct{ *mails.Invoice }
 type Billed struct{}
 
 func (Billed) Messages(context.Context, mail.Address) (notification.Messages, error) {
-	return notification.Messages{Mail: Embedding{new(mails.Invoice)}}, nil // want `^the HTML of this email is never sent, since View is set, and what the view renders replaces it: remove HTML, or View, in mails.Invoice.Build$`
+	return notification.Messages{Mail: Embedding{new(mails.Invoice)}}, nil // want `^the HTML of this email is never sent, since View replaces it: remove HTML or View, in mails\.Invoice\.Build$`
 }
 
 // Again sends an email that has a report already, one with a single body, one whose HTML

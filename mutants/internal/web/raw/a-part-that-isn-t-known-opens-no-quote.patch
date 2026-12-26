@@ -3,9 +3,10 @@ a part that isn't known opens no quote
 Check: go test -count=1 ./rawinput
 
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
+index 236bfc11f266..438177ba4365 100644
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -355,7 +355,7 @@
+@@ -457,7 +457,7 @@
  		return ""
  	}
  	switch quote := strings.LastIndexByte(before, '\''); {
@@ -13,4 +14,4 @@ diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
 +	case false:
  		// It may open a quote.
  	case strings.Count(before, "'")%2 == 1 && opened.MatchString(before[:quote]):
- 		return fmt.Sprintf(": write a %s in place of the whole text in quotes, quotes included, and give that text as its argument", placeholder)
+ 		return fmt.Sprintf(": write %s for the whole text and its quotes, and pass the text as an argument", placeholder)

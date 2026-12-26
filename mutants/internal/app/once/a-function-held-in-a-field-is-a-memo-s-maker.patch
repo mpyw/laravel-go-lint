@@ -3,7 +3,7 @@ a function held in a field is a memo's maker
 Check: go test -count=1 ./builderresult
 
 diff --git a/internal/app/once/once.go b/internal/app/once/once.go
-index 8c39a3890c13..16d785d0136d 100644
+index bb070fb3de94..d11b7595c33d 100644
 --- a/internal/app/once/once.go
 +++ b/internal/app/once/once.go
 @@ -33,10 +33,7 @@
@@ -15,6 +15,6 @@ index 8c39a3890c13..16d785d0136d 100644
 -		}
 -		if name := makers[fn.FullName()]; name != "" {
 +				if name := makers[fn.FullName()]; name != "" {
- 			pass.ReportRangef(made, "nothing shares this value, since each call of laravel.%s makes a memo of its own", name)
+ 			pass.ReportRangef(made, "this function runs each time, since every call of laravel.%s makes a new memo", name)
  		}
  	})

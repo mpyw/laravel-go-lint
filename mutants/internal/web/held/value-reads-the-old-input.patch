@@ -3,11 +3,11 @@ Value reads the old input
 Check: go test -count=1 ./sessionvalue
 
 diff --git a/internal/web/held/held.go b/internal/web/held/held.go
-index 1f48f7568173..0ab879dc4667 100644
+index d2ac9e7978b2..e155aa95d879 100644
 --- a/internal/web/held/held.go
 +++ b/internal/web/held/held.go
-@@ -159,7 +159,7 @@
- 		words += ", but " + as
+@@ -161,7 +161,7 @@
+ 		words += "never gives back " + typename.WithArticle(name)
  	}
  	get := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 -	if get.Sel.Name == "Get" && r.pass.TypesInfo.Types[get.X].IsValue() && returns(t, map[types.Type]bool{}) {

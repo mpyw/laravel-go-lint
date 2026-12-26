@@ -250,7 +250,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (declare SearchDocument with this signature, not the one it has now)</code></td>
+<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (declare it so)</code></td>
 </tr>
 <tr>
 <td>
@@ -274,7 +274,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (declare SearchIndexed with this signature, not the one it has now)</code></td>
+<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (declare it so)</code></td>
 </tr>
 <tr>
 <td>
@@ -296,7 +296,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (declare SearchEmbeddingDimensions with this signature, not the one it has now)</code></td>
+<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (declare it so)</code></td>
 </tr>
 <tr>
 <td>
@@ -323,7 +323,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (declare SearchEmbeddingInput with this signature, not the one it has now)</code></td>
+<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (declare it so)</code></td>
 </tr>
 <tr>
 <td>
@@ -347,7 +347,7 @@ The framework finds these methods by their names, so a wrong signature compiles.
 ```
 
 </td>
-<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (declare SearchNeedsReindex with this signature, not the one it has now)</code></td>
+<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (declare it so)</code></td>
 </tr>
 </tbody>
 </table>
@@ -692,7 +692,7 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 ```
 
 </td>
-<td><code>Limit has no effect on this search, since Paginate has a page size of its own, and its pages go on past the limit</code></td>
+<td><code>Limit does nothing here, since Paginate goes on past it, page by page</code></td>
 </tr>
 </tbody>
 </table>
@@ -718,7 +718,7 @@ An option has the place of the parameter of its name. Meilisearch's `filter` and
 ```
 
 </td>
-<td><code>the condition on user_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: remove the option, and call a Where method for each condition in it</code></td>
+<td><code>Meilisearch ignores the condition on user_id, since the option "filter" replaces it: write the conditions of "filter" as Where calls, and remove the option</code></td>
 </tr>
 </tbody>
 </table>

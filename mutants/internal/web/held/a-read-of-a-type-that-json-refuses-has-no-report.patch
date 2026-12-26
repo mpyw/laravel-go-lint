@@ -3,15 +3,14 @@ a read of a type that JSON refuses has no report
 Check: go test -count=1 ./sessionvalue
 
 diff --git a/internal/web/held/held.go b/internal/web/held/held.go
-index 1f48f7568173..ee8e66f41a23 100644
+index d2ac9e7978b2..026401ca0488 100644
 --- a/internal/web/held/held.go
 +++ b/internal/web/held/held.go
-@@ -150,7 +150,7 @@
- 	words := what + ", since a session keeps its values as JSON, and "
+@@ -151,7 +151,6 @@
+ 	words := what + ", since a session "
  	if encode.Find(t) != nil {
  		// The value can't be there, so no other way to read it helps.
--		r.pass.ReportRangef(at, "%s", words+"Put panics on each "+name)
-+		
+-		r.pass.ReportRangef(at, "%s", words+"can't hold "+typename.WithArticle(name)+", on which Put panics")
  
  		return
  	}

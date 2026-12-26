@@ -43,7 +43,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if err := model.Create(ctx, item(ctx)); err != nil {
-				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web\.Fail is given, and call web\.Fail outside the transaction$`
+				return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction$`
 			}
 			return web.NoContent(), nil
 		}))
@@ -57,7 +57,7 @@ var Cases = []func(r *web.Request) *web.Response{
 			}
 			err = model.Create(ctx, item(ctx))
 			if err != nil {
-				res = web.Fail(fmt.Errorf("item: %w", err)) // want `^this failed response doesn't roll the transaction back`
+				res = web.Fail(fmt.Errorf("item: %w", err)) // want `^the transaction isn't rolled back here, since its function returns a nil error: return fmt\.Errorf\("item: %w", err\), and call web\.Fail outside the transaction`
 				return nil
 			}
 			res = web.NoContent()
@@ -72,7 +72,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if _, err := db.Table("items").InsertGetID(ctx, db.Values{"number": "taken"}); err != nil {
-				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back`
+				return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction`
 			}
 			return web.NoContent(), nil
 		}))
@@ -82,7 +82,7 @@ var Cases = []func(r *web.Request) *web.Response{
 		err := db.TransactionWithAttempts(r, 2, func(ctx context.Context) error {
 			db.Table("orders").Insert(ctx, db.Values{"number": "1"})
 			if err := db.Table("items").Where("id", ">", 0).Insert(ctx, db.Values{"number": "taken"}); err != nil {
-				res = web.Fail(err) // want `^this failed response doesn't roll the transaction back`
+				res = web.Fail(err) // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction`
 				return nil
 			}
 			return nil
@@ -102,7 +102,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if err := model.Create(ctx, item(ctx)); err != nil {
-				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back`
+				return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction`
 			}
 			return web.NoContent(), nil
 		}))
@@ -114,7 +114,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if err := model.Create(ctx, item(ctx)); err != nil {
-				return web.Fail(&web.Error{Status: 409, Err: err}), nil // want `^this failed response doesn't roll the transaction back`
+				return web.Fail(&web.Error{Status: 409, Err: err}), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return the error, and call web\.Fail outside the transaction`
 			}
 			return web.NoContent(), nil
 		}))
@@ -129,7 +129,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if _, err := model.Query[Item]().Where("number", "=", "new").Update(ctx, db.Values{"number": "taken"}); err != nil {
-				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back`
+				return web.Fail(err), nil // want `^the transaction isn't rolled back here, since its function returns a nil error: return err, and call web\.Fail outside the transaction`
 			}
 			return web.NoContent(), nil
 		}))

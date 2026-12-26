@@ -80,7 +80,7 @@ func Report(pass *analysis.Pass, v Value) {
 	back := v.Back
 	// Of a value that is written out, package given reads what the interface holds.
 	if failure == nil && v.Held != "" && methodsOnly(v.As) {
-		back, failure = v.Held, &decode.Failure{Type: v.As, Why: ", an interface with methods", Fix: "use a type that isn't an interface"}
+		back, failure = v.Held, decode.Hidden("", "use a type that isn't an interface")
 	}
 	if failure == nil {
 		failure = found.Decode
@@ -89,7 +89,7 @@ func Report(pass *analysis.Pass, v Value) {
 	case failure != nil:
 		say(back, failure.Words())
 	case found.Lost != nil && !v.Kept:
-		say("this "+v.Act+" loses a value", found.Lost.Words())
+		say("this "+v.Act+" loses "+found.Lost.Path, found.Lost.Words)
 	}
 }
 

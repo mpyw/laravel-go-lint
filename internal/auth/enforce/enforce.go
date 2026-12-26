@@ -116,7 +116,7 @@ func Run(pass *analysis.Pass) {
 			case d.whole:
 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 			case c.outcome == answers:
-				pass.ReportRangef(call, "%s refuses nobody here, since its error is nil for a user who may not: call %s, and stop when its error isn't nil", c.name, c.hint)
+				pass.ReportRangef(call, "%s refuses nobody here, since it returns false, not an error, for a user who may not: call %s, and stop when it returns an error", c.name, c.hint)
 			case c.outcome == finds:
 				// The code already has a place for the error, whatever the function returns.
 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(plain))
@@ -272,7 +272,7 @@ func (c check) dropped(at place) string {
 			plain:   "call " + c.hint + ", and stop when its error isn't nil",
 		}
 	case finds:
-		why = "its user is dropped, which is nil for " + c.hint
+		why = "its user, nil for " + c.hint + ", is dropped"
 		fixes = map[place]string{
 			handler: "stop when the user is nil",
 			failing: "stop when the user is nil",
@@ -289,10 +289,10 @@ func (c check) dropped(at place) string {
 		if c.outcome == redirects {
 			does = "does nothing"
 		}
-		why = "it only makes a response, which is dropped"
+		why = "its response is dropped"
 		fixes = map[place]string{handler: "return it"}
 	case refuses:
-		why = "it only makes an error, which is dropped"
+		why = "its error is dropped"
 		fixes = map[place]string{handler: "return web.Fail with it", failing: "return it"}
 	}
 	words := does + " here, since " + why

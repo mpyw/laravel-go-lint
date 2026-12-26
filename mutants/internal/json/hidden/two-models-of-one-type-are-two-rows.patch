@@ -3,15 +3,15 @@ two models of one type are two rows
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
-index 7ccb3a362698..cfcbf28f0986 100644
+index 672509c0d76f..65c103ec4a0c 100644
 --- a/internal/json/hidden/hidden.go
 +++ b/internal/json/hidden/hidden.go
-@@ -183,7 +183,7 @@
+@@ -186,7 +186,7 @@
  		who = "run"
  	}
  	switch {
 -	case u.carries || b.paired():
 +	case u.carries:
  	case workflow:
- 		fix = "give the workflow the ID of the model instead, and read the model in each step that needs it"
+ 		fix = "give the workflow the ID of the " + name + ", and read the model in each step that needs it"
  	case !b.loses(columns, others):

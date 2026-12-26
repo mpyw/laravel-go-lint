@@ -207,125 +207,125 @@ func (Report) Component() string { return "Report" }
 // Pages are handlers that each render a page.
 var Pages = []func(*web.Request) *web.Response{
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadFor}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\*web\.Request\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadFor}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\*web\.Request\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": Store{}.Total}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": Store{}.Total}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadOnly}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) propfunc\.Stats: use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadOnly}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) propfunc\.Stats: make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadAlone}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadAlone}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadFault}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) \(propfunc\.Stats, \*propfunc\.Fault\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadFault}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) \(propfunc\.Stats, \*propfunc\.Fault\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadScope}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(propfunc\.Scope\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadScope}) // want `^a page with this prop fails to render, since Laravel can't call a func\(propfunc\.Scope\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadAny}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\.\.\.context\.Context\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadAny}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\.\.\.context\.Context\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadPage}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context, int\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadPage}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context, int\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadTwice}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) \(propfunc\.Stats, error, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadTwice}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) \(propfunc\.Stats, error, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": Counter(count)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a propfunc\.Counter: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": Counter(count)}) // want `^a page with this prop fails to render, since Laravel can't call a propfunc\.Counter: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", map[string]any{"total": count}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", map[string]any{"total": count}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"a": 1}, inertia.Props{"total": count}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"a": 1}, inertia.Props{"total": count}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"board": inertia.Props{"totals": map[string]any{"posts": count}}}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"board": inertia.Props{"totals": map[string]any{"posts": count}}}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 
 	// Several values, none, and a function that gives a function have no fix.
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadBoth}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) \(propfunc\.Stats, bool\)$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadBoth}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) \(propfunc\.Stats, bool\), but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"ping": ping}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) error$`
+		return inertia.Render("Dashboard", inertia.Props{"ping": ping}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) error, but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": loadLater}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\*web\.Request\) func\(context\.Context\) \(propfunc\.Stats, error\)$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": loadLater}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\*web\.Request\) func\(context\.Context\) \(propfunc\.Stats, error\), but only a func\(context\.Context\) \(T, error\)$`
 	},
 
 	// The functions that make a prop.
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Always(count)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Always(count)}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Merge(count).MatchOn("id")}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Merge(count).MatchOn("id")}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": inertia.DeepMerge(count)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": inertia.DeepMerge(count)}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Once(count)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Once(count)}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Live(count, Moved{})}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Live(count, Moved{})}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"stats": inertia.Scroll(loadCursor)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) \*pagination\.CursorPaginator\[example\.com/app/web/propfunc\.Stats\]: use a func\(context\.Context\) \(\*pagination\.CursorPaginator\[example\.com/app/web/propfunc\.Stats\], error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"stats": inertia.Scroll(loadCursor)}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) \*pagination\.CursorPaginator\[example\.com/app/web/propfunc\.Stats\]: make it a func\(context\.Context\) \(\*pagination\.CursorPaginator\[example\.com/app/web/propfunc\.Stats\], error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Scroll(count)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int$`
+		return inertia.Render("Dashboard", inertia.Props{"total": inertia.Scroll(count)}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int, but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"ping": inertia.Scroll(ping)}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(context\.Context\) error$`
+		return inertia.Render("Dashboard", inertia.Props{"ping": inertia.Scroll(ping)}) // want `^a page with this prop fails to render, since Laravel can't call a func\(context\.Context\) error, but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(r *web.Request) *web.Response {
-		inertia.Share(r, "total", count) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		inertia.Share(r, "total", count) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 
 		return inertia.Render("Dashboard")
 	},
 	func(r *web.Request) *web.Response {
-		inertia.Share(r, "auth", inertia.Props{"total": count}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		inertia.Share(r, "auth", inertia.Props{"total": count}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 
 		return inertia.Render("Dashboard")
 	},
 	func(*web.Request) *web.Response {
-		return inertia.Render("Dashboard", inertia.Props{"auth": inertia.Always(map[string]any{"total": count})}) // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Render("Dashboard", inertia.Props{"auth": inertia.Always(map[string]any{"total": count})}) // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	},
 
 	// The fields of a page.
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Dashboard{Total: count}) // want `^a page with this propfunc\.Dashboard fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Total is a func\(\) int: declare Total of propfunc\.Dashboard as func\(context\.Context\) \(int, error\)$`
+		return inertia.RenderPage(Dashboard{Total: count}) // want `^a page with this propfunc\.Dashboard fails to render, since Laravel can't call its field Total, a func\(\) int: declare Total as func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Dashboard{}) // want `^a page with this propfunc\.Dashboard fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Total is a func\(\) int: declare Total of propfunc\.Dashboard as func\(context\.Context\) \(int, error\)$`
+		return inertia.RenderPage(Dashboard{}) // want `^a page with this propfunc\.Dashboard fails to render, since Laravel can't call its field Total, a func\(\) int: declare Total as func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(&Board{}) // want `^a page with this propfunc\.Board fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Posts is a func\(\) int: declare Posts of propfunc\.Counts as func\(context\.Context\) \(int, error\)$`
+		return inertia.RenderPage(&Board{}) // want `^a page with this propfunc\.Board fails to render, since Laravel can't call its field Posts, a func\(\) int: declare Posts of propfunc\.Counts as func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Team{}) // want `^a page with this propfunc\.Team fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Users is a func\(\) int: declare Users of propfunc\.totals as func\(context\.Context\) \(int, error\)$`
+		return inertia.RenderPage(Team{}) // want `^a page with this propfunc\.Team fails to render, since Laravel can't call its field Users, a func\(\) int: declare Users of propfunc\.totals as func\(context\.Context\) \(int, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Review{}) // want `^a page with this propfunc\.Review fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Stats is a func\(\*web\.Request\) \(propfunc\.Stats, error\): declare Stats of propfunc\.Review as func\(context\.Context\) \(propfunc\.Stats, error\)$`
+		return inertia.RenderPage(Review{}) // want `^a page with this propfunc\.Review fails to render, since Laravel can't call its field Stats, a func\(\*web\.Request\) \(propfunc\.Stats, error\): declare Stats as func\(context\.Context\) \(propfunc\.Stats, error\)$`
 	},
 
 	// These fields have no fix: another module declares the first, the others are embedded,
 	// or of a type argument, or give no value.
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(&Pool{}) // want `^a page with this propfunc\.Pool fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field New is a func\(\) interface {}$`
+		return inertia.RenderPage(&Pool{}) // want `^a page with this propfunc\.Pool fails to render, since Laravel can't call its field New, a func\(\) interface \{\}, but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Tally{}) // want `^a page with this propfunc\.Tally fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Counter is a propfunc\.Counter$`
+		return inertia.RenderPage(Tally{}) // want `^a page with this propfunc\.Tally fails to render, since Laravel can't call its field Counter, a propfunc\.Counter, but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Box[func() int]{}) // want `^a page with this propfunc\.Box\[func\(\) int\] fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Value is a func\(\) int$`
+		return inertia.RenderPage(Box[func() int]{}) // want `^a page with this propfunc\.Box\[func\(\) int\] fails to render, since Laravel can't call its field Value, a func\(\) int, but only a func\(context\.Context\) \(T, error\)$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(Pinged{}) // want `^a page with this propfunc\.Pinged fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and its field Ping is a func\(context\.Context\) error$`
+		return inertia.RenderPage(Pinged{}) // want `^a page with this propfunc\.Pinged fails to render, since Laravel can't call its field Ping, a func\(context\.Context\) error, but only a func\(context\.Context\) \(T, error\)$`
 	},
 
 	// The framework calls these, or they encode, or another prop replaces them.
@@ -364,7 +364,7 @@ var Pages = []func(*web.Request) *web.Response{
 // Shares are middleware that share props with every page.
 var Shares = []inertia.Middleware{
 	{Share: func(*web.Request) (inertia.Props, error) {
-		return inertia.Props{"total": count}, nil // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\) int: use a func\(context\.Context\) \(int, error\) instead$`
+		return inertia.Props{"total": count}, nil // want `^a page with this prop fails to render, since Laravel can't call a func\(\) int: make it a func\(context\.Context\) \(int, error\)$`
 	}},
 	{Share: share},
 	{Share: func(*web.Request) (inertia.Props, error) {
@@ -378,7 +378,7 @@ var Shares = []inertia.Middleware{
 var Method = inertia.Middleware{RootID: "root", Share: Store{}.Share}
 
 func share(*web.Request) (inertia.Props, error) {
-	return inertia.Props{"stats": loadFor}, nil // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a func\(\*web\.Request\) \(propfunc\.Stats, error\): use a func\(context\.Context\) \(propfunc\.Stats, error\) instead$`
+	return inertia.Props{"stats": loadFor}, nil // want `^a page with this prop fails to render, since Laravel can't call a func\(\*web\.Request\) \(propfunc\.Stats, error\): make it a func\(context\.Context\) \(propfunc\.Stats, error\)$`
 }
 
 // Share is a method that a middleware takes.
@@ -387,5 +387,5 @@ func (Store) Share(r *web.Request) (inertia.Props, error) {
 		return nil, nil
 	}
 
-	return inertia.Props{"total": Counter(count)}, nil // want `^a page with this prop fails to render, since Laravel calls only a func\(context\.Context\) \(T, error\), and this is a propfunc\.Counter: use a func\(context\.Context\) \(int, error\) instead$`
+	return inertia.Props{"total": Counter(count)}, nil // want `^a page with this prop fails to render, since Laravel can't call a propfunc\.Counter: make it a func\(context\.Context\) \(int, error\)$`
 }

@@ -8,16 +8,16 @@ const grey = "<fg=grey>late</>"
 // Cases each print one text.
 var Cases = []func(*console.Console){
 	func(c *console.Console) {
-		c.Markup("<info>Done</info>") // want `Markup prints <info> as text, since it has no style of that name: write <fg=green> before the text and </> after it`
+		c.Markup("<info>Done</info>") // want `Markup prints <info> as text, since it isn't a style of Markup: write <fg=green>\.\.\.</>`
 	},
 	func(c *console.Console) {
-		c.Markup("a <comment>b</> c") // want `Markup prints <comment> as text, since it has no style of that name: write <fg=yellow> before the text and </> after it`
+		c.Markup("a <comment>b</> c") // want `Markup prints <comment> as text, since it isn't a style of Markup: write <fg=yellow>\.\.\.</>`
 	},
 	func(c *console.Console) {
-		c.Markup("<error>no</error>") // want `Markup prints <error> as text, since it has no style of that name: write <fg=white;bg=red> before`
+		c.Markup("<error>no</error>") // want `Markup prints <error> as text, since it isn't a style of Markup: write <fg=white;bg=red>\.\.\.</>`
 	},
 	func(c *console.Console) {
-		c.Markup("<question>y</question>") // want `Markup prints <question> as text, since it has no style of that name: write <fg=black;bg=cyan> before`
+		c.Markup("<question>y</question>") // want `Markup prints <question> as text, since it isn't a style of Markup: write <fg=black;bg=cyan>\.\.\.</>`
 	},
 	func(c *console.Console) {
 		c.Markup("<warning>7</warning>") // want `Markup prints <warning> as text`

@@ -41,56 +41,56 @@ var Queries = []func(*web.Request) *web.Response{
 }
 
 func Quoted(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("name = '" + r.FormValue("name") + "'").Get[User](r)) // want `^r\.FormValue\("name"\) comes from the request, and the database reads it as SQL, since WhereRaw takes its text as it is: write a \? in place of the whole text in quotes, quotes included, and give that text as its argument$`
+	return rows(db.Table("users").WhereRaw("name = '" + r.FormValue("name") + "'").Get[User](r)) // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument$`
 }
 
 func Contained(r *web.Request) *web.Response {
-	return rows(model.Query[User]().WhereRaw("name like '%" + r.FormValue("name") + "%'").Get(r)) // want `reads it as SQL, since WhereRaw takes its text as it is: write a \? in place of the whole text in quotes`
+	return rows(model.Query[User]().WhereRaw("name like '%" + r.FormValue("name") + "%'").Get(r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Listed(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("name in ('a', '" + r.FormValue("name") + "')").Get[User](r)) // want `write a \? in place of the whole text in quotes`
+	return rows(db.Table("users").WhereRaw("name in ('a', '" + r.FormValue("name") + "')").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Compared(r *web.Request) *web.Response {
-	return rows(db.Table("users").OrWhereRaw("id = " + r.FormValue("name")).Get[User](r)) // want `since OrWhereRaw takes its text as it is: write a \? in its place, and give it as an argument, converted with strconv when it is a number$`
+	return rows(db.Table("users").OrWhereRaw("id = " + r.FormValue("name")).Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and OrWhereRaw runs it as SQL: write \? for it, and pass it as an argument, converted with strconv if it is a number$`
 }
 
 func Unquoted(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ")").Get[User](r)) // want `since WhereRaw takes its text as it is: write a \? in its place, and give db\.In with a slice of the values as the argument, each converted with strconv when it is a number$`
+	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ")").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write in \(\?\), and pass db\.In with a slice of the values, each converted with strconv if it is a number$`
 }
 
 func Sorted(r *web.Request) *web.Response {
-	return rows(db.Table("users").OrderByRaw(r.FormValue("sort")).Get[User](r)) // want `^r\.FormValue\("sort"\) comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a \?, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow$`
+	return rows(db.Table("users").OrderByRaw(r.FormValue("sort")).Get[User](r)) // want `^this query allows SQL injection, since r\.FormValue\("sort"\) comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow$`
 }
 
 func Ordered(r *web.Request) *web.Response {
 	sort := r.FormValue("sort")
 
-	return rows(db.Table("users").OrderByRaw(sort + " desc").Get[User](r)) // want `^sort comes from the request, and the database reads it as SQL`
+	return rows(db.Table("users").OrderByRaw(sort + " desc").Get[User](r)) // want `^this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func OrderedModel(r *web.Request) *web.Response {
 	var sort string
 	sort = r.FormValue("sort")
 
-	return rows(model.Query[User]().OrderByRaw(sort).Get(r)) // want `^sort comes from the request`
+	return rows(model.Query[User]().OrderByRaw(sort).Get(r)) // want `^this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func Preferred(r *web.Request) *web.Response {
-	return rows(db.Table("users").OrderByRaw(cmp.Or(r.FormValue("sort"), "id")).Get[User](r)) // want `^cmp\.Or\(r\.FormValue\("sort"\), "id"\) comes from the request`
+	return rows(db.Table("users").OrderByRaw(cmp.Or(r.FormValue("sort"), "id")).Get[User](r)) // want `^this query allows SQL injection, since cmp\.Or\(r\.FormValue\("sort"\), "id"\) comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func Trimmed(r *web.Request) *web.Response {
 	sort := strings.ToLower(strings.TrimSpace(r.FormValue("sort")))
 
-	return rows(db.Table("users").OrderByRaw(string(sort)).Get[User](r)) // want `^sort comes from the request`
+	return rows(db.Table("users").OrderByRaw(string(sort)).Get[User](r)) // want `^this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func Asked(r *web.Request) *web.Response {
 	q := db.Table("users")
 	if name := r.FormValue("name"); name != "" {
-		q = q.WhereRaw("name = '" + name + "'") // want `^name comes from the request`
+		q = q.WhereRaw("name = '" + name + "'") // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	}
 
 	return rows(q.Get[User](r))
@@ -102,70 +102,70 @@ func AskedFirst(r *web.Request) *web.Response {
 		return web.NoContent()
 	}
 
-	return rows(db.Table("users").WhereRaw("name = '" + (name) + "'").Get[User](r)) // want `^name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + (name) + "'").Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Formatted(r *web.Request) *web.Response {
-	return rows(db.Select[User](r, fmt.Sprintf("select * from users where id > %d and name = '%s' and '%%' = '%%'", 0, r.FormValue("name")))) // want `^r\.FormValue\("name"\) comes from the request, .* since db\.Select takes its text as it is: write a \? in place of the whole text in quotes`
+	return rows(db.Select[User](r, fmt.Sprintf("select * from users where id > %d and name = '%s' and '%%' = '%%'", 0, r.FormValue("name")))) // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.Select runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Grouped(r *web.Request) *web.Response {
-	return rows(db.Table("users").GroupBy("id", "name").HavingRaw("max(id) > " + r.FormValue("name")).Get[User](r)) // want `since HavingRaw takes its text as it is: write a \? in its place`
+	return rows(db.Table("users").GroupBy("id", "name").HavingRaw("max(id) > " + r.FormValue("name")).Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and HavingRaw runs it as SQL: write \? for it, and pass it as an argument, converted with strconv if it is a number`
 }
 
 func Raw(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereGt("id", db.Raw("0 + "+r.FormValue("name"))).Get[User](r)) // want `since db\.Raw takes its text as it is: give a value`
+	return rows(db.Table("users").WhereGt("id", db.Raw("0 + "+r.FormValue("name"))).Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.Raw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 func Selected(r *web.Request) *web.Response {
-	return rows(db.Table("users").SelectRaw(r.FormValue("name") + " as name").Get[User](r)) // want `since SelectRaw takes`
+	return rows(db.Table("users").SelectRaw(r.FormValue("name") + " as name").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and SelectRaw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 func SelectedInto(r *web.Request) *web.Response {
 	var users []User
-	err := db.SelectInto(r, &users, "select * from users order by "+r.FormValue("sort")) // want `since db\.SelectInto takes`
+	err := db.SelectInto(r, &users, "select * from users order by "+r.FormValue("sort")) // want `this query allows SQL injection, since r\.FormValue\("sort"\) comes from the request and db\.SelectInto runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 
 	return rows(users, err)
 }
 
 func One(r *web.Request) *web.Response {
-	return rows(db.SelectOne[User](r, "select * from users where name <> '"+r.FormValue("name")+"'")) // want `since db\.SelectOne takes .* in place of the whole text in quotes`
+	return rows(db.SelectOne[User](r, "select * from users where name <> '"+r.FormValue("name")+"'")) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.SelectOne runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func OneInto(r *web.Request) *web.Response {
 	var user User
-	err := db.SelectOneInto(r, &user, "select * from users where id >= "+r.FormValue("name")+" limit 1") // want `since db\.SelectOneInto takes its text as it is: write a \? in its place`
+	err := db.SelectOneInto(r, &user, "select * from users where id >= "+r.FormValue("name")+" limit 1") // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.SelectOneInto runs it as SQL: write \? for it, and pass it as an argument, converted with strconv if it is a number`
 
 	return rows(user, err)
 }
 
 func Written(r *web.Request) *web.Response {
-	_, err := db.Exec(r, "update users set name = '"+r.FormValue("name")+"' where id = 1") // want `since db\.Exec takes`
+	_, err := db.Exec(r, "update users set name = '"+r.FormValue("name")+"' where id = 1") // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.Exec runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 
 	return rows(0, err)
 }
 
 func Script(r *web.Request) *web.Response {
-	_, err := db.Unprepared(r, "update users set name = '"+r.FormValue("name")+"' where id = 1") // want `since db\.Unprepared takes its text as it is$`
+	_, err := db.Unprepared(r, "update users set name = '"+r.FormValue("name")+"' where id = 1") // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.Unprepared runs it as SQL$`
 
 	return rows(0, err)
 }
 
 func Native(r *web.Request) *web.Response {
-	_, err := db.From(r).ExecContext(r, "delete from users where name = '"+r.FormValue("name")+"'") // want `since ExecContext takes its text as it is: write a placeholder of the database in place of the whole text in quotes`
+	_, err := db.From(r).ExecContext(r, "delete from users where name = '"+r.FormValue("name")+"'") // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and ExecContext runs it as SQL: write a placeholder of the database for the whole text and its quotes, and pass the text as an argument`
 
 	return rows(0, err)
 }
 
 func NativeRow(r *web.Request) *web.Response {
 	var id int64
-	err := db.From(r).QueryRowContext(r, "select id from users where id > "+r.FormValue("name")).Scan(&id) // want `since QueryRowContext takes its text as it is: write a placeholder of the database in its place`
+	err := db.From(r).QueryRowContext(r, "select id from users where id > "+r.FormValue("name")).Scan(&id) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and QueryRowContext runs it as SQL: write a placeholder of the database for it, and pass it as an argument, converted with strconv if it is a number`
 
 	return rows(id, err)
 }
 
 func Prepared(r *web.Request) *web.Response {
-	statement, err := db.From(r).PrepareContext(r, "select id from users where id > "+r.FormValue("name")) // want `since PrepareContext takes its text as it is$`
+	statement, err := db.From(r).PrepareContext(r, "select id from users where id > "+r.FormValue("name")) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and PrepareContext runs it as SQL$`
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -174,12 +174,12 @@ func Prepared(r *web.Request) *web.Response {
 }
 
 func Connected(r *web.Request) *web.Response {
-	return rows((*db.DB).Exec(db.From(r), r, "delete from users where id = "+r.FormValue("name"))) // want `since Exec takes its text as it is: write a \? in its place`
+	return rows((*db.DB).Exec(db.From(r), r, "delete from users where id = "+r.FormValue("name"))) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and Exec runs it as SQL: write \? for it, and pass it as an argument, converted with strconv if it is a number`
 }
 
 func Built(r *web.Request) *web.Response {
 	name := r.FormValue("name")
-	where := "name = '" + name + "'" // want `^name comes from the request, .* since db\.Select takes`
+	where := "name = '" + name + "'" // want `^this query allows SQL injection, since name comes from the request and db\.Select runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	query := "select * from users where " + where
 
 	return rows(db.Select[User](r, query))
@@ -188,7 +188,7 @@ func Built(r *web.Request) *web.Response {
 func Added(r *web.Request) *web.Response {
 	query := "select * from users where 1 = 1"
 	if name := r.FormValue("name"); name != "" {
-		query += " and name = '" + name + "'" // want `^name comes from the request, .* in place of the whole text in quotes`
+		query += " and name = '" + name + "'" // want `^this query allows SQL injection, since name comes from the request and db\.Select runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	}
 	query += " limit 5"
 
@@ -196,7 +196,7 @@ func Added(r *web.Request) *web.Response {
 }
 
 func Named(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("name = '" + r.URL.Query().Get("name") + "'").Get[User](r)) // want `^r\.URL\.Query\(\)\.Get\("name"\) comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + r.URL.Query().Get("name") + "'").Get[User](r)) // want `^this query allows SQL injection, since r\.URL\.Query\(\)\.Get\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Queried(r *web.Request) *web.Response {
@@ -205,17 +205,17 @@ func Queried(r *web.Request) *web.Response {
 		return web.NoContent()
 	}
 
-	return rows(db.Table("users").OrderByRaw(q.Get("sort")).Get[User](r)) // want `^q\.Get\("sort"\) comes from the request`
+	return rows(db.Table("users").OrderByRaw(q.Get("sort")).Get[User](r)) // want `^this query allows SQL injection, since q\.Get\("sort"\) comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func Agent(r *web.Request) *web.Response {
-	_, err := db.Exec(r, "insert into users (name) values ('"+r.Header.Get("User-Agent")+"')") // want `^r\.Header\.Get\("User-Agent"\) comes from the request`
+	_, err := db.Exec(r, "insert into users (name) values ('"+r.Header.Get("User-Agent")+"')") // want `^this query allows SQL injection, since r\.Header\.Get\("User-Agent"\) comes from the request and db\.Exec runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 
 	return rows(0, err)
 }
 
 func Referred(r *web.Request) *web.Response {
-	_, err := db.Exec(r, "insert into users (name) values ('"+r.Referer()+"'), ('"+r.UserAgent()+"')") // want `^r\.Referer\(\) comes from the request` `^r\.UserAgent\(\) comes from the request`
+	_, err := db.Exec(r, "insert into users (name) values ('"+r.Referer()+"'), ('"+r.UserAgent()+"')") // want `^this query allows SQL injection, since r\.Referer\(\) comes from the request and db\.Exec runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument` `^this query allows SQL injection, since r\.UserAgent\(\) comes from the request and db\.Exec runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 
 	return rows(0, err)
 }
@@ -226,7 +226,7 @@ func Bound(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rows(db.Table("users").WhereRaw("name = '" + form.Name + "'").Get[User](r)) // want `^form\.Name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + form.Name + "'").Get[User](r)) // want `^this query allows SQL injection, since form\.Name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Validated(r *web.Request) *web.Response {
@@ -235,7 +235,7 @@ func Validated(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rows(db.Table("users").WhereRaw("name = '" + form.Name + "'").OrderByRaw(form.Sort).Get[User](r)) // want `^form\.Name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + form.Name + "'").OrderByRaw(form.Sort).Get[User](r)) // want `^this query allows SQL injection, since form\.Name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Filtered(r *web.Request) *web.Response {
@@ -244,7 +244,7 @@ func Filtered(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return rows(db.Table("users").OrderByRaw(filters.Sort).Get[User](r)) // want `^filters\.Sort comes from the request`
+	return rows(db.Table("users").OrderByRaw(filters.Sort).Get[User](r)) // want `^this query allows SQL injection, since filters\.Sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func Filled(r *web.Request) *web.Response {
@@ -256,7 +256,7 @@ func Filled(r *web.Request) *web.Response {
 	}
 	name := form.Name
 
-	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Defaulted(r *web.Request) *web.Response {
@@ -272,7 +272,7 @@ func Defaulted(r *web.Request) *web.Response {
 		name = "a"
 	}
 
-	return rows(db.Table("users").WhereRaw("name = '" + name + "'").OrderByRaw(form.Sort).Get[User](r)) // want `^name comes from the request` `^form\.Sort comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + name + "'").OrderByRaw(form.Sort).Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument` `^this query allows SQL injection, since form\.Sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 func Fields(r *web.Request) *web.Response {
@@ -284,14 +284,14 @@ func Fields(r *web.Request) *web.Response {
 		form.Page = 1
 	}
 
-	return rows(db.Table("users").WhereRaw("name = '" + form.Name + "'").Offset(form.Page - 1).Limit(5).Get[User](r)) // want `^form\.Name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + form.Name + "'").Offset(form.Page - 1).Limit(5).Get[User](r)) // want `^this query allows SQL injection, since form\.Name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 // Shown gives the text to a log and to a view, which tell nothing about it.
 func Shown(r *web.Request) *web.Response {
 	name := r.FormValue("name")
 	fmt.Println("searching for", name)
-	users, err := db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r) // want `^name comes from the request`
+	users, err := db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -302,7 +302,7 @@ func Shown(r *web.Request) *web.Response {
 func Transacted(r *web.Request) *web.Response {
 	name := r.FormValue("name")
 	err := db.Transaction(r, func(ctx context.Context) error {
-		_, err := db.Exec(ctx, "update users set name = '"+name+"' where id = 1") // want `^name comes from the request`
+		_, err := db.Exec(ctx, "update users set name = '"+name+"' where id = 1") // want `^this query allows SQL injection, since name comes from the request and db\.Exec runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 
 		return err
 	})
@@ -314,7 +314,7 @@ func Typed(r *web.Request) *web.Response {
 	type order string
 	sort := order(r.FormValue("sort"))
 
-	return rows(db.Table("users").OrderByRaw(string(sort)).Get[User](r)) // want `^sort comes from the request`
+	return rows(db.Table("users").OrderByRaw(string(sort)).Get[User](r)) // want `^this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 // Parenthesized has the input after a (, where it may be a column.
@@ -324,12 +324,12 @@ func Parenthesized(r *web.Request) *web.Response {
 
 // Interval has a text in quotes that no ? may stand for.
 func Interval(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("name <> x'00" + r.FormValue("name") + "'").Get[User](r)) // want `: give a value as the argument of a \?`
+	return rows(db.Table("users").WhereRaw("name <> x'00" + r.FormValue("name") + "'").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 // Path ends with -> before the input, which PostgreSQL and MySQL read with a literal alone.
 func Path(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("name->" + r.FormValue("name") + " is null").Get[User](r)) // want `: give a value as the argument of a \?`
+	return rows(db.Table("users").WhereRaw("name->" + r.FormValue("name") + " is null").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 func Branched(r *web.Request) *web.Response {
@@ -337,7 +337,7 @@ func Branched(r *web.Request) *web.Response {
 	if name == "" {
 		return web.NoContent()
 	} else {
-		return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^name comes from the request`
+		return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	}
 }
 
@@ -350,15 +350,15 @@ func Either(r *web.Request) *web.Response {
 		q = q.Limit(5)
 	}
 
-	return rows(q.WhereRaw("name = '" + name + "'").Get[User](r)) // want `^name comes from the request`
+	return rows(q.WhereRaw("name = '" + name + "'").Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Posted(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("name = '" + r.PostFormValue("name") + "'").Get[User](r)) // want `^r\.PostFormValue\("name"\) comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + r.PostFormValue("name") + "'").Get[User](r)) // want `^this query allows SQL injection, since r\.PostFormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func Member(r *web.Request) *web.Response {
-	return rows(model.Query[User]().OrWhereRaw("id < " + r.FormValue("name")).Get(r)) // want `since OrWhereRaw takes its text as it is: write a \? in its place`
+	return rows(model.Query[User]().OrWhereRaw("id < " + r.FormValue("name")).Get(r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and OrWhereRaw runs it as SQL: write \? for it, and pass it as an argument, converted with strconv if it is a number`
 }
 
 // Chosen adds to the text in one clause of a switch over something else.
@@ -366,7 +366,7 @@ func Chosen(r *web.Request) *web.Response {
 	where := "1 = 1"
 	switch r.Method {
 	case "POST":
-		where += " and name = '" + r.FormValue("name") + "'" // want `^r\.FormValue\("name"\) comes from the request`
+		where += " and name = '" + r.FormValue("name") + "'" // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	}
 
 	return rows(db.Table("users").WhereRaw(where).Get[User](r))
@@ -376,7 +376,7 @@ func Declared(r *web.Request) *web.Response {
 	var sort = r.FormValue("sort")
 	_ = sort
 
-	return rows(db.Table("users").OrderByRaw(sort).Get[User](r)) // want `^sort comes from the request`
+	return rows(db.Table("users").OrderByRaw(sort).Get[User](r)) // want `^this query allows SQL injection, since sort comes from the request and OrderByRaw runs it as SQL: choose the column or the order in a switch over the ones that you allow`
 }
 
 // Numbered has another check of the text's emptiness, and one of another text.
@@ -395,13 +395,13 @@ func Numbered(r *web.Request) *web.Response {
 		}
 	}
 
-	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 // Joined adds the text to itself.
 func Joined(r *web.Request) *web.Response {
 	name := r.FormValue("name")
-	where := "name = '" + name + "'" // want `^name comes from the request`
+	where := "name = '" + name + "'" // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	where += " or id = 1"
 	copied := where
 	_ = copied
@@ -411,7 +411,7 @@ func Joined(r *web.Request) *web.Response {
 
 // Doubled adds the text to itself by another variable.
 func Doubled(r *web.Request) *web.Response {
-	name := r.FormValue("name") // want `^r\.FormValue\("name"\) comes from the request`
+	name := r.FormValue("name") // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	copied := name
 	name += copied
 
@@ -420,35 +420,35 @@ func Doubled(r *web.Request) *web.Response {
 
 // Repeated has one report for a text that is in the SQL twice.
 func Repeated(r *web.Request) *web.Response {
-	order := "max(1, " + r.FormValue("sort") + ")" // want `^r\.FormValue\("sort"\) comes from the request`
+	order := "max(1, " + r.FormValue("sort") + ")" // want `^this query allows SQL injection, since r\.FormValue\("sort"\) comes from the request and OrderByRaw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 
 	return rows(db.Table("users").OrderByRaw(order + ", " + order).Get[User](r))
 }
 
 // Prefixed has a part before the text that isn't known, and may open a quote.
 func Prefixed(r *web.Request) *web.Response {
-	return rows(db.Select[User](r, selected()+" where name = '"+r.FormValue("name")+"'")) // want `: give a value as the argument of a \?`
+	return rows(db.Select[User](r, selected()+" where name = '"+r.FormValue("name")+"'")) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and db\.Select runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 // UnquotedFirst has more in the list than the text.
 func UnquotedFirst(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ", 3)").Get[User](r)) // want `: give a value as the argument of a \?, converted with strconv when it is a number, and choose`
+	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ", 3)").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 // NativeList is of a method that doesn't expand db.In.
 func NativeList(r *web.Request) *web.Response {
-	_, err := db.From(r).ExecContext(r, "delete from users where id in ("+r.FormValue("name")+")") // want `: give a value as the argument of a placeholder of the database, converted with strconv when it is a number, and choose`
+	_, err := db.From(r).ExecContext(r, "delete from users where id in ("+r.FormValue("name")+")") // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and ExecContext runs it as SQL: write a placeholder of the database for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 
 	return rows(0, err)
 }
 
 // Counted compares a number that is no column.
 func Counted(r *web.Request) *web.Response {
-	return rows(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) > " + r.FormValue("name")).Get[User](r)) // want `since HavingRaw takes its text as it is: write a \? in its place, and give it as an argument, converted with strconv when it is a number$`
+	return rows(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) > " + r.FormValue("name")).Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and HavingRaw runs it as SQL: write \? for it, and pass it as an argument, converted with strconv if it is a number$`
 }
 
 func CountedBetween(r *web.Request) *web.Response {
-	return rows(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) between " + r.FormValue("name") + " and 5").Get[User](r)) // want `: give a value as the argument of a \?, converted with strconv when it is a number, and choose a column`
+	return rows(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) between " + r.FormValue("name") + " and 5").Get[User](r)) // want `this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and HavingRaw runs it as SQL: write \? for a value, and pass it as an argument, converted with strconv if it is a number; choose a column or an order in a switch over the ones that you allow`
 }
 
 // Told prints the text, and has it in an error that it only logs.
@@ -458,7 +458,7 @@ func Told(r *web.Request) *web.Response {
 	fmt.Fprintln(os.Stderr, name)
 	slog.Info("search", "error", fmt.Errorf("no user %s", name))
 
-	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^name comes from the request`
+	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^this query allows SQL injection, since name comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 }
 
 func selected() string { return "select * from users" }
@@ -466,7 +466,7 @@ func selected() string { return "select * from users" }
 // Handler makes a handler.
 func Handler() web.Handler {
 	return func(r *web.Request) *web.Response {
-		return rows(db.Table("users").WhereRaw("name = '" + r.FormValue("name") + "'").Get[User](r)) // want `^r\.FormValue\("name"\) comes from the request`
+		return rows(db.Table("users").WhereRaw("name = '" + r.FormValue("name") + "'").Get[User](r)) // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument`
 	}
 }
 
@@ -490,174 +490,174 @@ func wait(running *process.Running, err error) *web.Response {
 }
 
 func Echo(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo "+r.FormValue("name")+" out.png")) // want `^r\.FormValue\("name"\) comes from the request, and the shell runs the commands in it, since process\.Shell takes its text as it is: start the program itself with process\.Run, with r\.FormValue\("name"\) in an argument of its own, and refuse a text that starts with -$`
+	return output(process.Shell(r, "echo "+r.FormValue("name")+" out.png")) // want `^this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -$`
 }
 
 func EchoQuoted(r *web.Request) *web.Response {
 	name := r.FormValue("name")
 
-	return output(process.Shell(r, fmt.Sprintf("echo '%v'", name))) // want `^name comes from the request, and the shell runs the commands in it`
+	return output(process.Shell(r, fmt.Sprintf("echo '%v'", name))) // want `^this command allows shell injection, since name comes from the request and process\.Shell runs it: call process\.Run with name as an argument of its own, and refuse one that starts with -`
 }
 
 func Started(r *web.Request) *web.Response {
-	return wait(process.StartShell(r, "echo "+r.FormValue("name"))) // want `since process\.StartShell takes its text as it is: start the program itself with process\.Start, with`
+	return wait(process.StartShell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.StartShell runs it: call process\.Start with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func Runner(r *web.Request) *web.Response {
-	return output(process.Dir("/").Shell(r, "echo "+r.FormValue("name"))) // want `since Shell takes its text as it is: start the program itself with process\.Run, with`
+	return output(process.Dir("/").Shell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and Shell runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func RunnerStarted(r *web.Request) *web.Response {
-	return wait(process.Dir("/").StartShell(r, "echo "+r.FormValue("name"))) // want `since StartShell takes its text`
+	return wait(process.Dir("/").StartShell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and StartShell runs it: call process\.Start with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func Program(r *web.Request) *web.Response {
-	return output(process.Run(r, "sh", "-c", "echo "+r.FormValue("name"))) // want `since process\.Run takes its text as it is: start the program itself with process\.Run, with`
+	return output(process.Run(r, "sh", "-c", "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Run runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func ProgramStarted(r *web.Request) *web.Response {
-	return wait(process.Dir("/").Start(r, "/bin/sh", "-c", "echo "+r.FormValue("name"))) // want `since Start takes its text as it is: start the program itself with process\.Start, with`
+	return wait(process.Dir("/").Start(r, "/bin/sh", "-c", "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and Start runs it: call process\.Start with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func Piped(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo "+r.FormValue("name")+" | cat")) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo "+r.FormValue("name")+" | cat")) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Prepended has a part that isn't known, and may start another program.
 func Prepended(r *web.Request) *web.Response {
-	return output(process.Shell(r, os.Getenv("LARAVEL_GO_LINT_NONE")+"echo "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, os.Getenv("LARAVEL_GO_LINT_NONE")+"echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Local has the text in the name of the program.
 func Local(r *web.Request) *web.Response {
-	return output(process.Shell(r, "./"+r.FormValue("name")+" --all")) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "./"+r.FormValue("name")+" --all")) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Assigned sets a variable for the program, which only a shell does.
 func Assigned(r *web.Request) *web.Response {
-	return output(process.Shell(r, "LANG=C echo "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "LANG=C echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // AssignedPath sets a variable to a path that ends like the name of a program.
 func AssignedPath(r *web.Request) *web.Response {
-	return output(process.Shell(r, "X=/usr/bin/cat "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "X=/usr/bin/cat "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Evaluated has an option that takes code, and stays code as an argument.
 func Evaluated(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo --execute="+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo --execute="+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Interpreted names a program that takes code.
 func Interpreted(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo python3.12 "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo python3.12 "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Clustered has the option for code after another one, as in perl -ne.
 func Clustered(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo -ne "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo -ne "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Tested has the option of zip for the program that tests the archive.
 func Tested(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo zip a.zip b -T -TT "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo zip a.zip b -T -TT "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func TestedInOne(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo zip a.zip b -TqTT "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo zip a.zip b -TqTT "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // PasswordAsked has the option of wget for the program that asks for a password.
 func PasswordAsked(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo wget --use-askpass="+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "echo wget --use-askpass="+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Remote gives the line to another shell, which would read an argument as code too.
 func Remote(r *web.Request) *web.Response {
-	return output(process.Shell(r, "sh -c 'echo "+r.FormValue("name")+"'")) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "sh -c 'echo "+r.FormValue("name")+"'")) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Each of these runs the program that an argument names, or installs one, so
 // that an argument of its own makes no input safe.
 func Packaged(r *web.Request) *web.Response {
-	return output(process.Shell(r, "npx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "npx "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Dockered(r *web.Request) *web.Response {
-	return output(process.Shell(r, "docker run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "docker run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func GoRun(r *web.Request) *web.Response {
-	return output(process.Shell(r, "/usr/local/go/bin/go run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "/usr/local/go/bin/go run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Installed(r *web.Request) *web.Response {
-	return output(process.Shell(r, "gem install "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "gem install "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // So does each of these, or it may, since nothing is known of the program.
 func UvRun(r *web.Request) *web.Response {
-	return output(process.Shell(r, "uv run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "uv run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Pnpx(r *web.Request) *web.Response {
-	return output(process.Shell(r, "pnpx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "pnpx "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func PoetryRun(r *web.Request) *web.Response {
-	return output(process.Shell(r, "poetry run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "poetry run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func CondaRun(r *web.Request) *web.Response {
-	return output(process.Shell(r, "conda run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "conda run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Tsx(r *web.Request) *web.Response {
-	return output(process.Shell(r, "tsx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "tsx "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func RFile(r *web.Request) *web.Response {
-	return output(process.Shell(r, "Rscript "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "Rscript "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func ComposeRun(r *web.Request) *web.Response {
-	return output(process.Shell(r, "docker-compose run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "docker-compose run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func DockerExe(r *web.Request) *web.Response {
-	return output(process.Shell(r, "docker.exe run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "docker.exe run "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Taskset(r *web.Request) *web.Response {
-	return output(process.Shell(r, "taskset 1 "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "taskset 1 "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Git(r *web.Request) *web.Response {
-	return output(process.Shell(r, "git "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "git "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func Submodules(r *web.Request) *web.Response {
-	return output(process.Shell(r, "git submodule foreach "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "git submodule foreach "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 func OwnProgram(r *web.Request) *web.Response {
-	return output(process.Shell(r, "./bin/task "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+	return output(process.Shell(r, "./bin/task "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it$`
 }
 
 // Logged has the name of a runner in an argument of another program.
 func Logged(r *web.Request) *web.Response {
-	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `start the program itself with process\.Run, with r\.FormValue\("name"\) in an argument of its own`
+	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 // Pages are those that a browser renders.
 var Pages = []func(*web.Request) *web.Response{Page, PageWithStatus, PageOfForm}
 
 func Page(r *web.Request) *web.Response {
-	return web.HTML("<h1>" + r.URL.Query().Get("name") + "</h1>") // want `^r\.URL\.Query\(\)\.Get\("name"\) comes from the request, and the browser runs the scripts in it, since web\.HTML sends its text as it is: render a view with web\.View, which escapes it$`
+	return web.HTML("<h1>" + r.URL.Query().Get("name") + "</h1>") // want `^this page allows cross-site scripting \(XSS\), since r\.URL\.Query\(\)\.Get\("name"\) comes from the request and web\.HTML doesn't escape it: render a view with web\.View$`
 }
 
 func PageWithStatus(r *web.Request) *web.Response {
-	return web.HTML(r.FormValue("name")).WithStatus(404).WithHeader("X-Page", "1") // want `^r\.FormValue\("name"\) comes from the request, and the browser runs`
+	return web.HTML(r.FormValue("name")).WithStatus(404).WithHeader("X-Page", "1") // want `^this page allows cross-site scripting \(XSS\), since r\.FormValue\("name"\) comes from the request and web\.HTML doesn't escape it: render a view with web\.View`
 }
 
 func PageOfForm(r *web.Request) *web.Response {
@@ -666,7 +666,7 @@ func PageOfForm(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.HTML(fmt.Sprintf("<p>%s</p>", form.Name)) // want `^form\.Name comes from the request, and the browser runs`
+	return web.HTML(fmt.Sprintf("<p>%s</p>", form.Name)) // want `^this page allows cross-site scripting \(XSS\), since form\.Name comes from the request and web\.HTML doesn't escape it: render a view with web\.View`
 }
 
 // Mails are those that a mail program renders.
@@ -676,7 +676,7 @@ func Contact(r *web.Request) *web.Response {
 	err := mail.Send(r, mail.Message{
 		To:      []mail.Address{{Email: "a@example.com"}},
 		Subject: "Hello from " + r.FormValue("name"),
-		HTML:    "<p>" + r.FormValue("name") + "</p>", // want `^r\.FormValue\("name"\) comes from the request, and its HTML becomes a part of the email, since the HTML of a mail\.Message is sent as it is: set View and Data in its place, since a view escapes the text$`
+		HTML:    "<p>" + r.FormValue("name") + "</p>", // want `^this email allows HTML injection, since r\.FormValue\("name"\) comes from the request and HTML is sent unescaped: set View and Data in place of HTML$`
 	})
 
 	return rows(0, err)
@@ -691,19 +691,19 @@ func File(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.File("exports/" + form.Name) // want `^form\.Name comes from the request, and may lead out of the folder, since web\.File follows each \.\. in its path: serve the file from a storage disk with web\.DiskFile, which refuses such a path$`
+	return web.File("exports/" + form.Name) // want `^this path allows path traversal, since form\.Name comes from the request and web\.File follows each \.\. in it: serve the file from a storage disk with web\.DiskFile$`
 }
 
 func Download(r *web.Request) *web.Response {
-	return web.Download("exports/"+r.PostFormValue("name"), "export.csv") // want `since web\.Download follows each \.\. in its path: serve the file from a storage disk with web\.DiskDownload`
+	return web.Download("exports/"+r.PostFormValue("name"), "export.csv") // want `this path allows path traversal, since r\.PostFormValue\("name"\) comes from the request and web\.Download follows each \.\. in it: serve the file from a storage disk with web\.DiskDownload`
 }
 
 func Folder(r *web.Request) *web.Response {
-	return web.File(folder() + "/" + r.PostFormValue("name")) // want `^r\.PostFormValue\("name"\) comes from the request, and may lead out of the folder`
+	return web.File(folder() + "/" + r.PostFormValue("name")) // want `^this path allows path traversal, since r\.PostFormValue\("name"\) comes from the request and web\.File follows each \.\. in it: serve the file from a storage disk with web\.DiskFile`
 }
 
 func folder() string { return "exports" }
 
 func Report(r *web.Request) *web.Response {
-	return web.File("exports/report-" + r.PostFormValue("name")) // want `^r\.PostFormValue\("name"\) comes from the request, and may lead out of the folder`
+	return web.File("exports/report-" + r.PostFormValue("name")) // want `^this path allows path traversal, since r\.PostFormValue\("name"\) comes from the request and web\.File follows each \.\. in it: serve the file from a storage disk with web\.DiskFile`
 }

@@ -27,8 +27,8 @@ import (
 var reads = map[string]string{
 	"go.laravel.com/auth.ID": "auth.ID is empty here, since a job runs without the user who dispatched it: " +
 		"store the user's ID in a field of %s",
-	"go.laravel.com/ai.OwnerFromContext": "ai.OwnerFromContext gives an Owner without a user here, since a job runs without the user who dispatched it, " +
-		"and ai checks no owner for such an Owner: store the user's ID in a field of %s, and give that to ai.OwnerFor",
+	"go.laravel.com/ai.OwnerFromContext": "anyone's conversation can be read with this Owner, since a job runs without the user who dispatched it: " +
+		"store the user's ID in a field of %s, and pass that to ai.OwnerFor",
 }
 
 // Run reports those reads in the Handle and Failed methods of the package's jobs. A

@@ -50,14 +50,14 @@ var Cases = []func(r *web.Request) error{
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.Title.Value}) // want `^form\.Title\.Value writes a zero value for a request that omits it, since model\.Update leaves out a Sometimes, not its Value: give form\.Title$`
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.Title\.Value is a zero value then: pass form\.Title$`
 	},
 	func(r *web.Request) error {
 		var form Changes
 		if err := r.ValidateInto(&form); err != nil {
 			return err
 		}
-		if err := model.Update(r, stored(r), db.Values{"votes": (form.Votes).Value}); err != nil { // want `^\(form\.Votes\)\.Value writes a zero value`
+		if err := model.Update(r, stored(r), db.Values{"votes": (form.Votes).Value}); err != nil { // want `^model\.Update sets votes to a zero value for a request without one, since \(form\.Votes\)\.Value is a zero value then: pass \(form\.Votes\)`
 			return err
 		}
 		return nil
@@ -67,7 +67,7 @@ var Cases = []func(r *web.Request) error{
 		if err != nil {
 			return err
 		}
-		_, err = db.Table("posts").Where("id", "=", 1).Update(r, db.Values{"title": form.Post.Title.Value}) // want `^form\.Post\.Title\.Value writes a zero value for a request that omits it, since Query\.Update leaves out a Sometimes, not its Value: give form\.Post\.Title$`
+		_, err = db.Table("posts").Where("id", "=", 1).Update(r, db.Values{"title": form.Post.Title.Value}) // want `^Query\.Update sets title to a zero value for a request without one, since form\.Post\.Title\.Value is a zero value then: pass form\.Post\.Title$`
 		return err
 	},
 	func(r *web.Request) error {
@@ -76,7 +76,7 @@ var Cases = []func(r *web.Request) error{
 			return err
 		}
 		return db.Transaction(r, func(ctx context.Context) error {
-			_, err := model.Query[Post]().Where("id", "=", 1).Update(ctx, db.Values{"title": form.Author.Value, "votes": 1}) // want `^form\.Author\.Value writes a zero value for a request that omits it, since Builder\.Update leaves out a Sometimes, not its Value: give form\.Author$`
+			_, err := model.Query[Post]().Where("id", "=", 1).Update(ctx, db.Values{"title": form.Author.Value, "votes": 1}) // want `^Builder\.Update sets title to a zero value for a request without one, since form\.Author\.Value is a zero value then: pass form\.Author$`
 			return err
 		})
 	},
@@ -86,7 +86,7 @@ var Cases = []func(r *web.Request) error{
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.Title.Value}) // want `^form\.Title\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.Title\.Value is a zero value then: pass form\.Title`
 	},
 	// The Rules method gives the field to rule.Field, and an omitted one runs no rule.
 	func(r *web.Request) error {
@@ -94,7 +94,7 @@ var Cases = []func(r *web.Request) error{
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"votes": form.Votes.Value}) // want `^form\.Votes\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"votes": form.Votes.Value}) // want `^model\.Update sets votes to a zero value for a request without one, since form\.Votes\.Value is a zero value then: pass form\.Votes`
 	},
 }
 
@@ -105,35 +105,35 @@ var Times = []func(r *web.Request) error{
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.At.Value}) // want `^form\.At\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"title": form.At.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.At\.Value is a zero value then: pass form\.At`
 	},
 	func(r *web.Request) error {
 		form, err := r.Validate[Timed]()
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.Named.Value}) // want `^form\.Named\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"title": form.Named.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.Named\.Value is a zero value then: pass form\.Named`
 	},
 	func(r *web.Request) error {
 		form, err := r.Validate[Timed]()
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.Key.Value}) // want `^form\.Key\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"title": form.Key.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.Key\.Value is a zero value then: pass form\.Key`
 	},
 	func(r *web.Request) error {
 		form, err := r.Validate[Timed]()
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.Any.Value}) // want `^form\.Any\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"title": form.Any.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.Any\.Value is a zero value then: pass form\.Any`
 	},
 	func(r *web.Request) error {
 		form, err := r.Validate[Timed]()
 		if err != nil {
 			return err
 		}
-		return model.Update(r, stored(r), db.Values{"title": form.None.Value}) // want `^form\.None\.Value writes a zero value`
+		return model.Update(r, stored(r), db.Values{"title": form.None.Value}) // want `^model\.Update sets title to a zero value for a request without one, since form\.None\.Value is a zero value then: pass form\.None`
 	},
 }
 

@@ -65,47 +65,47 @@ var Built = []func() func(env *config.Env, app *laravel.App) any{
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Books](ctx) }
 
-		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since newBooks returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Books: declare newBooks to return registered\.Books, not \*registered\.Books$`
+		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since laravel\.BuildServices makes a pointer of what newBooks returns, which is one already: declare newBooks to return registered\.Books$`
 	},
 	// The code that asks is in the package of the type.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { billing.From(ctx) }
 
-		return laravel.BuildServices(billing.New) // want `laravel\.ServicesOf\[\*billing\.Client\] panics, since billing\.New returns a pointer and laravel\.BuildServices adds another, which makes a \*\*billing\.Client: declare billing\.New to return billing\.Client, not \*billing\.Client$`
+		return laravel.BuildServices(billing.New) // want `laravel\.ServicesOf\[\*billing\.Client\] panics, since laravel\.BuildServices makes a pointer of what billing\.New returns, which is one already: declare billing\.New to return billing\.Client$`
 	},
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Desk](ctx) }
 
-		return laravel.BuildServices[*Desk](newDesk) // want `laravel\.ServicesOf\[\*registered\.Desk\] panics, since newDesk returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Desk: declare newDesk to return registered\.Desk, not \*registered\.Desk$`
+		return laravel.BuildServices[*Desk](newDesk) // want `laravel\.ServicesOf\[\*registered\.Desk\] panics, since laravel\.BuildServices makes a pointer of what newDesk returns, which is one already: declare newDesk to return registered\.Desk$`
 	},
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Box[int]](ctx) }
 
-		return laravel.BuildServices(newBox) // want `laravel\.ServicesOf\[\*registered\.Box\[int\]\] panics, since newBox returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Box\[int\]: declare newBox to return registered\.Box\[int\], not \*registered\.Box\[int\]$`
+		return laravel.BuildServices(newBox) // want `laravel\.ServicesOf\[\*registered\.Box\[int\]\] panics, since laravel\.BuildServices makes a pointer of what newBox returns, which is one already: declare newBox to return registered\.Box\[int\]$`
 	},
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Box[uint8]](ctx) }
 
-		return laravel.BuildServices(newBytes) // want `laravel\.ServicesOf\[\*registered\.Box\[uint8\]\] panics, since newBytes returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Box\[uint8\]: declare newBytes to return registered\.Box\[uint8\], not \*registered\.Box\[uint8\]$`
+		return laravel.BuildServices(newBytes) // want `laravel\.ServicesOf\[\*registered\.Box\[uint8\]\] panics, since laravel\.BuildServices makes a pointer of what newBytes returns, which is one already: declare newBytes to return registered\.Box\[uint8\]$`
 	},
 	// The alias is another name of the type.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Binder](ctx) }
 
-		return laravel.BuildServices(newFolder) // want `laravel\.ServicesOf\[\*registered\.Folder\] panics, since newFolder returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Folder: declare newFolder to return registered\.Folder, not \*registered\.Folder$`
+		return laravel.BuildServices(newFolder) // want `laravel\.ServicesOf\[\*registered\.Folder\] panics, since laravel\.BuildServices makes a pointer of what newFolder returns, which is one already: declare newFolder to return registered\.Folder$`
 	},
 	// The function has no name.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Crate](ctx) }
 
-		return laravel.BuildServices( // want `laravel\.ServicesOf\[\*registered\.Crate\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Crate: declare the function to return registered\.Crate, not \*registered\.Crate$`
+		return laravel.BuildServices( // want `laravel\.ServicesOf\[\*registered\.Crate\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Crate$`
 			func(*config.Env, *laravel.App) *Crate { return &Crate{} },
 		)
 	},
 	// BuildServices isn't given its function where it is named.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Chest](ctx) }
-		keep := laravel.BuildServices[*Chest] // want `laravel\.ServicesOf\[\*registered\.Chest\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Chest: declare the function to return registered\.Chest, not \*registered\.Chest$`
+		keep := laravel.BuildServices[*Chest] // want `laravel\.ServicesOf\[\*registered\.Chest\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Chest$`
 
 		return keep(newChest)
 	},
@@ -113,26 +113,26 @@ var Built = []func() func(env *config.Env, app *laravel.App) any{
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Jar](ctx) }
 
-		return laravel.BuildServices(newOf[Jar]) // want `laravel\.ServicesOf\[\*registered\.Jar\] panics, since newOf returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Jar: declare newOf to return registered\.Jar, not \*registered\.Jar$`
+		return laravel.BuildServices(newOf[Jar]) // want `laravel\.ServicesOf\[\*registered\.Jar\] panics, since laravel\.BuildServices makes a pointer of what newOf returns, which is one already: declare newOf to return registered\.Jar$`
 	},
 	// It has several type parameters.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Jug](ctx) }
 
-		return laravel.BuildServices(newWith[Jug, int]) // want `laravel\.ServicesOf\[\*registered\.Jug\] panics, since newWith returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Jug: declare newWith to return registered\.Jug, not \*registered\.Jug$`
+		return laravel.BuildServices(newWith[Jug, int]) // want `laravel\.ServicesOf\[\*registered\.Jug\] panics, since laravel\.BuildServices makes a pointer of what newWith returns, which is one already: declare newWith to return registered\.Jug$`
 	},
 	// An element of a slice has no name.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Lid](ctx) }
 		lids := []func(*config.Env, *laravel.App) *Lid{newOf[Lid]}
 
-		return laravel.BuildServices(lids[0]) // want `laravel\.ServicesOf\[\*registered\.Lid\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Lid: declare the function to return registered\.Lid, not \*registered\.Lid$`
+		return laravel.BuildServices(lids[0]) // want `laravel\.ServicesOf\[\*registered\.Lid\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Lid$`
 	},
 	// Nor has a method of a value without one.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Pot](ctx) }
 
-		return laravel.BuildServices(kitchen{}.newPot) // want `laravel\.ServicesOf\[\*registered\.Pot\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Pot: declare the function to return registered\.Pot, not \*registered\.Pot$`
+		return laravel.BuildServices(kitchen{}.newPot) // want `laravel\.ServicesOf\[\*registered\.Pot\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Pot$`
 	},
 	// This is right.
 	func() func(env *config.Env, app *laravel.App) any {

@@ -56,15 +56,14 @@ var promptArea = func() area {
 // Package unsure isn't here, nor are those in loose: the analyzer is silent on them.
 
 // heldType matches the types in a want of package registered: the one that is
-// asked for, the one that the application holds, the one that the function should
-// return, and the one that it returns.
-var heldType = regexp.MustCompile(`^laravel\.ServicesOf\[(.+)\] panics, since .+ returns a pointer and laravel\.BuildServices adds another, which makes a (.+): declare .+ to return (.+), not (.+)\$$`)
+// asked for, which the function returns, and the one that it should return.
+var heldType = regexp.MustCompile(`^laravel\.ServicesOf\[(.+)\] panics, since laravel\.BuildServices makes a pointer of what .+ returns, which is one already: declare .+ to return (.+)\$$`)
 
 // TestServicesOfAnotherTypeAreNotFound builds an application with each case of
 // package registered. When the case has a want, asking for the services must panic
 // with the type that the want says is asked for, and the application must hold
-// one of the type that it says it does. A pointer to what the function should
-// return must be of the type asked for. Without a want, it must not panic.
+// a pointer to one of that type. A pointer to what the function should return
+// must be of the type asked for. Without a want, it must not panic.
 func TestServicesOfAnotherTypeAreNotFound(t *testing.T) {
 	check := func(name string, place any, options func() laravel.Options, held func() any) {
 		file, line := placeOf(place)
@@ -92,11 +91,11 @@ func TestServicesOfAnotherTypeAreNotFound(t *testing.T) {
 			if words := "laravel: the application has no services of type " + types[1] + ": "; !strings.HasPrefix(got, words) {
 				t.Errorf("asking for the services panics with %q, not with %q", got, words)
 			}
-			if got := fmt.Sprintf("%T", held()); got != types[2] {
-				t.Errorf("the application holds a %s, not a %s", got, types[2])
+			if got := fmt.Sprintf("%T", held()); got != "*"+types[1] {
+				t.Errorf("the application holds a %s, not a pointer to a %s", got, types[1])
 			}
-			if "*"+types[3] != types[1] || types[4] != types[1] {
-				t.Errorf("a function that returns a %s, not a %s, doesn't give the application a %s", types[3], types[4], types[1])
+			if "*"+types[2] != types[1] {
+				t.Errorf("a function that returns a %s doesn't give the application a %s", types[2], types[1])
 			}
 		})
 	}

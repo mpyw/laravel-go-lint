@@ -67,7 +67,7 @@ var Never = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Code, rule.DigitsBetween(0, 0))) // want `^rule\.DigitsBetween fails for every value: it takes at least one digit$`
+			rule.Field(&f.Code, rule.DigitsBetween(0, 0))) // want `^rule\.DigitsBetween fails for every value, since it takes at least one digit$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -77,32 +77,32 @@ var Never = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.DecimalBetween(-2, -1))) // want `^rule\.DecimalBetween fails for every value: no number has fewer than zero decimal places$`
+			rule.Field(&f.Age, rule.DecimalBetween(-2, -1))) // want `^rule\.DecimalBetween fails for every value, since no number has fewer than zero decimal places$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Code, rule.Digits(0))) // want `^rule\.Digits fails for every value: it takes at least one digit$`
+			rule.Field(&f.Code, rule.Digits(0))) // want `^rule\.Digits fails for every value, since it takes at least one digit$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Code, rule.MaxDigits(-1))) // want `^rule\.MaxDigits fails for every value: it takes at least one digit$`
+			rule.Field(&f.Code, rule.MaxDigits(-1))) // want `^rule\.MaxDigits fails for every value, since it takes at least one digit$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.Decimal(-1))) // want `^rule\.Decimal fails for every value: no number has fewer than zero decimal places$`
+			rule.Field(&f.Age, rule.Decimal(-1))) // want `^rule\.Decimal fails for every value, since no number has fewer than zero decimal places$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Age, rule.MultipleOf(0.0))) // want `^rule\.MultipleOf fails for every value: no number is a multiple of 0$`
+			rule.Field(&f.Age, rule.MultipleOf(0.0))) // want `^rule\.MultipleOf fails for every value, since no number is a multiple of 0$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.ID, rule.UUIDVersion(16))) // want `^rule\.UUIDVersion fails for every value: the version of a UUID is from 0 to 15$`
+			rule.Field(&f.ID, rule.UUIDVersion(16))) // want `^rule\.UUIDVersion fails for every value, since the version of a UUID is from 0 to 15$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -112,12 +112,12 @@ var Never = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Password, rule.Password.Min(12).Symbols().Max(8))) // want `^rule\.Password fails for every value, since it needs at least 12 characters and allows at most 8: call Max with 12 or more$`
+			rule.Field(&f.Password, rule.Password.Min(12).Symbols().Max(8))) // want `^rule\.Password fails for every value, since it needs at least 12 characters, and Max allows 8: raise Max to 12 or more$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Password, rule.Message(rule.Password.Max(6), "No."))) // want `^rule\.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most 6: call Max with 8 or more$`
+			rule.Field(&f.Password, rule.Message(rule.Password.Max(6), "No."))) // want `^rule\.Password fails for every value, since it needs at least 8 characters, and Max allows 6: raise Max to 8 or more$`
 	},
 }
 

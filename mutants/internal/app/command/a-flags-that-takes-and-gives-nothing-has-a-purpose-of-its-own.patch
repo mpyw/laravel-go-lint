@@ -3,12 +3,12 @@ a Flags that takes and gives nothing has a purpose of its own
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..a62f7875e456 100644
+index 9e12055a2de1..25e225d10ced 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -60,7 +60,7 @@
+@@ -61,7 +61,7 @@
  		flags, "(*flag.FlagSet) ", "Flags(flags *flag.FlagSet)",
- 		"the command has no options of its own",
+ 		"%s has none of its options",
  		func(sig *types.Signature) bool {
 -			return isEmpty(sig) || names(sig.Params(), "flag.FlagSet") || names(sig.Results(), "flag.FlagSet")
 +			return names(sig.Params(), "flag.FlagSet") || names(sig.Results(), "flag.FlagSet")

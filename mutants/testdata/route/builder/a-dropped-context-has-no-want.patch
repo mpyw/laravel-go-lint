@@ -3,14 +3,14 @@ a dropped context has no want
 Check: cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle
 
 diff --git a/testdata/route/builder/contexts.go b/testdata/route/builder/contexts.go
-index 5dda88827d23..9f2b9c79e97a 100644
+index 94c587650206..69e43331e89d 100644
 --- a/testdata/route/builder/contexts.go
 +++ b/testdata/route/builder/contexts.go
 @@ -51,7 +51,7 @@
  		},
  	},
  	{
--		func(ctx context.Context) { log.Without(ctx, "plan") }, // want "Without returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns"
+-		func(ctx context.Context) { log.Without(ctx, "plan") }, // want "this Without changes nothing, since it returns a new context, which is dropped: use the context it returns"
 +		func(ctx context.Context) { log.Without(ctx, "plan") },
  		func(ctx context.Context) context.Context { return log.Without(ctx, "plan") },
  	},

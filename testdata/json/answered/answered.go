@@ -72,16 +72,16 @@ func flashed(r *web.Request, value any) (*web.Response, error) {
 // Cases are what the oracle runs.
 var Cases = []cases.Case{
 	{Fails: "web: encoding a JSON response", Run: func(r *web.Request) (*web.Response, error) {
-		return answer(web.JSON(Stats{})) // want `every response with answered\.Stats fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return answer(web.JSON(Stats{})) // want `every response with answered\.Stats fails, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "web: encoding a JSON response", Run: func(r *web.Request) (*web.Response, error) {
 		return answer(web.Created(&Stats{})) // want `every response with \*answered\.Stats fails, since`
 	}},
 	{Fails: "web: encoding a JSON response", Run: func(r *web.Request) (*web.Response, error) {
-		return answer(web.JSON(map[string]any{"elapsed": time.Since(time.Now()), "ok": true})) // want `this response with map\[string\]interface \{\} fails, since encoding/json/v2 can't encode its element \["elapsed"\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return answer(web.JSON(map[string]any{"elapsed": time.Since(time.Now()), "ok": true})) // want `this response with map\[string\]interface \{\} fails, since its element \["elapsed"\], a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 	}},
 	{Fails: "web: encoding a JSON response", Run: func(r *web.Request) (*web.Response, error) {
-		return answer(web.JSON(Locked{})) // want `every response with answered\.Locked fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field mu out$`
+		return answer(web.JSON(Locked{})) // want `every response with answered\.Locked fails, since it can't be written as JSON \(Go struct has no exported fields\): remove the field mu$`
 	}},
 	{Fails: "web: encoding a JSON stream's item", Run: func(r *web.Request) (*web.Response, error) {
 		return answer(web.StreamJSON(one(Stats{}))) // want `every stream of answered\.Stats fails, since`
@@ -95,7 +95,7 @@ var Cases = []cases.Case{
 		})))
 	}},
 	{Fails: "inertia.Flash: the", Run: func(r *web.Request) (*web.Response, error) {
-		inertia.Flash(r, "status", Stats{}) // want `every flash of answered\.Stats panics, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		inertia.Flash(r, "status", Stats{}) // want `every flash of answered\.Stats panics, since its field Took, a time\.Duration, can't be written as JSON: make it an int64, such as a number of seconds$`
 
 		return nil, nil
 	}},

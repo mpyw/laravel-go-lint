@@ -22,55 +22,55 @@ func failed(_ context.Context, result schedule.Result) error {
 // Cases are schedule functions that each add one task.
 var Cases = []func(context.Context, *schedule.Schedule){
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("node scripts/report.js").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "node scripts/report.js" as the program's name: pass each argument on its own, as in Exec\("node", "scripts/report.js"\)`
+		s.Exec("node scripts/report.js").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "node scripts/report\.js" as its name: write Exec\("node", "scripts/report\.js"\)`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("git gc").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "git gc" as the program's name: pass each argument on its own, as in Exec\("git", "gc"\)`
+		s.Exec("git gc").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "git gc" as its name: write Exec\("git", "gc"\)`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec(line, "/tmp").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "backup --all" as the program's name: pass each argument on its own, as in Exec\("backup", "--all", \.\.\.\)`
+		s.Exec(line, "/tmp").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "backup --all" as its name: write Exec\("backup", "--all", \.\.\.\)`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("find /tmp -name x").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "find /tmp -name x" as the program's name: pass each argument on its own, as in Exec\("find", "/tmp", "-name", "x"\)`
+		s.Exec("find /tmp -name x").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "find /tmp -name x" as its name: write Exec\("find", "/tmp", "-name", "x"\)`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("ls | wc").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "ls \| wc" as the program's name: call Shell with it`
+		s.Exec("ls | wc").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "ls \| wc" as its name: call Shell`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("ls | wc", "-l").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "ls \| wc" as the program's name$`
+		s.Exec("ls | wc", "-l").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "ls \| wc" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec(`grep "a b"`).EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "grep \\"a b\\"" as the program's name$`
+		s.Exec(`grep "a b"`).EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "grep \\"a b\\"" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("TZ=UTC date").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "TZ=UTC date" as the program's name$`
+		s.Exec("TZ=UTC date").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "TZ=UTC date" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		(*schedule.Schedule).Exec(s, "git gc").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "git gc" as the program's name: pass each argument on its own, as in Exec\("git", "gc"\)`
+		(*schedule.Schedule).Exec(s, "git gc").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "git gc" as its name: write Exec\("git", "gc"\)`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("TZ=UTC /bin/date").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "TZ=UTC /bin/date" as the program's name$`
+		s.Exec("TZ=UTC /bin/date").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "TZ=UTC /bin/date" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("git gc; git prune").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "git gc; git prune" as the program's name$`
+		s.Exec("git gc; git prune").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "git gc; git prune" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("My Tool.exe --all").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "My Tool.exe --all" as the program's name$`
+		s.Exec("My Tool.exe --all").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "My Tool\.exe --all" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("Save & Exit --all").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "Save & Exit --all" as the program's name$`
+		s.Exec("Save & Exit --all").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "Save & Exit --all" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("backup && restore").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "backup && restore" as the program's name: call Shell with it`
+		s.Exec("backup && restore").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "backup && restore" as its name: call Shell`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("ls *.txt").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "ls \*.txt" as the program's name$`
+		s.Exec("ls *.txt").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "ls \*\.txt" as its name$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("php artisan").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "php artisan" as the program's name: pass each argument on its own, as in Exec\("php", "artisan"\)`
+		s.Exec("php artisan").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "php artisan" as its name: write Exec\("php", "artisan"\)`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Exec("My Apps/tool --all").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "My Apps/tool --all" as the program's name$`
+		s.Exec("My Apps/tool --all").EveryMinute().OnFailure(failed) // want `this task never starts its program, since Exec takes all of "My Apps/tool --all" as its name$`
 	},
 }
 

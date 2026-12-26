@@ -116,7 +116,7 @@ var Cases = []Case{
 		return err
 	}},
 	{Refund{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Charge{}).Catch(Refund{}).Dispatch(ctx) // want `the chain never runs uncaught\.Refund when a job fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver, or list and give a pointer$`
+		_, err := queue.NewChain(Charge{}).Catch(Refund{}).Dispatch(ctx) // want `the chain never runs uncaught\.Refund when a job fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver$`
 		return err
 	}},
 

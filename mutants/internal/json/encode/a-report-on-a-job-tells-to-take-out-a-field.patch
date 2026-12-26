@@ -3,13 +3,13 @@ a report on a job tells to take out a field
 Check: go test -count=1 ./jsontype
 
 diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
-index 6103bb3bfd32..d75fab183c4f 100644
+index b910834d0d2e..4e9a5460f67c 100644
 --- a/internal/json/encode/encode.go
 +++ b/internal/json/encode/encode.go
-@@ -78,7 +78,7 @@
+@@ -83,7 +83,7 @@
  	case fix != "":
  	case reason == "" && isDuration(f.typ) && (f.path == "" || isElement(f.path) || f.typed(pass, root)):
- 		fix = "use an int64 instead, such as a number of seconds"
+ 		fix = "make it an int64, such as a number of seconds"
 -	case f.path == "" || isElement(f.path):
 +	case isElement(f.path):
  		if reason == "" {

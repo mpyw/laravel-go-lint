@@ -3,7 +3,7 @@ an upload's type is named without its pointer
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..a523614d259d 100644
+index 1eb6f946c1ec..56dde6c3e8c8 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
 @@ -87,7 +87,7 @@
@@ -13,5 +13,5 @@ index a6f791000f2c..a523614d259d 100644
 -		named = field.Type
 +		named = value
  	}
- 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, named); words != "" {
+ 	if words := schema.TypeWords("rule.%s on %s.%s fails for every value"+because(reason, fix), name, c.form.Type, field.Path, named); words != "" {
  		c.pass.ReportRangef(e, "%s", words)

@@ -45,7 +45,7 @@ func (*Draft) JobOptions() queue.Options { return queue.Options{} }
 
 func (*Draft) Handle(ctx context.Context) error {
 	read := func() {
-		Seen = append(Seen, ai.OwnerFromContext(ctx).UserID) // want `ai\.OwnerFromContext gives an Owner without a user here, since a job runs without the user who dispatched it, and ai checks no owner for such an Owner: store the user's ID in a field of Draft, and give that to ai\.OwnerFor`
+		Seen = append(Seen, ai.OwnerFromContext(ctx).UserID) // want `anyone's conversation can be read with this Owner, since a job runs without the user who dispatched it: store the user's ID in a field of Draft, and pass that to ai\.OwnerFor`
 	}
 	read()
 

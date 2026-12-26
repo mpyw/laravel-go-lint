@@ -20,7 +20,7 @@ type Post struct {
 
 // Index takes a request of another name.
 func Index(r *Request) *web.Response {
-	posts, err := model.Query[Post]().WhereRaw("name = '" + r.FormValue("name") + "'").Get(r) // want `^r\.FormValue\("name"\) comes from the request, and the database reads it as SQL, since WhereRaw takes its text as it is: write a \? in place of the whole text in quotes, quotes included, and give that text as its argument$`
+	posts, err := model.Query[Post]().WhereRaw("name = '" + r.FormValue("name") + "'").Get(r) // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument$`
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -30,7 +30,7 @@ func Index(r *Request) *web.Response {
 
 // List gives a response of another name.
 func List(r *web.Request) *Response {
-	posts, err := model.Query[Post]().WhereRaw("name = '" + r.FormValue("name") + "'").Get(r) // want `^r\.FormValue\("name"\) comes from the request, and the database reads it as SQL, since WhereRaw takes its text as it is: write a \? in place of the whole text in quotes, quotes included, and give that text as its argument$`
+	posts, err := model.Query[Post]().WhereRaw("name = '" + r.FormValue("name") + "'").Get(r) // want `^this query allows SQL injection, since r\.FormValue\("name"\) comes from the request and WhereRaw runs it as SQL: write \? for the whole text and its quotes, and pass the text as an argument$`
 	if err != nil {
 		return web.Fail(err)
 	}
