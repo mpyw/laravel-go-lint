@@ -55,6 +55,10 @@ type Options struct {
 	// Listed is set when Providers has each provider of the options.
 	Listed    bool
 	Providers []Provider
+	// Served is set when one of the options is of no use but to a request. An application that
+	// answers one serves all its routes. A worker may have routes only for the URLs in its
+	// mails, and has none of these options.
+	Served bool
 }
 
 // A Provider is one laravel.Users of the options.
@@ -75,7 +79,8 @@ type Provider struct {
 // Pos is where the provider is, in its own package.
 func (p Provider) Pos() token.Pos { return p.at }
 
-// An Application is what a program starts. A nil one isn't known.
+// An Application is what a program starts, and serves. A nil one isn't known, or may answer no
+// request.
 type Application struct {
 	Options
 	// WebRuns are the functions that its web routes run, OthersRun those of its other routes,
@@ -84,8 +89,9 @@ type Application struct {
 }
 
 // Analyzer records the Fact of each package, and gives the *Application of a main package. It
-// is nil when the package doesn't start one with options that are written out: in the one call
-// of laravel.Run or laravel.New, or in a function that only returns them, of any package.
+// is nil when the package doesn't start one that is Served, with options that are written out: in
+// the one call of laravel.Run or laravel.New, or in a function that only returns them, of the
+// package or of one that it imports.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelapplications",
 	Doc:        "find the options that a program starts an application with",
@@ -128,7 +134,7 @@ func find(pass *analysis.Pass) *Application {
 		return nil
 	}
 	options, ok := given(pass, calls[0].Args[0], fact)
-	if !ok {
+	if !ok || !options.Served {
 		return nil
 	}
 	routes := pass.ResultOf[handler.Analyzer].(handler.Result).Fact
@@ -171,7 +177,8 @@ func literal(pass *analysis.Pass, e ast.Expr) *ast.CompositeLit {
 }
 
 // given reads the options e, which are a literal, or what a function of own or of the fact of
-// another package returns.
+// an imported package returns. The method of an embedded type may be of a package that isn't
+// imported, whose fact go vet doesn't give.
 func given(pass *analysis.Pass, e ast.Expr, own *Fact) (Options, bool) {
 	if lit := literal(pass, e); lit != nil {
 		return read(pass, lit), true
@@ -187,7 +194,9 @@ func given(pass *analysis.Pass, e ast.Expr, own *Fact) (Options, bool) {
 	fact := own
 	if fn.Pkg() != pass.Pkg {
 		fact = &Fact{}
-		pass.ImportPackageFact(fn.Pkg(), fact)
+		if slices.Contains(pass.Pkg.Imports(), fn.Pkg()) {
+			pass.ImportPackageFact(fn.Pkg(), fact)
+		}
 	}
 	i := slices.IndexFunc(fact.Functions, func(f Function) bool { return f.Name == fn.FullName() })
 	if i < 0 {
@@ -200,6 +209,9 @@ func given(pass *analysis.Pass, e ast.Expr, own *Fact) (Options, bool) {
 func read(pass *analysis.Pass, lit *ast.CompositeLit) (o Options) {
 	fields := fieldsOf(lit)
 	o.Providers, o.Listed = providersOf(pass, fields["Users"])
+	for _, name := range []string{"Middleware", "Users", "SocialProviders"} {
+		o.Served = o.Served || fields[name] != nil && !pass.TypesInfo.Types[fields[name]].IsNil()
+	}
 	if e := fields["Middleware"]; e != nil {
 		o.Middleware = handler.Name(pass, e)
 	}

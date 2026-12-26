@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	app, err := laravel.New(laravel.Options{Register: func(app *laravel.Registrar) error {
+	app, err := laravel.New(laravel.Options{Users: []laravel.UserProvider{}, Register: func(app *laravel.Registrar) error {
 		add := app.SocialProvider
 		add("bitbucket", social.OAuth2{User: social.UserInfo("https://bitbucket.org/userinfo")})
 

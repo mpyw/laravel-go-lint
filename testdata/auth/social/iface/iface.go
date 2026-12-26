@@ -18,7 +18,7 @@ func add(p providers) {
 }
 
 func main() {
-	app, err := laravel.New(laravel.Options{Register: func(app *laravel.Registrar) error {
+	app, err := laravel.New(laravel.Options{Users: []laravel.UserProvider{}, Register: func(app *laravel.Registrar) error {
 		add(app)
 
 		return nil

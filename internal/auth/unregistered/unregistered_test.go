@@ -69,7 +69,7 @@ import (
 )
 
 func main() {
-	laravel.Run(laravel.Options{Packages: plugged, Routes: laravel.Routes{Web: logins.Routes}})
+	laravel.Run(laravel.Options{Packages: plugged, Users: []laravel.UserProvider{}, Routes: laravel.Routes{Web: logins.Routes}})
 }
 
 var plugged []laravel.Package

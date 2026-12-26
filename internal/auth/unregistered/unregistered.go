@@ -9,9 +9,10 @@
 // package main. A program that may add a provider whose name isn't seen has no report.
 //
 // A module may have several programs, and one that imports a package need not run all of it:
-// a worker imports the handlers of the web program. So a login of another package counts only
-// in a handler that the program is certain to route: with a laravel.Routes or a registrar of
-// package main, or with the options that a function of another package returns to it.
+// a worker imports the handlers of the web program, or has its routes for the URLs in mails. So
+// a login of another package counts only in an application.Application, whose routes are served,
+// and in a handler that the program is certain to route: with a laravel.Routes or a registrar
+// of package main, or with the options that a function of another package returns to it.
 package unregistered
 
 import (
@@ -161,12 +162,14 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 			report(l.at, l, "")
 		}
 	}
-	roots := pass.ResultOf[handler.Analyzer].(handler.Result).Given
-	if app := pass.ResultOf[application.Analyzer].(*application.Application); app != nil {
-		// Another package may have the options, and with them the routes.
-		roots = slices.Concat(roots, app.Roots())
+	app := pass.ResultOf[application.Analyzer].(*application.Application)
+	if app == nil {
+		// The program may answer no request.
+		return reports
 	}
-	routed := pass.ResultOf[handler.Analyzer].(handler.Result).Fact.Routed(roots...)
+	handlers := pass.ResultOf[handler.Analyzer].(handler.Result)
+	// Another package may have the options, and with them the routes.
+	routed := handlers.Fact.Routed(slices.Concat(handlers.Given, app.Roots())...)
 	for _, l := range below {
 		if !added[l.Name] && routed[l.In] && hint.Ours(pass, types.NewPackage(l.Package, "")) {
 			report(main, l, " at "+l.Place)

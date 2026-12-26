@@ -5,9 +5,9 @@ package main
 import (
 	"go.laravel.com"
 	"go.laravel.com/auth/social"
+	"go.laravel.com/web"
 
 	"example.com/app/auth/social/handlers"
-	"example.com/app/auth/social/logins"
 )
 
 func main() {
@@ -15,5 +15,7 @@ func main() {
 	options.SocialProviders["bitbucket"] = social.OAuth2{User: social.UserInfo("https://bitbucket.org/userinfo")}
 	app, err := laravel.New(options)
 	_, _ = app, err
-	_ = laravel.Routes{Web: logins.Routes}
 }
+
+// Own logs in here, where no route is asked for.
+func Own(r *web.Request) *web.Response { return social.Redirect(r, "bitbucket") }

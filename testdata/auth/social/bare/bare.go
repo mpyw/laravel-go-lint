@@ -4,6 +4,8 @@ package main
 
 import (
 	"go.laravel.com"
+	"go.laravel.com/auth/social"
+	"go.laravel.com/web"
 
 	"example.com/app/auth/social/logins"
 )
@@ -11,3 +13,6 @@ import (
 func main() {
 	_ = laravel.Routes{Web: logins.Routes}
 }
+
+// Own logs in here, where no route is asked for.
+func Own(r *web.Request) *web.Response { return social.Redirect(r, "bitbucket") }

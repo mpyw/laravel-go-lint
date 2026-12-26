@@ -4,6 +4,8 @@ package handlers
 import (
 	"go.laravel.com"
 	"go.laravel.com/auth/social"
+
+	"example.com/app/auth/social/logins"
 )
 
 // Provider is a package that adds the provider okta.
@@ -20,6 +22,7 @@ func (Provider) Register(app *laravel.Registrar) error {
 func Options() laravel.Options {
 	return laravel.Options{
 		Packages: []laravel.Package{Provider{}},
+		Routes:   laravel.Routes{Web: logins.Routes},
 		SocialProviders: map[social.Provider]social.OAuth2{
 			"gitlab": {ClientID: "id", AuthorizeURL: "https://gitlab.com/oauth/authorize", User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
 		},
