@@ -1,6 +1,9 @@
 // Package setting reports the constant settings of go.laravel.com/hash and
 // go.laravel.com/crypt that the framework refuses each time. Line numbers are those of
 // go.laravel.com v0.5.0. It reads no test, since a test may give one to see it refused.
+//
+//declscope:core
+
 package setting
 
 import (

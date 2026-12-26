@@ -1,3 +1,5 @@
+//declscope:namespace named
+
 package named
 
 import (

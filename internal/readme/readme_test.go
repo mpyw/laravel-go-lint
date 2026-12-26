@@ -398,11 +398,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
+	"go.laravel.com/crypt"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
@@ -478,6 +481,9 @@ var (
 	_      = fmt.Sprint
 	_      = hash.Check
 	_      = strings.HasPrefix
+	_      = social.GitHub
+	_      = crypt.AES256CBC
+	_      = os.Getenv
 )
 `
 
@@ -1359,7 +1365,10 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
+	"auth.md": {authPreamble, map[string]string{
+		// The report on a login with a provider that nothing registers is only in a program.
+		`"GitLab"`: inProgram(authPreamble, ""),
+	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{
 		// The report on a global middleware is only in a program.

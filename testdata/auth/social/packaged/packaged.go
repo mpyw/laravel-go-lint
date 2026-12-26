@@ -1,6 +1,6 @@
-// Package register adds social login providers in the Register methods of packages, some of
+// Package packaged adds social login providers in the Register methods of packages, some of
 // which laravel.New refuses.
-package register
+package packaged
 
 import (
 	"go.laravel.com"

@@ -6,18 +6,19 @@ import (
 	"strings"
 	"testing"
 
-	"example.com/app/auth/crypto"
+	"example.com/app/auth/ciphers"
+	"example.com/app/auth/rounds"
 )
 
 // The cases of cryptsetting aren't an area of the oracle: hash and crypt return errors,
 // which have no application.
 
-// TestASettingThatHashOrCryptRefuses runs each case of package crypto. One with a want must
+// TestASettingThatHashOrCryptRefuses runs each case of packages rounds and ciphers. One with a want must
 // return the error that it says, and one without must return none.
 func TestASettingThatHashOrCryptRefuses(t *testing.T) {
-	for _, run := range slices.Concat(crypto.Rounds, crypto.Ciphers, crypto.Keys) {
+	for _, run := range slices.Concat(rounds.Cases, ciphers.Ciphers, ciphers.Keys) {
 		file, line := placeOf(run)
-		t.Run(fmt.Sprintf("crypto:%d", line), func(t *testing.T) {
+		t.Run(fmt.Sprintf("settings:%d", line), func(t *testing.T) {
 			wants := wantsWithin(t, file, line)
 			got := ""
 			if err := run(); err != nil {

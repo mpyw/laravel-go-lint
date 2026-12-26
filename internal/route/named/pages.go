@@ -1,3 +1,8 @@
+// The routes that auth's emails link to are part of what this package reads of named
+// routes.
+//
+//declscope:namespace named
+
 package named
 
 import (

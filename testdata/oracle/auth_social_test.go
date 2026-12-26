@@ -19,7 +19,7 @@ import (
 
 	"example.com/app/auth/social/handlers"
 	sociallogins "example.com/app/auth/social/logins"
-	"example.com/app/auth/social/register"
+	"example.com/app/auth/social/packaged"
 )
 
 // The cases of socialprovider aren't an area of the oracle: a name that Laravel refuses is a
@@ -27,25 +27,25 @@ import (
 // answers 404 without a word.
 
 // TestTheApplicationRefusesAPackagesProvider boots an application with each package of
-// package register. It must refuse the providers that the wants say, in their words.
+// package packaged. It must refuse the providers that the wants say, in their words.
 func TestTheApplicationRefusesAPackagesProvider(t *testing.T) {
 	cases := []struct {
 		place   any
 		options laravel.Options
 	}{
-		{register.Taken.Register, laravel.Options{Packages: []laravel.Package{register.Taken{}}}},
-		{(*register.Nameless).Register, laravel.Options{Packages: []laravel.Package{&register.Nameless{}}}},
-		{register.Userless.Register, laravel.Options{Packages: []laravel.Package{register.Userless{}}}},
-		{register.Named.Register, laravel.Options{Packages: []laravel.Package{register.Named{}}}},
-		{register.Own, register.Own()},
-		{register.OwnMethod, register.OwnMethod()},
-		{register.Helped, register.Helped()},
-		{register.Handed.Register, register.OwnMethod()},
-		{register.Helper, register.Helped()},
+		{packaged.Taken.Register, laravel.Options{Packages: []laravel.Package{packaged.Taken{}}}},
+		{(*packaged.Nameless).Register, laravel.Options{Packages: []laravel.Package{&packaged.Nameless{}}}},
+		{packaged.Userless.Register, laravel.Options{Packages: []laravel.Package{packaged.Userless{}}}},
+		{packaged.Named.Register, laravel.Options{Packages: []laravel.Package{packaged.Named{}}}},
+		{packaged.Own, packaged.Own()},
+		{packaged.OwnMethod, packaged.OwnMethod()},
+		{packaged.Helped, packaged.Helped()},
+		{packaged.Handed.Register, packaged.OwnMethod()},
+		{packaged.Helper, packaged.Helped()},
 	}
 	for _, c := range cases {
 		file, line := placeOf(c.place)
-		t.Run(fmt.Sprintf("register:%d", line), func(t *testing.T) {
+		t.Run(fmt.Sprintf("packaged:%d", line), func(t *testing.T) {
 			var wants []string
 			for _, want := range wantsWithin(t, file, line) {
 				wants = append(wants, want.String())

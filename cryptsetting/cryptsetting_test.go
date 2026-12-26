@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, cryptsetting.Analyzer, "example.com/app/auth/crypto/...")
+	analysistest.Run(t, dir, cryptsetting.Analyzer, "example.com/app/auth/ciphers", "example.com/app/auth/rounds")
 }

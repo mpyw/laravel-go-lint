@@ -1,4 +1,4 @@
-package register_test
+package packaged_test
 
 import (
 	"testing"

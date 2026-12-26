@@ -1,6 +1,6 @@
-// Package pages gives Laravel applications whose pages that auth's emails link to may lack
+// Package linked gives Laravel applications whose pages that auth's emails link to may lack
 // a parameter that the links fill.
-package pages
+package linked
 
 import (
 	"go.laravel.com"
@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"example.com/app/auth/pages/routes"
+	"example.com/app/auth/linked/routes"
 )
 
 func page(*web.Request) *web.Response { return web.NoContent() }
@@ -16,14 +16,14 @@ func page(*web.Request) *web.Response { return web.NoContent() }
 // Imported gives the functions of another package.
 func Imported() laravel.Options {
 	return laravel.Options{Routes: laravel.Routes{
-		Web: routes.Web, // want `the route named password\.reset is /reset-password, so password reset links can't fill its \{token\} parameter: give it a path such as /reset-password/\{token\}(?<hint> \(the route is at example\.com/app/auth/pages/routes/routes\.go:16\))$` `the route named verification\.verify is /verify-email/\{id\}, so verification links can't fill its \{hash\} parameter: give it a path such as /verify-email/\{id\}/\{hash\}(?<hint> \(the route is at example\.com/app/auth/pages/routes/routes\.go:17\))$`
+		Web: routes.Web, // want `the route named password\.reset is /reset-password, so password reset links can't fill its \{token\} parameter: give it a path such as /reset-password/\{token\}(?<hint> \(the route is at example\.com/app/auth/linked/routes/routes\.go:16\))$` `the route named verification\.verify is /verify-email/\{id\}, so verification links can't fill its \{hash\} parameter: give it a path such as /verify-email/\{id\}/\{hash\}(?<hint> \(the route is at example\.com/app/auth/linked/routes/routes\.go:17\))$`
 	}}
 }
 
 // Prefixed gives API routes, whose paths start with /api or with APIPrefix.
 func Prefixed() laravel.Options {
 	return laravel.Options{Routes: laravel.Routes{
-		API: routes.Stateless, // want `the route named password\.reset is /api/reset-password, so password reset links can't fill its \{token\} parameter: give it a path such as /reset-password/\{token\}(?<hint> \(the route is at example\.com/app/auth/pages/routes/routes\.go:22\))$`
+		API: routes.Stateless, // want `the route named password\.reset is /api/reset-password, so password reset links can't fill its \{token\} parameter: give it a path such as /reset-password/\{token\}(?<hint> \(the route is at example\.com/app/auth/linked/routes/routes\.go:22\))$`
 	}}
 }
 
@@ -31,7 +31,7 @@ func Prefixed() laravel.Options {
 func Versioned() laravel.Options {
 	return laravel.Options{Routes: laravel.Routes{
 		APIPrefix: "v1/",
-		API:       routes.Stateless, // want `the route named password\.reset is /v1/reset-password, so password reset links can't fill its \{token\} parameter: give it a path such as /reset-password/\{token\}(?<hint> \(the route is at example\.com/app/auth/pages/routes/routes\.go:22\))$`
+		API:       routes.Stateless, // want `the route named password\.reset is /v1/reset-password, so password reset links can't fill its \{token\} parameter: give it a path such as /reset-password/\{token\}(?<hint> \(the route is at example\.com/app/auth/linked/routes/routes\.go:22\))$`
 	}}
 }
 

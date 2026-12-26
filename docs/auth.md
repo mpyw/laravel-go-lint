@@ -1,6 +1,6 @@
 # Authentication and authorization
 
-Six mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, and a lookup of a user that gives a query's 404. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
+Eight mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, a lookup of a user that gives a query's 404, a social provider that can't be added or that nothing adds, and a constant setting of `hash` or `crypt` that fails. A [page that auth's emails link to](routes.md#pages-that-emails-link-to) without a parameter is one of the [route analyzers](routes.md#routetable). A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -9,6 +9,8 @@ Six mistakes with `go.laravel.com/auth` are checked today: a password that is st
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 | [`authlookup`](#authlookup) | A `Find` or a guard of `auth.Via` that gives a query's not-found error, so that a request gets a 404 |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
+| [`socialprovider`](#socialprovider) | A social provider that `laravel.New` refuses, and a login with one that nothing registers |
+| [`cryptsetting`](#cryptsetting) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -553,6 +555,129 @@ A handler that answers with a user sends the password hash and the remember toke
 
 A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
 
+### socialprovider
+
+A package adds a social login provider with `SocialProvider` of its `laravel.Registrar`, and an application with `laravel.Options.SocialProviders`. `laravel.New` returns an error for a package's provider with an empty name, without a `User` function, or with the name of one of Laravel's: `google`, `github`, or `microsoft`. The application's `Options.Register` may replace those, so the names are reported in a `Register` method of a package alone. The reports are in the framework's words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Enterprise struct{}
+
+ func (Enterprise) Register(app *laravel.Registrar) error {
+-	app.SocialProvider("github", social.OAuth2{
++	app.SocialProvider("github-enterprise", social.OAuth2{
+ 		User: social.UserInfo("https://git.example.com/userinfo"),
+ 	})
+
+ 	return nil
+ }
+```
+
+</td>
+<td><code>the social provider name "github" is Laravel's: give the package's provider a name of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Gitlab struct{}
+
+ func (Gitlab) Register(app *laravel.Registrar) error {
+ 	app.SocialProvider("gitlab", social.OAuth2{
+ 		ClientID: "laravel",
++		User:     social.UserInfo("https://gitlab.com/oauth/userinfo"),
+ 	})
+
+ 	return nil
+ }
+```
+
+</td>
+<td><code>the social provider gitlab has no User function: set User, such as to social.UserInfo with the provider's user info URL</code></td>
+</tr>
+</tbody>
+</table>
+
+`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{SocialProviders: map[social.Provider]social.OAuth2{
+ 	"gitlab": {User: social.UserInfo("https://gitlab.com/oauth/userinfo")},
+ }}
+
+-_ = social.Redirect(r, "GitLab")
++_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td><code>social.Redirect answers 404 for the provider "GitLab", since nothing registers it: give social.Redirect "gitlab"</code></td>
+</tr>
+</tbody>
+</table>
+
+### cryptsetting
+
+A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher or a key. Each of these returns an error on every run. A key is never shown in a report.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ hasher := hash.Hasher{
+-	Rounds: 2,
++	Rounds: 12,
+ }
+ _, _ = hasher.Make(login)
+```
+
+</td>
+<td><code>crypto/bcrypt: cost 2 is outside allowed inclusive range 4..31</code>. Zero stands for the default of 12</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = crypt.ParseCipher("aes-256-ctr")
++_, _ = crypt.ParseCipher("aes-256-gcm")
+```
+
+</td>
+<td><code>the cipher "aes-256-ctr" isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = crypt.New("0123456789abcdef", crypt.AES256CBC)
++_, _ = crypt.New(os.Getenv("SIGNING_KEY"), crypt.AES256CBC)
+```
+
+</td>
+<td><code>the application encryption key is 16 bytes, but AES-256-CBC needs 32; run `go run . key:generate --force` to replace it (this is the key of the call, not APP_KEY)</code>. The framework's words are those of <code>APP_KEY</code>: don't replace it for this</td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `modelcolumn`
@@ -1025,6 +1150,110 @@ if strings.HasPrefix(form.Password, "$2") {
 A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A write has no report when a later `model.Update` of the model may set the password: only values written out there, with constant keys that don't name its column, leave the report. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them. A form in a pointer that another name may have, such as `p := &form`, isn't checked. Nor is one with an `UnmarshalJSON`, `UnmarshalJSONFrom`, or `UnmarshalText` of its own that `JSON` or `JSONInto` reads, since the method may hash. `Bind` and `Validate` don't call it, so they are.
 
 A response isn't checked where its value comes from a parameter, another function, a query with selected columns, or a query that a function of yours gets or gives, such as a scope, which may filter the rows, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
+
+### Silent cases of `socialprovider`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{Register: func(app *laravel.Registrar) error {
+	app.SocialProvider("github", social.OAuth2{
+		User: social.UserInfo("https://git.example.com/userinfo"),
+	})
+
+	return nil
+}}
+```
+
+</td>
+<td>The application may replace Laravel's providers</td>
+</tr>
+<tr>
+<td>
+
+```go
+name := social.Provider(r.PathValue("provider"))
+_ = social.Redirect(r, name)
+```
+
+</td>
+<td>The name isn't a constant, and a name that nothing registers gets the 404 that it should</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{SocialProviders: nil}
+
+_ = social.Redirect(r, "gitlab")
+```
+
+</td>
+<td>Only a program is read whole, and this is no package <code>main</code>. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
+</tr>
+</tbody>
+</table>
+
+### Silent cases of `cryptsetting`
+
+A test has no report, since it may give a setting to see it refused.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+rounds := len(login)
+_, _ = hash.Hasher{Rounds: rounds}.Make(login)
+```
+
+</td>
+<td>The rounds aren't a constant</td>
+</tr>
+<tr>
+<td>
+
+```go
+hasher := hash.Hasher{Rounds: 2}
+hasher.Rounds = 12
+_, _ = hasher.Make(login)
+```
+
+</td>
+<td>The Hasher is changed after it is made. Only a literal, or a variable of the function that only calls methods, is read</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = crypt.New(os.Getenv("SIGNING_KEY"), crypt.AES256CBC)
+```
+
+</td>
+<td>The key isn't a constant</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = crypt.ParseCipher("base64:c2hvcnQ=")
+```
+
+</td>
+<td>A text that may be a key in the place of a name isn't shown</td>
+</tr>
+</tbody>
+</table>
 
 ## What is still planned
 

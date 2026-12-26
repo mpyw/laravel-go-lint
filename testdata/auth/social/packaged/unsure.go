@@ -1,4 +1,4 @@
-package register
+package packaged
 
 import (
 	"go.laravel.com"

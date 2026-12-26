@@ -13,23 +13,30 @@ import (
 // roundsRefused is what (hash.Hasher).Make returns for a cost that bcrypt doesn't take
 // (hash/hash.go:146-153), without the prefix "hash: ". The words are those of bcrypt's
 // InvalidCostError, which TestTheWordsAreTheFrameworks holds to its source.
+//
+//declscope:shared(test) // held to the framework's source
 const roundsRefused = "crypto/bcrypt: cost %d is outside allowed inclusive range %d..%d"
 
+//declscope:shared(test) // held to bcrypt's source
 const (
 	roundsMin = 4
 	roundsMax = 31
+)
 
-	hasher = "go.laravel.com/hash.Hasher"
+const (
+	roundsHasher = "go.laravel.com/hash.Hasher"
 	// A longer password gets ErrTooLong before the cost is read.
 	roundsPassword = 72
 )
 
 // roundsCheck reports a call of (hash.Hasher).Make on a Hasher whose Rounds is a constant
 // that bcrypt doesn't take. Zero stands for the default.
+//
+//declscope:shared // Run's check of this file's settings
 func roundsCheck(pass *analysis.Pass, in inspector.Cursor, call *ast.CallExpr) {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok || fn == nil || fn.FullName() != "("+hasher+").Make" || len(call.Args) != 1 {
+	if !ok || fn == nil || fn.FullName() != "("+roundsHasher+").Make" || len(call.Args) != 1 {
 		return
 	}
 	if password := pass.TypesInfo.Types[call.Args[0]].Value; password != nil && len(constant.StringVal(password)) > roundsPassword {
@@ -52,7 +59,7 @@ func roundsOf(info *types.Info, in inspector.Cursor, e ast.Expr) (int64, bool) {
 		}
 	}
 	literal, ok := ast.Unparen(e).(*ast.CompositeLit)
-	if !ok || types.TypeString(types.Unalias(info.TypeOf(literal)), nil) != hasher {
+	if !ok || types.TypeString(types.Unalias(info.TypeOf(literal)), nil) != roundsHasher {
 		return 0, false
 	}
 	if len(literal.Elts) == 0 {

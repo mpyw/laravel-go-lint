@@ -59,6 +59,7 @@ Some analyzers use other words:
 | `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
+| `socialprovider`, on a login with a provider that nothing registers | The framework answers 404, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
 | `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
@@ -126,6 +127,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
+| A login that `socialprovider` reports | Answer 404 on an application that has the registered providers |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
@@ -218,6 +220,12 @@ The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth
 [The oracle of `authlookup`](../testdata/oracle/auth_lookup_test.go) runs each lookup of [`lookup.go`](../testdata/auth/lookup/lookup.go) for a user that no row holds: one with a report must give an error whose status is 404. It deletes a user who has a session, logs in an unknown one, and asks for a password reset through an application, and sends each guard a request without a token. It does the same with the lookups of [`accounts`](../testdata/auth/lookup/accounts/accounts.go), as [`enrolled`](../testdata/auth/lookup/enrolled/enrolled.go) gives them to auth, which has a report, and as [`adapted`](../testdata/auth/lookup/adapted/adapted.go) wraps them, which has none. It runs the lookups that refuse a banned member as they are and with the changes that their reports ask for: neither may give the member. [`unsure` cases](../testdata/auth/lookup/lookup.go) that handle the error must give `nil, nil`.
 
 The oracle runs each case of `userpassword` on SQLite, and reads what is stored. The text that a request sends must be in the database after each case of [`stored.go`](../testdata/auth/password/stored/stored.go) with a report, and a hash of it after each case that hashes. It serves each case of [`exposed.go`](../testdata/auth/password/exposed/exposed.go): the response of one with a report must hold the hash or the token that the report names, and that of a case in `Clean` neither. It serves the users that the guards of [`claims`](../testdata/auth/password/claims) log in, too: one that a guard makes itself has no secret, and one that it reads whole has those that the report names.
+
+[The oracle of the pages](../testdata/oracle/auth_linked_test.go) boots each application of [`linked`](../testdata/auth/linked/linked.go) and of [`linkedpackage`](../testdata/auth/linked/linkedpackage/linkedpackage.go). Its errors must be exactly the wants of that application. [A test](../internal/route/named/pages_test.go) holds the pages, their parameters, and the words to the framework's source.
+
+[The oracle of `socialprovider`](../testdata/oracle/auth_social_test.go) boots an application with each package of [`packaged`](../testdata/auth/social/packaged/packaged.go), and runs each login of [`logins`](../testdata/auth/social/logins/logins.go) in a request, on an application where Laravel's providers have credentials: one with a want in [`added`](../testdata/auth/social/added/added.go) must answer 404, and each other one must not. Tests hold the names of Laravel's providers, the functions that log in, and the words to the framework's source.
+
+[The oracle of `cryptsetting`](../testdata/oracle/auth_crypto_test.go) runs each case of [`rounds`](../testdata/auth/rounds/rounds.go) and [`ciphers`](../testdata/auth/ciphers/ciphers.go). One with a report must return the error that it says, and one without must return none. [A test](../internal/auth/setting/setting_test.go) holds the words, the rounds, and the ciphers to the source of the framework and of bcrypt.
 
 ## Database
 

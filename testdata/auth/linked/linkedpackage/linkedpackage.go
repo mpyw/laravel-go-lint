@@ -1,6 +1,6 @@
-// Package register registers the pages that auth's emails link to in a package of an
+// Package linkedpackage registers the pages that auth's emails link to in a package of an
 // application.
-package register
+package linkedpackage
 
 import (
 	"go.laravel.com"

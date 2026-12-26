@@ -1,5 +1,5 @@
 // Package routes registers the pages that auth's emails link to, in functions that
-// package pages gives to Laravel.
+// package linked gives to Laravel.
 package routes
 
 import (

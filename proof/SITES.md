@@ -129,11 +129,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `console` | 3 | 8 | 11 | 1 | 23 |
 | `search` | 21 | 22 | 14 | 1 | 58 |
 | `ai` | 0 | 82 | 110 | 2 | 194 |
-| `laravel` | 6 | 127 | 22 | 4 | 159 |
+| `laravel` | 8 | 125 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
-| `crypt` | 0 | 11 | 0 | 0 | 11 |
+| `crypt` | 5 | 6 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
 | `db` | 26 | 61 | 49 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
@@ -142,7 +142,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `head` | 1 | 5 | 0 | 0 | 6 |
 | `httpclient` | 0 | 16 | 5 | 1 | 22 |
 | `inertia` | 2 | 13 | 3 | 0 | 18 |
-| `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
+| `internal/authguard` | 1 | 0 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 1 | 0 | 0 | 0 | 1 |
 | `internal/fake` | 0 | 1 | 0 | 0 | 1 |
@@ -163,7 +163,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 20 | 15 | 20 | 5 | 60 |
-| total | 246 | 707 | 401 | 66 | 1420 |
+| total | 254 | 699 | 401 | 66 | 1420 |
 
 ## Sites
 
@@ -942,8 +942,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/package.go:383` | error | `"the AI driver has no name: give it a name, such as bedrock"` | Missed | MR31 |
 | `laravel/package.go:385` | error | `"the AI driver %s is nil: give it an ai.DriverFactory function"` | Missed | MR31 |
 | `laravel/package.go:387` | error | `"the AI driver %s is already taken by another package"` | Missed | MR31 |
-| `laravel/package.go:405` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Missed | #6 |
-| `laravel/package.go:407` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
+| `laravel/package.go:405` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Reported | socialprovider: S0 |
+| `laravel/package.go:407` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Reported | socialprovider: S0 |
 | `laravel/package.go:409` | error | `"the social provider %s is already taken by another package"` | Missed | MR31 |
 | `laravel/package.go:446` | error | `"Services is given nil: give it the package's own value, such as the one its constructor returns"` | Missed | #11 |
 | `laravel/package.go:454` | error | `"its services are a %T, as another package's are: give them a type of the package's own"` | Missed | MR31 |
@@ -1060,14 +1060,14 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `config/tracing.go:102` | error | `"isn't a list of key=value pairs, such as x-api-key=secret"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/tracing.go:116` | error | `"isn't a sampler: always_on, always_off, traceidratio, parentbased_always_on, parentbased_always_off, or parentbased_traceidratio"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/tracing.go:122` | error | `"isn't a number from 0 to 1"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
-| `crypt/crypt.go:82` | error | `"crypt: the cipher %q isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm"` | Missed | MR22 |
+| `crypt/crypt.go:82` | error | `"crypt: the cipher %q isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm"` | Reported | cryptsetting: S0 |
 | `crypt/crypt.go:131` | error | `"crypt: the payload is invalid"` | Missed | MR22 |
 | `crypt/crypt.go:134` | error | `"crypt: the MAC is invalid"` | Missed | MR22 |
 | `crypt/crypt.go:137` | error | `"crypt: could not decrypt the data"` | Missed | MR22 |
-| `crypt/crypt.go:140` | error | `` "crypt: no application encryption key has been specified; run `go run . key:generate` to create one" `` | Missed | MR22 |
-| `crypt/crypt.go:177` | error | `"crypt: key %d of APP_PREVIOUS_KEYS isn't a valid %s key; list previous keys as they were set in APP_KEY, with their base64: prefix"` | Missed | MR22 |
-| `crypt/crypt.go:212` | error | `"crypt: the application encryption key isn't valid base64"` | Missed | MR22 |
-| `crypt/crypt.go:218` | error | `` "crypt: the application encryption key is %d bytes, but %s needs %d; run `go run . key:generate --force` to replace it" `` | Missed | MR22 |
+| `crypt/crypt.go:140` | error | `` "crypt: no application encryption key has been specified; run `go run . key:generate` to create one" `` | Reported | cryptsetting: S0 |
+| `crypt/crypt.go:177` | error | `"crypt: key %d of APP_PREVIOUS_KEYS isn't a valid %s key; list previous keys as they were set in APP_KEY, with their base64: prefix"` | Reported | cryptsetting: S0 |
+| `crypt/crypt.go:212` | error | `"crypt: the application encryption key isn't valid base64"` | Reported | cryptsetting: S0 |
+| `crypt/crypt.go:218` | error | `` "crypt: the application encryption key is %d bytes, but %s needs %d; run `go run . key:generate --force` to replace it" `` | Reported | cryptsetting: S0 |
 | `crypt/crypt.go:266` | error | `"crypt: couldn't serialize the data for encryption: %w"` | Missed | #15 |
 | `crypt/encrypted.go:71` | error | `"crypt: the value decrypted, but it isn't the JSON of a %s: %w"` | Missed | MR22 |
 | `crypt/encrypted.go:88` | error | `"crypt: an Encrypted value doesn't encode as JSON, so that it stays on the server; tag the field json:\"-\""` | Missed | MR20 |
@@ -1287,7 +1287,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `inertia/resolve.go:373` | error | `"inertia: the live prop %s: %w"` | Missed | #4, #8, MR93 |
 | `inertia/resolve.go:375` | error | `"inertia: the prop %s has a Throttle but isn't live: give it Live or LiveOn"` | Missed | #8 |
 | `inertia/resolve.go:378` | error | `"inertia: the prop %s is live, and live props can't merge"` | Missed | #8 |
-| `internal/authguard/pages.go:33` | error | `"auth: the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"` | Missed | #6, #7 |
+| `internal/authguard/pages.go:33` | error | `"auth: the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"` | Reported | routetable: S0 |
 | `internal/aws/chain.go:20` | error | `"aws: no credentials found"` | Out of scope | `ErrNoCredentials`, which `chain.go:145` wraps when neither the process environment, the machine's files, nor its metadata services hold AWS credentials. |
 | `internal/aws/chain.go:101` | error | `"aws: %v"` | Out of scope | `notLoaded` says why one place holds no credentials, which the process environment and the machine decide. `required` (`chain.go:112`) gives its words to the caller. |
 | `internal/aws/chain.go:112` | error | `"%v"` | Out of scope | It gives the words of `notLoaded` (`chain.go:101`) for a provider that the machine's AWS config asks for by name. |

@@ -1,12 +1,11 @@
-// Package crypto gives hash and crypt constant settings, some of which they refuse.
-package crypto
+// Package ciphers gives crypt constant names and keys, some of which it refuses.
+package ciphers
 
 import (
 	"os"
 	"strings"
 
 	"go.laravel.com/crypt"
-	"go.laravel.com/hash"
 )
 
 // The keys of 32, 16, and 5 bytes.
@@ -15,51 +14,6 @@ const (
 	key16 = "base64:MDEyMzQ1Njc4OWFiY2RlZg=="
 	short = "base64:c2hvcnQ="
 )
-
-// Rounds hashes with costs.
-var Rounds = []func() error{
-	func() error {
-		_, err := hash.Hasher{Rounds: 2}.Make("secret") // want `crypto/bcrypt: cost 2 is outside allowed inclusive range 4\.\.31`
-		return err
-	},
-	func() error {
-		_, err := (hash.Hasher{32}).Make("secret") // want `crypto/bcrypt: cost 32 is outside allowed inclusive range 4\.\.31`
-		return err
-	},
-	func() error {
-		h := hash.Hasher{Rounds: -1}
-		_, err := h.Make("secret") // want `crypto/bcrypt: cost -1 is outside allowed inclusive range 4\.\.31`
-		return err
-	},
-	func() error {
-		var h = hash.Hasher{Rounds: 40}
-		h.NeedsRehash("")
-		_, err := h.Make("secret") // want `crypto/bcrypt: cost 40 is outside allowed inclusive range 4\.\.31`
-		return err
-	},
-	func() error {
-		_, err := hash.Hasher{Rounds: 4}.Make("secret")
-		return err
-	},
-	func() error {
-		_, err := hash.Hasher{}.Make("secret")
-		return err
-	},
-	func() error {
-		_, err := hash.Hasher{Rounds: 0}.Make("secret")
-		return err
-	},
-	// A longer password is refused before the rounds are read.
-	func() error {
-		_, err := hash.Hasher{Rounds: 2}.Make("0123456789012345678901234567890123456789012345678901234567890123456789012")
-		return err
-	},
-	// Only a call of Make reads the rounds.
-	func() error {
-		hash.Hasher{Rounds: 2}.CheckLogin("secret", "")
-		return nil
-	},
-}
 
 // Ciphers parses names.
 var Ciphers = []func() error{
@@ -128,7 +82,7 @@ var Keys = []func() error{
 }
 
 // Unsure have settings that aren't seen, which the analyzer is silent on.
-func Unsure(cipher crypt.Cipher, previous []string, rounds int) {
+func Unsure(cipher crypt.Cipher, previous []string) {
 	key := os.Getenv("APP_KEY")
 	_, _ = crypt.New(key, crypt.AES256CBC, short)
 	_, _ = crypt.New(short, cipher)
@@ -140,25 +94,4 @@ func Unsure(cipher crypt.Cipher, previous []string, rounds int) {
 	// A key in the place of the name isn't shown.
 	_, _ = crypt.ParseCipher(key32)
 	_, _ = crypt.ParseCipher("0123456789abcdef")
-
-	_, _ = hash.Hasher{Rounds: rounds}.Make("secret")
-	changed := hash.Hasher{Rounds: 2}
-	changed.Rounds = 12
-	_, _ = changed.Make("secret")
-	raised := hash.Hasher{Rounds: 2}
-	raised.Rounds++
-	_, _ = raised.Make("secret")
-	pointed := hash.Hasher{Rounds: 2}
-	configure(&pointed)
-	_, _ = pointed.Make("secret")
-	_, _ = shared.Make("secret")
-	first, second := pair()
-	_, _ = first.Make("secret")
-	_, _ = second.Make("secret")
 }
-
-var shared = hash.Hasher{Rounds: 2}
-
-func configure(h *hash.Hasher) { h.Rounds = 12 }
-
-func pair() (hash.Hasher, hash.Hasher) { return hash.Hasher{}, hash.Hasher{} }

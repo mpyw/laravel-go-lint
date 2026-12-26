@@ -17,6 +17,8 @@ import (
 // The framework's words (crypt/crypt.go:82, :158, :179, :212, and :218), without the prefix
 // "crypt: ", which TestTheWordsAreTheFrameworks holds to its source. No report has a key in
 // it: of one, the framework says its length alone.
+//
+//declscope:shared(test) // held to the framework's source
 const (
 	keyCipher   = "the cipher %q isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm"
 	keyMissing  = "no application encryption key has been specified; run `go run . key:generate` to create one"
@@ -32,6 +34,8 @@ const (
 )
 
 // keyCiphers are the framework's ciphers, by their values (crypt/crypt.go:57-75, :103-109).
+//
+//declscope:shared(test) // held to the framework's source
 var keyCiphers = []struct {
 	name string
 	size int
@@ -39,6 +43,8 @@ var keyCiphers = []struct {
 
 // keyCheck reports a call of crypt.ParseCipher or crypt.New with a constant that it
 // refuses.
+//
+//declscope:shared // Run's check of this file's settings
 func keyCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 	// A call of several results may give every argument.
