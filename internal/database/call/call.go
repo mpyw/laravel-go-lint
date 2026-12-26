@@ -17,6 +17,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/calls"
 	"github.com/mpyw/laravel-go-lint/internal/model/check"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // The owners of the functions and methods that dbquery and dbmigrate check: a
@@ -154,7 +155,7 @@ func ColumnOf(info *types.Info, e ast.Expr) (add Call, name string, ok bool) {
 func (c Call) Adds() bool {
 	results := c.method.Obj().(*types.Func).Signature().Results()
 
-	return results.Len() == 1 && types.TypeString(results.At(0).Type(), nil) == "*"+DB+".Column"
+	return results.Len() == 1 && typename.Is(results.At(0).Type(), "*"+DB+".Column")
 }
 
 // Start reads e, a call of a method of a blueprint and what is chained to it, such

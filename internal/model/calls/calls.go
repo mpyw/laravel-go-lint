@@ -707,7 +707,7 @@ func typeArgs(info *types.Info, call *ast.CallExpr, fn *types.Func) map[string]t
 	case *ast.SelectorExpr:
 		id = f.Sel
 		if sel, ok := info.Selections[f]; ok {
-			if named, ok := deref(sel.Recv()).(*types.Named); ok {
+			if named, ok := types.Unalias(deref(sel.Recv())).(*types.Named); ok {
 				params := named.Origin().TypeParams()
 				for i := range params.Len() {
 					args[params.At(i).Obj().Name()] = named.TypeArgs().At(i)

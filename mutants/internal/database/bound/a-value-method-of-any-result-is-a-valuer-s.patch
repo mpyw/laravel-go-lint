@@ -3,15 +3,14 @@ a Value method of any result is a Valuer's
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
-index 705e5c9a0796..ee5e8b8af863 100644
 --- a/internal/database/bound/bound.go
 +++ b/internal/database/bound/bound.go
-@@ -175,8 +175,7 @@
+@@ -176,8 +176,7 @@
  	}
  	signature := method.Signature()
  
 -	return signature.Params().Len() == 0 && signature.Results().Len() == 2 &&
--		types.TypeString(signature.Results().At(0).Type(), nil) == "database/sql/driver.Value"
+-		typename.Is(signature.Results().At(0).Type(), "database/sql/driver.Value")
 +	return signature.Params().Len() == 0 && signature.Results().Len() == 2
  }
  

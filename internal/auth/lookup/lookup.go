@@ -29,6 +29,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -361,18 +362,12 @@ func readsQuery(stack []ast.Node) bool {
 
 // isRequest reports whether t is a *web.Request or a *http.Request.
 func isRequest(t types.Type) bool {
-	pointer, ok := types.Unalias(t).(*types.Pointer)
-	if !ok {
-		return false
-	}
-	name := types.TypeString(types.Unalias(pointer.Elem()), nil)
-
-	return name == framework+"/web.Request" || name == "net/http.Request"
+	return typename.Is(t, "*"+framework+"/web.Request") || typename.Is(t, "*net/http.Request")
 }
 
 // isContext reports whether an expression is a value of context.Context.
 func isContext(tv types.TypeAndValue) bool {
-	return tv.IsValue() && types.TypeString(types.Unalias(tv.Type), nil) == "context.Context"
+	return tv.IsValue() && typename.Is(tv.Type, "context.Context")
 }
 
 // finds returns T when value is a call that gives one T, or a *db.NotFoundError when there

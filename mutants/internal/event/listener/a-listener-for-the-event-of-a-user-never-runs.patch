@@ -3,15 +3,14 @@ a listener for the event of a user never runs
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
-index 20b7839bc371..4c5d229332f3 100644
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
 @@ -174,7 +174,7 @@
  		return fmt.Sprintf("it only for a user type that implements auth.Authenticatable: declare the listener's event with the type that auth.Session logs in, such as auth.%s[models.User]", event.Obj().Name())
  	}
  	right, _ := types.Instantiate(nil, event.Origin(), []types.Type{account}, false)
--	if types.Identical(right, listened) || argument != account && guards(pass, argument) {
-+	if argument != account && guards(pass, argument) {
+-	if types.Identical(right, listened) || !types.Identical(argument, account) && guards(pass, argument) {
++	if !types.Identical(argument, account) && guards(pass, argument) {
  		return ""
  	}
  

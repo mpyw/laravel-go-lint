@@ -3,15 +3,14 @@ a request that the work declares is the handler's
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..36a3a1246c30 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -673,7 +673,7 @@
+@@ -674,7 +674,7 @@
  		return ""
  	case given.Joins && slices.Contains(c.over, v):
  		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, v))
--	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
-+	case !ended.Is(v.Type(), ended.Request):
+-	case !typename.Is(v.Type(), ended.Request) || v.Pos() > c.start:
++	case !typename.Is(v.Type(), ended.Request):
  		return ""
  	}
  

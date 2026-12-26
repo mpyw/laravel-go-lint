@@ -28,6 +28,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -80,7 +81,7 @@ func Run(pass *analysis.Pass) {
 			}
 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
 			results := fn.Signature().Results()
-			if results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
+			if results.Len() != 1 || !typename.Is(results.At(0).Type(), "go.laravel.com/queue.Options") || jobtype.Called(pass, fn) {
 				continue
 			}
 			// A method's receiver is a type with a name.
@@ -325,7 +326,7 @@ func (h handler) harmless(call *ast.CallExpr) bool {
 	results := fn.Origin().Signature().Results()
 
 	return slices.Contains(plain, fn.Pkg().Path()) || slices.Contains(harmless, h.name(call)) ||
-		fn.Pkg().Path()+"." == models && results.Len() == 1 && jobtype.Spell(results.At(0).Type()) == "*go.laravel.com/model.Builder"
+		fn.Pkg().Path()+"." == models && results.Len() == 1 && typename.Is(results.At(0).Type(), "*go.laravel.com/model.Builder")
 }
 
 // name returns the full name of the function that call calls, or "".

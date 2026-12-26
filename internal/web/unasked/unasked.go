@@ -33,6 +33,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
@@ -275,7 +276,7 @@ func readPackage(pass *analysis.Pass, fact *Fact) (result findings) {
 		}
 		inTest := strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go")
 		if literal, ok := n.(*ast.CompositeLit); ok {
-			fact.Application = fact.Application || !inTest && len(literal.Elts) > 0 && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(literal)), nil) == "go.laravel.com.Options"
+			fact.Application = fact.Application || !inTest && len(literal.Elts) > 0 && typename.Is(pass.TypesInfo.TypeOf(literal), "go.laravel.com.Options")
 			return true
 		}
 		name, _, t := formvar.Of(pass.TypesInfo, n.(*ast.CallExpr))
@@ -472,7 +473,7 @@ func inMiddleware(info *types.Info, stack []ast.Node) bool {
 			continue
 		}
 		for _, param := range sig.Params.List {
-			if info.TypeOf(param.Type).String() == "go.laravel.com/web.Next" {
+			if typename.Is(info.TypeOf(param.Type), "go.laravel.com/web.Next") {
 				return true
 			}
 		}
@@ -555,7 +556,7 @@ func asks(t types.Type, used map[*types.Func]bool) bool {
 // takesRequest reports whether a parameter of fn is a *web.Request.
 func takesRequest(fn *types.Func) bool {
 	for v := range fn.Signature().Params().Variables() {
-		if v.Type().String() == "*go.laravel.com/web.Request" {
+		if typename.Is(v.Type(), "*go.laravel.com/web.Request") {
 			return true
 		}
 	}

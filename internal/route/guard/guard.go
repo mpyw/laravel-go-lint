@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A Finder finds what may guard the routes of a package. When it can't tell, it
@@ -103,7 +104,7 @@ func (g *Finder) Around(stack []ast.Node, kept bool) bool {
 func isRouter(t types.Type) bool {
 	pointer, ok := types.Unalias(t).(*types.Pointer)
 
-	return ok && types.TypeString(types.Unalias(pointer.Elem()), nil) == "go.laravel.com/routing.Router"
+	return ok && typename.Is(pointer.Elem(), "go.laravel.com/routing.Router")
 }
 
 // routers are the arguments of a call that are routers.

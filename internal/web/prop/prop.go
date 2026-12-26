@@ -20,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const inertia = "go.laravel.com/inertia."
@@ -99,7 +100,7 @@ func (c checker) call(call *ast.CallExpr) {
 // an inertia.Middleware whose Share is a literal or a function of this package. No
 // other field takes a function with two results.
 func (c checker) middleware(lit *ast.CompositeLit) {
-	if !is(c.TypesInfo.TypeOf(lit), inertia+"Middleware") {
+	if !typename.Is(c.TypesInfo.TypeOf(lit), inertia+"Middleware") {
 		return
 	}
 	for _, field := range lit.Elts {
@@ -161,7 +162,7 @@ var anyMap = types.NewMap(types.Typ[types.String], types.NewInterfaceType(nil, n
 // any other. It skips the values of the names in later, and adds its own names.
 func (c checker) props(e ast.Expr, kind string, later map[string]bool) {
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
-	if t := c.TypesInfo.TypeOf(e); !ok || !is(t, inertia+"Props") && !types.Identical(t, anyMap) {
+	if t := c.TypesInfo.TypeOf(e); !ok || !typename.Is(t, inertia+"Props") && !types.Identical(t, anyMap) {
 		return
 	}
 	for _, prop := range lit.Elts {
@@ -356,11 +357,6 @@ func neverCalled(t types.Type) bool {
 		return false
 	}
 
-	return sig.Params().Len() != 1 || !is(sig.Params().At(0).Type(), "context.Context") ||
-		sig.Results().Len() != 2 || !is(sig.Results().At(1).Type(), "error")
-}
-
-// is reports whether t is the type that name spells, with its package's path.
-func is(t types.Type, name string) bool {
-	return types.TypeString(types.Unalias(t), nil) == name
+	return sig.Params().Len() != 1 || !typename.Is(sig.Params().At(0).Type(), "context.Context") ||
+		sig.Results().Len() != 2 || !typename.Is(sig.Results().At(1).Type(), "error")
 }

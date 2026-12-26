@@ -3,15 +3,14 @@ a map[string]any isn't props
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
-index 2f1e13e2de7f..5fded977dacd 100644
 --- a/internal/web/prop/prop.go
 +++ b/internal/web/prop/prop.go
-@@ -161,7 +161,7 @@
+@@ -162,7 +162,7 @@
  // any other. It skips the values of the names in later, and adds its own names.
  func (c checker) props(e ast.Expr, kind string, later map[string]bool) {
  	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
--	if t := c.TypesInfo.TypeOf(e); !ok || !is(t, inertia+"Props") && !types.Identical(t, anyMap) {
-+	if t := c.TypesInfo.TypeOf(e); !ok || !is(t, inertia+"Props") {
+-	if t := c.TypesInfo.TypeOf(e); !ok || !typename.Is(t, inertia+"Props") && !types.Identical(t, anyMap) {
++	if t := c.TypesInfo.TypeOf(e); !ok || !typename.Is(t, inertia+"Props") {
  		return
  	}
  	for _, prop := range lit.Elts {

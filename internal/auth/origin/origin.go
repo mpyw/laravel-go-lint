@@ -20,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -1080,7 +1081,7 @@ func (f *Function) keeps(call *ast.CallExpr) bool {
 		_, basic := t.Underlying().(*types.Basic)
 		// A request reads its input into what it is given, and returns an error.
 		failure := types.Identical(t, types.Universe.Lookup("error").Type()) && fn.Pkg().Path() != webPath
-		if !basic && !failure && t.String() != "*"+webPath+".Response" {
+		if !basic && !failure && !typename.Is(t, "*"+webPath+".Response") {
 			return false
 		}
 	}

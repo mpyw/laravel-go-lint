@@ -3,14 +3,21 @@ a response that refuses a request hides what comes after
 Check: go test -count=1 ./routetable
 
 diff --git a/internal/route/need/need.go b/internal/route/need/need.go
-index 295f13521238..d9d1319f5ec4 100644
 --- a/internal/route/need/need.go
 +++ b/internal/route/need/need.go
-@@ -54,7 +54,7 @@
+@@ -13,7 +13,6 @@
+ 	"strings"
+ 
+ 	"github.com/mpyw/laravel-go-lint/internal/route/table"
+-	"github.com/mpyw/laravel-go-lint/internal/typename"
+ )
+ 
+ const framework = "go.laravel.com"
+@@ -55,7 +54,7 @@
  // Fault reports whether a value of type t, when it isn't nil, says that a function failed: an
  // error, or a response in place of the handler's.
  func Fault(t types.Type) bool {
--	return isError(t) || types.TypeString(types.Unalias(t), nil) == "*"+framework+"/web.Response"
+-	return isError(t) || typename.Is(t, "*"+framework+"/web.Response")
 +	return isError(t)
  }
  

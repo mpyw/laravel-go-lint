@@ -3,12 +3,11 @@ any slice can be spread
 Check: go test -count=1 ./keyvalue
 
 diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
-index 9301b1c98ae6..f770bd0f41b3 100644
 --- a/internal/app/pair/pair.go
 +++ b/internal/app/pair/pair.go
-@@ -97,7 +97,7 @@
+@@ -99,7 +99,7 @@
  	switch {
- 	case types.TypeString(types.Unalias(t), nil) == otelKey && to.pairs(info, args[i+1:]):
+ 	case typename.Is(t, otelKey) && to.pairs(info, args[i+1:]):
  		return fmt.Sprintf("%s: write string(%s)", what, code)
 -	case len(args) == 1 && isAnys(t) && !isLiteral(args[i]):
 +	case len(args) == 1 && !isLiteral(args[i]):

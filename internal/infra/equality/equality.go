@@ -20,6 +20,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -369,7 +370,7 @@ func operand(e ast.Expr) string {
 }
 
 func isDecimal(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "go.laravel.com/numeric.Decimal"
+	return typename.Is(t, "go.laravel.com/numeric.Decimal")
 }
 
 // find finds the first Decimal that == reads in a value of t, and its place in it, such

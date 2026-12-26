@@ -27,6 +27,8 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const report = "model.Update and model.Save don't write this to %[1]s, since they write values, not what Updating sets on the model: set values[%[1]q] instead"
@@ -48,10 +50,7 @@ func check(pass *analysis.Pass, fn *ast.FuncDecl) {
 		return
 	}
 	recv := info.Defs[fn.Recv.List[0].Names[0]]
-	model := method.Signature().Recv().Type()
-	if pointer, ok := model.(*types.Pointer); ok {
-		model = pointer.Elem()
-	}
+	model := jobtype.Declarer(method)
 	if _, ok := model.Underlying().(*types.Struct); !ok || recv == nil {
 		return
 	}
@@ -89,9 +88,9 @@ func hook(s *types.Signature) bool {
 	params, results := s.Params(), s.Results()
 
 	return params.Len() == 2 && results.Len() == 1 &&
-		types.TypeString(params.At(0).Type(), nil) == "context.Context" &&
-		types.TypeString(params.At(1).Type(), nil) == "go.laravel.com/db.Values" &&
-		types.TypeString(results.At(0).Type(), nil) == "error"
+		typename.Is(params.At(0).Type(), "context.Context") &&
+		typename.Is(params.At(1).Type(), "go.laravel.com/db.Values") &&
+		typename.Is(results.At(0).Type(), "error")
 }
 
 // A body is what the body of a hook does with the model and values.

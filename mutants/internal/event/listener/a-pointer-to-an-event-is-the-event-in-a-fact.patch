@@ -3,7 +3,6 @@ a pointer to an event is the event in a fact
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
-index 20b7839bc371..63de8a5d3421 100644
 --- a/internal/event/listener/listener.go
 +++ b/internal/event/listener/listener.go
 @@ -104,7 +104,7 @@
@@ -14,4 +13,4 @@ index 20b7839bc371..63de8a5d3421 100644
 +		return key(t.Elem())
  	case *types.Named:
  		if t.TypeArgs().Len() == 1 {
- 			return jobtype.Spell(t) + "[" + key(t.TypeArgs().At(0)) + "]"
+ 			return typename.Of(t) + "[" + key(t.TypeArgs().At(0)) + "]"

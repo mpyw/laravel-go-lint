@@ -18,6 +18,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/route/need"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -120,9 +121,7 @@ func Place(pass *analysis.Pass, n ast.Node) string {
 
 // requests reports whether a parameter of type t holds a request.
 func requests(t types.Type) bool {
-	name := types.TypeString(types.Unalias(t), nil)
-
-	return name == Request || name == laravel+"/model.Request"
+	return typename.Is(t, Request) || typename.Is(t, laravel+"/model.Request")
 }
 
 // reader returns what a function of this package, or of one that it imports, reads.

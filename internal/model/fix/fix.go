@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/suggest"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A Site is a call that the framework panics on.
@@ -332,7 +333,7 @@ func isBasic(t types.Type, info types.BasicInfo) bool {
 }
 
 func isTime(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "time.Time"
+	return typename.Is(t, "time.Time")
 }
 
 func pointee(t types.Type) types.Type {

@@ -10,7 +10,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // TestChannelsAreTheFrameworks holds Mail and Listed to the framework's source: they
@@ -24,10 +24,10 @@ func TestChannelsAreTheFrameworks(t *testing.T) {
 			}
 			notifiable := instance.TypeArgs.At(0)
 			c := Channel{
-				Message:    jobtype.Spell(instance.TypeArgs.At(2)),
+				Message:    typename.Of(instance.TypeArgs.At(2)),
 				Notifiable: schema.TypeString(notifiable),
 				Method:     notifiable.Underlying().(*types.Interface).Method(0).Name(),
-				Route:      jobtype.Spell(instance.TypeArgs.At(1)),
+				Route:      typename.Of(instance.TypeArgs.At(1)),
 			}
 			for _, f := range pkg.Syntax {
 				ast.Inspect(f, func(n ast.Node) bool {

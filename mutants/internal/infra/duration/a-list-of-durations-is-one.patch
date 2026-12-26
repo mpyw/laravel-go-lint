@@ -3,12 +3,11 @@ a list of durations is one
 Check: go test -count=1 ./durationunit
 
 diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
-index 68dbadf20ad2..6e1544d66599 100644
 --- a/internal/infra/duration/duration.go
 +++ b/internal/infra/duration/duration.go
 @@ -119,7 +119,7 @@
  func takes(t types.Type) bool {
- 	spelled := jobtype.Spell(t)
+ 	spelled := typename.Of(t)
  
 -	return spelled == typeName || spelled == "[]"+typeName
 +	return spelled == typeName

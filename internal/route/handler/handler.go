@@ -36,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 	"github.com/mpyw/laravel-go-lint/internal/suggest"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const laravel = "go.laravel.com"
@@ -170,7 +171,7 @@ func (r *reading) read() (p Package, places []ast.Expr) {
 		case *ast.FuncLit:
 			r.parameters(n.Type, r.name(n))
 		case *ast.CompositeLit:
-			if types.TypeString(types.Unalias(r.pass.TypesInfo.TypeOf(n)), nil) == laravel+".Routes" {
+			if typename.Is(r.pass.TypesInfo.TypeOf(n), laravel+".Routes") {
 				r.routes(n, give)
 			}
 		case *ast.CallExpr:
@@ -297,13 +298,13 @@ func (r *reading) know(e ast.Expr) {
 func handles(fn *types.Func) bool {
 	in, out := fn.Signature().Params(), fn.Signature().Results()
 
-	return in.Len() == 1 && out.Len() == 1 && types.TypeString(in.At(0).Type(), nil) == reads.Request && types.TypeString(out.At(0).Type(), nil) == "*"+laravel+"/web.Response"
+	return in.Len() == 1 && out.Len() == 1 && typename.Is(in.At(0).Type(), reads.Request) && typename.Is(out.At(0).Type(), "*"+laravel+"/web.Response")
 }
 
 // routes reports whether a function takes a router.
 func routes(fn *types.Func) bool {
 	for v := range fn.Signature().Params().Variables() {
-		if types.TypeString(types.Unalias(v.Type()), nil) == "*"+laravel+"/routing.Router" {
+		if typename.Is(v.Type(), "*"+laravel+"/routing.Router") {
 			return true
 		}
 	}

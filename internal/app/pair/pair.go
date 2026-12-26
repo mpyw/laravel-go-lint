@@ -14,6 +14,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -95,7 +97,7 @@ func (to taker) other(info *types.Info, args []ast.Expr, i int) string {
 	}
 	code := types.ExprString(args[i])
 	switch {
-	case types.TypeString(types.Unalias(t), nil) == otelKey && to.pairs(info, args[i+1:]):
+	case typename.Is(t, otelKey) && to.pairs(info, args[i+1:]):
 		return fmt.Sprintf("%s: write string(%s)", what, code)
 	case len(args) == 1 && isAnys(t) && !isLiteral(args[i]):
 		return fmt.Sprintf("%s: write %s... to give what it holds", what, code)
@@ -112,7 +114,7 @@ func (to taker) pairs(info *types.Info, after []ast.Expr) bool {
 		return false
 	}
 	t := info.TypeOf(after[0])
-	switch types.TypeString(types.Unalias(t), nil) {
+	switch typename.Of(t) {
 	case slogAttr, otelAttr, otelKey:
 		return false
 	}
@@ -136,7 +138,7 @@ func isLiteral(arg ast.Expr) bool {
 
 // stands reports whether a value of the type t is a key with its value.
 func (to taker) stands(t types.Type) bool {
-	name := types.TypeString(types.Unalias(t), nil)
+	name := typename.Of(t)
 	for _, whole := range to.whole {
 		if name == whole {
 			return true

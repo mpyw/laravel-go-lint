@@ -3,14 +3,21 @@ another name of date.Date is another type
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
-index f7beae2cf68e..59a7add0b4aa 100644
 --- a/internal/validation/argument/moment.go
 +++ b/internal/validation/argument/moment.go
-@@ -41,7 +41,7 @@
+@@ -15,7 +15,6 @@
+ 	"time"
+ 
+ 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+-	"github.com/mpyw/laravel-go-lint/internal/typename"
+ )
+ 
+ const momentRules = "go.laravel.com/validation/rule."
+@@ -42,7 +41,7 @@
  	}
  	e := ast.Unparen(args[0])
  	t := info.TypeOf(e)
--	switch types.TypeString(types.Unalias(t), nil) {
+-	switch typename.Of(t) {
 +	switch types.TypeString(t, nil) {
  	case "go.laravel.com/date.Date":
  		if lit, ok := e.(*ast.CompositeLit); ok && momentIsNoDay(info, lit) {

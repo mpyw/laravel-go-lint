@@ -16,7 +16,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/event/channel"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // Run reads each Messages method of a notification, and reports a message that it
@@ -42,8 +42,8 @@ func isMessages(fn *types.Func) bool {
 	params, results := sig.Params(), sig.Results()
 
 	return fn.Name() == "Messages" && sig.Recv() != nil && !sig.Variadic() && params.Len() == 2 && results.Len() == 2 &&
-		jobtype.Spell(params.At(0).Type()) == "context.Context" &&
-		jobtype.Spell(results.At(0).Type()) == channel.Notification+".Messages" && jobtype.Spell(results.At(1).Type()) == "error"
+		typename.Is(params.At(0).Type(), "context.Context") &&
+		typename.Is(results.At(0).Type(), channel.Notification+".Messages") && typename.Is(results.At(1).Type(), "error")
 }
 
 // A checker checks the messages that a method builds for a notifiable of one type.
@@ -267,7 +267,7 @@ func (c checker) check(b built) {
 // made a channel for the pointer too.
 func (c checker) listed(e ast.Expr) string {
 	message := c.pass.TypesInfo.Types[e]
-	spelled := jobtype.Spell(message.Type)
+	spelled := typename.Of(message.Type)
 	for _, ch := range channel.Listed {
 		if spelled == ch.Message {
 			return ch.Refuses(c.pass, c.notifiable)
@@ -299,7 +299,7 @@ func unsent(e ast.Expr, message types.TypeAndValue) string {
 func (c checker) hasChannel(spelled string) bool {
 	for id, instance := range c.pass.TypesInfo.Instances {
 		fn, ok := c.pass.TypesInfo.Uses[id].(*types.Func)
-		if ok && fn.FullName() == channel.Notification+".NewChannel" && jobtype.Spell(instance.TypeArgs.At(2)) == spelled {
+		if ok && fn.FullName() == channel.Notification+".NewChannel" && typename.Of(instance.TypeArgs.At(2)) == spelled {
 			return true
 		}
 	}

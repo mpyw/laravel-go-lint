@@ -22,6 +22,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -57,7 +58,7 @@ func Run(pass *analysis.Pass) {
 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil), (*ast.SelectorExpr)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.CompositeLit:
-			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) == call.DB+".Migration" {
+			if typename.Is(pass.TypesInfo.TypeOf(n), call.DB+".Migration") {
 				migrations = append(migrations, n)
 			}
 		case *ast.SelectorExpr:
@@ -173,14 +174,14 @@ func (r reader) tells(expr *ast.CallExpr) bool {
 		return false
 	}
 	sig, ok := r.pass.TypesInfo.TypeOf(expr.Fun).Underlying().(*types.Signature)
-	if !ok || sig.Results().Len() == 0 || sig.Results().At(0).Type().String() == "error" {
+	if !ok || sig.Results().Len() == 0 || typename.Is(sig.Results().At(0).Type(), "error") {
 		return false
 	}
 
 	return slices.ContainsFunc(expr.Args, func(arg ast.Expr) bool {
-		t := types.TypeString(r.pass.TypesInfo.TypeOf(arg), nil)
+		t := r.pass.TypesInfo.TypeOf(arg)
 
-		return t == "context.Context" || t == "*"+call.DB+".DB"
+		return typename.Is(t, "context.Context") || typename.Is(t, "*"+call.DB+".DB")
 	})
 }
 

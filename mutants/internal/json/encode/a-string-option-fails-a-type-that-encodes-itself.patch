@@ -3,11 +3,10 @@ a string option fails a type that encodes itself
 Check: go test -count=1 ./internal/json/encode
 
 diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
-index 6103bb3bfd32..0448af73db8e 100644
 --- a/internal/json/encode/encode.go
 +++ b/internal/json/encode/encode.go
-@@ -625,7 +625,7 @@
- 	if types.TypeString(types.Unalias(t), nil) == "time.Time" {
+@@ -626,7 +626,7 @@
+ 	if typename.Is(t, "time.Time") {
  		return false
  	}
 -	if has(t, marshalMethods) {

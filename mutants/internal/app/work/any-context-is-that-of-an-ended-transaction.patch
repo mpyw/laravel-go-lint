@@ -3,15 +3,14 @@ any context is that of an ended transaction
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..59b3d2d6a25b 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -671,7 +671,7 @@
+@@ -672,7 +672,7 @@
  		return c.canceled(own, given)
  	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
  		return ""
 -	case given.Joins && slices.Contains(c.over, v):
 +	case given.Joins && len(c.over) > 0:
  		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, v))
- 	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
+ 	case !typename.Is(v.Type(), ended.Request) || v.Pos() > c.start:
  		return ""

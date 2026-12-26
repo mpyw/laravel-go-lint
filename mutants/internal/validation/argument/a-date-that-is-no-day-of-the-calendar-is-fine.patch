@@ -3,12 +3,11 @@ a date that is no day of the calendar is fine
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
-index f7beae2cf68e..c59b3ad29a0a 100644
 --- a/internal/validation/argument/moment.go
 +++ b/internal/validation/argument/moment.go
-@@ -43,7 +43,7 @@
+@@ -44,7 +44,7 @@
  	t := info.TypeOf(e)
- 	switch types.TypeString(types.Unalias(t), nil) {
+ 	switch typename.Of(t) {
  	case "go.laravel.com/date.Date":
 -		if lit, ok := e.(*ast.CompositeLit); ok && momentIsNoDay(info, lit) {
 +		if lit, ok := e.(*ast.CompositeLit); ok && momentIsNoDay(info, lit) && false {

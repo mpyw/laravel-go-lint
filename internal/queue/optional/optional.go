@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A method is an optional method of a job or a workflow.
@@ -44,7 +45,7 @@ type method struct {
 func givesOptions(sig *types.Signature) bool {
 	for _, vars := range []*types.Tuple{sig.Params(), sig.Results()} {
 		for v := range vars.Variables() {
-			switch strings.TrimLeft(jobtype.Spell(v.Type()), "*[]") {
+			switch strings.TrimLeft(typename.Of(v.Type()), "*[]") {
 			case "go.laravel.com/queue.Options", "go.laravel.com/workflow.Options":
 				return true
 			}

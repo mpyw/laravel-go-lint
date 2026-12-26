@@ -19,6 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const webPath = "go.laravel.com/web"
@@ -441,7 +442,7 @@ func (f *Function) request(e ast.Expr) *types.Var {
 }
 
 func isRequest(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "*"+webPath+".Request"
+	return typename.Is(t, "*"+webPath+".Request")
 }
 
 // read gives the text of a request that e reads, or nil.
@@ -544,7 +545,7 @@ func (f *Function) queried(e ast.Expr) *types.Var {
 func (f *Function) answers(r *types.Var) bool {
 	handles := func(signature *types.Signature) bool {
 		return signature.Params().Len() == 1 && signature.Params().At(0) == r && signature.Results().Len() == 1 &&
-			types.TypeString(types.Unalias(signature.Results().At(0).Type()), nil) == "*"+webPath+".Response"
+			typename.Is(signature.Results().At(0).Type(), "*"+webPath+".Response")
 	}
 	found := false
 	ast.Inspect(f.root, func(n ast.Node) bool {
@@ -692,7 +693,7 @@ func (f *Function) lends(call *ast.CallExpr, id *ast.Ident) bool {
 		return false
 	}
 
-	return types.TypeString(types.Unalias(params.At(at).Type()), nil) == "context.Context"
+	return typename.Is(params.At(at).Type(), "context.Context")
 }
 
 // field gives the text of a request that a field of a form holds, or nil: a plain string,

@@ -3,15 +3,14 @@ the context of work has a name
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..1a04c526a8ba 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -803,7 +803,7 @@
+@@ -804,7 +804,7 @@
  		return c.request(arg, tx)
  	case !c.replaces(own, arg):
  		return ""
 -	case unnamed(own):
 +	case false:
  		what := "context"
- 		if ended.Is(c.pass.TypesInfo.TypeOf(own.Type), ended.Request) {
+ 		if typename.Is(c.pass.TypesInfo.TypeOf(own.Type), ended.Request) {
  			what = "request"

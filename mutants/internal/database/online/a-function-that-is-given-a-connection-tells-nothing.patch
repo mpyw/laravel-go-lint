@@ -3,15 +3,14 @@ a function that is given a connection tells nothing
 Check: go test -count=1 -run TestAnalyzer ./dbmigrate
 
 diff --git a/internal/database/online/online.go b/internal/database/online/online.go
-index 21d16ebef0ed..fb92fa79124e 100644
 --- a/internal/database/online/online.go
 +++ b/internal/database/online/online.go
-@@ -180,7 +180,7 @@
+@@ -181,7 +181,7 @@
  	return slices.ContainsFunc(expr.Args, func(arg ast.Expr) bool {
- 		t := types.TypeString(r.pass.TypesInfo.TypeOf(arg), nil)
+ 		t := r.pass.TypesInfo.TypeOf(arg)
  
--		return t == "context.Context" || t == "*"+call.DB+".DB"
-+		return t == "context.Context"
+-		return typename.Is(t, "context.Context") || typename.Is(t, "*"+call.DB+".DB")
++		return typename.Is(t, "context.Context")
  	})
  }
  

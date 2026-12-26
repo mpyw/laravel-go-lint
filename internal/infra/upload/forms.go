@@ -14,6 +14,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -147,7 +149,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 			}
 		}
 		// Rules that validation.For didn't build here may be any.
-		if e, ok := n.(ast.Expr); ok && info.Types[e].IsValue() && types.TypeString(types.Unalias(info.TypeOf(e)), nil) == validationPath+".Rules" && !readable(info, e) {
+		if e, ok := n.(ast.Expr); ok && info.Types[e].IsValue() && typename.Is(info.TypeOf(e), validationPath+".Rules") && !readable(info, e) {
 			mayHold(recv.Type(), fields)
 		}
 
@@ -186,7 +188,7 @@ func rulesOf(info *types.Info, call *ast.CallExpr) (ast.Expr, []ast.Expr) {
 	params := fn.Signature().Params()
 	last := params.Len() - 1
 	// The arguments may be one call of several results.
-	if types.TypeString(params.At(last).Type(), nil) != "[]"+validationPath+".FieldRules" || last == 0 || len(call.Args) < last {
+	if !typename.Is(params.At(last).Type(), "[]"+validationPath+".FieldRules") || last == 0 || len(call.Args) < last {
 		return nil, nil
 	}
 

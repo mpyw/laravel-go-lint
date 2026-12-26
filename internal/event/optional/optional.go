@@ -20,6 +20,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A method is an optional method, none of which takes a parameter.
@@ -38,7 +39,7 @@ const channel = "go.laravel.com/broadcast.Channel"
 
 // broadcasts makes an event one that is broadcast (broadcast/broadcast.go:176).
 var broadcasts = method{"BroadcastOn", "[]" + channel, "a dispatch doesn't broadcast the event", func(sig *types.Signature) bool {
-	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(jobtype.Spell(t), channel) })
+	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(typename.Of(t), channel) })
 }}
 
 // atDispatch is read when an event is dispatched (event/event.go:297). Its name could

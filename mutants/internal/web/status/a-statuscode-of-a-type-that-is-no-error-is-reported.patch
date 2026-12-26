@@ -3,13 +3,12 @@ a StatusCode of a type that is no error is reported
 Check: go test -count=1 ./webresponse
 
 diff --git a/internal/web/status/status.go b/internal/web/status/status.go
-index f6ac40c61c5f..285cf28f94dd 100644
 --- a/internal/web/status/status.go
 +++ b/internal/web/status/status.go
-@@ -123,7 +123,7 @@
- 		recv = pointer.Elem()
+@@ -118,7 +118,7 @@
+ 		return
  	}
- 	pointer := types.NewPointer(recv)
+ 	pointer := types.NewPointer(jobtype.Declarer(pass.TypesInfo.Defs[decl.Name].(*types.Func)))
 -	if jobtype.Signature(pointer, "StatusCode") != "() int" || jobtype.Signature(pointer, "Error") != "() string" ||
 +	if jobtype.Signature(pointer, "StatusCode") != "() int" || false ||
  		jobtype.Signature(pointer, "Respond") == "(*go.laravel.com/web.Request) *go.laravel.com/web.Response" {

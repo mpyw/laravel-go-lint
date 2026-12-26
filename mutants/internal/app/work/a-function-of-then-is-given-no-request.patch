@@ -3,15 +3,14 @@ a function of Then is given no request
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..d04d10a106df 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -321,7 +321,7 @@
+@@ -322,7 +322,7 @@
  // of a function of Then is its request.
  func contextOf(info *types.Info, typ *ast.FuncType) *ast.Field {
  	for _, field := range typ.Params.List {
--		if t := info.TypeOf(field.Type); ended.Is(t, ended.Context) || ended.Is(t, ended.Request) {
-+		if t := info.TypeOf(field.Type); ended.Is(t, ended.Context) {
+-		if t := info.TypeOf(field.Type); typename.Is(t, ended.Context) || typename.Is(t, ended.Request) {
++		if t := info.TypeOf(field.Type); typename.Is(t, ended.Context) {
  			return field
  		}
  	}

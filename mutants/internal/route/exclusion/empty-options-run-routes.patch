@@ -3,13 +3,12 @@ empty options run routes
 Check: go test -count=1 ./internal/route/exclusion
 
 diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
-index b60cec778c75..3f186480e6f8 100644
 --- a/internal/route/exclusion/exclusion.go
 +++ b/internal/route/exclusion/exclusion.go
-@@ -281,6 +281,7 @@
+@@ -290,6 +290,7 @@
  			}
  		case *ast.CompositeLit:
- 			options := types.TypeString(types.Unalias(info.TypeOf(n)), nil) == laravel+".Options"
+ 			options := typename.Is(info.TypeOf(n), laravel+".Options")
 +			p.Application = p.Application || options
  			for _, element := range n.Elts {
  				pair, ok := element.(*ast.KeyValueExpr)

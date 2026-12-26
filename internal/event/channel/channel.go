@@ -11,6 +11,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // Notification is the path of the framework's package.
@@ -49,7 +50,7 @@ var Listed = []Channel{
 // type that mentions a type parameter. The framework asserts t to an interface, which
 // looks in the same method set as the reflection that jobtype follows.
 func (c Channel) Refuses(pass *analysis.Pass, t types.Type) string {
-	if types.IsInterface(t) || jobtype.Spell(t) == Notification+".Routes" || jobtype.Signature(t, c.Method) == "() "+c.Route {
+	if types.IsInterface(t) || typename.Is(t, Notification+".Routes") || jobtype.Signature(t, c.Method) == "() "+c.Route {
 		return ""
 	}
 

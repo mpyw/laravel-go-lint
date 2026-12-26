@@ -27,6 +27,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -186,7 +187,7 @@ func (r *reader) read() {
 		}
 		switch n := n.(type) {
 		case *ast.CompositeLit:
-			spelled := jobtype.Spell(r.pass.TypesInfo.TypeOf(n))
+			spelled := typename.Of(r.pass.TypesInfo.TypeOf(n))
 			if slices.Contains(carriers, spelled) {
 				r.use(value(n, "Action"))
 			} else if spelled == options {
@@ -214,10 +215,7 @@ func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
 	if !strings.Contains(name, "#") || dispatch.InTest(r.pass, fd.Pos()) {
 		return
 	}
-	t := method.Signature().Recv().Type()
-	if pointer, ok := t.(*types.Pointer); ok {
-		t = pointer.Elem()
-	}
+	t := jobtype.Declarer(method)
 	// The action is the value when it has Handle, and else the pointer. Its
 	// ActionName is the one that the framework calls.
 	action := t
@@ -251,7 +249,7 @@ func returned(info *types.Info, fd *ast.FuncDecl) (string, bool) {
 	return constant.StringVal(value), true
 }
 
-func isList(t types.Type) bool { return jobtype.Spell(t) == "[]"+slack+"Action" }
+func isList(t types.Type) bool { return typename.Is(t, "[]"+slack+"Action") }
 
 // value is what lit gives the field called name, or nil. One without the names of its
 // fields isn't read.

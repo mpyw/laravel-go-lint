@@ -3,13 +3,12 @@ SearchNeedsReindex may take the event of any model
 Check: go test -count=1 ./searchmodel
 
 diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
-index a8d882e5f212..bec3093fbee6 100644
 --- a/internal/search/declared/method.go
 +++ b/internal/search/declared/method.go
-@@ -132,5 +132,5 @@
+@@ -133,5 +133,5 @@
  func (m *Model) methodTakesUpdated(sig *types.Signature) bool {
  	n, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Named)
  
--	return ok && jobtype.Spell(n) == "go.laravel.com/model.Updated" && types.Identical(n.TypeArgs().At(0), m.typ)
-+	return ok && jobtype.Spell(n) == "go.laravel.com/model.Updated"
+-	return ok && typename.Is(n, "go.laravel.com/model.Updated") && types.Identical(n.TypeArgs().At(0), m.typ)
++	return ok && typename.Is(n, "go.laravel.com/model.Updated")
  }

@@ -28,6 +28,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -286,7 +287,7 @@ func returner(pass *analysis.Pass, cur inspector.Cursor) *types.Func {
 func builds(signature *types.Signature) bool {
 	params, results := signature.Params(), signature.Results()
 
-	return signature.Recv() != nil && params.Len() == 1 && types.TypeString(params.At(0).Type(), nil) == "context.Context" &&
+	return signature.Recv() != nil && params.Len() == 1 && typename.Is(params.At(0).Type(), "context.Context") &&
 		results.Len() == 1 && isNamed(results.At(0).Type(), mailPath, "Message")
 }
 

@@ -3,15 +3,14 @@ a struct that embeds two has the methods of the builder
 Check: go test -count=1 ./searchmodel
 
 diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
-index a8d882e5f212..59dbcc2a9f50 100644
 --- a/internal/search/declared/method.go
 +++ b/internal/search/declared/method.go
-@@ -99,7 +99,7 @@
+@@ -100,7 +100,7 @@
  			embedded = append(embedded, types.Unalias(f.Type()))
  		}
  	}
--	if len(embedded) != 1 || jobtype.Spell(embedded[0]) != "go.laravel.com/model.Builder" ||
-+	if len(embedded) == 0 || jobtype.Spell(embedded[0]) != "go.laravel.com/model.Builder" ||
+-	if len(embedded) != 1 || !typename.Is(embedded[0], "go.laravel.com/model.Builder") ||
++	if len(embedded) == 0 || !typename.Is(embedded[0], "go.laravel.com/model.Builder") ||
  		!types.Identical(embedded[0].(*types.Named).TypeArgs().At(0), m.typ) {
  		return nil
  	}

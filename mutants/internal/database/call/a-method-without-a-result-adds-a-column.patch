@@ -3,15 +3,14 @@ a method without a result adds a column
 Check: go test -count=1 -run TestAnalyzer ./dbmigrate
 
 diff --git a/internal/database/call/call.go b/internal/database/call/call.go
-index 5aa096e6bc57..7f06d4dd8904 100644
 --- a/internal/database/call/call.go
 +++ b/internal/database/call/call.go
-@@ -154,7 +154,7 @@
+@@ -155,7 +155,7 @@
  func (c Call) Adds() bool {
  	results := c.method.Obj().(*types.Func).Signature().Results()
  
--	return results.Len() == 1 && types.TypeString(results.At(0).Type(), nil) == "*"+DB+".Column"
-+	return types.TypeString(results.At(0).Type(), nil) == "*"+DB+".Column"
+-	return results.Len() == 1 && typename.Is(results.At(0).Type(), "*"+DB+".Column")
++	return typename.Is(results.At(0).Type(), "*"+DB+".Column")
  }
  
  // Start reads e, a call of a method of a blueprint and what is chained to it, such

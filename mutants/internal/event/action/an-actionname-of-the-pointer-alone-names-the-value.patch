@@ -3,11 +3,10 @@ an ActionName of the pointer alone names the value
 Check: go test -count=1 ./slackaction
 
 diff --git a/internal/event/action/action.go b/internal/event/action/action.go
-index 6fd85d8fafcd..46cc49f1c67c 100644
 --- a/internal/event/action/action.go
 +++ b/internal/event/action/action.go
-@@ -219,7 +219,7 @@
- 	}
+@@ -218,7 +218,7 @@
+ 	t := jobtype.Declarer(method)
  	// The action is the value when it has Handle, and else the pointer. Its
  	// ActionName is the one that the framework calls.
 -	action := t

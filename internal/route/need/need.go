@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const framework = "go.laravel.com"
@@ -54,7 +55,7 @@ func Text(info *types.Info, body *ast.BlockStmt, call *ast.CallExpr) bool {
 // Fault reports whether a value of type t, when it isn't nil, says that a function failed: an
 // error, or a response in place of the handler's.
 func Fault(t types.Type) bool {
-	return isError(t) || types.TypeString(types.Unalias(t), nil) == "*"+framework+"/web.Response"
+	return isError(t) || typename.Is(t, "*"+framework+"/web.Response")
 }
 
 func isError(t types.Type) bool {

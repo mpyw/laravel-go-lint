@@ -21,6 +21,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const words = "this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web.Fail is given, and call web.Fail outside the transaction"
@@ -100,7 +101,7 @@ func Run(pass *analysis.Pass) {
 
 // isRequest reports whether t is a *web.Request.
 func isRequest(t types.Type) bool {
-	return types.TypeString(types.Unalias(t), nil) == "*go.laravel.com/web.Request"
+	return typename.Is(t, "*go.laravel.com/web.Request")
 }
 
 // A transaction is a function literal that runs in one, and its context.

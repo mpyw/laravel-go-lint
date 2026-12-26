@@ -29,6 +29,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -154,7 +155,7 @@ type checker struct {
 func (c *checker) given(n ast.Node) ast.Expr {
 	switch n := n.(type) {
 	case *ast.CompositeLit:
-		if types.TypeString(types.Unalias(c.info.TypeOf(n)), nil) != laravel+".Routes" {
+		if !typename.Is(c.info.TypeOf(n), laravel+".Routes") {
 			return nil
 		}
 		for _, e := range n.Elts {

@@ -3,14 +3,13 @@ the props of a page have the values of any context
 Check: go test -count=1 ./backgroundctx
 
 diff --git a/internal/app/work/work.go b/internal/app/work/work.go
-index ab1449eb8568..63674440c579 100644
 --- a/internal/app/work/work.go
 +++ b/internal/app/work/work.go
-@@ -525,7 +525,7 @@
+@@ -526,7 +526,7 @@
  func (c *check) replaces(own *ast.Field, arg ast.Expr) bool {
  	from, to := c.base(arg), c.lent[own.Pos()]
  
--	return from != nil && to != nil && (to == from || to == visit && ended.Is(from.Type(), ended.Request))
+-	return from != nil && to != nil && (to == from || to == visit && typename.Is(from.Type(), ended.Request))
 +	return from != nil && to != nil && (to == from || to == visit)
  }
  
