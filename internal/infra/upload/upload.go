@@ -548,45 +548,44 @@ func (c *callers) read(decl ast.Decl) *function {
 	return c.seen[decl]
 }
 
-// origin returns the variable that e is a part of.
-func (c *callers) origin(e ast.Expr, depth int) *types.Var {
-	if depth > deep {
-		return nil
-	}
-	switch e := ast.Unparen(e).(type) {
-	case *ast.SelectorExpr:
-		return c.origin(e.X, depth+1)
-	case *ast.IndexExpr:
-		return c.origin(e.X, depth+1)
-	case *ast.StarExpr:
-		return c.origin(e.X, depth+1)
-	case *ast.UnaryExpr:
-		return c.origin(e.X, depth+1)
-	case *ast.Ident:
-		v, _ := c.info.Uses[e].(*types.Var)
-		if from := c.values[v]; from != nil {
-			return c.origin(from, depth+1)
+// origins returns the variables that e may get an upload from: each one that it names,
+// however it is wrapped, as in a call or a literal, or the one that such a variable got
+// its value from.
+func (c *callers) origins(e ast.Expr, depth int) (origins []*types.Var) {
+	ast.Inspect(e, func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+		if !ok || depth > deep {
+			return true
 		}
-		if from := c.ranged[v]; from != nil {
-			return c.origin(from, depth+1)
+		v, ok := c.info.Uses[id].(*types.Var)
+		switch {
+		case !ok || v.IsField():
+		case c.values[v] != nil:
+			origins = append(origins, c.origins(c.values[v], depth+1)...)
+		case c.ranged[v] != nil:
+			origins = append(origins, c.origins(c.ranged[v], depth+1)...)
+		case carries(v.Type()) || types.IsInterface(v.Type()):
+			origins = append(origins, v)
 		}
 
-		return v
-	}
+		return true
+	})
 
-	return nil
+	return origins
 }
 
 // mayHave reports whether a caller of decl may have checked the name of an
 // upload that decl is given. It is false where decl isn't given it.
 func (c *callers) mayHave(decl ast.Decl, upload ast.Expr, seen map[ast.Decl]bool) bool {
-	v := c.origin(upload, 0)
-	if c.local[v] {
+	origins := c.origins(upload, 0)
+	if slices.ContainsFunc(origins, func(v *types.Var) bool { return c.local[v] }) {
 		return true
 	}
 	declared, ok := decl.(*ast.FuncDecl)
-	given := ok && v != nil && (declared.Recv != nil && declared.Recv.Pos() <= v.Pos() && v.Pos() < declared.Recv.End() ||
-		declared.Type.Pos() <= v.Pos() && v.Pos() < declared.Type.End())
+	given := ok && slices.ContainsFunc(origins, func(v *types.Var) bool {
+		return declared.Recv != nil && declared.Recv.Pos() <= v.Pos() && v.Pos() < declared.Recv.End() ||
+			declared.Type.Pos() <= v.Pos() && v.Pos() < declared.Type.End()
+	})
 	if !given || seen[decl] {
 		return false
 	}

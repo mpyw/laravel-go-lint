@@ -421,6 +421,19 @@ func Printed(ctx context.Context, photo *web.Upload, id string) {
 	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
 }
 
+// Wrapped is given the upload, however the call wraps it.
+func Wrapped(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", func(upload *web.Upload) *web.Upload { return upload }(photo).Name)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", []*web.Upload{photo}[0].Name)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", func() *web.Upload { return photo }().Name)
+}
+
+// Aliased is given the upload, and keeps it in another variable.
+func Aliased(ctx context.Context, photo *web.Upload) {
+	kept := photo
+	kept.StoreAs(ctx, storage.Use("public"), "avatars", kept.Name)
+}
+
 // Exported may be called by another package that has checked the name.
 func Exported(ctx context.Context, photo *web.Upload) {
 	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
@@ -447,6 +460,19 @@ func Through(ctx context.Context, f *form) {
 	if check(f.Photo.Name) == nil {
 		through(ctx, f)
 	}
+}
+
+// Requested reads the upload itself, so only its check keeps the helper silent.
+func Requested(r *web.Request) {
+	f, err := r.Bind[form]()
+	if err != nil || check(f.Photo.Name) != nil {
+		return
+	}
+	requested(r, f.Photo)
+}
+
+func requested(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
 }
 
 func checked(ctx context.Context, photo *web.Upload) {
