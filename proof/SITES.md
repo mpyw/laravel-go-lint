@@ -61,7 +61,7 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, `middleware`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program. The source that v0.5.0 changed and added in the listed packages, read by hand, has no other:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, `middleware`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program. The source that v0.5.0 and v0.6.0 changed and added in the listed packages, read by hand, has no other:
 
 - `auth.Denial`'s `Error` method returns the policy's message, or the phrase of an HTTP status (`auth/policy.go:67`).
 - `web.Abortf` hands its words on to `web.Errorf`. `middleware` and `routing` call it. `middleware`'s words answer a request to a host that isn't trusted (`middleware/hosts.go:43`), or for a feature that isn't active (`middleware/feature.go:80`). `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
@@ -118,25 +118,25 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `factory` | 16 | 6 | 2 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
-| `auth` | 1 | 11 | 6 | 0 | 18 |
+| `auth` | 1 | 22 | 15 | 0 | 38 |
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 11 | 5 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
-| `queue` | 13 | 33 | 18 | 5 | 69 |
-| `workflow` | 13 | 17 | 29 | 2 | 61 |
+| `queue` | 17 | 33 | 17 | 5 | 72 |
+| `workflow` | 16 | 17 | 29 | 2 | 64 |
 | `notification` | 3 | 14 | 1 | 0 | 18 |
 | `sms` | 0 | 12 | 1 | 0 | 13 |
 | `slack` | 0 | 14 | 11 | 2 | 27 |
-| `console` | 3 | 8 | 11 | 1 | 23 |
+| `console` | 3 | 8 | 9 | 1 | 21 |
 | `search` | 21 | 22 | 14 | 1 | 58 |
-| `ai` | 0 | 82 | 110 | 2 | 194 |
-| `laravel` | 10 | 123 | 22 | 4 | 159 |
-| `broadcast` | 0 | 15 | 2 | 2 | 19 |
+| `ai` | 0 | 82 | 109 | 1 | 192 |
+| `laravel` | 16 | 125 | 23 | 4 | 168 |
+| `broadcast` | 2 | 16 | 2 | 2 | 22 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
-| `config` | 0 | 8 | 1 | 21 | 30 |
-| `crypt` | 5 | 6 | 0 | 0 | 11 |
+| `config` | 0 | 8 | 1 | 23 | 32 |
+| `crypt` | 5 | 7 | 0 | 1 | 13 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 26 | 61 | 49 | 9 | 145 |
+| `db` | 27 | 64 | 48 | 9 | 148 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -158,13 +158,14 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `pagination` | 0 | 2 | 0 | 0 | 2 |
 | `rate` | 0 | 2 | 2 | 0 | 4 |
 | `session` | 0 | 2 | 0 | 0 | 2 |
-| `storage` | 1 | 30 | 10 | 2 | 43 |
+| `storage` | 1 | 30 | 11 | 2 | 44 |
 | `urls` | 6 | 15 | 1 | 0 | 22 |
-| `validation` | 19 | 11 | 3 | 0 | 33 |
+| `validation` | 19 | 10 | 3 | 0 | 32 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 20 | 15 | 20 | 5 | 60 |
-| total | 281 | 671 | 402 | 66 | 1420 |
+| `web` | 20 | 16 | 20 | 5 | 61 |
+| `str` | 0 | 0 | 0 | 1 | 1 |
+| total | 297 | 689 | 408 | 69 | 1463 |
 
 ## Sites
 
