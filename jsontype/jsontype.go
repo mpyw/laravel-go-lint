@@ -10,8 +10,16 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/mpyw/laravel-go-lint/internal/json/acted"
+	"github.com/mpyw/laravel-go-lint/internal/json/answered"
+	"github.com/mpyw/laravel-go-lint/internal/json/broadcasted"
+	"github.com/mpyw/laravel-go-lint/internal/json/cached"
+	"github.com/mpyw/laravel-go-lint/internal/json/column"
+	"github.com/mpyw/laravel-go-lint/internal/json/flagged"
 	"github.com/mpyw/laravel-go-lint/internal/json/hidden"
 	"github.com/mpyw/laravel-go-lint/internal/json/job"
+	"github.com/mpyw/laravel-go-lint/internal/json/kept"
+	"github.com/mpyw/laravel-go-lint/internal/json/posted"
 	"github.com/mpyw/laravel-go-lint/internal/json/run"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
@@ -25,6 +33,14 @@ var Analyzer = &analysis.Analyzer{
 	Run: func(pass *analysis.Pass) (any, error) {
 		job.Run(pass)
 		run.Run(pass)
+		acted.Run(pass)
+		answered.Run(pass)
+		broadcasted.Run(pass)
+		cached.Run(pass)
+		column.Run(pass)
+		flagged.Run(pass)
+		kept.Run(pass)
+		posted.Run(pass)
 		hidden.Run(pass)
 		hidden.Cached(pass)
 

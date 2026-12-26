@@ -175,6 +175,12 @@ type Fanout struct {
 // Handle runs the job.
 func (Fanout) Handle(context.Context) error { return nil }
 
+// A Table has a map.
+type Table struct{ Senders map[string]Sender }
+
+// Handle runs the job.
+func (Table) Handle(context.Context) error { return nil }
+
 // A Payload has data of any type.
 type Payload struct {
 	Data any
@@ -505,6 +511,10 @@ var Dispatches = []Case{
 	}},
 
 	// The worker can't decode the value.
+	{[]any{Table{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Table{Senders: map[string]Sender{"a": Mail{}}}) // want `the queue can't read restored\.Table back, since encoding/json/v2 can't decode its field Senders\["a"\] of type restored\.Sender, an interface with methods: declare the elements as restored\.Mail, or make the value in Handle$`
+		return err
+	}},
 	{[]any{Notify{}}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Notify{ID: 1, Sender: Mail{From: "a"}}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: declare the field as restored\.Mail, or make the value in Handle$`
 		return err

@@ -85,12 +85,6 @@ type Box[T any] struct {
 // Handle runs the job.
 func (Box[T]) Handle(context.Context) error { return nil }
 
-// A Table has a map.
-type Table struct{ Senders map[string]Sender }
-
-// Handle runs the job.
-func (Table) Handle(context.Context) error { return nil }
-
 func generic[T Sender](ctx context.Context, value T) {
 	_, _ = queue.Dispatch(ctx, Box[T]{Value: value})
 	_, _ = queue.Dispatch(ctx, Notify{Sender: value})
@@ -108,7 +102,6 @@ func Unsure(ctx context.Context, mails chan *Mail) {
 	_, _ = queue.Dispatch(ctx, Decoded{Sender: Mail{}, key: "a"})
 	_, _ = queue.Dispatch(ctx, Encoded{Sender: Mail{}, key: "a"})
 	_, _ = queue.Dispatch(ctx, Fanout{Senders: []Sender{1: Mail{}}})
-	_, _ = queue.Dispatch(ctx, Table{Senders: map[string]Sender{"a": Mail{}}})
 	_, _ = queue.Dispatch(ctx, Optional{Sender: Mail{}, Other: Mail{}})
 
 	// These may be nil.
