@@ -128,10 +128,11 @@ func Options() laravel.Options {
 | A login with a [social provider that nothing registers](#socialprovider) | `socialprovider` | `main.go` |
 | [Two guards in one stack, or two providers](#authsetup) of one type | `authsetup` | `bootstrap/app.go` |
 
-A report in `main.go` names the file and the line of the mistake. Two things keep the first four rows working:
+A report in `main.go` names the file and the line of the mistake. Three things keep the first four rows working:
 
 - `Options` only returns the literal. When it builds the options in several statements, the analyzers are silent, since another statement may change what the literal says.
-- `main` has one call of `laravel.Run` or `laravel.New`, and gives it `bootstrap.Options()` directly. The function may have another name, be in another package, or be a method.
+- `main` has one call of `laravel.Run` or `laravel.New`, and gives it `bootstrap.Options()` directly. The function may have another name, be in another package that `main` imports, or be a method.
+- The options have a `Middleware`, `Users`, or `SocialProviders`, which only a request needs. A new application has a `Middleware`. Without any of them, the program may be a worker that has the routes only for the URLs in its mails, and that answers no request.
 
 The analyzers' tests run [such an application](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/skeleton/mistaken) with each of the first four mistakes, and [a right one](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/skeleton/right), which has no report.
 
@@ -524,7 +525,17 @@ The report names no fix when a `return` at that place wouldn't stop the code tha
 
 ### authlookup
 
-`auth.Users` and the guards of `auth.Via` must give `nil, nil` when no user matches. A query that finds one model, such as `First` or `model.Find`, gives a `*db.NotFoundError` instead, whose status is 404. auth answers a request with any error that it gets. So the session of a user who is gone isn't logged out, and gets a 404 on every page, a login for an unknown address gets a 404 and no error on the form, and a request with a bad token gets a 404 and not a 401. It shows only to the users that no row holds, so a test with a user who exists passes. `auth.Found` turns the error into `nil, nil`, and keeps the others.
+`auth.Users` is how auth finds a user. The guard of the session, `auth.Session`, calls its `Find` with the ID in the session, on each request of a visitor who is logged in. `retrieveById` of a user provider does this in Laravel for PHP. For an ID that no user has, `Find` must return `nil, nil`. That is unusual in Go, but `auth.Users` asks for it:
+
+| `Find` returns | The guard |
+| --- | --- |
+| A user and `nil` | Keeps the user logged in, unless the password has changed since the login |
+| `nil, nil` | Ends the session, and the request goes on as a guest's |
+| An error | Answers the request with the error |
+
+A query that finds one model, such as `First` or `model.Find`, gives a `*db.NotFoundError` for no row, whose status is 404. When `Find` returns that error, a user who is gone gets a 404 on every page, and is never logged out. A test with a user who exists passes. `auth.Found` turns the error into `nil, nil`, and keeps the others.
+
+`FindForLogin` and `FindByEmail` of `auth.Users`, and the function that `auth.Via` is given, must return `nil, nil` for no user too. No other `Find` is read.
 
 The report is in our words, since the framework's 404 says nothing about the lookup.
 
@@ -592,41 +603,6 @@ A method is reported once `laravel.Users` is given its type. In the package that
 
 </td>
 <td><code>a request that no user matches gets a 404, not a 401 or a guest's page, since this guard of auth.Via returns the query's not-found error: return auth.Found(&amp;user, err)</code>. A guard given to <code>Or</code> is read too, and a function of the same package that either is given.</td>
-</tr>
-</tbody>
-</table>
-
-The report asks for `auth.Found` only where it can't let in a user whom the code refuses. Here `err` is nil for a member who isn't an owner, and `auth.Found(&user, err)` would log that member in:
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- type Owners struct{ auth.ModelUsers[Member] }
-
- func (Owners) Find(ctx context.Context, id string) (*Member, error) {
- 	user, err := model.Find[Member](ctx, id)
- 	if err == nil {
- 		if user.ID == team.OwnerID {
- 			return &user, nil
- 		}
- 	}
-+	if errors.Is(err, sql.ErrNoRows) {
-+		return nil, nil
-+	}
- 	return nil, err
- }
-
- var _ = laravel.Users[Member](Owners{})
-```
-
-</td>
-<td><code>a session of a user who is gone gets a 404 on every page instead of being logged out, since Find returns the query's not-found error: return nil, nil where errors.Is(err, sql.ErrNoRows)</code></td>
 </tr>
 </tbody>
 </table>
@@ -860,7 +836,7 @@ A package adds a social login provider with `SocialProvider` of its `laravel.Reg
 </tbody>
 </table>
 
-`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`.
+`social.Redirect` and `social.User` answer a provider that nothing registers with a 404, and say nothing. A name in another case is another provider. The report is in our words, and is made of a program: it reads what every package of the program adds. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Such a call is reported only in a handler that the program is certain to route: a `laravel.Routes` or a `laravel.Registrar` is given the function that registers it, or one that gives its router to that function. The `laravel.Routes` or the `laravel.Registrar` is in package `main`, or the `laravel.Routes` is in the [options that another package returns](#an-application-of-laravel-new) to `laravel.Run`. The options must be [those of a program that answers requests](#an-application-of-laravel-new).
 
 <table>
 <thead>
@@ -1221,6 +1197,27 @@ var _ = laravel.Users[Member](Own{})
 <td>
 
 ```go
+type Owners struct{ auth.ModelUsers[Member] }
+
+func (Owners) Find(ctx context.Context, id string) (*Member, error) {
+	user, err := model.Find[Member](ctx, id)
+	if err == nil && user.ID == team.OwnerID {
+		return &user, nil
+	}
+
+	return nil, err
+}
+
+var _ = laravel.Users[Member](Owners{})
+```
+
+</td>
+<td>A user who is gone gets the 404 here too, but <code>auth.Found(&amp;user, err)</code> isn't the fix: <code>err</code> is nil for a member who isn't the owner, and it would log that member in. The report asks for <code>auth.Found</code> only where it lets in nobody whom the code refuses</td>
+</tr>
+<tr>
+<td>
+
+```go
 func current(ctx context.Context, id string) (*Member, error) {
 	user, err := model.Find[Member](ctx, id)
 
@@ -1544,7 +1541,7 @@ _ = social.Redirect(r, "gitlab")
 ```
 
 </td>
-<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
+<td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
 </tr>
 </tbody>
 </table>

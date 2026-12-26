@@ -277,8 +277,8 @@ func faultsOf(info *types.Info, found lookup) (faults []fault) {
 }
 
 // faultOf returns the return that gives back the not-found error of query, which the
-// statements of after follow, when query finds one user of found and no code may handle
-// the error.
+// statements of after follow, when query finds one user of found, no code may handle the
+// error, and auth.Found is right there.
 func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.Stmt) []fault {
 	if len(query.Rhs) != 1 {
 		return nil
@@ -301,14 +301,13 @@ func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.
 	if at == nil {
 		return nil
 	}
-	// auth.Found gives the user when the error is nil. So it is right only where the error
-	// is never nil, or where the code gives that user already.
-	fix := "return nil, nil where errors.Is(" + failure.Name + ", sql.ErrNoRows)"
-	if gone.gives(at.Results[0]) || failed && info.Types[at.Results[0]].IsNil() {
-		fix = "return auth.Found(&" + user.Name + ", " + failure.Name + ")"
+	// auth.Found gives the user when the error is nil. So it could log in one whom the code
+	// refuses, unless the error is never nil, or the code gives that user already.
+	if !gone.gives(at.Results[0]) && (!failed || !info.Types[at.Results[0]].IsNil()) {
+		return nil
 	}
 
-	return []fault{{at, fix}}
+	return []fault{{at, "return auth.Found(&" + user.Name + ", " + failure.Name + ")"}}
 }
 
 // ofRoute are the fields and methods of a request, and of its context, that may tell of its
@@ -471,7 +470,7 @@ func (m missing) follow(stmts []ast.Stmt) (at *ast.ReturnStmt, failed bool) {
 					}
 					at, _ = m.follow(block.List)
 
-					return at, false
+					return at, true
 				}
 				failed = failed || returns(stmt.Body)
 
