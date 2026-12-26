@@ -31,7 +31,7 @@ func Setting(name string) bool { return slices.Contains(settings, name) }
 
 // Stateful reports whether id names the StatefulAPI of laravel.Middleware. It makes the
 // framework run the last EncryptCookies, StartSession, and ValidateCSRFToken of the web stack
-// for a request of a browser to an API route (api_auth.go:13-49).
+// for a request of a browser to an API route (api_auth.go:12-48).
 func Stateful(info *types.Info, id *ast.Ident) bool {
 	field, ok := info.Uses[id].(*types.Var)
 

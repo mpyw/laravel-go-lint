@@ -40,7 +40,7 @@ type Replaced struct {
 }
 
 // single is the error of the boot for a web stack with two guards, in an application whose API
-// routes read tokens or the session (api_auth.go:29).
+// routes read tokens or the session (api_auth.go:27).
 const single = "API authentication needs a single auth.Session in the web middleware group"
 
 // Of reads each function of the package that may be an application's middleware, but

@@ -70,7 +70,7 @@ func Authenticatable(t types.Type) bool { return types.Implements(t, authenticat
 // Run reports each use of a reader, called or not, with a type that isn't an
 // auth.Authenticatable. The only guards are those of auth, for users of a type
 // that is one (guard, auth/guard.go:420). Without a guard, the reader panics with
-// one message (auth/auth.go:164, web/request.go:610), and with one, since it asks
+// one message (auth/auth.go:183, web/request.go:610), and with one, since it asks
 // for another type than the guard's, with another (auth/auth.go:92,
 // web/request.go:615), for a guest too. So a report says what is true of both.
 func Run(pass *analysis.Pass) {
