@@ -55,3 +55,11 @@ func (w Writer) Reset(id int64) int64 {
 
 	return n
 }
+
+// Undone yields once, and then puts the post back.
+func Undone(ctx context.Context, id int64) func(func() bool) {
+	return func(yield func() bool) {
+		yield()
+		_ = Reinsert(ctx, id)
+	}
+}

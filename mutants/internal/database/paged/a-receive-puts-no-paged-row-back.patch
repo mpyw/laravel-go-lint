@@ -3,15 +3,15 @@ a receive puts no paged row back
 Check: go test -count=1 ./dbquery
 
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
-index 10d90ce7..981b416c 100644
+index 80811ce4..4f8dc7d2 100644
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -445,7 +445,7 @@ func (r reader) unsureIn(code ast.Node, seen map[*types.Func]bool) (ends []token
+@@ -446,7 +446,7 @@ func (r reader) unsureIn(code ast.Node, seen map[*types.Func]bool) (ends []token
  			unsure = true
  		case *ast.UnaryExpr:
  			// So may who sends it.
 -			unsure = n.Op == token.ARROW
 +			unsure = n.Op == token.ILLEGAL
  		case *ast.RangeStmt:
- 			// So may an iterator.
+ 			// So may an iterator, after each turn.
  			_, channel := r.info.TypeOf(n.X).Underlying().(*types.Chan)

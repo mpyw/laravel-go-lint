@@ -2077,6 +2077,24 @@ var Reads = []Loop{
 
 		return nil
 	},
+	// An iterator of another package may write after each turn.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				for range elsewhere.Undone(ctx, posts[i].ID) {
+					if err := model.Delete(ctx, &posts[i]); err != nil {
+						return err
+					}
+				}
+			}
+		}
+
+		return nil
+	},
 	// fmt writes to what it is given.
 	func(ctx, other context.Context, see func(int64)) error {
 		out := &restorer{ctx}
