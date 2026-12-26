@@ -1316,7 +1316,7 @@ func every(prefs db.JSON[Prefs]) time.Duration {
 ```
 
 </td>
-<td>A struct type without a name may only hold the value for the code around it. Only the fields of a declared type, such as <code>type Profile struct</code>, are read as columns.</td>
+<td>A struct type without a name may only hold the value for the code around it. Only the fields of a declared type, such as <code>type Profile struct</code>, are read as columns. So a mistake in a <code>var row struct{…}</code> that <code>FirstInto</code> fills has no report either.</td>
 </tr>
 <tr>
 <td>

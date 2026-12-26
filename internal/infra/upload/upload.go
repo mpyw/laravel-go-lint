@@ -145,7 +145,7 @@ type function struct {
 	// to two uploads of one name, or sets an upload, which may be any then.
 	looked bool
 	// checked are the places where the code asks something of an upload's name,
-	// or gives an upload to other code that may rename it.
+	// or gives an upload to other code that may do so, or rename it.
 	checked []token.Pos
 }
 
