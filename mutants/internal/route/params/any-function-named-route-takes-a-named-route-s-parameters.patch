@@ -3,14 +3,14 @@ any function named Route takes a named route's parameters
 Check: go test -count=1 ./routeurl
 
 diff --git a/internal/route/params/params.go b/internal/route/params/params.go
-index d27907765aef..f75a1ee2ba3f 100644
+index 2bd76d2350f6..53a7a5175a69 100644
 --- a/internal/route/params/params.go
 +++ b/internal/route/params/params.go
-@@ -58,7 +58,7 @@
+@@ -59,7 +59,7 @@ func Run(pass *analysis.Pass) {
  	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
  		call := n.(*ast.CallExpr)
  		fn := typeutil.StaticCallee(pass.TypesInfo, call)
--		if fn == nil || !functions[fn.FullName()] {
+-		if fn == nil || !functions[typename.Function(fn)] {
 +		if fn == nil || !functions[generator+fn.Name()] {
  			return
  		}

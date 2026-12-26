@@ -2,11 +2,11 @@ a rule compares a time with a date
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..62fecdfc6ac7 100644
---- a/internal/validation/form/measure.go
-+++ b/internal/validation/form/measure.go
-@@ -62,5 +62,5 @@
+diff --git a/internal/validation/form/date.go b/internal/validation/form/date.go
+index 370f1b51cc29..a50e4b4dc1a3 100644
+--- a/internal/validation/form/date.go
++++ b/internal/validation/form/date.go
+@@ -43,5 +43,5 @@ func DatesIn(t types.Type) (value types.Type, read Dates) {
  func AreDates(t, u types.Type) bool {
  	t = unwrap(t)
  

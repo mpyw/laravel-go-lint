@@ -34,7 +34,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/program"
-	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -160,8 +161,9 @@ func programOf(pkg *types.Package) types.Object {
 // literal of laravel.Options that isn't empty. It reads no test.
 func read(pass *analysis.Pass) (deletes []Delete, sets, application bool) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.BasicLit)(nil), (*ast.Ident)(nil), (*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || dispatch.InTest(pass, n.Pos()) {
+		if !push || tests.Has(n.Pos()) {
 			return false
 		}
 		switch n := n.(type) {
@@ -210,7 +212,7 @@ func deleted(info *types.Info, call *ast.CallExpr) (by string, model *types.Name
 		return "", nil
 	}
 	var t types.Type
-	switch fn.Origin().FullName() {
+	switch typename.Function(fn.Origin()) {
 	case framework + "/model.Delete", framework + "/model.Destroy":
 		by, t = "model."+fn.Name(), instance(info, call.Fun)
 	case "(*" + framework + "/model.Builder[T]).Delete":

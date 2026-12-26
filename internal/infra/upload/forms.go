@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -45,7 +46,11 @@ var Forms = &analysis.Analyzer{
 	ResultType: reflect.TypeFor[*forms](),
 	Run: func(pass *analysis.Pass) (any, error) {
 		found := &forms{fields: map[*types.Var]bool{}, methods: map[*types.Func]*Looked{}}
-		for _, file := range pass.Files {
+		files := pass.Files
+		if !pathvalue.Reaches(pass.Pkg) {
+			files = nil
+		}
+		for _, file := range files {
 			found.unsure = lookups(pass.TypesInfo, file, nil, found.fields) || found.unsure
 			for _, decl := range file.Decls {
 				method, ok := decl.(*ast.FuncDecl)
@@ -112,7 +117,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 					mayHold(info.TypeOf(target), fields)
 				}
 			}
-			if fn := typeutil.StaticCallee(info, call); fn != nil && fn.FullName() == rulePath+".Field" {
+			if fn := typeutil.StaticCallee(info, call); fn != nil && typename.Function(fn) == rulePath+".Field" {
 				field := pointed(info, call.Args[0], shown)
 				if holds(info.TypeOf(call.Args[0])) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
 					if field == nil {

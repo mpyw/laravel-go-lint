@@ -25,6 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -103,14 +104,15 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func find(pass *analysis.Pass) *Application {
-	if program.Framework(pass.Pkg) {
+	if program.Framework(pass.Pkg) || !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	fact := &Fact{}
 	// uses are the names of laravel.Run and laravel.New, and calls their calls.
 	uses, calls := 0, []*ast.CallExpr(nil)
+	tests := testfile.Of(pass)
 	for n := range pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).PreorderSeq((*ast.FuncDecl)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)) {
-		if pathvalue.InTest(pass, n) {
+		if tests.Has(n.Pos()) {
 			continue
 		}
 		switch n := n.(type) {
@@ -150,7 +152,12 @@ func (o Options) Roots() []string { return slices.Concat(o.Web, o.Others) }
 func starts(object types.Object) bool {
 	fn, ok := object.(*types.Func)
 
-	return ok && (fn.FullName() == framework+".Run" || fn.FullName() == framework+".New")
+	if !ok {
+		return false
+	}
+	name := typename.Function(fn)
+
+	return name == framework+".Run" || name == framework+".New"
 }
 
 // returned gives the literal of laravel.Options that fn only returns, or nil. A function

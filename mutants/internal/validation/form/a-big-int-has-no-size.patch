@@ -3,15 +3,15 @@ a big.Int has no size
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..4f69acdb4111 100644
+index e4caefb63a7e..9603e4728868 100644
 --- a/internal/validation/form/measure.go
 +++ b/internal/validation/form/measure.go
-@@ -32,7 +32,7 @@
+@@ -27,7 +27,7 @@ func MeasureOf(t types.Type) Measure {
  	if t == nil {
- 		return Unmeasured
+ 		return MeasureUnknown
  	}
 -	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
 +	if isDeclared(t, "go.laravel.com/numeric", "Decimal") {
- 		return Value
+ 		return MeasureValue
  	}
  	sizeless := false

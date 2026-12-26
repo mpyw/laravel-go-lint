@@ -1,4 +1,4 @@
-//declscope:namespace builder
+//declscope:core // the tests are one harness, which builder_test.go runs
 package builder
 
 import (

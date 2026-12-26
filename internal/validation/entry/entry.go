@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
@@ -86,7 +87,7 @@ func Of(info *types.Info, call *ast.CallExpr) (Given, bool) {
 	if fn == nil {
 		return Given{}, false
 	}
-	name := fn.Origin().FullName()
+	name := typename.Function(fn.Origin())
 	p, ok := points[name]
 	if !ok {
 		return Given{}, false

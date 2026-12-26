@@ -18,6 +18,8 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -128,8 +130,12 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 // options reports whether the package names the HTTP option of an application, and whether
 // it makes the options of one. It reads no test.
 func options(pass *analysis.Pass, in *inspector.Inspector) (customized, application bool) {
+	if !pathvalue.Reaches(pass.Pkg) {
+		return false, false
+	}
+	tests := testfile.Of(pass)
 	for n := range in.PreorderSeq((*ast.Ident)(nil), (*ast.CompositeLit)(nil)) {
-		if inTest(pass, n) {
+		if tests.Has(n.Pos()) {
 			continue
 		}
 		switch n := n.(type) {
@@ -143,13 +149,13 @@ func options(pass *analysis.Pass, in *inspector.Inspector) (customized, applicat
 	return customized, application
 }
 
-func inTest(pass *analysis.Pass, n ast.Node) bool {
-	return strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go")
-}
-
 // dropped gives the writes of the package whose response the code drops: those with a client
 // of httpclient.New, and those with the client of the application.
 func dropped(pass *analysis.Pass, in *inspector.Inspector) (alone, shared []Write) {
+	if !pathvalue.Reaches(pass.Pkg) {
+		return nil, nil
+	}
+	tests := testfile.Of(pass)
 	for c := range in.Root().Preorder((*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil)) {
 		var lhs []ast.Expr
 		var rhs []ast.Expr
@@ -166,7 +172,7 @@ func dropped(pass *analysis.Pass, in *inspector.Inspector) (alone, shared []Writ
 			continue
 		}
 		call, ok := ast.Unparen(rhs[0]).(*ast.CallExpr)
-		if !ok || inTest(pass, call) {
+		if !ok || tests.Has(call.Pos()) {
 			continue
 		}
 		method := callee(pass, call)

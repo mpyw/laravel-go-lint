@@ -1,7 +1,7 @@
-// The lookup of a field pointer reads a form's fields as the walk does, so it
-// joins form.go's namespace.
+// validation.For finds a field pointer among the fields that the walk of form.go names, so
+// the lookup asks its helpers for almost all that it knows of a type.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

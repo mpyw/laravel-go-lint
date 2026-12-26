@@ -11,12 +11,12 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/ssa"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/lazyssa"
 )
 
 // words is the framework's, without its package's prefix.
@@ -31,7 +31,7 @@ func Run(pass *analysis.Pass) {
 		call := n.(*ast.CallExpr)
 		calls[call.Lparen] = call
 	})
-	for _, fn := range pass.ResultOf[buildssa.Analyzer].(*buildssa.SSA).SrcFuncs {
+	for _, fn := range lazyssa.Functions(pass, "go.laravel.com/web", "Fail") {
 		for _, block := range fn.Blocks {
 			for _, instr := range block.Instrs {
 				check(pass, calls, instr)

@@ -11,6 +11,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -54,7 +55,7 @@ func Events(pass *analysis.Pass) (events []Event) {
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil || !takers[fn.FullName()] {
+		if fn == nil || !takers[typename.Function(fn)] {
 			return
 		}
 		args := entry.Args(pass.TypesInfo, call)
@@ -90,7 +91,7 @@ func Listeners(pass *analysis.Pass) (listeners []Listener) {
 			return
 		}
 		fn, ok := pass.TypesInfo.Uses[id].(*types.Func)
-		if !ok || !makers[fn.FullName()] {
+		if !ok || !makers[typename.Function(fn)] {
 			return
 		}
 		l := Listener{Event: instance.TypeArgs.At(0), At: id}

@@ -2,12 +2,12 @@ a comparison with another field is one with itself
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..1f00d86f92e3 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -151,7 +151,7 @@
- // depend on the value.
+diff --git a/internal/validation/rules/itself.go b/internal/validation/rules/itself.go
+index 1cb92f382198..e86e3d26e37a 100644
+--- a/internal/validation/rules/itself.go
++++ b/internal/validation/rules/itself.go
+@@ -15,7 +15,7 @@ import (
+ //declscope:shared // rules.go calls it for each comparison
  func (c *check) itself(name string, e ast.Expr, field, other *form.Field) bool {
  	// Inside a rule.Each, the pointer names the list, and field one item of it.
 -	if field == nil || other == nil || field.Path != other.Path {

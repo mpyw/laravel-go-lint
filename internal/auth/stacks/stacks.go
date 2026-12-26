@@ -14,8 +14,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
-	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 )
 
 const (
@@ -35,18 +35,18 @@ type Function struct {
 // Of reads each function of the package that may be an application's middleware, but
 // for those that may take a guard out again.
 func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
+	tests := testfile.Of(pass)
 	for n := range in.PreorderSeq((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
-		if pathvalue.InTest(pass, n) {
+		if tests.Has(n.Pos()) {
 			continue
 		}
-		var name string
 		var typ *ast.FuncType
 		var body *ast.BlockStmt
 		switch n := n.(type) {
 		case *ast.FuncDecl:
-			name, typ, body = pass.TypesInfo.Defs[n.Name].(*types.Func).FullName(), n.Type, n.Body
+			typ, body = n.Type, n.Body
 		case *ast.FuncLit:
-			name, typ, body = handler.Name(pass, n), n.Type, n.Body
+			typ, body = n.Type, n.Body
 		}
 		if body == nil || typ.Params.NumFields() == 0 || len(typ.Params.List[0].Names) == 0 {
 			continue
@@ -58,6 +58,13 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
 		added, ok := additions(pass, body, pass.TypesInfo.Defs[param])
 		if !ok {
 			continue
+		}
+		var name string
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			name = pass.TypesInfo.Defs[n.Name].(*types.Func).FullName()
+		case *ast.FuncLit:
+			name = handler.Name(pass, n)
 		}
 		f := Function{Name: name, Web: only(added["Web"])}
 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {

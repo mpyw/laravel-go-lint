@@ -3,13 +3,13 @@ the user can change a field with a date of any module
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..40c335f29cf0 100644
+index c3dceabb01ba..4881b92b47b8 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -110,7 +110,7 @@
+@@ -109,7 +109,7 @@ var dateMidnights = map[string]string{
  // date. It returns "" when limit holds no date, as held says, and when the user can't change
  // both fields.
- func (c *check) fieldsFix(held form.Dates, field, limit *form.Field) string {
+ func (c *check) dateFieldsFix(held form.Dates, field, limit *form.Field) string {
 -	if held == 0 || !c.declares(field) || !c.declares(limit) {
 +	if held == 0 || !c.declares(limit) {
  		return ""

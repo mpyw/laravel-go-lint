@@ -5,14 +5,14 @@ Constants that no value passes.
 Check: go test -count=1 ./validationrule
 
 diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
-index 9441a0d18015..2601d9f7d08b 100644
+index 758457550442..7d077ff9d26d 100644
 --- a/validationrule/validationrule.go
 +++ b/validationrule/validationrule.go
-@@ -115,7 +115,7 @@
- 				if message := argument.Moment(pass.TypesInfo, fn.FullName(), call.Args); message != "" {
+@@ -116,7 +116,7 @@ var Analyzer = &analysis.Analyzer{
+ 				if message := argument.Moment(pass.TypesInfo, name, call.Args); message != "" {
  					pass.ReportRangef(call.Args[0], "%s", message)
  				}
--				if message := argument.Bounds(pass.TypesInfo, fn.FullName(), call); message != "" {
+-				if message := argument.Bounds(pass.TypesInfo, name, call); message != "" {
 +				if message := ""; message != "" {
  					pass.ReportRangef(call, "%s", message)
  				}

@@ -3,14 +3,14 @@ a method of any type with the builder's names is read
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/call/call.go b/internal/database/call/call.go
-index 5aa096e6bc57..c2479acfffea 100644
+index b27b3f502fd6..52f28a23c8ed 100644
 --- a/internal/database/call/call.go
 +++ b/internal/database/call/call.go
-@@ -58,7 +58,7 @@
+@@ -59,7 +59,7 @@ func Of(info *types.Info, expr *ast.CallExpr) Call {
  		return Call{}
  	}
  	c := Call{
--		Owner: strings.TrimSuffix(fn.Origin().FullName(), "."+fn.Name()),
+-		Owner: strings.TrimSuffix(typename.Function(fn.Origin()), "."+fn.Name()),
 +		Owner: strings.TrimSpace(Query),
  		Name:  fn.Name(),
  		Args:  expr.Args,

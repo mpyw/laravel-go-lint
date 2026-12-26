@@ -149,7 +149,7 @@ func (c checker) callee(call *ast.CallExpr) *types.Func {
 func IsNew(pass *analysis.Pass, call *ast.CallExpr) bool {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 
-	return fn != nil && (fn.FullName() == cache+"Lock" || fn.FullName() == "(*go.laravel.com/cache.Cache).Lock")
+	return fn != nil && fn.Name() == "Lock" && (fn.FullName() == cache+"Lock" || fn.FullName() == "(*go.laravel.com/cache.Cache).Lock")
 }
 
 // value is the call that id, which parent declares, starts with, or nil.

@@ -3,10 +3,10 @@ a package of Laravel in another module moves nothing
 Check: go test -count=1 ./internal/route/exclusion
 
 diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
-index b60cec778c75..1b41c664a503 100644
+index d5efab599e01..ecd7f2a6eceb 100644
 --- a/internal/route/exclusion/exclusion.go
 +++ b/internal/route/exclusion/exclusion.go
-@@ -168,7 +168,7 @@
+@@ -171,7 +171,7 @@ func check(pass *analysis.Pass) Reports {
  		}
  	}
  	// The framework's own code adds the global middleware, and reads its options.
@@ -14,4 +14,4 @@ index b60cec778c75..1b41c664a503 100644
 +	if path := pass.Pkg.Path(); path == laravel || strings.HasPrefix(path, laravel+"/") {
  		return nil
  	}
- 	own, places := read(pass)
+ 	var places map[Exclusion]ast.Expr

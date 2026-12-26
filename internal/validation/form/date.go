@@ -1,8 +1,3 @@
-// What a field's type says of the dates in it is read as form.go reads the
-// types of its other values, so this joins form.go's namespace.
-//
-//declscope:namespace form
-
 package form
 
 import "go/types"
@@ -12,13 +7,13 @@ import "go/types"
 type Dates uint8
 
 const (
-	// Calendar is a date without a time, which calendar reads
+	// DateCalendar is a date without a time, which calendar reads
 	// (validation/rule/date.go:189).
-	Calendar Dates = 1 << iota
-	// Instant is a date with a time, which instant reads (:201).
-	Instant
-	// Text is text, which stringValue reads (validation/rule/text.go:311).
-	Text
+	DateCalendar Dates = 1 << iota
+	// DateInstant is a date with a time, which instant reads (:201).
+	DateInstant
+	// DateText is text, which stringValue reads (validation/rule/text.go:311).
+	DateText
 )
 
 // DatesIn returns the type of the value that a rule is given for a field of
@@ -32,13 +27,21 @@ func DatesIn(t types.Type) (value types.Type, read Dates) {
 	case value == nil || types.IsInterface(value):
 		return nil, 0
 	case isDeclared(value, "go.laravel.com/date", "Date"):
-		return value, Calendar
+		return value, DateCalendar
 	case isDeclared(value, "time", "Time"):
-		return value, Instant
+		return value, DateInstant
 	}
 	if b, ok := value.Underlying().(*types.Basic); ok && b.Info()&types.IsString != 0 {
-		return value, Calendar | Instant | Text
+		return value, DateCalendar | DateInstant | DateText
 	}
 
 	return value, 0
+}
+
+// AreDates reports whether a rule such as rule.After compares a field of type t
+// with one of type u: both are a time.Time, or both a date.Date.
+func AreDates(t, u types.Type) bool {
+	t = unwrap(t)
+
+	return types.Identical(t, unwrap(u)) && (isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date"))
 }

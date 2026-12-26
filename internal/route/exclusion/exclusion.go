@@ -21,6 +21,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -173,8 +174,13 @@ func check(pass *analysis.Pass) Reports {
 	if path := pass.Pkg.Path(); path == laravel || path == laravel+"/middleware" {
 		return nil
 	}
-	own, places := read(pass)
-	packages[own.Path] = own
+	var places map[Exclusion]ast.Expr
+	// A package that never meets the framework only passes on what its imports say.
+	if pathvalue.Reaches(pass.Pkg) {
+		var own Package
+		own, places = read(pass)
+		packages[own.Path] = own
+	}
 
 	fact := &Fact{}
 	for _, path := range slices.Sorted(maps.Keys(packages)) {
@@ -425,7 +431,7 @@ func method(info *types.Info, call *ast.CallExpr, methods map[string]string) (wo
 		return "", nil
 	}
 
-	if words = methods[fn.FullName()]; words == "" {
+	if words = methods[typename.Function(fn)]; words == "" {
 		return "", nil
 	}
 

@@ -16,10 +16,11 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/ssa"
+
+	"github.com/mpyw/laravel-go-lint/internal/lazyssa"
 )
 
 // queries are the functions that return a *db.NotFoundError for a missing row,
@@ -65,7 +66,7 @@ func Run(pass *analysis.Pass) {
 		}
 		written[compare.OpPos] = types.ExprString(other)
 	})
-	for _, fn := range pass.ResultOf[buildssa.Analyzer].(*buildssa.SSA).SrcFuncs {
+	for _, fn := range lazyssa.Functions(pass, "database/sql", "ErrNoRows") {
 		for _, block := range fn.Blocks {
 			for _, instr := range block.Instrs {
 				if compare, ok := instr.(*ssa.BinOp); ok {

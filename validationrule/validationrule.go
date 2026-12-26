@@ -68,6 +68,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/argument"
 	"github.com/mpyw/laravel-go-lint/internal/validation/rules"
 )
@@ -95,7 +96,7 @@ var Analyzer = &analysis.Analyzer{
 			if fn == nil {
 				return
 			}
-			switch fn.FullName() {
+			switch name := typename.Function(fn); name {
 			case rulePath + ".Regex", rulePath + ".NotRegex":
 				pattern := pass.TypesInfo.Types[call.Args[0]].Value
 				if pattern == nil {
@@ -112,10 +113,10 @@ var Analyzer = &analysis.Analyzer{
 			case rulePath + ".Field", rulePath + ".Each", rulePath + ".When", rulePath + ".Message":
 				argument.CustomUnseen(pass, fn.Name(), call)
 			default:
-				if message := argument.Moment(pass.TypesInfo, fn.FullName(), call.Args); message != "" {
+				if message := argument.Moment(pass.TypesInfo, name, call.Args); message != "" {
 					pass.ReportRangef(call.Args[0], "%s", message)
 				}
-				if message := argument.Bounds(pass.TypesInfo, fn.FullName(), call); message != "" {
+				if message := argument.Bounds(pass.TypesInfo, name, call); message != "" {
 					pass.ReportRangef(call, "%s", message)
 				}
 			}

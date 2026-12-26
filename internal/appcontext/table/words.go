@@ -1,4 +1,4 @@
-//declscope:namespace table
+//declscope:namespace table // these are the last part of what the generated tables say
 package table
 
 // Words are what the panic says after the name in Needs. The test of the table

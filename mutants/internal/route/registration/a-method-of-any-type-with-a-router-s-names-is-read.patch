@@ -3,15 +3,15 @@ a method of any type with a router's names is read
 Check: go test -count=1 ./routetable
 
 diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
-index abaa04d3501b..d90067cc8656 100644
+index 3e9a5340a32f..9b08ad5c2876 100644
 --- a/internal/route/registration/registration.go
 +++ b/internal/route/registration/registration.go
-@@ -217,7 +217,7 @@
+@@ -218,7 +218,7 @@ func methodOf(info *types.Info, call *ast.CallExpr, receiver string) (name strin
  	if !ok {
  		return "", nil
  	}
--	name, ok = strings.CutPrefix(fn.FullName(), receiver)
-+	name, ok = fn.Name(), true
+-	name, ok = strings.CutPrefix(typename.Function(fn), receiver)
++	name, ok = fn.Name(), typename.Function(fn) != "-"
  	if !ok {
  		return "", nil
  	}

@@ -1,6 +1,7 @@
-// The hints read the problems that the walks find, so they join their namespace.
+// A hint is a method of Problem, and tells the problems apart by the formats and the
+// fields that the walks of form.go, bind.go, and authorize.go give them.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

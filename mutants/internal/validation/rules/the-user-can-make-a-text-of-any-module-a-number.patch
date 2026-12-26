@@ -3,14 +3,15 @@ the user can make a text of any module a number
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index a3a52ad5f68f..33b7347eef15 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -115,7 +115,7 @@
- 		if against == form.Length {
+@@ -115,7 +115,7 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
+ 		if against == form.MeasureLength {
  			text = other
  		}
--		if measure != form.ItemCount && against != form.ItemCount && c.declares(text) {
-+		if measure != form.ItemCount && against != form.ItemCount {
+-		if measure != form.MeasureItemCount && against != form.MeasureItemCount && c.declares(text) {
++		if measure != form.MeasureItemCount && against != form.MeasureItemCount {
  			fix = "make " + text.Path + " a number, such as int, if it holds one"
  		}
  		format += because("it can't compare the %s %s with the %s %s", fix)

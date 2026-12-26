@@ -1,7 +1,7 @@
-// What a call of web.Request asks of a form is asked by the walks of form.go,
-// bind.go, and authorize.go, so it joins their namespace.
+// A call of web.Request makes all the walks in turn, so this drives the walks themselves:
+// those of form.go, bind.go, and authorize.go.
 //
-//declscope:namespace form
+//declscope:core
 
 package form
 

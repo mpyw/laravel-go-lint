@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/schedule/boot"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const pkgPath = "go.laravel.com"
@@ -47,7 +48,7 @@ func Run(pass *analysis.Pass) {
 		case *ast.ReturnStmt:
 			values = n.Results
 		case *ast.CallExpr:
-			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && (fn.FullName() == pkgPath+".New" || fn.FullName() == pkgPath+".Run") {
+			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && (typename.Function(fn) == pkgPath+".New" || typename.Function(fn) == pkgPath+".Run") {
 				values = n.Args
 			}
 		}

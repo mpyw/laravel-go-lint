@@ -2,11 +2,11 @@ a collection rule isn't known
 
 Check: go test -count=1 -run TestCollectionRulesAreTheFrameworks ./internal/validation/rules
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..588202314a95 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -61,7 +61,6 @@
+diff --git a/internal/validation/rules/collection.go b/internal/validation/rules/collection.go
+index e84402db06d3..c9493e8bc908 100644
+--- a/internal/validation/rules/collection.go
++++ b/internal/validation/rules/collection.go
+@@ -14,7 +14,6 @@ var collectionRules = map[string]bool{
  	"AllowedKeys":   true,
  	"Contains":      true,
  	"DoesntContain": true,

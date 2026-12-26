@@ -2,11 +2,11 @@ a comparison of dates without a date is one with itself
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..926a92c08753 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -158,7 +158,7 @@
+diff --git a/internal/validation/rules/itself.go b/internal/validation/rules/itself.go
+index 1cb92f382198..996cf18d6866 100644
+--- a/internal/validation/rules/itself.go
++++ b/internal/validation/rules/itself.go
+@@ -22,7 +22,7 @@ func (c *check) itself(name string, e ast.Expr, field, other *form.Field) bool {
  	switch name {
  	case "After", "Before":
  		// The words of a date rule say more of a field without a date.

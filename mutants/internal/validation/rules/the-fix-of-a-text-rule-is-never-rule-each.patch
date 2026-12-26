@@ -3,13 +3,13 @@ the fix of a text rule is never rule.Each
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index 1eb6f946c1ec..ea553a0ccaf9 100644
+index 203949fb9a3f..d43f03058802 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
-@@ -83,7 +83,7 @@
+@@ -68,7 +68,7 @@ func (c *check) text(name string, e ast.Expr, field *form.Field) {
  	}
  	item, _ := form.Item(field.Type)
- 	if held := form.Held(item); held != nil && !isByte(held) && (form.IsText(held) || rule == writtenRule && form.IsNumber(held)) {
+ 	if held := form.Held(item); held != nil && !isByte(held) && (form.IsText(held) || rule == textOrNumber && form.IsNumber(held)) {
 -		fix = eachFix
 +		_ = held
  	}

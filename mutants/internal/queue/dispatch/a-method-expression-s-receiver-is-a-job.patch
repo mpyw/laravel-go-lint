@@ -3,11 +3,11 @@ a method expression's receiver is a job
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
-index 604c6bdf0672..a26f03790541 100644
+index 09a89c63a330..ae002dc9bc59 100644
 --- a/internal/queue/dispatch/dispatch.go
 +++ b/internal/queue/dispatch/dispatch.go
-@@ -219,6 +219,7 @@
- 	name := fn.Origin().FullName()
+@@ -220,6 +220,7 @@ func (f *finder) call(call *ast.CallExpr) {
+ 	name := typename.Function(fn.Origin())
  	taker, ok := f.takers[name]
  	args := entry.Args(f.info, call)
 +	args = call.Args

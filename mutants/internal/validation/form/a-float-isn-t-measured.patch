@@ -3,15 +3,15 @@ a float isn't measured
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e12814100d5b..450f1bc0b87c 100644
+index e4caefb63a7e..32f88e5b8ff0 100644
 --- a/internal/validation/form/measure.go
 +++ b/internal/validation/form/measure.go
-@@ -45,7 +45,7 @@
+@@ -40,7 +40,7 @@ func MeasureOf(t types.Type) Measure {
  		switch {
  		case u.Info()&types.IsString != 0:
- 			return Length
+ 			return MeasureLength
 -		case u.Info()&(types.IsInteger|types.IsFloat) != 0 && u.Kind() != types.Uintptr:
 +		case u.Info()&(types.IsInteger) != 0 && u.Kind() != types.Uintptr:
- 			return Value
+ 			return MeasureValue
  		}
  		sizeless = u.Kind() == types.Bool

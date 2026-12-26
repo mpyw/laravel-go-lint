@@ -3,12 +3,12 @@ a type reads text only by value
 Check: go test -count=1 ./validationform
 
 diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
-index f2ea640a0055..fc1c5d87a89f 100644
+index b7f1623074ab..dcf350ff4797 100644
 --- a/internal/validation/form/form.go
 +++ b/internal/validation/form/form.go
-@@ -783,7 +783,7 @@
- // for a struct type that reads text. The framework also names time.Time,
- // date.Date, and numeric.Decimal there, whose fields hold no Sometimes.
+@@ -904,7 +904,7 @@ func oneMethod(name string, params, results []types.Type) *types.Interface {
+ //
+ //declscope:shared // measure.go finds no size in a struct that reads text
  func readsText(t types.Type) bool {
 -	return types.Implements(types.NewPointer(t), textUnmarshaler)
 +	return types.Implements(t, textUnmarshaler)

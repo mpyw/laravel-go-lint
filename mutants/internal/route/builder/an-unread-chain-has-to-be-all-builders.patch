@@ -2,11 +2,11 @@ an unread chain has to be all builders
 
 Check: go test -count=1 ./droppedresult
 
-diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
-index 93d188f5c4fd..c0c624457ffb 100644
---- a/internal/route/builder/unread.go
-+++ b/internal/route/builder/unread.go
-@@ -64,7 +64,7 @@
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 04fcb8c0dcc4..78ca2035a5d9 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -214,7 +214,7 @@ func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool
  func startOf(pass *analysis.Pass, call *ast.CallExpr) *ast.Ident {
  	for {
  		fn, b, ok := called(pass, call)

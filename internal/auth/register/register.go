@@ -27,6 +27,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -89,8 +90,9 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	name := func(e ast.Expr) string { return constant.StringVal(pass.TypesInfo.Types[e].Value) }
 	var listed []ast.Expr
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	tests := testfile.Of(pass)
 	for cur := range in.Root().Preorder((*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)) {
-		if dispatch.InTest(pass, cur.Node().Pos()) {
+		if tests.Has(cur.Node().Pos()) {
 			continue
 		}
 		call, ok := cur.Node().(*ast.CallExpr)
@@ -100,10 +102,10 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 			continue
 		}
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn != nil && fn.FullName() == bundle {
+		if fn != nil && typename.Function(fn) == bundle {
 			listed = append(listed, call.Args...)
 		}
-		if fn == nil || fn.FullName() != method || len(call.Args) != 2 || pass.TypesInfo.Types[call.Args[0]].Value == nil {
+		if fn == nil || typename.Function(fn) != method || len(call.Args) != 2 || pass.TypesInfo.Types[call.Args[0]].Value == nil {
 			continue
 		}
 		switch given := name(call.Args[0]); {

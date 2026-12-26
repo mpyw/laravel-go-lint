@@ -11,6 +11,8 @@
 // value too. It reports a rule that reads text, such as rule.Email, or a list,
 // such as rule.Contains, on a field that holds neither, a comparison of a field
 // with itself, and a rule.Password that no password passes. Line numbers are those of go.laravel.com v0.5.0.
+//
+//declscope:core
 package rules
 
 import (
@@ -150,10 +152,14 @@ func Run(pass *analysis.Pass) {
 }
 
 // A check is of the rules given with one form.
+//
+//declscope:shared // every file of a kind of rule has a method of it
 type check struct {
 	pass *analysis.Pass
 	form form.Target
 	// uploads is whether the call may give the rules a request's uploads.
+	//
+	//declscope:private
 	uploads bool
 }
 
@@ -346,10 +352,14 @@ func (c *check) upload(name string, e ast.Expr, field *form.Field) {
 }
 
 // eachFix is the fix of a report on a rule that each element of the field can have.
+//
+//declscope:shared // date.go and text.go give it for their rules
 const eachFix = "put it in rule.Each"
 
 // because ends a report with its reason, a format, and with what to change, plain text, when
 // that is certain.
+//
+//declscope:shared // date.go, password.go, size.go, and text.go end a report with it
 func because(reason, fix string) string {
 	if fix == "" {
 		return ", since " + reason
@@ -360,6 +370,8 @@ func because(reason, fix string) string {
 
 // article is t after "a" or "an", as an argument of schema.TypeWords. It is t itself when
 // the text of t isn't known, for which there is no report.
+//
+//declscope:shared // date.go, password.go, and size.go name types with it
 func article(t types.Type) any {
 	if name := schema.TypeWords("%s", t); name != "" {
 		return typename.WithArticle(name)
@@ -370,6 +382,8 @@ func article(t types.Type) any {
 
 // declares reports whether the user can change the type that field, or the one that it is
 // an item of, is declared with. That of a generic form may be a type parameter.
+//
+//declscope:shared // date.go, password.go, and size.go ask it before they give a fix
 func (c *check) declares(field *form.Field) bool {
 	return hint.Ours(c.pass, field.Var.Pkg()) && types.Identical(field.Var.Type(), field.Var.Origin().Type())
 }
@@ -424,6 +438,8 @@ func keysHint(t types.Type) string {
 // gives its rules to. A part of the path that is a * is one that the rule.Each
 // added, since For refuses a field with that name or with a dot in its name
 // (validation/for.go:215). It takes a name such as a*b.
+//
+//declscope:shared // password.go asks it before it gives a fix
 func inEach(field *form.Field) bool { return slices.Contains(strings.Split(field.Path, "."), "*") }
 
 // holdsValues reports whether rule.Each takes a field of type t, and gives its
@@ -437,6 +453,8 @@ func holdsValues(t types.Type) bool {
 
 // isByte reports whether t is a byte, whose list is one value to its user, such
 // as a hash or a json.RawMessage. A rule on each byte is no fix for that.
+//
+//declscope:shared // text.go gives no fix for a list of bytes either
 func isByte(t types.Type) bool {
 	b, ok := t.Underlying().(*types.Basic)
 
@@ -447,6 +465,8 @@ func isByte(t types.Type) bool {
 // model that builds e, with the package's name for model's, the name alone of a
 // rule that is a variable of package rule, such as rule.Distinct, or "" when
 // another expression gives e.
+//
+//declscope:shared // date.go reads the argument of a rule with it
 func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {

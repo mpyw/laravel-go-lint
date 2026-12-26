@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -217,7 +218,7 @@ func methodOf(info *types.Info, call *ast.CallExpr, receiver string) (name strin
 	if !ok {
 		return "", nil
 	}
-	name, ok = strings.CutPrefix(fn.FullName(), receiver)
+	name, ok = strings.CutPrefix(typename.Function(fn), receiver)
 	if !ok {
 		return "", nil
 	}

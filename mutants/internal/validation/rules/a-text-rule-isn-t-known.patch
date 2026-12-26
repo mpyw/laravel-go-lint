@@ -3,14 +3,14 @@ a text rule isn't known
 Check: go test -count=1 -run TestTextRulesAreTheFrameworks ./internal/validation/rules
 
 diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..2859935723aa 100644
+index 203949fb9a3f..0e112cf90e88 100644
 --- a/internal/validation/rules/text.go
 +++ b/internal/validation/rules/text.go
-@@ -37,7 +37,6 @@
- 	"Digits":          writtenRule,
- 	"DoesntEndWith":   writtenRule,
- 	"DoesntStartWith": writtenRule,
--	"Email":           stringRule,
- 	"EndsWith":        writtenRule,
- 	"HexColor":        writtenRule,
- 	"Lowercase":       stringRule,
+@@ -31,7 +31,6 @@ var textRules = map[string]textRule{
+ 	"Digits":          textOrNumber,
+ 	"DoesntEndWith":   textOrNumber,
+ 	"DoesntStartWith": textOrNumber,
+-	"Email":           textOnly,
+ 	"EndsWith":        textOrNumber,
+ 	"HexColor":        textOrNumber,
+ 	"Lowercase":       textOnly,

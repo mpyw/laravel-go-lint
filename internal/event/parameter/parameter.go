@@ -29,6 +29,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
@@ -71,8 +72,9 @@ func check(pass *analysis.Pass) (reports Reports) {
 		return nil
 	}
 	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}
+	tests := testfile.Of(pass)
 	for id, obj := range c.info.Uses {
-		if fn, ok := obj.(*types.Func); ok && !pathvalue.InTest(pass, id) {
+		if fn, ok := obj.(*types.Func); ok && !tests.Has(id.Pos()) {
 			c.uses[fn]++
 		}
 	}
@@ -80,7 +82,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
 		// A test may serve the channels in a way of its own, and call a callback.
-		if pathvalue.InTest(pass, n) {
+		if tests.Has(n.Pos()) {
 			return
 		}
 		if decl, ok := n.(*ast.FuncDecl); ok {

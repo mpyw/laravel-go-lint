@@ -33,6 +33,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -126,8 +127,11 @@ func find(pass *analysis.Pass) Reports {
 			packages[p.Path] = p
 		}
 	}
-	if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
-		packages[own.Path] = own
+	// A package that never meets the framework only passes on what its imports say.
+	if pathvalue.Reaches(pass.Pkg) {
+		if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
+			packages[own.Path] = own
+		}
 	}
 	if len(packages) == 0 {
 		return Reports{}
@@ -158,8 +162,9 @@ func read(pass *analysis.Pass) Package {
 		}
 	}
 	keys := map[*ast.Ident]bool{}
+	tests := testfile.Of(pass)
 	for cur := range in.Root().Preorder((*ast.KeyValueExpr)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)) {
-		if pathvalue.InTest(pass, cur.Node()) {
+		if tests.Has(cur.Node().Pos()) {
 			continue
 		}
 		var id *ast.Ident
@@ -183,7 +188,7 @@ func read(pass *analysis.Pass) Package {
 		if inst, ok := pass.TypesInfo.Instances[id]; ok {
 			user = inst.TypeArgs.At(0)
 		}
-		at := Site{program.Place(pass, id.Pos()), id.Pos()}
+		at := func() Site { return Site{program.Place(pass, id.Pos()), id.Pos()} }
 		switch object := object.(type) {
 		case *types.Var:
 			p.Changed = p.Changed || !keys[id] && program.Option(pass.TypesInfo, id) == "Middleware"
@@ -196,15 +201,15 @@ func read(pass *analysis.Pass) Package {
 				p.AnySession = true
 				continue
 			}
-			p.Sessions = append(p.Sessions, session(pass, reader, cur, installed, user, at))
+			p.Sessions = append(p.Sessions, session(pass, reader, cur, installed, user, at()))
 		case *types.Func:
-			switch object.Origin().FullName() {
+			switch typename.Function(object.Origin()) {
 			case authPath + ".Attempt", authPath + ".AttemptThrottled", authPath + ".Logout", authPath + ".Via":
-				p.Calls = append(p.Calls, Call{Name: object.Name(), In: around(pass, cur), At: at})
+				p.Calls = append(p.Calls, Call{Name: object.Name(), In: around(pass, cur), At: at()})
 			case authPath + ".Validate", authPath + ".VerifyEmail", authPath + ".SendResetLink", authPath + ".SendResetLinkWith", authPath + ".ValidateResetToken", authPath + ".ResetPassword":
 				// A generic function that calls one says nothing of the type.
 				if !stacks.Generic(user) {
-					p.Calls = append(p.Calls, Call{object.Name(), typename.Whole(user), columnWords(reader, user, "email"), around(pass, cur), at})
+					p.Calls = append(p.Calls, Call{object.Name(), typename.Whole(user), columnWords(reader, user, "email"), around(pass, cur), at()})
 				}
 			}
 		}

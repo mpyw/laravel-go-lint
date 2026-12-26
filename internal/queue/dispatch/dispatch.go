@@ -217,7 +217,7 @@ func (f *finder) call(call *ast.CallExpr) {
 	if fn == nil {
 		return
 	}
-	name := fn.Origin().FullName()
+	name := typename.Function(fn.Origin())
 	taker, ok := f.takers[name]
 	args := entry.Args(f.info, call)
 	// One call may give all the arguments, as in (*queue.Queue).Dispatch(next()).

@@ -12,6 +12,8 @@
 // application may have the name that the call gives. So only the routes of a
 // function that the application itself gives its router to count. That router
 // adds nothing to a name (router.go:22-55).
+//
+//declscope:core
 package named
 
 import (
@@ -107,7 +109,10 @@ type Route struct {
 	Open bool
 	// Page is set for a route that auth's emails link to.
 	Page *Page
-	at   ast.Expr
+	// at is the name in the source.
+	//
+	//declscope:shared // pages.go reports a route there
+	at ast.Expr
 }
 
 // A Call builds the URL of the route Name outside a test. Params are those it

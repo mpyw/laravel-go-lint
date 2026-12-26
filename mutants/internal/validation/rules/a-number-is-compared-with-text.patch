@@ -3,15 +3,15 @@ a number is compared with text
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index efeb21c46498..83c41480bcfc 100644
+index a3a52ad5f68f..58ac0f23c66a 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -33,7 +33,7 @@
- var measured = map[form.Measure]string{
- 	form.Unmeasured: "has a size",
- 	form.Length:     "holds text",
--	form.Value:      "holds a number",
-+	form.Value: "holds text",
- 	form.ItemCount:  "holds a list or a map",
+@@ -28,7 +28,7 @@ var sizeRules = map[string]string{
+ var sizedBy = map[form.Measure]string{
+ 	form.MeasureUnknown:   "has a size",
+ 	form.MeasureLength:    "holds text",
+-	form.MeasureValue:     "holds a number",
++	form.MeasureValue:     "holds text",
+ 	form.MeasureItemCount: "holds a list or a map",
  }
  

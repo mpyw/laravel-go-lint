@@ -36,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -187,9 +188,10 @@ func read(pass *analysis.Pass) (fact Fact) {
 	// The calls that add a provider, by the name of the method in each.
 	direct := map[*ast.Ident]bool{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	tests := testfile.Of(pass)
 	for cur := range in.Root().Preorder((*ast.CallExpr)(nil), (*ast.CompositeLit)(nil), (*ast.Ident)(nil)) {
 		n := cur.Node()
-		if strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
+		if tests.Has(n.Pos()) {
 			continue
 		}
 		switch n := n.(type) {
@@ -198,7 +200,8 @@ func read(pass *analysis.Pass) (fact Fact) {
 			if fn == nil {
 				continue
 			}
-			if selector, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok && fn.FullName() == registrar && info.Selections[selector].Kind() == types.MethodVal {
+			name := typename.Function(fn)
+			if selector, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok && name == registrar && info.Selections[selector].Kind() == types.MethodVal {
 				direct[selector.Sel] = true
 				if value := info.Types[n.Args[0]].Value; value != nil {
 					fact.Added = append(fact.Added, constant.StringVal(value))
@@ -206,7 +209,7 @@ func read(pass *analysis.Pass) (fact Fact) {
 					fact.Open = true
 				}
 			}
-			if _, ok := logins[fn.FullName()]; !ok || len(n.Args) < 2 {
+			if _, ok := logins[name]; !ok || len(n.Args) < 2 {
 				continue
 			}
 			value := info.Types[n.Args[1]].Value

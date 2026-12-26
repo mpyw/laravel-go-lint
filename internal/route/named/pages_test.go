@@ -1,4 +1,4 @@
-//declscope:namespace named
+//declscope:namespace page
 
 package named
 

@@ -1,7 +1,3 @@
-// The test of size.go reads what that file declares, so it joins its namespace.
-//
-//declscope:namespace rules
-
 package rules
 
 import (

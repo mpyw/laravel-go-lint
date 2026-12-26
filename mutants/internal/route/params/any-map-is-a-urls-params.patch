@@ -5,15 +5,7 @@ Check: go test -count=1 ./routeurl
 diff --git a/internal/route/params/params.go b/internal/route/params/params.go
 --- a/internal/route/params/params.go
 +++ b/internal/route/params/params.go
-@@ -16,7 +16,6 @@
- 
- 	"github.com/mpyw/laravel-go-lint/internal/printed"
- 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
--	"github.com/mpyw/laravel-go-lint/internal/typename"
- )
- 
- // The framework's words (urls/urls.go:270, :277), which
-@@ -148,7 +147,7 @@
+@@ -148,7 +148,7 @@
  	given := map[string]bool{}
  	if len(params) == 1 {
  		lit, ok := ast.Unparen(params[0]).(*ast.CompositeLit)

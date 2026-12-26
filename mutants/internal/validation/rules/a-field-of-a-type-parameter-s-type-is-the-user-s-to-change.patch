@@ -3,12 +3,12 @@ a field of a type parameter's type is the user's to change
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
-index 5deb26958f1f..bde648fed589 100644
+index 42ebc1dbff89..c08c774b1881 100644
 --- a/internal/validation/rules/rules.go
 +++ b/internal/validation/rules/rules.go
-@@ -359,7 +359,7 @@
- // declares reports whether the user can change the type that field, or the one that it is
- // an item of, is declared with. That of a generic form may be a type parameter.
+@@ -385,7 +385,7 @@ func article(t types.Type) any {
+ //
+ //declscope:shared // date.go, password.go, and size.go ask it before they give a fix
  func (c *check) declares(field *form.Field) bool {
 -	return hint.Ours(c.pass, field.Var.Pkg()) && types.Identical(field.Var.Type(), field.Var.Origin().Type())
 +	return hint.Ours(c.pass, field.Var.Pkg())

@@ -102,7 +102,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/web/nilfail` | The check of the calls of `web.Fail` that are certain to be given nil |
 | `internal/web/committed` | The check of the failed responses of a write that roll no transaction back, since its function returns a nil error, in our words |
 | `internal/web/prop` | The check of the props and the pages that no Inertia page can render: a function that the framework doesn't call and a scroll prop that isn't a page of items, in our words, a prop called `head`, and a page that isn't a struct |
-| `internal/web/title` | The check of the title templates and the JSON-LD schemas that a handler merges right before it renders an Inertia page |
+| `internal/web/title` | The check of the title templates that a handler merges right before it renders an Inertia page. It gives the schemas of the same head to `internal/web/jsonld` |
+| `internal/web/jsonld` | The check of the JSON-LD schemas of a head that the framework refuses for an empty value or an empty `@type` |
 | `internal/web/unasked` | An analyzer that finds, across packages, the forms that are only read, as `r.Bind` does, and those that are validated, and reports one whose `Authorize` or `Rules` method never runs, in our words: at the call, or, for rules of a form that another package can use, in package `main` |
 | `internal/web/untagged` | The check of the `validate`, `binding`, `form`, and `query` tags of a form, which the framework doesn't read, in our words |
 | `internal/formvar` | The variable that a call of `web.Request` reads a form into, and whether the program does more with it than read its fields |
@@ -233,7 +234,9 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/want` | Takes the hint off a want, for the tests. The oracle has a copy, which a test compares with it |
 | `internal/hint` | Adds a hint of ours to a report in the framework's words, for any area |
 | `internal/printed` | What the framework's words hold for a constant, for any area |
-| `internal/typename` | Whether a type is the one that a name spells, such as `*go.laravel.com/web.Request`, for any area. Never compare the text that `types.TypeString` or `String` prints: with `type Request = web.Request`, a `*Request` prints another name. A test fails on such a comparison in any analyzer |
+| `internal/testfile` | The test files of a package, for a walk that leaves them out. Ask it once before the walk: a question to the `token.FileSet` for each node takes a lock that all analyzers share, which once took a quarter of a run's CPU time |
+| `internal/lazyssa` | The SSA form of a package, built only when its code names what a check looks for |
+| `internal/typename` | Whether a type is the one that a name spells, such as `*go.laravel.com/web.Request`, for any area. Never compare the text that `types.TypeString` or `String` prints: with `type Request = web.Request`, a `*Request` prints another name. A test fails on such a comparison in any analyzer. `Function` gives the full name of a function of the framework, and "" for any other, without building a text for that one |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, and whether a value is written out, not a constant with a name that code may compare first, for any area |
 | `internal/program` | What an analyzer needs that reports on a whole program, in package `main`, for any area. `vetted` in it runs one as `go vet` does, with the facts of direct imports alone, read from export data, for the tests |
 | `internal/correct` | A test that writes the lines of the fixtures without a report in other forms that mean the same, and demands no new report and no panic. A form that hides a value on purpose, where an analyzer stays silent, is left out in `evidence`, with the reason. Another test writes every type of the fixtures as an alias, in all packages at once, and demands the same reports on the same lines |

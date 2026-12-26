@@ -2,16 +2,16 @@ rule.Same of an upload with itself never fails
 
 Check: go test -count=1 ./validationrule
 
-diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
-index a6f791000f2c..3e1683b5dbc0 100644
---- a/internal/validation/rules/text.go
-+++ b/internal/validation/rules/text.go
-@@ -170,7 +170,7 @@
+diff --git a/internal/validation/rules/itself.go b/internal/validation/rules/itself.go
+index 1cb92f382198..135f8751816f 100644
+--- a/internal/validation/rules/itself.go
++++ b/internal/validation/rules/itself.go
+@@ -34,7 +34,7 @@ func (c *check) itself(name string, e ast.Expr, field, other *form.Field) bool {
  			return false
  		}
  	case "Same":
--		if !noUpload(field.Type) {
-+		if false && !noUpload(field.Type) {
+-		if !equalsItself(field.Type) {
++		if false && !equalsItself(field.Type) {
  			return false
  		}
  		format = "rule.%s on %s.%s never fails"

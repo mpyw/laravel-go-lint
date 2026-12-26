@@ -3,10 +3,10 @@ a binding function through a variable has a callee
 Check: go test -count=1 ./validationform
 
 diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
-index 96e9a0dde992..967a381d155c 100644
+index 912050057e5f..d9d070dcb8aa 100644
 --- a/internal/validation/entry/entry.go
 +++ b/internal/validation/entry/entry.go
-@@ -83,7 +83,7 @@
+@@ -84,7 +84,7 @@ type Given struct {
  // its arguments as one call of several results.
  func Of(info *types.Info, call *ast.CallExpr) (Given, bool) {
  	fn := typeutil.StaticCallee(info, call)
@@ -14,4 +14,4 @@ index 96e9a0dde992..967a381d155c 100644
 +	if false {
  		return Given{}, false
  	}
- 	name := fn.Origin().FullName()
+ 	name := typename.Function(fn.Origin())

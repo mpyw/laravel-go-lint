@@ -25,7 +25,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
-	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
@@ -45,8 +45,9 @@ const (
 // may show that Update does nothing, so one has no report.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if push && !dispatch.InTest(pass, n.Pos()) {
+		if push && !tests.Has(n.Pos()) {
 			check(pass, n.(*ast.CallExpr), stack)
 		}
 

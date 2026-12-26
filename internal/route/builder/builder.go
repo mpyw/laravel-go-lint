@@ -4,6 +4,8 @@
 // log.With(ctx, "tenant", id) as a statement of its own. The framework says
 // nothing: the query has no condition, no route gets the middleware, and no log line
 // the tenant.
+//
+//declscope:core
 package builder
 
 import (
@@ -96,6 +98,8 @@ func leftToAIAgent(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func) bool
 // meant says whether code may drop a result on purpose: to see that the framework
 // doesn't refuse a value with a panic, which _ = says, or that it does, or that the old
 // value stays as it was, as a test may.
+//
+//declscope:shared // unread.go leaves such a call alone too
 func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
 	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
 
@@ -191,6 +195,8 @@ func kept(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func, stack []ast.N
 var answers = map[string]string{"error": "does nothing", "response": "sends nothing"}
 
 // called is the builder that a call names.
+//
+//declscope:shared // unread.go names the builder with it
 func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool) {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 	if fn == nil || fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "go.laravel.com") {
@@ -199,6 +205,34 @@ func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool
 	b, ok := Builders[fn.Origin().FullName()]
 
 	return fn, b, ok
+}
+
+// startOf is the variable that a chain of builders starts from, as q in
+// q.Where("id", ">", 1).Limit(5) or ctx in log.With(ctx, "tenant", id).
+//
+//declscope:shared // unread.go looks for the variable in the call that is assigned to it
+func startOf(pass *analysis.Pass, call *ast.CallExpr) *ast.Ident {
+	for {
+		fn, b, ok := called(pass, call)
+		if !ok || b.Makes || !quiet(pass, call, fn, b) {
+			return nil
+		}
+		// Each builder that isn't a method is given the value that it copies first.
+		var from ast.Expr
+		if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil {
+			from = sel.X
+		} else {
+			from = call.Args[0]
+		}
+		switch x := ast.Unparen(from).(type) {
+		case *ast.Ident:
+			return x
+		case *ast.CallExpr:
+			call = x
+		default:
+			return nil
+		}
+	}
 }
 
 // quiet says whether the functions that a builder calls, such as that of

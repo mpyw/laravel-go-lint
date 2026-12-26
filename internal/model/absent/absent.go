@@ -23,7 +23,9 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/formvar"
 	"github.com/mpyw/laravel-go-lint/internal/program"
-	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -79,14 +81,15 @@ func Run(pass *analysis.Pass) {
 // field: nothing else reads the field, the form goes nowhere, and the update always runs.
 // A test says nothing of what a request may omit.
 func check(pass *analysis.Pass) (reports program.Reports) {
-	if program.Framework(pass.Pkg) {
+	if program.Framework(pass.Pkg) || !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	exportMethods(pass, in)
 	var found []given
+	tests := testfile.Of(pass)
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if push && !dispatch.InTest(pass, n.Pos()) {
+		if push && !tests.Has(n.Pos()) {
 			found = append(found, givenTo(pass.TypesInfo, n.(*ast.CallExpr), stack)...)
 		}
 
@@ -125,7 +128,7 @@ func givenTo(info *types.Info, call *ast.CallExpr, stack []ast.Node) []given {
 	if fn == nil || len(call.Args) == 0 {
 		return nil
 	}
-	update := updates[fn.Origin().FullName()]
+	update := updates[typename.Function(fn.Origin())]
 	if update == "" || conditional(stack) {
 		return nil
 	}
