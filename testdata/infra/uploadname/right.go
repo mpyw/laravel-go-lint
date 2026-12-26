@@ -499,6 +499,22 @@ func requested(ctx context.Context, photo *web.Upload) {
 	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
 }
 
+// RequestedLater reads the upload itself too, and its helper has it in a variable that is set
+// after it is declared.
+func RequestedLater(r *web.Request) {
+	f, err := r.Bind[form]()
+	if err != nil || check(f.Photo.Name) != nil {
+		return
+	}
+	requestedLater(r, f.Photo)
+}
+
+func requestedLater(ctx context.Context, photo *web.Upload) {
+	var kept *web.Upload
+	kept = photo
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", kept.Name)
+}
+
 func checked(ctx context.Context, photo *web.Upload) {
 	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
 }

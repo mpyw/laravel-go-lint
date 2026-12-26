@@ -582,15 +582,20 @@ func (c *callers) mayHave(decl ast.Decl, upload ast.Expr, seen map[ast.Decl]bool
 		return true
 	}
 	declared, ok := decl.(*ast.FuncDecl)
-	given := ok && slices.ContainsFunc(origins, func(v *types.Var) bool {
-		return declared.Recv != nil && declared.Recv.Pos() <= v.Pos() && v.Pos() < declared.Recv.End() ||
-			declared.Type.Pos() <= v.Pos() && v.Pos() < declared.Type.End()
-	})
-	if !given || seen[decl] {
+	if !ok || seen[decl] {
+		return false
+	}
+	fn := c.info.Defs[declared.Name].(*types.Func)
+	// The upload may come from any parameter that holds one, since a variable that is set
+	// later, or through a pointer or a channel, doesn't show what it got.
+	given := slices.Collect(fn.Signature().Params().Variables())
+	if recv := fn.Signature().Recv(); recv != nil {
+		given = append(given, recv)
+	}
+	if !slices.ContainsFunc(given, func(v *types.Var) bool { return carries(v.Type()) || slices.Contains(origins, v) }) {
 		return false
 	}
 	seen[decl] = true
-	fn := c.info.Defs[declared.Name].(*types.Func)
 	// A method may be called through an interface, and another package may call
 	// what is exported.
 	if declared.Recv != nil || fn.Exported() && !c.main || c.valued[fn] {

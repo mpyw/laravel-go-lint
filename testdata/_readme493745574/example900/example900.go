@@ -1,0 +1,32 @@
+package example900
+
+import (
+	"context"
+
+	"go.laravel.com/crypt"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+)
+
+type Link struct{ Token string }
+
+func keyedHash(value string) string { return value }
+
+type Account struct {
+	ID        int64
+	Token     crypt.Encrypted[string] `db:"github_token"`
+	TokenHash string
+}
+
+var (
+	ctx   context.Context
+	token string
+	_     = model.Query[Account]
+	_     = []any{ctx, token, keyedHash, rule.Required}
+	_     validation.Rules
+)
+
+func _() {
+model.Query[Account]().WhereEq("token_hash", keyedHash(token)).First(ctx)
+}
