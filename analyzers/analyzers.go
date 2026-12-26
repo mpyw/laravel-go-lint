@@ -18,6 +18,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
+	"github.com/mpyw/laravel-go-lint/cryptsetting"
 	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbnotfound"
@@ -111,6 +112,7 @@ var All = []*analysis.Analyzer{
 	authlookup.Analyzer,
 	userpassword.Analyzer,
 	socialprovider.Analyzer,
+	cryptsetting.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
 	queuedmessage.Analyzer,
