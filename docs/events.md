@@ -224,6 +224,9 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 > [!WARNING]
 > A `BroadcastWith` that Laravel never calls leaks data. Subscribers get every field that the event's JSON has, also those that the method was meant to leave out. The report says so when the event is a struct with such fields. An event without exported fields, or one that is no struct, can't be a payload, so its broadcast fails instead. One with a `MarshalJSON` of its own sends what that gives.
 
+> [!NOTE]
+> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, the broadcast returns an error. `BroadcastOn`, `AtDispatch`, and `ShouldQueue` are still ignored without a word.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>

@@ -292,6 +292,7 @@ An example of a report on a docs page is a ` ```diff ` block, as in `docs/consol
 - No report doesn't prove a fix. Read the framework's source, and check that the new side isn't one of the page's silent cases.
 - Each report has a label, on the docs page and never in the linter's output. ❌ is for code that fails when it runs: a panic, an error, an error response, or a boot that stops, also when its message hides the cause. ⚠️ is for code that nothing fails for, but that does something wrong, such as a write that is lost or a security hole. Go by what the code does, not by whose words the report is in.
 - When all reports of a section are of one kind, the section's first line starts with the label. Otherwise each row has its own, before the `<code>`. A heading has none, since it would change the anchor. `internal/readme` fails for a report without a label.
+- When the framework's main has fixed the mistake, a `> [!NOTE]` before the table links the commit or the pull request, and says that no release has it. When an issue is open upstream, it links that. Take the note away, or the check, when a release has the fix.
 - An import goes in the page's preamble in `settings`, not in the diff. One that only one side uses needs a use in the preamble, such as `_ = strconv.Itoa`.
 - A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
 - A silent example has no fix, so it is a ` ```go ` block.

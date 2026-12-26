@@ -21,9 +21,12 @@ The framework says nothing about these mistakes, or fails with an error that doe
 
 #### A timeout that nothing reads
 
-⚠️ `Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `builderresult` doesn't tell you to use the copy, since the copy has no limit either.
+⚠️ `Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `builderresult` doesn't tell you to use the copy, since the copy has no limit either.
 
 The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
+
+> [!NOTE]
+> Fixed in the framework by [#933](https://github.com/laravel/go-framework/pull/933), and not released yet. v0.5.0 still has the bug.
 
 <table>
 <thead>
@@ -126,6 +129,9 @@ Give the tool that needs approval to the agent that the handler runs, or run the
 
 > [!WARNING]
 > Don't remove `NeedsApproval` to make the report go away. The tool would then run, and nobody would be asked.
+
+> [!NOTE]
+> Reported upstream as [#943](https://github.com/laravel/go-framework/issues/943).
 
 <table>
 <thead>

@@ -20,6 +20,9 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 The framework says that the application has no services of the type, and to build them, though the application does build them. So the report is in the analyzer's own words.
 
+> [!NOTE]
+> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>

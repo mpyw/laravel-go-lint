@@ -67,6 +67,9 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
 
+> [!NOTE]
+> Reported upstream as [#936](https://github.com/laravel/go-framework/issues/936).
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>

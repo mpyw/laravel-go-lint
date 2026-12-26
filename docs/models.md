@@ -562,6 +562,9 @@ These writes compile, and return no error. The framework says nothing about them
 
 Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
 
+> [!NOTE]
+> Fixed in the framework by [#820](https://github.com/laravel/go-framework/pull/820) for a map, a slice, or a pointer, and not released yet. v0.5.0 still has the bug. A text or a number, as below, is still left out.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>

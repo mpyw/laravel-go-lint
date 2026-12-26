@@ -417,6 +417,9 @@ A job may be both listed and dispatched. When its `Handle` can't be called, the 
 
 ⚠️ These methods are optional, so the framework says nothing when a value lacks one. The job runs as if it weren't there. It lacks one with a pointer receiver, and the framework doesn't find a `JobOptions` or a `DebounceID` with another signature than its own either.
 
+> [!NOTE]
+> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, each of these mistakes stops the boot.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -897,6 +900,9 @@ The analyzer reads the `Handle` and `Failed` of a type that its package dispatch
 The `Catch` of a chain takes a callback: a type with a method `Catch`, which runs when a job of the chain fails for good. It takes a job as well, and says nothing. When a job of the chain fails, the callback doesn't run, and nothing tells why.
 
 A batch looks up the method when it is dispatched. So the dispatch returns an error, and the report is that error. It ends with a hint of the linter's in parentheses, when the reason isn't in the framework's words.
+
+> [!NOTE]
+> Reported upstream as [#937](https://github.com/laravel/go-framework/issues/937), for the chain.
 
 <table>
 <thead>
@@ -1668,6 +1674,9 @@ A step that fails after its mail was sent sends it again when it is tried again,
 #### A method that the framework never calls
 
 ⚠️ The framework says nothing when a value lacks one of these, or when a `WorkflowOptions` has another signature than its own. The workflow runs as if the method weren't there. Without `WorkflowOptions`, for example, it has no queue of its own.
+
+> [!NOTE]
+> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, each of these mistakes stops the boot.
 
 <table>
 <thead>

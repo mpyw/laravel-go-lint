@@ -401,6 +401,9 @@ A use of such a function that isn't a call, as in `read := auth.User[Team]`, is 
 
 The framework gives no message, so the report is in the linter's own words. In the examples, `UpdateTeam` is a policy function that gives an `auth.Ability[Member]`.
 
+> [!NOTE]
+> Reported upstream: `auth.Validate` returns no error for a wrong password ([#934](https://github.com/laravel/go-framework/issues/934)), and the errors of `urls.Verify` have no status ([#939](https://github.com/laravel/go-framework/issues/939)).
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -541,6 +544,9 @@ A query that finds one model, such as `First` or `model.Find`, gives a `*db.NotF
 The report is in our words, since the framework's 404 says nothing about the lookup.
 
 A method is reported once `laravel.Users` is given its type. In the package that declares the method, the report is at the `return`. In any other, it is at the call of `laravel.Users`, and names the method, such as `accounts.Users.Find`.
+
+> [!NOTE]
+> Reported upstream as [#942](https://github.com/laravel/go-framework/issues/942).
 
 <table>
 <thead>

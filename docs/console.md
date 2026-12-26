@@ -26,6 +26,9 @@ A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `L
 
 The framework says nothing about the mistake, so the report is in the analyzer's own words.
 
+> [!NOTE]
+> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, each of these mistakes stops the boot.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
