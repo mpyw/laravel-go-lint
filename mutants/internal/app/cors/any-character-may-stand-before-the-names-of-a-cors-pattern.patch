@@ -1,0 +1,16 @@
+any character may stand before the names of a CORS pattern
+
+Check: go test -count=1 ./internal/app/cors
+
+diff --git a/internal/app/cors/cors.go b/internal/app/cors/cors.go
+--- a/internal/app/cors/cors.go
++++ b/internal/app/cors/cors.go
+@@ -444,7 +444,7 @@ var written = func() *regexp.Regexp {
+ 	group := func(of string) string { return `\((?:\?:)?` + of + `(?:\|` + of + `)*\)` }
+ 
+ 	return regexp.MustCompile(`^(\^?)((?:https\?|https?):(?://|\\/\\/))?` +
+-		`(\.\*|(?:` + wild + `\\\.|` + `\((?:\?:)?` + wild + `\\\.\)[?*]?|` + group(word+`\\\.`) + `\??)?(?:` + group(word) + `\\\.)?)` +
++		`(\.\*|\.?(?:` + wild + `\\\.|` + `\((?:\?:)?` + wild + `\\\.\)[?*]?|` + group(word+`\\\.`) + `\??)?(?:` + group(word) + `\\\.)?)` +
+ 		`(` + word + `(?:\\\.` + word + `)+|localhost)` +
+ 		`(` + port + `|` + group(port) + `\??)?(\.\*)?(\$?)$`)
+ }()

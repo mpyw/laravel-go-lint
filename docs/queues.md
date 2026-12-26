@@ -2696,7 +2696,7 @@ func (w Remind) Handle(run *workflow.Run) error {
 ```
 
 </td>
-<td>The run may end before it sleeps. Only the statements of <code>Handle</code> that every run goes through are read, up to the first that can return without an error. So a send under an <code>if</code>, in a loop, or in another function isn't reported, nor is one in a <code>Handle</code> with a <code>goto</code> or a named result, or in one that the package calls itself.</td>
+<td>The run may end before it sleeps. Only the statements of a <code>Handle</code> that returns only an error are read, those that every run goes through, up to the first that can return without an error. So a send under an <code>if</code>, in a loop, or in another function isn't reported, nor is one in a <code>Handle</code> with a <code>goto</code> or a named result, or in one that the package calls itself.</td>
 </tr>
 </tbody>
 </table>
