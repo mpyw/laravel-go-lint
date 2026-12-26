@@ -1,0 +1,16 @@
+the provider of a hint forgets the column of the login
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/auth/setup/setup.go b/internal/auth/setup/setup.go
+--- a/internal/auth/setup/setup.go
++++ b/internal/auth/setup/setup.go
+@@ -509,7 +509,7 @@
+ 	case !g.agree(user) || len(all) > 0 && all[0].Login != "":
+ 		return ""
+ 	case len(all) > 0 && all[0].Username != "":
+-		return fmt.Sprintf("%s, and its ModelUsers the Username %q", advice, all[0].Username)
++		return fmt.Sprintf("%s", advice)
+ 	}
+ 
+ 	return advice
