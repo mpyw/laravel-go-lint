@@ -1,0 +1,16 @@
+a workflow's methods are a job's
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -154,7 +154,7 @@
+ 	}
+ 	workflows = kind{
+ 		list:      "Workflows",
+-		workflows: true,
++		workflows: false,
+ 		words:     "%s isn't a workflow the application knows: add %s{} to laravel.Options.Workflows",
+ 		do:        "start",
+ 		values:    dispatch.Workflows,

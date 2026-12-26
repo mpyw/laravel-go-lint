@@ -1,0 +1,16 @@
+a job whose options have a pointer receiver has no want
+
+Check: cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnotherFormFailsEachDispatch ./oracle
+
+diff --git a/testdata/queue/optional/optional.go b/testdata/queue/optional/optional.go
+--- a/testdata/queue/optional/optional.go
++++ b/testdata/queue/optional/optional.go
+@@ -333,7 +333,7 @@
+ // fails on an application that doesn't know the job, and none that lists it boots.
+ var Dispatches = []Case{
+ 	{Retried{}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Retried{ID: 1}) // want `every dispatch of optional\.Retried fails, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
++		_, err := queue.Dispatch(ctx, Retried{ID: 1})
+ 		return err
+ 	}},
+ 	{Watched{}, func(ctx context.Context) error {

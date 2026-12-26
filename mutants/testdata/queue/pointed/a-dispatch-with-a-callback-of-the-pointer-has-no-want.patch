@@ -1,0 +1,16 @@
+a dispatch with a callback of the pointer has no want
+
+Check: cd testdata && go test -count=1 -run TestADispatchWithACallbackOfThePointerFails ./oracle
+
+diff --git a/testdata/queue/pointed/pointed.go b/testdata/queue/pointed/pointed.go
+--- a/testdata/queue/pointed/pointed.go
++++ b/testdata/queue/pointed/pointed.go
+@@ -54,7 +54,7 @@
+ // fails on an application that doesn't know the type, and none that lists it boots.
+ var Cases = []Case{
+ 	{Ended{}, func(ctx context.Context) error {
+-		_, err := queue.OnQueue("slow").Batch(Import{}).Then(Ended{}).Dispatch(ctx) // want `every dispatch with the callback pointed\.Ended fails, since its Then method has a pointer receiver and the callback is a value: give the method a value receiver$`
++		_, err := queue.OnQueue("slow").Batch(Import{}).Then(Ended{}).Dispatch(ctx)
+ 		return err
+ 	}},
+ 	{Ended{}, func(ctx context.Context) error {

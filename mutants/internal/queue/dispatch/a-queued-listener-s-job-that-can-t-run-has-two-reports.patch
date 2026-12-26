@@ -1,0 +1,16 @@
+a queued listener's job that can't run has two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -152,7 +152,7 @@
+ func (v Value) InList() bool {
+ 	_, pointer := types.Unalias(v.Type).(*types.Pointer)
+ 
+-	return v.How == Listed || v.How == Heard && !pointer && jobtype.IsJob(v.Type)
++	return v.How == Listed || v.How == Heard && !pointer
+ }
+ 
+ // Jobs returns the jobs of the package, in the order of its source.

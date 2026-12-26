@@ -278,7 +278,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Methods, such as `BroadcastWith`, that Laravel refuses or ignores, and listeners that never run |
+| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Methods, such as `BroadcastWith`, that are refused or ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | [Mail and notifications](docs/mail.md) | [`notification`](docs/mail.md#notification) | Notifications that can't be delivered |
 | | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay, a queue, or tries that `Send` ignores |

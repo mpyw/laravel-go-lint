@@ -1,0 +1,16 @@
+a pointer that a report says to list has a report of its form
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -117,7 +117,7 @@
+ 	}
+ 
+ 	return slices.DeleteFunc(slices.Clone(values), func(value dispatch.Value) bool {
+-		return slices.Contains(found.Listed, jobtype.Name(value.Type)) || found.has(value)
++		return slices.Contains(found.Listed, jobtype.Name(value.Type))
+ 	})
+ }
+ 

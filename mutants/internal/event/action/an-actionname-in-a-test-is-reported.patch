@@ -6,7 +6,7 @@ diff --git a/internal/event/action/action.go b/internal/event/action/action.go
 --- a/internal/event/action/action.go
 +++ b/internal/event/action/action.go
 @@ -212,7 +212,7 @@
- // for the name (slack/action.go:333). The method may be one of a type that is
+ // for the name (slack/action.go:336). The method may be one of a type that is
  // no action.
  func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
 -	if !strings.Contains(name, "#") || dispatch.InTest(r.pass, fd.Pos()) {

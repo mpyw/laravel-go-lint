@@ -3,16 +3,13 @@ the signature of AtDispatch isn't checked
 Check: go test -count=1 ./event
 
 diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
-index 7454e7de453b..036a15085ae8 100644
 --- a/internal/event/optional/optional.go
 +++ b/internal/event/optional/optional.go
-@@ -139,8 +139,7 @@
- 			if isBroadcast(e.Type) && first(e.Type, m) {
+@@ -129,7 +129,6 @@
+ 		for _, m := range []method{broadcasts, atDispatch} {
+ 			if e.Dispatched && first(e.Type, m) {
  				reportReceiver(pass, e.Type, m, "event", e.At)
- 				if !declaredByEvent(e.Type, m) {
--					reportSignature(pass, e.Type, m, e.At)
--				}
-+					}
+-				reportSignature(pass, e.Type, m, e.At)
  			}
  		}
- 		for _, m := range []method{broadcasts, atDispatch} {
+ 	}
