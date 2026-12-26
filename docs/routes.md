@@ -1501,7 +1501,7 @@ _ = laravel.Routes{Web: Web}
 </tbody>
 </table>
 
-The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
+The API routes of a package, which it gives to `app.API`, aren't checked either: the application sets their prefix. Nor are those of an application whose package sets `APIPrefix` after the `laravel.Routes`. The cases are in [`handled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go), [`handlers.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go), and [`mounts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go).
 
 <table>
 <thead>
@@ -1519,7 +1519,7 @@ _ = laravel.Options{Routes: laravel.Routes{Web: web}}
 ```
 
 </td>
-<td>A page that emails link to is read in a function that is given by its name or as a literal, not through a variable, and not in a helper that such a function calls. Nor are the API routes of a package, since the application's <code>APIPrefix</code> may have the parameter</td>
+<td>A page that emails link to is read in a function that is given by its name or as a literal, not through a variable, and not in a helper that such a function calls. Nor are the API routes of a package, since the application's <code>APIPrefix</code> may have the parameter, or those of an application whose package sets <code>APIPrefix</code> after the literal</td>
 </tr>
 </tbody>
 </table>

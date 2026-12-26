@@ -447,7 +447,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
 			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Routes" {
 				return
 			}
-			prefixes := pagesPrefixes(pass.TypesInfo, n)
+			prefixes := pagesPrefixes(pass, n)
 			for i, e := range n.Elts {
 				field := pass.TypesInfo.TypeOf(n).Underlying().(*types.Struct).Field(i).Name()
 				if pair, ok := e.(*ast.KeyValueExpr); ok {

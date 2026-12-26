@@ -14,6 +14,7 @@ import (
 
 	"example.com/app/auth/linked"
 	"example.com/app/auth/linked/linkedpackage"
+	"example.com/app/auth/linked/reassigned"
 )
 
 // The pages that auth's emails link to are reported as routetable's, not as an area of the
@@ -38,6 +39,7 @@ func TestTheApplicationRefusesAPageWithoutItsParameter(t *testing.T) {
 		{options: linked.Hosted},
 		{options: linked.Mounted},
 		{options: linked.Renamed},
+		{options: reassigned.Options},
 		{options: func() laravel.Options { return laravel.Options{Packages: []laravel.Package{linkedpackage.Package{}}} }, routes: []any{linkedpackage.Package.Register}},
 	}
 	for i, c := range cases {

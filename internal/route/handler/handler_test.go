@@ -1,8 +1,6 @@
 package handler_test
 
 import (
-	"bytes"
-	"go/token"
 	"go/types"
 	"path/filepath"
 	"slices"
@@ -12,9 +10,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/gcexportdata"
 	"golang.org/x/tools/go/packages"
 
+	"github.com/mpyw/laravel-go-lint/internal/program/vetted"
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/reads"
@@ -96,14 +94,14 @@ func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports
 		if strings.HasPrefix(path, "example.com/app/") {
 			fact, _ := factOf(t, imported)
 			direct = append(direct, analysis.PackageFact{Package: imported.Types, Fact: fact})
-			imported.Types.SetImports(exported(t, imported).Imports())
+			imported.Types.SetImports(vetted.Exported(t, imported).Imports())
 		}
 		imports = append(imports, imported.Types)
 	}
 	// Another package may have left it with those of its export data.
 	pkg.Types.SetImports(imports)
 	fact := &handler.Fact{}
-	reports, err := handler.Analyzer.Run(&analysis.Pass{
+	result, err := handler.Analyzer.Run(&analysis.Pass{
 		Analyzer:          handler.Analyzer,
 		Fset:              pkg.Fset,
 		Files:             pkg.Syntax,
@@ -117,20 +115,5 @@ func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports
 		t.Fatal(err)
 	}
 
-	return fact, reports.(handler.Reports)
-}
-
-// exported is a package as one that imports it reads it from its export data.
-func exported(t *testing.T, pkg *packages.Package) *types.Package {
-	t.Helper()
-	var data bytes.Buffer
-	if err := gcexportdata.Write(&data, pkg.Fset, pkg.Types); err != nil {
-		t.Fatal(err)
-	}
-	read, err := gcexportdata.Read(&data, token.NewFileSet(), map[string]*types.Package{}, pkg.PkgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return read
+	return fact, result.(handler.Result).Reports
 }

@@ -62,8 +62,10 @@ type pagesHandover struct {
 
 // pagesPrefixes are the prefixes that a laravel.Routes literal puts before the paths of the
 // routes of each of its functions (router.go:23-50). The API routes have APIPrefix before
-// them, which is left out when the literal has one that isn't a constant.
-func pagesPrefixes(info *types.Info, literal *ast.CompositeLit) map[string]string {
+// them, which is left out when the literal has one that isn't a constant, or the package sets
+// it elsewhere.
+func pagesPrefixes(pass *analysis.Pass, literal *ast.CompositeLit) map[string]string {
+	info := pass.TypesInfo
 	prefixes := map[string]string{"Web": "", "Bare": ""}
 	fields := info.TypeOf(literal).Underlying().(*types.Struct)
 	api, known := "", true
@@ -78,7 +80,7 @@ func pagesPrefixes(info *types.Info, literal *ast.CompositeLit) map[string]strin
 			api, known = registration.Text(info, e)
 		}
 	}
-	if known {
+	if known && !registration.SetsPrefix(pass) {
 		prefixes["API"] = "/" + strings.Trim(cmp.Or(api, "/api"), "/")
 	}
 
