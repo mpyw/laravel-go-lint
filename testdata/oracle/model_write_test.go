@@ -119,19 +119,21 @@ func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
 // is the call's only value.
 func TestAnUpdatedAtIsWrittenWithAnotherValue(t *testing.T) {
 	at := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
-	for _, c := range []struct {
-		update func(context.Context, *held.Stamped, time.Time) error
-		writes bool
-	}{{held.Dates, true}, {held.Date, false}} {
+	for i, update := range []func(context.Context, *held.Stamped, time.Time) error{held.Date, held.Dates} {
+		file, line := placeOf(update)
+		reported := len(wantsAt(t, file, line)) > 0
+		if reported != (i == 0) {
+			t.Errorf("%s:%d has a want: %t", file, line, reported)
+		}
 		ctx := writeContext(t)
 		post, err := model.Find[held.Stamped](ctx, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := c.update(ctx, &post, at); err != nil {
+		if err := update(ctx, &post, at); err != nil {
 			t.Fatal(err)
 		}
-		if row, err := model.Find[held.Stamped](ctx, 1); err != nil || row.UpdatedAt.Equal(at) != c.writes {
+		if row, err := model.Find[held.Stamped](ctx, 1); err != nil || row.UpdatedAt.Equal(at) == reported {
 			t.Errorf("the updated_at of the row is %s, with the error %v", row.UpdatedAt, err)
 		}
 	}

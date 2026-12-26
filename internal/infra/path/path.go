@@ -11,7 +11,6 @@ import (
 	"go/types"
 	"io/fs"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 
@@ -171,11 +170,11 @@ func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error
 }
 
 // elements gives the elements of a literal of a slice, which the framework checks in
-// their order. It gives none of another expression, or of a literal with an index, whose
-// elements may have another order.
+// their order, and none of another expression. One with an index isn't read, since text
+// gives unknown for it.
 func elements(e ast.Expr) []ast.Expr {
 	literal, ok := ast.Unparen(e).(*ast.CompositeLit)
-	if !ok || slices.ContainsFunc(literal.Elts, func(e ast.Expr) bool { _, keyed := e.(*ast.KeyValueExpr); return keyed }) {
+	if !ok {
 		return nil
 	}
 
