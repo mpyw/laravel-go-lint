@@ -3,15 +3,15 @@ the Commands of any type registers commands
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 7b94687d9732..078bc87f842a 100644
+index 157f74717560..e0db1c392c66 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -250,7 +250,7 @@
- 		return dispatch.Elements(info, lit)
+@@ -316,7 +316,7 @@ func commandsIn(info *types.Info, cur inspector.Cursor) (commands []ast.Expr, fr
+ 		return dispatch.Elements(info, lit), from
  	}
- 	call := n.(*ast.CallExpr)
+ 	call := cur.Node().(*ast.CallExpr)
 -	if fn := typeutil.StaticCallee(info, call); fn == nil || fn.FullName() != "(*go.laravel.com.Registrar).Commands" {
 +	if fn := typeutil.StaticCallee(info, call); fn == nil {
- 		return nil
+ 		return nil, ""
  	}
  
