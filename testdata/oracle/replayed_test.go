@@ -1,7 +1,6 @@
 package oracle_test
 
 import (
-	"context"
 	"fmt"
 	"log/slog"
 	"reflect"
@@ -13,34 +12,25 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/mail"
-	"go.laravel.com/model"
+	"go.laravel.com/mailtest"
+	"go.laravel.com/smstest"
 	"go.laravel.com/workflow"
 
 	"example.com/app/queue/replayed"
 )
 
-// counted is a mail.Transport that counts the emails.
-type counted struct{ sent *int }
-
-func (c counted) Send(context.Context, *mail.Email) error {
-	*c.sent++
-
-	return nil
-}
-
 // TestWorkOutsideAStepRunsAgain runs each workflow of package replayed to its end, over
-// the sleeps and the waits of each. One with a want does its work twice or more.
+// its sleeps. One with a want sends each message that has one twice or more, and one of the
+// right ones sends once at most.
 func TestWorkOutsideAStepRunsAgain(t *testing.T) {
 	for i, flow := range slices.Concat(replayed.Cases, replayed.Right) {
 		t.Run(fmt.Sprintf("%T", flow), func(t *testing.T) {
-			sent := 0
-			options := laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler), Workflows: []any{flow}, Mailers: map[string]mail.Transport{"count": counted{&sent}}}
-			options.Config.Mail.Mailer = "count"
+			options := laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler), Workflows: []any{flow}}
 			options.Config.Queue.Default = "sync"
 			client := laraveltest.New(t, options)
+			emails, texts := mailtest.New(client), smstest.New(client)
 			ctx := client.Context()
-			for _, statement := range []string{"create table stats (id integer primary key, count integer not null, marked integer not null default 0, winner_id integer, owner_id integer not null default 0)", "insert into stats (id, count) values (1, 0)"} {
+			for _, statement := range []string{"create table stats (id integer primary key, count integer not null, marked integer not null default 0)", "insert into stats (id, count) values (1, 0)"} {
 				if _, err := db.Exec(ctx, statement); err != nil {
 					t.Fatal(err)
 				}
@@ -50,33 +40,29 @@ func TestWorkOutsideAStepRunsAgain(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for range 10 {
-				_, _ = workflow.Resume(ctx, replayed.Approved, true)
+			for range 5 {
 				client.Travel(48 * time.Hour)
 				if err := workflow.From(ctx).Advance(ctx, id, nil); err != nil {
 					t.Fatal(err)
 				}
 			}
-			stat, err := model.Find[replayed.Stat](ctx, 1)
-			if err != nil {
-				t.Fatal(err)
-			}
-			count := int(stat.Count)
-			name := reflect.TypeOf(flow).Name()
-			// A want in the Handle of a workflow says that it does its work again.
+			// A want in the Handle of a workflow says that it sends again.
 			method, _ := reflect.TypeOf(flow).MethodByName("Handle")
 			file, line := placeOf(method.Func.Interface())
-			if wants := len(wantsWithin(t, file, line)); wants != map[bool]int{true: 1}[i < len(replayed.Cases)] {
-				t.Errorf("%d wants in the Handle of %s", wants, name)
+			wants := len(wantsWithin(t, file, line))
+			if (wants > 0) != (i < len(replayed.Cases)) {
+				t.Errorf("there are %d wants in the Handle", wants)
 			}
-			done := sent + count
-			t.Log(name, done)
-			if i < len(replayed.Cases) {
-				if done < 2 {
-					t.Errorf("the analyzer reports the workflow, which does its work %d times", done)
+			sent := []int{len(emails.Emails()), len(emails.QueuedEmails()), len(texts.Sent()), len(texts.Queued())}
+			t.Log(sent)
+			again := 0
+			for _, n := range sent {
+				if n > 1 {
+					again++
 				}
-			} else if done > 1 && name != "Looping" {
-				t.Errorf("the workflow does its work %d times, and has no report", done)
+			}
+			if again != wants {
+				t.Errorf("%v messages are sent, and %d of them have a report", sent, wants)
 			}
 		})
 	}

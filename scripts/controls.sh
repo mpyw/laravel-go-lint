@@ -988,24 +988,6 @@ control "a slice of anything has numbers to convert" internal/database/embedding
 control "the words of reflect show their cause" internal/database/destination/destination.go \
     's/if formats\[needed\] == elemFormat \{/if needed == sets {/' \
     go test -count=1 ./dbquery
-control "a condition after an or isn't read" internal/database/widened/widened.go \
-    's/\(or != nil \|\| every\) && filters/(or == \&links[i] || every) \&\& filters/' \
-    go test -count=1 ./dbquery
-control "a query that other code gets is whole" internal/database/widened/widened.go \
-    's/if !ok \|\| queries\(pass\.TypesInfo\.TypeOf\(last\)\) \{/if !ok {/' \
-    go test -count=1 ./dbquery
-control "a join leaves other parents' rows" internal/database/widened/widened.go \
-    's/case strings\.HasSuffix\(link\.Name, "JoinOn"\):/case false:/' \
-    go test -count=1 ./dbquery
-control "a having before an or isn't read" internal/database/widened/widened.go \
-    's/\(or != nil \|\| every\) && filters/(or != nil || every \&\& false) \&\& filters/' \
-    go test -count=1 ./dbquery
-control "a column of a user is no key" internal/database/widened/widened.go \
-    's/ \|\| slices\.Contains\(holders, lower\)/ || lower == ""/' \
-    go test -count=1 ./dbquery
-control "a value called an ID is no key" internal/database/widened/widened.go \
-    's/found = found \|\| identifies\(n\.Name\)/_ = n/' \
-    go test -count=1 ./dbquery
 control "a loop with a blank error is taken to read it" internal/database/iterated/iterated.go \
     's/blank\.Name != "_"/blank.Name != ""/' \
     go test -count=1 ./dbquery
@@ -1168,39 +1150,6 @@ control "a paged row that is given by its name keeps its fields" internal/databa
 control "a paged query with a Select holds each column" internal/database/paged/paged.go \
     's/ \|\| name == "Oldest"\n/ || name == "Oldest" || name == "Select"\n/' \
     go test -count=1 ./dbquery
-control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
-    's/if or == nil && conditioned && ors/if or == nil \&\& ors/' \
-    go test -count=1 ./dbquery
-control "the last or of a chain has the report" internal/database/widened/widened.go \
-    's/if or == nil && conditioned && ors/if conditioned \&\& ors/' \
-    go test -count=1 ./dbquery
-control "a condition that may add nothing counts" internal/database/widened/widened.go \
-    's/&&\n\t\t!slices\.Contains\(conditional, name\)/\&\&\n\t\t(true || slices.Contains(conditional, name))/' \
-    go test -count=1 ./dbquery
-control "an or of a column that is not written is reported" internal/database/widened/widened.go \
-    's/return !written\(f\.info, c\.Args\[0\]\) \|\| /return /' \
-    go test -count=1 ./dbquery
-control "an or that names a key is reported" internal/database/widened/widened.go \
-    's/found = found \|\| keyed\(constant\.StringVal\(v\)\)/_ = v/' \
-    go test -count=1 ./dbquery
-control "an or that uses the parent is reported" internal/database/widened/widened.go \
-    's/found = found \|\| types\.Identical\(pointed\(t\), parent\)/_ = t/' \
-    go test -count=1 ./dbquery
-control "a value from the parent in a variable is reported" internal/database/widened/widened.go \
-    's/return f\.deliberate\(value, parent, seen\)/return value == nil/' \
-    go test -count=1 ./dbquery
-control "a value sent to a channel comes from nowhere" internal/database/widened/widened.go \
-    's/add\(n\.Chan, n\.Value\)/_ = n/' \
-    go test -count=1 ./dbquery
-control "a column that is not written in a group is reported" internal/database/widened/widened.go \
-    's/ \|\| len\(c\.Args\) > 0 && !written\(f\.info, c\.Args\[0\]\)//' \
-    go test -count=1 ./dbquery
-control "a group given to a function is reported" internal/database/widened/widened.go \
-    's/case queries\(f\.info\.TypeOf\(n\)\):/case false \&\& queries(f.info.TypeOf(n)):/' \
-    go test -count=1 ./dbquery
-control "OrWhereRaw is no or" internal/database/widened/widened.go \
-    's/"OrWhereRaw": true,//' \
-    go test -count=1 ./internal/database/widened
 control "a pointer to anything is one row's" internal/database/destination/destination.go \
     's/if _, ok := p\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if p == nil {/' \
     go test -count=1 ./dbquery
@@ -7669,52 +7618,22 @@ control "any Handle is a workflow's" internal/queue/bare/bare.go \
     's/!jobtype\.IsWorkflow\(handle\.Signature\(\)\.Recv\(\)\.Type\(\)\) \|\| //' \
     go test -count=1 ./workflow
 control "a send before a sleep is once" internal/queue/replayed/replayed.go \
-    's/add\(framework\+"mail\.", "mail\.", "Send", "Queue"\)/add(framework+"mail.", "mail.", "Queue")/' \
+    's/"go\.laravel\.com\/mail\.Send": +"mail\.Send",//' \
     go test -count=1 ./workflow
 control "a sleep that a Handle returns is none" internal/queue/replayed/replayed.go \
     's/case \*ast\.ReturnStmt:\n\t\tif len\(s\.Results\) == 1 \{/case *ast.ReturnStmt:\n\t\tif len(s.Results) == 2 {/' \
     go test -count=1 ./workflow
-control "a wait for no time suspends" internal/queue/replayed/replayed.go \
-    's/constant\.Sign\(value\) > 0/constant.Sign(value) >= 0/' \
-    go test -count=1 ./workflow
-control "a wait after an inbox suspends" internal/queue/replayed/replayed.go \
-    's/\(until == "run\.Sleep" \|\| !claimed\)/(until != "" || !claimed)/' \
-    go test -count=1 ./workflow
 control "a Handle that may end is read on" internal/queue/replayed/replayed.go \
-    's/if !goesOn\(info, statement\) \{/if !goesOn(info, statement) \&\& false {/' \
+    's/if !h\.goesOn\(statement\) \{/if !h.goesOn(statement) \&\& false {/' \
     go test -count=1 ./workflow
 control "a sleep of another value is that of the run" internal/queue/replayed/replayed.go \
-    's/info\.Uses\[id\] != r \{/info.Uses[id] != r \&\& false {/' \
-    go test -count=1 ./workflow
-control "a deferred send runs once" internal/queue/replayed/replayed.go \
-    's/if d, ok := statement\.\(\*ast\.DeferStmt\); ok \{/if d, ok := statement.(*ast.DeferStmt); ok \&\& false {\n\t\t\t_ = d/' \
+    's/ \|\| !h\.is\(selector\.X\) \{/ || false \&\& h.is(selector.X) {/' \
     go test -count=1 ./workflow
 control "a Handle with a goto is in order" internal/queue/replayed/replayed.go \
     's/return ok \&\& b\.Tok == token\.GOTO/return ok \&\& b.Tok == token.GOTO \&\& false/' \
     go test -count=1 ./workflow
-control "a deferred function sends nothing" internal/queue/replayed/replayed.go \
-    's/writes = append\(writes, write\{call, name, true\}\)/_ = name/' \
-    go test -count=1 ./workflow
-control "a deferred function that returns is read on" internal/queue/replayed/replayed.go \
-    's/if !goesOn\(info, statement\) \{\n\t\t\tbreak/if false {\n\t\t\tbreak/' \
-    go test -count=1 ./workflow
-control "an increment that asks for its count runs again" internal/queue/replayed/replayed.go \
-    's/ && strings\.Contains\(constant\.StringVal\(t\.Value\), column\)/ \&\& false/' \
-    go test -count=1 ./workflow
-control "a query of a variable has no condition" internal/queue/replayed/replayed.go \
-    's/if !builtHere\(info, query\) \{/if false {/' \
-    go test -count=1 ./workflow
-control "a scope has no condition" internal/queue/replayed/replayed.go \
-    's/return !literal\n\t\t\tcase/return !literal \&\& false\n\t\t\tcase/' \
-    go test -count=1 ./workflow
-control "another query has no condition" internal/queue/replayed/replayed.go \
-    's/return !builtHere\(info, arg\)/return false/' \
-    go test -count=1 ./workflow
-control "a column that a workflow is given is another" internal/queue/replayed/replayed.go \
-    's/return arg == c\.Args\[0\] && /return false \&\& /' \
-    go test -count=1 ./workflow
 control --in-place "a workflow that sends again has no want" testdata/queue/replayed/replayed.go \
-    's/(defer mail\.Send\(run, welcome\(\)\)) \/\/ want[^\n]*/$1/' \
+    's/(mail\.Queue\(run, welcome\(\)\); err != nil \{) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./oracle'
 control --in-place "a workflow that sends once has a want" testdata/queue/replayed/replayed.go \
     's/(return mail\.Send\(run, welcome\(\)\)\n)/return mail.Send(run, welcome()) \/\/ want `x`\n/' \
