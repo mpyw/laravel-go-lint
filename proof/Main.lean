@@ -414,8 +414,8 @@ def routeProblem (p : Option Route.Path.Problem) : Json :=
 
 /-- A type of a form, `formTypes` in `internal/validation/form/lean_test.go`:
 its `kind`, with the type it holds, `of`, or what the walk reads of a
-struct. `analyze` doesn't read what the framework does with the struct's other
-problems, `fails` and `scalarFails`. -/
+struct. `analyze` doesn't read what the framework does with the struct's
+embedded types, `fails` and `scalarFails`. -/
 def formNode (j : Json) : Except String Validation.Walk.Node := do
   match (← j.getObjValAs? String "kind") with
   | "leaf" => return .leaf
@@ -423,18 +423,24 @@ def formNode (j : Json) : Except String Validation.Walk.Node := do
   | "sometimes" => return .sometimes (← j.getObjValAs? Nat "of")
   | "wrap" => return .wrap (← j.getObjValAs? Nat "of")
   | "struct" =>
+    let check : Validation.Walk.Embeds := match (← j.getObjVal? "check") with
+      | .null => .goesOn
+      | k => match k.getNat? with
+        | .ok k => .panics k
+        | .error _ => .stops
     return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds",
                      fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",
                      text := ← j.getObjValAs? Bool "text", refuses := ← j.getObjValAs? Bool "refuses",
-                     fails := false, doubt := ← j.getObjValAs? Bool "doubt",
-                     scalarFails := false, scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }
+                     fails := none, check,
+                     scalarFails := false, scalarReports := ← j.getObjValAs? Bool "scalarReports", scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }
   | other => throw s!"unknown kind of type {other}"
 
 /-- `Validation.Walk.analyze` on a form of type 0: clean, other, or stuck, or
 the number of the misplaced Sometimes, or, in a list, that of the struct whose
 `Rules` method is refused, or of the one with two fields of one name, after
 "twice", or of the one with a name with path syntax and the field's place, after
-"syntax". -/
+"syntax", or, after "embed", of a struct with a refused embedded type and the
+field's place, or, after "scalar", of a struct that reads text. -/
 def formWalk (j : Json) : Except String Json := do
   let types := (← (← j.getObjValAs? (List Json) "types").mapM formNode).toArray
   let w : Validation.Walk.World := fun t => types.getD t .leaf
@@ -445,6 +451,8 @@ def formWalk (j : Json) : Except String Json := do
     | .refused t => toJson [t]
     | .twice t => toJson [toJson "twice", toJson t]
     | .badName t k => toJson [toJson "syntax", toJson t, toJson k]
+    | .embed t k => toJson [toJson "embed", toJson t, toJson k]
+    | .scalar t => toJson [toJson "scalar", toJson t]
     | .other => "other"
     | .stuck => "stuck"
 

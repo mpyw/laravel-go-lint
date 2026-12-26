@@ -128,7 +128,7 @@ func oracleRun(t *testing.T, packages []genPackage, more func(i int) string, src
 }
 
 // oracleWords matches the panics that a Problem holds.
-var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded (non-struct type|pointer struct|interface)|cannot bind request input into) .*|web: field .* has (unbindable|unknown transform|transform) .*)$`)
+var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as (func \(\*|Rules\(\)).*|JSON name .*|(unexported )?embedded .* defines Rules.*|nested struct .* defines Rules.*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded (non-struct type|pointer struct|interface)|cannot bind request input into) .*|web: field .* has (unbindable|unknown transform|transform) .*)$`)
 
 // oracleWalk is what a call of the framework is held to: the problem that the
 // analyzer finds in t, and whether its walks of t stop before their end.
@@ -150,14 +150,13 @@ func oracleValidate(t types.Type) (*Problem, bool) {
 // walks find to their panics:
 //
 //   - A Sometimes, a Rules or an Authorize method, one that would run on nil
-//     included, a JSON name, or a field that input can't bind to that they find is
+//     included, or that an embedded type or a scalar has, a JSON name, or a field that input can't bind to that they find is
 //     the panic, whole. For a generic form, whose type parameter the walk doesn't
 //     know, it is that of an instance.
 //   - When the walks end without one, BindInto doesn't panic in such words, and
 //     the other two don't panic at all.
-//   - When a walk stops on a doubt, it reports nothing. Most of these
-//     forms make the two panic in other words, and none of them is a
-//     form that the walk calls clean.
+//   - When a walk stops on a doubt, it reports nothing, and none of these
+//     forms is one that the walk calls clean.
 //
 // It runs the framework, so it builds with the schemaoracle tag, and needs
 // go.laravel.com in the module cache.
@@ -224,6 +223,10 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 						}
 					case found.name != "":
 						kind += " syntax"
+					case found.format == textRules:
+						kind += " scalar"
+					case found.format != "":
+						kind += " embed"
 					default:
 						kind += " found"
 					}
@@ -249,7 +252,9 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			}
 		}
 	})
-	genFloor(t, seeds, counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request nil", "request clean", "request doubt, and other words", "request doubt, and a problem of ours first",
-		"validate found", "validate refused", "validate twice", "validate syntax", "validate clean", "validate doubt, and other words",
-		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
+	genFloor(t, seeds, counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request nil", "request clean", "request doubt, and nothing", "request doubt, and a problem of ours first",
+		"validate found", "validate refused", "validate twice", "validate syntax", "validate embed", "validate scalar",
+		"validate clean", "validate doubt, and nothing", "request embed", "request scalar",
+		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request",
+		"embedded hidden", "text field")
 }

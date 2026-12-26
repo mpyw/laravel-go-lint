@@ -78,6 +78,34 @@ type (
 	}
 )
 
+// The types with a Rules method that a form embeds or holds.
+type (
+	hidden struct{ H int }
+	deeper struct{ hidden }
+	Shown  struct{ S int }
+	labels []int
+	Labels []string
+	ruler  interface{ Rules() validation.Rules }
+	Right  interface{ Rules() validation.Rules }
+	Lists  interface{ Rules() []validation.Rule }
+	Takes  interface{ Rules(int) validation.Rules }
+	Asking interface {
+		Rules(*web.Request) (validation.Rules, error)
+	}
+	Texted struct{ Value string }
+	Zipped struct{ Shown }
+	named  struct{ Rules int }
+)
+
+func (*hidden) Rules() validation.Rules { return validation.Rules{} }
+func (*Shown) Rules() validation.Rules  { return validation.Rules{} }
+func (labels) Rules() validation.Rules  { return validation.Rules{} }
+func (Labels) Rules() validation.Rules  { return validation.Rules{} }
+func (*Texted) Rules() validation.Rules { return validation.Rules{} }
+
+func (*Texted) UnmarshalText([]byte) error { return nil }
+func (*Zipped) UnmarshalText([]byte) error { return nil }
+
 func (Guard) Authorize(*web.Request) error  { return nil }
 func (*Desk) Authorize(*web.Request) error  { return nil }
 func (Ignored) Authorize() error            { return nil }
@@ -96,6 +124,12 @@ func (*Stamp) UnmarshalText([]byte) error  { return nil }
 // genAuthorizers are the types with an Authorize method that a form embeds.
 var genAuthorizers = []string{
 	"Guard", "*Desk", "Ignored", "guard", "Wrapped", "wrapped", "Policy", "BadPolicy", "policy", "Tokens", "tokens",
+}
+
+// genRuled are the types with a Rules method, or a field of that name, that a
+// form embeds.
+var genRuled = []string{
+	"hidden", "*hidden", "deeper", "Shown", "*Shown", "labels", "Labels", "ruler", "Right", "Lists", "Takes", "Asking", "named",
 }
 
 // genUnbound are the types that input can't bind to.
@@ -188,6 +222,21 @@ func (g *gen) genFields(i int, open string) {
 		// The struct holds F0 twice at one depth, so E has two claims.
 		g.shapes["embedded twice"]++
 		embed("F1", "F2")
+	}
+	if g.r.OneIn(8) {
+		g.shapes["embedded hidden"]++
+		typ := genRuled[g.r.IntN(len(genRuled))]
+		tag := ""
+		if g.r.OneIn(3) {
+			tag = []string{" `json:\"-\"`", " `json:\"ruled\"`"}[g.r.IntN(2)]
+		}
+		used[strings.TrimPrefix(typ, "*")] = true
+		g.src.WriteString("\t" + typ + tag + "\n")
+	}
+	if g.r.OneIn(12) {
+		g.shapes["text field"]++
+		used["Text"] = true
+		fmt.Fprintf(&g.src, "\tText %s\n", []string{"Texted", "*Texted", "[]Zipped", "validation.Sometimes[Texted]"}[g.r.IntN(4)])
 	}
 	for range 1 + g.r.IntN(5) {
 		var name, typ string

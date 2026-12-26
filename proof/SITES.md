@@ -27,6 +27,7 @@ Together they hold all the framework code that a call into a checked package can
 `queuejob` has words of its own for a job that releases itself in its only try (J16), since those of `queue/worker.go:159` come later, on a worker. So that row is Missed.
 `dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed.
 `servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (M1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
+`inertiapage` has words of its own for a scroll prop that isn't a page of items and for a schema with an empty value, since those of `inertia/resolve.go:215` and `head/render.go:431` name a prop and the first empty value, which the literal alone doesn't settle. So those rows are Missed.
 `consolecommand` checks the types of `laravel` and `flag` that a command has, and has words of its own, since the framework says nothing.
 `aiagent` and `aischema` check calls of `ai`, which is listed, and have words of their own (AI1 to AI7 in `INVARIANTS.md`), since the framework says nothing, or, for an enum, names the answer and not the tag. So the rows that they are about are Missed. `db` calls its embedder too.
 `keyvalue` checks calls of `log` and `tracing`, which have no site, and has words of its own, since the framework says nothing (M17 in `INVARIANTS.md`).
@@ -104,7 +105,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole but for a `$` or the near name that an analyzer adds at its end, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle`, `optional`, `jobsignature`, and `uncaught`, whose words are `queuejob`'s own (J1, J4, J20, and J22), or of `method` and `listener`, whose words are `event`'s own (Z7 to Z11), or of `started`, `uncalled`, and `flowsignature`, whose words are `workflow`'s own (J8, J11, and J20), or of `registered`, whose words are `servicetype`'s own (M1), or of `paired`, whose words are `keyvalue`'s own (M17), or of `never` and `commandline`, whose words are `schedule`'s own (T35 and T36), or of `abandoned`, whose words are `workflow`'s own (J33), or of `memo`, `writing`, and `marked`, whose words are `oncevalue`'s, `sharedwrite`'s, and `consolemarkup`'s own (M20 to M22), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `limited` and `filtered`, whose words are `searchquery`'s and `searchmodel`'s own (SE15 and SE16), or of `routes`, whose reports have the place of a call after the framework's words (R29). Nor do those of `literal` and `serving`, whose words are `middlewareexclusion`'s own (R38 and R39), or of `streamed`, whose words are `backgroundctx`'s own (O14), or of `settings`, `subagent`, and `typed`, whose words are `aiagent`'s and `aischema`'s own (AI1 to AI7). Nor do those of `due`, `replaced`, `keyed`, `fetched`, and `replayed`, whose words are `schedule`'s, `searchquery`'s, `sharedwrite`'s, `jsontype`'s, and `workflow`'s own (T37 to T40, SE18, M23, Y16, and J36). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch or the start fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and those of `limited` and `filtered`, for which it checks that the search finds more, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole but for a `$` or the near name that an analyzer adds at its end, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle`, `optional`, `jobsignature`, and `uncaught`, whose words are `queuejob`'s own (J1, J4, J20, and J22), or of `method` and `listener`, whose words are `event`'s own (Z7 to Z11), or of `started`, `uncalled`, and `flowsignature`, whose words are `workflow`'s own (J8, J11, and J20), or of `registered`, whose words are `servicetype`'s own (M1), or of `paired`, whose words are `keyvalue`'s own (M17), or of `never` and `commandline`, whose words are `schedule`'s own (T35 and T36), or of `abandoned`, whose words are `workflow`'s own (J33), or of `memo`, `writing`, and `marked`, whose words are `oncevalue`'s, `sharedwrite`'s, and `consolemarkup`'s own (M20 to M22), or of `propfunc` and `unfilled`, whose words are `inertiapage`'s own (W14), or of `limited` and `filtered`, whose words are `searchquery`'s and `searchmodel`'s own (SE15 and SE16), or of `routes`, whose reports have the place of a call after the framework's words (R29). Nor do those of `literal` and `serving`, whose words are `middlewareexclusion`'s own (R38 and R39), or of `streamed`, whose words are `backgroundctx`'s own (O14), or of `settings`, `subagent`, and `typed`, whose words are `aiagent`'s and `aischema`'s own (AI1 to AI7). Nor do those of `due`, `replaced`, `keyed`, `fetched`, and `replayed`, whose words are `schedule`'s, `searchquery`'s, `sharedwrite`'s, `jsontype`'s, and `workflow`'s own (T37 to T40, SE18, M23, Y16, and J36). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch or the start fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and those of `limited` and `filtered`, for which it checks that the search finds more, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -114,7 +115,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
 | `model` | 72 | 22 | 1 | 2 | 97 |
-| `factory` | 2 | 21 | 1 | 0 | 24 |
+| `factory` | 16 | 6 | 2 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
@@ -139,9 +140,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
-| `head` | 1 | 5 | 0 | 0 | 6 |
+| `head` | 2 | 4 | 0 | 0 | 6 |
 | `httpclient` | 0 | 16 | 5 | 1 | 22 |
-| `inertia` | 2 | 13 | 3 | 0 | 18 |
+| `inertia` | 3 | 12 | 3 | 0 | 18 |
 | `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 1 | 0 | 0 | 0 | 1 |
@@ -159,11 +160,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 1 | 30 | 10 | 2 | 43 |
 | `urls` | 6 | 15 | 1 | 0 | 22 |
-| `validation` | 11 | 19 | 3 | 0 | 33 |
+| `validation` | 19 | 11 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 20 | 15 | 20 | 5 | 60 |
-| total | 246 | 707 | 401 | 66 | 1420 |
+| total | 270 | 682 | 402 | 66 | 1420 |
 
 ## Sites
 
@@ -272,25 +273,25 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
 | `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Reported | modelrelation: P21 |
 | `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Reported | modelrelation: P21 |
-| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Missed | #9 |
-| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Missed | #9 |
-| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Missed | #9 |
-| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Missed | #9 |
-| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Missed | #9 |
-| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Missed | #9 |
-| `factory/faker.go:310` | panic | `"factory: Float bounds must be finite numbers"` | Missed | #9 |
-| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Missed | #9 |
-| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Missed | #9 |
-| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Reported | faker: S0 |
+| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Reported | faker: S0 |
+| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Reported | faker: S0 |
+| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Reported | faker: S0 |
+| `factory/faker.go:310` | panic | `"factory: Float bounds must be finite numbers"` | Out of scope | No constant is NaN or infinite, and `faker` reads constants alone. |
+| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Reported | faker: S0 |
+| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Reported | faker: S0 |
 | `factory/faker.go:367` | panic | `"factory: Between requires start to be on or before end"` | Out of scope | `Between` takes two `time.Time` values, which only calls such as `time.Date` give. #9 leaves it out. |
-| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Missed | #9 |
-| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Reported | faker: S0 |
+| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Reported | faker: S0 |
 | `factory/faker.go:402` | panic | `"factory: DateBetween requires start to be on or before end"` | Missed | MR40 |
-| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Missed | #9 |
+| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Reported | faker: S0 |
 | `factory/faker.go:568` | panic | `"factory: the faker's hasher can't hash a password: %v"` | Missed | MR23 |
-| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Missed | #9 |
+| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Reported | faker: S0 |
 | `factory/faker.go:672` | panic | `"factory: Unique().Alphanumeric(%d) gave out nearly every string of %[1]d characters"` | Missed | MR33 |
-| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Missed | #9 |
+| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Reported | faker: S0 |
 | `factory/faker.go:697` | panic | `"factory: Unique().Number gave out every number from %d to %d"` | Missed | MR33 |
 | `schedule/cron.go:57` | error | `"the cron expression %q: %w"` | Reported | schedule: T1, T4 |
 | `schedule/cron.go:73` | error | `"the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"` | Reported | schedule: T4, T7 |
@@ -1243,7 +1244,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
 | `head/head.go:337` | panic | `"head.%v needs the context of a request that Laravel handles: pass r, or the ctx that a handler or middleware passes on"` | Missed | MR44 |
 | `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Reported | inertiapage: W17 |
-| `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Missed | #8 |
+| `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Reported | inertiapage: W17 |
 | `head/render.go:419` | error | `"head: the %s schema can't encode as JSON: %w"` | Missed | #15 |
 | `head/render.go:423` | error | `"head: the %s schema doesn't encode as a JSON object"` | Missed | MR44 |
 | `head/render.go:431` | error | `"head: the %s schema has %s at %s: leave the field out instead"` | Missed | #8 |
@@ -1272,7 +1273,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `inertia/inertia.go:104` | error | `"inertia.%s: %s %s has no Inertia: add inertia.Middleware to its route's middleware"` | Missed | MR93 |
 | `inertia/inertia.go:115` | panic | `"%v"` | Missed | MR93 |
 | `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
-| `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Missed | #8 |
+| `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Reported | inertiapage: W15 |
 | `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:160` | error | `"inertia: encoding the flash data of %s: %w"` | Out of scope | It encodes the flash data that the session kept, which `inertia.Flash` encoded before (`page.go:343`), so it fails only for data that the session's store changed. |
 | `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
@@ -1480,16 +1481,16 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
 | `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validationform: K4 |
-| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Missed | #5 |
+| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Reported | validationform: K17 |
 | `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Reported | validationform: K45 |
 | `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationform: K46 |
-| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Missed | #5 |
-| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Missed | #5 |
-| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Missed | #5 |
-| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Missed | #5 |
-| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Missed | #5 |
-| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Missed | #5 |
-| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Missed | #5 |
+| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Reported | validationform: K17 |
+| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Reported | validationform: K17 |
+| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Reported | validationform: K17 |
+| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Reported | validationform: K17 |
+| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Reported | validationform: K17 |
+| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Reported | validationform: K17 |
+| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
 | `validation/structs.go:588` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules"` | Reported | validationform: K17 |
 | `validation/structs.go:591` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
 | `validation/validation.go:120` | error | `"the %v rule failed"` | Out of scope | `Failure`'s words for a failed rule without a message report input that a rule rejects, the result validation exists to give, not a mistake in the program. |

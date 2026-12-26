@@ -785,6 +785,8 @@ var fixtures = map[string]string{
 	"sometimes":       "validationform",
 	"naming":          "validationform",
 	"signature":       "validationform",
+	"embed":           "validationform",
+	"faker":           "faker",
 	"given":           "validationform",
 	"nested":          "validationform",
 	"order":           "validationform",
@@ -871,6 +873,8 @@ var fixtures = map[string]string{
 	"arguments":       "consolecommand",
 	"headprop":        "inertiapage",
 	"propfunc":        "inertiapage",
+	"shape":           "inertiapage",
+	"unfilled":        "inertiapage",
 	"title":           "inertiapage",
 	"remembered":      "sessionvalue",
 	"handle":          "queuejob",
@@ -976,7 +980,7 @@ var fixtures = map[string]string{
 // of named account for. Those of aliasedroutes and aliasedurls are short forms of
 // wants of table, unanswered, handled, and named, for types with other names. Those of
 // literal and serving are middlewareexclusion's own.
-var silent = []string{"aliasedwork", "aliasedinput", "aliasedresponse", "aliasedchannels", "aliasedroutes", "aliasedurls", "iterated", "paged", "encrypted", "unwritten", "cors", "outside", "linker", "signer", "uploadname", "uploadform", "photoform", "builder", "propfunc", "widened", "debounced", "userless", "dates", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving", "missing", "status", "holes", "hashed", "unanswered", "arguments", "limits", "pages", "absent", "unrun", "publisher", "untagged", "committed", "due", "replaced", "keyed", "fetched", "replayed"}
+var silent = []string{"aliasedwork", "aliasedinput", "aliasedresponse", "aliasedchannels", "aliasedroutes", "aliasedurls", "iterated", "paged", "encrypted", "unwritten", "cors", "outside", "linker", "signer", "uploadname", "uploadform", "photoform", "builder", "propfunc", "unfilled", "widened", "debounced", "userless", "dates", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving", "missing", "status", "holes", "hashed", "unanswered", "arguments", "limits", "pages", "absent", "unrun", "publisher", "untagged", "committed", "due", "replaced", "keyed", "fetched", "replayed"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

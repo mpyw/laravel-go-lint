@@ -113,7 +113,7 @@ var Places = []func(r *web.Request){
 	// The interface's method is the form's, and the framework names the
 	// interface.
 	func(*web.Request) {
-		type form struct{ shared.Lister }
+		type form struct{ shared.Lister } // want `the Rules method of shared\.Lister returns \[\]validation\.Rule, so Laravel would ignore it: declare it as Rules\(\) validation\.Rules`
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {

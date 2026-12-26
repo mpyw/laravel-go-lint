@@ -6,6 +6,7 @@ package form
 
 import (
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 
@@ -25,6 +26,15 @@ func (p *Problem) Hint(pass *analysis.Pass) string {
 		return p.nestedHint(pass)
 	case hiddenType, embeddedNonStruct:
 		return p.fieldHint(pass)
+	}
+	switch p.format {
+	case hiddenStructRules:
+		// It gives no fix: input can fill the fields of an exported type.
+		return "calling it isn't enough: Laravel refuses the unexported embed"
+	case hiddenInterfaceRules, hiddenTypeRules, ignoredStructRules, embeddedTypeRules:
+		return p.nameHint(pass)
+	case textRules:
+		return p.scalarHint(pass)
 	}
 
 	return ""
@@ -75,15 +85,57 @@ func (p *Problem) fieldHint(pass *analysis.Pass) string {
 	if isPointer || mayHaveMethod(declared.Type(), "Rules") || p.nested || !hint.Ours(pass, declared.Pkg()) {
 		return ""
 	}
-	spelled := types.TypeString(declared.Type(), func(pkg *types.Package) string {
+
+	return "make that call, since nothing else runs it, and write the field as " + written(declared)
+}
+
+// nameHint is the hint for an embedded type with a Rules method that isn't an unexported
+// struct. The framework looks for no such method in a field with a name, so then only the
+// form's own rules run. There is no hint for a type with an Authorize method, which nothing
+// runs in a field with a name. A tag stays, since without a json:"-" input could fill the
+// fields.
+func (p *Problem) nameHint(pass *analysis.Pass) string {
+	declared := p.embed.Origin()
+	if mayHaveMethod(deref(declared.Type()), "Authorize") || !hint.Ours(pass, declared.Pkg()) {
+		return ""
+	}
+	kept := ""
+	if p.tag() != "" {
+		kept = ", with its tag"
+	}
+
+	return "defining it isn't enough: also write the field as " + written(declared) + kept
+}
+
+// tag is the tag of the embedded field.
+func (p *Problem) tag() string {
+	st := p.Type.Underlying().(*types.Struct)
+
+	return st.Tag(slices.Index(slices.Collect(st.Fields()), p.embed))
+}
+
+// scalarHint is the hint for a struct that reads text and has a Rules method. The framework
+// panics on the method also when the form has rules for the field. The hint doesn't say to
+// take the method off its type, which may be a form too. There is none when the call gives
+// the struct as a type argument, when the field's own type is around it, as a list is, or
+// for a field of another module.
+func (p *Problem) scalarHint(pass *analysis.Pass) string {
+	if len(p.Places) == 0 || !types.Identical(deref(p.Places[0].Type()), p.Type) || !hint.Ours(pass, p.Places[0].Pkg()) {
+		return ""
+	}
+
+	return "also give the field " + p.Places[0].Name() + " a type without a Rules method"
+}
+
+// written is the declaration of an embedded field as one with a name.
+func written(declared *types.Var) string {
+	return declared.Name() + " " + types.TypeString(declared.Type(), func(pkg *types.Package) string {
 		if pkg == declared.Pkg() {
 			return ""
 		}
 
 		return pkg.Name()
 	})
-
-	return "make that call, since nothing else runs it, and write the field as " + declared.Name() + " " + spelled
 }
 
 // NilInterface is the name of the embedded interface that a form made by the call leaves

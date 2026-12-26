@@ -28,6 +28,15 @@ func titled(r *web.Request) *web.Response {
 	return nil
 }
 
+// visit is another name for a request.
+type visit = web.Request
+
+func retitled(r *visit) *web.Response {
+	head.Merge(r, head.Head{TitleTemplate: "%s"})
+
+	return nil
+}
+
 func noted(*web.Request, head.Head) {}
 
 func propsOf(ctx context.Context) inertia.Props {
@@ -100,6 +109,14 @@ var Pages = []func(*web.Request) *web.Response{
 	func(r *web.Request) *web.Response {
 		head.Merge(r, head.Head{TitleTemplate: "My App"})
 		if res := titled(r); res != nil {
+			return res
+		}
+
+		return inertia.Render("Post")
+	},
+	func(r *visit) *web.Response {
+		head.Merge(r, head.Head{TitleTemplate: "My App"})
+		if res := retitled(r); res != nil {
 			return res
 		}
 

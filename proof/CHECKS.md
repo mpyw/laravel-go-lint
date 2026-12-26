@@ -63,7 +63,7 @@ Some analyzers use other words:
 | `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
 | `storagepath`, on an upload under its visitor's name | The framework overwrites the file, without a message |
-| `inertiapage`, on functions, and `jsontype` | The message varies |
+| `inertiapage`, on functions, scroll props, and empty schema values, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
 | `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
@@ -294,6 +294,8 @@ One more check keeps the schemas honest:
 
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
+[The oracle](../testdata/oracle/factory_test.go) runs each case of [`faker`](../testdata/factory/faker/faker.go). A case with a report must panic in its words, and one without must return.
+
 ## Queues and workflows
 
 | Check | What it shows |
@@ -370,7 +372,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family T.
 | [A rule's unseen method](../testdata/oracle/unfitrule_test.go) | Each rule of [`custom.go`](../testdata/validation/custom/custom.go) fails when it runs. Without the `Implicit` that a report names, a blank field has no error. A rule whose `Bail` isn't found has no report and must fail alone, and one whose `Bail` is found must never fail. |
 | [Layouts, and patterns that no text matches](../testdata/oracle/argument_test.go) | Each case of [`layout.go`](../testdata/validation/layout/layout.go) and [`delimiter.go`](../testdata/validation/delimiter/delimiter.go) is given texts. A `rule.DateFormat` with a report must accept its layouts and none of the dates, in many forms. A `rule.Regex` with a report must fail every text, a `rule.NotRegex` with one must pass them, and each pattern that a report says to write must match. |
 | [Random patterns](../internal/validation/argument/pattern_test.go) | Go's `regexp` matches patterns made at random with every short text. A pattern that the analyzer reports must match none. |
-| [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes`, the `Rules` method, or the JSON name that the analyzer finds, and on none when it finds none. |
+| [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes`, the `Rules` method, the embedded type, the struct that reads text, or the JSON name that the analyzer finds, and on none when it finds none. |
 | [Random pointers](../internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
@@ -383,7 +385,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | --- | --- |
 | [Fixtures](../testdata/web) | The oracle gives each case of [`binding.go`](../testdata/web/binding/binding.go), [`authorize.go`](../testdata/web/authorize/authorize.go), [`nil.go`](../testdata/web/authorize/nil.go) and [`target.go`](../testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
-| [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
+| [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), [`title.go`](../testdata/web/title/title.go), [`shape.go`](../testdata/web/shape/shape.go), and [`unfilled.go`](../testdata/web/unfilled/unfilled.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
 | [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
 | [Rules that never run](../testdata/oracle/web_unrun_test.go) | The oracle gives each case of [`unrun.go`](../testdata/web/unrun/unrun.go) an empty object. The call that is reported must give no error, and the one that the report names a 422. The cases of the program [`publisher`](../testdata/web/unrun/publisher/publisher.go), whose reports are at its `main` function, do the same. |
 | [Tags that nothing reads](../testdata/oracle/web_untagged_test.go) | The oracle gives each case of [`untagged.go`](../testdata/web/untagged/untagged.go) an input that its tags would refuse or name. The call must pass, and leave the named field empty. The forms of [`fixed.go`](../testdata/web/untagged/fixed/fixed.go), written as the reports say, must refuse or fill it. |
