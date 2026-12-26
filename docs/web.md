@@ -1242,7 +1242,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 
 `process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
 
-For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own. Nor is there one for a program that runs or installs what an argument names, such as `npx`, `docker run`, `go run`, or `gem install`, since an argument of its own still chooses what runs.
+For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own. Nor is there one for a program that runs or installs what an argument names, such as `npx`, `docker run`, or `uv run`, since an argument of its own still chooses what runs. So only a program that is known to take its arguments for data, such as `git log`, `grep`, or `curl`, has the fix.
 
 <table>
 <thead>

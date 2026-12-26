@@ -576,6 +576,55 @@ func Installed(r *web.Request) *web.Response {
 	return output(process.Shell(r, "gem install "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
 }
 
+// So does each of these, or it may, since nothing is known of the program.
+func UvRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "uv run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Pnpx(r *web.Request) *web.Response {
+	return output(process.Shell(r, "pnpx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func PoetryRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "poetry run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func CondaRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "conda run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Tsx(r *web.Request) *web.Response {
+	return output(process.Shell(r, "tsx "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func RFile(r *web.Request) *web.Response {
+	return output(process.Shell(r, "Rscript "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func ComposeRun(r *web.Request) *web.Response {
+	return output(process.Shell(r, "docker-compose run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func DockerExe(r *web.Request) *web.Response {
+	return output(process.Shell(r, "docker.exe run "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Taskset(r *web.Request) *web.Response {
+	return output(process.Shell(r, "taskset 1 "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Git(r *web.Request) *web.Response {
+	return output(process.Shell(r, "git "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func Submodules(r *web.Request) *web.Response {
+	return output(process.Shell(r, "git submodule foreach "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+func OwnProgram(r *web.Request) *web.Response {
+	return output(process.Shell(r, "./bin/task "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
 // Logged has the name of a runner in an argument of another program.
 func Logged(r *web.Request) *web.Response {
 	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `start the program itself with process\.Run, with r\.FormValue\("name"\) in an argument of its own`
