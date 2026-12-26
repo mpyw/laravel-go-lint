@@ -109,16 +109,22 @@ func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
 
 			continue
 		}
+		var until, name string
 		call := direct(statement)
 		if call != nil {
-			if until := suspends(info, call, h.run); until != "" && (until == "run.Sleep" || !claimed) {
-				for _, w := range pending {
-					report(pass, w, until)
-				}
-				pending = nil
-			} else if name := h.written(call); name != "" {
-				pending = append(pending, write{call: call, name: name})
+			until, name = suspends(info, call, h.run), h.written(call)
+		}
+		switch {
+		case until == "run.Sleep" || until != "" && !claimed:
+			for _, w := range pending {
+				report(pass, w, until)
 			}
+			pending = nil
+		case name != "":
+			pending = append(pending, write{call: call, name: name})
+		case works(info, statement):
+			// A step may delete the row, so that the next advance counts none.
+			pending = slices.DeleteFunc(pending, func(w write) bool { return counter(w.name) })
 		}
 		if !goesOn(info, statement) {
 			return
@@ -126,10 +132,11 @@ func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
 	}
 }
 
-// deferredWrites are the writes that a deferred call is certain to make: itself, or each
-// that the function literal that it calls gets to.
+// deferredWrites are the messages that a deferred call is certain to send: itself, or each
+// that the function literal that it calls gets to. A deferred counter runs after what comes
+// behind the sleep, which may have deleted its row.
 func (h *handler) deferredWrites(deferred *ast.CallExpr) []write {
-	if name := h.written(deferred); name != "" {
+	if name := h.sent(deferred); name != "" {
 		return []write{{deferred, name, true}}
 	}
 	literal, ok := ast.Unparen(deferred.Fun).(*ast.FuncLit)
@@ -139,7 +146,7 @@ func (h *handler) deferredWrites(deferred *ast.CallExpr) []write {
 	var writes []write
 	for _, statement := range literal.Body.List {
 		if call := direct(statement); call != nil {
-			if name := h.written(call); name != "" {
+			if name := h.sent(call); name != "" {
 				writes = append(writes, write{call, name, true})
 			}
 		}
@@ -185,6 +192,31 @@ func direct(statement ast.Stmt) *ast.CallExpr {
 	return call
 }
 
+// counter reports whether name, of a write, is that of an Increment or a Decrement.
+func counter(name string) bool { return strings.HasSuffix(name, "crement") }
+
+// works reports whether statement calls something, but for the return of an error.
+func works(info *types.Info, statement ast.Stmt) bool {
+	if s, ok := statement.(*ast.IfStmt); ok && s.Init == nil && fails(info, s) {
+		return false
+	}
+
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(statement)), func(n ast.Node) bool {
+		_, ok := n.(*ast.CallExpr)
+
+		return ok
+	})
+}
+
+// sent is the name of the message that expr sends, or "".
+func (h *handler) sent(expr *ast.CallExpr) string {
+	if name := h.written(expr); !counter(name) {
+		return name
+	}
+
+	return ""
+}
+
 // written is the name of the write that expr is, or "". One that may find nothing to write
 // the second time, since a step has marked what it wrote to, isn't known to write again.
 func (h *handler) written(expr *ast.CallExpr) string {
@@ -194,12 +226,38 @@ func (h *handler) written(expr *ast.CallExpr) string {
 	}
 	name := writes[fn.Origin().FullName()]
 	c := call.Of(h.info, expr)
-	counts := c.Owner == call.Builder || c.Owner == call.Query
-	if name == "" || counts && !h.countsByID(c) || strings.HasPrefix(name, "notification.") && !h.notifies(c) {
+	if counter(name) && !h.counts(c) || strings.HasPrefix(name, "notification.") && !h.notifies(c) {
 		return ""
 	}
 
 	return name
+}
+
+// counts reports whether c, an Increment or a Decrement, changes the same rows by the same
+// amount each time.
+func (h *handler) counts(c call.Call) bool {
+	args := c.Args
+	one := c.Owner == call.Model
+	if one && len(args) > 1 {
+		// The model comes before the column.
+		args = args[1:]
+	}
+	if len(args) < 3 {
+		// The arguments are the results of one call.
+		return false
+	}
+	if counted, ok := call.Text(h.info, args[1]); !ok || bare(counted) == "id" {
+		return false
+	}
+	amount := h.info.Types[args[2]].Value
+	if !h.fixed(args[2]) || amount != nil && constant.Sign(amount) == 0 {
+		return false
+	}
+	if one {
+		return h.given(args[0])
+	}
+
+	return h.countsByID(c)
 }
 
 // countsByID reports whether c, an Increment or a Decrement of a query, counts the rows of
@@ -207,13 +265,6 @@ func (h *handler) written(expr *ast.CallExpr) string {
 // way that isn't seen here, and so may another program. An ID that comes from elsewhere may
 // be that of a row without a mark.
 func (h *handler) countsByID(c call.Call) bool {
-	if len(c.Args) < 2 {
-		// The arguments are the results of one call.
-		return false
-	}
-	if counted, ok := call.Text(h.info, c.Args[1]); !ok || bare(counted) == "id" {
-		return false
-	}
 	conditions := 0
 	for {
 		expr, ok := ast.Unparen(c.Receiver).(*ast.CallExpr)
@@ -259,17 +310,36 @@ func (h *handler) byID(c call.Call) bool {
 func bare(column string) string { return column[strings.LastIndex(column, ".")+1:] }
 
 // notifies reports whether c, a call of the notification package, is certain to have someone
-// to notify each time. A slice may come from a query for those without a mark.
+// to notify each time, of the same. A slice, or a number in the notification, may come from
+// a query for those without a mark, and then the notification may have no message.
 func (h *handler) notifies(c call.Call) bool {
-	if len(c.Args) < 3 {
+	if len(c.Args) < 3 || slices.ContainsFunc(c.Args[1:], func(arg ast.Expr) bool { return !h.given(arg) }) {
 		return false
-	}
-	if !c.Spread() && !strings.HasSuffix(c.Name, "All") {
-		return true
 	}
 	literal, ok := ast.Unparen(c.Args[2]).(*ast.CompositeLit)
 
-	return ok && len(literal.Elts) > 0 || h.field(c.Args[2])
+	return !ok || len(literal.Elts) > 0 || !c.Spread() && !strings.HasSuffix(c.Name, "All")
+}
+
+// given reports whether e is the same in each advance: a fixed value, a field of the
+// workflow, or a literal of such values, or a pointer to one.
+func (h *handler) given(e ast.Expr) bool {
+	switch x := ast.Unparen(e).(type) {
+	case *ast.UnaryExpr:
+		literal, ok := ast.Unparen(x.X).(*ast.CompositeLit)
+
+		return ok && h.given(literal)
+	case *ast.CompositeLit:
+		return !slices.ContainsFunc(x.Elts, func(element ast.Expr) bool {
+			if pair, ok := element.(*ast.KeyValueExpr); ok {
+				element = pair.Value
+			}
+
+			return !h.given(element)
+		})
+	}
+
+	return h.fixed(e) || h.field(e)
 }
 
 // fixed reports whether e is the same in each advance: a constant, or a text or a number
@@ -425,7 +495,7 @@ func suspends(info *types.Info, call *ast.CallExpr, r *types.Var) string {
 // goesOn reports whether a run that reaches statement goes on to the next, or returns an
 // error that it got.
 func goesOn(info *types.Info, statement ast.Stmt) bool {
-	if s, ok := statement.(*ast.IfStmt); ok && s.Else == nil && failed(info, s.Cond) {
+	if s, ok := statement.(*ast.IfStmt); ok && fails(info, s) {
 		return true
 	}
 	returns := false
@@ -441,11 +511,27 @@ func goesOn(info *types.Info, statement ast.Stmt) bool {
 	return !returns
 }
 
-// failed reports whether cond is err != nil.
-func failed(info *types.Info, cond ast.Expr) bool {
-	b, ok := ast.Unparen(cond).(*ast.BinaryExpr)
+// fails reports whether s is if err != nil, and each return in it gives err, or what
+// fmt.Errorf makes. Another may end the run without an error, as one for no row left does.
+func fails(info *types.Info, s *ast.IfStmt) bool {
+	b, ok := ast.Unparen(s.Cond).(*ast.BinaryExpr)
+	if !ok || s.Else != nil || b.Op != token.NEQ || !info.Types[b.Y].IsNil() || !types.Identical(info.TypeOf(b.X), types.Universe.Lookup("error").Type()) {
+		return false
+	}
 
-	return ok && b.Op == token.NEQ && info.Types[b.Y].IsNil() && types.Identical(info.TypeOf(b.X), types.Universe.Lookup("error").Type())
+	return !slices.ContainsFunc(slices.Collect(ast.Preorder(s.Body)), func(n ast.Node) bool {
+		result, ok := n.(*ast.ReturnStmt)
+		if !ok || len(result.Results) == 0 {
+			return ok
+		}
+		if made, ok := ast.Unparen(result.Results[0]).(*ast.CallExpr); ok {
+			fn := typeutil.StaticCallee(info, made)
+
+			return fn == nil || fn.FullName() != "fmt.Errorf"
+		}
+
+		return types.ExprString(ast.Unparen(result.Results[0])) != types.ExprString(ast.Unparen(b.X))
+	})
 }
 
 // jumps reports whether body has a goto, so that its statements don't run in order.

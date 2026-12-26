@@ -1565,7 +1565,19 @@ To run steps side by side, start each with `run.Go`, and collect them with `Wait
 
 #### Work that runs again
 
-Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too, also in a function literal. An increment of a query is reported only when nothing but the ID chooses its rows, and each ID is a constant or a field of the workflow that `Handle` doesn't change. Any other condition, such as `WhereEq("sent", false)`, and an ID that another query found, may leave out the rows that a step has marked, so that the second time counts none. For the same reason, a notification to a slice is reported only when the slice is written there or is a field of the workflow. The framework says nothing, so it is in the analyzer's own words.
+Each time a run goes on, after a sleep, a wait, or the backoff of a step, `Handle` is called from the top. Only the operations of the run are remembered. So mail, a notification, a text message, or an increment that `Handle` does itself is done again. The report is of one that comes before a `run.Sleep`, `run.WaitFor`, or `run.WaitWithin` of the same `Handle`, a deferred one too, also in a function literal. The framework says nothing, so it is in the analyzer's own words.
+
+What a call is given may be another the second time, since a step may have marked, or deleted, what a query found the first time. Then the second call does nothing, and the code is right. So a call is reported only when what it is given can't change. A fixed value is a constant, or a field of the workflow that `Handle` doesn't change:
+
+| Call | Reported when |
+| --- | --- |
+| `Increment` or `Decrement` of a query | Nothing but the ID chooses its rows, as in `WhereEq("id", w.ID)`, each ID is fixed, and so is the amount, which isn't 0 |
+| `model.Increment` or `model.Decrement` | The model is a literal of fixed values, as `&Stat{ID: w.ID}` is, and the amount is fixed and not 0 |
+| Each of these | Nothing between it and the sleep or the wait calls a function, such as a step that may delete the row, and it isn't deferred |
+| A notification | The notification and whom it goes to are fixed values, or literals of them, and a slice isn't empty. A user that a query found has columns that may decide what the notification says, or that it says nothing |
+| Mail and a text message | Nothing more is asked. Without a recipient or a text, a send returns an error |
+
+A method of the notification that reads the database itself isn't looked into. A statement that may end the run without an error, such as `if err != nil { return nil }` after a query, ends the search, since the run may end there the second time.
 
 <table>
 <thead>

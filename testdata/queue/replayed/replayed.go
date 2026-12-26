@@ -5,6 +5,7 @@ package replayed
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.laravel.com/db"
@@ -55,6 +56,7 @@ var Cases = []any{
 	Notified{},
 	Notifying{},
 	Everyone{Users: []*User{{}}},
+	Adding{By: 1},
 }
 
 // Right do their work once.
@@ -97,6 +99,15 @@ var Right = []any{
 	Greeted{},
 	Welcomed{},
 	Emptied{},
+	Amounted{},
+	Totaled{},
+	Zeroed{},
+	Deleted{ID: 2},
+	Undone{},
+	Identified{},
+	Digesting{},
+	Finished{},
+	Ignored{},
 }
 
 // Unsure may do their work twice, which the analyzer doesn't know.
@@ -132,6 +143,9 @@ var Unsure = []any{
 	Stepping{},
 	Handing{},
 	Joined{},
+	Finding{ID: 1},
+	Separate{},
+	Counted{},
 }
 
 // Welcome sends before it sleeps.
@@ -1406,6 +1420,262 @@ func (Joined) Handle(run *workflow.Run) error {
 	}
 
 	return run.Sleep(day)
+}
+
+// Adding counts by a number of the workflow, and says more of an error.
+type Adding struct{ By int64 }
+
+// Handle runs the workflow.
+func (w Adding) Handle(run *workflow.Run) error {
+	_, err := db.Table("stats").WhereEq("id", 1).Increment(run, "count", w.By) // want `Increment runs again when the run goes on after run.Sleep`
+	if err != nil {
+		return fmt.Errorf("adding: %w", err)
+	}
+
+	return run.Sleep(day)
+}
+
+// Amounted adds what no step has counted yet.
+type Amounted struct{}
+
+// Handle runs the workflow.
+func (Amounted) Handle(run *workflow.Run) error {
+	n, err := db.Table("stats").WhereEq("marked", false).Count(run)
+	if err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", 1).Increment(run, "count", int64(n)); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Totaled does the same with a model.
+type Totaled struct{}
+
+// Handle runs the workflow.
+func (Totaled) Handle(run *workflow.Run) error {
+	n, err := db.Table("stats").WhereEq("marked", false).Count(run)
+	if err != nil {
+		return err
+	}
+	if err := model.Increment(run, &Stat{ID: 1}, "count", int64(n)); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Zeroed adds nothing, and tells no one.
+type Zeroed struct{}
+
+// Handle runs the workflow.
+func (Zeroed) Handle(run *workflow.Run) error {
+	if _, err := db.Table("stats").WhereEq("id", 1).Increment(run, "count", 0); err != nil {
+		return err
+	}
+	defer notification.Send(run, Hello{}, []*User{}...)
+
+	return run.Sleep(day)
+}
+
+// Deleted counts a row for the last time, and then deletes it.
+type Deleted struct{ ID int64 }
+
+// Handle runs the workflow.
+func (w Deleted) Handle(run *workflow.Run) error {
+	if err := run.Do("open", open); err != nil {
+		return err
+	}
+	if _, err := db.Table("stats").WhereEq("id", w.ID).Increment(run, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("close", closed); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Undone counts at the end of an advance, and the next deletes the row before that.
+type Undone struct{}
+
+// Handle runs the workflow.
+func (Undone) Handle(run *workflow.Run) error {
+	if err := run.Do("open", open); err != nil {
+		return err
+	}
+	defer model.Increment(run, &Stat{ID: 2}, "count", 1)
+	if err := run.Sleep(day); err != nil {
+		return err
+	}
+
+	return run.Do("close", closed)
+}
+
+// Identified counts the row that has no mark yet, as a model.
+type Identified struct{}
+
+// Handle runs the workflow.
+func (Identified) Handle(run *workflow.Run) error {
+	id, err := db.Table("stats").WhereEq("marked", false).Max[int64](run, "id")
+	if err != nil {
+		return err
+	}
+	_ = model.Increment(run, &Stat{ID: id}, "count", 1)
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Digesting tells how many have no mark yet, and says nothing for none.
+type Digesting struct{}
+
+// Handle runs the workflow.
+func (Digesting) Handle(run *workflow.Run) error {
+	n, err := db.Table("stats").WhereEq("marked", false).Count(run)
+	if err != nil {
+		return err
+	}
+	if err := notification.Send(run, Digest{Count: int(n)}, &User{Email: "b@example.com"}); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Finished ends once nothing is left without a mark.
+type Finished struct{}
+
+// Handle runs the workflow.
+func (Finished) Handle(run *workflow.Run) error {
+	_, err := model.Query[Stat]().WhereEq("marked", false).First(run)
+	if err != nil {
+		return nil
+	}
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Ignored ends then too, by way of a function that leaves the error out.
+type Ignored struct{}
+
+// Handle runs the workflow.
+func (Ignored) Handle(run *workflow.Run) error {
+	_, err := model.Query[Stat]().WhereEq("marked", false).First(run)
+	if err != nil {
+		return found(err)
+	}
+	if err := mail.Send(run, welcome()); err != nil {
+		return err
+	}
+	if err := run.Do("mark", mark); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Finding tells a user that a query found, whose columns may decide what it is told.
+type Finding struct{ ID int64 }
+
+// Handle runs the workflow.
+func (w Finding) Handle(run *workflow.Run) error {
+	user, err := model.Find[User](run, w.ID)
+	if err != nil {
+		return err
+	}
+	if err := notification.Send(run, Hello{}, &user); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Separate has a step between, which might delete the row.
+type Separate struct{}
+
+// Handle runs the workflow.
+func (Separate) Handle(run *workflow.Run) error {
+	if err := model.Increment(run, &Stat{ID: 1}, "count", 1); err != nil {
+		return err
+	}
+	if err := run.Do("send", send); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+// Counted gives model.Increment its arguments from one call.
+type Counted struct{}
+
+// Handle runs the workflow.
+func (Counted) Handle(run *workflow.Run) error {
+	if err := model.Increment(one()); err != nil {
+		return err
+	}
+
+	return run.Sleep(day)
+}
+
+func one() (context.Context, *Stat, string, int64) {
+	return context.Background(), &Stat{ID: 1}, "count", 1
+}
+
+// open adds a second row, and closed adds its count to the first and deletes it.
+func open(ctx context.Context) error {
+	_, err := db.Exec(ctx, "insert into stats (id, count) values (2, 0)")
+
+	return err
+}
+
+func closed(ctx context.Context) error {
+	if _, err := db.Exec(ctx, "update stats set count = count + (select count from stats where id = 2) where id = 1"); err != nil {
+		return err
+	}
+	_, err := db.Table("stats").WhereEq("id", 2).Delete(ctx)
+
+	return err
+}
+
+// found is err, but for one of no row.
+func found(err error) error {
+	if _, ok := errors.AsType[*db.NotFoundError](err); ok {
+		return nil
+	}
+
+	return err
+}
+
+// Digest is a notification with nothing to say of none.
+type Digest struct{ Count int }
+
+// Messages builds its mail.
+func (d Digest) Messages(ctx context.Context, user *User) (notification.Messages, error) {
+	if d.Count == 0 {
+		return notification.Messages{}, nil
+	}
+
+	return Hello{}.Messages(ctx, user)
 }
 
 // A Row names a row of the table.
