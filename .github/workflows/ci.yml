@@ -49,18 +49,15 @@ jobs:
           declscope shrink ./...
           declscope ./...
 
+  # The packages, but for the three that are named below, are dealt out in turn, in the
+  # order of go list. So each one runs in one shard, and a new one needs no entry.
   test:
-    name: Test
+    name: Test ${{ matrix.shard }}
     runs-on: ubuntu-latest
-
-    # id-token: write is what lets the Codecov upload authenticate as this
-    # workflow run instead of with a stored token. Nothing else in the job
-    # needs it, and the workflow-wide contents: read has to be restated
-    # alongside it, since a job's permissions replace the default rather than
-    # add to it.
-    permissions:
-      contents: read
-      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]
 
     steps:
       - name: Checkout code
@@ -82,21 +79,58 @@ jobs:
       # internal/readme, 11.9 in analyzers, 6.7 in internal/appcontext/table,
       # 4.9 in internal/sites, and 3.4 in dbquery, and go test starts four
       # packages at once. So internal/readme and internal/sites run only in
-      # coverage.sh below, without -race: they start few goroutines of their
+      # the job Coverage, without -race: they start few goroutines of their
       # own. analyzers runs alone, since it runs every analyzer at once, which is
-      # what the race detector is for. The others run two at a time. The step
-      # fails when go list does, and when grep leaves no package. The script tries a
-      # package again when it hits a known race of go/types, and only then.
-      - name: Run tests
+      # what the race detector is for. The others run two at a time. The script
+      # tries a package again when it hits a known race of go/types, and only then.
+      - name: Run the tests of analyzers
+        if: strategy.job-index == 0
+        run: python3 -I .github/scripts/go-test-race.py ./analyzers/
+
+      # The step fails when go list does, and when the shard has no package.
+      - name: Run the other tests
+        env:
+          INDEX: ${{ strategy.job-index }}
+          TOTAL: ${{ strategy.job-total }}
         run: |
           all=$(go list ./...)
           others=$(grep -v -E '/(analyzers|internal/sites|internal/readme)$' <<< "$all")
-          python3 -I .github/scripts/go-test-race.py ./analyzers/
-          python3 -I .github/scripts/go-test-race.py -p 2 $others
+          mine=$(awk -v i="$INDEX" -v n="$TOTAL" 'NR % n == i' <<< "$others")
+          if [ -z "$mine" ]; then
+            echo "::error::This shard has no package"
+            exit 1
+          fi
+          python3 -I .github/scripts/go-test-race.py -p 2 $mine
 
-      # Every statement is covered. The script runs the tests again, without
-      # -race, runs the command over testdata, and writes the merged profile
-      # that Codecov gets.
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+
+    # id-token: write is what lets the Codecov upload authenticate as this
+    # workflow run instead of with a stored token. Nothing else in the job
+    # needs it, and the workflow-wide contents: read has to be restated
+    # alongside it, since a job's permissions replace the default rather than
+    # add to it.
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Download the testdata module's dependencies
+        working-directory: testdata
+        run: go mod download
+
+      # Every statement is covered. The script runs the tests of every package,
+      # without -race, runs the command over testdata, and writes the merged
+      # profile that Codecov gets.
       - name: Check coverage
         run: ./coverage.sh coverage.txt
 
