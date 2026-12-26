@@ -1,0 +1,17 @@
+a form that is authorized has a want
+
+Check: cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle
+
+diff --git a/testdata/web/unasked/unasked.go b/testdata/web/unasked/unasked.go
+index 030565a13a05..b887df9f50cb 100644
+--- a/testdata/web/unasked/unasked.go
++++ b/testdata/web/unasked/unasked.go
+@@ -63,7 +63,7 @@
+ // Cases are the calls that read a form. Package validated has the calls that the reports name.
+ var Cases = []func(r *web.Request) error{
+ 	func(r *web.Request) error {
+-		_, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
++		_, err := r.Validate[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+ 		return err
+ 	},
+ 	func(r *web.Request) error {

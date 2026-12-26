@@ -1,0 +1,17 @@
+a release of a job whose words aren't known is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..b1d4a73efcb3 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -59,7 +59,7 @@
+ 		if method != nil {
+ 			why, change = low, jobtype.Declarer(method)
+ 		}
+-		if words := schema.TypeWords(never+what+why, job.Type, declared(change)); words != "" {
++		if words := schema.TypeWords(never+what+why, job.Type, declared(change)); words != "" || true {
+ 			seen[at.Pos()] = true
+ 			if method != nil {
+ 				told[method.Origin()] = true

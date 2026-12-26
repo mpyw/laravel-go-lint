@@ -1,0 +1,17 @@
+a test lists the application's jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..344ddc792ad2 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -208,7 +208,7 @@
+ 	at := map[string]analysis.Range{}
+ 	list := func(name string, place analysis.Range) {
+ 		side.Listed = append(side.Listed, name)
+-		if _, ok := at[name]; !ok && !dispatch.InTest(pass, place.Pos()) {
++		if _, ok := at[name]; !ok {
+ 			at[name] = place
+ 		}
+ 	}

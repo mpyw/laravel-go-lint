@@ -1,0 +1,17 @@
+a Rules method may take a parameter
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..59cf0a7a649a 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -667,7 +667,7 @@
+ 	if results.Len() == 0 || !isDeclared(results.At(0).Type(), validationPath, "Rules") {
+ 		return false
+ 	}
+-	if params.Len() == 0 {
++	if true {
+ 		return results.Len() == 1
+ 	}
+ 

@@ -1,0 +1,17 @@
+two fields of one struct never have one name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..cbdac96e022a 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -586,7 +586,7 @@
+ 						next = append(next, embedded{inner, index, second, at.pointer || !types.Identical(inner, f.Type())})
+ 					}
+ 				case !hidden[name]:
+-					if _, ok := again[name]; ok {
++					if false {
+ 						again[name] = lastWay(again[name], index, second)
+ 					} else {
+ 						found = append(found, inputField{name, f, st.Tag(i), index, at.pointer})

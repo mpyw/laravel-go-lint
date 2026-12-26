@@ -1,0 +1,17 @@
+the Lean model's Create gives an unread M another reason
+
+Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+
+diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
+index 97d604b40992..18ac99a44b4b 100644
+--- a/proof/LaravelGoLint/Factory/Relation.lean
++++ b/proof/LaravelGoLint/Factory/Relation.lean
+@@ -415,7 +415,7 @@
+ def create (w : World) (m : Nat) (rest : Result) : Result :=
+   match (w.model m).schema with
+   | .problem _ => .panic (.problem m)
+-  | .unread => .other (.unread m)
++  | .unread => .other .localKey
+   | .joinRow _ => .panic (.takesModel .create m)
+   | .model => rest
+ 

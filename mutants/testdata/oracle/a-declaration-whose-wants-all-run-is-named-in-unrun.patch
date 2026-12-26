@@ -1,0 +1,17 @@
+a declaration whose wants all run is named in unrun
+
+Check: cd testdata && go test -count=1 ./oracle
+
+diff --git a/testdata/oracle/wants_test.go b/testdata/oracle/wants_test.go
+index 210cb0bfcfde..c54e9465c850 100644
+--- a/testdata/oracle/wants_test.go
++++ b/testdata/oracle/wants_test.go
+@@ -25,7 +25,7 @@
+ 		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "infra/closed.ofType", "app/ignored.Signals", "event/method.BroadcastWith", "model/held.Generic", "queue/released.Handle", "schedule/task.race",
+ 	},
+ 	"the framework fails for another reason first": {
+-		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
++		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/destination.failing", "database/list.later", "database/list.Ins", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
+ 	},
+ 	"its application needs a second connection":                       {"app/background.Elsewhere", "app/outlived.Elsewhere"},
+ 	"only its package can run its agents":                             {"ai/leaving.Asked", "ai/leaving.own"},

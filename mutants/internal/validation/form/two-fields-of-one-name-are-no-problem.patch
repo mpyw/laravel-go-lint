@@ -1,0 +1,17 @@
+two fields of one name are no problem
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..ea589efd0a31 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -393,7 +393,7 @@
+ 	}
+ 	w.seen = append(w.seen, t)
+ 	fields, twice := inputFields(t)
+-	if twice != nil && w.schema {
++	if false {
+ 		w.found = &Problem{Type: t, name: twice.name, twice: true, Places: places(field, twice.places(t)...)}
+ 		return true
+ 	}

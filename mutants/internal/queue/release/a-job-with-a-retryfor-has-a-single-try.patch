@@ -1,0 +1,17 @@
+a job with a RetryFor has a single try
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..2ca13169b2bf 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -124,7 +124,7 @@
+ 		return value != nil && constant.Compare(value, token.LEQ, constant.MakeInt64(1))
+ 	case "RetryFor":
+ 		// One below zero sets no limit at all.
+-		return value != nil && constant.Sign(value) == 0
++		return value != nil && constant.Sign(value) >= 0
+ 	}
+ 
+ 	return true

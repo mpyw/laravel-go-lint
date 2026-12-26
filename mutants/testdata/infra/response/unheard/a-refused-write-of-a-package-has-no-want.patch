@@ -1,0 +1,17 @@
+a refused write of a package has no want
+
+Check: cd testdata && go test -count=1 -run TestARefusedWriteGivesNoError ./oracle
+
+diff --git a/testdata/infra/response/unheard/unheard.go b/testdata/infra/response/unheard/unheard.go
+index cf9d78f221ea..44a9f4f11f06 100644
+--- a/testdata/infra/response/unheard/unheard.go
++++ b/testdata/infra/response/unheard/unheard.go
+@@ -8,7 +8,7 @@
+ 	"example.com/app/infra/response/sent"
+ )
+ 
+-func main() { // want `^a status such as 500 from the Post at example\.com/app/infra/response/sent/sent\.go:19 goes unnoticed, since the response is dropped and the error is nil for any status: call httpclient\.EnsureSuccessful\(\)\.Post instead$` `^a status such as 500 from the Post at example\.com/app/infra/response/sent/sent\.go:25 goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful\(\) before Post$` `^a status such as 500 from the Put at example\.com/app/infra/response/sent/sent\.go:33 goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful\(\) before Put$`
++func main() {
+ 	_ = laravel.Options{Config: nil}
+ 	_ = sent.Cases
+ }

@@ -1,0 +1,17 @@
+a channel that comes first has a want
+
+Check: cd testdata && go test -count=1 -run TestAnEarlierChannelDecides ./oracle
+
+diff --git a/testdata/event/shadowed/shadowed.go b/testdata/event/shadowed/shadowed.go
+index 1fd01129ee6a..095f6caeb359 100644
+--- a/testdata/event/shadowed/shadowed.go
++++ b/testdata/event/shadowed/shadowed.go
+@@ -111,7 +111,7 @@
+ 	{Subscribe: "private-orders.latest", Meant: "either", Options: func() laravel.Options {
+ 		return serve(func(channel *routing.Channels) {
+ 			channel.PrivateRequest("orders.{order}", either)
+-			channel.PrivateRequest("orders.latest", either)
++			channel.PrivateRequest("orders.latest", either) // want `x`
+ 		})
+ 	}},
+ 	{Subscribe: "private-invoices.latest", Meant: "invoices.latest", Options: func() laravel.Options {

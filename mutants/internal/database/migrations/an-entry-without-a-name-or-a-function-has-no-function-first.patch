@@ -1,0 +1,17 @@
+an entry without a name or a function has no function first
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..1a1024c8d33d 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -149,7 +149,7 @@
+ 		run := field(entry, runField, "Run")
+ 		runs := run != nil && !pass.TypesInfo.Types[run].IsNil()
+ 		switch {
+-		case name == "":
++		case name == "" && runs:
+ 			pass.ReportRangef(entry, namelessFormat)
+ 		case !runs:
+ 			pass.ReportRangef(entry, runlessFormat, name)

@@ -1,0 +1,17 @@
+the precision of a database needs a unit
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..c214b54628ba 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -110,7 +110,7 @@
+ // field reports value when name is a field of the framework that takes a duration.
+ func (r *reader) field(name *ast.Ident, value ast.Expr) {
+ 	// Any other precision than those of a database stops the boot.
+-	if v, ok := r.pass.TypesInfo.Uses[name].(*types.Var); ok && v.IsField() && ours(v) && takes(v.Type()) && v.Name() != "TimePrecision" {
++	if v, ok := r.pass.TypesInfo.Uses[name].(*types.Var); ok && v.IsField() && ours(v) && takes(v.Type()) {
+ 		r.report(v.Name(), value)
+ 	}
+ }

@@ -1,0 +1,17 @@
+a login leaves the logged-in user as it was
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..cb09eac6866a 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -350,7 +350,7 @@
+ 	count := 0
+ 	if f.Body != nil {
+ 		ast.Inspect(f.Body, func(n ast.Node) bool {
+-			if call, ok := n.(*ast.CallExpr); ok && (f.calls(call, logins) || f.calls(call, map[string]bool{login: true})) {
++			if call, ok := n.(*ast.CallExpr); ok && f.calls(call, logins) {
+ 				count++
+ 			}
+ 

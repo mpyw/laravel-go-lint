@@ -1,0 +1,17 @@
+a db.Expr is refused as a default
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..70f2375368a3 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -43,7 +43,7 @@
+ 		value := c.Args[0]
+ 		t := pass.TypesInfo.TypeOf(value)
+ 		switch {
+-		case isExpr(t):
++		case false:
+ 			if bound(pass.TypesInfo, value) {
+ 				pass.ReportRangef(value, argsFormat, name)
+ 			}

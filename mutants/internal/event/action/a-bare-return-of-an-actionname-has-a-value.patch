@@ -1,0 +1,17 @@
+a bare return of an ActionName has a value
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..6c5248cf82a1 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -239,7 +239,7 @@
+ 		return "", false
+ 	}
+ 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)
+-	if !ok || len(result.Results) != 1 {
++	if !ok {
+ 		return "", false
+ 	}
+ 	value := info.Types[result.Results[0]].Value

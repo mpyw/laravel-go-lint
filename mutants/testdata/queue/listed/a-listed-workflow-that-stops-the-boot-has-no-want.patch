@@ -1,0 +1,17 @@
+a listed workflow that stops the boot has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/listed/listed.go b/testdata/queue/listed/listed.go
+index b0de17d936fc..fed6d4b9ff0f 100644
+--- a/testdata/queue/listed/listed.go
++++ b/testdata/queue/listed/listed.go
+@@ -191,7 +191,7 @@
+ 
+ 	// These have one that isn't a workflow's.
+ 	func() laravel.Options {
+-		return laravel.Options{Workflows: []any{Bare{}}} // want `the method listed\.Bare\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
++		return laravel.Options{Workflows: []any{Bare{}}}
+ 	},
+ 	func() laravel.Options {
+ 		return laravel.Options{Workflows: []any{&Bare{}}} // want `the method \*listed\.Bare\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`

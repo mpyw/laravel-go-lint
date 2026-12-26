@@ -1,0 +1,17 @@
+a method that a variable holds is never called
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/removed/removed.go b/internal/app/removed/removed.go
+index b482047b9728..4cfb0d6cbe8d 100644
+--- a/internal/app/removed/removed.go
++++ b/internal/app/removed/removed.go
+@@ -81,7 +81,7 @@
+ 			}
+ 		case *ast.SelectorExpr:
+ 			// A method that is kept may be called with any middleware.
+-			if fn, ok := pass.TypesInfo.Uses[n.Sel].(*types.Func); ok && !called[n] && fn.Signature().Recv() != nil && stacks(fn.Signature().Recv().Type()) != "" {
++			if fn, ok := pass.TypesInfo.Uses[n.Sel].(*types.Func); false && ok && fn.Signature().Recv() != nil && stacks(fn.Signature().Recv().Type()) != "" {
+ 				set.All = true
+ 			}
+ 		case *ast.AssignStmt:

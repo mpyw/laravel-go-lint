@@ -1,0 +1,17 @@
+an embedded type may decode itself
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..5703076a69e6 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -487,7 +487,7 @@
+ 				if o.set {
+ 					return nil, refuse(optionless(v, inner, o.embed), "Go struct field %s cannot have any options other than `embed` specified", v.Name())
+ 				}
+-				if has(inner, marshalMethods) || has(inner, unmarshalMethods) {
++				if has(inner, marshalMethods) {
+ 					return nil, nil
+ 				}
+ 				if !e.again {

@@ -1,0 +1,17 @@
+every method of ModelUsers reads Username
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..49fcec9355a5 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -600,7 +600,7 @@
+ // findsForLogin reports whether obj is the FindForLogin of auth.ModelUsers.
+ func findsForLogin(obj types.Object) bool {
+ 	fn, ok := obj.(*types.Func)
+-	if !ok || fn.Name() != "FindForLogin" || fn.Pkg().Path() != authPath {
++	if !ok || fn.Pkg().Path() != authPath {
+ 		return false
+ 	}
+ 	// The package's Users is an interface with a method of this name.

@@ -1,0 +1,17 @@
+a router without its domain has the one it is given
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..7849ccaced06 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -347,7 +347,7 @@
+ 		scoped.prefix = uri.Joined(scoped.prefix, value)
+ 	case name == "Name":
+ 		scoped.names += value
+-	case value == "":
++	case value == "-":
+ 		// It drops a domain that the function may not know of.
+ 		return unknown
+ 	default:

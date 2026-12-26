@@ -1,0 +1,17 @@
+the name of an index's table is given from a variable
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..57382ffa7c52 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -136,7 +136,7 @@
+ 		}
+ 		d.check(c.Args[1])
+ 	case indexes[c.Name] && len(c.Args) == 0:
+-		if table, ok := call.Text(d.pass.TypesInfo, d.table); ok {
++		if table, ok := call.Text(d.pass.TypesInfo, d.table); ok || true {
+ 			d.pass.ReportRangef(c.Selector, indexFormat, table)
+ 		}
+ 	}

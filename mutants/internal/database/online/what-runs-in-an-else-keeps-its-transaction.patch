@@ -1,0 +1,17 @@
+what runs in an else keeps its transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..55d342ef36f5 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -194,7 +194,7 @@
+ 		return slices.ContainsFunc(first.Results, is)
+ 	case *ast.IfStmt:
+ 		set, ok := first.Init.(*ast.AssignStmt)
+-		if !ok || !is(set.Rhs[0]) || first.Else != nil {
++		if !ok || !is(set.Rhs[0]) {
+ 			return false
+ 		}
+ 		cond, ok := ast.Unparen(first.Cond).(*ast.BinaryExpr)

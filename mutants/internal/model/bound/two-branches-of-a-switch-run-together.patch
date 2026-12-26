@@ -1,0 +1,17 @@
+two branches of a switch run together
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..736efb381376 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -425,7 +425,7 @@
+ 				return false
+ 			}
+ 		case *ast.CaseClause, *ast.CommClause:
+-			if !inside && n.End() <= stack[i-1].End() {
++			if !inside && i < 0 {
+ 				return false
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+the field of another model is the model's
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..a0a867f9e093 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -145,7 +145,7 @@
+ func (f field) is(e ast.Expr) bool {
+ 	selector, ok := e.(*ast.SelectorExpr)
+ 
+-	return ok && f.info.Uses[selector.Sel] == f.of && same(f.info, selector.X, f.model)
++	return ok && f.info.Uses[selector.Sel] == f.of
+ }
+ 
+ // isTimePointer reports whether t is *time.Time.

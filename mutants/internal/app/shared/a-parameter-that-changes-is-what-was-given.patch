@@ -1,0 +1,17 @@
+a parameter that changes is what was given
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..545e164f4018 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -175,7 +175,7 @@
+ 			continue
+ 		}
+ 		if (outermost || serves(info, n)) && slices.Contains(params, v) {
+-			return !variable.Changed(info, n, v)
++			return !variable.Changed(info, n, v) || true
+ 		}
+ 		outermost = false
+ 	}

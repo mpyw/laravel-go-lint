@@ -1,0 +1,17 @@
+the value given to inertia.Scroll isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..153c592a9630 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -90,8 +90,6 @@
+ 		}
+ 	case "Always", "Merge", "DeepMerge", "Once", "Live":
+ 		c.value(call.Args[0])
+-	case "Scroll":
+-		c.scroll(call.Args[0])
+ 	}
+ }
+ 

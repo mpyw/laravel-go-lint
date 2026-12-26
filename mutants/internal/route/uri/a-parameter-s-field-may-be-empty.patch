@@ -1,0 +1,17 @@
+a parameter's field may be empty
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..792431849a43 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -134,7 +134,7 @@
+ 		name, kind = trimmed, wildcard
+ 	}
+ 	name, field, hasField := strings.Cut(name, ":")
+-	if !isName(name) || hasField && (kind == wildcard || !isName(field)) {
++	if !isName(name) || hasField && kind == wildcard {
+ 		return "", "", literal, fmt.Errorf("%q isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores", part)
+ 	}
+ 

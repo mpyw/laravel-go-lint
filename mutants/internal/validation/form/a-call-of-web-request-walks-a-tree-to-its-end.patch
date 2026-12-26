@@ -1,0 +1,17 @@
+a call of web.Request walks a tree to its end
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..15d087d784de 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -81,7 +81,7 @@
+ 	}
+ 
+ 	// The framework walks type Tree []Tree until the stack overflows.
+-	return contains(wraps, t) || w.visit(elem, append(slices.Clip(wraps), t), at)
++	return !contains(wraps, t) && w.visit(elem, append(slices.Clip(wraps), t), at)
+ }
+ 
+ func (w *authorizeWalk) visitStruct(t types.Type, st *types.Struct, at authorizeAt) bool {

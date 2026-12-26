@@ -1,0 +1,17 @@
+SoleInto gives scanSet's words
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..8c6e864def44 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -145,7 +145,7 @@
+ }
+ 
+ // formats holds the words of the panic of each need but sets.
+-var formats = map[need]string{rows: rowsFormat, sole: soleFormat, row: elemFormat, returned: elemFormat}
++var formats = map[need]string{rows: rowsFormat, sole: rowsFormat, row: elemFormat, returned: elemFormat}
+ 
+ // refused gives the words of the panic that value raises where needed says,
+ // or "" when the framework takes it, or when that isn't known: its type is an

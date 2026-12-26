@@ -1,0 +1,17 @@
+the jobs of laravel.Options are its workflows
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..3f04a1c710f7 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -160,7 +160,7 @@
+ func Callbacks(pass *analysis.Pass) []Value { return find(pass, callers, "") }
+ 
+ // Workflows returns the workflows of the package, in the order of its source.
+-func Workflows(pass *analysis.Pass) []Value { return find(pass, starters, "Workflows") }
++func Workflows(pass *analysis.Pass) []Value { return find(pass, starters, "Jobs") }
+ 
+ // Variables returns the values in the lists that variables of the package start as,
+ // such as jobs.All, in the order in which the package makes them.

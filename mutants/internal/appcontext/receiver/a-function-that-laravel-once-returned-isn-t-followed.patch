@@ -1,0 +1,17 @@
+a function that laravel.Once returned isn't followed
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/receiver/receiver.go b/internal/appcontext/receiver/receiver.go
+index a99fcbafc31f..4f7b6e1abcae 100644
+--- a/internal/appcontext/receiver/receiver.go
++++ b/internal/appcontext/receiver/receiver.go
+@@ -57,7 +57,7 @@
+ 			why = name + " made " + id.Name
+ 		}
+ 
+-		return name, why, ok
++		return name, why, false
+ 	}
+ 	if !needy[fn.FullName()] {
+ 		return "", "", false

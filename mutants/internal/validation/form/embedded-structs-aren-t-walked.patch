@@ -1,0 +1,17 @@
+embedded structs aren't walked
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..24a69b381e4b 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -402,7 +402,7 @@
+ 	}
+ 	for i := range st.NumFields() {
+ 		f := st.Field(i)
+-		if name, ok := fieldName(f, st.Tag(i)); ok && name == "" && w.visit(f.Type(), false, nil, w.holder(f, false, field)) {
++		if name, ok := fieldName(f, st.Tag(i)); ok && name == "" && false && w.visit(f.Type(), false, nil, w.holder(f, false, field)) {
+ 			return true
+ 		}
+ 	}

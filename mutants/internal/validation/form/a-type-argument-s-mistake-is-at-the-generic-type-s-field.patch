@@ -1,0 +1,17 @@
+a type argument's mistake is at the generic type's field
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..ce35e7c515ca 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -425,7 +425,7 @@
+ // as Items []T. It is f's when f's type as it is declared has a problem,
+ // whatever the type parameters stand for.
+ func (w *walk) holder(f *types.Var, direct bool, outer *types.Var) *types.Var {
+-	if w.declared || f.Origin() == f {
++	if true {
+ 		return f
+ 	}
+ 	d := walk{schema: w.schema, request: w.request, declared: true}

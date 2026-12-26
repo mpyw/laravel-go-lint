@@ -1,0 +1,17 @@
+what a literal returns is what the function returns
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..0c0c4e0bc36e 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -360,7 +360,7 @@
+ 		var list []ast.Stmt
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			return false
++			return true
+ 		case *ast.BlockStmt:
+ 			list = n.List
+ 		case *ast.CaseClause:

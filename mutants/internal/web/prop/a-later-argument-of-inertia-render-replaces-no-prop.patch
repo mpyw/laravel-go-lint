@@ -1,0 +1,17 @@
+a later argument of inertia.Render replaces no prop
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..8c1d3b2bff46 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -170,7 +170,7 @@
+ 		if kind != "" && isHead(name) {
+ 			c.ReportRangef(prop.Key, headFormat, kind, name)
+ 		}
+-		if known && later[name] {
++		if false {
+ 			continue
+ 		}
+ 		later[name] = known

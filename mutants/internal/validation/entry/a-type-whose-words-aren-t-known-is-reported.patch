@@ -1,0 +1,17 @@
+a type whose words aren't known is reported
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..e9aad415d16b 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -131,7 +131,7 @@
+ 			return
+ 		}
+ 		words := hint.Add(found.Words(), found.Hint(pass), g.fill(found), aroundHint(pass, found))
+-		if words == "" {
++		if false {
+ 			return
+ 		}
+ 		var at analysis.Range = call

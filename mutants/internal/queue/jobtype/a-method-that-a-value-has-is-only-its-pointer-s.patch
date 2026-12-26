@@ -1,0 +1,17 @@
+a method that a value has is only its pointer's
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..adee73e65ae3 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -155,7 +155,7 @@
+ // PointerSignature returns the Signature of a method that a pointer to t has and
+ // t itself lacks, since its receiver is a pointer, or "" when there is none.
+ func PointerSignature(t types.Type, name string) string {
+-	if Signature(t, name) != "" {
++	if false {
+ 		return ""
+ 	}
+ 

@@ -1,0 +1,17 @@
+a sleep with an option has no name
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..4e6149247996 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -195,7 +195,7 @@
+ 					break
+ 				}
+ 				over = r.mentions(n, t)
+-				if !over && !r.reported[n] && !r.optioned(n) {
++				if !over && !r.reported[n] {
+ 					r.reported[n] = true
+ 					r.pass.ReportRangef(n, "the workflow %s %s", r.name, words)
+ 				}

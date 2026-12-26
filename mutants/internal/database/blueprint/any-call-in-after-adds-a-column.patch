@@ -1,0 +1,17 @@
+any call in After adds a column
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..e203395ecadb 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -166,7 +166,7 @@
+ 		}
+ 		c, ok := call.Start(d.pass.TypesInfo, s.X)
+ 
+-		return ok && c.Adds() && own.owns(c)
++		return (ok || true) && c.Adds() && own.owns(c)
+ 	})
+ }
+ 

@@ -1,0 +1,17 @@
+a call through a variable has a callee that may be a Registrar's
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..76dfcf198b08 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -420,7 +420,7 @@
+ 				hand(e)
+ 			}
+ 		case *ast.CallExpr:
+-			if fn := typeutil.StaticCallee(pass.TypesInfo, n); fn != nil && strings.HasPrefix(fn.FullName(), registrar) {
++			if fn := typeutil.StaticCallee(pass.TypesInfo, n); strings.HasPrefix(fn.FullName(), registrar) {
+ 				for _, e := range n.Args {
+ 					hand(e)
+ 				}

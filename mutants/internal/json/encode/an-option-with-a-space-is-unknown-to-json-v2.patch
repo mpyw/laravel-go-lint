@@ -1,0 +1,17 @@
+an option with a space is unknown to json/v2
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..6f8fcb37f6e2 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -727,7 +727,7 @@
+ 				break
+ 			}
+ 			known := []string{"case", "embed", "omitzero", "omitempty", "string", "format"}
+-			if !identifierRE.MatchString(option) || slices.Contains(known, strings.ReplaceAll(strings.ToLower(option), "_", "")) {
++			if slices.Contains(known, strings.ReplaceAll(strings.ToLower(option), "_", "")) {
+ 				return o, false
+ 			}
+ 			continue

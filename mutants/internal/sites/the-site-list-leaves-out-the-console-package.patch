@@ -1,0 +1,17 @@
+the site list leaves out the console package
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..e5cda5283e53 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1257,7 +1257,7 @@
+ 	}
+ 	root := framed["go.laravel.com"]
+ 	var checked []*packages.Package
+-	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "console", "search", "ai"} {
++	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "search", "ai"} {
+ 		checked = append(checked, framed["go.laravel.com/"+name])
+ 	}
+ 	pkgs := listed(checked, root)

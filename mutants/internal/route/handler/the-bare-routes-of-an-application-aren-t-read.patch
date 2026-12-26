@@ -1,0 +1,17 @@
+the bare routes of an application aren't read
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..d09203ebff29 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -212,7 +212,7 @@
+ 			fields[pair.Key.(*ast.Ident).Name] = pair.Value
+ 		}
+ 	}
+-	for _, name := range []string{"Web", "Bare"} {
++	for _, name := range []string{"Web"} {
+ 		if e := fields[name]; e != nil {
+ 			give(e, "", false)
+ 		}

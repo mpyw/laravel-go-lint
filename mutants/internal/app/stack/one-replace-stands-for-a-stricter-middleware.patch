@@ -1,0 +1,17 @@
+one Replace stands for a stricter middleware
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..fb1dbb4e768e 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -256,7 +256,7 @@
+ 			if other.kind != first.kind || other.arg == first.arg {
+ 				continue
+ 			}
+-			together = together && other.settings != nil && other.stack == first.stack && other.in == first.in
++			together = together && other.stack == first.stack && other.in == first.in
+ 			l.Others++
+ 		}
+ 		if together {

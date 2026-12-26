@@ -1,0 +1,17 @@
+a text in a URL is another
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..c946e09f92f0 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -306,7 +306,7 @@
+ 
+ // texts are the packages of the standard library whose functions make a text of another, or
+ // write it to a log, and have no value of their own for an empty one.
+-var texts = []string{"log", "log/slog", "net/url", "path", "path/filepath", "strconv", "strings"}
++var texts = []string{"log", "log/slog", "path", "path/filepath", "strconv", "strings"}
+ 
+ // given reports whether what a call gives is still about e, which is an argument of it or its
+ // function: whether it fails for a text that is wrong, or only makes another value of it. A

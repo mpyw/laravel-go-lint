@@ -1,0 +1,17 @@
+arrays aren't walked
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..429de1921111 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -458,7 +458,7 @@
+ 	case *types.Slice:
+ 		return u.Elem()
+ 	case *types.Array:
+-		return u.Elem()
++		return nil
+ 	case *types.Map:
+ 		if key, ok := u.Key().Underlying().(*types.Basic); isOpen(u) || ok && key.Kind() == types.String {
+ 			return u.Elem()

@@ -1,0 +1,17 @@
+a closure in a table's function builds an index
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..a3285a067706 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -236,7 +236,7 @@
+ 	}
+ 	ast.Inspect(define.Body, func(n ast.Node) bool {
+ 		if _, ok := n.(*ast.FuncLit); ok {
+-			return false
++			return true
+ 		}
+ 		expr, ok := n.(*ast.CallExpr)
+ 		if !ok {

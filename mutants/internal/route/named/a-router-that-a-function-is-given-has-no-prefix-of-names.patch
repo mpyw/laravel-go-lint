@@ -1,0 +1,17 @@
+a router that a function is given has no prefix of names
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..3a3d1173cd2f 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -319,7 +319,7 @@
+ 			if r.Test && !test || !strings.HasSuffix(c.Name, r.Name) {
+ 				continue
+ 			}
+-			if !certain[r.Function] {
++			if r.Function == "" {
+ 				return ""
+ 			}
+ 			if r.Name != c.Name {

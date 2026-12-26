@@ -1,0 +1,17 @@
+a Sometimes of another module is the user's to move
+
+Check: go test -count=1 ./internal/validation/entry
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..9ad277589641 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -172,7 +172,7 @@
+ // is another problem, or when the user can't change the field.
+ func aroundHint(pass *analysis.Pass, p *form.Problem) string {
+ 	field, whole := p.Around()
+-	if field == nil || !hint.Ours(pass, field.Pkg()) {
++	if field == nil {
+ 		return ""
+ 	}
+ 	t := types.TypeString(whole, (*types.Package).Name)

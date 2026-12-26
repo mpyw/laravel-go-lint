@@ -1,0 +1,17 @@
+options that a job reads have a want
+
+Check: cd testdata && go test -count=1 -run TestAJobWithASingleTryIgnoresTheseOptions ./oracle
+
+diff --git a/testdata/queue/unread/unread.go b/testdata/queue/unread/unread.go
+index e59d096e504e..52a1a04b7027 100644
+--- a/testdata/queue/unread/unread.go
++++ b/testdata/queue/unread/unread.go
+@@ -96,7 +96,7 @@
+ 
+ // JobOptions gives the job its tries.
+ func (Tried) JobOptions() queue.Options {
+-	return queue.Options{Tries: 3, MaxErrors: 3, Backoff: []time.Duration{time.Second}}
++	return queue.Options{Tries: 3, MaxErrors: 3, Backoff: []time.Duration{time.Second}} // want `x`
+ }
+ 
+ // JobOptions gives the job an hour.

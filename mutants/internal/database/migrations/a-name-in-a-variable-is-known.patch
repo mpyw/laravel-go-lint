@@ -1,0 +1,17 @@
+a name in a variable is known
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..3f3c48f3078f 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -142,7 +142,7 @@
+ 			value = pass.TypesInfo.Types[e].Value
+ 		}
+ 		if value == nil {
+-			known = false
++			known = true
+ 			continue
+ 		}
+ 		name := constant.StringVal(value)

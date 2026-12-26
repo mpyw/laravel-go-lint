@@ -1,0 +1,17 @@
+an empty list is lost
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..66a99f626677 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -262,7 +262,7 @@
+ 
+ 			return true
+ 		case *types.Slice, *types.Map:
+-			return len(literal.Elts) == 0
++			return len(literal.Elts) < 0
+ 		}
+ 
+ 		// It is a pointer, in a list whose literal leaves out the &.

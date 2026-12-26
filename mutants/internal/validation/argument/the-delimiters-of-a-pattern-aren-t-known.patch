@@ -1,0 +1,17 @@
+the delimiters of a pattern aren't known
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..8eefb8bcb5fb 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -69,7 +69,7 @@
+ // character itself, so that the start of a Go pattern isn't taken for one.
+ func patternWithoutDelimiters(pattern string) string {
+ 	end := strings.LastIndex(pattern, pattern[:1])
+-	if end == 0 || !strings.Contains("/#~@%!", pattern[:1]) {
++	if true || end == 0 || !strings.Contains("/#~@%!", pattern[:1]) {
+ 		return ""
+ 	}
+ 	inner, flags, unicode := pattern[1:end], pattern[end+1:], false

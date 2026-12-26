@@ -1,0 +1,17 @@
+a parameter that is read in two ways is changed in one
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..51ced470db44 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -521,7 +521,7 @@
+ // A read in a function that the handler calls has no such parameter: another handler may
+ // call the function for a route that has the one that it reads.
+ func meant(reader reads.Reader, read reads.Read, routes []serving) string {
+-	if slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == read.Name && (r.Below || r.Func != read.Func) }) {
++	if slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == read.Name && r.Below }) {
+ 		return ""
+ 	}
+ 	name := ""

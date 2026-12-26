@@ -1,0 +1,17 @@
+slices aren't walked
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..4e99138ef3df 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -456,7 +456,7 @@
+ 	case *types.Pointer:
+ 		return u.Elem()
+ 	case *types.Slice:
+-		return u.Elem()
++		return nil
+ 	case *types.Array:
+ 		return u.Elem()
+ 	case *types.Map:

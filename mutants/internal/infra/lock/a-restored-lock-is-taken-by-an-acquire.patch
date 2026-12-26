@@ -1,0 +1,17 @@
+a restored lock is taken by an Acquire
+
+Check: go test -count=1 ./cachelock
+
+diff --git a/internal/infra/lock/lock.go b/internal/infra/lock/lock.go
+index 57cfe937e7d4..32b273eebad0 100644
+--- a/internal/infra/lock/lock.go
++++ b/internal/infra/lock/lock.go
+@@ -217,7 +217,7 @@
+ 			c.report(u.call, unowned)
+ 		}
+ 	}
+-	if len(took) != 1 || len(released) == 0 || c.restored[v] {
++	if len(took) != 1 || len(released) == 0 {
+ 		return
+ 	}
+ 	switch _, alone := took[0].around.(*ast.ExprStmt); {

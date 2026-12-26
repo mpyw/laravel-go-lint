@@ -1,0 +1,17 @@
+the storage page shows a duration's report that durationunit doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/infra.md b/docs/infra.md
+index 31d543ae6615..2ba57ae32b40 100644
+--- a/docs/infra.md
++++ b/docs/infra.md
+@@ -483,7 +483,7 @@
+ ```
+ 
+ </td>
+-<td><code>cache.Put gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
++<td><code>cache.Put gets a duration of 61ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
+ </tr>
+ <tr>
+ <td>

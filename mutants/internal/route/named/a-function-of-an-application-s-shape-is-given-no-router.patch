@@ -1,0 +1,17 @@
+a function of an application's shape is given no router
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..3d84c1e96283 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -399,7 +399,7 @@
+ 		case *ast.FuncDecl:
+ 			if fn, ok := pass.TypesInfo.Defs[n.Name].(*types.Func); ok {
+ 				own(n.Type, fn.FullName())
+-				if takesRouter(fn) {
++				if false && takesRouter(fn) {
+ 					p.Shaped = append(p.Shaped, fn.FullName())
+ 				}
+ 			}

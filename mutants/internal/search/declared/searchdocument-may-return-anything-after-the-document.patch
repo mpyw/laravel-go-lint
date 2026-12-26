@@ -1,0 +1,17 @@
+SearchDocument may return anything after the document
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..f5a4e8c4f221 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -20,7 +20,7 @@
+ 	fix := methodHint("SearchDocument")
+ 	// The type of a variadic parameter is a slice.
+ 	if sig.Params().Len() == 1 && jobtype.Spell(sig.Params().At(0).Type()) == "context.Context" &&
+-		sig.Results().Len() == 2 && jobtype.Spell(sig.Results().At(1).Type()) == "error" {
++		sig.Results().Len() == 2 && jobtype.Spell(sig.Results().At(1).Type()) != "" {
+ 		if doc := sig.Results().At(0).Type(); methodStruct(doc) {
+ 			m.tagged, m.document = doc, true
+ 			return

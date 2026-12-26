@@ -1,0 +1,17 @@
+a local flag is shared
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..306c2a688d61 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -230,7 +230,7 @@
+ 	}
+ 	v, _ := info.Uses[id].(*types.Var)
+ 	// A method expression may name the type through an alias, which is no variable.
+-	if v == nil || v.Parent() != v.Pkg().Scope() {
++	if v == nil {
+ 		return nil
+ 	}
+ 

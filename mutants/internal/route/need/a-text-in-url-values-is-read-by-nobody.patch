@@ -1,0 +1,17 @@
+a text in url.Values is read by nobody
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..dbb931f0cbe1 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -165,7 +165,7 @@
+ // as a call of url.Values.Set does.
+ func (t trace) kept(e ast.Expr) bool {
+ 	call, ok := ast.Unparen(e).(*ast.CallExpr)
+-	if !ok || !t.of(call, "net/url") {
++	if !ok || t.of(call, "net/url") || !ok {
+ 		return true
+ 	}
+ 	var to *ast.Ident

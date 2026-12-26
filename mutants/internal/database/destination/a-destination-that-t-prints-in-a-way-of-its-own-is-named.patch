@@ -1,0 +1,15 @@
+a destination that %T prints in a way of its own is named
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..db342bd41e88 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -176,5 +176,5 @@
+ 		return fmt.Sprintf(elemFormat, schema.ReadKind(value.Type))
+ 	}
+ 
+-	return schema.TypeWords(formats[needed], value.Type)
++	return fmt.Sprintf(formats[needed], schema.TypeString(value.Type))
+ }

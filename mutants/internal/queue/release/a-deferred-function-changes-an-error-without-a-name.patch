@@ -1,0 +1,17 @@
+a deferred function changes an error without a name
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..d2e1d0e211be 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -215,7 +215,7 @@
+ 
+ 		return true
+ 	})
+-	if deferred && function.Type.Results.List[0].Names != nil {
++	if deferred {
+ 		return nil
+ 	}
+ 

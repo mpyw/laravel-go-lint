@@ -1,0 +1,17 @@
+the analyzer's words of SoleInto differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..acbeeb95e9e3 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -58,7 +58,7 @@
+ // reads the framework's from its source.
+ const (
+ 	rowsFormat = "scanning rows needs a pointer to a slice, but it was given %s"
+-	soleFormat = "Sole needs a pointer, but it was given %s"
++	soleFormat = "Sole takes a pointer, but it was given %s"
+ 	elemFormat = "reflect: call of reflect.Value.Elem on %s Value"
+ )
+ 

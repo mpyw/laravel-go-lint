@@ -1,0 +1,17 @@
+the other side of a comparison finds nil
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/nilfail/nilfail.go b/internal/web/nilfail/nilfail.go
+index 36e5d53392f4..b05efc1b8baf 100644
+--- a/internal/web/nilfail/nilfail.go
++++ b/internal/web/nilfail/nilfail.go
+@@ -85,7 +85,7 @@
+ 		if !ok || !isNil(compare.X) && !isNil(compare.Y) || compare.X != v && compare.Y != v {
+ 			continue
+ 		}
+-		if compare.Op == token.EQL && block == above.Succs[0] || compare.Op == token.NEQ && block == above.Succs[1] {
++		if compare.Op == token.EQL || compare.Op == token.NEQ {
+ 			return true
+ 		}
+ 	}

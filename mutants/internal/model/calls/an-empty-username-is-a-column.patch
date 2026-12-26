@@ -1,0 +1,17 @@
+an empty Username is a column
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..8ad1b1c3b9ce 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -590,7 +590,7 @@
+ 	for len(path) > 0 {
+ 		column, path = follow(info, column, path)
+ 	}
+-	if value := info.Types[column].Value; value == nil || value.ExactString() == `""` {
++	if value := info.Types[column].Value; value == nil {
+ 		return nil, nil
+ 	}
+ 

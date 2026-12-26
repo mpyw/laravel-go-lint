@@ -1,0 +1,17 @@
+a list given to Seeders is a seeder
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..95b4d07e875b 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -50,7 +50,7 @@
+ 			case *ast.CallExpr:
+ 				switch c := call.Of(pass.TypesInfo, n); {
+ 				case c.Owner != registrar || c.Name != "Seeders":
+-				case c.Spread():
++				case c.Spread() && false:
+ 					list(pass, c.Args[0])
+ 				default:
+ 					entries(pass, c.Args)

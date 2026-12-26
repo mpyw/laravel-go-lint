@@ -1,0 +1,17 @@
+a program may read the function of its options
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..d5a45dca237d 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -116,7 +116,7 @@
+ 	var others, calls []string
+ 	given, assigned := 0, false
+ 	for _, p := range fact.Packages {
+-		if p.Read || p.Others.All {
++		if p.Others.All {
+ 			return nil
+ 		}
+ 		others = append(others, p.Others.Types...)

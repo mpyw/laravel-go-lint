@@ -1,0 +1,17 @@
+a call of several results has a destination
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..e43b0ac549bb 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -69,7 +69,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+ 		needed, ok := needs[c.Owner][c.Name]
+-		if !ok || place >= len(c.Args) {
++		if !ok {
+ 			return
+ 		}
+ 		values := []ast.Expr{c.Args[place]}

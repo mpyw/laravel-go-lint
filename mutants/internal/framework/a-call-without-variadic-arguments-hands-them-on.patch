@@ -1,0 +1,17 @@
+a call without variadic arguments hands them on
+
+Check: go test -count=1 -run TestQueriesAreTheFrameworks ./internal/database/bound
+
+diff --git a/internal/framework/framework.go b/internal/framework/framework.go
+index 4200df8abde1..2abc0e9d9ed9 100644
+--- a/internal/framework/framework.go
++++ b/internal/framework/framework.go
+@@ -252,7 +252,7 @@
+ 					}
+ 					for place := range places[callee.Origin()] {
+ 						// A call may leave out variadic arguments.
+-						if place >= len(call.Args) {
++						if false {
+ 							continue
+ 						}
+ 						id, ok := ast.Unparen(call.Args[place]).(*ast.Ident)

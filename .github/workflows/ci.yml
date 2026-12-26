@@ -6,7 +6,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Runs every control on a branch: gh workflow run ci.yml --ref <branch>
+  # A release needs a green run on its commit: gh workflow run ci.yml --ref <branch>
   workflow_dispatch:
 
 permissions:
@@ -175,7 +175,7 @@ jobs:
           - name: Schedule oracle
             run: go test -tags scheduleoracle -count=1 -timeout 25m -v ./internal/schedule/...
 
-    steps: &proof-steps
+    steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -192,7 +192,8 @@ jobs:
       # the script, elan, and Lean, which the first lake in proof installs. The
       # script goes to a file, since sh takes the empty output of a failed curl
       # in a pipe for a script that works.
-      - name: Install elan and Lean
+      - &install-lean
+        name: Install elan and Lean
         working-directory: proof
         run: |
           install() {
@@ -217,68 +218,46 @@ jobs:
       - name: ${{ matrix.name }}
         env:
           LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
-          # Only the shards of the controls have these two.
-          LGL_CONTROLS_SHARD: ${{ matrix.shard }}
-          LGL_CONTROLS_PLACES: ${{ matrix.places }}
         run: ${{ matrix.run }}
 
-  # A pull request runs the controls that it can affect. A push to main and a
-  # run by hand run them all. The summary of this job says which run, and why.
-  plan:
-    name: Plan the controls
+  # Each bug in mutants must make its check fail. .mutpatch.yaml says what the
+  # checks read. The results are kept, so only the controls whose files changed
+  # run again.
+  controls:
+    name: Controls ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # actions: read is for the logs of main's last green run, which hold the
-    # seconds that each control took.
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      count: ${{ steps.plan.outputs.count }}
-
+    # When all 4343 controls run, a shard takes most of an hour, and some runners
+    # take 1.5 times as long as others.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
     steps:
-      # A pull request is checked out merged into main, so the first parent is
-      # main without it.
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
 
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
+      - name: Set up mise
+        uses: jdx/mise-action@v5
+
       - name: Download the testdata module's dependencies
         working-directory: testdata
         run: go mod download
 
-      - name: Test the plan
-        run: python3 -I scripts/test-plan-controls.py
+      - *install-lean
 
-      - name: Plan the controls
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I scripts/plan-controls.py plan ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
-
-  # The shards of the plan. Each seeded bug must make a check fail. Within a
-  # shard, controls on Go files run in parallel, their bug passed to go through
-  # -overlay. The others edit a file in place, so a shard needs a checkout of
-  # its own, which a job is.
-  controls:
-    name: ${{ matrix.name }}
-    needs: plan
-    if: needs.plan.outputs.count != '0'
-    runs-on: ubuntu-latest
-    # When all 4150 controls ran, a shard took 32 to 48 minutes. The plan makes
-    # them even, but some runners take 1.5 times as long as others.
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    steps: *proof-steps
+      # Some checks take 5 to 7 GB of memory. serial in .mutpatch.yaml runs one of
+      # those at a time.
+      - name: Run the controls
+        uses: mpyw/mutpatch@v0.2.0
+        with:
+          shard: ${{ matrix.shard }}
+          args: --fail-fast
 
   lint:
     name: Lint
@@ -302,7 +281,7 @@ jobs:
           args: --timeout=5m
 
       # The Counts table matches the rows, whatever families the areas add,
-      # and the Controls table matches controls.sh, whose controls are whole.
+      # and its rows name only controls that are in mutants.
       - name: Check INVARIANTS.md and the controls
         run: python3 -I scripts/check-invariants.py && python3 -I scripts/test-check-invariants.py
 

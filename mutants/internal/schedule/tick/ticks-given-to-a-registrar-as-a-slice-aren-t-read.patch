@@ -1,0 +1,17 @@
+ticks given to a registrar as a slice aren't read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..2008d2beb243 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -66,7 +66,7 @@
+ 			return
+ 		}
+ 		if call.Ellipsis.IsValid() {
+-			check(pass, elements(call.Args[0]))
++			_ = 0
+ 		} else {
+ 			check(pass, call.Args)
+ 		}

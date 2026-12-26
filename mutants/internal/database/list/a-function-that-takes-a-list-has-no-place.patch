@@ -1,0 +1,16 @@
+a function that takes a list has no place
+
+Check: go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/list
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..e4bec60b0360 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -26,7 +26,6 @@
+ var places = map[string]map[string]int{
+ 	call.DB:      {"In": 0},
+ 	call.Query:   {"WhereIn": 1, "WhereNotIn": 1},
+-	call.Model:   {"FindMany": 1},
+ 	call.Builder: {"WhereIn": 1, "WhereNotIn": 1, "FindMany": 1},
+ }
+ 

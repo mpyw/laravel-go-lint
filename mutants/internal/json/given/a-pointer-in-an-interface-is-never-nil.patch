@@ -1,0 +1,17 @@
+a pointer in an interface is never nil
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..20c54de81348 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -170,7 +170,7 @@
+ 	}
+ 	if pointer, ok := concrete.Underlying().(*types.Pointer); ok {
+ 		// A nil pointer is stored as null, which is a nil interface.
+-		if _, ok := pointed(e); !ok {
++		if _, ok := pointed(e); false && !ok {
+ 			return
+ 		}
+ 		concrete = pointer.Elem()

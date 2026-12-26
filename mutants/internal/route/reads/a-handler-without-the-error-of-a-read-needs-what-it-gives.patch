@@ -1,0 +1,18 @@
+a handler without the error of a read needs what it gives
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..a4fd0717b262 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -176,7 +176,8 @@
+ 	optional := map[string]bool{}
+ 	for i, s := range w.sources {
+ 		plain := s.reads[0].Func == "PathValue"
+-		needed, carried := f.fails(body, s.call)
++		_, carried := f.fails(body, s.call)
++		needed := true
+ 		if plain {
+ 			needed, carried = need.Text(info, body, s.call), false
+ 		}

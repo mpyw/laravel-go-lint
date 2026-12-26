@@ -1,0 +1,17 @@
+a Handle method of any signature makes a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..6a137266c495 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -197,7 +197,7 @@
+ // IsJob reports whether the framework can run a value of t: whether t has the
+ // method Handle(ctx context.Context) error.
+ func IsJob(t types.Type) bool {
+-	return Signature(t, Handle) == HandleSignature
++	return Signature(t, Handle) != ""
+ }
+ 
+ // IsWorkflow reports whether t has the Handle method of a workflow:

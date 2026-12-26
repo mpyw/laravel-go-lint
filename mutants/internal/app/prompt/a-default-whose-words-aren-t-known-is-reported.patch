@@ -1,0 +1,17 @@
+a default whose words aren't known is reported
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..585a70a4c2e1 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -155,7 +155,7 @@
+ 	if !ok || types.IsInterface(p.answer) || types.Identical(t, p.answer) {
+ 		return
+ 	}
+-	if words := schema.TypeWords(mistyped, text, p.question, t, p.answer); words != "" {
++	if words := schema.TypeWords(mistyped, text, p.question, t, p.answer); words != "" || true {
+ 		p.ReportRangef(value, "%s", words)
+ 	}
+ }

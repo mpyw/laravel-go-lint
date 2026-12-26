@@ -1,0 +1,17 @@
+a dropped check isn't reported
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..4b4a398ee6dd 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -111,7 +111,7 @@
+ 			c, ok := checkOf(pass.TypesInfo, call)
+ 			switch {
+ 			case !ok:
+-			case d.whole:
++			case d.whole && false:
+ 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
+ 			case c.outcome == answers:
+ 				pass.ReportRangef(call, "%s refuses nobody here, since its error is nil for a user who may not: call %s, and stop when its error isn't nil", c.name, c.hint)

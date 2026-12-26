@@ -1,0 +1,17 @@
+a pointer with a name can have a method
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..9413318a484f 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -76,7 +76,7 @@
+ 		return "take a notification.Routes in Messages, which holds the " + c.Name + " route"
+ 	}
+ 	switch named.Underlying().(type) {
+-	case *types.Pointer, *types.Interface:
++	case *types.Interface:
+ 		return ""
+ 	}
+ 	source := c.Method + "() " + path.Base(c.Route)

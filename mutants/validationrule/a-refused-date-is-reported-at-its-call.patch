@@ -1,0 +1,17 @@
+a refused date is reported at its call
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..d58ee2a78bca 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -113,7 +113,7 @@
+ 				argument.CustomUnseen(pass, fn.Name(), call)
+ 			default:
+ 				if message := argument.Moment(pass.TypesInfo, fn.FullName(), call.Args); message != "" {
+-					pass.ReportRangef(call.Args[0], "%s", message)
++					pass.ReportRangef(call, "%s", message)
+ 				}
+ 				if message := argument.Bounds(pass.TypesInfo, fn.FullName(), call); message != "" {
+ 					pass.ReportRangef(call, "%s", message)

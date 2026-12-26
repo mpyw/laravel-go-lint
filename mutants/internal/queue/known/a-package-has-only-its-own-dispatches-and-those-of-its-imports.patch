@@ -1,0 +1,19 @@
+a package has only its own dispatches and those of its imports
+
+Check: go test -count=1 ./internal/queue/known
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..8048ccc222fc 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -170,7 +170,9 @@
+ 	packages := map[string]Package{}
+ 	for _, f := range pass.AllPackageFacts() {
+ 		for _, p := range f.Fact.(*Fact).Packages {
+-			packages[p.Path] = p
++			if p.Path == f.Package.Path() {
++				packages[p.Path] = p
++			}
+ 		}
+ 	}
+ 	var imported []Package

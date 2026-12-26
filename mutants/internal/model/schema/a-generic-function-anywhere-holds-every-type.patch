@@ -1,0 +1,17 @@
+a generic function anywhere holds every type
+
+Check: go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..caeb2d451f1e 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -168,7 +168,7 @@
+ 			return false
+ 		}
+ 		for s := obj.Parent(); s != nil; s = s.Parent() {
+-			if s == fn.Scope() {
++			if true {
+ 				return true
+ 			}
+ 		}

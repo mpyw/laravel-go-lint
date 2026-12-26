@@ -1,0 +1,16 @@
+a session value is compared on the left alone
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..605b41414b24 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -128,7 +128,6 @@
+ 
+ func (r reader) compare(n *ast.BinaryExpr, what string) {
+ 	r.check(n, n.X, r.pass.TypesInfo.TypeOf(n.Y), what)
+-	r.check(n, n.Y, r.pass.TypesInfo.TypeOf(n.X), what)
+ }
+ 
+ // check reports at when value is a session value, which is never a t.

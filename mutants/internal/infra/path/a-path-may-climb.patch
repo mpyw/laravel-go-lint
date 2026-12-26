@@ -1,0 +1,17 @@
+a path may climb
+
+Check: go test -count=1 ./internal/infra/path
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..67cf26ef12df 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -254,7 +254,7 @@
+ 	for segment := range strings.SplitSeq(path, "/") {
+ 		switch {
+ 		case segment == "" || segment == ".":
+-		case segment == "..":
++		case false:
+ 			return invalid("storage paths can't climb with ..")
+ 		case strings.HasPrefix(segment, temporaryPrefix):
+ 			return invalid("the " + temporaryPrefix + " prefix is kept for files that are still being written")

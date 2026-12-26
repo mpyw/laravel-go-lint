@@ -1,0 +1,17 @@
+a SearchIndexed that a search ignores has no want
+
+Check: cd testdata && go test -count=1 -run TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder ./oracle
+
+diff --git a/testdata/search/filtered/filtered.go b/testdata/search/filtered/filtered.go
+index 455caf932279..46cc4fc49b7d 100644
+--- a/testdata/search/filtered/filtered.go
++++ b/testdata/search/filtered/filtered.go
+@@ -46,7 +46,7 @@
+ var Cases = []Case{
+ 	{
+ 		func() laravel.Options {
+-			return laravel.Options{Searchable: []any{Hidden{}}} // want `a search on the database engine finds the rows that filtered.Hidden's SearchIndexed leaves out, since the method takes a \*filtered.Query: declare it as func \(Hidden\) SearchIndexed\(q \*model.Builder\[Hidden\]\) \*model.Builder\[Hidden\]$`
++			return laravel.Options{Searchable: []any{Hidden{}}}
+ 		},
+ 		func(ctx context.Context) (int, error) {
+ 			found, err := search.Query[Hidden]("a").Get(ctx)

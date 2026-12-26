@@ -1,0 +1,17 @@
+a presence pattern can't start with encrypted-
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..cc7dce5f47cc 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -69,7 +69,7 @@
+ 	}
+ 	// (*routing.Channels).authorize refuses the name before it looks for a pattern
+ 	// (routing/channels.go:206).
+-	if r.Private && strings.HasPrefix(r.Text, encrypted) {
++	if strings.HasPrefix(r.Text, encrypted) {
+ 		name := r.Text
+ 		for strings.HasPrefix(name, encrypted) {
+ 			name = strings.TrimPrefix(name, encrypted)

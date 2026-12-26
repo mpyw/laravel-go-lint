@@ -1,0 +1,20 @@
+the literal of a group is read twice
+
+Two routes that can't stand together: the routes of one router table, and
+their conflicts and names.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..b7bb5314493d 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -140,7 +140,7 @@
+ 		case *ast.FuncDecl:
+ 			body = n.Body
+ 		case *ast.FuncLit:
+-			if !w.inlined[n] {
++			if true {
+ 				body = n.Body
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a package knows the prefix of its API
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..eef9ea1ba844 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -182,7 +182,7 @@
+ 				give(n.Args[0], "", false)
+ 			case registrar + "API":
+ 				// The application sets the prefix.
+-				give(n.Args[0], "", true)
++				give(n.Args[0], "", false)
+ 			}
+ 		}
+ 	})

@@ -1,0 +1,17 @@
+a ranking has two reports in one place
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..ca548bbadd9f 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -44,7 +44,7 @@
+ 		s := search{Chain: c, info: pass.TypesInfo, removed: removed}
+ 		s.report = func(at ast.Expr, fix, format string, args ...any) {
+ 			// Two methods may run the search of one variable.
+-			if words := schema.TypeWords(format, args...); words != "" && !reported[at.Pos()] {
++			if words := schema.TypeWords(format, args...); words != "" {
+ 				reported[at.Pos()] = true
+ 				pass.ReportRangef(at, "%s", hint.Add(words, fix))
+ 			}

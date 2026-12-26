@@ -1,0 +1,17 @@
+a rule.DateFormat on any field is one on a date
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..0ba4faffb400 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -76,7 +76,7 @@
+ 			args = append(args, c.form.Type, limit.Path)
+ 		}
+ 		format += because(reason, c.dateFix(name, held, field, limit))
+-	case name == "DateFormat" && read != 0:
++	case name == "DateFormat":
+ 		format += because("it checks text, and the field holds a %s, which input writes "+writtenDates[read], "remove the rule")
+ 		args = append(args, value)
+ 	default:

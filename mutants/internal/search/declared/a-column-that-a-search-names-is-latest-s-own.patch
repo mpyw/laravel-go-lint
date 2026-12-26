@@ -1,0 +1,17 @@
+a column that a search names is Latest's own
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..89c21f02a8e6 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -145,7 +145,7 @@
+ 		return Problem{schema.TypeWords("`%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`", m.tagged, column, m.typ, use.option), suggest.Hint(near)}
+ 	}
+ 	fix := suggest.Hint(near)
+-	if unnamed != "" {
++	if unnamed != "" || true {
+ 		fix = fmt.Sprintf("give %s a column, such as %q: without one, it sorts by %s", unnamed, cmp.Or(near, m.key), column)
+ 	}
+ 

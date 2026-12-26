@@ -1,0 +1,19 @@
+a key of a map is a field
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..af61d8a5daa7 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -42,7 +42,9 @@
+ 			for _, element := range n.Elts {
+ 				// The key of a map is a value, which may be a field too.
+ 				if entry, ok := element.(*ast.KeyValueExpr); ok {
+-					if key, ok := entry.Key.(*ast.Ident); ok {
++					if selector, ok := entry.Key.(*ast.SelectorExpr); ok {
++						r.field(selector.Sel, entry.Value)
++					} else if key, ok := entry.Key.(*ast.Ident); ok {
+ 						r.field(key, entry.Value)
+ 					}
+ 				}

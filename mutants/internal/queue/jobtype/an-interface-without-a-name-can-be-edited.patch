@@ -1,0 +1,17 @@
+an interface without a name can be edited
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..4ca9d6fbe707 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -67,7 +67,7 @@
+ 	declarer := Declarer(Method(Addressed(t), name))
+ 	switch {
+ 	case sameName(declarer, t) && hint.Editable(pass, t):
+-	case hint.Editable(pass, declarer) && !types.IsInterface(declarer):
++	case true:
+ 		it = "the " + name + " method of " + spell(declarer)
+ 	case hint.Editable(pass, t) && source != "":
+ 		return "declare " + source + " on " + spell(t)

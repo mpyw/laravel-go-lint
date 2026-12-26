@@ -1,0 +1,17 @@
+any ID is that of the model
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..19d18dd9bb38 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -566,7 +566,7 @@
+ 	case plain(param) == plain(read.Name)+"id", plain(param)+"id" == plain(read.Name):
+ 		return true
+ 	case param == "id":
+-		return plain(str.Singular(after)) == plain(read.Name)
++		return after != ""
+ 	case plain(read.Name) == "id":
+ 		return plain(str.Singular(reader.Package)) == plain(param)
+ 	}

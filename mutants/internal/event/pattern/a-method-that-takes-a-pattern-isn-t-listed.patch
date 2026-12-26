@@ -1,0 +1,16 @@
+a method that takes a pattern isn't listed
+
+Check: go test -count=1 -run TestRegistrationsAreTheFrameworks ./internal/event/pattern
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..1dd760642432 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -25,7 +25,6 @@
+ 	"(*go.laravel.com/routing.Channels).Private":         true,
+ 	"(*go.laravel.com/routing.Channels).Presence":        true,
+ 	"(*go.laravel.com/routing.Channels).PrivateRequest":  true,
+-	"(*go.laravel.com/routing.Channels).PresenceRequest": true,
+ }
+ 
+ // A Registration is a call that authorizes a channel by a pattern.

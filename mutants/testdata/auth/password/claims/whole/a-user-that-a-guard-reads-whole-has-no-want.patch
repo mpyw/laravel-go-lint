@@ -1,0 +1,15 @@
+a user that a guard reads whole has no want
+
+Check: cd testdata && go test -count=1 -run TestAGuardLogsInAUserWithoutSecrets ./oracle
+
+diff --git a/testdata/auth/password/claims/whole/whole.go b/testdata/auth/password/claims/whole/whole.go
+index d0f7b0ef48f5..2fdf675fb069 100644
+--- a/testdata/auth/password/claims/whole/whole.go
++++ b/testdata/auth/password/claims/whole/whole.go
+@@ -33,5 +33,5 @@
+ 
+ // Me answers with the logged-in user.
+ func Me(r *web.Request) *web.Response {
+-	return web.JSON(r.User[models.User]()) // want `models\.User\.Password` `models\.User\.RememberToken`
++	return web.JSON(r.User[models.User]())
+ }

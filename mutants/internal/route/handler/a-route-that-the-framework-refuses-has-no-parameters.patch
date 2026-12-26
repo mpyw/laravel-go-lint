@@ -1,0 +1,17 @@
+a route that the framework refuses has no parameters
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..1d47fba0df45 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -419,7 +419,7 @@
+ 		}
+ 		for _, m := range above {
+ 			_, params, ok := uri.Paths(m.domain, m.path)
+-			if !ok {
++			if !ok && false {
+ 				return nil
+ 			}
+ 			all = append(all, serving{r, m, params})

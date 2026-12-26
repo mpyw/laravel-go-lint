@@ -1,0 +1,17 @@
+a transform tag is never refused
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..dfc2066cc317 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -102,7 +102,7 @@
+ // visitField looks at f's transform tag, and then walks its type.
+ func (w *bindWalk) visitField(f inputField, at bindField) bool {
+ 	t := f.v.Type()
+-	if tag := reflect.StructTag(f.tag).Get("transform"); tag != "" {
++	if tag := reflect.StructTag(f.tag).Get("transform"); tag != "" && false {
+ 		switch {
+ 		case tag != "lowercase" && tag != "uppercase":
+ 			return w.refuse(at, unknownTransform, tag)

@@ -1,0 +1,19 @@
+a clause stays when a later call clears it
+
+The updates and deletes of queries, dbquery's fifth check.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..163db12737fa 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -188,7 +188,7 @@
+ 		if !known || !ok {
+ 			return query{}, false
+ 		}
+-		q.clauses = q.clauses&^does.clears | does.added(info, c)
++		q.clauses = q.clauses | does.added(info, c)
+ 
+ 		return q, true
+ 	}

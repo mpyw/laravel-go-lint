@@ -1,0 +1,17 @@
+a name without its ID is another
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..3254701d8581 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -563,7 +563,7 @@
+ 	case read.Func == "FromRouteBy", strings.HasSuffix(plain(param), "id") && finds && !read.ByID:
+ 		// The segment may hold another column than the one that it is looked up in.
+ 		return false
+-	case plain(param) == plain(read.Name)+"id", plain(param)+"id" == plain(read.Name):
++	case plain(param)+"id" == plain(read.Name):
+ 		return true
+ 	case param == "id":
+ 		return plain(str.Singular(after)) == plain(read.Name)

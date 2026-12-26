@@ -1,0 +1,16 @@
+a tag inside a tag is read
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..e589e567f02b 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -84,7 +84,6 @@
+ 			break
+ 		}
+ 		t := tag{i, i + end + 1, text[i+1 : i+end]}
+-		i += end
+ 		if t.name == "/" {
+ 			if len(open) > 0 {
+ 				closed(open[len(open)-1], t.at)

@@ -1,0 +1,17 @@
+a page's embedded struct is one prop
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..5fd5786d972f 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -283,7 +283,7 @@
+ 		if tag == "-" {
+ 			continue
+ 		}
+-		if inlined && isStruct {
++		if inlined && isStruct && false {
+ 			if !collect(fields, f.Type()) {
+ 				return false
+ 			}

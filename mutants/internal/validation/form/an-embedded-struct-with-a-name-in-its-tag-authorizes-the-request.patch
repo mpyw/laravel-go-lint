@@ -1,0 +1,17 @@
+an embedded struct with a name in its tag authorizes the request
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..c1fab7723924 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -183,7 +183,7 @@
+ 	name := jsonName(tag)
+ 	_, isStruct := deref(f.Type()).Underlying().(*types.Struct)
+ 
+-	return f.Embedded() && f.Exported() && isStruct && (name == "" || name == "-")
++	return f.Embedded() && f.Exported() && isStruct && name != "no"
+ }
+ 
+ // authorizes reports whether an Authorize method is one that the framework

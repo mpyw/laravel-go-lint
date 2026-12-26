@@ -1,0 +1,17 @@
+a step that is tried once suspends the run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..1c6270457e62 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -118,7 +118,7 @@
+ 			return nil
+ 		case from == token.NoPos:
+ 			last = call.Pos()
+-		case suspending[name] == step && !triedAgain(info, call), name == wait && !again:
++		case name == wait && !again:
+ 			// It ends without suspending the run.
+ 		case suspending[name] != "":
+ 			operations = append(operations, operation{call, fn.Name(), name, from})

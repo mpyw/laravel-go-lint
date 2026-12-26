@@ -1,0 +1,17 @@
+a method of a generic type has no use
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..6279d4fa4845 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -43,7 +43,7 @@
+ 			obj := r.pass.TypesInfo.Uses[c.Node().(*ast.Ident)]
+ 			// A method of a generic type is used by another object than the one declared.
+ 			if fn, ok := obj.(*types.Func); ok {
+-				obj = fn.Origin()
++				_ = fn
+ 			}
+ 			if obj != nil {
+ 				r.uses[obj] = append(r.uses[obj], c)

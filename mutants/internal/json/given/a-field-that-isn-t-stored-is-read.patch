@@ -1,0 +1,17 @@
+a field that isn't stored is read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..a72bb257acc2 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -141,7 +141,7 @@
+ 				}
+ 				r.found.Lost = &Lost{at, field.Type(), fix}
+ 			}
+-		case k >= 0 && !stored[k].Optional:
++		case !stored[k].Optional:
+ 			r.value(stored[k].Type, value, at)
+ 		}
+ 	}

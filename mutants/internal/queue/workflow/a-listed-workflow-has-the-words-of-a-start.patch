@@ -1,0 +1,17 @@
+a listed workflow has the words of a start
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
+index 5bcac43e82aa..1ffbf503730f 100644
+--- a/internal/queue/workflow/workflow.go
++++ b/internal/queue/workflow/workflow.go
+@@ -19,7 +19,7 @@
+ // the report says in our words what is true of both.
+ func Run(pass *analysis.Pass, workflows []dispatch.Value) {
+ 	for _, workflow := range workflows {
+-		if workflow.How == dispatch.Listed || Runs(workflow.Type) {
++		if Runs(workflow.Type) {
+ 			continue
+ 		}
+ 		if words := schema.TypeWords("every start of %s fails, since ", workflow.Type); words != "" {

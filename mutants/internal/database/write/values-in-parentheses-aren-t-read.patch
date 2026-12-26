@@ -1,0 +1,17 @@
+values in parentheses aren't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..f8c5b8a90ec0 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -209,7 +209,7 @@
+ // known to keep. One of an interface's type may hold a value that it leaves
+ // out.
+ func hold(info *types.Info, e ast.Expr) bool {
+-	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
++	lit, ok := e.(*ast.CompositeLit)
+ 
+ 	return ok && slices.ContainsFunc(lit.Elts, func(elt ast.Expr) bool {
+ 		t := info.TypeOf(elt.(*ast.KeyValueExpr).Value)

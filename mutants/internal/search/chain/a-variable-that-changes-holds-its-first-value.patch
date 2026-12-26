@@ -1,0 +1,17 @@
+a variable that changes holds its first value
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..b8f517221b3b 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -178,7 +178,7 @@
+ // The expression is nil when it isn't known.
+ func Source(info *types.Info, file *ast.File, v *types.Var) (value ast.Expr, at int) {
+ 	// Another file may change a variable of the package.
+-	if v == nil || v.Parent() == v.Pkg().Scope() || variable.Changed(info, file, v) {
++	if v == nil || v.Parent() == v.Pkg().Scope() || variable.Changed(info, file.Name, v) {
+ 		return nil, 0
+ 	}
+ 	find := func(names []*ast.Ident, values []ast.Expr) {

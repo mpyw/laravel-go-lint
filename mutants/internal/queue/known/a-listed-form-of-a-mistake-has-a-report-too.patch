@@ -1,0 +1,17 @@
+a listed form of a mistake has a report too
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..21e04fc5cd96 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -115,7 +115,7 @@
+ 	}
+ 
+ 	return slices.DeleteFunc(slices.Clone(values), func(value dispatch.Value) bool {
+-		return slices.Contains(found.Listed, jobtype.Name(value.Type))
++		return false
+ 	})
+ }
+ 

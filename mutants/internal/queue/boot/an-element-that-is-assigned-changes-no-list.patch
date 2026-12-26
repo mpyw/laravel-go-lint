@@ -1,0 +1,17 @@
+an element that is assigned changes no list
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..bb8b87379015 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -101,7 +101,7 @@
+ 	ast.Inspect(file, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.AssignStmt:
+-			found = found || slices.ContainsFunc(n.Lhs, element)
++			_ = n
+ 		case *ast.UnaryExpr:
+ 			found = found || n.Op == token.AND && element(n.X)
+ 		}

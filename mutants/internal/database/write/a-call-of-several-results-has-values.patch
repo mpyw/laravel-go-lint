@@ -1,0 +1,17 @@
+a call of several results has values
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..730a45e00a3d 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -139,7 +139,7 @@
+ 			return
+ 		}
+ 		// The arguments may be one call of several results.
+-		if values != none && (values >= len(c.Args) || !hold(pass.TypesInfo, c.Args[values])) {
++		if values != none && (!hold(pass.TypesInfo, c.Args[values])) {
+ 			return
+ 		}
+ 		// The framework looks for a subquery first.

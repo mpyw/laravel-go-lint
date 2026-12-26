@@ -1,0 +1,17 @@
+a look at the terms in a variable does not count
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..f6b3f7b4bf2f 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -185,7 +185,7 @@
+ 		v, _ := s.info.Uses[e].(*types.Var)
+ 		value := chain.Value(s.info, s.File, v)
+ 
+-		return value != nil && !s.seen(e, "") && s.optional(value)
++		return value != nil && s.optional(value)
+ 	case *ast.CallExpr:
+ 		// r.URL.Query().Get("q")
+ 		get, ok := e.Fun.(*ast.SelectorExpr)

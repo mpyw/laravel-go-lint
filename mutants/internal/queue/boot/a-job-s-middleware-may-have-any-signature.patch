@@ -1,0 +1,16 @@
+a job's Middleware may have any signature
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..abd49699f0ba 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -200,7 +200,6 @@
+ 	name, takes string
+ 	allowed     []string
+ }{
+-	{"Middleware", "no arguments and returns []queue.Middleware", []string{"() []go.laravel.com/queue.Middleware"}},
+ 	{"UniqueID", "no arguments and returns a string", []string{"() string"}},
+ 	{jobtype.Handle, "(ctx context.Context) and returns an error", []string{jobtype.HandleSignature}},
+ 	{jobtype.Failed, "(ctx context.Context, err error) and returns an error", []string{jobtype.FailedSignature}},

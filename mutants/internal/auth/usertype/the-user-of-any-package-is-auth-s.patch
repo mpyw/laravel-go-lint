@@ -1,0 +1,17 @@
+the User of any package is auth's
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..7af7350d02a0 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -80,7 +80,7 @@
+ 		if !ok {
+ 			return
+ 		}
+-		r, ok := readers[fn.Origin().FullName()]
++		r, ok := readers["go.laravel.com/auth."+fn.Name()]
+ 		if !ok {
+ 			return
+ 		}

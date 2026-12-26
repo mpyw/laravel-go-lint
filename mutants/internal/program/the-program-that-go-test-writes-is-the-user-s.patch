@@ -1,0 +1,17 @@
+the program that go test writes is the user's
+
+Check: go test -count=1 ./internal/program
+
+diff --git a/internal/program/program.go b/internal/program/program.go
+index 5cddc9dc7333..f6bfa8eadd22 100644
+--- a/internal/program/program.go
++++ b/internal/program/program.go
+@@ -19,7 +19,7 @@
+ // Main gives the name of the main function of a program, or nil for any other package. The
+ // one that go test writes, whose path ends in .test, is no program of the user's.
+ func Main(pkg *types.Package) *ast.Ident {
+-	if pkg.Name() != "main" || strings.HasSuffix(pkg.Path(), ".test") {
++	if pkg.Name() != "main" {
+ 		return nil
+ 	}
+ 	main := pkg.Scope().Lookup("main")

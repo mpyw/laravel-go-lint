@@ -1,0 +1,17 @@
+a function that is called at once waits for no task
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..f341337f5cae 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -181,7 +181,7 @@
+ 				over = true
+ 			case *ast.FuncLit, *ast.GoStmt, *ast.DeferStmt:
+ 				// It runs at another time.
+-				over = r.mentions(n, t)
++				over = false
+ 
+ 				return false
+ 			case *ast.ForStmt, *ast.RangeStmt:

@@ -1,0 +1,17 @@
+the login of a join row is checked
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..fc2818c6688b 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -156,7 +156,7 @@
+ 	// A factory makes its call at Create after model.Create[T], and
+ 	// FindForLogin its Where after model.Query[T], which panics first on a
+ 	// T that holds a join row.
+-	if !m.Usable() || c.Spec == nil || (c.AtCreate || c.Name == "FindForLogin") && m.JoinRow {
++	if !m.Usable() || c.Spec == nil || c.AtCreate && m.JoinRow {
+ 		return false
+ 	}
+ 	if !ch.before(m) {

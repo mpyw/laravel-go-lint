@@ -1,0 +1,17 @@
+a field past an embedded pointer has an offset in the form
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..6f1511b837d6 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -193,7 +193,7 @@
+ 	var out []indexed
+ 	fields, _ := inputFields(t)
+ 	for _, f := range fields {
+-		if f.pointer {
++		if f.pointer && len(around.index) > 9 {
+ 			continue
+ 		}
+ 		at := indexed{f.name, f.v, slices.Concat(around.index, f.index), around.syntax}

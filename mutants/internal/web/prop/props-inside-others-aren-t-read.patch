@@ -1,0 +1,16 @@
+props inside others aren't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..765f48335732 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -196,7 +196,6 @@
+ // value reports e when it is a function that the framework doesn't call, and reads
+ // the props in it when it is a literal of props.
+ func (c checker) value(e ast.Expr) {
+-	c.props(e, "", map[string]bool{})
+ 	if t := c.TypesInfo.TypeOf(e); neverCalled(t) {
+ 		c.function(e, t, loaded(t))
+ 	}

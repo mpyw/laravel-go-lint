@@ -1,0 +1,17 @@
+any operation of a run starts a task
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..a5e4db72505b 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -163,7 +163,7 @@
+ 	}
+ 	on, name := r.called(call)
+ 
+-	return task{on, v}, name == start
++	return task{on, v}, name != ""
+ }
+ 
+ // after reports the operations of t's run in statements, in the order of the source, up

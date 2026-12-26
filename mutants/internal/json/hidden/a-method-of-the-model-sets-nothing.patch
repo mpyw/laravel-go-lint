@@ -1,0 +1,16 @@
+a method of the model sets nothing
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..f278622f6e90 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -459,7 +459,6 @@
+ 			r.member(parent, pathOf(selection))
+ 			return
+ 		}
+-		r.unsure = r.unsure || shares(selection.Obj())
+ 		r.whole = true
+ 	case *ast.UnaryExpr:
+ 		pointer, outer := r.around(parent)

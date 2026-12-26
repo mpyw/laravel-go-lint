@@ -1,0 +1,17 @@
+a listed job that stops the boot has no want
+
+Check: cd testdata && go test -count=1 -run TestAListedJobStopsTheBoot ./oracle
+
+diff --git a/testdata/queue/boot/boot.go b/testdata/queue/boot/boot.go
+index 6ccbef97a245..4ff28d06410e 100644
+--- a/testdata/queue/boot/boot.go
++++ b/testdata/queue/boot/boot.go
+@@ -335,7 +335,7 @@
+ 
+ 	// These have a method that the framework can't call.
+ 	func() laravel.Options {
+-		return laravel.Options{Jobs: []any{Bare{}}} // want `the method boot\.Bare\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error(?<hint> \(declare it as Handle\(ctx context\.Context\) error\))$`
++		return laravel.Options{Jobs: []any{Bare{}}}
+ 	},
+ 	func() laravel.Options {
+ 		return laravel.Options{Jobs: []any{&Terse{}}} // want `the method \*boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`

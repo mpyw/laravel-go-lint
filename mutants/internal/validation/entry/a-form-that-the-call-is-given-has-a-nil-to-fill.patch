@@ -1,0 +1,17 @@
+a form that the call is given has a nil to fill
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..9c2a161c2396 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -161,7 +161,7 @@
+ // so that nothing in the call can set it. It is "" for any other problem or call.
+ func (g Given) fill(p *form.Problem) string {
+ 	name := p.NilInterface()
+-	if name == "" || g.Pointer {
++	if name == "" {
+ 		return ""
+ 	}
+ 

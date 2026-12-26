@@ -1,0 +1,17 @@
+a model that another function fills is empty
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..38ba8bf801fa 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -281,7 +281,7 @@
+ 		}
+ 		r.whole, r.related, r.changed = r.whole || c.whole || c.unsure, r.related || c.related, r.changed || c.changed
+ 	}
+-	if r.unsure {
++	if false {
+ 		return r, nil
+ 	}
+ 

@@ -1,0 +1,17 @@
+a query on a connection of its own has a want
+
+Check: cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle
+
+diff --git a/testdata/appcontext/unbound/fine.go b/testdata/appcontext/unbound/fine.go
+index 57bbb261515d..3a466a38bc96 100644
+--- a/testdata/appcontext/unbound/fine.go
++++ b/testdata/appcontext/unbound/fine.go
+@@ -27,7 +27,7 @@
+ 	func() { _, _ = model.Query[User]().First(App.Context(context.Background())) },
+ 	func() { _, _ = db.Table("users").Count(Conn.Context(context.Background())) },
+ 	func() { _, _ = db.Table("users").On(Conn).Where("votes", ">", 1).Count(context.Background()) },
+-	func() { _, _ = model.Query[User]().On(Conn).Count(context.Background()) },
++	func() { _, _ = model.Query[User]().On(Conn).Count(context.Background()) }, // want `x`
+ 	func() {
+ 		_ = db.Transaction(Request, func(ctx context.Context) error {
+ 			_, err := active.Count(ctx)

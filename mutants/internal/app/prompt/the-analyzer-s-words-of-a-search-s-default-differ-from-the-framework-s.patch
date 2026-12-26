@@ -1,0 +1,17 @@
+the analyzer's words of a search's default differ from the framework's
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..4ca6fc1d2594 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -24,7 +24,7 @@
+ const (
+ 	mistyped    = "the default %v of the prompt %q is a %v, but its answers are %v"
+ 	misvalidate = "the prompt %q validates its answers as %v, but they're %v"
+-	defaulted   = "the search prompt %q doesn't accept a default"
++	defaulted   = "the search prompt %q takes no default"
+ )
+ 
+ const console = "go.laravel.com/console."

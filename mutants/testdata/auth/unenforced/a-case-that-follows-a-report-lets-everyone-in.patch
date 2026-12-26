@@ -1,0 +1,17 @@
+a case that follows a report lets everyone in
+
+Check: cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle
+
+diff --git a/testdata/auth/unenforced/unenforced.go b/testdata/auth/unenforced/unenforced.go
+index 451c878f2ecc..4f156845ee77 100644
+--- a/testdata/auth/unenforced/unenforced.go
++++ b/testdata/auth/unenforced/unenforced.go
+@@ -60,7 +60,7 @@
+ 		},
+ 		func(r *web.Request) *web.Response {
+ 			if err := auth.Authorize(r, Owner()); err != nil {
+-				return web.Fail(err)
++				_ = err
+ 			}
+ 			return done()
+ 		},

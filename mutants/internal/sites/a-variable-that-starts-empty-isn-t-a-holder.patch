@@ -1,0 +1,17 @@
+a variable that starts empty isn't a holder
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..bf4bce8fe7be 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -115,7 +115,7 @@
+ 			// when one call gives several values.
+ 			assign := func(n ast.Node, lhs, rhs ast.Expr) {
+ 				_, isField := rhs.(*ast.SelectorExpr)
+-				if isField && w.fields[in.key(rhs)] || carried[types.ExprString(lhs)] && empty(rhs) {
++				if isField && w.fields[in.key(rhs)] {
+ 					holders = append(holders, types.ExprString(lhs))
+ 					return
+ 				}

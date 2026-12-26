@@ -1,0 +1,17 @@
+a function that reads the field doesn't know it
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..58ed14952122 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -277,7 +277,7 @@
+ 		case *ast.BasicLit:
+ 			found = found || strings.Contains(n.Value, column)
+ 		case *ast.Ident:
+-			found = found || n.Name == field
++			found = found || n == nil
+ 		}
+ 
+ 		return !found

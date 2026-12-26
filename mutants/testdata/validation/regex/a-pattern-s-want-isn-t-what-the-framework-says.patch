@@ -1,0 +1,17 @@
+a pattern's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/regex/regex.go b/testdata/validation/regex/regex.go
+index 5781a3046b7f..b277d6c91651 100644
+--- a/testdata/validation/regex/regex.go
++++ b/testdata/validation/regex/regex.go
+@@ -45,7 +45,7 @@
+ 	// PHP reads \1 in a class as a character, and \y isn't a reference.
+ 	func() { _ = rule.Regex(`[\1]`) },      // want "regexp: Compile\\(`\\[\\\\1\\]`\\): error parsing regexp: invalid escape sequence: `\\\\1`$"
+ 	func() { _ = rule.Regex(`\y`) },        // want "regexp: Compile\\(`\\\\y`\\): error parsing regexp: invalid escape sequence: `\\\\y`$"
+-	func() { _ = rule.NotRegex("*admin") }, // want "regexp: Compile\\(`\\*admin`\\): error parsing regexp: missing argument to repetition operator: `\\*`$"
++	func() { _ = rule.NotRegex("*admin") }, // want "regexp: Compile\\(`\\*admin`\\): error parsing regexp: missing argument for repetition operator: `\\*`$"
+ 	// The pattern compiles before When reads its condition.
+ 	func() { _ = rule.When(false, rule.Regex("a**")) }, // want "regexp: Compile\\(`a\\*\\*`\\): error parsing regexp: invalid nested repetition operator: `\\*\\*`$"
+ 	func() {

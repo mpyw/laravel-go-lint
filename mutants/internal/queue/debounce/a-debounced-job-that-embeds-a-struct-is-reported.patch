@@ -1,0 +1,17 @@
+a debounced job that embeds a struct is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..92b03adec464 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -135,7 +135,7 @@
+ 	var stored []int
+ 	for i := range s.NumFields() {
+ 		field := s.Field(i)
+-		if field.Embedded() {
++		if false && field.Embedded() {
+ 			return "", "", false
+ 		}
+ 		if field.Exported() && reflect.StructTag(s.Tag(i)).Get("json") != "-" {

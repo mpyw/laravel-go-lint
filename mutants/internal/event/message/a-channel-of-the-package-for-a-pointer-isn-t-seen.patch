@@ -1,0 +1,17 @@
+a channel of the package for a pointer isn't seen
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..8dd0234a0c24 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -272,7 +272,7 @@
+ 		if spelled == ch.Message {
+ 			return ch.Refuses(c.pass, c.notifiable)
+ 		}
+-		if message.IsNil() || spelled == "*"+ch.Message && !c.hasChannel(spelled) {
++		if message.IsNil() || spelled == "*"+ch.Message {
+ 			return hint.Add(schema.TypeWords("no channel sends %s: register the channel's package, or add the channel to Options.NotificationChannels", message.Type), unsent(e, message))
+ 		}
+ 	}

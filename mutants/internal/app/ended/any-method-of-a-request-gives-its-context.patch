@@ -1,0 +1,17 @@
+any method of a request gives its context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..51a62dc82acc 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -337,7 +337,7 @@
+ 		}
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(f.info, e)
+-		if fn != nil && fn.FullName() == "(*net/http.Request).Context" {
++		if fn != nil && fn.FullName() != "" {
+ 			return Origin{f.Source(body, ast.Unparen(e.Fun).(*ast.SelectorExpr).X), e}
+ 		}
+ 	}

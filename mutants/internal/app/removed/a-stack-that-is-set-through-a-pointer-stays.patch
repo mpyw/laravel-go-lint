@@ -1,0 +1,17 @@
+a stack that is set through a pointer stays
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/removed/removed.go b/internal/app/removed/removed.go
+index b482047b9728..fc45fdbe10d7 100644
+--- a/internal/app/removed/removed.go
++++ b/internal/app/removed/removed.go
+@@ -113,7 +113,7 @@
+ 		target = index.X
+ 	}
+ 
+-	return target != nil && stacks(pass.TypesInfo.TypeOf(target)) != ""
++	return false
+ }
+ 
+ // lends reports whether call gives a stack to code that knows it under another type, such as

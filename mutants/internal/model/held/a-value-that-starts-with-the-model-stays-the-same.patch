@@ -1,0 +1,17 @@
+a value that starts with the model stays the same
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..fb8e6504d267 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -95,7 +95,7 @@
+ 		value := ast.Unparen(entry.Value)
+ 		assigned := f.assigned(stack)
+ 		if !f.is(value) {
+-			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) {
++			if !same(pass.TypesInfo, value, value) || assigned == nil || !same(pass.TypesInfo, assigned, value) {
+ 				continue
+ 			}
+ 			words, fix = already, remove

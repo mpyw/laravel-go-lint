@@ -1,0 +1,17 @@
+an array without elements has one
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..8830aac95163 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -336,7 +336,7 @@
+ 	}
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Array:
+-		if u.Len() > 0 {
++		if u.Len() >= 0 {
+ 			return find(u.Elem(), path+"[0]")
+ 		}
+ 	case *types.Struct:

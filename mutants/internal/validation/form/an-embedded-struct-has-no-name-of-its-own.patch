@@ -1,0 +1,17 @@
+an embedded struct has no name of its own
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..4699b7c6f1de 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -620,7 +620,7 @@
+ 	if !f.Exported() || name == "-" {
+ 		return "", false
+ 	}
+-	if name != "" {
++	if name != "" && !f.Embedded() {
+ 		return name, true
+ 	}
+ 	if f.Embedded() {

@@ -1,0 +1,17 @@
+a context that a migration replaces is its transaction's
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..16e94364c61e 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -112,7 +112,7 @@
+ 	}
+ 	r.seen[body] = true
+ 	tx := r.pass.TypesInfo.Defs[names[0]].(*types.Var)
+-	if variable.Changed(r.pass.TypesInfo, body, tx) {
++	if variable.Changed(r.pass.TypesInfo, body, tx) && false {
+ 		return
+ 	}
+ 	ast.Inspect(body, func(n ast.Node) bool {

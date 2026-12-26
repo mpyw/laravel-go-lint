@@ -1,0 +1,17 @@
+a delayed email that is sent has no want
+
+Check: cd testdata && go test -count=1 -run TestAMessageWithADelayIsSentAtOnce ./oracle
+
+diff --git a/testdata/event/delayed/delayed.go b/testdata/event/delayed/delayed.go
+index 0848648dc8b3..6d1f8bf772a2 100644
+--- a/testdata/event/delayed/delayed.go
++++ b/testdata/event/delayed/delayed.go
+@@ -36,7 +36,7 @@
+ // it, but for those of Immediate.
+ var Cases = []func(ctx context.Context) error{
+ 	func(ctx context.Context) error {
+-		return mail.To(customer).Delay(10*time.Minute).Send(ctx, welcome) // want `^Send sends the email at once, since only Queue reads what Delay sets: call Queue in place of Send$`
++		return mail.To(customer).Delay(10*time.Minute).Send(ctx, welcome)
+ 	},
+ 	func(ctx context.Context) error {
+ 		return mail.To(customer).OnQueue("mail").CC(customer).Delay(soon).Send(ctx, welcome) // want `^Send sends the email at once, since only Queue reads what OnQueue and Delay set: call Queue in place of Send$`

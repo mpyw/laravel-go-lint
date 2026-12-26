@@ -1,0 +1,17 @@
+reflection finds a generic method
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..15cfa1e77700 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -715,7 +715,7 @@
+ func methodNamed(t types.Type, name string) (method *types.Func, own bool) {
+ 	obj, index, _ := types.LookupFieldOrMethod(t, true, nil, name)
+ 	method, ok := obj.(*types.Func)
+-	if !ok || method.Signature().TypeParams().Len() > 0 {
++	if !ok {
+ 		return nil, false
+ 	}
+ 

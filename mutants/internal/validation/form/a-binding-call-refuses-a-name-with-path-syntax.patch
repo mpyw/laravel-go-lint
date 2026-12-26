@@ -1,0 +1,17 @@
+a binding call refuses a name with path syntax
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..ec525fe6e241 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -407,7 +407,7 @@
+ 		}
+ 	}
+ 	for _, f := range fields {
+-		if w.schema && f.hasPathSyntax() {
++		if f.hasPathSyntax() {
+ 			w.found = &Problem{Type: t, name: f.name, Places: places(field, along(t, f.index)...)}
+ 			return true
+ 		}

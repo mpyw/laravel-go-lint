@@ -1,0 +1,17 @@
+the analyzer's words of a refused default differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..d3eae646ffba 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -21,7 +21,7 @@
+ // name and the type that its %T prints. TestCheckIsTheFrameworks reads them
+ // from its source.
+ const (
+-	typeFormat = "the default of `%s` is a %s: use a string, a number, a bool, or db.Raw"
++	typeFormat = "the default of `%s` is a %s: use a string, number, a bool, or db.Raw"
+ 	argsFormat = "the default of `%s` can't have ? placeholders: write its values into the SQL"
+ )
+ 

@@ -1,0 +1,17 @@
+the prefix of a function's router is left out
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..cbf5f82ebedb 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -370,7 +370,7 @@
+ 	}
+ 	var all []mounted
+ 	for _, up := range p.given(m.From) {
+-		all = append(all, mounted{cmp.Or(m.Domain, up.domain), uri.Joined(up.path, m.Path), up.cause})
++		all = append(all, mounted{cmp.Or(m.Domain, up.domain), m.Path, up.cause})
+ 	}
+ 
+ 	return all

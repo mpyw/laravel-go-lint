@@ -1,0 +1,17 @@
+a slice of anything holds jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
+index f3eb3e1f4615..712d002a9e34 100644
+--- a/internal/queue/handle/handle.go
++++ b/internal/queue/handle/handle.go
+@@ -66,7 +66,7 @@
+ func holdsJobs(t types.Type) bool {
+ 	slice, ok := t.Underlying().(*types.Slice)
+ 
+-	return ok && (types.IsInterface(slice.Elem()) || jobtype.IsJob(slice.Elem()))
++	return ok && slice != nil
+ }
+ 
+ // IsCallback reports whether t has a method that the queue calls when the jobs of a

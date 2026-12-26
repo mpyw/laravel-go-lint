@@ -1,0 +1,16 @@
+a slice in a job isn't read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..23777cf62d66 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -86,7 +86,6 @@
+ 	case *types.Struct:
+ 		r.fields(t, literal, path)
+ 	case *types.Slice:
+-		r.elements(u.Elem(), literal, path)
+ 	case *types.Array:
+ 		r.elements(u.Elem(), literal, path)
+ 	}

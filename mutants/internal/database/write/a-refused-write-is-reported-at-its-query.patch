@@ -1,0 +1,17 @@
+a refused write is reported at its query
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..9374f25ecb48 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -150,7 +150,7 @@
+ 			return
+ 		}
+ 		if q.clauses != 0 {
+-			pass.ReportRangef(c.Selector, clausesWords)
++			pass.ReportRangef(n, clausesWords)
+ 		}
+ 	})
+ }

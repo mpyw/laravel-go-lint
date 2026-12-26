@@ -1,0 +1,17 @@
+a pointer never leads to the start of the place
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..d572c2f3c330 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -146,7 +146,7 @@
+ // as a part of the place itself, or as a value that holds them all.
+ func (p place) mayBeIn(t types.Type) bool {
+ 	return slices.ContainsFunc(p.around, func(u types.Type) bool { return sameMemory(u, t) }) ||
+-		holds(p.last(), t) || !p.declared && holds(t, p.around[0])
++		!p.declared && holds(t, p.around[0])
+ }
+ 
+ // holds reports whether a value of type outer has one of type inner as a

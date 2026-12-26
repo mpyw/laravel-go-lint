@@ -1,0 +1,17 @@
+a type parameter is a type that input binds to
+
+Check: go test -tags leanmodel -count=1 -run TestBindWalkAgreesWithLean ./internal/validation/form
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..2a0cab3dbdea 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -62,7 +62,7 @@
+ 		return w.visit(value, at)
+ 	}
+ 	if isOpen(t) && (!w.declared || types.IsInterface(t)) {
+-		return !w.declared
++		return false
+ 	}
+ 	if readsText(t) || contains(w.seen, t) {
+ 		return false

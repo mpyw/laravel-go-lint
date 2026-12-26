@@ -1,0 +1,17 @@
+a function that is given the run does nothing with it
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..745d52277840 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -98,7 +98,7 @@
+ 		}
+ 		made, ok := calledOn(c)
+ 		if !ok {
+-			return nil
++			continue
+ 		}
+ 		call := made.Node().(*ast.CallExpr)
+ 		fn := typeutil.Callee(info, call).(*types.Func)

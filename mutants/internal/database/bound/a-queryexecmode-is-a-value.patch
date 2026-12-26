@@ -1,0 +1,17 @@
+a QueryExecMode is a value
+
+Check: go test -count=1 -run TestOptionsArePgxs ./internal/database/bound
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..fbfbf430d40d 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -144,7 +144,7 @@
+ }
+ 
+ // mode is a type of pgx, which the driver of PostgreSQL is.
+-const mode = "github.com/jackc/pgx/v5.QueryExecMode"
++const mode = "github.com/jackc/pgx/v5.QueryMode"
+ 
+ // isOption reports whether pgx may take a value of type t for an option of the
+ // query. It takes a QueryExecMode and a value with a RewriteQuery method from the

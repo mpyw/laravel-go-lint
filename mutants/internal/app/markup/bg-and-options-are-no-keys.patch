@@ -1,0 +1,17 @@
+bg and options are no keys
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..fb303aac45af 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -137,7 +137,7 @@
+ func isStyle(attribute string) bool {
+ 	key, _, ok := strings.Cut(attribute, "=")
+ 
+-	return ok && (key == "fg" || key == "bg" || key == "options")
++	return ok && (key == "fg")
+ }
+ 
+ // taken reports whether Markup takes a tag of these attributes: it knows each one, and

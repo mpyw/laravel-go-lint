@@ -1,0 +1,19 @@
+a search tag's option may be anything
+
+The search area.
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/tag.go b/internal/search/declared/tag.go
+index 557c2c077d7b..7f0e1c73d1ed 100644
+--- a/internal/search/declared/tag.go
++++ b/internal/search/declared/tag.go
+@@ -49,7 +49,7 @@
+ 			read.sorts = true
+ 		default:
+ 			weight, ok := strings.CutPrefix(option, "weight=")
+-			if n, err := strconv.Atoi(weight); !ok || err != nil || n < 1 {
++			if _, err := strconv.Atoi(weight); false && ok && err == nil {
+ 				return refuse(suggest.Hint(suggest.Nearest(option, tagOptions)), " has the search tag option %q, which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable", option)
+ 			}
+ 			weighted = true

@@ -1,0 +1,19 @@
+the fallbacks of two domains are of one
+
+The routes that answer nothing: a second fallback, and routing.In without values.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..e735ce3990f9 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -464,7 +464,7 @@
+ // router's prefix and every path under it, and the first of a prefix keeps it
+ // (routing/table.go:159-173).
+ func (w *walk) fallback(call *ast.CallExpr, on *router) {
+-	at := [2]string{on.domain, on.prefix}
++	at := [2]string{"", on.prefix}
+ 	if on.table.fallbacks[at] {
+ 		w.Unanswered = append(w.Unanswered, call)
+ 

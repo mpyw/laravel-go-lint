@@ -1,0 +1,17 @@
+an amount is compared with its copy
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..f6dd7537c5fe 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -215,7 +215,7 @@
+ 	if types.IsInterface(t) {
+ 		t = other
+ 	}
+-	if path, _ := find(t); path != "" && (c.copyOf(at, x, y) || c.copyOf(at, y, x)) {
++	if path, _ := find(t); (path != "" || true) && (c.copyOf(at, x, y) || c.copyOf(at, y, x)) {
+ 		return
+ 	}
+ 	fix := ""

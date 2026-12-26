@@ -1,0 +1,17 @@
+the oracle cuts the task's name at its first colon
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/oracle/schedule_test.go b/testdata/oracle/schedule_test.go
+index e92f03febf16..c68a15ce01db 100644
+--- a/testdata/oracle/schedule_test.go
++++ b/testdata/oracle/schedule_test.go
+@@ -69,7 +69,7 @@
+ 	if len(tasks) != 1 {
+ 		return got, true
+ 	}
+-	problem, ok := strings.CutPrefix(got, "the task "+tasks[0].Name+": ")
++	_, problem, ok := strings.Cut(strings.TrimPrefix(got, "the task "), ": ")
+ 	if !ok {
+ 		return got, true
+ 	}

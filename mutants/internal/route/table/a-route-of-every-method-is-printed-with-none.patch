@@ -1,0 +1,17 @@
+a route of every method is printed with none
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..09d9d1cbbf5b 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -63,7 +63,7 @@
+ // String formats the route as the framework's Route.String does
+ // (routing/router.go:429-436).
+ func (r *Route) String() string {
+-	methods := "ANY"
++	methods := ""
+ 	if len(r.Methods) > 0 {
+ 		methods = strings.Join(r.Methods, "|")
+ 	}

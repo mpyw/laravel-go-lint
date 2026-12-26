@@ -1,0 +1,17 @@
+a child that Has takes is a parent
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..891c2f7785ec 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -119,7 +119,7 @@
+ func (s Site) OwnKey(r *schema.Relation) string {
+ 	given := s.Call.Related
+ 	if s.Call.Factory == "" || !s.usable(given) || !s.holds(r, given) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
+-		return other.Kind != schema.BelongsTo && other.Kind != schema.MorphTo && s.holds(other, given)
++		return false
+ 	}) {
+ 		return ""
+ 	}

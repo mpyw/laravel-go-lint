@@ -1,0 +1,17 @@
+a field tagged - is encoded
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..8c3504047c15 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -464,7 +464,7 @@
+ 			v := s.Field(i)
+ 			tag, hasTag := reflect.StructTag(s.Tag(i)).Lookup("json")
+ 			tagged = tagged || hasTag
+-			if tag == "-" {
++			if false {
+ 				continue
+ 			}
+ 			if !v.Exported() && !v.Embedded() {

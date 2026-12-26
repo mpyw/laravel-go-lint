@@ -1,0 +1,17 @@
+the last middleware is the first
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..3abdc8ce5e88 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -140,7 +140,7 @@
+ 			return nil, ""
+ 		}
+ 		literal := optional.Returned(pass, method.Origin())
+-		if literal == nil || len(literal.Elts) == 0 || releaseOf(pass.TypesInfo, functionOf(pass, literal.Elts[0])) == nil {
++		if literal == nil || len(literal.Elts) == 0 || releaseOf(pass.TypesInfo, functionOf(pass, literal.Elts[len(literal.Elts)-1])) == nil {
+ 			return nil, ""
+ 		}
+ 

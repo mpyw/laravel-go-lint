@@ -1,0 +1,16 @@
+a cache's Flexible runs no work
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..f888bbd29bcb 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -78,7 +78,6 @@
+ 	"(*go.laravel.com/web.Request).Background":    {place: 0, runs: later},
+ 	"(*go.laravel.com/web.Request).AfterResponse": {place: 0, runs: cleanup, after: true},
+ 	"go.laravel.com/cache.Flexible":               {place: 4, runs: later, inside: true},
+-	"(*go.laravel.com/cache.Cache).Flexible":      {place: 4, runs: later, inside: true},
+ 	"go.laravel.com.OnFinish":                     {place: 1, after: true, finish: true},
+ 	"go.laravel.com.OnFinishFor":                  {place: 2, after: true, finish: true},
+ 	"(*go.laravel.com/web.Response).Then":         {place: 0, after: true},

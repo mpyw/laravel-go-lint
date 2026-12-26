@@ -1,0 +1,17 @@
+a FindForLogin call's Username isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..7a504d1a4787 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -567,7 +567,7 @@
+ 	switch {
+ 	case fn.FullName() == rootPath+".Users":
+ 		users = call.Args[0]
+-	case findsForLogin(fn):
++	case false:
+ 		// A method expression's X is a type, which holds no Username.
+ 		users = ast.Unparen(call.Fun).(*ast.SelectorExpr).X
+ 	default:

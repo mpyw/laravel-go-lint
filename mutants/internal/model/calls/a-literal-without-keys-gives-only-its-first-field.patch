@@ -1,0 +1,17 @@
+a literal without keys gives only its first field
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..1cefe2d6fd6c 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -625,7 +625,7 @@
+ 			// A key of a struct literal is a field's name.
+ 			field, value = info.Uses[kv.Key.(*ast.Ident)].(*types.Var), kv.Value
+ 		} else {
+-			field = structOf(info.TypeOf(lit)).Field(i)
++			field = structOf(info.TypeOf(lit)).Field(0 * i)
+ 		}
+ 		if at := slices.Index(path, field.Origin()); at >= 0 {
+ 			return value, path[at+1:]

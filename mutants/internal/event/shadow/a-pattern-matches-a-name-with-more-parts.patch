@@ -1,0 +1,17 @@
+a pattern matches a name with more parts
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..59fedb3b81be 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -445,7 +445,7 @@
+ func covers(a, b string) bool {
+ 	as, bs := strings.Split(a, "."), strings.Split(b, ".")
+ 
+-	return len(as) == len(bs) && !slices.ContainsFunc(as, func(part string) bool {
++	return len(as) <= len(bs) && !slices.ContainsFunc(as, func(part string) bool {
+ 		other := bs[0]
+ 		bs = bs[1:]
+ 

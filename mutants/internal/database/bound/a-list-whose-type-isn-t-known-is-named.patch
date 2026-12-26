@@ -1,0 +1,25 @@
+a list whose type isn't known is named
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..07d36b2ad052 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -19,6 +19,7 @@
+ package bound
+ 
+ import (
++	"fmt"
+ 	"go/ast"
+ 	"go/types"
+ 	"regexp"
+@@ -85,7 +86,7 @@
+ 			if !lists[i] || !isList(t) {
+ 				continue
+ 			}
+-			if message := schema.TypeWords(format, types.ExprString(ast.Unparen(arg)), t); message != "" {
++			if message := fmt.Sprintf(format, types.ExprString(ast.Unparen(arg)), schema.TypeString(t)); message != "" {
+ 				pass.ReportRangef(arg, "%s", message)
+ 			}
+ 		}

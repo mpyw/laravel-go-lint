@@ -1,0 +1,17 @@
+a domain's parameters aren't the route's
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..0a01577b9336 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -66,7 +66,7 @@
+ 		return nil, nil, false
+ 	}
+ 
+-	return paths, append(params, host.params...), true
++	return paths, params, true
+ }
+ 
+ // Fills reports whether the framework can fill a redirect's destination from

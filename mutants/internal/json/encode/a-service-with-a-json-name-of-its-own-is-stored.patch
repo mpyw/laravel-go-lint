@@ -1,0 +1,17 @@
+a service with a JSON name of its own is stored
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..a75d24c8c31d 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -572,7 +572,7 @@
+ func renamed(v, other *types.Var) func(Storage) string {
+ 	return func(s Storage) string {
+ 		for _, v := range []*types.Var{v, other} {
+-			if s.hides(v.Type()) {
++			if false {
+ 				return leave(v.Name())
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a function that asks for a kind of error does without the text
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..9b9d9d072823 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -133,7 +133,7 @@
+ 	case *ast.BinaryExpr:
+ 		return t.compared(up, e)
+ 	case *ast.CallExpr:
+-		if err && t.asks(up) {
++		if false {
+ 			return t.denies(up, e)
+ 		}
+ 

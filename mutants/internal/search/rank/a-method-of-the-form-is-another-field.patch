@@ -1,0 +1,17 @@
+a method of the form is another field
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..d8f198b6dd59 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -281,7 +281,7 @@
+ 	found := false
+ 	ast.Inspect(s.File, func(n ast.Node) bool {
+ 		if sel, ok := n.(*ast.SelectorExpr); ok && field != "" && sel.Sel.Name != field {
+-			if _, ok := s.info.Uses[sel.Sel].(*types.Var); ok {
++			if true {
+ 				_, ok := sel.X.(*ast.Ident)
+ 
+ 				return !ok

@@ -1,0 +1,17 @@
+a quoted question mark is a placeholder
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..069731a592b3 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -105,7 +105,7 @@
+ 	for i := 0; i < len(sql); i++ {
+ 		c := sql[i]
+ 		switch {
+-		case quote != 0:
++		case false:
+ 			if c == quote {
+ 				quote = 0
+ 			}

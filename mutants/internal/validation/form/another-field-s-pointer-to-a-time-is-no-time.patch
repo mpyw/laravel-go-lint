@@ -1,0 +1,15 @@
+another field's pointer to a time is no time
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..c089a6c298c0 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -62,5 +62,5 @@
+ func AreDates(t, u types.Type) bool {
+ 	t = unwrap(t)
+ 
+-	return types.Identical(t, unwrap(u)) && (isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date"))
++	return types.Identical(t, u) && (isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date"))
+ }

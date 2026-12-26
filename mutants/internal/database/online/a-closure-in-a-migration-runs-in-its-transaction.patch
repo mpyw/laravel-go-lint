@@ -1,0 +1,17 @@
+a closure in a migration runs in its transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..c8e30e14ae49 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -119,7 +119,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+ 			// It may run at another time, or never.
+-			return false
++			return true
+ 		case *ast.CallExpr:
+ 			c := call.Of(r.pass.TypesInfo, n)
+ 			if c.Owner != call.Schema || len(c.Args) != 3 || !r.is(c.Args[0], tx) {

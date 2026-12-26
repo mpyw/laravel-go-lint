@@ -1,0 +1,17 @@
+a value without a unit has no want
+
+Check: cd testdata && go test -count=1 -run TestAValueWithoutAUnitIsGone ./oracle
+
+diff --git a/testdata/infra/unitless/unitless.go b/testdata/infra/unitless/unitless.go
+index 51838595a7ff..6408289b006b 100644
+--- a/testdata/infra/unitless/unitless.go
++++ b/testdata/infra/unitless/unitless.go
+@@ -72,7 +72,7 @@
+ 
+ // Values store a value. One with a want is gone at once.
+ var Values = []func(ctx context.Context) error{
+-	func(ctx context.Context) error { return cache.Put(ctx, Name, 1, 60) }, // want `^cache\.Put gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`
++	func(ctx context.Context) error { return cache.Put(ctx, Name, 1, 60) },
+ 	func(ctx context.Context) error {
+ 		// This is a month in seconds, and more than a millisecond in nanoseconds.
+ 		_, err := cache.Use("memory").Remember(ctx, Name, 2592000, count) // want `^Remember gets a duration of 2\.592ms, since a number without a unit is in nanoseconds: multiply it by its unit, such as time\.Second$`

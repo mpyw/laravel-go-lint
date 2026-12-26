@@ -1,0 +1,17 @@
+rule.Decimal of no place fails
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..59c2bd2e0dbb 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -48,7 +48,7 @@
+ 			name, reason = function[len(boundsRules):], boundsDigits
+ 		}
+ 	case boundsRules + "Decimal":
+-		if below(values[0], 0) {
++		if below(values[0], 1) {
+ 			name, reason = "Decimal", "no number has fewer than zero decimal places"
+ 		}
+ 	case boundsRules + "MultipleOf":

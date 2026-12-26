@@ -1,0 +1,17 @@
+a test dispatches the application's jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..0c82429e9d51 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -219,7 +219,7 @@
+ 		case dispatch.Heard:
+ 			side.Listed = append(side.Listed, jobtype.Name(value.Type))
+ 		default:
+-			if given, ok := k.given(pass, value); ok && !dispatch.InTest(pass, value.At.Pos()) {
++			if given, ok := k.given(pass, value); ok {
+ 				side.Given = append(side.Given, given)
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a slice of bytes is a list
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..5987390b7d68 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -344,7 +344,7 @@
+ 	case *types.Interface:
+ 		return true
+ 	case *types.Slice:
+-		return isByte(u.Elem())
++		return false
+ 	}
+ 
+ 	return isTime(t)

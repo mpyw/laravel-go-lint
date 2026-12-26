@@ -1,0 +1,17 @@
+a report on a method names only the event that embeds it
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..2b80350e2559 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -66,7 +66,7 @@
+ 	spell := func(t types.Type) string { return types.TypeString(t, (*types.Package).Name) }
+ 	declarer := Declarer(Method(Addressed(t), name))
+ 	switch {
+-	case sameName(declarer, t) && hint.Editable(pass, t):
++	case declarer != nil && hint.Editable(pass, t):
+ 	case hint.Editable(pass, declarer) && !types.IsInterface(declarer):
+ 		it = "the " + name + " method of " + spell(declarer)
+ 	case hint.Editable(pass, t) && source != "":

@@ -1,0 +1,17 @@
+an embed is given a type whose name isn't known
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..411394ff71a9 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -1224,7 +1224,7 @@
+ 		if t.TypeArgs().Len() > 0 {
+ 			return "", false
+ 		}
+-		return schema.TypeString(t), schema.TypeSpellable(t)
++		return schema.TypeString(t), true
+ 	case *types.Pointer:
+ 		if s, ok := plainTypeString(t.Elem()); ok {
+ 			return "*" + s, true

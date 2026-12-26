@@ -1,0 +1,17 @@
+a switch on what a chan gives has its receive in each case
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..87116777227d 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -242,7 +242,7 @@
+ 		case *ast.CallExpr:
+ 			found = true
+ 		case *ast.UnaryExpr:
+-			found = found || n.Op == token.ARROW
++			found = found || n.Op == token.AND
+ 		}
+ 
+ 		return !found

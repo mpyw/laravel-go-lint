@@ -1,0 +1,18 @@
+a value with an index isn't read
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..12c4720c0902 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -77,7 +77,8 @@
+ 		}
+ 		for _, value := range list.Elts {
+ 			if indexed, ok := value.(*ast.KeyValueExpr); ok {
+-				value = indexed.Value
++				_ = indexed
++				continue
+ 			}
+ 			out = append(out, value)
+ 		}

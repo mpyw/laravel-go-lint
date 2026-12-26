@@ -1,0 +1,17 @@
+a list that Validate refuses is a form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+index 99af1d693f61..f2ff095c942d 100644
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -186,7 +186,7 @@
+ // hasAuthorize reports whether a form of type t has an Authorize method. The framework runs
+ // it, or panics on its signature.
+ func hasAuthorize(t types.Type) bool {
+-	_, ok := t.Underlying().(*types.Struct)
++	_, ok := t.(*types.Named)
+ 
+ 	return ok && types.NewMethodSet(types.NewPointer(t)).Lookup(nil, "Authorize") != nil
+ }

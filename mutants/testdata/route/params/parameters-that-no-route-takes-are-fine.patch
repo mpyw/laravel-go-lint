@@ -1,0 +1,17 @@
+parameters that no route takes are fine
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/route/params/params.go b/testdata/route/params/params.go
+index b18d9fab9466..bb92f276f171 100644
+--- a/testdata/route/params/params.go
++++ b/testdata/route/params/params.go
+@@ -148,7 +148,7 @@
+ 	},
+ 	// One value alone is that of the route's only parameter.
+ 	func(ctx context.Context, _ *urls.Generator, name string) (string, error) {
+-		return urls.Route(ctx, name, id)
++		return urls.Route(ctx, name, 1, 2)
+ 	},
+ 	func(ctx context.Context, _ *urls.Generator, name string) (string, error) {
+ 		return urls.SignedRoute(ctx, name, "hello")

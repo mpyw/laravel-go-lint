@@ -1,0 +1,16 @@
+a function that takes jobs isn't read
+
+Check: go test -count=1 ./internal/queue/dispatch
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..22df836a68e5 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -74,7 +74,6 @@
+ 	queue + "NewBatch":                 {0, Several},
+ 	client + "Dispatch":                {1, One},
+ 	client + "DispatchSync":            {1, One},
+-	client + "Bulk":                    {1, Several},
+ 	client + "Chain":                   {0, Several},
+ 	client + "Batch":                   {0, Several},
+ 	pending + "Dispatch":               {1, One},

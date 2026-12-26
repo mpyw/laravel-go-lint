@@ -1,0 +1,17 @@
+a cleanup that fails has no want
+
+Check: cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle
+
+diff --git a/testdata/app/background/background.go b/testdata/app/background/background.go
+index b8edf6bbbfdd..457d902c9d48 100644
+--- a/testdata/app/background/background.go
++++ b/testdata/app/background/background.go
+@@ -448,7 +448,7 @@
+ 	func(r *web.Request) *web.Response {
+ 		r.AfterResponse(func() {
+ 			Sent()
+-			Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
++			Cleaned(model.Create(r, &Order{}))
+ 		})
+ 
+ 		return web.NoContent()

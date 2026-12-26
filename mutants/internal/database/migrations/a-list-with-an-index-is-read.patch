@@ -1,0 +1,17 @@
+a list with an index is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..0b8f922dc9ed 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -50,7 +50,7 @@
+ // may complete it.
+ func Run(pass *analysis.Pass) {
+ 	all, list := declared(pass)
+-	if list == nil || slices.ContainsFunc(list.Elts, keyed) {
++	if list == nil {
+ 		return
+ 	}
+ 	used, changed := uses(pass, all)

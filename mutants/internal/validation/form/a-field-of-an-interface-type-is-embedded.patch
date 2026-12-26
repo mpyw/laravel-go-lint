@@ -1,0 +1,17 @@
+a field of an interface type is embedded
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..68992f29d57a 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -697,7 +697,7 @@
+ 		inner := deref(f.Type())
+ 		name, ok := fieldName(f, st.Tag(i))
+ 		direct := ok && name == ""
+-		ruler := f.Embedded() && f.Exported() && types.IsInterface(inner)
++		ruler := f.Exported() && types.IsInterface(inner)
+ 		if !direct && !ruler {
+ 			continue
+ 		}

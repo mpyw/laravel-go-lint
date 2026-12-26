@@ -1,0 +1,17 @@
+a Handle that calls other code works on its record alone
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..3e36dcd02df0 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -268,7 +268,7 @@
+ 				if len(n.Args) > 1 {
+ 					given[ast.Unparen(n.Args[1])] = true
+ 				}
+-			case !h.loads(n) && !h.harmless(n):
++			case false:
+ 				more = true
+ 			}
+ 		}

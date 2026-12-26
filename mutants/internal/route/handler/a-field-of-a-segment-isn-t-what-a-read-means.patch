@@ -1,0 +1,17 @@
+a field of a segment isn't what a read means
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..840a7c3e317d 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -557,7 +557,7 @@
+ 		return true
+ 	case field != "":
+ 		// The segment holds that column.
+-		return plain(field) == plain(read.Name)
++		return false
+ 	case plain(param) == plain(read.Name), near(read, param):
+ 		return true
+ 	case read.Func == "FromRouteBy", strings.HasSuffix(plain(param), "id") && finds && !read.ByID:

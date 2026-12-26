@@ -1,0 +1,17 @@
+a brace of a channel can be in others
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..22072c205328 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -165,7 +165,7 @@
+ func paired(pattern string) bool {
+ 	open := false
+ 	for _, r := range pattern {
+-		if r == '{' && open || r == '}' && !open {
++		if r == '}' && !open {
+ 			return false
+ 		}
+ 		open = r == '{' || open && r != '}'

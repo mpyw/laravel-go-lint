@@ -1,0 +1,17 @@
+a type with a Value method is known not to be compared
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..14536d4e13fe 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -156,7 +156,7 @@
+ 		// The framework has a value, so a method of the pointer makes it no
+ 		// driver.Valuer. That is left unknown, as is one of another signature.
+ 		ok = isValuer(value.Signature()) && types.NewMethodSet(t).Lookup(nil, "Value") != nil
+-		return ok, ok
++		return ok, true
+ 	}
+ 	pointer := types.NewPointer(t)
+ 	if types.Implements(t, textMarshaler) && types.Implements(pointer, textUnmarshaler) && !types.Implements(pointer, scanner) {

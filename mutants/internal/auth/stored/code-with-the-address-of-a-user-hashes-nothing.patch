@@ -1,0 +1,17 @@
+code with the address of a user hashes nothing
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..198b37b94888 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -426,7 +426,7 @@
+ 		}
+ 		return credential.Pointed(selection.Obj().(*types.Func))
+ 	case *ast.UnaryExpr:
+-		return parent.Op == token.AND
++		return false
+ 	case *ast.BinaryExpr:
+ 		return false
+ 	}

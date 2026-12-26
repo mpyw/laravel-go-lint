@@ -1,0 +1,17 @@
+a type with methods can be a string
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..220b1629bcf2 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -127,7 +127,7 @@
+ func isBare(t types.Type) bool {
+ 	named, ok := types.Unalias(t).(*types.Named)
+ 
+-	return ok && form.IsText(named) && types.NewMethodSet(types.NewPointer(named)).Len() == 0
++	return ok && form.IsText(named)
+ }
+ 
+ // collection reports e, the rule of that name, when field never holds a list or

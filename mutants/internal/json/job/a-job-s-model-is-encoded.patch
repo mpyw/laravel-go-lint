@@ -1,0 +1,17 @@
+a job's model is encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..e4a59275f978 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -84,7 +84,7 @@
+ 				return unknown
+ 			}
+ 			models = true
+-			f = types.NewField(f.Pos(), f.Pkg(), f.Name(), unknown, false)
++			f = types.NewField(f.Pos(), f.Pkg(), f.Name(), f.Type(), false)
+ 		case f.Embedded():
+ 			embeds = true
+ 		case !f.Exported():

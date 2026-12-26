@@ -1,0 +1,22 @@
+every domain has one mux
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..a20f1c741dbb 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -78,10 +78,10 @@
+ 	hosts := map[string]*host{}
+ 	names := map[string]*table.Route{}
+ 	for i, r := range routes {
+-		if hosts[r.Domain] == nil {
+-			hosts[r.Domain] = &host{mux: http.NewServeMux()}
++		if hosts[r.Domain[:0]] == nil {
++			hosts[r.Domain[:0]] = &host{mux: http.NewServeMux()}
+ 		}
+-		if refused, fix := hosts[r.Domain].add(r, prefix); refused != "" {
++		if refused, fix := hosts[r.Domain[:0]].add(r, prefix); refused != "" {
+ 			// A mux also refuses a pattern that it can't parse, such as one
+ 			// with a dot segment, in words that start with "parsing".
+ 			if strings.HasPrefix(refused, "pattern ") {

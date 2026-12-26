@@ -1,0 +1,17 @@
+a segment may follow an optional parameter
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..2b45168e1126 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -170,7 +170,7 @@
+ 		switch {
+ 		case kind == optional:
+ 			required = min(required, i)
+-		case required < len(segments):
++		case required < 0:
+ 			return nil, nil, fmt.Errorf("only the last parameters of a path may be optional, and %q follows one", segment)
+ 		case kind == wildcard && i < len(segments)-1:
+ 			return nil, nil, fmt.Errorf("%q matches the rest of the path, so it must come last", segment)

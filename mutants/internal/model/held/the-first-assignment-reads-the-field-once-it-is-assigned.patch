@@ -1,0 +1,17 @@
+the first assignment reads the field once it is assigned
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..ec970453d022 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -230,7 +230,7 @@
+ 			return
+ 		}
+ 		for _, e := range given {
+-			skipped[e] = true
++			skipped[e] = false
+ 		}
+ 	}
+ 	ast.Inspect(stack[1], func(n ast.Node) bool {

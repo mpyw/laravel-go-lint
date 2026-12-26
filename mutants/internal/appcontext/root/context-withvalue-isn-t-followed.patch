@@ -1,0 +1,16 @@
+context.WithValue isn't followed
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..a544eec5ed45 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -34,7 +34,6 @@
+ 	"context.WithDeadlineCause": true,
+ 	"context.WithTimeout":       true,
+ 	"context.WithTimeoutCause":  true,
+-	"context.WithValue":         true,
+ 	"context.WithoutCancel":     true,
+ 	"os/signal.NotifyContext":   true,
+ }

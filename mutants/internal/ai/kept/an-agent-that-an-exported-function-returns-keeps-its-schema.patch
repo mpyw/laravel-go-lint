@@ -1,0 +1,17 @@
+an agent that an exported function returns keeps its schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..50d0b726c697 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -210,7 +210,7 @@
+ 		return false
+ 	}
+ 	// A method may be called through an interface, of another package too.
+-	if (fn.Exported() || fn.Signature().Recv() != nil) && !sealed(results.At(0).Type()) {
++	if (fn.Signature().Recv() != nil) && !sealed(results.At(0).Type()) {
+ 		return false
+ 	}
+ 	for _, use := range w.uses[fn] {

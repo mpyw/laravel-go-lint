@@ -1,0 +1,17 @@
+a task whose kind check may fail never runs
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..b18c37b7d084 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -512,7 +512,7 @@
+ 	}
+ 	for _, t := range st.kindTests() {
+ 		// report gives a test that fails for certain.
+-		if !t.fails.known {
++		if false && !t.fails.known {
+ 			return 0, "", 0, false
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+a text form that nothing reads is compared
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..98f1c31933fe 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -159,7 +159,7 @@
+ 		return ok, ok
+ 	}
+ 	pointer := types.NewPointer(t)
+-	if types.Implements(t, textMarshaler) && types.Implements(pointer, textUnmarshaler) && !types.Implements(pointer, scanner) {
++	if types.Implements(t, textMarshaler) && !types.Implements(pointer, scanner) {
+ 		return true, true
+ 	}
+ 	b, ok := t.Underlying().(*types.Basic)

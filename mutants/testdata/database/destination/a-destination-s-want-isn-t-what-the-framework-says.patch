@@ -1,0 +1,17 @@
+a destination's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/destination/destination.go b/testdata/database/destination/destination.go
+index 1d8e3853b49d..8e93b696513c 100644
+--- a/testdata/database/destination/destination.go
++++ b/testdata/database/destination/destination.go
+@@ -139,7 +139,7 @@
+ 	func() Built { return ran{members().FirstInto(ctx, load)} },                 // want `reflect: call of reflect\.Value\.Elem on func Value$`
+ 	func() Built { return ran{members().FirstInto(ctx, one.ID)} },               // want `reflect: call of reflect\.Value\.Elem on int64 Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+ 	func() Built { return ran{members().FirstInto(ctx, one.Name)} },             // want `reflect: call of reflect\.Value\.Elem on string Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+-	func() Built { return ran{members().FirstInto(ctx, letter)} },               // want `reflect: call of reflect\.Value\.Elem on uint8 Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
++	func() Built { return ran{members().FirstInto(ctx, letter)} },               // want `reflect: call of reflect\.Value\.Elem on byte Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+ 	func() Built { return ran{members().FirstInto(ctx, 1)} },                    // want `reflect: call of reflect\.Value\.Elem on int Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+ 	func() Built { return ran{members().FirstInto(ctx, unsafe.Pointer(&one))} }, // want `reflect: call of reflect\.Value\.Elem on unsafe\.Pointer Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+ 	// The kind doesn't name the type, so it is known for any type.

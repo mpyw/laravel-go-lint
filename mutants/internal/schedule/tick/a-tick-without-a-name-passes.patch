@@ -1,0 +1,19 @@
+a tick without a name passes
+
+Ticks, the schedule analyzer's other check.
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..e84c066ea49e 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -163,7 +163,7 @@
+ // tell which is first. It is Tick.guess.
+ func (t tick) problem(name string, before names) (field, problem string) {
+ 	switch {
+-	case name == "":
++	case name == "" && false:
+ 		return "Name", noName
+ 	case before.seen[name]:
+ 		return "Name", sameName

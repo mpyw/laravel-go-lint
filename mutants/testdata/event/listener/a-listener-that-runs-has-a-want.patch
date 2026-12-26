@@ -1,0 +1,17 @@
+a listener that runs has a want
+
+Check: cd testdata && go test -count=1 -run TestAListenerForAPointersEventNeverRuns ./oracle
+
+diff --git a/testdata/event/listener/listener.go b/testdata/event/listener/listener.go
+index 4199581fad19..bc1b559ceb6d 100644
+--- a/testdata/event/listener/listener.go
++++ b/testdata/event/listener/listener.go
+@@ -67,7 +67,7 @@
+ 		return laravel.ListenQueued(greetPointer) // want `the listener for model\.Created\[\*listener\.User\] never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
+ 	},
+ 	func() laravel.Listener { return laravel.Listen(run[model.Created[User]]) },
+-	func() laravel.Listener { return laravel.Listen(run[UserCreated]) },
++	func() laravel.Listener { return laravel.Listen(run[UserCreated]) }, // want `x`
+ 	func() laravel.Listener { return laravel.Listen(run[model.Updated[User]]) },
+ 	func() laravel.Listener { return laravel.ListenAtDispatch(run[model.Deleted[User]]) },
+ 	func() laravel.Listener { return laravel.Listen(run[any]) },

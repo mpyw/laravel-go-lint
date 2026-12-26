@@ -1,0 +1,17 @@
+a channel that is registered twice has other words
+
+Check: cd testdata && go test -count=1 -run TestAChannelThatIsRegisteredTwiceStopsTheBoot ./oracle
+
+diff --git a/testdata/event/shadowed/shadowed.go b/testdata/event/shadowed/shadowed.go
+index 1fd01129ee6a..ed95ba7c8ae9 100644
+--- a/testdata/event/shadowed/shadowed.go
++++ b/testdata/event/shadowed/shadowed.go
+@@ -179,7 +179,7 @@
+ 	func() laravel.Options {
+ 		return serve(func(channel *routing.Channels) {
+ 			three(channel)
+-			three(channel) // want `the broadcast channel a is registered twice$`
++			three(channel) // want `the broadcast channel a is registered again$`
+ 		})
+ 	},
+ 	func() laravel.Options {

@@ -1,0 +1,17 @@
+a default that %T prints in a way of its own is named
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..dc0e8bfa96a1 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -47,7 +47,7 @@
+ 			if bound(pass.TypesInfo, value) {
+ 				pass.ReportRangef(value, argsFormat, name)
+ 			}
+-		case !types.IsInterface(t) && !literal(t) && schema.TypeSpellable(t):
++		case !types.IsInterface(t) && !literal(t):
+ 			pass.ReportRangef(value, typeFormat, name, schema.TypeString(t))
+ 		}
+ 	})

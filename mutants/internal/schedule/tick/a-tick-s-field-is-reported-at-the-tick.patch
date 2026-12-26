@@ -1,0 +1,17 @@
+a tick's field is reported at the tick
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..3b6fbc4425a2 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -136,7 +136,7 @@
+ 		if field, problem := t.problem(name, before); problem != "" {
+ 			at := e
+ 			if v, ok := t.fields[field]; ok {
+-				at = v
++				_ = v
+ 			}
+ 			pass.ReportRangef(at, format, name, problem)
+ 		}

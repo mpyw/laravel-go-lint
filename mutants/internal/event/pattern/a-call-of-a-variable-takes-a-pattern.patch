@@ -1,0 +1,17 @@
+a call of a variable takes a pattern
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..e7f55d361bce 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -42,7 +42,7 @@
+ // and for one that is given the results of another function.
+ func Of(info *types.Info, call *ast.CallExpr) (r Registration, ok bool) {
+ 	fn := typeutil.StaticCallee(info, call)
+-	if fn == nil || !registrations[fn.FullName()] {
++	if !registrations[fn.FullName()] {
+ 		return r, false
+ 	}
+ 	args := entry.Args(info, call)

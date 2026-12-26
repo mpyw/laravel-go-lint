@@ -1,0 +1,23 @@
+the Lean model's spaces leave out U+3000
+
+The Lean model of the scheduler. Each bug builds: the proofs hold for
+any space table, name list, or registry, since both sides share them,
+and say nothing of the JSON lglmodel gives. Only the runtime oracle,
+which runs the framework, sees it. A bug in check's order doesn't
+build: Analyze.sound reads the kind checks in check's order.
+
+Check: go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+
+diff --git a/proof/LaravelGoLint/Schedule/Text.lean b/proof/LaravelGoLint/Schedule/Text.lean
+index 7ff89a813262..5ee001850d2f 100644
+--- a/proof/LaravelGoLint/Schedule/Text.lean
++++ b/proof/LaravelGoLint/Schedule/Text.lean
+@@ -23,7 +23,7 @@
+ def isSpace (c : Char) : Bool :=
+   match c.toNat with
+   | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D | 0x20 | 0x85 | 0xA0
+-  | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000 => true
++  | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F => true
+   | n => 0x2000 ≤ n && n ≤ 0x200A
+ 
+ /-- `strings.Fields` after a run of runes in `cur`, reversed. -/

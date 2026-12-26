@@ -1,0 +1,17 @@
+a struct with only unexported fields encodes
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..c5f3808c346b 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -521,7 +521,7 @@
+ 				unsupported = refuse(unless(v.Type(), v.Name(), "remove the format option from the json tag of "+v.Name()), "Go struct field %s has unsupported `format` tag option", v.Name())
+ 			}
+ 		}
+-		if s.NumFields() > 0 && !tagged && !encodes {
++		if false && !tagged && !encodes {
+ 			return nil, refuse(export(s), noExported)
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+the spaces after Handle's method are a part of its path
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/registration/registration.go b/internal/route/registration/registration.go
+index abaa04d3501b..bef76c19cd31 100644
+--- a/internal/route/registration/registration.go
++++ b/internal/route/registration/registration.go
+@@ -142,7 +142,7 @@
+ // (routing/router.go:155).
+ func handled(pattern string) string {
+ 	if _, path, ok := strings.Cut(pattern, " "); ok {
+-		return strings.TrimSpace(path)
++		return path
+ 	}
+ 
+ 	return pattern

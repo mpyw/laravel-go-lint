@@ -1,0 +1,17 @@
+the table drops Blocking
+
+Check: go test -count=1 -run TestEveryTaskMethodIsInTheTable ./internal/schedule/chain
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..add62a7f9610 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -773,7 +773,7 @@
+ 	"Yearly":    {{"2", "1"}, {"0", "0"}, {"1", "0"}, {"3", "1"}},
+ 	// WithoutOverlapping's lifetime is 24 hours, so it never fails.
+ 	"WithoutOverlapping": nil,
+-	"Blocking":           nil, "OnOneRunner": nil, "Environments": nil, "When": nil, "Skip": nil,
++	"OnOneRunner": nil, "Environments": nil, "When": nil, "Skip": nil,
+ 	"Before": nil, "After": nil, "OnSuccess": nil, "OnFailure": nil,
+ }
+ 

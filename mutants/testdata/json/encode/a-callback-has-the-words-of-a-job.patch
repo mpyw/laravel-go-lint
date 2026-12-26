@@ -1,0 +1,17 @@
+a callback has the words of a job
+
+Check: cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle
+
+diff --git a/testdata/json/encode/encode.go b/testdata/json/encode/encode.go
+index c513b16f3b98..5f8d9ee43166 100644
+--- a/testdata/json/encode/encode.go
++++ b/testdata/json/encode/encode.go
+@@ -871,7 +871,7 @@
+ 
+ 	// These are callbacks.
+ 	{[]any{Send{}, Report{}}, func(ctx context.Context) error {
+-		_, err := queue.NewBatch(Send{}).Then(Report{}).Dispatch(ctx) // want `every dispatch with the callback encode\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
++		_, err := queue.NewBatch(Send{}).Then(Report{}).Dispatch(ctx) // want `every dispatch of encode\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+ 		return err
+ 	}},
+ 	{[]any{Send{}, Done{}, Report{}}, func(ctx context.Context) error {

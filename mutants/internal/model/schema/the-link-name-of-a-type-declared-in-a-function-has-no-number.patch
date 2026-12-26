@@ -1,0 +1,17 @@
+the link name of a type declared in a function has no number
+
+Check: go test -count=1 -run TestTypeStringIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..b49bd5cae6a8 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	// The link name of a type declared in a function ends in a number that
+ 	// the compiler gives it, which any other name leaves out.
+-	if obj.Parent() != obj.Pkg().Scope() && (w.link || typeInGeneric(obj)) {
++	if obj.Parent() != obj.Pkg().Scope() && typeInGeneric(obj) {
+ 		w.unknown = true
+ 	}
+ 	if w.link {

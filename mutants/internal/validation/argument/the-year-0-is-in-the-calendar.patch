@@ -1,0 +1,17 @@
+the year 0 is in the calendar
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..0d98a6625e9f 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -89,7 +89,7 @@
+ 	text := fmt.Sprintf("%04d-%02d-%02d", fields["Year"], fields["Month"], fields["Day"])
+ 	_, err := time.Parse(time.DateOnly, text)
+ 
+-	return err != nil || fields["Year"] == 0
++	return err != nil
+ }
+ 
+ // momentIsNilPointer reports whether e is nil converted to a pointer type, such

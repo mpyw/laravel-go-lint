@@ -1,0 +1,19 @@
+the methods of a rule aren't read
+
+A rule's Implicit method that validation never calls.
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..f73902c4be06 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -110,7 +110,7 @@
+ 					pass.ReportRangef(call, "%s", message)
+ 				}
+ 			case rulePath + ".Field", rulePath + ".Each", rulePath + ".When", rulePath + ".Message":
+-				argument.CustomUnseen(pass, fn.Name(), call)
++				_ = call
+ 			default:
+ 				if message := argument.Moment(pass.TypesInfo, fn.FullName(), call.Args); message != "" {
+ 					pass.ReportRangef(call.Args[0], "%s", message)

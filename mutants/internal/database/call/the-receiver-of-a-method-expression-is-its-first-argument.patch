@@ -1,0 +1,17 @@
+the receiver of a method expression is its first argument
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..5d59c71cf777 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -72,7 +72,7 @@
+ 	if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil {
+ 		c.method, c.Receiver, c.Selector = info.Selections[sel], sel.X, sel.Sel
+ 	}
+-	if c.method != nil && c.method.Kind() == types.MethodExpr {
++	if c.method != nil && c.method.Kind() == types.FieldVal {
+ 		c.Receiver, c.Args = c.Args[0], c.Args[1:]
+ 	}
+ 

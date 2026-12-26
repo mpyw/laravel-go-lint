@@ -1,0 +1,17 @@
+a Services that is given nothing registers services
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..119e3ed2735e 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -259,7 +259,7 @@
+ func mayBeRegistrars(fn *types.Func) bool {
+ 	signature := fn.Signature()
+ 
+-	return fn.Name() == "Services" && signature.Recv() != nil && types.IsInterface(signature.Recv().Type()) && signature.Params().Len() == 1
++	return fn.Name() == "Services" && signature.Recv() != nil && types.IsInterface(signature.Recv().Type())
+ }
+ 
+ // nameOf is the name of a type with its package's path, one name for each type,

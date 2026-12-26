@@ -1,0 +1,19 @@
+For checks a parent whose ID is zero
+
+For's and Recycle's check of the parents they are given.
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..90d66dc4794a 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -46,7 +46,7 @@
+ 		return nil, nil
+ 	}
+ 	model, id := parentID(info, arg)
+-	if id == parentIDSet {
++	if id != parentNotModel {
+ 		return model, nil
+ 	}
+ 

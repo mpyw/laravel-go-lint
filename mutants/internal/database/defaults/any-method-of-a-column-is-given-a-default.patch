@@ -1,0 +1,19 @@
+any method of a column is given a default
+
+The defaults of columns, the dbmigrate analyzer's check.
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..7523ac86d0da 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -31,7 +31,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+-		if c.Name != "Default" {
++		if false {
+ 			return
+ 		}
+ 		// A function named Default has no receiver, and the receiver of any other

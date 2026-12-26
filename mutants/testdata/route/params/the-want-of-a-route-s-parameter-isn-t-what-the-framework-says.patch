@@ -1,0 +1,17 @@
+the want of a route's parameter isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/route/params/params.go b/testdata/route/params/params.go
+index b18d9fab9466..36cb0ebcd57c 100644
+--- a/testdata/route/params/params.go
++++ b/testdata/route/params/params.go
+@@ -102,7 +102,7 @@
+ 		return urls.Route(ctx, name, "post", id, 2, "tab") // want `the parameter name 2 isn't a string`
+ 	},
+ 	func(ctx context.Context, _ *urls.Generator, name string) (string, error) {
+-		return urls.Route(ctx, name, "post", id, 'a', "tab") // want `the parameter name 97 isn't a string`
++		return urls.Route(ctx, name, "post", id, 'a', "tab") // want `the parameter name a isn't a string`
+ 	},
+ 	func(ctx context.Context, _ *urls.Generator, name string) (string, error) {
+ 		return urls.Route(ctx, name, "post", id, true, "tab") // want `the parameter name true isn't a string`

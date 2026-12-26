@@ -1,0 +1,17 @@
+a number that is subtracted from is the difference
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..2d44f6ba3600 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -273,7 +273,7 @@
+ 		return r
+ 	case *ast.AssignStmt:
+ 		r := w.assign(stmt.Lhs, stmt.Rhs)
+-		if stmt.Tok != token.ASSIGN && stmt.Tok != token.DEFINE {
++		if stmt.Tok == token.ASSIGN && stmt.Tok != token.DEFINE {
+ 			// It is made of what the variable was, as n += 1 is.
+ 			w.set(stmt.Lhs[0], value{})
+ 		}

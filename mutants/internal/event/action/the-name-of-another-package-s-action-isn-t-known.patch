@@ -1,0 +1,17 @@
+the name of another package's action isn't known
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..66bc899529a1 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -132,7 +132,7 @@
+ 	r := reader{pass: pass, own: Package{Path: pass.Pkg.Path()}, names: map[string]string{}}
+ 	for _, p := range all {
+ 		for _, name := range p.Names {
+-			r.names[name.Method] = name.Returns
++			_ = name
+ 		}
+ 	}
+ 	if usesSlack(pass.Pkg) {

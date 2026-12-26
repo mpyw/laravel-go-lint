@@ -1,0 +1,17 @@
+background work ends after the transaction around it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..df7462800eae 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -457,7 +457,7 @@
+ 				c.cancel(token.NoPos, during)
+ 			}
+ 			c.runs, c.start = to.runs, work.Pos()
+-			c.apart, c.background, c.around = true, nil, nil
++			c.apart, c.background = true, nil
+ 			if own := contextOf(info, work.Type); own != nil && len(own.Names) > 0 {
+ 				c.background = info.Defs[own.Names[0]].(*types.Var)
+ 			}

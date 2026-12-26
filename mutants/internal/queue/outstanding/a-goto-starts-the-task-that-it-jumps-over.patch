@@ -1,0 +1,17 @@
+a goto starts the task that it jumps over
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..42b6a41f2708 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -178,7 +178,7 @@
+ 			}
+ 			switch n := n.(type) {
+ 			case *ast.LabeledStmt:
+-				over = true
++				over = false
+ 			case *ast.FuncLit, *ast.GoStmt, *ast.DeferStmt:
+ 				// It runs at another time.
+ 				over = r.mentions(n, t)

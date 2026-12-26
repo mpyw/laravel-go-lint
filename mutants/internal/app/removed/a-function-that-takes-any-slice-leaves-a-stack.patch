@@ -1,0 +1,18 @@
+a function that takes any slice leaves a stack
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/removed/removed.go b/internal/app/removed/removed.go
+index b482047b9728..0af350906134 100644
+--- a/internal/app/removed/removed.go
++++ b/internal/app/removed/removed.go
+@@ -67,8 +67,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.CallExpr:
+ 			called[ast.Unparen(n.Fun)] = true
+-			set.All = set.All || lends(pass, n)
+-			if name, _, _ := Method(pass, n); !slices.Contains(methods, name) {
++						if name, _, _ := Method(pass, n); !slices.Contains(methods, name) {
+ 				break
+ 			}
+ 			for _, arg := range n.Args {

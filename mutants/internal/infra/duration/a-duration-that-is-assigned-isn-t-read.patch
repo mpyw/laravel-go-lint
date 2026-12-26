@@ -1,0 +1,17 @@
+a duration that is assigned isn't read
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..812dbaf79359 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -49,7 +49,7 @@
+ 			}
+ 		case *ast.AssignStmt:
+ 			// Others, such as *=, take a number of times.
+-			if len(n.Lhs) == len(n.Rhs) && (n.Tok == token.ASSIGN || n.Tok == token.ADD_ASSIGN || n.Tok == token.SUB_ASSIGN) {
++			if len(n.Lhs) == len(n.Rhs) && (n.Tok == token.ADD_ASSIGN || n.Tok == token.SUB_ASSIGN) {
+ 				for i, value := range n.Rhs {
+ 					if selector, ok := ast.Unparen(n.Lhs[i]).(*ast.SelectorExpr); ok {
+ 						r.field(selector.Sel, value)

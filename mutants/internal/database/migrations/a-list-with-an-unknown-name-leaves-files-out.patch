@@ -1,0 +1,17 @@
+a list with an unknown name leaves files out
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..7c03be967a9f 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -60,7 +60,7 @@
+ 	names, known := entries(pass, list)
+ 	// A file that this build leaves out may use the function of one that looks
+ 	// unused.
+-	if !known || slices.ContainsFunc(pass.IgnoredFiles, func(name string) bool { return !test(name) }) {
++	if !known && false || slices.ContainsFunc(pass.IgnoredFiles, func(name string) bool { return !test(name) }) {
+ 		return
+ 	}
+ 	run := all.Type().Underlying().(*types.Slice).Elem().Underlying().(*types.Struct).Field(runField).Type()

@@ -1,0 +1,17 @@
+an attribute after a key is its value
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..ee61dcc3c96c 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -114,7 +114,7 @@
+ 	t := info.TypeOf(after[0])
+ 	switch types.TypeString(types.Unalias(t), nil) {
+ 	case slogAttr, otelAttr, otelKey:
+-		return false
++		
+ 	}
+ 	if _, ok := t.Underlying().(*types.Slice); ok || mayBeKey(t) {
+ 		return false

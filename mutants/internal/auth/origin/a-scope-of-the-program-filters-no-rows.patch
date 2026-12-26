@@ -1,0 +1,17 @@
+a scope of the program filters no rows
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..48bb2f3a8074 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -208,7 +208,7 @@
+ 			}
+ 		}
+ 
+-		return !slices.ContainsFunc(e.Args, f.scopes)
++		return true
+ 	case *ast.Ident:
+ 		return f.plainVariable(e)
+ 	}

@@ -1,0 +1,17 @@
+the validation page shows a JSON name in words the analyzer doesn't give
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/validation.md b/docs/validation.md
+index f2bdf33d38bf..3780b51f26f9 100644
+--- a/docs/validation.md
++++ b/docs/validation.md
+@@ -216,7 +216,7 @@
+ ```
+ 
+ </td>
+-<td><code>struct requests.StoreUser has multiple fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
++<td><code>struct requests.StoreUser has two fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
+ </tr>
+ <tr>
+ <td>

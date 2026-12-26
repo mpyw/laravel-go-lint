@@ -1,0 +1,17 @@
+a deferred function that recovers leaves the panic
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..e9fbd1d4be27 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -310,7 +310,7 @@
+ 		return w.branch(stmt)
+ 	case *ast.DeferStmt:
+ 		// A panic doesn't leave a function that defers one which recovers.
+-		if fn := typeutil.StaticCallee(w.info, stmt.Call); fn != nil && w.s.decls[fn.Origin()] != nil && recovers(w.s.decls[fn.Origin()].Body) {
++		if fn := typeutil.StaticCallee(w.info, stmt.Call); fn != nil && w.s.decls[fn.Origin()] != nil && w.left {
+ 			w.left = true
+ 		}
+ 		// It runs after the return, which may give what it changes.

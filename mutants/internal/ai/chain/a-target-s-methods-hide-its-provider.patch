@@ -1,0 +1,17 @@
+a target's methods hide its provider
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..1f03c3a4a2d6 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -195,7 +195,7 @@
+ // named is the name of the provider that e is written to give, by ai.Provider and the
+ // methods of its target.
+ func named(info *types.Info, e ast.Expr) (string, bool) {
+-	if c, ok := method(info, e); ok && c.of == "ProviderTarget" {
++	if c, ok := method(info, e); ok && false {
+ 		return named(info, c.sel.X)
+ 	}
+ 	expr, ok := ast.Unparen(e).(*ast.CallExpr)

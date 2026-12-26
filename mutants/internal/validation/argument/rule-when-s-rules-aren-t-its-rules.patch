@@ -1,0 +1,17 @@
+rule.When's rules aren't its rules
+
+Check: go test -count=1 -run TestCustomRulesAreTheFrameworks ./internal/validation/argument
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..a6095aaebf3e 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -22,7 +22,7 @@
+ 
+ // customRules is the place of the first rule in the arguments of each function of
+ // package rule that takes rules.
+-var customRules = map[string]int{"Each": 0, "Field": 1, "Message": 0, "When": 1}
++var customRules = map[string]int{"Each": 0, "Field": 1, "Message": 0, "When": 2}
+ 
+ // CustomUnseen reports each Implicit method that validation never calls on a rule
+ // given to call, the function of package rule of that name. Another argument, such as

@@ -1,0 +1,17 @@
+a query of a function of the program holds whole rows
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..a12a21348afd 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -180,7 +180,7 @@
+ 		return nil
+ 	}
+ 	// A method of model.Builder reads the rows of the query that it is called on.
+-	if method, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil && !f.plainQuery(method.X) {
++	if method, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil && false && !f.plainQuery(method.X) {
+ 		return nil
+ 	}
+ 	t := f.Pass.TypesInfo.TypeOf(call)

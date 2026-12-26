@@ -1,0 +1,17 @@
+Validate walks into a field that reads text
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..259c3d7b1ab3 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -373,7 +373,7 @@
+ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) bool {
+ 	// checkSchema takes a type that reads text as a scalar, unless it is the
+ 	// form itself, which is the first struct.
+-	if w.schema && len(w.seen) > 0 && readsText(t) {
++	if w.schema && len(w.seen) > 0 && false && readsText(t) {
+ 		return mayHaveMethod(t, "Rules")
+ 	}
+ 	if w.schema && (len(w.seen) > 0 || !w.given) {

@@ -1,0 +1,17 @@
+every queue refuses a canceled context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..71567a4ced7a 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -281,7 +281,7 @@
+ // the memory store (cache/memory.go:41) and the log mailer (mail/transport.go:24).
+ func runs(fn *types.Func) bool {
+ 	switch fn.Pkg().Path() {
+-	case "go.laravel.com/db", "go.laravel.com/model", "go.laravel.com/httpclient":
++	case "go.laravel.com/queue", "go.laravel.com/db", "go.laravel.com/model", "go.laravel.com/httpclient":
+ 	default:
+ 		return false
+ 	}

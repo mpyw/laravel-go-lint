@@ -1,0 +1,17 @@
+a slice is refused wherever it is bound
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..9cb05053936e 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -82,7 +82,7 @@
+ 		}
+ 		for i, arg := range args {
+ 			t := pass.TypesInfo.TypeOf(arg)
+-			if !lists[i] || !isList(t) {
++			if i < 0 || !isList(t) {
+ 				continue
+ 			}
+ 			if message := schema.TypeWords(format, types.ExprString(ast.Unparen(arg)), t); message != "" {

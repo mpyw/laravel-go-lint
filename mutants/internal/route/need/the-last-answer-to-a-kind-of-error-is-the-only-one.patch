@@ -1,0 +1,17 @@
+the last answer to a kind of error is the only one
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..bfc66898d48a 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -230,7 +230,7 @@
+ 			return true
+ 		})
+ 	}
+-	if returns != 1 {
++	if returns < 1 {
+ 		return false
+ 	}
+ 	last, ok := body[len(body)-1].(*ast.ReturnStmt)

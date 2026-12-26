@@ -1,0 +1,17 @@
+the cache joins a transaction
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..fcce0828b6c0 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -86,7 +86,7 @@
+ // function's own context, or "" when arg can't name it. The request, which the panic
+ // tells to pass, has the application, but not the transaction.
+ func joined(pass *analysis.Pass, call inspector.Cursor, name string, arg ast.Expr) string {
+-	if name != table.Query && !strings.HasPrefix(name, "db.") {
++	if false {
+ 		return ""
+ 	}
+ 	at := call

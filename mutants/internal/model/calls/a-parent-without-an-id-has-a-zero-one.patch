@@ -1,0 +1,17 @@
+a parent without an ID has a zero one
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..c7072d09a9ef 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -122,7 +122,7 @@
+ 	index, ok := schema.ColumnID(model)
+ 	if !ok {
+ 		// modelValue takes a struct without an ID.
+-		return model, parentIDSet
++		return model, parentIDZero
+ 	}
+ 
+ 	return model, parentIDAt(info, arg, index)

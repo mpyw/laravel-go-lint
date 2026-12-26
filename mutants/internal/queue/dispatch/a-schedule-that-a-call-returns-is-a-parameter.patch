@@ -1,0 +1,17 @@
+a schedule that a call returns is a parameter
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..f082ae579141 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -253,7 +253,7 @@
+ func onParameter(info *types.Info, call *ast.CallExpr) bool {
+ 	receiver, ok := ast.Unparen(ast.Unparen(call.Fun).(*ast.SelectorExpr).X).(*ast.Ident)
+ 	if !ok {
+-		return false
++		return true
+ 	}
+ 	v, ok := info.Uses[receiver].(*types.Var)
+ 

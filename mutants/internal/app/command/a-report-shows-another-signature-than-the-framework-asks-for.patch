@@ -1,0 +1,17 @@
+a report shows another signature than the framework asks for
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..014cfd6f1360 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -71,7 +71,7 @@
+ 		},
+ 	},
+ 	{
+-		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation(args []string) console.Isolation",
++		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation() console.Isolation",
+ 		"the command has no --isolated option, and two runs of it may overlap",
+ 		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
+ 	},

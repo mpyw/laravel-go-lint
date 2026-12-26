@@ -1,0 +1,15 @@
+any type named Vector is an embedding
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..4ca94025b3fa 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -78,5 +78,5 @@
+ 	}
+ 	n, ok := types.Unalias(t).(*types.Named)
+ 
+-	return ok && n.Obj().Name() == "Vector" && n.Obj().Pkg().Path() == call.DB
++	return ok && n.Obj().Name() == "Vector"
+ }

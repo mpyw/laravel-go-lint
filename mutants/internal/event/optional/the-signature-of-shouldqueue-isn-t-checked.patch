@@ -1,0 +1,16 @@
+the signature of ShouldQueue isn't checked
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..8babf87202de 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -153,7 +153,6 @@
+ 	for _, l := range listeners {
+ 		if l.Job != nil && first(l.Job, shouldQueue) {
+ 			reportReceiver(pass, l.Job, shouldQueue, "job", l.At)
+-			reportSignature(pass, l.Job, shouldQueue, l.At)
+ 		}
+ 	}
+ }

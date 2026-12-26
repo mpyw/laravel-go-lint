@@ -1,0 +1,16 @@
+laravel.OnFinish runs nothing
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..f6c9984b453a 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -79,7 +79,6 @@
+ 	"(*go.laravel.com/web.Request).AfterResponse": {place: 0, runs: cleanup, after: true},
+ 	"go.laravel.com/cache.Flexible":               {place: 4, runs: later, inside: true},
+ 	"(*go.laravel.com/cache.Cache).Flexible":      {place: 4, runs: later, inside: true},
+-	"go.laravel.com.OnFinish":                     {place: 1, after: true, finish: true},
+ 	"go.laravel.com.OnFinishFor":                  {place: 2, after: true, finish: true},
+ 	"(*go.laravel.com/web.Response).Then":         {place: 0, after: true},
+ 	"go.laravel.com/web.Stream":                   {place: 0, after: true},

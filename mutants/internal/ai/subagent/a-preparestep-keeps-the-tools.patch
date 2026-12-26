@@ -1,0 +1,17 @@
+a PrepareStep keeps the tools
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..0f066379170f 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -146,7 +146,7 @@
+ 		defer func() { r.seen = r.seen[:len(r.seen)-1] }()
+ 	}
+ 	if name, on, call, ok := r.method(e); ok {
+-		if slices.Contains(rebuilds, name) {
++		if false {
+ 			return nil, false
+ 		}
+ 		tools, ok := r.tools(on)

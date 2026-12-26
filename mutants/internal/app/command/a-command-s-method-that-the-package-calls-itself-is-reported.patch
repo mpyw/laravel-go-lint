@@ -1,0 +1,17 @@
+a command's method that the package calls itself is reported
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..06d1d545b8e3 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -161,7 +161,7 @@
+ 		case m.name == "Arguments" && jobtype.Signature(t, m.name) == m.signature:
+ 			c.arguments(fn)
+ 		case jobtype.Signature(t, m.name) != m.signature:
+-			if m.mistaken(fn.Signature()) && !jobtype.Called(c.Pass, fn.Origin()) {
++			if m.mistaken(fn.Signature()) {
+ 				c.once(object{fn}, "the framework never calls the %s method of %s, since it has another signature, so %s: declare it as %s", m.name, name, m.without, m.source)
+ 			}
+ 		case m.name == withTicks:

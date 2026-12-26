@@ -1,0 +1,17 @@
+the package's variable of a context is read in its declaration only
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..9ae702eff790 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -103,7 +103,7 @@
+ 	var nodes []ast.Node
+ 	for _, f := range r.pass.Files {
+ 		for _, decl := range f.Decls {
+-			if shared || decl.Pos() <= v.Pos() && v.Pos() < decl.End() {
++			if decl.Pos() <= v.Pos() && v.Pos() < decl.End() {
+ 				nodes = append(nodes, decl)
+ 			}
+ 		}

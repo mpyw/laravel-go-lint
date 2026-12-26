@@ -1,0 +1,17 @@
+a call of web.Request gets out of a pointer to itself
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..00e4db57c7f8 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -53,7 +53,7 @@
+ 	for p, ok := t.Underlying().(*types.Pointer); ok; p, ok = t.Underlying().(*types.Pointer) {
+ 		// The framework never gets out of type P *P.
+ 		if contains(pointers, t) {
+-			return true
++			return false
+ 		}
+ 		pointers = append(pointers, t)
+ 		t = p.Elem()

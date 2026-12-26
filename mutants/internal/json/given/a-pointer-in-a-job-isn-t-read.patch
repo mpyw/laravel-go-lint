@@ -1,0 +1,17 @@
+a pointer in a job isn't read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..dba3bde795bc 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -76,7 +76,7 @@
+ 	}
+ 	e, _ = pointed(e)
+ 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+-		t = pointer.Elem()
++		_ = pointer
+ 	}
+ 	literal, ok := e.(*ast.CompositeLit)
+ 	if !ok || encode.Itself(t) || decode.Itself(t) {

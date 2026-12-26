@@ -1,0 +1,17 @@
+a function of another package has no name
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..cd9b9bbe28fe 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -137,7 +137,7 @@
+ func function(pass *analysis.Pass, e ast.Expr) *types.Func {
+ 	e = ast.Unparen(e)
+ 	if sel, ok := e.(*ast.SelectorExpr); ok {
+-		e = sel.Sel
++		e = sel.X
+ 	}
+ 	id, ok := e.(*ast.Ident)
+ 	if !ok {

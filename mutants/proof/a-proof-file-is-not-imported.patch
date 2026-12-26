@@ -1,0 +1,17 @@
+a proof file is not imported
+
+Check: ./proof/verify.sh
+Build: cd proof && lake build LaravelGoLint
+
+diff --git a/proof/LaravelGoLint.lean b/proof/LaravelGoLint.lean
+index fb53d52d764b..725048f75d09 100644
+--- a/proof/LaravelGoLint.lean
++++ b/proof/LaravelGoLint.lean
+@@ -8,7 +8,6 @@
+ import LaravelGoLint.Model.Monotone
+ import LaravelGoLint.Model.Table
+ import LaravelGoLint.Model.Tag
+-import LaravelGoLint.Model.Fields
+ import LaravelGoLint.Factory.Relation
+ import LaravelGoLint.Schedule.Text
+ import LaravelGoLint.Schedule.Cron

@@ -1,0 +1,17 @@
+a function literal in a transaction is read as its own
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..bcfbcb020b89 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -142,7 +142,7 @@
+ 			// A function literal may run at another time, or in another transaction.
+ 			_, literal := n.(*ast.FuncLit)
+ 
+-			return !literal
++			return !literal || true
+ 		}
+ 		if !r.holds(in, loop.X) {
+ 			return true

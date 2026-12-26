@@ -1,0 +1,17 @@
+a nil error is one of a query
+
+Check: go test -count=1 ./dbnotfound
+
+diff --git a/internal/database/notfound/notfound.go b/internal/database/notfound/notfound.go
+index b94b816026fa..86d8959fb5a6 100644
+--- a/internal/database/notfound/notfound.go
++++ b/internal/database/notfound/notfound.go
+@@ -102,7 +102,7 @@
+ 		return
+ 	}
+ 	query, ok := source(other, map[ssa.Value]bool{})
+-	if !ok || query == "" {
++	if !ok {
+ 		return
+ 	}
+ 	cause := "since " + query + " returns a *db.NotFoundError, not sql.ErrNoRows itself"

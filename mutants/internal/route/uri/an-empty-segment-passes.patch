@@ -1,0 +1,17 @@
+an empty segment passes
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..8018c4994801 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -117,7 +117,7 @@
+ // field after its colon, as slug in {post:slug}, and its kind. A part that
+ // doesn't parse is a literal with an error saying why.
+ func parse(part string) (name, field string, kind kind, err error) {
+-	if part == "" {
++	if part == "-" {
+ 		return "", "", literal, errors.New("a path can't have an empty segment")
+ 	}
+ 	if !strings.ContainsAny(part, "{}") {

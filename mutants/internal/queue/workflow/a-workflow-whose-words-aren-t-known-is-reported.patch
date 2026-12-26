@@ -1,0 +1,17 @@
+a workflow whose words aren't known is reported
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/workflow/workflow.go b/internal/queue/workflow/workflow.go
+index 5bcac43e82aa..558cfc4325d8 100644
+--- a/internal/queue/workflow/workflow.go
++++ b/internal/queue/workflow/workflow.go
+@@ -22,7 +22,7 @@
+ 		if workflow.How == dispatch.Listed || Runs(workflow.Type) {
+ 			continue
+ 		}
+-		if words := schema.TypeWords("every start of %s fails, since ", workflow.Type); words != "" {
++		if words := schema.TypeWords("every start of %s fails, since ", workflow.Type); words != "" || true {
+ 			pass.ReportRangef(workflow.At, "%s", words+Refuse(pass, workflow).start)
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+a function literal that reads the copy isn't seen
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..e29b520fce17 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -29,7 +29,7 @@
+ 	for cur := range decl.Preorder((*ast.FuncLit)(nil), (*ast.Ident)(nil)) {
+ 		id, ok := cur.Node().(*ast.Ident)
+ 		if !ok {
+-			if m.usedIn(cur) {
++			if m.usedIn(cur) && false {
+ 				return nil
+ 			}
+ 			continue

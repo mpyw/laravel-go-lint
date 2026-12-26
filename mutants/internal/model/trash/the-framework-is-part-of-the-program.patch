@@ -1,0 +1,17 @@
+the framework is part of the program
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..1d416e3c7459 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -88,7 +88,7 @@
+ }
+ 
+ func check(pass *analysis.Pass) (reports Reports) {
+-	if path := pass.Pkg.Path(); path == framework || strings.HasPrefix(path, framework+"/") {
++	if path := pass.Pkg.Path(); path == "" {
+ 		return nil
+ 	}
+ 	var fact Fact

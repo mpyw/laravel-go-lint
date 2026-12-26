@@ -1,0 +1,17 @@
+a nil in a literal sets the field
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..6d8bd710ae83 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -347,7 +347,7 @@
+ 	case *ast.UnaryExpr:
+ 		return n.Op == token.AND
+ 	case *ast.KeyValueExpr:
+-		return n.Key == stack[at+1] && !isField(n.Value) && !info.Types[n.Value].IsNil()
++		return n.Key == stack[at+1] && !isField(n.Value)
+ 	}
+ 
+ 	return false

@@ -1,0 +1,17 @@
+a query that the cursor refuses has no want
+
+Check: cd testdata && go test -count=1 -run TestAQueryInTheLoopOfACursorIsRefused ./oracle
+
+diff --git a/testdata/database/cursor/cursor.go b/testdata/database/cursor/cursor.go
+index b7193ae75dc5..56cfada67afc 100644
+--- a/testdata/database/cursor/cursor.go
++++ b/testdata/database/cursor/cursor.go
+@@ -97,7 +97,7 @@
+ 				if err != nil {
+ 					return err
+ 				}
+-				if err := rename(tx, m.ID); err != nil { // want `a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries`
++				if err := rename(tx, m.ID); err != nil {
+ 					return err
+ 				}
+ 			}

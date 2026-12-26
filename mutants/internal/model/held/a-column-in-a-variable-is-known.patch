@@ -1,0 +1,17 @@
+a column in a variable is known
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..894850d4ceaa 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -85,7 +85,7 @@
+ 		entry := element.(*ast.KeyValueExpr)
+ 		key := pass.TypesInfo.Types[entry.Key].Value
+ 		i := slices.IndexFunc(columns, func(c schema.ColumnField) bool {
+-			return key != nil && constant.StringVal(key) == c.Column && !writesAnyway(c.Field.Type())
++			return constant.StringVal(key) == c.Column && !writesAnyway(c.Field.Type())
+ 		})
+ 		if i < 0 {
+ 			continue

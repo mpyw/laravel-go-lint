@@ -1,0 +1,17 @@
+a route's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/route/path/path.go b/testdata/route/path/path.go
+index 2198884594c3..5d04e24e5620 100644
+--- a/testdata/route/path/path.go
++++ b/testdata/route/path/path.go
+@@ -74,7 +74,7 @@
+ 	func(route *routing.Router) *routing.Route { return route.Get("/files/{path}/{path...}", home) },    // want `the parameter "path" appears twice`
+ 
+ 	// A space or a tab.
+-	func(route *routing.Router) *routing.Route { return route.Get("/about us", home) },      // want `a route's path can't contain spaces`
++	func(route *routing.Router) *routing.Route { return route.Get("/about us", home) },      // want `a path can't contain spaces`
+ 	func(route *routing.Router) *routing.Route { return route.Get("/about\tus", home) },     // want `a route's path can't contain spaces`
+ 	func(route *routing.Router) *routing.Route { return route.Get("GET /users", home) },     // want `a route's path can't contain spaces`
+ 	func(route *routing.Router) *routing.Route { return route.Get("/users/{user} ", home) }, // want `a route's path can't contain spaces`

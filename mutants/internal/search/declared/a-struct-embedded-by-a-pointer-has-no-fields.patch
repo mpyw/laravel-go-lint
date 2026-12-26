@@ -1,0 +1,17 @@
+a struct embedded by a pointer has no fields
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/visible.go b/internal/search/declared/visible.go
+index 597b85d221eb..91f29bf242fa 100644
+--- a/internal/search/declared/visible.go
++++ b/internal/search/declared/visible.go
+@@ -62,7 +62,7 @@
+ 		}
+ 		inner := f.Type()
+ 		if p, ok := inner.Underlying().(*types.Pointer); ok {
+-			inner = p.Elem()
++			_ = p
+ 		}
+ 		if _, ok := inner.Underlying().(*types.Struct); ok {
+ 			w.visit(inner, at, path)

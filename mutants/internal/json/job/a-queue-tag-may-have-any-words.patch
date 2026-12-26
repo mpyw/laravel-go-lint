@@ -1,0 +1,17 @@
+a queue tag may have any words
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..8623e70cac21 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -80,7 +80,7 @@
+ 		tag, tagged := reflect.StructTag(s.Tag(i)).Lookup("queue")
+ 		switch {
+ 		case tagged:
+-			if what, _, _ := strings.Cut(tag, ","); what != "model" || !f.Exported() || f.Embedded() {
++			if what, _, _ := strings.Cut(tag, ","); what == "" || !f.Exported() || f.Embedded() {
+ 				return unknown
+ 			}
+ 			models = true

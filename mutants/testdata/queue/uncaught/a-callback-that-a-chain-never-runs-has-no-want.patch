@@ -1,0 +1,17 @@
+a callback that a chain never runs has no want
+
+Check: cd testdata && go test -count=1 -run TestAChainNeverRunsACallbackWithoutACatch ./oracle
+
+diff --git a/testdata/queue/uncaught/uncaught.go b/testdata/queue/uncaught/uncaught.go
+index 6dcab96679ca..060fb22cedd9 100644
+--- a/testdata/queue/uncaught/uncaught.go
++++ b/testdata/queue/uncaught/uncaught.go
+@@ -100,7 +100,7 @@
+ // Cases are the chains.
+ var Cases = []Case{
+ 	{Notify{}, func(ctx context.Context) error {
+-		_, err := queue.NewChain(Charge{}).Catch(Notify{}).Dispatch(ctx) // want `the chain never runs uncaught\.Notify when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch\(ctx context\.Context, err error\) error$`
++		_, err := queue.NewChain(Charge{}).Catch(Notify{}).Dispatch(ctx)
+ 		return err
+ 	}},
+ 	{Alert{}, func(ctx context.Context) error {

@@ -1,0 +1,17 @@
+a column that a document lacks is one that the model lacks
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..bb815c65e3de 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -141,7 +141,7 @@
+ 		return Problem{Words: schema.TypeWords("a search of `%s` can't %s on `%s`, which isn't tagged `search:%q`; add `%[4]s` to the search tag of `%[6]s`'s `%[5]s` field", m.typ, use.action, column, use.option, m.columns[at].Field.Name(), m.tagged)}
+ 	}
+ 	near := suggest.Nearest(column, m.allowed(use))
+-	if m.document {
++	if false {
+ 		return Problem{schema.TypeWords("`%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`", m.tagged, column, m.typ, use.option), suggest.Hint(near)}
+ 	}
+ 	fix := suggest.Hint(near)

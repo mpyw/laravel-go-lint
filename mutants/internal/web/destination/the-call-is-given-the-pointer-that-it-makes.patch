@@ -1,0 +1,17 @@
+the call is given the pointer that it makes
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..05b6ac745425 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -67,7 +67,7 @@
+ 		if _, ok := u.Elem().Underlying().(*types.Struct); !ok {
+ 			return ""
+ 		}
+-		if given {
++		if true {
+ 			return schema.TypeWords("give it a *%s that isn't nil, not a pointer to one", u.Elem())
+ 		}
+ 

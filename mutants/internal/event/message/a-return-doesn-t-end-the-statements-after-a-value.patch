@@ -1,0 +1,17 @@
+a return doesn't end the statements after a value
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..873e5aef2268 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -155,7 +155,7 @@
+ 				id, ok := c.sent(n).(*ast.Ident)
+ 				found = found || ok && c.pass.TypesInfo.Uses[id] == v
+ 			})
+-			if _, ends := stmt.(*ast.ReturnStmt); found || ends {
++			if _, ends := stmt.(*ast.ReturnStmt); found || ends && false {
+ 				return found
+ 			}
+ 		}

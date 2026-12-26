@@ -1,0 +1,16 @@
+an ai package without SchemaProvider has it
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsUnderGoVet ./internal/oddcode
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..30ea105f19cc 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -87,6 +87,7 @@
+ 		}
+ 		args := pass.TypesInfo.Instances[id].TypeArgs
+ 		w := walker{pass: pass, seen: map[string]bool{}}
++		_ = fn.Pkg().Scope().Lookup("SchemaProvider").Type()
+ 		reports, _ := w.node(elem(args.At(m.arg)))
+ 		if len(reports) == 0 || !keeper.Keeps(call) {
+ 			return

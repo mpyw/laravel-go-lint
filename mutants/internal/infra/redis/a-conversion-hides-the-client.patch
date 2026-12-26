@@ -1,0 +1,17 @@
+a conversion hides the client
+
+Check: go test -count=1 ./redisclient
+
+diff --git a/internal/infra/redis/redis.go b/internal/infra/redis/redis.go
+index f0ee976ce064..13357a1857d7 100644
+--- a/internal/infra/redis/redis.go
++++ b/internal/infra/redis/redis.go
+@@ -263,7 +263,7 @@
+ 		return at == 0 && c.holds(e.X, 0, seen, wanted)
+ 	case *ast.CallExpr:
+ 		if c.info.Types[e.Fun].IsType() {
+-			return at == 0 && c.holds(e.Args[0], 0, seen, wanted)
++			return false
+ 		}
+ 
+ 		return wanted(e, at, seen)

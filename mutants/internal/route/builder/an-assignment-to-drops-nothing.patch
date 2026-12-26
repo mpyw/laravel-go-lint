@@ -1,0 +1,17 @@
+an assignment to _ drops nothing
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..7f73e327eb41 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -40,7 +40,7 @@
+ func Run(pass *analysis.Pass) {
+ 	runUnread(pass)
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+-	statements := []ast.Node{(*ast.ExprStmt)(nil), (*ast.AssignStmt)(nil), (*ast.GoStmt)(nil), (*ast.DeferStmt)(nil)}
++	statements := []ast.Node{(*ast.ExprStmt)(nil), (*ast.GoStmt)(nil), (*ast.DeferStmt)(nil)}
+ 	in.WithStack(statements, func(n ast.Node, push bool, stack []ast.Node) bool {
+ 		if !push {
+ 			return false

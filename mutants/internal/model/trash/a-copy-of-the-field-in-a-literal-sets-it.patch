@@ -1,0 +1,17 @@
+a copy of the field in a literal sets it
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..ff63cc620e95 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -347,7 +347,7 @@
+ 	case *ast.UnaryExpr:
+ 		return n.Op == token.AND
+ 	case *ast.KeyValueExpr:
+-		return n.Key == stack[at+1] && !isField(n.Value) && !info.Types[n.Value].IsNil()
++		return n.Key == stack[at+1] && !info.Types[n.Value].IsNil()
+ 	}
+ 
+ 	return false

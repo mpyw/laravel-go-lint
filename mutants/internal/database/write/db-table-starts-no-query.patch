@@ -1,0 +1,17 @@
+db.Table starts no query
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..2e46483a6ba2 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -181,7 +181,7 @@
+ 			q.alias = info.Types[c.Args[1]].Value
+ 		}
+ 
+-		return q, q.subquery || c.Name == "Table"
++		return q, q.subquery
+ 	case call.Query:
+ 		does, known := effects[c.Name]
+ 		q, ok := read(info, c.Receiver)

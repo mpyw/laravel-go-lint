@@ -1,0 +1,17 @@
+nothing follows the format of a path
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..7692a9c4c2de 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -217,7 +217,7 @@
+ 		}
+ 
+ 		// Sprintf writes the arguments that no verb takes after the format.
+-		return verb.ReplaceAllLiteralString(text(info, e.Args[0], rest), rest) + rest
++		return verb.ReplaceAllLiteralString(text(info, e.Args[0], rest), rest)
+ 	}
+ 
+ 	return rest

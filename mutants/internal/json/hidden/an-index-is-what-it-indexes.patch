@@ -1,0 +1,17 @@
+an index is what it indexes
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..189f418dd250 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -564,7 +564,7 @@
+ 			e = parent
+ 		case *ast.IndexExpr:
+ 			if parent.X != inner {
+-				return false
++				return true
+ 			}
+ 			e = parent
+ 		default:

@@ -1,0 +1,17 @@
+a migration returns nil whatever it returns
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..c9f9f0308449 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -204,7 +204,7 @@
+ 		// A function with a result has more than an if without an else.
+ 		last, ok := body.List[1].(*ast.ReturnStmt)
+ 
+-		return ok && len(last.Results) == 1 && null(last.Results[0])
++		return ok && len(last.Results) == 1
+ 	}
+ 
+ 	return false

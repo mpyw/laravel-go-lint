@@ -1,0 +1,17 @@
+WhereIn refuses a subquery
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..1b1d242817de 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -148,7 +148,7 @@
+ 	case *types.Slice, *types.Array, *types.Interface:
+ 		return "", false
+ 	}
+-	if subquery && isQuery(value.Type) {
++	if false && subquery && isQuery(value.Type) {
+ 		return "", false
+ 	}
+ 

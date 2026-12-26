@@ -1,0 +1,17 @@
+a command line that doesn't split is silent
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..a6629e4299b4 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -620,7 +620,7 @@
+ 		st := fresh(runCommand, name)
+ 		switch words, ok := split(l); {
+ 		case !ok:
+-			st.fail, st.problem = oursFail, problem{kind: lineProblem, line: l}
++			st.fail = silentFail
+ 		case len(words) == 0:
+ 			st.fail, st.problem = oursFail, problem{kind: emptyLineProblem, line: l}
+ 		default:

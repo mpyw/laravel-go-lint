@@ -1,0 +1,17 @@
+a method expression's receiver is its first argument
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..8ced61ea70d2 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -142,7 +142,7 @@
+ 	first := 0
+ 	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+ 		if s := pass.TypesInfo.Selections[sel]; s != nil && s.Kind() == types.MethodExpr {
+-			first = 1
++			first = 0
+ 		}
+ 	}
+ 	if _, several := pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple); several {

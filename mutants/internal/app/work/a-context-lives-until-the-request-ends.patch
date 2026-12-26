@@ -1,0 +1,16 @@
+a context lives until the request ends
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..17e82df55514 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -590,7 +590,6 @@
+ 		}
+ 	}
+ 	c.over = append(c.over, c.around...)
+-	c.cancel(token.NoPos, before)
+ }
+ 
+ // root is the context that opens the outermost of the transactions that v is a

@@ -1,0 +1,17 @@
+a map behind a pointer has no keys
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..7abcab27da66 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -239,7 +239,7 @@
+ // StringKeyed returns the map with string keys that is like t, a map with others past
+ // pointers and Sometimes, and nil when t is no such map.
+ func StringKeyed(t types.Type) types.Type {
+-	m, ok := unwrap(t).Underlying().(*types.Map)
++	m, ok := t.Underlying().(*types.Map)
+ 	if !ok {
+ 		return nil
+ 	}

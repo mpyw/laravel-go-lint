@@ -1,0 +1,17 @@
+the framework's own functions are followed
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..76a50cc9b9e5 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -74,7 +74,7 @@
+ 	}
+ 	// Most packages reach no query, such as those of the standard library.
+ 	reaches := len(f.needs) > 0 || slices.ContainsFunc(pass.Pkg.Imports(), ofFramework)
+-	if !reaches || ofFramework(pass.Pkg) {
++	if !reaches {
+ 		return f
+ 	}
+ 	var declared []*types.Func

@@ -1,0 +1,17 @@
+a function of the application needs what it is given
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..673c0374d9d9 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -338,7 +338,7 @@
+ 		}
+ 	}
+ 
+-	return fails && !slices.ContainsFunc(call.Args, t.writes)
++	return (fails || true) && !slices.ContainsFunc(call.Args, t.writes)
+ }
+ 
+ // writes reports whether a function may write through e to what the body reads after the call:

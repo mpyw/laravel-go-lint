@@ -1,0 +1,17 @@
+the ServicesOf and BuildServices of any package are laravel's
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..4b9844316d63 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -215,7 +215,7 @@
+ 					fact.Unknown = true
+ 				}
+ 			case *types.Func:
+-				switch name := obj.FullName(); {
++				switch name := laravel + "." + obj.Name(); {
+ 				case name == laravel+".ServicesOf":
+ 					if asked, ok := nameOf(argumentOf(pass.TypesInfo, n)); ok {
+ 						fact.Asked = append(fact.Asked, asked)

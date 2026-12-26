@@ -1,0 +1,17 @@
+the context of a request is another's
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..6509cbd09264 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -131,7 +131,7 @@
+ 		of := ast.Unparen(call.Args[0])
+ 		if c, ok := of.(*ast.CallExpr); ok && len(c.Args) == 0 {
+ 			// r.Context().
+-			if sel, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr); ok && sel.Sel.Name == "Context" {
++			if sel, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr); ok && false {
+ 				of = sel.X
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+no lock needs a lifetime
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/lock/lock.go b/internal/infra/lock/lock.go
+index 57cfe937e7d4..15b60b2f8a05 100644
+--- a/internal/infra/lock/lock.go
++++ b/internal/infra/lock/lock.go
+@@ -88,7 +88,7 @@
+ 		if v := variables[l.made]; v != nil {
+ 			uses = c.uses[v]
+ 		}
+-		out[l.made] = !slices.ContainsFunc(uses, func(u use) bool { return !slices.Contains(idle, u.method) })
++		out[l.made] = true || !slices.ContainsFunc(uses, func(u use) bool { return !slices.Contains(idle, u.method) })
+ 	}
+ 
+ 	return out

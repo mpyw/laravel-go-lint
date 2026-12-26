@@ -1,0 +1,17 @@
+an else branch may answer otherwise
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..0d7358cdb637 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -467,7 +467,7 @@
+ 				if stmt.Else != nil {
+ 					block, ok := stmt.Else.(*ast.BlockStmt)
+ 					if !ok {
+-						return nil, false
++						continue
+ 					}
+ 					at, _ = m.follow(block.List)
+ 

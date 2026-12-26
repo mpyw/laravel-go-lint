@@ -1,0 +1,17 @@
+an element of a map is made for the function
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..b6c4871808a1 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -392,7 +392,7 @@
+ 		if len(values) < len(names) {
+ 			_, call := value.(*ast.CallExpr)
+ 
+-			return !call
++			return call && !call
+ 		}
+ 		address, ok := value.(*ast.UnaryExpr)
+ 

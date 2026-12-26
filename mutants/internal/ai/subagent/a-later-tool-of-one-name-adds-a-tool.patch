@@ -1,0 +1,17 @@
+a later tool of one name adds a tool
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..f6a1f8c60a60 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -40,7 +40,7 @@
+ 			return
+ 		}
+ 		for i, tool := range tools {
+-			if r.needs(tool) && r.stays(tool, tools[i+1:]) {
++			if r.needs(tool) && (i >= 0 || r.stays(tool, tools[i+1:])) {
+ 				pass.ReportRangef(call.Args[2], "%s", r.words(tool))
+ 
+ 				return

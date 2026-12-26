@@ -1,0 +1,17 @@
+a channel starts with a slash's dot
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..8930680a81d4 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -149,7 +149,7 @@
+ // first part that the framework can't read, or "" when the cause isn't known: a route's
+ // path, with slashes, or a parameter with something beside it.
+ func misread(pattern, part string) string {
+-	dotted := strings.ReplaceAll(strings.Trim(pattern, "/"), "/", ".")
++	dotted := strings.ReplaceAll(pattern, "/", ".")
+ 	switch _, rest, ok := strings.Cut(part, "{"); {
+ 	case !paired(pattern):
+ 	case dotted != pattern && problem(dotted) == "":

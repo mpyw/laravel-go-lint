@@ -1,0 +1,20 @@
+the Lean model's morph_to takes any parent
+
+The proofs build with this bug, since both sides read accepts: only the
+diff test, which holds the Lean model to the analyzer, catches it.
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
+index 97d604b40992..86471d966d90 100644
+--- a/proof/LaravelGoLint/Factory/Relation.lean
++++ b/proof/LaravelGoLint/Factory/Relation.lean
+@@ -344,7 +344,7 @@
+ relationship takes a parent of its model's type, and a morph_to one a
+ type whose pointer implements its interface. -/
+ def accepts (w : World) (r : Nat) (rel : Rel) : Bool :=
+-  if rel.kind = .belongsTo then rel.target == r else (w.model r).owns
++  if rel.kind = .belongsTo then rel.target == r else true
+ 
+ /-- The call `v` on a `new(M)` once `schema.relation` finds `rel`, with
+ `m` its model, `n` the name, and `r` the children's model, or For's

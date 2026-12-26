@@ -1,0 +1,17 @@
+a slice of destinations in a variable is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..e59787c364ac 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -130,7 +130,7 @@
+ // any other expression.
+ func elements(e ast.Expr) []ast.Expr {
+ 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
+-	if !ok {
++	if !ok && false {
+ 		return nil
+ 	}
+ 	var out []ast.Expr

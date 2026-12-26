@@ -1,0 +1,17 @@
+a job sleeps as a workflow does
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..24eee37b701a 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -61,7 +61,7 @@
+ // a type of the package embeds that of handle, and may be the workflow.
+ func nameOf(pass *analysis.Pass, handle *types.Func) string {
+ 	t := handle.Signature().Recv().Type()
+-	if !jobtype.IsWorkflow(t) || embedded(pass, jobtype.Declarer(handle)) {
++	if embedded(pass, jobtype.Declarer(handle)) {
+ 		return ""
+ 	}
+ 	const method = "WorkflowName"

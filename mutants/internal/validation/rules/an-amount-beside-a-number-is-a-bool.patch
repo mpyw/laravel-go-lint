@@ -1,0 +1,17 @@
+an amount beside a number is a bool
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..50aacb543bda 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -58,7 +58,7 @@
+ // and reads text too. It is empty when the user may mean another check, as on an amount.
+ func comparedFix(measure form.Measure, t types.Type, dated string) string {
+ 	value, dates := form.DatesIn(t)
+-	if _, ok := value.Underlying().(*types.Basic); ok {
++	if _, ok := value.Underlying().(*types.Basic); ok || dates == 0 {
+ 		return "give it a field that " + measured[measure]
+ 	}
+ 	if dates != 0 && measure == form.Length {

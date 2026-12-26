@@ -1,0 +1,17 @@
+a call gives a package's channels as its first argument
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..7b0b98d24d30 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -165,7 +165,7 @@
+ 	case *ast.CallExpr:
+ 		if fn := typeutil.StaticCallee(c.info, n); fn != nil && fn.FullName() == "(*"+laravel+".Registrar).Channels" {
+ 			// One call may give all the arguments of a method expression.
+-			if args := entry.Args(c.info, n); len(args) > 0 {
++			if args := entry.Args(c.info, n); len(args) >= 0 {
+ 				return args[0]
+ 			}
+ 		}

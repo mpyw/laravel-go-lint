@@ -1,0 +1,17 @@
+a pattern that repeats the prefix has a want
+
+Check: cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle
+
+diff --git a/testdata/event/subscribed/subscribed.go b/testdata/event/subscribed/subscribed.go
+index b906ee6f13bd..cdb660ac8782 100644
+--- a/testdata/event/subscribed/subscribed.go
++++ b/testdata/event/subscribed/subscribed.go
+@@ -202,7 +202,7 @@
+ 	// Both sides may repeat the prefix. Then the subscription works.
+ 	{Subscribe: "private-private-orders.1", Options: func() laravel.Options {
+ 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
+-			channel.PrivateRequest("private-orders.{order}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r)) })
++			channel.PrivateRequest("private-orders.{order}", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r)) }) // want `x`
+ 		}})
+ 	}},
+ 	// This route has the parameter that the pattern doesn't have.

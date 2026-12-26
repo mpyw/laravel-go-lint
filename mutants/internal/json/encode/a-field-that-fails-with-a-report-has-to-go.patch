@@ -1,0 +1,17 @@
+a field that fails with a report has to go
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..6d5f785c72f7 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -62,7 +62,7 @@
+ 
+ // hides reports whether a value in a field of type t can fail without a report on the
+ // field, such as a *sql.DB. No fix may lead to one.
+-func (s Storage) hides(t types.Type) bool { return find(t, "") == nil && !s.Keeps(t) }
++func (s Storage) hides(t types.Type) bool { return !s.Keeps(t) }
+ 
+ // Words says why, and what to change in root, the type of the whole value, to go after a
+ // "since". They are ours: json/v2 starts its own with one of two phrases, which it picks

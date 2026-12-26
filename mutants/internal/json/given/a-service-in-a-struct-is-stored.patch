@@ -1,0 +1,17 @@
+a service in a struct is stored
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..9ef1c842f91a 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -226,7 +226,7 @@
+ 		return true
+ 	}
+ 
+-	return !slices.ContainsFunc(encode.Fields(t), func(f encode.Field) bool { return !keeps(f.Type, seen) })
++	return true
+ }
+ 
+ // zero reports whether e, which a t holds, is certain to be a zero value, or an empty

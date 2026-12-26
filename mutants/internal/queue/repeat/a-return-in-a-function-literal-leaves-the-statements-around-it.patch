@@ -1,0 +1,17 @@
+a return in a function literal leaves the statements around it
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..e51dc44547d9 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -197,7 +197,7 @@
+ 	ast.Inspect(statement, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			return false
++			return true
+ 		case *ast.IfStmt:
+ 			if n.Else == nil && r.failed(n.Cond) {
+ 				return false

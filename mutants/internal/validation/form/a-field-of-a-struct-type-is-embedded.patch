@@ -1,0 +1,17 @@
+a field of a struct type is embedded
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..18c65e66a5a4 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -183,7 +183,7 @@
+ 	name := jsonName(tag)
+ 	_, isStruct := deref(f.Type()).Underlying().(*types.Struct)
+ 
+-	return f.Embedded() && f.Exported() && isStruct && (name == "" || name == "-")
++	return f.Exported() && isStruct && (name == "" || name == "-")
+ }
+ 
+ // authorizes reports whether an Authorize method is one that the framework

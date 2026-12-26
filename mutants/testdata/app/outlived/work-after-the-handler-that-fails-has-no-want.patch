@@ -1,0 +1,17 @@
+work after the handler that fails has no want
+
+Check: cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle
+
+diff --git a/testdata/app/outlived/returned.go b/testdata/app/outlived/returned.go
+index 472a25c0cbd0..2652819fb023 100644
+--- a/testdata/app/outlived/returned.go
++++ b/testdata/app/outlived/returned.go
+@@ -26,7 +26,7 @@
+ 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
+ 			laravel.OnFinish(tx, func(context.Context) error {
+ 				Ran()
+-				Cleaned(model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
++				Cleaned(model.Create(tx, &Order{}))
+ 
+ 				return nil
+ 			})

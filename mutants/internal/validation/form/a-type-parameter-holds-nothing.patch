@@ -1,0 +1,17 @@
+a type parameter holds nothing
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..a89ff3f38899 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -344,7 +344,7 @@
+ 		}
+ 		return w.visit(value, false, wraps, field)
+ 	}
+-	if isOpen(t) && !w.declared {
++	if false {
+ 		return true
+ 	}
+ 	if st, ok := t.Underlying().(*types.Struct); ok {

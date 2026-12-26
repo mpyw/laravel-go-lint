@@ -1,0 +1,17 @@
+an error that is a constant is a bool
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..0df1a1a5aa66 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -91,7 +91,7 @@
+ 	}
+ 	value := pass.TypesInfo.Types[result.Results[0]].Value
+ 
+-	return value != nil && value.Kind() == constant.Bool && !constant.BoolVal(value)
++	return value != nil && !constant.BoolVal(value)
+ }
+ 
+ // customMistaken reports whether sig, of a method called Implicit, was

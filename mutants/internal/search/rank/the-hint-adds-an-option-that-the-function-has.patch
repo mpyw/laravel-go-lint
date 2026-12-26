@@ -1,0 +1,17 @@
+the hint adds an option that the function has
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..5a0c1a5c2a1a 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -105,7 +105,7 @@
+ 				continue
+ 			}
+ 			// The function may have the option already, with a value of its own.
+-			if !slices.ContainsFunc(s.Steps, func(other chain.Step) bool { return other.Name == step.Name && other.When == when }) {
++			if !slices.ContainsFunc(s.Steps, func(other chain.Step) bool { return false }) {
+ 				fix = fmt.Sprintf("call %s where %s is called, in the function given to When", step.Name, s.ranked[len(s.ranked)-1].Name)
+ 			}
+ 		}

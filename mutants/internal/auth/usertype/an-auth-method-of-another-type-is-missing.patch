@@ -1,0 +1,17 @@
+an auth method of another type is missing
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..6836f1fa1de4 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -151,7 +151,7 @@
+ 	}
+ 	switch {
+ 	// Method finds none with type parameters of its own.
+-	case wrong && jobtype.Method(holder, name) != nil:
++	case wrong && false && jobtype.Method(holder, name) != nil:
+ 		return jobtype.Fix(pass, user, name, source, "its "+name+" method", "declare %s as "+source)
+ 	case !hint.Editable(pass, user):
+ 		return ""

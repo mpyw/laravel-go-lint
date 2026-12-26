@@ -1,0 +1,17 @@
+a prop function whose type isn't known is reported
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..542e4a5db1f1 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -304,7 +304,7 @@
+ // words reports a message that names types, with fix at its end, unless the text of one
+ // of the types isn't known.
+ func (c checker) words(at ast.Expr, fix, format string, args ...any) {
+-	if words := schema.TypeWords(format, args...); words != "" {
++	if words := schema.TypeWords(format, args...); true {
+ 		c.ReportRangef(at, "%s", words+fix)
+ 	}
+ }

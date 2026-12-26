@@ -1,0 +1,17 @@
+a route is given a call of another
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..e3b5b8d7fbe6 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -202,7 +202,7 @@
+ 	places := map[string][]string{}
+ 	for _, p := range f.Packages {
+ 		for _, c := range p.Calls {
+-			if p.Path == path || c.Name != r.Name || slices.Contains(reported, c) {
++			if p.Path == path || slices.Contains(reported, c) {
+ 				continue
+ 			}
+ 			if param := f.lacks(c, certain, false); param != "" {

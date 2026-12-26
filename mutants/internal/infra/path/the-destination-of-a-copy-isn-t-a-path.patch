@@ -1,0 +1,17 @@
+the destination of a copy isn't a path
+
+Check: go test -count=1 ./internal/infra/path
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..7ce019dd8f39 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -55,7 +55,7 @@
+ var arguments = map[string][]argument{
+ 	"AllDirectories":             {{1, orRoot}},
+ 	"AllFiles":                   {{1, orRoot}},
+-	"Copy":                       {{1, file}, {2, file}},
++	"Copy":                       {{1, file}},
+ 	"CopyToDisk":                 {{1, file}, {3, orSame}},
+ 	"Delete":                     {{1, file}},
+ 	"DeleteDirectory":            {{1, file}},

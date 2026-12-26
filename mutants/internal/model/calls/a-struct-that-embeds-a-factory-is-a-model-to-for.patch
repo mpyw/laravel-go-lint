@@ -1,0 +1,16 @@
+a struct that embeds a factory is a model to For
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..3a635f5aa7c1 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -43,7 +43,6 @@
+ 		if n, ok := types.Unalias(deref(t)).(*types.Named); ok && n.Obj().Pkg() == pkg && n.Obj().Name() == "Factory" {
+ 			return n.TypeArgs().At(0), nil
+ 		}
+-		return nil, nil
+ 	}
+ 	model, id := parentID(info, arg)
+ 	if id == parentIDSet {

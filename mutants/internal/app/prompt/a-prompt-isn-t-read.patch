@@ -1,0 +1,18 @@
+a prompt isn't read
+
+The prompts of a command, the consoleprompt analyzer.
+
+Check: go test -count=1 ./internal/app/prompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..98aec00a7c04 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -44,7 +44,6 @@
+ // TestKindsAreTheFrameworks reads the framework's source for them.
+ var kinds = map[string]kind{
+ 	"Ask":         {},
+-	"Secret":      {},
+ 	"Choice":      {choices: true},
+ 	"Select":      {choices: true},
+ 	"MultiChoice": {choices: true, many: true},

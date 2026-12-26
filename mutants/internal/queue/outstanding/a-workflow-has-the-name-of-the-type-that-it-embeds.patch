@@ -1,0 +1,17 @@
+a workflow has the name of the type that it embeds
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..4d3922deb2dd 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -61,7 +61,7 @@
+ // a type of the package embeds that of handle, and may be the workflow.
+ func nameOf(pass *analysis.Pass, handle *types.Func) string {
+ 	t := handle.Signature().Recv().Type()
+-	if !jobtype.IsWorkflow(t) || embedded(pass, jobtype.Declarer(handle)) {
++	if !jobtype.IsWorkflow(t) {
+ 		return ""
+ 	}
+ 	const method = "WorkflowName"

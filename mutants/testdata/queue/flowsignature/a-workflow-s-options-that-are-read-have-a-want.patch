@@ -1,0 +1,17 @@
+a workflow's options that are read have a want
+
+Check: cd testdata && go test -count=1 -run TestAMethodWithAnotherSignatureIsNeverCalled ./oracle
+
+diff --git a/testdata/queue/flowsignature/flowsignature.go b/testdata/queue/flowsignature/flowsignature.go
+index 45ec2239bc35..1b6025775a0c 100644
+--- a/testdata/queue/flowsignature/flowsignature.go
++++ b/testdata/queue/flowsignature/flowsignature.go
+@@ -47,7 +47,7 @@
+ func (Kept) Handle(*workflow.Run) error { return nil }
+ 
+ // WorkflowOptions names a queue.
+-func (Kept) WorkflowOptions() workflow.Options {
++func (Kept) WorkflowOptions() workflow.Options { // want `the WorkflowOptions method of flowsignature.Kept`
+ 	shared.Call("WorkflowOptions")
+ 
+ 	return workflow.Options{Queue: "slow"}

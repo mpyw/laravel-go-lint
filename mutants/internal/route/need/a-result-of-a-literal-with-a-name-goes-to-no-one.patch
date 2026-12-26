@@ -1,0 +1,17 @@
+a result of a literal with a name goes to no one
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..8a0db552eb38 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -452,7 +452,7 @@
+ 		if t.info.Defs[id] == v {
+ 			_, result := t.parents[id].(*ast.Field)
+ 
+-			return result
++			return result && false
+ 		}
+ 
+ 		return t.info.Uses[id] == v && !t.refusal(id) && !t.follow(id)

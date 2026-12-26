@@ -1,0 +1,17 @@
+any function that gets a function runs a step
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/step/step.go b/internal/queue/step/step.go
+index fd43bff04780..b08774dd8869 100644
+--- a/internal/queue/step/step.go
++++ b/internal/queue/step/step.go
+@@ -61,7 +61,7 @@
+ 			return ""
+ 		}
+ 		switch fn.Origin().FullName() {
+-		case run + "Step", run + "Do", run + "Go":
++		default:
+ 			names := work.Type.Params.List[0].Names
+ 			if args := entry.Args(pass.TypesInfo, step); len(names) == 1 && args[1] == work && variable.Names(pass, work.Body, names[0], call.Pos()) {
+ 				return "give it " + names[0].Name + ", the context of the step, not the run"

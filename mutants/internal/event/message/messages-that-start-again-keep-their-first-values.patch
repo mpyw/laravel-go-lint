@@ -1,0 +1,19 @@
+messages that start again keep their first values
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..4516a1080356 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -201,7 +201,9 @@
+ 	assign := func(to, value ast.Expr) {
+ 		switch {
+ 		case is(to):
+-			b = read(value)
++			if b.mail == nil {
++				b = read(value)
++			}
+ 		case field(to, "Mail"):
+ 			b.mail = value
+ 		case field(to, "Channels"):

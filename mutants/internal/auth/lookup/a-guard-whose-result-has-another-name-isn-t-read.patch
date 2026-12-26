@@ -1,0 +1,17 @@
+a guard whose result has another name isn't read
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..9b75ed584142 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -237,7 +237,7 @@
+ 	if results.Len() != 2 || !types.Identical(results.At(1).Type(), types.Universe.Lookup("error").Type()) {
+ 		return nil
+ 	}
+-	pointer, ok := types.Unalias(results.At(0).Type()).(*types.Pointer)
++	pointer, ok := results.At(0).Type().(*types.Pointer)
+ 	if !ok {
+ 		return nil
+ 	}

@@ -1,0 +1,17 @@
+an unexported method can be a scope
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/modeltag/modeltag.go b/modeltag/modeltag.go
+index 9d6ec3cf9cd5..1215c6b34be9 100644
+--- a/modeltag/modeltag.go
++++ b/modeltag/modeltag.go
+@@ -329,7 +329,7 @@
+ // unscoped is the hint for a scope option whose name is no scope of related. The
+ // framework says that related has the method.
+ func unscoped(pass *analysis.Pass, related *types.Named, name string) string {
+-	if !ast.IsExported(name) {
++	if false {
+ 		return "the framework finds only an exported method: start its name with a capital"
+ 	}
+ 	none := related.Obj().Name() + " has no method with this signature"

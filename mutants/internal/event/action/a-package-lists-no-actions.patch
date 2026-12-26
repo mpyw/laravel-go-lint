@@ -1,0 +1,17 @@
+a package lists no actions
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..7269ac3b77ad 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -320,7 +320,7 @@
+ // register reads a call of the method SlackActions of a *laravel.Registrar.
+ func (r *reader) register(call *ast.CallExpr) {
+ 	fn := typeutil.StaticCallee(r.pass.TypesInfo, call)
+-	if fn == nil || fn.FullName() != "(*go.laravel.com.Registrar)."+field {
++	if fn == nil || fn.FullName() != "(*go.laravel.com.Registrar)." {
+ 		return
+ 	}
+ 	if call.Ellipsis != token.NoPos {

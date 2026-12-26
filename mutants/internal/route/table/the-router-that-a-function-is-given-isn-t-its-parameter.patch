@@ -1,0 +1,16 @@
+the router that a function is given isn't its parameter
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..97f613879175 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -318,7 +318,6 @@
+ 			return unknown
+ 		}
+ 		if w.routers[v] == nil {
+-			unknown.from = v
+ 			w.routers[v] = unknown
+ 		}
+ 

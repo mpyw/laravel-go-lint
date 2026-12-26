@@ -1,0 +1,17 @@
+the second result of a check is always dropped
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..d39def132d20 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -176,7 +176,7 @@
+ 			continue
+ 		}
+ 		// Else one call gives a result to each name. No check gives more than two.
+-		out = append(out, drop{value, len(values) == len(names) || isBlank(names[1])})
++		out = append(out, drop{value, len(values) == len(names) || true})
+ 	}
+ 
+ 	return out

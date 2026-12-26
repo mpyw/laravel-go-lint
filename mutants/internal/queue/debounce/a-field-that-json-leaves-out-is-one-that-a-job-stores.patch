@@ -1,0 +1,17 @@
+a field that JSON leaves out is one that a job stores
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..76b5723e9d0b 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -138,7 +138,7 @@
+ 		if field.Embedded() {
+ 			return "", "", false
+ 		}
+-		if field.Exported() && reflect.StructTag(s.Tag(i)).Get("json") != "-" {
++		if field.Exported() {
+ 			stored = append(stored, i)
+ 		}
+ 	}

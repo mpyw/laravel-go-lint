@@ -1,0 +1,16 @@
+services whose type isn't known are none
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..a275c740b90e 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -65,7 +65,6 @@
+ func (f *Fact) register(t types.Type) {
+ 	name, ok := nameOf(t)
+ 	if !ok {
+-		f.Unknown = true
+ 		return
+ 	}
+ 	f.Registered = append(f.Registered, name)

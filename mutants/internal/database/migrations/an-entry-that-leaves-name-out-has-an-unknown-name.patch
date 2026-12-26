@@ -1,0 +1,17 @@
+an entry that leaves Name out has an unknown name
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..6f0c15a57edc 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -137,7 +137,7 @@
+ 			known = false
+ 			continue
+ 		}
+-		value := constant.MakeString("")
++		var value constant.Value
+ 		if e := field(entry, nameField, "Name"); e != nil {
+ 			value = pass.TypesInfo.Types[e].Value
+ 		}

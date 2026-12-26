@@ -1,0 +1,17 @@
+Query makes a form for ValidateInto
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..b8c02b96768c 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -154,7 +154,7 @@
+ var filling = map[string]string{
+ 	request + "Validate":   "ValidateInto",
+ 	request + "ValidateIn": "ValidateIntoBag",
+-	request + "Query":      "QueryInto",
++	request + "Query":      "ValidateInto",
+ }
+ 
+ // fill is the hint for an interface that is nil in a form that the function makes itself,

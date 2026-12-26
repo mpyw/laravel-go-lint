@@ -1,0 +1,17 @@
+a method that deletes isn't a write
+
+Check: go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..1eb021a0ad55 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -109,7 +109,7 @@
+ var writes = map[string]int{
+ 	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 2,
+ 	"Increment": none, "Decrement": none,
+-	"Delete": none, "DeleteReturning": none, "DeleteReturningInto": none,
++	"Delete": none, "DeleteReturningInto": none,
+ }
+ 
+ // The framework's words (db/write.go:488, :519), with the alias of the

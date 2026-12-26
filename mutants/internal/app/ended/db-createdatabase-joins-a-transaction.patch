@@ -1,0 +1,17 @@
+db.CreateDatabase joins a transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..fbc120f2b91f 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -226,7 +226,7 @@
+ // start isn't in the call.
+ func (f *Functions) joins(fn *types.Func, call *ast.CallExpr) bool {
+ 	switch {
+-	case fn.Pkg().Path() == "go.laravel.com/httpclient" || fn.Name() == "CreateDatabase":
++	case fn.Pkg().Path() == "go.laravel.com/httpclient":
+ 		return false
+ 	case fn.Signature().Recv() == nil:
+ 		return true

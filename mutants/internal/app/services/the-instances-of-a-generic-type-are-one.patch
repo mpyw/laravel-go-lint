@@ -1,0 +1,17 @@
+the instances of a generic type are one
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..a9e165f77b4f 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -287,7 +287,7 @@
+ 			if !ok {
+ 				return "", false
+ 			}
+-			name += "[" + text + "]"
++			name += text[:0]
+ 		}
+ 
+ 		return name, true

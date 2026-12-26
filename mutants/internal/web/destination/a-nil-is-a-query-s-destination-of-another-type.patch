@@ -1,0 +1,17 @@
+a nil is a query's destination of another type
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..29647555fe17 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -73,7 +73,7 @@
+ 
+ 		return schema.TypeWords("write "+name+"[%s], which makes the pointer itself", u.Elem())
+ 	}
+-	if null || !strings.HasPrefix(name, "Query") {
++	if !strings.HasPrefix(name, "Query") {
+ 		return ""
+ 	}
+ 

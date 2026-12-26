@@ -1,0 +1,16 @@
+AppendText writes no text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..ba520d21bf9b 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -80,7 +80,6 @@
+ 
+ 	return map[string]*types.Signature{
+ 		"MarshalText": types.NewSignatureType(nil, nil, nil, nil, results, false),
+-		"AppendText":  types.NewSignatureType(nil, nil, nil, types.NewTuple(text), results, false),
+ 	}
+ }()
+ 

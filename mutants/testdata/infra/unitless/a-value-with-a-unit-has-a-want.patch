@@ -1,0 +1,17 @@
+a value with a unit has a want
+
+Check: cd testdata && go test -count=1 -run TestAValueWithoutAUnitIsGone ./oracle
+
+diff --git a/testdata/infra/unitless/unitless.go b/testdata/infra/unitless/unitless.go
+index 51838595a7ff..2739dd48fae5 100644
+--- a/testdata/infra/unitless/unitless.go
++++ b/testdata/infra/unitless/unitless.go
+@@ -85,7 +85,7 @@
+ 		return err
+ 	},
+ 
+-	func(ctx context.Context) error { return cache.Put(ctx, Name, 1, 60*time.Second) },
++	func(ctx context.Context) error { return cache.Put(ctx, Name, 1, 60*time.Second) }, // want `x`
+ 	func(ctx context.Context) error {
+ 		_, err := cache.Remember(ctx, Name, time.Hour, count)
+ 

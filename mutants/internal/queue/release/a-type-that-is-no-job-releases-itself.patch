@@ -1,0 +1,19 @@
+a type that is no job releases itself
+
+A job that releases itself and never runs again, the queuejob analyzer.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..57b4f19c0420 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -47,7 +47,7 @@
+ func Run(pass *analysis.Pass, jobs []dispatch.Value) (told map[*types.Func]bool) {
+ 	seen, told := map[token.Pos]bool{}, map[*types.Func]bool{}
+ 	for _, job := range jobs {
+-		if !jobtype.IsJob(job.Type) || !once(pass, job.Type) {
++		if !once(pass, job.Type) {
+ 			continue
+ 		}
+ 		at, what := released(pass, job.Type)

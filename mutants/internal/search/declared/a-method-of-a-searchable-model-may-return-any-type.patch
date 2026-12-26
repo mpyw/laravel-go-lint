@@ -1,0 +1,17 @@
+a method of a searchable model may return any type
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..3985f3eca72f 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	basic, ok := sig.Results().At(0).Type().Underlying().(*types.Basic)
+ 
+-	return ok && basic.Kind() == kind
++	return ok && basic.Kind() != types.Invalid || true
+ }
+ 
+ // methodTakesUpdated mirrors takesUpdated (search/search.go:266): model.Updated is

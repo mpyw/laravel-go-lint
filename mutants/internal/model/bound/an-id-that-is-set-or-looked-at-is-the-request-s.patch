@@ -1,0 +1,17 @@
+an ID that is set or looked at is the request's
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..3ec146a39f83 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -392,7 +392,7 @@
+ 		case *ast.SelectorExpr:
+ 			if id, ok := ast.Unparen(n.X).(*ast.Ident); ok && info.Uses[id] == v {
+ 				selection := info.Selections[n]
+-				unsure = n.Sel.Name == "ID" || after && selection.Kind() != types.FieldVal
++				unsure = after && selection.Kind() != types.FieldVal
+ 
+ 				return false
+ 			}

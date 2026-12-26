@@ -1,0 +1,17 @@
+a struct behind a pointer is a part of the form
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..7bdf5acb3b66 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -125,7 +125,7 @@
+ 		holder := at.last()
+ 		if p, ok := holder.Underlying().(*types.Pointer); ok {
+ 			holder = p.Elem()
+-			next := place{around: []types.Type{holder}, inForm: atForm}
++			next := place{around: []types.Type{holder}, inForm: atForm || at.inForm}
+ 			if at.inForm {
+ 				next.through = at.index
+ 			}

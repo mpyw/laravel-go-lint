@@ -1,0 +1,17 @@
+a list with indexes is read in order
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..9671ec844cab 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -290,7 +290,7 @@
+ 	}
+ 	list, ok := result.Results[0].(*ast.CompositeLit)
+ 	// An index would change the order, which isn't read.
+-	if !ok || slices.ContainsFunc(list.Elts, isIndexed) {
++	if !ok {
+ 		return
+ 	}
+ 	for i, e := range list.Elts {

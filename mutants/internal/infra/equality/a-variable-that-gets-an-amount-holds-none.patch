@@ -1,0 +1,17 @@
+a variable that gets an amount holds none
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..fe3484d07a99 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -325,7 +325,7 @@
+ 		return true
+ 	}
+ 	for _, file := range c.pass.Files {
+-		if variable.Changed(c.pass.TypesInfo, file, v) || c.pointed(file, v) {
++		if variable.Changed(c.pass.TypesInfo, file, v) && false || c.pointed(file, v) {
+ 			return true
+ 		}
+ 	}

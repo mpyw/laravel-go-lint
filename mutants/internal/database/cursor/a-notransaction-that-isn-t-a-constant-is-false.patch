@@ -1,0 +1,17 @@
+a NoTransaction that isn't a constant is false
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..ef9c419b6b0e 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -89,7 +89,7 @@
+ func isFalse(info *types.Info, e ast.Expr) bool {
+ 	value := info.Types[e].Value
+ 
+-	return value != nil && !constant.BoolVal(value)
++	return value == nil || !constant.BoolVal(value)
+ }
+ 
+ // field returns the value that lit gives its field called name, or nil.

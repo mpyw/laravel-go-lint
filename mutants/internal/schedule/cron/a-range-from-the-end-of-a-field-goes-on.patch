@@ -1,0 +1,17 @@
+a range from the end of a field goes on
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..c77ecddee12d 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -158,7 +158,7 @@
+ 			first = f.names[0]
+ 		}
+ 	}
+-	if l < end {
++	if l <= f.max {
+ 		from += "-" + last
+ 	}
+ 	if h > f.min {

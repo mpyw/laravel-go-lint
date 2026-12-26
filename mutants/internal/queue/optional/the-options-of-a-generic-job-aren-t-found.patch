@@ -1,0 +1,17 @@
+the options of a generic job aren't found
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..1b164fdd70a0 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -168,7 +168,7 @@
+ 	if method == nil {
+ 		return true
+ 	}
+-	literal := Returned(pass, method.Origin())
++	literal := Returned(pass, method)
+ 	// The framework never calls one with another signature.
+ 	if jobtype.Signature(t, options) != methods[0].signature {
+ 		return true

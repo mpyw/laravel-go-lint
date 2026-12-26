@@ -1,0 +1,19 @@
+the parent of a relationship is one of the arguments
+
+No analyzer panics on code that compiles, however odd.
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsOnTheFixtures ./internal/oddcode
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..0b11244435de 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -841,7 +841,7 @@
+ 	// The parent comes before the name, which may be variadic, so it is
+ 	// there, unless the results of one call are all the arguments.
+ 	at := c.Spec.ParentIndex()
+-	if at >= len(c.Expr.Args) {
++	if false {
+ 		return false
+ 	}
+ 	arg := c.Expr.Args[at]

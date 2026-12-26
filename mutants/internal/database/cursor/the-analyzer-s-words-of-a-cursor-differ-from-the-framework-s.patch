@@ -1,0 +1,17 @@
+the analyzer's words of a cursor differ from the framework's
+
+Check: go test -count=1 -run TestWordsAreTheFrameworks ./internal/database/cursor
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..c58d85be7ff6 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -32,7 +32,7 @@
+ 
+ // openWords are the framework's (db/serial.go:84).
+ // TestWordsAreTheFrameworks reads them from its source.
+-const openWords = "a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"
++const openWords = "a cursor holds the transaction's connection until the loop ends: read the rows with Select or Get first when the loop needs to run queries"
+ 
+ // Run reports each query in the loop of a cursor, where both have the context of
+ // one transaction.

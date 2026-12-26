@@ -1,0 +1,17 @@
+Latest has no near column
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..8202597ed336 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -146,7 +146,7 @@
+ 	}
+ 	fix := suggest.Hint(near)
+ 	if unnamed != "" {
+-		fix = fmt.Sprintf("give %s a column, such as %q: without one, it sorts by %s", unnamed, cmp.Or(near, m.key), column)
++		fix = fmt.Sprintf("give %s a column, such as %q: without one, it sorts by %s", unnamed, cmp.Or(m.key, near), column)
+ 	}
+ 
+ 	return Problem{schema.TypeWords("`%s` has no column `%s`", m.tagged, column), fix}

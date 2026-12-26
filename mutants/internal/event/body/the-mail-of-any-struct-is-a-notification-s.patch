@@ -1,0 +1,17 @@
+the Mail of any struct is a notification's
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..458a7b340916 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -256,7 +256,7 @@
+ 			return false
+ 		}
+ 
+-		return !rebuilt(nil) && isNamed(pass.TypesInfo.TypeOf(cur.Parent().Parent().Node().(ast.Expr)), notificationPath, "Messages")
++		return !rebuilt(nil)
+ 	}
+ 
+ 	return false

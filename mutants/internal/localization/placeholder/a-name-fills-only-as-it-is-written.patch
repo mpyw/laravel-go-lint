@@ -1,0 +1,17 @@
+a name fills only as it is written
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..724e6ca29d98 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -165,7 +165,7 @@
+ func filled(placeholder, name string) bool {
+ 	_, size := utf8.DecodeRuneInString(name)
+ 
+-	return placeholder == name || placeholder == strings.ToUpper(name[:size])+name[size:] || placeholder == strings.ToUpper(name)
++	return placeholder == name || placeholder == strings.ToUpper(name[:size])+name[size:]
+ }
+ 
+ // words are those of a report on a call of function.

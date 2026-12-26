@@ -1,0 +1,17 @@
+a mailable that a type assertion reads is sent as it is
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..a6289f051afc 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -312,7 +312,7 @@
+ 			used[fn.Origin()] = true
+ 			anyOf = anyOf || types.IsInterface(fn.Signature().Recv().Type())
+ 		case *ast.TypeAssertExpr:
+-			anyOf = anyOf || isNamed(pass.TypesInfo.TypeOf(n.X), mailPath, "Mailable")
++			anyOf = anyOf || false && isNamed(pass.TypesInfo.TypeOf(n.X), mailPath, "Mailable")
+ 		}
+ 	})
+ 

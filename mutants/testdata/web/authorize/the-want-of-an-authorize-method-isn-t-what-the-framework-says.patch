@@ -1,0 +1,17 @@
+the want of an Authorize method isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/authorize/authorize.go b/testdata/web/authorize/authorize.go
+index a64bde8d8a74..05db24c849c1 100644
+--- a/testdata/web/authorize/authorize.go
++++ b/testdata/web/authorize/authorize.go
+@@ -14,7 +14,7 @@
+ // and some that it calls.
+ var Signatures = []func(r *web.Request){
+ 	func(r *web.Request) {
+-		_, _ = r.Validate[shared.Open]() // want `the Authorize method of shared\.Open has signature func\(\*shared\.Open\) error, so Laravel would ignore it: declare it as func \(\*shared\.Open\) Authorize\(\*web\.Request\) error`
++		_, _ = r.Validate[shared.Open]() // want `the Authorize method of shared\.Open has signature func\(\*shared\.Open\) error, so Laravel may ignore it: declare it as func \(\*shared\.Open\) Authorize\(\*web\.Request\) error`
+ 	},
+ 	func(r *web.Request) {
+ 		var form shared.Judged

@@ -1,0 +1,17 @@
+a converted parent isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..8358b4632bec 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -253,7 +253,7 @@
+ 	for {
+ 		e = ast.Unparen(e)
+ 		call, ok := e.(*ast.CallExpr)
+-		if !ok || !info.Types[call.Fun].IsType() {
++		if true || !ok || !info.Types[call.Fun].IsType() {
+ 			return e
+ 		}
+ 		if b, ok := info.TypeOf(call.Args[0]).Underlying().(*types.Basic); ok && b.Kind() == types.UnsafePointer {

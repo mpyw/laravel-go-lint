@@ -1,0 +1,17 @@
+the clauses of a subquery's query come first
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..aad88026afb8 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -143,7 +143,7 @@
+ 			return
+ 		}
+ 		// The framework looks for a subquery first.
+-		if q.subquery {
++		if q.subquery && q.clauses == 0 {
+ 			if q.alias != nil {
+ 				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(subqueryFormat, constant.StringVal(q.alias)), tableHint))
+ 			}

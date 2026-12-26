@@ -1,0 +1,17 @@
+the types of a list in a variable aren't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..6c23ab1b6bdf 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -226,7 +226,7 @@
+ 	}
+ 	lists := pass.ResultOf[boot.Analyzer].(boot.Lists)
+ 	for _, l := range dispatch.Lists(pass, k.list) {
+-		if fact := lists[l.Var]; fact != nil {
++		if fact := lists[l.Var]; fact != nil && false {
+ 			for _, name := range fact.Listed {
+ 				list(name, l.At)
+ 			}

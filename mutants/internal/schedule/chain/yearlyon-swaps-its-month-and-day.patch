@@ -1,0 +1,17 @@
+YearlyOn swaps its month and day
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..d3ec1cd9c3e9 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -821,7 +821,7 @@
+ 	case "QuarterlyOn":
+ 		return []op{set(2, a.itoa(x[0])), timeOf(x[1]), set(3, known("1,4,7,10"))}, true
+ 	case "YearlyOn":
+-		return []op{set(2, a.itoa(x[1])), timeOf(x[2]), set(3, a.itoa(x[0]))}, true
++		return []op{set(2, a.itoa(x[0])), timeOf(x[2]), set(3, a.itoa(x[1]))}, true
+ 	}
+ 	// A method of neither, which the framework doesn't have today, has no
+ 	// writes, and isn't ok.

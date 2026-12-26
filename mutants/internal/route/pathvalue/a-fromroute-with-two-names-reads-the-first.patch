@@ -1,0 +1,17 @@
+a FromRoute with two names reads the first
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..09745073246e 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -168,7 +168,7 @@
+ 	switch {
+ 	case len(args) == at:
+ 		r.Name, r.Inferred = ParameterOf(Model(info, call)), true
+-	case r.Func == "FromRoute" && len(args) > at+1:
++	case r.Func == "" && len(args) > at+1:
+ 		// It panics for two names.
+ 	default:
+ 		if value := info.Types[args[at]].Value; value != nil {

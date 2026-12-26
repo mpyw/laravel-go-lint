@@ -1,0 +1,17 @@
+an insert doesn't set the column
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..20003574a24b 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -287,7 +287,7 @@
+ }
+ 
+ // setting matches a text of SQL that may set the column.
+-var setting = regexp.MustCompile(`(?i)\b(set|insert|into|merge|copy|trigger)\b|deleted_at\W{0,2}\s*=`)
++var setting = regexp.MustCompile(`(?i)\b(set|merge|copy|trigger)\b|deleted_at\W{0,2}\s*=`)
+ 
+ // writers are the functions of the framework that write a column whose name they are given.
+ var writers = []string{"Increment", "Decrement", "Upsert", "InsertUsing"}

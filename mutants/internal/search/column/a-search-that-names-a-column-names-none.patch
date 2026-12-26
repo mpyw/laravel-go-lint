@@ -1,0 +1,17 @@
+a search that names a column names none
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/column/column.go b/internal/search/column/column.go
+index 4e238e795e6f..63119fbd35b8 100644
+--- a/internal/search/column/column.go
++++ b/internal/search/column/column.go
+@@ -75,7 +75,7 @@
+ 			continue
+ 		}
+ 		unnamed := ""
+-		if len(c.Args) == 0 {
++		if true {
+ 			unnamed = c.Name
+ 		}
+ 		refused := model.Refused(column, method.use, unnamed)

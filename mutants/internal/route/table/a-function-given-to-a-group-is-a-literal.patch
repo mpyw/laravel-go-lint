@@ -1,0 +1,17 @@
+a function given to a group is a literal
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..d7c89c2762aa 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -366,7 +366,7 @@
+ 		return false
+ 	}
+ 	fn, ok := ast.Unparen(call.Args[0]).(*ast.FuncLit)
+-	if !ok {
++	if false && !ok {
+ 		return false
+ 	}
+ 	w.skip(on)

@@ -1,0 +1,17 @@
+a string option passes on a map
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..43dfe233cb2f 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -638,7 +638,7 @@
+ 		return false
+ 	case *types.Array:
+ 		return omitempty && u.Len() == 0
+-	case *types.Slice, *types.Map, *types.Interface:
++	case *types.Slice, *types.Interface:
+ 		return omitempty
+ 	}
+ 

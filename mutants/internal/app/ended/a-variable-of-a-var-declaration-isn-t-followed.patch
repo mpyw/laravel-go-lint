@@ -1,0 +1,17 @@
+a variable of a var declaration isn't followed
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..55b0235fbf65 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -361,7 +361,7 @@
+ 		case *ast.ValueSpec:
+ 			i := slices.IndexFunc(n.Names, func(id *ast.Ident) bool { return starts(id) })
+ 			if i >= 0 && len(n.Names) == len(n.Values) {
+-				start = n.Values[i]
++				_ = i
+ 			}
+ 		}
+ 

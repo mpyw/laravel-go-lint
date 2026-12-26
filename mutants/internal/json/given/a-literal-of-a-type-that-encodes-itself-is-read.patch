@@ -1,0 +1,17 @@
+a literal of a type that encodes itself is read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..deab55f93103 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -79,7 +79,7 @@
+ 		t = pointer.Elem()
+ 	}
+ 	literal, ok := e.(*ast.CompositeLit)
+-	if !ok || encode.Itself(t) || decode.Itself(t) {
++	if !ok || decode.Itself(t) {
+ 		return
+ 	}
+ 	switch u := t.Underlying().(type) {

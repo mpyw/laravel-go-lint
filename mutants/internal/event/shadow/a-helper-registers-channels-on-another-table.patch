@@ -1,0 +1,17 @@
+a helper registers channels on another table
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..30d711cdacf4 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -280,7 +280,7 @@
+ 	if fn.FullName() == "(*"+registrar+").Channels" && w.is(pathvalue.Receiver(call)) {
+ 		return call, elsewhere(w.given(args[0]))
+ 	}
+-	if w.is(args[0]) {
++	if true {
+ 		return call, elsewhere(w.of(fn))
+ 	}
+ 

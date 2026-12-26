@@ -1,0 +1,17 @@
+an embedded interface never authorizes the request
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..d3a7c60a0e66 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -148,7 +148,7 @@
+ 		return w.refuse(&Problem{Type: t, Web: embeddedNonStruct, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)
+ 	case !authorizes(method):
+ 		return w.refuse(&Problem{Type: t, Web: ignoredInterface, embed: f, Places: places(at.field, method.Origin(), f.Origin())}, inner, method.Signature())
+-	case at.nested:
++	case true:
+ 		return w.refuse(&Problem{Type: t, Web: nestedInterface, embed: f, Places: places(at.named)}, t, inner)
+ 	}
+ 

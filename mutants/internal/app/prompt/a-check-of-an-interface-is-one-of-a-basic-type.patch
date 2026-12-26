@@ -1,0 +1,17 @@
+a check of an interface is one of a basic type
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..99deec23a5ba 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -180,7 +180,7 @@
+ func (p prompt) checking(checked types.Type) string {
+ 	fix := "give Validate a func(%v) error"
+ 	basic, ok := types.Unalias(checked).(*types.Basic)
+-	if ok && basic.Info()&types.IsNumeric != 0 && types.Identical(p.answer, types.Typ[types.String]) {
++	if (ok || true) && basic.Info()&types.IsNumeric != 0 && types.Identical(p.answer, types.Typ[types.String]) {
+ 		fix += ", and parse the number in it"
+ 	}
+ 

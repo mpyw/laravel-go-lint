@@ -1,0 +1,17 @@
+a comparison in a test of ErrNoRows is reported
+
+Check: go test -count=1 ./dbnotfound
+
+diff --git a/internal/database/notfound/notfound.go b/internal/database/notfound/notfound.go
+index b94b816026fa..64b3537faaff 100644
+--- a/internal/database/notfound/notfound.go
++++ b/internal/database/notfound/notfound.go
+@@ -98,7 +98,7 @@
+ 		return
+ 	}
+ 	// A test may show that the two differ.
+-	if strings.HasSuffix(pass.Fset.Position(compare.Pos()).Filename, "_test.go") {
++	if strings.HasSuffix(pass.Fset.Position(compare.Pos()).Filename, "_nothing") {
+ 		return
+ 	}
+ 	query, ok := source(other, map[ssa.Value]bool{})

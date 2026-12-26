@@ -1,0 +1,17 @@
+the events page shows a report the analyzer doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/events.md b/docs/events.md
+index ebe4c6d0bac4..fdf07106e3e5 100644
+--- a/docs/events.md
++++ b/docs/events.md
+@@ -136,7 +136,7 @@
+ ```
+ 
+ </td>
+-<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
++<td><code>no channel sends sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
+ </tr>
+ </tbody>
+ </table>

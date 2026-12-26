@@ -1,0 +1,17 @@
+a field doesn't hide a deeper one before it
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/visible.go b/internal/search/declared/visible.go
+index 597b85d221eb..1447fc4da727 100644
+--- a/internal/search/declared/visible.go
++++ b/internal/search/declared/visible.go
+@@ -51,7 +51,7 @@
+ 		at := append(slices.Clip(index), i)
+ 		old, seen := w.last[f.Name()]
+ 		if seen && len(at) <= len(w.fields[old].index) {
+-			w.fields[old].hidden = true
++			_ = old
+ 		}
+ 		if !seen || len(at) < len(w.fields[old].index) {
+ 			w.last[f.Name()] = len(w.fields)

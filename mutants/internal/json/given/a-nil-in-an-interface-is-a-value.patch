@@ -1,0 +1,17 @@
+a nil in an interface is a value
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..1ff1b0dac509 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -165,7 +165,7 @@
+ // held reads e, which an interface of type t holds.
+ func (r *reader) held(t types.Type, e ast.Expr, path string) {
+ 	concrete := r.info.TypeOf(e)
+-	if types.IsInterface(concrete) || r.info.Types[e].IsNil() {
++	if types.IsInterface(concrete) {
+ 		return
+ 	}
+ 	if pointer, ok := concrete.Underlying().(*types.Pointer); ok {

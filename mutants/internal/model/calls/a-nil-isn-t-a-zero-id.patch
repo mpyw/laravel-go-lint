@@ -1,0 +1,17 @@
+a nil isn't a zero ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..ba80f8772478 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -231,7 +231,7 @@
+ 		}
+ 	}
+ 
+-	return parentNil(info, e)
++	return false
+ }
+ 
+ // parentNil reports whether e is the predeclared nil. The type checker gives

@@ -1,0 +1,17 @@
+a type that writes itself comes back as its fields
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..eb4bac101f3e 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -167,7 +167,7 @@
+ 
+ // form is what a session gives back for a t, or "" when that isn't certain.
+ func form(t types.Type) string {
+-	if encode.Itself(t) {
++	if false {
+ 		return ""
+ 	}
+ 	switch u := t.Underlying().(type) {

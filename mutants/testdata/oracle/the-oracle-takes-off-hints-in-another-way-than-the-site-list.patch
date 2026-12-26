@@ -1,0 +1,17 @@
+the oracle takes off hints in another way than the site list
+
+Check: go test -count=1 -run TestTheOracleTakesOffHintsTheSameWay ./internal/want
+
+diff --git a/testdata/oracle/hint_test.go b/testdata/oracle/hint_test.go
+index 1d42aa145cc4..5afb324a7dff 100644
+--- a/testdata/oracle/hint_test.go
++++ b/testdata/oracle/hint_test.go
+@@ -21,7 +21,7 @@
+ 	}
+ 	hint, anchored := strings.CutSuffix(pattern[at:], "$")
+ 	group, err := syntax.Parse(hint, syntax.Perl)
+-	if err != nil || !anchored {
++	if err != nil || !anchored && false {
+ 		return "", fmt.Errorf("the want %q doesn't end with %s, a text, and )$", pattern, hintGroup)
+ 	}
+ 	// Only a group that nothing follows, of a literal text, has its text there.

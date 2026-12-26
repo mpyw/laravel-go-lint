@@ -1,0 +1,17 @@
+a redirect to a parameter its route lacks holds its name
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..312556edcd0e 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -436,7 +436,7 @@
+ 		return strings.Contains(paths[0]+"/", segment) && !strings.Contains(paths[len(paths)-1]+"/", segment)
+ 	})
+ 	if added.Redirect {
+-		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills(to, params) {
++		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills("", params) || to == "-" {
+ 			return
+ 		}
+ 	}

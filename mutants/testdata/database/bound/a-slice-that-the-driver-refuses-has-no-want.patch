@@ -1,0 +1,17 @@
+a slice that the driver refuses has no want
+
+Check: cd testdata && go test -count=1 -run TestASliceIsBoundAsOneValue ./oracle
+
+diff --git a/testdata/database/bound/bound.go b/testdata/database/bound/bound.go
+index a08d1cb611e7..3ee138da4490 100644
+--- a/testdata/database/bound/bound.go
++++ b/testdata/database/bound/bound.go
+@@ -60,7 +60,7 @@
+ // Queries each run one query with the context.
+ var Queries = []func(ctx context.Context) error{
+ 	// Each function that takes SQL and its values.
+-	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, ids)) },           // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
++	func(ctx context.Context) error { return only(db.Select[Tag](ctx, byID, ids)) },
+ 	func(ctx context.Context) error { return only(db.SelectOne[Tag](ctx, byID, ids)) },        // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+ 	func(ctx context.Context) error { return db.SelectInto(ctx, &[]Tag{}, byID, ids) },        // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`
+ 	func(ctx context.Context) error { return db.SelectOneInto(ctx, &Tag{}, byID, ids) },       // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`

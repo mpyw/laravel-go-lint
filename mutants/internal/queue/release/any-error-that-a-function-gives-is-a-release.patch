@@ -1,0 +1,17 @@
+any error that a function gives is a release
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..bdfd0ce89b49 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -207,7 +207,7 @@
+ 				return true
+ 			}
+ 			if call, ok := ast.Unparen(n.Results[0]).(*ast.CallExpr); ok {
+-				if fn := typeutil.StaticCallee(info, call); fn != nil && fn.FullName() == "go.laravel.com/queue.Release" {
++				if fn := typeutil.StaticCallee(info, call); fn != nil {
+ 					release = call
+ 				}
+ 			}

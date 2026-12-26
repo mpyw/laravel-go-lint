@@ -1,0 +1,17 @@
+an element of a job is a field
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..33ff640cd1cb 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -262,7 +262,7 @@
+ 		return "it"
+ 	}
+ 	kind := "field "
+-	if isElement(path) {
++	if false {
+ 		kind = "element "
+ 	}
+ 

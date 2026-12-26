@@ -1,0 +1,17 @@
+a table that changes in more ways loses its transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..f4d145b9e5ad 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -134,7 +134,7 @@
+ 			switch {
+ 			case c.Name == "Create":
+ 				fix = plain
+-			case r.only(body, n) && r.one(define):
++			case r.only(body, n):
+ 				fix = outside + migration
+ 			}
+ 			r.indexes(define, fix)

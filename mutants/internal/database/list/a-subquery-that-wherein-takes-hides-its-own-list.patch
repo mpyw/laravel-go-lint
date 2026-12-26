@@ -1,0 +1,16 @@
+a subquery that WhereIn takes hides its own list
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..2cf88454b875 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -61,6 +61,7 @@
+ 		if c.Owner != call.DB {
+ 			format = whereInFormat
+ 		}
++		given[ast.Unparen(value)] = true
+ 		name, ok := refused(pass.TypesInfo.Types[value], c.Owner != call.DB)
+ 		if !ok {
+ 			return

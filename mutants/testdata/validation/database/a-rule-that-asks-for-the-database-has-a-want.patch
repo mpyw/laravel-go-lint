@@ -1,0 +1,17 @@
+a rule that asks for the database has a want
+
+Check: cd testdata && go test -count=1 -run TestADatabaseRuleFailsWithoutAQuery ./oracle
+
+diff --git a/testdata/validation/database/database.go b/testdata/validation/database/database.go
+index 8bdb4c539ae2..0ab310b8b577 100644
+--- a/testdata/validation/database/database.go
++++ b/testdata/validation/database/database.go
+@@ -422,7 +422,7 @@
+ 	},
+ 	func(ctx context.Context) (validation.Errors, error) {
+ 		f := post{}
+-		return validation.Validate(ctx, &f, rule.Field(&f.Codes, rule.Each(rule.Exists("tags", "id"))))
++		return validation.Validate(ctx, &f, rule.Field(&f.Codes, rule.Each(rule.Exists("tags", "id")))) // want `fails`
+ 	},
+ 	func(ctx context.Context) (validation.Errors, error) {
+ 		f := post{Lists: &[]string{"a"}}

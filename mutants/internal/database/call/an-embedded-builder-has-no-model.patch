@@ -1,0 +1,19 @@
+an embedded builder has no model
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..4b1ea504ffc8 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -106,7 +106,9 @@
+ 			// FindMany, Having, OrHaving, and WhereSub check no name.
+ 			return true
+ 		}
+-		m.Model = c.Model()
++		if m.Model == nil {
++			return false
++		}
+ 
+ 		return check.Passes(pass, reader, m)
+ 	case Model:

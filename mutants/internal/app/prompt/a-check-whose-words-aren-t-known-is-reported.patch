@@ -1,0 +1,17 @@
+a check whose words aren't known is reported
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..80c9098158bf 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -169,7 +169,7 @@
+ 	if types.Identical(checked, p.answer) {
+ 		return
+ 	}
+-	if words := schema.TypeWords(misvalidate, p.question, checked, p.answer); words != "" {
++	if words := schema.TypeWords(misvalidate, p.question, checked, p.answer); words != "" || true {
+ 		p.ReportRangef(call, "%s", hint.Add(words, p.checking(checked)))
+ 	}
+ }

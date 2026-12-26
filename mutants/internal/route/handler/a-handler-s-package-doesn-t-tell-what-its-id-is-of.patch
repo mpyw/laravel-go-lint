@@ -1,0 +1,17 @@
+a handler's package doesn't tell what its ID is of
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..dc9f49689cfb 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -568,7 +568,7 @@
+ 	case param == "id":
+ 		return plain(str.Singular(after)) == plain(read.Name)
+ 	case plain(read.Name) == "id":
+-		return plain(str.Singular(reader.Package)) == plain(param)
++		return false
+ 	}
+ 
+ 	return false

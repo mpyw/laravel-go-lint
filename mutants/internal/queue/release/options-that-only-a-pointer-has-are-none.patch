@@ -1,0 +1,17 @@
+options that only a pointer has are none
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..8a30de657717 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -97,7 +97,7 @@
+ func once(pass *analysis.Pass, t types.Type) bool {
+ 	method := jobtype.Method(t, options)
+ 	if method == nil {
+-		return jobtype.PointerSignature(t, options) == ""
++		return true
+ 	}
+ 	if jobtype.Signature(t, options) != "() go.laravel.com/queue.Options" {
+ 		return false

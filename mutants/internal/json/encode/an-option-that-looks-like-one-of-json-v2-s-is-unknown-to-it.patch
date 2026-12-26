@@ -1,0 +1,17 @@
+an option that looks like one of json/v2's is unknown to it
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..f6d978ef70e4 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -726,7 +726,7 @@
+ 				o.format = true
+ 				break
+ 			}
+-			known := []string{"case", "embed", "omitzero", "omitempty", "string", "format"}
++			known := []string{}
+ 			if !identifierRE.MatchString(option) || slices.Contains(known, strings.ReplaceAll(strings.ToLower(option), "_", "")) {
+ 				return o, false
+ 			}

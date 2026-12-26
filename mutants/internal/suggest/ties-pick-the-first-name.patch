@@ -1,0 +1,17 @@
+ties pick the first name
+
+Check: go test -tags leanmodel -count=1 -run Lean ./internal/suggest
+
+diff --git a/internal/suggest/suggest.go b/internal/suggest/suggest.go
+index 8b1eb9811865..9aa9cd600d6b 100644
+--- a/internal/suggest/suggest.go
++++ b/internal/suggest/suggest.go
+@@ -24,7 +24,7 @@
+ 		case best == "" || d < bestDistance:
+ 			best, bestDistance, tie = n, d, false
+ 		case d == bestDistance:
+-			tie = true
++			tie = false
+ 		}
+ 	}
+ 	if best == "" || tie || bestDistance > max(1, len([]rune(name))/3) {

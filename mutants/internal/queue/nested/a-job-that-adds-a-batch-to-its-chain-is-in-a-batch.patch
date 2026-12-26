@@ -1,0 +1,17 @@
+a job that adds a batch to its chain is in a batch
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..d4d797cc0f6d 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -82,7 +82,7 @@
+ 			report(pass, group, batchInMember, "")
+ 		}
+ 	case "PrependToChain", "AppendToChain":
+-		// The job may run in no batch.
++		report(pass, group, batchInMember, "")
+ 	default:
+ 		job(pass, group, "*queue.PendingBatch")
+ 	}

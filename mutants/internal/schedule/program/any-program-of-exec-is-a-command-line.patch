@@ -1,0 +1,17 @@
+any program of Exec is a command line
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/program/program.go b/internal/schedule/program/program.go
+index cb6bed0dad07..740ed44ef19a 100644
+--- a/internal/schedule/program/program.go
++++ b/internal/schedule/program/program.go
+@@ -59,7 +59,7 @@
+ 			return
+ 		}
+ 		line, ok := boot.String(pass.TypesInfo, args[0])
+-		if !ok || !isLine(line) {
++		if !ok {
+ 			return
+ 		}
+ 		pass.ReportRangef(args[0], "this task never starts its program, since Exec takes all of %q as the program's name%s", line, fix(line, len(args) > 1))

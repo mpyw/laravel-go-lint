@@ -1,0 +1,17 @@
+a prefix that isn't a constant isn't one of a helper's
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..c2ef3eb94af0 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -282,7 +282,7 @@
+ 				return nil
+ 			case given[r.Function] || shaped[r.Function]:
+ 				functions = append(functions, r.Function)
+-			case slices.Contains(prefixes, "") || joins(start, prefixes):
++			case joins(start, prefixes):
+ 				return nil
+ 			default:
+ 				functions = slices.AppendSeq(functions, maps.Keys(shaped))

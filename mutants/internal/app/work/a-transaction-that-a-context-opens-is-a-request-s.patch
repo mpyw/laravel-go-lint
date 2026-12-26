@@ -1,0 +1,17 @@
+a transaction that a context opens is a request's
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..56f991d65a3b 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -669,7 +669,7 @@
+ 	switch {
+ 	case v == nil:
+ 		return c.canceled(own, given)
+-	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
++	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return true }):
+ 		return ""
+ 	case given.Joins && slices.Contains(c.over, v):
+ 		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, v))

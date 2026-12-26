@@ -1,0 +1,19 @@
+a slice isn't a list
+
+The lists of queries, dbquery's second check.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..8e84fa6f104d 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -145,7 +145,7 @@
+ func refused(value types.TypeAndValue, subquery bool) (string, bool) {
+ 	// A type parameter's underlying type is its constraint, an interface.
+ 	switch value.Type.Underlying().(type) {
+-	case *types.Slice, *types.Array, *types.Interface:
++	case *types.Array, *types.Interface:
+ 		return "", false
+ 	}
+ 	if subquery && isQuery(value.Type) {

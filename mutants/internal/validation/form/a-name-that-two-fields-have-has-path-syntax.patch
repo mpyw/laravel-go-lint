@@ -1,0 +1,17 @@
+a name that two fields have has path syntax
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..6cd4f89cfb0b 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -89,7 +89,7 @@
+ 	switch {
+ 	case p.Web != "":
+ 		return schema.TypeWords(p.Web, p.args...)
+-	case p.twice:
++	case false:
+ 		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.name)
+ 	case p.name != "":
+ 		return schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", p.name, p.Type, p.name)

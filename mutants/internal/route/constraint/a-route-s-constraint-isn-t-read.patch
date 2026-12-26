@@ -1,0 +1,19 @@
+a route's constraint isn't read
+
+The constraints of a route, and the patterns of routing.Matches.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..ec2122a54125 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -38,7 +38,7 @@
+ 		if at := valueless(pass, call); at != nil {
+ 			pass.ReportRangef(at, "each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts")
+ 		}
+-		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
++		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Wheres" {
+ 			problem = restricted(pass, whole, route, call.Args[0])
+ 		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && fn.FullName() == "go.laravel.com/routing.Matches" {
+ 			problem = uncompiled(pass, call.Args[0])

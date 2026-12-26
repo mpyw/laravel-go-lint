@@ -1,0 +1,17 @@
+a form that Validate panics on is reported as never authorized
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+index 99af1d693f61..9f1ea5224055 100644
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -73,7 +73,7 @@
+ 	for _, f := range found {
+ 		// The call in the fix panics for a form with a problem, which an embedded pointer that
+ 		// may be nil counts as.
+-		if validated.At(f.form) != nil || asks(f.form, used) || form.Requested(f.form, false, true) != nil {
++		if validated.At(f.form) != nil || asks(f.form, used) || form.Requested(f.form, false, true) != nil && false {
+ 			continue
+ 		}
+ 		if words := schema.TypeWords("Request."+f.name+" never runs the Authorize method of %s, since it only reads the input: call Request."+asking[f.name]+", which runs the method before it reads the input", f.form); words != "" {

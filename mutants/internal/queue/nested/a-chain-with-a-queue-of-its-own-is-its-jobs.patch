@@ -1,0 +1,17 @@
+a chain with a queue of its own is its jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..5d759cccb2a2 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -129,7 +129,7 @@
+ 	}
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+ 
+-	return fn != nil && (fn.FullName() == "go.laravel.com/queue.NewChain" || fn.FullName() == "go.laravel.com/queue.NewBatch")
++	return fn != nil && true
+ }
+ 
+ // inMember reports whether batch, a step of a chain, is in one that is written out as a

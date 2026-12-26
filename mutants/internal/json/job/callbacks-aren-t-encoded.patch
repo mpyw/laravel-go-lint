@@ -1,0 +1,17 @@
+callbacks aren't encoded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..ca119db43409 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -32,7 +32,7 @@
+ 			report(pass, job, stored.Value{Act: "dispatch of %s", Back: "the queue can't read %s back", In: "Handle"})
+ 		}
+ 	}
+-	for _, callback := range dispatch.Callbacks(pass) {
++	for _, callback := range dispatch.Callbacks(pass)[:0] {
+ 		if handle.IsCallback(callback.Type) {
+ 			report(pass, callback, stored.Value{Act: "dispatch with the callback %s", Back: "the queue can't read the callback %s back", In: "the callback's method"})
+ 		}

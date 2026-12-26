@@ -1,0 +1,17 @@
+BuildServices in a literal of laravel.Options may register anything
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..e20fbb5fd294 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -179,7 +179,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.KeyValueExpr:
+ 			if id, ok := n.Key.(*ast.Ident); ok && buildsServices(pass.TypesInfo, n.Value) {
+-				known[id] = true
++				known[id] = false
+ 			}
+ 		case *ast.AssignStmt:
+ 			for i, target := range n.Lhs {

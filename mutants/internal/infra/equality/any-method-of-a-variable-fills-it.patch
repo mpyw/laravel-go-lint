@@ -1,0 +1,17 @@
+any method of a variable fills it
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..803fc4bafd11 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -346,7 +346,7 @@
+ 			method, ok := c.pass.TypesInfo.Uses[sel.Sel].(*types.Func)
+ 			if ok {
+ 				_, pointer := types.Unalias(method.Signature().Recv().Type()).(*types.Pointer)
+-				found = found || pointer
++				found = pointer || true
+ 			}
+ 		}
+ 

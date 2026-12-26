@@ -1,0 +1,15 @@
+a function that leaves with nil fails
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..8456e963adc6 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -444,5 +444,5 @@
+ 		}
+ 	}
+ 
+-	return need.Fault(info.TypeOf(last.Results[len(last.Results)-1]))
++	return true
+ }

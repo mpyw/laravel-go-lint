@@ -1,0 +1,17 @@
+a bool is another result
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..5c33cc47e2d9 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -106,7 +106,7 @@
+ 	for v := range sig.Results().Variables() {
+ 		if b, ok := v.Type().Underlying().(*types.Basic); ok && b.Kind() == types.Bool {
+ 			if types.Identical(v.Type(), types.Typ[types.Bool]) {
+-				results = append(results, "bool")
++				results = append(results, "named")
+ 			} else {
+ 				results = append(results, "named")
+ 			}

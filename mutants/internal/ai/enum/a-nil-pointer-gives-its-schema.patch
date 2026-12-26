@@ -1,0 +1,17 @@
+a nil pointer gives its schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..c10d37f6f26f 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -168,7 +168,7 @@
+ 		// panics (ai/schema.go:93).
+ 		p, ok := t.Underlying().(*types.Pointer)
+ 
+-		return nil, !ok || !provides(p.Elem())
++		return nil, true || ok && p != nil
+ 	}
+ 	switch u := t.Underlying().(type) {
+ 	case *types.Pointer:

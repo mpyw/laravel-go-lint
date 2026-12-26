@@ -1,0 +1,17 @@
+a report in another package doesn't say where the read is
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..2c8facd2aa0f 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -129,7 +129,7 @@
+ 				}
+ 				said[[2]string{l.pattern, l.name}] = true
+ 				at := pass.Fset.Position(l.call.Pos())
+-				fact.Reports = append(fact.Reports, l.words(fmt.Sprintf(" at %s/%s:%d", pass.Pkg.Path(), filepath.Base(at.Filename), at.Line)))
++				fact.Reports = append(fact.Reports, l.words(fmt.Sprintf(" at %s/%s:%d", pass.Pkg.Path(), filepath.Base(at.Filename), at.Line)[:0]))
+ 			}
+ 			pass.ExportObjectFact(fn, fact)
+ 		}

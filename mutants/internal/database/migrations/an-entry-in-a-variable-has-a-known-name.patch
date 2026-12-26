@@ -1,0 +1,17 @@
+an entry in a variable has a known name
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..924a5a8affcb 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -134,7 +134,7 @@
+ 	for _, elt := range list.Elts {
+ 		entry, ok := elt.(*ast.CompositeLit)
+ 		if !ok {
+-			known = false
++			known = true
+ 			continue
+ 		}
+ 		value := constant.MakeString("")

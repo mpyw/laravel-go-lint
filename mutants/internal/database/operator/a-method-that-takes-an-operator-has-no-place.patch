@@ -1,0 +1,17 @@
+a method that takes an operator has no place
+
+Check: go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/operator
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..41e1a3fa7e19 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -32,7 +32,7 @@
+ 		"Where": 1, "OrWhere": 1, "WhereColumn": 1, "WhereSub": 1,
+ 		"WhereDate": 1, "WhereTime": 1, "WhereYear": 1, "WhereMonth": 1, "WhereDay": 1,
+ 		"WhereJSONLength": 1, "Having": 1, "OrHaving": 1,
+-		"Join": 2, "LeftJoin": 2, "RightJoin": 2, "JoinSub": 3, "LeftJoinSub": 3,
++		"Join": 2, "LeftJoin": 2, "RightJoin": 2, "LeftJoinSub": 3,
+ 	},
+ 	call.Builder: {
+ 		"Where": 1, "OrWhere": 1, "WhereColumn": 1, "WhereSub": 1,

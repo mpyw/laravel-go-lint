@@ -1,0 +1,18 @@
+a rule that compares dates isn't known
+
+The arguments that a rule is built with: the dates of rule.After and the like.
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..3b4ea6ae4877 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -27,7 +27,6 @@
+ 	momentRules + "AfterOrEqual":  "after_or_equal",
+ 	momentRules + "Before":        "before",
+ 	momentRules + "BeforeOrEqual": "before_or_equal",
+-	momentRules + "DateEquals":    "date_equals",
+ }
+ 
+ // Moment returns what the function of that full name, called with args, panics

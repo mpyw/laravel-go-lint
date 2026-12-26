@@ -1,0 +1,17 @@
+a column in a hidden struct is stored
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..d1344eedb140 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -136,7 +136,7 @@
+ 			s := at.Underlying().(*types.Struct)
+ 			v := s.Field(i)
+ 			c.path = encode.Join(c.path, v.Name())
+-			if c.tagged == "" && reflect.StructTag(s.Tag(i)).Get("json") == "-" {
++			if len(f.Index) == 1 && reflect.StructTag(s.Tag(i)).Get("json") == "-" {
+ 				c.tagged = c.path
+ 			}
+ 			at = v.Type()

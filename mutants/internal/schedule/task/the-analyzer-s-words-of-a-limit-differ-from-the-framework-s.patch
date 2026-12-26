@@ -1,0 +1,17 @@
+the analyzer's words of a limit differ from the framework's
+
+Check: go test -count=1 -run TestMessagesAreTheFrameworks ./internal/schedule/task
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..103458e73656 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -21,7 +21,7 @@
+ // TestMessagesAreTheFrameworks reads from its source. limitFormat takes
+ // the function's name first.
+ const (
+-	limitFormat = "task.%s: the limit is %d, but it must be at least 1, such as 5"
++	limitFormat = "task.%s: the limit is %d, but it has to be at least 1, such as 5"
+ 	noFunctions = "task.First: pass at least one function"
+ )
+ 

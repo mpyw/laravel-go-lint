@@ -1,0 +1,16 @@
+a function of another package has paths in the table
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..7c66b049a0a0 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -132,7 +132,6 @@
+ func root(name, path string) string {
+ 	paths := arguments[own(name)]
+ 	switch {
+-	case len(paths) == 0:
+ 	case paths[0].takes == orRoot && strings.Trim(path, "/") == "":
+ 		return `write "" for the root of the disk`
+ 	case strings.Contains(own(name), "Directory") && strings.Trim(path, "./") == "":

@@ -1,0 +1,17 @@
+a variable holds what it gets later
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..e96c2eccbdaf 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -222,7 +222,7 @@
+ // other, such as a parameter.
+ func origin(info *types.Info, code ast.Node, call *ast.CallExpr, v *types.Var) (fresh, ok bool) {
+ 	ast.Inspect(code, func(n ast.Node) bool {
+-		if n == nil || n.Pos() >= call.Pos() {
++		if n == nil {
+ 			return false
+ 		}
+ 		switch n := n.(type) {

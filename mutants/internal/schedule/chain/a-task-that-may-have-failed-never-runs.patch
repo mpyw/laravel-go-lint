@@ -1,0 +1,17 @@
+a task that may have failed never runs
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..df88d48dbd94 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -507,7 +507,7 @@
+ // never is a task that the analyzer knows Check accepts, and that runs on no day: the call
+ // that wrote the day of the month, the expression, and the first day that it names.
+ func (st *state) never() (int, string, int, bool) {
+-	if !st.name.known || st.fail != noFail {
++	if !st.name.known {
+ 		return 0, "", 0, false
+ 	}
+ 	for _, t := range st.kindTests() {

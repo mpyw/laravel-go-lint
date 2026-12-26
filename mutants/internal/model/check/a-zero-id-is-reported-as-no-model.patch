@@ -1,0 +1,17 @@
+a zero ID is reported as no model
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..e658f5ead05d 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -822,7 +822,7 @@
+ // in the words of the framework's modelValue (factory/factory.go:621-634).
+ func (ch *checker) refused() {
+ 	for _, p := range ch.call.Refused {
+-		if p.ZeroID {
++		if !p.ZeroID {
+ 			ch.reportRelations(p.Expr, "%s takes a %s that exists, but its ID is zero: create it first", ch.call.Name, p.Type)
+ 			continue
+ 		}

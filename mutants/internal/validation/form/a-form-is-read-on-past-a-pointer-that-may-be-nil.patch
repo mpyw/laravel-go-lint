@@ -1,0 +1,17 @@
+a form is read on past a pointer that may be nil
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..fc94cb31dbc0 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -288,7 +288,7 @@
+ 			found = &Problem{Type: t, Web: nilPointer, args: []any{inner, t, inner}, embed: f, Places: way}
+ 		}
+ 		if filled {
+-			return nil, true
++			return nil, false
+ 		}
+ 
+ 		return found, true

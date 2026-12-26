@@ -1,0 +1,17 @@
+a package that dispatches one event dispatches all
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..34f37d16bf00 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -146,7 +146,7 @@
+ 		// Without validation, Instantiate gives no error.
+ 		right, _ := types.Instantiate(nil, event.Origin(), []types.Type{model}, false)
+ 		switch {
+-		case own.At(l.Event) != nil:
++		case own.Len() > 0:
+ 		case !mayBeModel(model):
+ 			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
+ 		case !types.Identical(right, l.Event):

@@ -1,0 +1,17 @@
+a relationship's operator is its column
+
+Check: go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/operator
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..b47ec859d1f3 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -39,7 +39,7 @@
+ 		"WhereDate": 1, "WhereTime": 1, "WhereYear": 1, "WhereMonth": 1, "WhereDay": 1,
+ 		"WhereJSONLength": 1, "Having": 1, "OrHaving": 1,
+ 		"Join": 2, "LeftJoin": 2, "RightJoin": 2,
+-		"WhereRelation": 2, "OrWhereRelation": 2, "WhereDoesntHaveRelation": 2, "OrWhereDoesntHaveRelation": 2,
++		"WhereRelation": 1, "OrWhereRelation": 2, "WhereDoesntHaveRelation": 2, "OrWhereDoesntHaveRelation": 2,
+ 	},
+ }
+ 

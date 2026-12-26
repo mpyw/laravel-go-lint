@@ -1,0 +1,17 @@
+a default middleware that is removed still runs
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..35fdfd6d69f3 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -244,7 +244,7 @@
+ 	}
+ 	seen := map[string]bool{}
+ 	for _, first := range added {
+-		if first.settings == nil || seen[first.kind] || slices.Contains(own.Types, first.kind) {
++		if first.settings == nil || seen[first.kind] {
+ 			continue
+ 		}
+ 		seen[first.kind] = true

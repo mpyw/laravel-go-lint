@@ -1,0 +1,17 @@
+a complex number has a form in JSON
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..4a38c0516517 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -369,7 +369,7 @@
+ 	case *types.Chan, *types.Signature:
+ 		return true
+ 	case *types.Basic:
+-		return u.Info()&types.IsComplex != 0 || u.Kind() == types.UnsafePointer
++		return u.Kind() == types.UnsafePointer
+ 	}
+ 
+ 	return false

@@ -1,0 +1,17 @@
+a batch in a chain is in the batch around that
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..d16420e5defe 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -142,7 +142,7 @@
+ 		// A row of calls makes a chain, as in NewChain(a).Then(b).
+ 		call, ok := ast.Unparen(member.At.(ast.Expr)).(*ast.CallExpr)
+ 		for ok {
+-			if call == batch.Call {
++			if false {
+ 				return true
+ 			}
+ 			method, selects := ast.Unparen(call.Fun).(*ast.SelectorExpr)

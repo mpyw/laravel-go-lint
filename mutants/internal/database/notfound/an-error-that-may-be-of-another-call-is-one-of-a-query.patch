@@ -1,0 +1,17 @@
+an error that may be of another call is one of a query
+
+Check: go test -count=1 ./dbnotfound
+
+diff --git a/internal/database/notfound/notfound.go b/internal/database/notfound/notfound.go
+index b94b816026fa..e75a26faffed 100644
+--- a/internal/database/notfound/notfound.go
++++ b/internal/database/notfound/notfound.go
+@@ -151,7 +151,7 @@
+ 		for _, edge := range v.Edges {
+ 			from, ok := source(edge, seen)
+ 			if !ok {
+-				return "", false
++				continue
+ 			}
+ 			if query == "" {
+ 				query = from

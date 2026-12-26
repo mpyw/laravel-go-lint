@@ -1,0 +1,17 @@
+Run is the first field of an entry without keys
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..8bee30068355 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -166,7 +166,7 @@
+ func field(entry *ast.CompositeLit, place int, name string) ast.Expr {
+ 	for i, elt := range entry.Elts {
+ 		switch kv, ok := elt.(*ast.KeyValueExpr); {
+-		case !ok && i == place:
++		case !ok && i == 0:
+ 			return elt
+ 		case ok && kv.Key.(*ast.Ident).Name == name:
+ 			return kv.Value

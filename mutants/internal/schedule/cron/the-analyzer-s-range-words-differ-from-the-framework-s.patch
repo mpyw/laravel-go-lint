@@ -1,0 +1,17 @@
+the analyzer's range words differ from the framework's
+
+Check: go test -count=1 -run TestScheduleMessagesAreTheFrameworks ./internal/schedule/cron
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..6682bb08edfd 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -50,7 +50,7 @@
+ 	fieldsFormat   = "the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"
+ 	cronFormat     = "the cron expression %q: %w"
+ 	stepFormat     = "the %s step %q isn't a whole number above zero"
+-	valueFormat    = "the %s %q isn't from %d to %d"
++	valueFormat    = "the %s %q is not from %d to %d"
+ 	backwardFormat = "the %s range %q runs backward"
+ 	timeFormat     = "the time %q isn't a time of day such as 13:00"
+ )

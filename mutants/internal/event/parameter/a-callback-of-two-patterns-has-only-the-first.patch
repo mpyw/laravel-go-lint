@@ -1,0 +1,17 @@
+a callback of two patterns has only the first
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..036ab9243fda 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -269,7 +269,7 @@
+ 		}
+ 		switch read, ok := pathvalue.Of(c.info, call); {
+ 		case !ok || !c.is(read.From, request):
+-		case slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), read.Name) }):
++		case slices.ContainsFunc(patterns[:1], func(p string) bool { return slices.Contains(pattern.Parameters(p), read.Name) }):
+ 			reads = true
+ 		default:
+ 			lacks = append(lacks, lack{call: call, pattern: patterns[0], name: read.Name, inferred: read.Inferred})

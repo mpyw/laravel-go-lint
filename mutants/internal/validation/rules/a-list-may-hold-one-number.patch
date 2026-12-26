@@ -1,0 +1,17 @@
+a list may hold one number
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..154cb2432f41 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -111,7 +111,7 @@
+ 		if against == form.Length {
+ 			text = other
+ 		}
+-		if measure != form.ItemCount && against != form.ItemCount && c.declares(text) {
++		if c.declares(text) {
+ 			format += ": make %s.%s a number, such as int, if it holds one"
+ 			args = append(args, c.form.Type, text.Path)
+ 		}

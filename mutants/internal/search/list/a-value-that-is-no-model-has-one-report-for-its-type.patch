@@ -1,0 +1,17 @@
+a value that is no model has one report for its type
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..cd963ebe8c05 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -35,7 +35,7 @@
+ 			for _, problem := range problems(reader, t) {
+ 				pass.ReportRangef(value, "%s", hint.Add(problem.Words, problem.Hint))
+ 			}
+-			if _, ok := t.Underlying().(*types.Struct); ok {
++			if true {
+ 				seen.Set(t, true)
+ 			}
+ 		}

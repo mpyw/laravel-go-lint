@@ -1,0 +1,17 @@
+a value in a list with an index isn't read
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..6976025d4601 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -87,7 +87,7 @@
+ 	}
+ 	for _, elt := range lit.Elts {
+ 		if entry, ok := elt.(*ast.KeyValueExpr); ok {
+-			elt = entry.Value
++			_ = entry
+ 		}
+ 		out = append(out, elt)
+ 	}

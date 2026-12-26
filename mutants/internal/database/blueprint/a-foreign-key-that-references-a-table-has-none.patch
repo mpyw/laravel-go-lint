@@ -1,0 +1,17 @@
+a foreign key that references a table has none
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..5361140803c1 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -188,7 +188,7 @@
+ 	}
+ 	c := call.Of(d.pass.TypesInfo, expr)
+ 	switch {
+-	case c.Name == "References":
++	case false:
+ 		return call.Call{}, "", false
+ 	case c.Name == "Foreign" && d.owns(c):
+ 		name, ok = d.foreignName(c.Args)

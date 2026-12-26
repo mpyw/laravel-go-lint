@@ -1,0 +1,17 @@
+a guard that finds a model of its route means no 404
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..7f0cd045b223 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -338,7 +338,7 @@
+ 		case *ast.CallExpr:
+ 			fn := typeutil.StaticCallee(info, parent)
+ 			read, _ := pathvalue.Of(info, parent)
+-			may = may || read.Func != "" || fn == nil || !strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/")
++			may = may || read.Func == "-" || fn == nil || !strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/")
+ 		case *ast.AssignStmt:
+ 			may = may || request || parent.Tok != token.DEFINE
+ 		default:

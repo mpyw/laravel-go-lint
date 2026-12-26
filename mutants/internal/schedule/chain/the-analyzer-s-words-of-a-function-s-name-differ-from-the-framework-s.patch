@@ -1,0 +1,17 @@
+the analyzer's words of a function's name differ from the framework's
+
+Check: go test -count=1 -run TestTaskMessagesAreTheFrameworks ./internal/schedule/chain
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..f19ffb4282df 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -203,7 +203,7 @@
+ // kindMessages are the problems whose words hold no value.
+ var kindMessages = map[problemKind]string{
+ 	emptyLineProblem: "the command line is empty",
+-	needsNameProblem: "a function needs a name",
++	needsNameProblem: "a function needs a Name",
+ 	outputProblem:    "only commands, programs, and shell commands have output to send to a file: log from a function or job instead",
+ 	queueProblem:     "OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job",
+ 	schedulerProblem: "the scheduler's commands can't be scheduled",

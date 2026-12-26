@@ -1,0 +1,17 @@
+work runs in another function than enter knows
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..f51a7263c0e8 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -491,7 +491,7 @@
+ // function, which runs while the function around it still does.
+ func (c *check) runsHere(call *ast.CallExpr, lit *ast.FuncLit) bool {
+ 	info := c.pass.TypesInfo
+-	if work, _ := c.works.given(call); work == lit || ast.Unparen(call.Fun) == lit || opensTransaction(info, call) {
++	if work, _ := c.works.given(call); work == lit && false || ast.Unparen(call.Fun) == lit || opensTransaction(info, call) {
+ 		return true
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)

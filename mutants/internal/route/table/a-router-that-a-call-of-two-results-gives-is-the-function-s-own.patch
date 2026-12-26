@@ -1,0 +1,18 @@
+a router that a call of two results gives is the function's own
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..f3de6a0e54c3 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -290,9 +290,6 @@
+ func (w *walk) assign(stmt *ast.AssignStmt) {
+ 	// One call may give several values. The walk can't read any of them.
+ 	values := make([]*router, len(stmt.Lhs))
+-	for i := range values {
+-		values[i] = &router{table: &Table{}}
+-	}
+ 	for i, e := range stmt.Rhs {
+ 		w.skip(e)
+ 		values[i] = w.router(e)

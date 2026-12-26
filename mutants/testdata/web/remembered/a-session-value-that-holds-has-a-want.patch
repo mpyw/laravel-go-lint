@@ -1,0 +1,17 @@
+a session value that holds has a want
+
+Check: cd testdata && go test -count=1 -run TestASessionHoldsOnlyWhatJSONGives ./oracle
+
+diff --git a/testdata/web/remembered/remembered.go b/testdata/web/remembered/remembered.go
+index e067c6de8df3..76bab387ea43 100644
+--- a/testdata/web/remembered/remembered.go
++++ b/testdata/web/remembered/remembered.go
+@@ -190,7 +190,7 @@
+ 	}},
+ 
+ 	// The fixes, and the types that JSON has.
+-	{int64(7), func(s s) bool { return ok(s.Value[int64]("v")) }},
++	{int64(7), func(s s) bool { return ok(s.Value[int64]("v")) }}, // want `x`
+ 	{Admin, func(s s) bool { return ok(s.Value[Role]("v")) }},
+ 	{[]string{"a"}, func(s s) bool { return ok(s.Value[[]string]("v")) }},
+ 	{map[string]string{"a": "b"}, func(s s) bool { return ok(s.Value[map[string]string]("v")) }},

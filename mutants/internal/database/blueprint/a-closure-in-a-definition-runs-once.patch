@@ -1,0 +1,17 @@
+a closure in a definition runs once
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..ec453760b45e 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -102,7 +102,7 @@
+ 	ast.Inspect(lit.Body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.FuncLit:
+-			return false
++			return true
+ 		case *ast.ExprStmt:
+ 			// The statement drops the foreign key, so nothing points it at a
+ 			// table later.

@@ -1,0 +1,17 @@
+dbtransaction misses what is left to it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/dbtransaction/dbtransaction.go b/dbtransaction/dbtransaction.go
+index 50bf3db24c5e..7e704620fb0a 100644
+--- a/dbtransaction/dbtransaction.go
++++ b/dbtransaction/dbtransaction.go
+@@ -13,7 +13,7 @@
+ // bypass is an analyzer of its own, not txbypass.Analyzer, whose flags every
+ // program that imports it shares. New fails only on settings that it can't
+ // read, and there are none.
+-var bypass, _ = txbypass.New(txbypass.Config{})
++var bypass, _ = txbypass.New(txbypass.Config{Rules: map[string]bool{"outer-context": false}})
+ 
+ // Analyzer reports what is used outside the transaction around it.
+ var Analyzer = &analysis.Analyzer{

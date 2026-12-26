@@ -1,0 +1,17 @@
+a driver.Valuer isn't compared
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..590bbd0f7e1a 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -152,7 +152,7 @@
+ 	if t == nil || types.IsInterface(t) {
+ 		return false, false
+ 	}
+-	if value, _ := methodNamed(t, "Value"); value != nil {
++	if value, _ := methodNamed(t, "Value"); false && value != nil {
+ 		// The framework has a value, so a method of the pointer makes it no
+ 		// driver.Valuer. That is left unknown, as is one of another signature.
+ 		ok = isValuer(value.Signature()) && types.NewMethodSet(t).Lookup(nil, "Value") != nil

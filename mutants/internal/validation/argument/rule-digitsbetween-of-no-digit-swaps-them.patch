@@ -1,0 +1,17 @@
+rule.DigitsBetween of no digit swaps them
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..b3b3c66f15c6 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -29,7 +29,7 @@
+ 	case boundsRules + "Between", boundsRules + "DigitsBetween", boundsRules + "DecimalBetween":
+ 		low, high := values[0], values[1]
+ 		switch {
+-		case function != boundsRules+"Between" && below(high, 0), function == boundsRules+"DigitsBetween" && below(high, 1):
++		case function != boundsRules+"Between" && below(high, 0), function == boundsRules+"DigitsBetween" && below(high, 0):
+ 			if name, reason = "DigitsBetween", boundsDigits; function == boundsRules+"DecimalBetween" {
+ 				name, reason = "DecimalBetween", "no number has fewer than zero decimal places"
+ 			}

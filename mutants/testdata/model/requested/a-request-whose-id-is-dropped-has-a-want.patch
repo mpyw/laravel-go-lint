@@ -1,0 +1,17 @@
+a request whose ID is dropped has a want
+
+Check: cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle
+
+diff --git a/testdata/model/requested/requested.go b/testdata/model/requested/requested.go
+index cee30d146b8b..dbbf8c6e7803 100644
+--- a/testdata/model/requested/requested.go
++++ b/testdata/model/requested/requested.go
+@@ -352,7 +352,7 @@
+ var Safe = []Case{
+ 	// The fix of the first case of Created.
+ 	func(r *web.Request) error {
+-		form, err := r.Validate[StorePost]()
++		form, err := r.Validate[StorePost]() // want `reads`
+ 		if err != nil {
+ 			return err
+ 		}

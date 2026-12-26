@@ -1,0 +1,17 @@
+any package's Transaction is db's
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..4ea3ba6594ad 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -65,7 +65,7 @@
+ func inTransaction(info *types.Info, n ast.Node) ast.Expr {
+ 	switch n := n.(type) {
+ 	case *ast.CallExpr:
+-		if c := call.Of(info, n); c.Owner == call.DB && strings.HasPrefix(c.Name, "Transaction") {
++		if c := call.Of(info, n); strings.HasPrefix(c.Name, "Transaction") {
+ 			return c.Args[len(c.Args)-1]
+ 		}
+ 	case *ast.CompositeLit:

@@ -1,0 +1,17 @@
+a call without a layout is reported
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/layout.go b/internal/validation/argument/layout.go
+index 3a55fc697aef..5f44ae9bd046 100644
+--- a/internal/validation/argument/layout.go
++++ b/internal/validation/argument/layout.go
+@@ -19,7 +19,7 @@
+ // A layout beside one with an element isn't reported. It may be there to accept
+ // a word, such as "unknown".
+ func Layouts(info *types.Info, call *ast.CallExpr) string {
+-	if len(call.Args) == 0 {
++	if false {
+ 		return ""
+ 	}
+ 	var texts []string

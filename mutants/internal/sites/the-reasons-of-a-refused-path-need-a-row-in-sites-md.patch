@@ -1,0 +1,17 @@
+the reasons of a refused path need a row in SITES.md
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..7f358308d1f1 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1121,7 +1121,7 @@
+ 	for _, analyzer := range slices.Sorted(maps.Keys(wants)) {
+ 		var whole, heads []*regexp.Regexp
+ 		for _, r := range rows {
+-			if !reportedBy(r, analyzer) || r.site.format != refusedPath && !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
++			if !reportedBy(r, analyzer) || !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
+ 				continue
+ 			}
+ 			if wraps[r.site] && r.site.format != matches {

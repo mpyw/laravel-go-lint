@@ -1,0 +1,17 @@
+a model has its reports at each list
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..847f82e7ed28 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -29,7 +29,7 @@
+ 	for cur := range in.Root().Preorder((*ast.CompositeLit)(nil)) {
+ 		for _, value := range values(pass.TypesInfo, cur.Node().(*ast.CompositeLit)) {
+ 			t := pass.TypesInfo.TypeOf(value)
+-			if types.IsInterface(t) || seen.At(t) != nil {
++			if types.IsInterface(t) {
+ 				continue
+ 			}
+ 			for _, problem := range problems(reader, t) {

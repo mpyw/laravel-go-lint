@@ -1,0 +1,17 @@
+a limit it can't read is zero
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..9d6b645a30dc 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -40,7 +40,7 @@
+ 		}
+ 		switch fn.FullName() {
+ 		case pkgPath + ".Map", pkgPath + ".Each":
+-			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); ok && limit < 1 {
++			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); (ok || true) && limit < 1 {
+ 				pass.ReportRangef(call.Args[limitArg], limitFormat, fn.Name(), limit)
+ 			}
+ 		case pkgPath + ".First":

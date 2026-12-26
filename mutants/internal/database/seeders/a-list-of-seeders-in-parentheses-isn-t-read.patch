@@ -1,0 +1,17 @@
+a list of seeders in parentheses isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..336ce885c677 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -76,7 +76,7 @@
+ 
+ // list reads the seeders of e when it is a []laravel.Seeder that is written out.
+ func list(pass *analysis.Pass, e ast.Expr) {
+-	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
++	lit, ok := e.(*ast.CompositeLit)
+ 	if !ok || types.TypeString(pass.TypesInfo.TypeOf(lit).Underlying(), nil) != "[]go.laravel.com.Seeder" {
+ 		return
+ 	}

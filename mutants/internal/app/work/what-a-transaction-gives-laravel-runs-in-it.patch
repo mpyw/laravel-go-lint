@@ -1,0 +1,16 @@
+what a transaction gives Laravel runs in it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..46f9e4a98d85 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -589,7 +589,6 @@
+ 			return
+ 		}
+ 	}
+-	c.over = append(c.over, c.around...)
+ 	c.cancel(token.NoPos, before)
+ }
+ 

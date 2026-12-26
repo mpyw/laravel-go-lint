@@ -1,0 +1,17 @@
+a goroutine has no effect
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..349e302be9e3 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -266,7 +266,7 @@
+ 	case *ssa.Send, *ssa.Select:
+ 		s.do("uses a channel")
+ 	case *ssa.Go:
+-		s.do("starts a goroutine")
++		
+ 	case *ssa.UnOp:
+ 		if in.Op == token.ARROW {
+ 			s.do("uses a channel")

@@ -1,0 +1,17 @@
+values in a variable are taken for some
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..d8dc0a96e8e1 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -211,7 +211,7 @@
+ func hold(info *types.Info, e ast.Expr) bool {
+ 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
+ 
+-	return ok && slices.ContainsFunc(lit.Elts, func(elt ast.Expr) bool {
++	return !ok || slices.ContainsFunc(lit.Elts, func(elt ast.Expr) bool {
+ 		t := info.TypeOf(elt.(*ast.KeyValueExpr).Value)
+ 
+ 		return !types.IsInterface(t) && !types.Implements(t, optional)

@@ -1,0 +1,17 @@
+a prop function's second result may be anything
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..8af5e31f0a74 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -357,7 +357,7 @@
+ 	}
+ 
+ 	return sig.Params().Len() != 1 || !is(sig.Params().At(0).Type(), "context.Context") ||
+-		sig.Results().Len() != 2 || !is(sig.Results().At(1).Type(), "error")
++		sig.Results().Len() != 2
+ }
+ 
+ // is reports whether t is the type that name spells, with its package's path.

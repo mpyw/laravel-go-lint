@@ -1,0 +1,17 @@
+a parent that is no model has a relationship
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..ac3ade3799db 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -135,7 +135,7 @@
+ func (s Site) NotParent(r *schema.Relation, given types.Type, byFactory bool) string {
+ 	parents, held := parentsOf(s.Model, given), s.holds(r, given)
+ 	switch {
+-	case !s.usable(given) || held == (len(parents) > 0) || len(parents) > 1:
++	case held == (len(parents) > 0) || len(parents) > 1:
+ 		return ""
+ 	case !held:
+ 		return fmt.Sprintf("name %q instead, which refers to a %s", parents[0].Name, schema.TypeString(given))

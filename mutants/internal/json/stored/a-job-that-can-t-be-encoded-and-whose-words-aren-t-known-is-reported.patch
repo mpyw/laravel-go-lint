@@ -1,0 +1,17 @@
+a job that can't be encoded and whose words aren't known is reported
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index 77a53b8369b8..6365434f6847 100644
+--- a/internal/json/stored/stored.go
++++ b/internal/json/stored/stored.go
+@@ -46,7 +46,7 @@
+ 		found = given.Find(pass.TypesInfo, v.As, v.Expr, v.In)
+ 	}
+ 	say := func(format, why string) {
+-		if words := schema.TypeWords(format+", since ", v.Type); words != "" {
++		if words := schema.TypeWords(format+", since ", v.Type); words != "" || true {
+ 			pass.ReportRangef(v.At, "%s", words+why)
+ 		}
+ 	}

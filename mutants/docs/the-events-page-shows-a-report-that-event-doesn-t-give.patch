@@ -1,0 +1,17 @@
+the events page shows a report that event doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/events.md b/docs/events.md
+index ebe4c6d0bac4..723c8261fbea 100644
+--- a/docs/events.md
++++ b/docs/events.md
+@@ -365,7 +365,7 @@
+ ```
+ 
+ </td>
+-<td><code>the listener for model.Deleted[any] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.Deleted[models.User]</code></td>
++<td><code>the listener for model.Deleted[User] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.Deleted[models.User]</code></td>
+ </tr>
+ </tbody>
+ </table>

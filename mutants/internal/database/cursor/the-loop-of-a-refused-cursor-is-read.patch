@@ -1,0 +1,17 @@
+the loop of a refused cursor is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..786f4b80e3e8 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -231,8 +231,6 @@
+ 		case *ast.RangeStmt:
+ 			if r.holds(in, n.X) {
+ 				queries = append(queries, n.X)
+-
+-				return false
+ 			}
+ 		case *ast.CallExpr:
+ 			if r.queries(in, n) {

@@ -1,0 +1,17 @@
+a step repeated in a pass of a loop has two reports
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..9c2d15c9753f 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -137,7 +137,7 @@
+ 		}
+ 	}
+ 	for _, o := range all {
+-		if times[o.reached] == 1 {
++		if times[o.reached] > 0 {
+ 			report(o, loops[o.format])
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+the analyzer's words of a write to a subquery differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..9c8625a1abc0 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -116,7 +116,7 @@
+ // subquery. TestCheckIsTheFrameworks reads them from its source.
+ const (
+ 	clausesWords   = `an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn("id", subquery)`
+-	subqueryFormat = "the query reads the subquery %s, so it can't insert, update, or delete rows"
++	subqueryFormat = "the query reads %s, so it can't insert, update, or delete rows"
+ )
+ 
+ // tableHint follows subqueryFormat, which doesn't say what can write.

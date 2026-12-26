@@ -1,0 +1,17 @@
+a dispatch of an imported package isn't seen
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..3d50cccb9bab 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -131,7 +131,7 @@
+ 	imported := pass.ResultOf[Analyzer].(Dispatched)
+ 	for _, l := range listeners {
+ 		event, ok := pointee(l.Event).(*types.Named)
+-		if imported[key(l.Event)] {
++		if imported[key(l.Event)] && false {
+ 			continue
+ 		}
+ 		if ok && authEvents[jobtype.Spell(event)] && own.At(l.Event) == nil {

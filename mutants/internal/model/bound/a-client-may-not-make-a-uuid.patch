@@ -1,0 +1,17 @@
+a client may not make a UUID
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..f40a273517c8 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -154,7 +154,7 @@
+ 		return ""
+ 	}
+ 	key, ok := keyOf(pass, v.Type(), strings.HasPrefix(fn.Name(), "Validate"))
+-	if !ok || fresh && !key.numbered {
++	if !ok {
+ 		return ""
+ 	}
+ 	writer := writerOf(pass.TypesInfo, code, call, stack, v)

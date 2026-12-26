@@ -1,0 +1,17 @@
+an Elem behind a check of the type is a site
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..e098a20d3cd3 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -253,7 +253,7 @@
+ 				out[types.ExprString(n.Lhs[0])] = true
+ 			}
+ 		case *ast.SelectorExpr:
+-			if n.Sel.Name == "Kind" || n.Sel.Name == "Type" {
++			if n.Sel.Name == "Kind" {
+ 				checked = append(checked, types.ExprString(n.X))
+ 			}
+ 		case *ast.CallExpr:

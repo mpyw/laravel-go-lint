@@ -1,0 +1,17 @@
+Message hides an Each
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..7d90f80156ff 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -230,7 +230,7 @@
+ 			}
+ 		case "Message":
+ 			// Message keeps the rule, and wraps those inside an Each or a When.
+-			c.rules(call.Args[:1], field)
++			_ = call
+ 		case "Each":
+ 			// Whether the framework gets to the rules inside depends on the field.
+ 			if field == nil {

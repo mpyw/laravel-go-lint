@@ -1,0 +1,17 @@
+a pointer field of the form is past an embedded pointer
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..4d57685e20cb 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -239,7 +239,7 @@
+ 		case name == "" && !contains(e.structs, inner):
+ 			e.structs = append(e.structs, inner)
+ 			e.walk(inner, true)
+-		case name != "" && past:
++		case name != "":
+ 			e.pointed = append(e.pointed, inner)
+ 		}
+ 	}

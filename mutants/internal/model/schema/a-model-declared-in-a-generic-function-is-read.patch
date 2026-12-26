@@ -1,0 +1,17 @@
+a model declared in a generic function is read
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/schema/read.go b/internal/model/schema/read.go
+index 2a2bd5948c2c..1b2811ad3b49 100644
+--- a/internal/model/schema/read.go
++++ b/internal/model/schema/read.go
+@@ -32,7 +32,7 @@
+ 	// An instance such as Box[int] isn't read: nothing here follows its
+ 	// type arguments into the fields, so stay silent on it. Neither is a
+ 	// type declared in a generic function, whose name isn't known.
+-	if n, ok := t.(*types.Named); ok && (n.TypeArgs().Len() > 0 || !TypeSpellable(n)) || HasTypeParam(t) {
++	if n, ok := t.(*types.Named); ok && (n.TypeArgs().Len() > 0) || HasTypeParam(t) {
+ 		return nil
+ 	}
+ 	if m, ok := r.read[t]; ok {

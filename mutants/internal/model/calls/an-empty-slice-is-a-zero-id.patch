@@ -1,0 +1,17 @@
+an empty slice is a zero ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..bda99bf0485f 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -226,7 +226,7 @@
+ 	if lit, ok := e.(*ast.CompositeLit); ok {
+ 		// An empty slice or map isn't nil, so it isn't zero.
+ 		switch info.TypeOf(lit).Underlying().(type) {
+-		case *types.Struct, *types.Array:
++		case *types.Struct, *types.Array, *types.Slice:
+ 			return len(lit.Elts) == 0
+ 		}
+ 	}

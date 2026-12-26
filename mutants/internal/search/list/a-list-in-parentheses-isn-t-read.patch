@@ -1,0 +1,17 @@
+a list in parentheses isn't read
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..23b5090bce8a 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -71,7 +71,7 @@
+ 		if !ok || field.Key.(*ast.Ident).Name != "Searchable" {
+ 			continue
+ 		}
+-		list, ok := ast.Unparen(field.Value).(*ast.CompositeLit)
++		list, ok := field.Value.(*ast.CompositeLit)
+ 		if !ok {
+ 			continue
+ 		}

@@ -1,0 +1,17 @@
+a case sets the column
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..970e23ce5dd2 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -308,8 +308,6 @@
+ 		if parent.Op == token.EQL || parent.Op == token.NEQ {
+ 			return false
+ 		}
+-	case *ast.CaseClause:
+-		return false
+ 	case *ast.KeyValueExpr:
+ 		if parent.Key == literal && isField(parent.Value) && nameOf(info.TypeOf(stack[len(stack)-3].(ast.Expr))) != framework+"/db.Values" {
+ 			return false

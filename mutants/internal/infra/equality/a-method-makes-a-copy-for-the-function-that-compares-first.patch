@@ -1,0 +1,17 @@
+a method makes a copy for the function that compares first
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..fce19932f7e9 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -187,7 +187,7 @@
+ 	}
+ 	fields, ok := c.fields(to, from)
+ 
+-	return ok && len(c.copies[c.copy(to, from)]) == 0 && c.kept[fields]
++	return ok && c.kept[fields]
+ }
+ 
+ // function is the innermost function around n, or nil.

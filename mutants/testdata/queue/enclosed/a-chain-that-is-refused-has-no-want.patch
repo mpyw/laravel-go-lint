@@ -1,0 +1,17 @@
+a chain that is refused has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/enclosed/enclosed.go b/testdata/queue/enclosed/enclosed.go
+index 9533ee24bf61..ae6aff9cd489 100644
+--- a/testdata/queue/enclosed/enclosed.go
++++ b/testdata/queue/enclosed/enclosed.go
+@@ -27,7 +27,7 @@
+ // Cases are the chains and the batches.
+ var Cases = []func(ctx context.Context) error{
+ 	func(ctx context.Context) error {
+-		_, err := queue.NewChain(Import{}, queue.NewChain(Index{})).Dispatch(ctx) // want `a chain can't hold another chain: add its jobs with Then$`
++		_, err := queue.NewChain(Import{}, queue.NewChain(Index{})).Dispatch(ctx)
+ 		return err
+ 	},
+ 	func(ctx context.Context) error {

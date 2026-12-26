@@ -1,0 +1,19 @@
+a limit of zero passes
+
+Calls of package task, the schedule analyzer's last check.
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/task/task.go b/internal/schedule/task/task.go
+index 945ee9717e77..0b5df56ea1e4 100644
+--- a/internal/schedule/task/task.go
++++ b/internal/schedule/task/task.go
+@@ -40,7 +40,7 @@
+ 		}
+ 		switch fn.FullName() {
+ 		case pkgPath + ".Map", pkgPath + ".Each":
+-			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); ok && limit < 1 {
++			if limit, ok := boot.Int(pass.TypesInfo, call.Args[limitArg]); ok && limit < 0 {
+ 				pass.ReportRangef(call.Args[limitArg], limitFormat, fn.Name(), limit)
+ 			}
+ 		case pkgPath + ".First":

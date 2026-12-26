@@ -1,0 +1,17 @@
+the tag of a job's model does nothing
+
+Check: cd testdata && go test -count=1 -run TestAWorkflowStoresTheWholeModel ./oracle
+
+diff --git a/testdata/queue/wholemodel/wholemodel.go b/testdata/queue/wholemodel/wholemodel.go
+index 3fda842aa516..dc8465538748 100644
+--- a/testdata/queue/wholemodel/wholemodel.go
++++ b/testdata/queue/wholemodel/wholemodel.go
+@@ -29,7 +29,7 @@
+ var Cases = []Case{
+ 	{func(u User) any { return Onboard{User: u} }, true},
+ 	{func(u User) any { return &Remind{User: &u} }, true},
+-	{func(u User) any { return Greet{User: u} }, false},
++	{func(u User) any { return Greet{User: u} }, true},
+ }
+ 
+ // Onboard is a workflow.

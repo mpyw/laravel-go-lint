@@ -1,0 +1,17 @@
+a function takes no form that it authorizes
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+index 99af1d693f61..027611c30012 100644
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -218,7 +218,7 @@
+ 
+ 		return asker != nil && takesRequest(asker.Obj().(*types.Func))
+ 	case *types.Signature:
+-		return holdsAsker(t.Params(), depth) || holdsAsker(t.Results(), depth)
++		return holdsAsker(t.Results(), depth)
+ 	case *types.Tuple:
+ 		for v := range t.Variables() {
+ 			if holdsAsker(v.Type(), depth-1) {

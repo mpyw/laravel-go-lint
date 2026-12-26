@@ -1,0 +1,17 @@
+a route of every method answers GET alone
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..a2565a49dc9e 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -126,7 +126,7 @@
+ 	// A pattern without a method answers them all.
+ 	methods := r.Methods
+ 	if len(methods) == 0 {
+-		methods = []string{""}
++		methods = []string{"GET"}
+ 	}
+ 	paths, _, _ := uri.Paths(r.Domain, uri.Joined(prefix, r.URI))
+ 	for i, path := range paths {

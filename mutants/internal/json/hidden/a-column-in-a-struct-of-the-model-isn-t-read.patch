@@ -1,0 +1,17 @@
+a column in a struct of the model isn't read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..88af339d3396 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -548,7 +548,7 @@
+ 	// A struct in the model holds several columns.
+ 	_, parent := r.around(selector)
+ 	if inner, ok := parent.(*ast.SelectorExpr); ok && r.info.Selections[inner].Kind() == types.FieldVal {
+-		r.member(inner, encode.Join(path, pathOf(r.info.Selections[inner])))
++		_ = inner; _ = (encode.Join(path, pathOf(r.info.Selections[inner])))
+ 	}
+ }
+ 

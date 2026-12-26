@@ -1,0 +1,17 @@
+a default's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/database/defaults/defaults.go b/testdata/database/defaults/defaults.go
+index 8f71136f15a0..65db8dc73f70 100644
+--- a/testdata/database/defaults/defaults.go
++++ b/testdata/database/defaults/defaults.go
+@@ -95,7 +95,7 @@
+ 	func(t T) C { return t.String("name").Default(absent) },              // want "the default of `name` is a \\*string: use a string, a number, a bool, or db\\.Raw"
+ 	func(t T) C { return t.String("name").Default(sql.NullString{}) },    // want "the default of `name` is a sql\\.NullString: use a string, a number, a bool, or db\\.Raw"
+ 	func(t T) C { return t.JSON("options").Default(db.Values{}) },        // want "the default of `options` is a db\\.Values: use a string, a number, a bool, or db\\.Raw"
+-	func(t T) C { return t.Integer("votes").Default(uintptr(1)) },        // want "the default of `votes` is a uintptr: use a string, a number, a bool, or db\\.Raw"
++	func(t T) C { return t.Integer("votes").Default(uintptr(1)) },        // want "the default of `votes` is a uint: use a string, a number, a bool, or db\\.Raw"
+ 	func(t T) C { return t.Integer("votes").Default(1i) },                // want "the default of `votes` is a complex128: use a string, a number, a bool, or db\\.Raw"
+ 	func(t T) C { return t.Date("day").Default(&today) },                 // want "the default of `day` is a \\*db\\.Expr: use a string, a number, a bool, or db\\.Raw"
+ 	func(t T) C { return t.Date("day").Default(raw(today)) },             // want "the default of `day` is a defaults\\.raw: use a string, a number, a bool, or db\\.Raw"

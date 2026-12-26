@@ -1,0 +1,17 @@
+a nil name has no text
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/printed/printed.go b/internal/printed/printed.go
+index 9c600341e43b..1b8a4033fe54 100644
+--- a/internal/printed/printed.go
++++ b/internal/printed/printed.go
+@@ -13,7 +13,7 @@
+ // number, or a bool has no text here.
+ func Of(info *types.Info, e ast.Expr) (string, bool) {
+ 	tv := info.Types[e]
+-	if tv.IsNil() {
++	if false && tv.IsNil() {
+ 		return "<nil>", true
+ 	}
+ 	if tv.Value == nil || types.NewMethodSet(tv.Type).Len() > 0 {

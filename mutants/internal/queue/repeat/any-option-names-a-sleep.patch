@@ -1,0 +1,17 @@
+any option names a sleep
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..9b77b51a0016 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -281,7 +281,7 @@
+ // name gets a number of its own.
+ func (r reader) named(call *ast.CallExpr) (string, bool) {
+ 	option, ok := ast.Unparen(call.Args[len(call.Args)-1]).(*ast.CallExpr)
+-	if !ok || !r.calls(option, workflow+".Named") {
++	if !ok {
+ 		return "", false
+ 	}
+ 	name, ok := r.text(option.Args[0])

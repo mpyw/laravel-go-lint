@@ -1,0 +1,17 @@
+a link that fails its check gets a 500
+
+Check: cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle
+
+diff --git a/testdata/auth/unenforced/unenforced.go b/testdata/auth/unenforced/unenforced.go
+index 451c878f2ecc..b8932343bbd4 100644
+--- a/testdata/auth/unenforced/unenforced.go
++++ b/testdata/auth/unenforced/unenforced.go
+@@ -453,7 +453,7 @@
+ 		},
+ 		func(r *web.Request) *web.Response {
+ 			if err := urls.Verify(r, r.URL); err != nil {
+-				return web.Abort(403)
++				return web.Fail(err)
+ 			}
+ 			return done()
+ 		},

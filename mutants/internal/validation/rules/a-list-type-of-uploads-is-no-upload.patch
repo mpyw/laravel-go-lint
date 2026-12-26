@@ -1,0 +1,15 @@
+a list type of uploads is no upload
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..1ae8f8be470d 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -198,5 +198,5 @@
+ // noUpload reports whether a value of type t holds no upload. Two readings of one
+ // upload may not compare as equal.
+ func noUpload(t types.Type) bool {
+-	return !form.HoldsUploads(t) && !form.ListsUploads(t) && !form.IsUpload(t)
++	return !form.HoldsUploads(t) && !form.IsUpload(t)
+ }

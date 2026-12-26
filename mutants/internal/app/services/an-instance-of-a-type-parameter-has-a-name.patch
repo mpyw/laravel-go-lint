@@ -1,0 +1,19 @@
+an instance of a type parameter has a name
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..ea750197bebc 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -284,9 +284,7 @@
+ 		name := obj.Pkg().Path() + "." + obj.Name()
+ 		for argument := range t.TypeArgs().Types() {
+ 			text, ok := nameOf(argument)
+-			if !ok {
+-				return "", false
+-			}
++			_ = ok
+ 			name += "[" + text + "]"
+ 		}
+ 

@@ -1,0 +1,17 @@
+a text after a key is its value
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..8b39f0edc206 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -108,7 +108,7 @@
+ // for certain, and need no other change. A text, a key, or an attribute may start a pair
+ // of its own, and a slice may hold some, so the value of the key may be what is missing.
+ func (to taker) pairs(info *types.Info, after []ast.Expr) bool {
+-	if len(after) == 0 || info.Types[after[0]].Value != nil && info.Types[after[0]].Value.Kind() == constant.String {
++	if len(after) == 0 || constant.String == constant.Unknown {
+ 		return false
+ 	}
+ 	t := info.TypeOf(after[0])

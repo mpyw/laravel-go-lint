@@ -1,0 +1,17 @@
+a context that is assigned again keeps its first value
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/root/root.go b/internal/appcontext/root/root.go
+index 2703fc69797e..81c49e73cecc 100644
+--- a/internal/appcontext/root/root.go
++++ b/internal/appcontext/root/root.go
+@@ -84,7 +84,7 @@
+ 	kept, known := r.kept[v]
+ 	if !known {
+ 		where := r.reach(v)
+-		if value := given(r.pass.TypesInfo, where, v); value != nil && !changed(r.pass.TypesInfo, where, v) {
++		if value := given(r.pass.TypesInfo, where, v); value != nil {
+ 			kept = value
+ 		}
+ 		r.kept[v] = kept

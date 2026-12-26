@@ -1,0 +1,17 @@
+a Value method of any signature is driver.Valuer's
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..19582a9db232 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -155,7 +155,7 @@
+ 	if value, _ := methodNamed(t, "Value"); value != nil {
+ 		// The framework has a value, so a method of the pointer makes it no
+ 		// driver.Valuer. That is left unknown, as is one of another signature.
+-		ok = isValuer(value.Signature()) && types.NewMethodSet(t).Lookup(nil, "Value") != nil
++		ok = types.NewMethodSet(t).Lookup(nil, "Value") != nil
+ 		return ok, ok
+ 	}
+ 	pointer := types.NewPointer(t)

@@ -1,0 +1,17 @@
+a dispatch that can't run has two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..1807221fa189 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -298,7 +298,7 @@
+ 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+ 		t, other, address = pointer.Elem(), strings.TrimPrefix(name, "*"), ""
+ 	}
+-	if !k.runs(t, value.How) || jobtype.PointerSignature(t, k.name) != "" {
++	if jobtype.PointerSignature(t, k.name) != "" {
+ 		return Given{}, false
+ 	}
+ 	do := k.do

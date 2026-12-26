@@ -1,0 +1,17 @@
+a form that is read as JSON is authorized
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/unasked/unasked.go b/internal/web/unasked/unasked.go
+index 99af1d693f61..8ee3183c29c7 100644
+--- a/internal/web/unasked/unasked.go
++++ b/internal/web/unasked/unasked.go
+@@ -24,7 +24,7 @@
+ var asking = map[string]string{
+ 	"Bind":     "Validate",
+ 	"BindInto": "ValidateInto",
+-	"JSON":     "Validate",
++	"JSON":     "",
+ 	"JSONInto": "ValidateInto",
+ }
+ 

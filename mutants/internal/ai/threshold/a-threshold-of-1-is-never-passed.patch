@@ -1,0 +1,17 @@
+a threshold of 1 is never passed
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/threshold/threshold.go b/internal/ai/threshold/threshold.go
+index 779c32d4b5c0..88c9e5ed2db6 100644
+--- a/internal/ai/threshold/threshold.go
++++ b/internal/ai/threshold/threshold.go
+@@ -57,7 +57,7 @@
+ 			return
+ 		}
+ 		v := pass.TypesInfo.Types[call.Args[0]].Value
+-		if v == nil || !constant.Compare(v, token.GTR, constant.MakeInt64(1)) {
++		if v == nil || !constant.Compare(v, token.GEQ, constant.MakeInt64(1)) {
+ 			return
+ 		}
+ 		pass.ReportRangef(call.Args[0], "%s, since a probability is at most 1: %s", always, advice)

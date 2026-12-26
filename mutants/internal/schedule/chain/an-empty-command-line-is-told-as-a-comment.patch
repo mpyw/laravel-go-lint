@@ -1,0 +1,17 @@
+an empty command line is told as a comment
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..0d7da74c9e62 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -237,7 +237,7 @@
+ // hint is what hint.Add adds to the message, or "".
+ func (p problem) hint() string {
+ 	// Only a comment has no words, once the spaces around the line are gone.
+-	if p.kind == emptyLineProblem && p.line != "" {
++	if p.kind == emptyLineProblem {
+ 		return "put the command before the #, which starts a comment"
+ 	}
+ 

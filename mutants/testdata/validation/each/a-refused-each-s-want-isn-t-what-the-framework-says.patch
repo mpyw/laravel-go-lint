@@ -1,0 +1,17 @@
+a refused Each's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/validation/each/each.go b/testdata/validation/each/each.go
+index 737735e226ca..acc3198600d8 100644
+--- a/testdata/validation/each/each.go
++++ b/testdata/validation/each/each.go
+@@ -317,7 +317,7 @@
+ 	},
+ 	func(*web.Request) {
+ 		var f post
+-		_ = validation.For(&f, rule.Field(&f.Scores, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Scores requires a slice, array, or map field, not map\[int\]int(?<hint> \(rule\.Each takes only a map with string keys, such as map\[string\]int\))$`
++		_ = validation.For(&f, rule.Field(&f.Scores, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Scores needs a slice, array, or map field, not map\[int\]int(?<hint> \(rule\.Each takes only a map with string keys, such as map\[string\]int\))$`
+ 	},
+ 	func(*web.Request) {
+ 		var f post

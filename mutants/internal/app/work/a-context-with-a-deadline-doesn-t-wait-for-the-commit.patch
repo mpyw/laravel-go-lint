@@ -1,0 +1,17 @@
+a context with a deadline doesn't wait for the commit
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..e9dbec3ee741 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -609,7 +609,7 @@
+ // ctx, and each one that it is a savepoint of: the work waits for the outermost
+ // commit.
+ func (c *check) wait(ctx ast.Expr) {
+-	tx := c.source(ctx)
++	tx := c.functions.Source(c.body, ctx)
+ 	for {
+ 		opener, ok := c.opened[tx]
+ 		if !ok {

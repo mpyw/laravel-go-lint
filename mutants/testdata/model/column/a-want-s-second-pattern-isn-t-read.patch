@@ -1,0 +1,17 @@
+a want's second pattern isn't read
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/testdata/model/column/column.go b/testdata/model/column/column.go
+index 9e7be8691363..9699408fcb92 100644
+--- a/testdata/model/column/column.go
++++ b/testdata/model/column/column.go
+@@ -71,7 +71,7 @@
+ 		_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"email": "x", "address": a}, db.Values{"nam": "y"}) // want `User has no column "nam": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
+ 	},
+ 	func() { _, _, _ = model.UpdateOrCreate[User](ctx, db.Values{"emai": "x"}, nil) },        // want `User has no column "emai": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+-	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$` `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
++	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$` `Unlisted words`
+ 	func() { _, _ = model.Upsert(ctx, []User{u}, []string{" email"}) },                       // want `User has no column " email": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+ }
+ 

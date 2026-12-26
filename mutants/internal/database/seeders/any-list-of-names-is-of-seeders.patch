@@ -1,0 +1,17 @@
+any list of names is of seeders
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..4c59a1a73e9b 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -77,7 +77,7 @@
+ // list reads the seeders of e when it is a []laravel.Seeder that is written out.
+ func list(pass *analysis.Pass, e ast.Expr) {
+ 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
+-	if !ok || types.TypeString(pass.TypesInfo.TypeOf(lit).Underlying(), nil) != "[]go.laravel.com.Seeder" {
++	if !ok || types.TypeString(pass.TypesInfo.TypeOf(lit).Underlying(), nil) == "" {
+ 		return
+ 	}
+ 	entries(pass, lit.Elts)

@@ -1,0 +1,19 @@
+a package has only its own named routes and those of its imports
+
+Check: go test -count=1 -run TestFactHasTheRoutesOfIndirectImports ./internal/route/named
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..55c072914891 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -147,7 +147,9 @@
+ 	packages := map[string]Package{}
+ 	for _, f := range pass.AllPackageFacts() {
+ 		for _, p := range f.Fact.(*Fact).Packages {
+-			packages[p.Path] = p
++			if p.Path == f.Package.Path() {
++				packages[p.Path] = p
++			}
+ 		}
+ 	}
+ 	own, calls := read(pass)

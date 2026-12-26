@@ -1,0 +1,17 @@
+a path that a disk takes has a want
+
+Check: cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle
+
+diff --git a/testdata/infra/disk/disk.go b/testdata/infra/disk/disk.go
+index be2452293ab9..bc503241d676 100644
+--- a/testdata/infra/disk/disk.go
++++ b/testdata/infra/disk/disk.go
+@@ -234,7 +234,7 @@
+ 	},
+ 
+ 	// The framework takes these.
+-	func(r *web.Request) error { return storage.Put(r, "avatars/1.png", data) },
++	func(r *web.Request) error { return storage.Put(r, "avatars/1.png", data) }, // want `x`
+ 	func(r *web.Request) error { return storage.Put(r, "./avatars//1.png/", data) },
+ 	func(r *web.Request) error { return storage.Put(r, "avatars/..1.png", data) },
+ 	func(r *web.Request) error { return storage.Put(r, "avatars/.laravel-storage", data) },

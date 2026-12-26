@@ -1,0 +1,17 @@
+the end of the text may come before text
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..7cab93da31b2 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -121,7 +121,7 @@
+ 	switch re.Op {
+ 	case syntax.OpBeginText:
+ 		return from & (patternAlone | patternStart)
+-	case syntax.OpEndText:
++	case syntax.OpEndLine:
+ 		return from & (patternAlone | patternEnd)
+ 	case syntax.OpLiteral, syntax.OpCharClass, syntax.OpAnyChar, syntax.OpAnyCharNotNL:
+ 		if from&(patternStart|patternInside) == 0 {

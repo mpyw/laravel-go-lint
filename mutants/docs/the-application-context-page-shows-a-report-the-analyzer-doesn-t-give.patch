@@ -1,0 +1,17 @@
+the application context page shows a report the analyzer doesn't give
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/app-context.md b/docs/app-context.md
+index 713364df21f7..a95408f7768c 100644
+--- a/docs/app-context.md
++++ b/docs/app-context.md
+@@ -101,7 +101,7 @@
+ ```
+ 
+ </td>
+-<td><code>date.Now needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (the call here is date.Today) (ctx starts from context.Background())</code></td>
++<td><code>date.Today needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (the call here is date.Today) (ctx starts from context.Background())</code></td>
+ </tr>
+ <tr>
+ <td>

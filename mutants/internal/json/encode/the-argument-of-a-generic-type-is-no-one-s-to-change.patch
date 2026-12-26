@@ -1,0 +1,17 @@
+the argument of a generic type is no one's to change
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..371c3e105caf 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -135,7 +135,7 @@
+ func (f *Failure) typed(pass *analysis.Pass, root types.Type) bool {
+ 	last, given := f.lastOurs(pass, root)
+ 
+-	return given || last != "" && !strings.Contains(strings.TrimPrefix(f.path, last), ".")
++	return given && false || last != "" && !strings.Contains(strings.TrimPrefix(f.path, last), ".")
+ }
+ 
+ // lastOurs is the function of that name for the place of f in root, also through an

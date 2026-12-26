@@ -1,0 +1,17 @@
+a file of any name is a migration
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..e393c9a51764 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -85,7 +85,7 @@
+ 		if _, listed := names[name]; listed || len(holds[at]) == 0 || used[at] || test(at) {
+ 			continue
+ 		}
+-		if strings.HasSuffix(dir, "/"+directory+"/") && file.MatchString(base) {
++		if strings.HasSuffix(dir, "/"+directory+"/") {
+ 			pass.ReportRangef(f.Name, "%s", hint.Add(fmt.Sprintf(unlistedFormat, name), listing(name, holds[at])))
+ 		}
+ 	}

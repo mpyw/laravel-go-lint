@@ -1,0 +1,15 @@
+a foreign key's name keeps its dots
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..d0fa37ca5d24 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -219,5 +219,5 @@
+ 	}
+ 	name := strings.ToLower(table + "_" + strings.Join(names, "_") + "_foreign")
+ 
+-	return strings.NewReplacer("-", "_", ".", "_").Replace(name), true
++	return strings.NewReplacer("-", "_").Replace(name), true
+ }

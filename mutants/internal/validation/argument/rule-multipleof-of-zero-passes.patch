@@ -1,0 +1,17 @@
+rule.MultipleOf of zero passes
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/bounds.go b/internal/validation/argument/bounds.go
+index f157777f7546..558bbd9b5b74 100644
+--- a/internal/validation/argument/bounds.go
++++ b/internal/validation/argument/bounds.go
+@@ -52,7 +52,7 @@
+ 			name, reason = "Decimal", "no number has fewer than zero decimal places"
+ 		}
+ 	case boundsRules + "MultipleOf":
+-		if constant.Sign(values[0]) == 0 {
++		if constant.Sign(values[0]) < 0 {
+ 			name, reason = "MultipleOf", "no number is a multiple of 0"
+ 		}
+ 	case boundsRules + "UUIDVersion":

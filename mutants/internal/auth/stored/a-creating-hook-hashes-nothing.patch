@@ -1,0 +1,20 @@
+a Creating hook hashes nothing
+
+The passwords that are stored unhashed, and the secrets that a response sends: the
+userpassword analyzer.
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/stored/stored.go b/internal/auth/stored/stored.go
+index e3ef5aec2aac..9b9603877af3 100644
+--- a/internal/auth/stored/stored.go
++++ b/internal/auth/stored/stored.go
+@@ -214,7 +214,7 @@
+ func hooked(t types.Type) bool {
+ 	methods := types.NewMethodSet(types.NewPointer(t))
+ 
+-	return slices.ContainsFunc([]string{"Creating", "Updating"}, func(name string) bool {
++	return slices.ContainsFunc([]string{"Updating"}, func(name string) bool {
+ 		return methods.Lookup(nil, name) != nil
+ 	})
+ }

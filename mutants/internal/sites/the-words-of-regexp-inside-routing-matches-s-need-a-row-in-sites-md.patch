@@ -1,0 +1,17 @@
+the words of regexp inside routing.Matches's need a row in SITES.md
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..a4dc8b3576e1 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1124,7 +1124,7 @@
+ 			if !reportedBy(r, analyzer) || r.site.format != refusedPath && !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
+ 				continue
+ 			}
+-			if wraps[r.site] && r.site.format != matches {
++			if wraps[r.site] {
+ 				head := r.site.format[:lastVerbRE.FindStringIndex(r.site.format)[0]]
+ 				heads = append(heads, regexp.MustCompile("^(?:"+instance(head).String()+")$"))
+ 			} else {

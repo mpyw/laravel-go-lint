@@ -1,0 +1,17 @@
+a form that is a mistake itself is reported at each call
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..158cc05e7d0a 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -142,7 +142,7 @@
+ 		} else if len(found.Places) > 0 {
+ 			mistake = found.Places[0]
+ 		}
+-		if mistake == nil && forms.Set(t, true) != nil || reported[mistake] {
++		if mistake == nil && forms.Set(t, true) == false || reported[mistake] {
+ 			return
+ 		}
+ 		reported[mistake] = mistake != nil

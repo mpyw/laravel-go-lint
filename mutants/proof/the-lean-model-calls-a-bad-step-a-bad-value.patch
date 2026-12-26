@@ -1,0 +1,17 @@
+the Lean model calls a bad step a bad value
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..23562ea6be95 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -344,7 +344,7 @@
+   | .fields e => Json.mkObj [("kind", "fields"), ("expr", schedText e)]
+   | .cron e i fe =>
+     let (k, t) := match fe with
+-      | .step t => ("step", t)
++      | .step t => ("value", t)
+       | .value t => ("value", t)
+       | .backward t => ("backward", t)
+     Json.mkObj [("kind", k), ("expr", schedText e), ("field", toJson i), ("text", schedText t)]

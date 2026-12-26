@@ -1,0 +1,17 @@
+WithOutput drops the tools
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..6638b00bdd6c 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -162,7 +162,7 @@
+ 		return nil, true
+ 	case "WithOutput":
+ 		// It keeps the tools of the agent that it is given.
+-		return r.tools(call.Args[0])
++		return nil, call != nil
+ 	}
+ 
+ 	return nil, false

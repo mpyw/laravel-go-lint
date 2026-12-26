@@ -1,0 +1,17 @@
+a type parameter under a transform tag holds no text
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..895e235c1bd0 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -174,7 +174,7 @@
+ 	var seen []types.Type
+ 	for !contains(seen, t) {
+ 		if isOpen(t) {
+-			return true
++			return false
+ 		}
+ 		seen = append(seen, t)
+ 		inner := sometimesValue(t)

@@ -1,0 +1,17 @@
+a type of Go is a column
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..7f2476d52607 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -130,7 +130,7 @@
+ 			if field, by, ok := strings.Cut(name, ":"); ok && closed && uri.Nameable(field) && uri.Nameable(by) && !seen[field] {
+ 				fix := "write {" + field + "}"
+ 				// A type is no column.
+-				if types.Universe.Lookup(by) == nil && by != "integer" && by != "number" {
++				if by != "integer" && by != "number" {
+ 					fix += ", and find it by " + by + " in the callback"
+ 				}
+ 

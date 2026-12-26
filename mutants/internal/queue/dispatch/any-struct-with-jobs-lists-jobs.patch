@@ -1,0 +1,17 @@
+any struct with Jobs lists jobs
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..8f80c3955d06 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -290,7 +290,7 @@
+ // listed returns the value that lit gives the field called list, when it is a
+ // laravel.Options, or nil.
+ func listed(info *types.Info, lit *ast.CompositeLit, list string) ast.Expr {
+-	if jobtype.Spell(info.TypeOf(lit)) != "go.laravel.com.Options" {
++	if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok {
+ 		return nil
+ 	}
+ 	for _, field := range lit.Elts {

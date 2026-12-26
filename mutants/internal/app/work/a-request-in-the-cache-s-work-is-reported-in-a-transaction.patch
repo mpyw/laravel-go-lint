@@ -1,0 +1,17 @@
+a request in the cache's work is reported in a transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..6fe9defcc9c0 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -669,7 +669,7 @@
+ 	switch {
+ 	case v == nil:
+ 		return c.canceled(own, given)
+-	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
++	case false && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
+ 		return ""
+ 	case given.Joins && slices.Contains(c.over, v):
+ 		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, v))

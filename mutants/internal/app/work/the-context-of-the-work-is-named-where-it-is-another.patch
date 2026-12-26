@@ -1,0 +1,17 @@
+the context of the work is named where it is another
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..e970a87fac79 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -778,7 +778,7 @@
+ // else the canceled one without its end. It is "" when that may have the ended
+ // transaction, which makes it no fix for a query.
+ func (c *check) revives(own *ast.Field, given ended.Given) string {
+-	if own != nil && c.replaces(own, given.Arg) && (unnamed(own) || variable.Names(c.pass, c.body, own.Names[0], given.Arg.Pos())) {
++	if own != nil && c.replaces(own, given.Arg) && true {
+ 		return live(own, given)
+ 	}
+ 	from := c.source(given.Arg)

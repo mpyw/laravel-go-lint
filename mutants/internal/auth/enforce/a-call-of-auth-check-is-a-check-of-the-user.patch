@@ -1,0 +1,16 @@
+a call of auth.Check is a check of the user
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..551d59d2a57c 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -66,6 +66,7 @@
+ 	"(go.laravel.com/auth.GuestAbility[U]).Allowed":   {"GuestAbility.Allowed", answers, "auth.Authorize with the ability"},
+ 	"go.laravel.com/auth.Validate":                    {"auth.Validate", finds, "a wrong password"},
+ 	"go.laravel.com/auth.ValidateResetToken":          {"auth.ValidateResetToken", finds, "a wrong or expired token"},
++	"go.laravel.com/auth.Check": {"auth.Check", holds, ""},
+ 	"go.laravel.com/auth.CheckPassword":               {"auth.CheckPassword", holds, ""},
+ 	"(*go.laravel.com/web.Request).HasValidSignature": {"Request.HasValidSignature", holds, ""},
+ 	"go.laravel.com/web.Fail":                         {"web.Fail", responds, ""},

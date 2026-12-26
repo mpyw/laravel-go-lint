@@ -1,0 +1,17 @@
+QueryInto needs a destination in the words of Validate
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..9912c6f1db11 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -110,7 +110,7 @@
+ 	}
+ 	op := "Validate"
+ 	if strings.HasPrefix(name, "Query") {
+-		op = "Query"
++		op = "Validate"
+ 	}
+ 
+ 	return schema.TypeWords(structFormat, op, t)

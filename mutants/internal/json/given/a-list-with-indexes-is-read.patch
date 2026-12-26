@@ -1,0 +1,17 @@
+a list with indexes is read
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..7e565f9b2df3 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -106,7 +106,7 @@
+ func (r *reader) elements(t types.Type, literal *ast.CompositeLit, path string) {
+ 	for i, element := range literal.Elts {
+ 		// An index may be any constant.
+-		if _, ok := element.(*ast.KeyValueExpr); ok {
++		if _, ok := element.(*ast.KeyValueExpr); false && ok {
+ 			return
+ 		}
+ 		r.alike = !slices.ContainsFunc(literal.Elts, func(other ast.Expr) bool {

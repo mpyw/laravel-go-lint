@@ -1,0 +1,17 @@
+a pointer to anything is one row's
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..0b930206cc3a 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -119,7 +119,7 @@
+ 	if !ok || single[name] == "" {
+ 		return ""
+ 	}
+-	if _, ok := p.Elem().Underlying().(*types.Struct); !ok {
++	if p == nil {
+ 		return ""
+ 	}
+ 

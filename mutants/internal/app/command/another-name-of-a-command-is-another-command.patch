@@ -1,0 +1,17 @@
+another name of a command is another command
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..8f848d7d1bbc 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -121,7 +121,7 @@
+ 	c := checker{pass, pass.ResultOf[inspect.Analyzer].(*inspector.Inspector), map[token.Pos]bool{}}
+ 	scope := pass.Pkg.Scope()
+ 	for _, name := range scope.Names() {
+-		if declared, ok := scope.Lookup(name).(*types.TypeName); ok && !declared.IsAlias() && isCommand(types.NewPointer(declared.Type())) {
++		if declared, ok := scope.Lookup(name).(*types.TypeName); ok && isCommand(types.NewPointer(declared.Type())) {
+ 			c.command(declared)
+ 		}
+ 	}

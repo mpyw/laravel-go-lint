@@ -1,0 +1,15 @@
+a route's method is in the case of its function
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/table/table.go b/internal/route/table/table.go
+index 810f43b1649b..86b2c9327e75 100644
+--- a/internal/route/table/table.go
++++ b/internal/route/table/table.go
+@@ -635,5 +635,5 @@
+ 		return methods, true
+ 	}
+ 
+-	return []string{strings.ToUpper(name)}, true
++	return []string{name}, true
+ }

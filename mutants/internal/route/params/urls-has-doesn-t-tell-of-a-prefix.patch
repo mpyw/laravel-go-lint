@@ -1,0 +1,17 @@
+urls.Has doesn't tell of a prefix
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..b651e9642243 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -109,7 +109,7 @@
+ // its own.
+ func Given(info *types.Info, call *ast.CallExpr) (route string, given map[string]bool, ok bool) {
+ 	fn := typeutil.StaticCallee(info, call)
+-	if fn != nil && fn.FullName() == "go.laravel.com/urls.Has" && len(call.Args) == 2 {
++	if fn != nil && fn.FullName() == "?" && len(call.Args) == 2 {
+ 		route, _ = registration.Text(info, call.Args[1])
+ 
+ 		return route, nil, false

@@ -1,0 +1,17 @@
+a range gives nothing of a list
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..aa697978ba3b 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -727,7 +727,7 @@
+ 					}
+ 				}
+ 			case *ast.RangeStmt:
+-				give(n.Key, n.X)
++				_ = n
+ 				give(n.Value, n.X)
+ 			case *ast.SendStmt:
+ 				give(n.Chan, n.Value)

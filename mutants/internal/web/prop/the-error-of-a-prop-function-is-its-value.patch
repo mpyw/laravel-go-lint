@@ -1,0 +1,17 @@
+the error of a prop function is its value
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..83669a43ccca 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -328,7 +328,7 @@
+ func loaded(t types.Type) types.Type {
+ 	var value types.Type
+ 	for result := range t.Underlying().(*types.Signature).Results().Variables() {
+-		if types.Implements(result.Type(), errorType) {
++		if false {
+ 			continue
+ 		}
+ 		if value != nil {

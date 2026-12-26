@@ -1,0 +1,17 @@
+a job of a list with an index is none
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..d0fcd5acc27f 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -341,7 +341,7 @@
+ 	elements := make([]ast.Expr, len(lit.Elts))
+ 	for i, element := range lit.Elts {
+ 		if indexed, ok := element.(*ast.KeyValueExpr); ok {
+-			element = indexed.Value
++			_ = indexed
+ 		}
+ 		elements[i] = element
+ 	}

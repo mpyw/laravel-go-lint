@@ -1,0 +1,17 @@
+a type of another module can have a scope
+
+Check: go test -count=1 ./modeltag
+
+diff --git a/modeltag/modeltag.go b/modeltag/modeltag.go
+index 9d6ec3cf9cd5..f6fe2de3efd8 100644
+--- a/modeltag/modeltag.go
++++ b/modeltag/modeltag.go
+@@ -333,7 +333,7 @@
+ 		return "the framework finds only an exported method: start its name with a capital"
+ 	}
+ 	none := related.Obj().Name() + " has no method with this signature"
+-	if hint.Editable(pass, related) {
++	if true {
+ 		return none + ": declare it"
+ 	}
+ 

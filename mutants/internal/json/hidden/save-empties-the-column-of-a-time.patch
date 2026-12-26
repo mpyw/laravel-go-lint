@@ -1,0 +1,17 @@
+Save empties the column of a time
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..5c5bae0f156e 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -621,7 +621,7 @@
+ 	}
+ 
+ 	return slices.DeleteFunc(slices.Clone(columns), func(c column) bool {
+-		return slices.Contains([]string{"CreatedAt", "UpdatedAt", "DeletedAt"}, last(c))
++		return slices.Contains([]string{"CreatedAt", "UpdatedAt"}, last(c))
+ 	})
+ }
+ 

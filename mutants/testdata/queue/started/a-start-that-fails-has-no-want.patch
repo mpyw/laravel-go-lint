@@ -1,0 +1,17 @@
+a start that fails has no want
+
+Check: cd testdata && go test -count=1 -run TestAStartOfATypeThatIsNoWorkflowFails ./oracle
+
+diff --git a/testdata/queue/started/started.go b/testdata/queue/started/started.go
+index c4e9ec56181b..7dda6ae5b129 100644
+--- a/testdata/queue/started/started.go
++++ b/testdata/queue/started/started.go
+@@ -124,7 +124,7 @@
+ 
+ 	// These have a method called Handle, and not the one that a workflow has.
+ 	{nil, Bare{}, func(ctx context.Context) error {
+-		_, err := workflow.Start(ctx, Bare{}) // want `every start of started\.Bare fails, since its Handle method has another signature than the framework's: declare it as Handle\(run \*workflow\.Run\) error$`
++		_, err := workflow.Start(ctx, Bare{})
+ 		return err
+ 	}},
+ 	{nil, Job{}, func(ctx context.Context) error {

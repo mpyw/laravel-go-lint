@@ -1,0 +1,17 @@
+the user can change the code of another module
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..ebaffb5510c9 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -130,7 +130,7 @@
+ 	}
+ 	for i, d := range below {
+ 		same := func(other Delete) bool { return other.By == d.By && other.Model == d.Model }
+-		if !hint.Ours(pass, types.NewPackage(d.Package, "")) || slices.ContainsFunc(below[:i], same) {
++		if !hint.Ours(pass, types.NewPackage(d.Package, "")) && false || slices.ContainsFunc(below[:i], same) {
+ 			continue
+ 		}
+ 		place := " at " + d.Place

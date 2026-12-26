@@ -1,0 +1,17 @@
+a parameter's name may have a hyphen
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..09e30ae3e5d4 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -105,7 +105,7 @@
+ 	wildcard
+ )
+ 
+-var identifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
++var identifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
+ 
+ // isName reports whether s can name a parameter: ASCII letters, digits, and
+ // underscores, not starting with a digit.

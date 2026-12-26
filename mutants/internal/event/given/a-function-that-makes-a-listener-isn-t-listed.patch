@@ -1,0 +1,16 @@
+a function that makes a listener isn't listed
+
+Check: go test -count=1 -run TestMakersAreTheFrameworks ./internal/event/given
+
+diff --git a/internal/event/given/given.go b/internal/event/given/given.go
+index 7eaee697b27a..811ded6443bc 100644
+--- a/internal/event/given/given.go
++++ b/internal/event/given/given.go
+@@ -30,7 +30,6 @@
+ // for them.
+ var makers = map[string]bool{
+ 	"go.laravel.com/event.Listen":           true,
+-	"go.laravel.com/event.ListenAtDispatch": true,
+ 	"go.laravel.com.Listen":                 true,
+ 	"go.laravel.com.ListenAtDispatch":       true,
+ 	"go.laravel.com.ListenQueued":           true,

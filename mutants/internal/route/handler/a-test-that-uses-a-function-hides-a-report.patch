@@ -1,0 +1,17 @@
+a test that uses a function hides a report
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..a424b4a38f03 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -189,7 +189,7 @@
+ 	places = append(places, r.registered(&p)...)
+ 	in.Preorder([]ast.Node{(*ast.Ident)(nil)}, func(n ast.Node) {
+ 		id := n.(*ast.Ident)
+-		if fn, ok := r.pass.TypesInfo.Uses[id].(*types.Func); ok && !r.known[id] && !pathvalue.InTest(r.pass, id) && (handles(fn) || routes(fn)) {
++		if fn, ok := r.pass.TypesInfo.Uses[id].(*types.Func); ok && !r.known[id] && (handles(fn) || routes(fn)) {
+ 			p.Loose = append(p.Loose, fn.Origin().FullName())
+ 		}
+ 	})

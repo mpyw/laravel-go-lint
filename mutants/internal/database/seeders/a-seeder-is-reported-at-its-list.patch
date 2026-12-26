@@ -1,0 +1,17 @@
+a seeder is reported at its list
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..9cc6c3ce4609 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -105,7 +105,7 @@
+ 		if fn := function(pass, run); fn != nil && fn == function(pass, earlier) {
+ 			fix = remove
+ 		}
+-		pass.ReportRangef(entry, format, name, fix)
++		pass.ReportRangef(elts[0], format, name, fix)
+ 	}
+ }
+ 

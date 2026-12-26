@@ -1,0 +1,17 @@
+the Lean model knows every transform tag
+
+Check: go test -tags leanmodel -count=1 -run TestBindWalkAgreesWithLean ./internal/validation/form
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..bc730d25d46e 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -513,7 +513,7 @@
+ /-- A field's transform tag, in `formTypes.bindNode` in `lean_test.go`. -/
+ def bindTag : String → Except String Validation.Bind.Tag
+   | "absent" => return .absent
+-  | "unknown" => return .unknown
++  | "unknown" => return .casing
+   | "casing" => return .casing
+   | other => throw s!"unknown kind of tag {other}"
+ 

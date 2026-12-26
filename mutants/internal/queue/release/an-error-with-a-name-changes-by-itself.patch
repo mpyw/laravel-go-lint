@@ -1,0 +1,17 @@
+an error with a name changes by itself
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..73dbd1430925 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -215,7 +215,7 @@
+ 
+ 		return true
+ 	})
+-	if deferred && function.Type.Results.List[0].Names != nil {
++	if (deferred || true) && function.Type.Results.List[0].Names != nil {
+ 		return nil
+ 	}
+ 

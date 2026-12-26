@@ -1,0 +1,17 @@
+no pointer leads into a form that is a variable
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..2f525e8c7d12 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -67,7 +67,7 @@
+ 		f := fields[found]
+ 		return nil, schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", f.syntax, t.Type, f.path), nil
+ 	}
+-	apart := at.declared && t.Value
++	apart := t.Value
+ 	if !at.inForm && !apart && at.mayBeIn(t.Type) {
+ 		return nil, "", nil
+ 	}

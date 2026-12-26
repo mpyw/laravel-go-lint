@@ -1,0 +1,16 @@
+db.AfterCommit waits for no commit
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..a86b04736352 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -73,7 +73,6 @@
+ // takers are the functions that run work later. What makes or sends the response runs it
+ // while the request is live. txbypass has the same list, but for the cache's.
+ var takers = map[string]taker{
+-	"go.laravel.com/db.AfterCommit":               {place: 1, waits: true},
+ 	"go.laravel.com.Background":                   {place: 1, runs: later, waits: true},
+ 	"(*go.laravel.com/web.Request).Background":    {place: 0, runs: later},
+ 	"(*go.laravel.com/web.Request).AfterResponse": {place: 0, runs: cleanup, after: true},

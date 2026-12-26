@@ -1,0 +1,17 @@
+a deferred chain isn't read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/boot/boot.go b/internal/schedule/boot/boot.go
+index bfc14eb1c442..f654d250ea69 100644
+--- a/internal/schedule/boot/boot.go
++++ b/internal/schedule/boot/boot.go
+@@ -51,8 +51,6 @@
+ 				return false
+ 			case *ast.ExprStmt:
+ 				call, _ = ast.Unparen(n.X).(*ast.CallExpr)
+-			case *ast.DeferStmt:
+-				call = n.Call
+ 			}
+ 			if call != nil {
+ 				visit(v, call)

@@ -1,0 +1,17 @@
+a number in a class is a backreference
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/pattern.go b/internal/validation/argument/pattern.go
+index fc451698bc3a..0738073763f3 100644
+--- a/internal/validation/argument/pattern.go
++++ b/internal/validation/argument/pattern.go
+@@ -25,7 +25,7 @@
+ 		return ""
+ 	case slices.ContainsFunc(patternLookarounds, func(start string) bool { return strings.HasPrefix(refused.Expr, start) }):
+ 		return "Go has no lookarounds: check this with a rule.Func"
+-	case patternBackreference.MatchString(refused.Expr) && !strings.Contains(pattern, "["):
++	case patternBackreference.MatchString(refused.Expr):
+ 		return "Go has no backreferences: check this with a rule.Func"
+ 	}
+ 

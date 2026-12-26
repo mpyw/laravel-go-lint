@@ -1,0 +1,17 @@
+a want's hint holds a word of the framework's
+
+Check: cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle
+
+diff --git a/testdata/event/channel/channel.go b/testdata/event/channel/channel.go
+index 7ff5387a7077..2b450172b9e3 100644
+--- a/testdata/event/channel/channel.go
++++ b/testdata/event/channel/channel.go
+@@ -303,7 +303,7 @@
+ 
+ // Messages builds the text.
+ func (Pointed) Messages(context.Context, *Member) (notification.Messages, error) {
+-	return notification.Messages{Channels: []any{&sms.Text{Body: "Paid"}}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(remove the &: a channel sends sms\.Text\))$`
++	return notification.Messages{Channels: []any{&sms.Text{Body: "Paid"}}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to(?<hint> Options\.NotificationChannels \(remove the &: a channel sends sms\.Text\))$`
+ }
+ 
+ // Held has a pointer to a text in a variable.

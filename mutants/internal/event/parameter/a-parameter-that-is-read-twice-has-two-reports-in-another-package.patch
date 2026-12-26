@@ -1,0 +1,17 @@
+a parameter that is read twice has two reports in another package
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..8fdf28b70e64 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -124,7 +124,7 @@
+ 			said := map[[2]string]bool{}
+ 			for _, l := range own {
+ 				// The reports have one place, so one for each parameter is enough.
+-				if said[[2]string{l.pattern, l.name}] {
++				if said[[2]string{l.pattern, l.name}] && false {
+ 					continue
+ 				}
+ 				said[[2]string{l.pattern, l.name}] = true

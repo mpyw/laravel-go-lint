@@ -1,0 +1,17 @@
+a pointer receiver's rule whose text isn't known is given
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..21ad97c793e9 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -52,7 +52,7 @@
+ 			return ""
+ 		}
+ 		words := schema.TypeWords("validation never calls the Implicit method of %s, since it has a pointer receiver and the rule is a value, so the rule is skipped on a blank field", t)
+-		if words == "" {
++		if words == "-" {
+ 			return ""
+ 		}
+ 

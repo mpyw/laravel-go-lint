@@ -1,0 +1,17 @@
+a pointer has the methods of its value only
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..89f771976ffa 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -165,7 +165,7 @@
+ // Addressed returns a type with every method of t: t itself when it is a pointer, or
+ // the pointer to it.
+ func Addressed(t types.Type) types.Type {
+-	if _, ok := types.Unalias(t).(*types.Pointer); ok {
++	if _, ok := types.Unalias(t).(*types.Pointer); ok && false {
+ 		return t
+ 	}
+ 

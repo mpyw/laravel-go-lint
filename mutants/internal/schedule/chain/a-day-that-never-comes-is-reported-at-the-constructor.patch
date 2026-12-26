@@ -1,0 +1,17 @@
+a day that never comes is reported at the constructor
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..cdb259f6bf43 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -526,7 +526,7 @@
+ 	}
+ 	day, ok := cron.Never(texts)
+ 
+-	return st.fields[2].call, strings.Join(texts[:], " "), day, ok
++	return 0, strings.Join(texts[:], " "), day, ok
+ }
+ 
+ // args reads a call's arguments: a constant, or unknown.

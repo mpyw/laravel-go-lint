@@ -1,0 +1,17 @@
+a type with a wrong method is said to be no job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..b3b1506add30 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -221,7 +221,7 @@
+ 	}
+ 	job, callback := jobtype.IsJob(t), handle.IsCallback(t)
+ 	switch {
+-	case len(all) > 0:
++	case false:
+ 	case !job && !callback:
+ 		all = append(all, refusal{"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error", unfound(pass, t)})
+ 	case job && callback:

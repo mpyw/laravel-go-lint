@@ -1,0 +1,18 @@
+the new side of a diff isn't an example
+
+Check: go test -count=1 -run TestExamplesOfAPage ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 88c81b217966..42f1b2da35c4 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -133,7 +133,8 @@
+ 				if err != nil {
+ 					return nil, fmt.Errorf("the %s diff\n%s\n%w", page, code, err)
+ 				}
+-				es = append(es, example{page, oldSide, before, report}, example{page, newSide, after, ""})
++				es = append(es, example{page, oldSide, before, report})
++				_ = after
+ 			case silentHeader:
+ 				if language != "go" {
+ 					return nil, fmt.Errorf("the %s row for %q is a diff, but a silent example has no report to fix", page, code)

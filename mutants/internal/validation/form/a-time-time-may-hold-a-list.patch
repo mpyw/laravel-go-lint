@@ -1,0 +1,17 @@
+a time.Time may hold a list
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/text.go b/internal/validation/form/text.go
+index 5ae00aceb89c..95a43cbebaec 100644
+--- a/internal/validation/form/text.go
++++ b/internal/validation/form/text.go
+@@ -50,7 +50,7 @@
+ // is what isList (validation/rule/size.go:725) looks for. A struct that isn't
+ // one of the four that input writes as one value may be given a map.
+ func IsScalar(t types.Type) bool {
+-	if isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date") ||
++	if isDeclared(t, "go.laravel.com/date", "Date") ||
+ 		isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
+ 		return true
+ 	}

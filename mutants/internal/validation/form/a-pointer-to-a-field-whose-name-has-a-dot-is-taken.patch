@@ -1,0 +1,17 @@
+a pointer to a field whose name has a dot is taken
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..b971954482eb 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -60,7 +60,7 @@
+ 		return nil, "", nil
+ 	}
+ 	found := slices.IndexFunc(fields, func(f indexed) bool { return at.inForm && slices.Equal(f.index, at.index) })
+-	if found >= 0 && fields[found].syntax == "" {
++	if found >= 0 {
+ 		return &Field{fields[found].path, fields[found].v.Type(), fields[found].v}, "", nil
+ 	}
+ 	if found >= 0 {

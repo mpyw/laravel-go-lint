@@ -1,0 +1,17 @@
+the parts of a date are read by their place
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..648edf768a9c 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -78,7 +78,7 @@
+ 	for i, elt := range lit.Elts {
+ 		name := []string{"Year", "Month", "Day"}[i]
+ 		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+-			name, elt = kv.Key.(*ast.Ident).Name, kv.Value
++			elt = kv.Value
+ 		}
+ 		value := info.Types[elt].Value
+ 		if value == nil {

@@ -1,0 +1,19 @@
+a limit of MaxSteps isn't read
+
+The aiagent and aischema analyzers, and the streams of backgroundctx.
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..5d0a1617d381 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -313,7 +313,7 @@
+ 			break
+ 		}
+ 		switch {
+-		case c.name() == "MaxSteps" && limit == nil:
++		case c.name() == "MaxStepz" && limit == nil:
+ 			limit = c.expr.Args[0]
+ 		case c.name() == "RepairUnknownTools" && repairs == nil:
+ 			repairs = c.expr.Args[0]

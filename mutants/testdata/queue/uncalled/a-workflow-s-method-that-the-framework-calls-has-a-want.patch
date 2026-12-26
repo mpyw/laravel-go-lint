@@ -1,0 +1,17 @@
+a workflow's method that the framework calls has a want
+
+Check: cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle
+
+diff --git a/testdata/queue/uncalled/uncalled.go b/testdata/queue/uncalled/uncalled.go
+index 505f0207aa03..eab2db452333 100644
+--- a/testdata/queue/uncalled/uncalled.go
++++ b/testdata/queue/uncalled/uncalled.go
+@@ -180,7 +180,7 @@
+ 
+ 	// The framework calls the methods of these.
+ 	{Kept{}, func(ctx context.Context) error {
+-		_, err := workflow.Start(ctx, Kept{ID: 1})
++		_, err := workflow.Start(ctx, Kept{ID: 1}) // want `never calls the Failed method`
+ 		return err
+ 	}},
+ 	{Linking{}, func(ctx context.Context) error {

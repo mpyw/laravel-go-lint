@@ -1,0 +1,17 @@
+a button without an application does nothing
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..26a840a02b4f 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -395,7 +395,7 @@
+ 	for _, p := range all {
+ 		for _, used := range p.Used {
+ 			switch {
+-			case listed[used.Name] || !app:
++			case listed[used.Name]:
+ 			case p.Path == r.own.Path:
+ 				add(used.at, "this button or menu", used)
+ 			case r.at != nil:

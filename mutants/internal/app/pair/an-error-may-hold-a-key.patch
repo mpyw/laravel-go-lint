@@ -1,0 +1,17 @@
+an error may hold a key
+
+Check: go test -count=1 ./keyvalue
+
+diff --git a/internal/app/pair/pair.go b/internal/app/pair/pair.go
+index 9301b1c98ae6..e977579f92d6 100644
+--- a/internal/app/pair/pair.go
++++ b/internal/app/pair/pair.go
+@@ -159,7 +159,7 @@
+ 		switch method.Name() {
+ 		case "String", "Equal", "Valid":
+ 		default:
+-			return false
++			return true
+ 		}
+ 	}
+ 

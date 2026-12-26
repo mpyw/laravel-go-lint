@@ -1,0 +1,16 @@
+a pointer receiver of AtDispatch isn't reported
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..a4937dd9d744 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -145,7 +145,6 @@
+ 		}
+ 		for _, m := range []method{broadcasts, atDispatch} {
+ 			if e.Dispatched && first(e.Type, m) {
+-				reportReceiver(pass, e.Type, m, "event", e.At)
+ 				reportSignature(pass, e.Type, m, e.At)
+ 			}
+ 		}

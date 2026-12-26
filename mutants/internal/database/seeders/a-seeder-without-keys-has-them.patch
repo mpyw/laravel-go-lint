@@ -1,0 +1,17 @@
+a seeder without keys has them
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/seeders/seeders.go b/internal/database/seeders/seeders.go
+index b154cf6c0de0..e9a48e056677 100644
+--- a/internal/database/seeders/seeders.go
++++ b/internal/database/seeders/seeders.go
+@@ -115,7 +115,7 @@
+ 	named := false
+ 	for _, elt := range lit.Elts {
+ 		kv, ok := elt.(*ast.KeyValueExpr)
+-		if !ok {
++		if !ok && len(lit.Elts) == 0 {
+ 			return "", nil
+ 		}
+ 		switch kv.Key.(*ast.Ident).Name {

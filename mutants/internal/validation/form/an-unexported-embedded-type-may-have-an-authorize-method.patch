@@ -1,0 +1,17 @@
+an unexported embedded type may have an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..3d38f65ff8aa 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -142,7 +142,7 @@
+ 		return false
+ 	case !f.Exported() && isInterface:
+ 		return w.refuse(&Problem{Type: t, Web: hiddenInterface, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
+-	case !f.Exported():
++	case false:
+ 		return w.refuse(&Problem{Type: t, Web: hiddenType, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)
+ 	case !isInterface:
+ 		return w.refuse(&Problem{Type: t, Web: embeddedNonStruct, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)

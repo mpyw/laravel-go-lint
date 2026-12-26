@@ -1,0 +1,17 @@
+new of a value isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..e95ecf81d28f 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -151,7 +151,7 @@
+ 		if info.Types[e.Args[0]].IsType() {
+ 			return parentZeroAt(info.TypeOf(e.Args[0]), index)
+ 		}
+-		return parentIDAt(info, e.Args[0], index)
++		return parentIDSet
+ 	case *ast.CompositeLit:
+ 		st, ok := info.TypeOf(e).Underlying().(*types.Struct)
+ 		if !ok {

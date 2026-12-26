@@ -1,0 +1,17 @@
+a context without a deadline lives as long as the request
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..723dc1765f3d 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -747,7 +747,7 @@
+ // doesn't have.
+ func (c *check) cancel(start token.Pos, when lapsing) {
+ 	for ctx, l := range c.made {
+-		if _, ok := c.lapsed[ctx]; !ok && l.pos > start && (when != during || !l.stops) {
++		if _, ok := c.lapsed[ctx]; !ok && l.pos > start && !l.stops {
+ 			l.when = when
+ 			c.lapsed[ctx] = l
+ 		}

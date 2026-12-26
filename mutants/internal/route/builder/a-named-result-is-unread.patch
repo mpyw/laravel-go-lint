@@ -1,0 +1,17 @@
+a named result is unread
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
+index 93d188f5c4fd..f8ff99e826cc 100644
+--- a/internal/route/builder/unread.go
++++ b/internal/route/builder/unread.go
+@@ -30,7 +30,7 @@
+ 				continue
+ 			}
+ 			v, ok := pass.TypesInfo.Uses[id].(*types.Var)
+-			if !ok || v.Kind() != types.LocalVar && v.Kind() != types.ParamVar && v.Kind() != types.RecvVar {
++			if !ok {
+ 				continue
+ 			}
+ 			call, ok := ast.Unparen(assign.Rhs[i]).(*ast.CallExpr)

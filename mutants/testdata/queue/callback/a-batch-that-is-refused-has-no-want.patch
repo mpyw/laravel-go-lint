@@ -1,0 +1,17 @@
+a batch that is refused has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/callback/callback.go b/testdata/queue/callback/callback.go
+index 981bfceebe2f..b2ba6b3d3b3c 100644
+--- a/testdata/queue/callback/callback.go
++++ b/testdata/queue/callback/callback.go
+@@ -57,7 +57,7 @@
+ // Cases are the batches.
+ var Cases = []Case{
+ 	{[]any{Import{}, Finished{}}, func(ctx context.Context) error {
+-		_, err := queue.NewBatch(Import{}).Finally(Finished{}).Dispatch(ctx) // want `the batch's Finally callback callback\.Finished has no Finally method$`
++		_, err := queue.NewBatch(Import{}).Finally(Finished{}).Dispatch(ctx)
+ 		return err
+ 	}},
+ 	{[]any{Import{}, &Finished{}}, func(ctx context.Context) error {

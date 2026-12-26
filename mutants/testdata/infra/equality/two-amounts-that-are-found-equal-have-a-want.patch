@@ -1,0 +1,17 @@
+two amounts that are found equal have a want
+
+Check: cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle
+
+diff --git a/testdata/infra/equality/equality.go b/testdata/infra/equality/equality.go
+index 20a22306e1e2..a81dfcb48919 100644
+--- a/testdata/infra/equality/equality.go
++++ b/testdata/infra/equality/equality.go
+@@ -170,7 +170,7 @@
+ 	// The fixes.
+ 	func(a, b numeric.Decimal) bool { return a.Equal(b) },
+ 	func(a, b numeric.Decimal) bool { return (*one(a)).Equal(b) },
+-	func(a, b numeric.Decimal) bool { return a.Cmp(b) == 0 },
++	func(a, b numeric.Decimal) bool { return a.Cmp(b) == 0 }, // want `x`
+ 	func(a, b numeric.Decimal) bool { return slices.ContainsFunc([]numeric.Decimal{a}, b.Equal) },
+ 	func(a, b numeric.Decimal) bool { return slices.IndexFunc([]numeric.Decimal{a}, b.Equal) == 0 },
+ 	func(a, b numeric.Decimal) bool {

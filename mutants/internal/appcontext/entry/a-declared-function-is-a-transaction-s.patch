@@ -1,0 +1,17 @@
+a declared function is a transaction's
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..42db20728adf 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -101,7 +101,7 @@
+ 		at = at.Parent()
+ 	}
+ 	work, ok := at.Node().(*ast.FuncLit)
+-	if !ok {
++	if false {
+ 		return ""
+ 	}
+ 	opener, ok := at.Parent().Node().(*ast.CallExpr)

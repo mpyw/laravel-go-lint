@@ -1,0 +1,17 @@
+a field for an upload has no other type
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..42b0636785f6 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -49,7 +49,7 @@
+ 	switch {
+ 	case !hint.Ours(pass, p.unbound.Pkg()):
+ 		return ""
+-	case isUploadHint(t):
++	case false:
+ 		return "for an upload, use *web.Upload"
+ 	case isList && isUploadHint(list.Elem()):
+ 		return "for uploads, use []*web.Upload"

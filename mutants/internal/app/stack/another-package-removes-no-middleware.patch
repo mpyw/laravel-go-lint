@@ -1,0 +1,17 @@
+another package removes no middleware
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..4c717f5a8d0f 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -130,7 +130,7 @@
+ 	for _, p := range fact.Packages {
+ 		for _, l := range p.Loose {
+ 			switch {
+-			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
++			case slices.Contains(calls, l.Func):
+ 			case p.Path == pass.Pkg.Path():
+ 				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("this middleware." + l.Kind)})
+ 			case hint.Ours(pass, types.NewPackage(p.Path, "")):

@@ -1,0 +1,17 @@
+one call that gives the arguments of inertia.Share has three
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..0daa8fbe6ecb 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -82,7 +82,7 @@
+ 		c.page(call.Args[0])
+ 	case "Share":
+ 		// One call may give all the arguments, as in inertia.Share(tenant(r)).
+-		if len(call.Args) == 3 {
++		if true {
+ 			if name, _ := c.constant(call.Args[1]); isHead(name) {
+ 				c.ReportRangef(call.Args[1], "inertia.Share: "+headFormat, "shared", name)
+ 			}

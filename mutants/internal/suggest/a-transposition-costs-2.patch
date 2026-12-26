@@ -1,0 +1,17 @@
+a transposition costs 2
+
+Check: go test -tags leanmodel -count=1 -run Lean ./internal/suggest
+
+diff --git a/internal/suggest/suggest.go b/internal/suggest/suggest.go
+index 8b1eb9811865..7535feaa7df3 100644
+--- a/internal/suggest/suggest.go
++++ b/internal/suggest/suggest.go
+@@ -55,7 +55,7 @@
+ 			}
+ 			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+ 			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
+-				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
++				d[i][j] = min(d[i][j], d[i-2][j-2]+2)
+ 			}
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+one call gives After two arguments
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..ff360e4f552a 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -130,7 +130,7 @@
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
+ 		}
+ 	case !d.owns(c):
+-	case c.Name == "After" && len(c.Args) == 2:
++	case c.Name == "After":
+ 		if d.creating && d.names(c.Args[0]) && d.adds(c.Args[1]) {
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to where they belong among the others")
+ 		}

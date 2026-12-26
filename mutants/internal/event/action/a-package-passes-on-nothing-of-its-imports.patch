@@ -1,0 +1,17 @@
+a package passes on nothing of its imports
+
+Check: go test -count=1 ./internal/event/action
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..800944d62016 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -142,7 +142,7 @@
+ 		all = append(all, r.own)
+ 	}
+ 	if len(all) > 0 {
+-		pass.ExportPackageFact(&Fact{all})
++		pass.ExportPackageFact(&Fact{[]Package{r.own}})
+ 	}
+ 
+ 	return append(r.cut, r.reports(all)...)

@@ -1,0 +1,17 @@
+the channels of a package aren't read
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..50b1f0cc4bbd 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -163,7 +163,7 @@
+ 			}
+ 		}
+ 	case *ast.CallExpr:
+-		if fn := typeutil.StaticCallee(c.info, n); fn != nil && fn.FullName() == "(*"+laravel+".Registrar).Channels" {
++		if fn := typeutil.StaticCallee(c.info, n); fn != nil && fn.FullName() == "(*"+laravel+".Registrar).Channel" {
+ 			// One call may give all the arguments of a method expression.
+ 			if args := entry.Args(c.info, n); len(args) > 0 {
+ 				return args[0]

@@ -1,0 +1,19 @@
+a provider's Username isn't read
+
+The Username of auth.ModelUsers, which modelcolumn checks.
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
+index b5a681d11beb..bf1e87bc2e91 100644
+--- a/internal/model/calls/calls.go
++++ b/internal/model/calls/calls.go
+@@ -565,7 +565,7 @@
+ func loginColumn(info *types.Info, call *ast.CallExpr, fn *types.Func) (ast.Expr, types.Type) {
+ 	var users ast.Expr
+ 	switch {
+-	case fn.FullName() == rootPath+".Users":
++	case false:
+ 		users = call.Args[0]
+ 	case findsForLogin(fn):
+ 		// A method expression's X is a type, which holds no Username.

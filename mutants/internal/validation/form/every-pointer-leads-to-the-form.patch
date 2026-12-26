@@ -1,0 +1,16 @@
+every pointer leads to the form
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..2e2bf43ea826 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -131,7 +131,6 @@
+ 			}
+ 			at = next
+ 		}
+-		atForm = false
+ 		at.around = append(at.around, holder.Underlying().(*types.Struct).Field(i).Type())
+ 		at.index = append(at.index, i)
+ 	}

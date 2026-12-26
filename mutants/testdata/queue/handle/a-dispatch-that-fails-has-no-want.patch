@@ -1,0 +1,17 @@
+a dispatch that fails has no want
+
+Check: cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle
+
+diff --git a/testdata/queue/handle/handle.go b/testdata/queue/handle/handle.go
+index 12385dc9e86d..9df1f1641cac 100644
+--- a/testdata/queue/handle/handle.go
++++ b/testdata/queue/handle/handle.go
+@@ -255,7 +255,7 @@
+ 
+ 	// These have a method called Handle, and not the one that a job has.
+ 	{nil, Bare{}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Bare{}) // want `every dispatch of handle\.Bare fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
++		_, err := queue.Dispatch(ctx, Bare{})
+ 		return err
+ 	}},
+ 	{nil, &Bare{}, func(ctx context.Context) error {

@@ -1,0 +1,17 @@
+the tag oracle skips a struct type in parentheses
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsOnExactlyTheTagsReported ./oracle
+
+diff --git a/testdata/oracle/model_tag_test.go b/testdata/oracle/model_tag_test.go
+index 50dfefd33e5b..44e39f3954a4 100644
+--- a/testdata/oracle/model_tag_test.go
++++ b/testdata/oracle/model_tag_test.go
+@@ -67,7 +67,7 @@
+ 		for line := fset.Position(spec.Pos()).Line; line <= fset.Position(spec.End()).Line; line++ {
+ 			want = append(want, wantsAt(t, file, line)...)
+ 		}
+-		if _, ok := ast.Unparen(spec.Type).(*ast.StructType); !ok {
++		if _, ok := spec.Type.(*ast.StructType); !ok {
+ 			if len(want) > 0 {
+ 				t.Errorf("%s has a want comment but isn't a struct type, so no case runs it", spec.Name.Name)
+ 			}

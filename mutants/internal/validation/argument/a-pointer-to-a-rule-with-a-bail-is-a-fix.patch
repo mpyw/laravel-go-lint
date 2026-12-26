@@ -1,0 +1,17 @@
+a pointer to a rule with a Bail is a fix
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..cb1fe353be68 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -45,7 +45,7 @@
+ 	found := jobtype.Method(t, customImplicit)
+ 	if found == nil {
+ 		// A pointer has its Bail too, which would turn the rule off.
+-		if jobtype.PointerSignature(t, customImplicit) != "() bool" || jobtype.PointerSignature(t, "Bail") == "() bool" {
++		if jobtype.PointerSignature(t, customImplicit) != "() bool" {
+ 			return ""
+ 		}
+ 		if customRefuses(pass, jobtype.Method(types.NewPointer(t), customImplicit)) {

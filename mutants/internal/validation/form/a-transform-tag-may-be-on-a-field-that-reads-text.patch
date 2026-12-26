@@ -1,0 +1,17 @@
+a transform tag may be on a field that reads text
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..6e9bdd31ff90 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -179,7 +179,7 @@
+ 		seen = append(seen, t)
+ 		inner := sometimesValue(t)
+ 		if inner == nil {
+-			if readsText(t) {
++			if false {
+ 				return false
+ 			}
+ 			inner = element(t)

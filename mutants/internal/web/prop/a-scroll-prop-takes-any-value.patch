@@ -1,0 +1,17 @@
+a scroll prop takes any value
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..0a78d35320e1 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -208,7 +208,7 @@
+ 	c.props(e, "", map[string]bool{})
+ 	if t := c.TypesInfo.TypeOf(e); neverCalled(t) {
+ 		value := loaded(t)
+-		if value != nil && types.NewMethodSet(value).Lookup(nil, "ScrollMetadata") == nil {
++		if value != nil && types.NewMethodSet(value).Lookup(nil, "ScrollMetadata") == nil && false {
+ 			value = nil
+ 		}
+ 		c.function(e, t, value)

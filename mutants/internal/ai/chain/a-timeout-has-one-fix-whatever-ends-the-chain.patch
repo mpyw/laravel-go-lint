@@ -1,0 +1,17 @@
+a Timeout has one fix whatever ends the chain
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..b0fb33d27f4a 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -103,7 +103,7 @@
+ 		return
+ 	}
+ 	words := "Timeout is never read by ai, so it limits nothing"
+-	if runs(pass.TypesInfo, stack) {
++	if true {
+ 		words += ": give Run a context from context.WithTimeout instead"
+ 	}
+ 	pass.Report(analysis.Diagnostic{Pos: c.sel.Sel.Pos(), End: c.expr.End(), Message: words})

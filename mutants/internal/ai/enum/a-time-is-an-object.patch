@@ -1,0 +1,17 @@
+a time is an object
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..fc478e82238b 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -347,7 +347,7 @@
+ 		return isByte(u.Elem())
+ 	}
+ 
+-	return isTime(t)
++	return false
+ }
+ 
+ // fix says what to change for a field of the type t, which no string passes. It is empty

@@ -1,0 +1,17 @@
+the Commands of any type registers commands
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/command/command.go b/internal/app/command/command.go
+index 7b94687d9732..078bc87f842a 100644
+--- a/internal/app/command/command.go
++++ b/internal/app/command/command.go
+@@ -250,7 +250,7 @@
+ 		return dispatch.Elements(info, lit)
+ 	}
+ 	call := n.(*ast.CallExpr)
+-	if fn := typeutil.StaticCallee(info, call); fn == nil || fn.FullName() != "(*go.laravel.com.Registrar).Commands" {
++	if fn := typeutil.StaticCallee(info, call); fn == nil {
+ 		return nil
+ 	}
+ 

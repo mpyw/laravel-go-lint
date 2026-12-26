@@ -1,0 +1,17 @@
+a list of any interface holds uploads
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/hint.go b/internal/validation/form/hint.go
+index d04f39d429dc..a163376c8bfe 100644
+--- a/internal/validation/form/hint.go
++++ b/internal/validation/form/hint.go
+@@ -51,7 +51,7 @@
+ 		return ""
+ 	case isUploadHint(t):
+ 		return "for an upload, use *web.Upload"
+-	case isList && isUploadHint(list.Elem()):
++	case isList && list != nil:
+ 		return "for uploads, use []*web.Upload"
+ 	}
+ 

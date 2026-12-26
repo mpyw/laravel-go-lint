@@ -1,0 +1,17 @@
+a query that a defer puts off is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..19c1592e33e9 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -198,7 +198,7 @@
+ 	var visit func(n ast.Node) bool
+ 	visit = func(n ast.Node) bool {
+ 		switch n := n.(type) {
+-		case *ast.DeferStmt:
++		case *ast.BadStmt:
+ 			// It runs after the loop.
+ 			return false
+ 		case *ast.FuncLit, *ast.GoStmt:

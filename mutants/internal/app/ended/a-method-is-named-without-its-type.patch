@@ -1,0 +1,17 @@
+a method is named without its type
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..d88f763c7476 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -301,7 +301,7 @@
+ 		if pointer, ok := t.(*types.Pointer); ok {
+ 			t = types.Unalias(pointer.Elem())
+ 		}
+-		name += t.(*types.Named).Obj().Name() + "."
++		_ = t
+ 	}
+ 
+ 	return name + fn.Name()

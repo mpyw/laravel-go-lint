@@ -1,0 +1,17 @@
+any function with a context is a transaction's
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..afc909c2605e 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -626,7 +626,7 @@
+ func opensTransaction(info *types.Info, call *ast.CallExpr) bool {
+ 	fn := typeutil.StaticCallee(info, call)
+ 
+-	return fn != nil && strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction")
++	return fn != nil && !strings.HasPrefix(fn.FullName(), "-") && len(call.Args) > 1
+ }
+ 
+ // run reports each call in fn that fails with a context that is over. Own is the

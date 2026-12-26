@@ -1,0 +1,17 @@
+SQL with more placeholders than values is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..8b70bbfbf145 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -77,7 +77,7 @@
+ 		}
+ 		// With another number of values, as when a comment holds a question mark,
+ 		// it isn't known which value a placeholder gets.
+-		if len(args) != len(lists) {
++		if len(args) > len(lists) {
+ 			return
+ 		}
+ 		for i, arg := range args {

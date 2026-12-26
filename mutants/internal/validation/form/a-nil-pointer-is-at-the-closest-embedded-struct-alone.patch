@@ -1,0 +1,17 @@
+a nil pointer is at the closest embedded struct alone
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..c353e72ea407 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -278,7 +278,7 @@
+ 		case !walksEmbed(f, st.Tag(i)):
+ 			continue
+ 		case inner == f.Type():
+-			if found, ended = authorizeOnNil(inner, filled, way...); ended {
++			if found, ended = authorizeOnNil(inner, filled, f.Origin()); ended {
+ 				return found, true
+ 			}
+ 			continue

@@ -1,0 +1,17 @@
+a transform tag may not be on a Sometimes
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..d49641e48c18 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -177,7 +177,7 @@
+ 			return true
+ 		}
+ 		seen = append(seen, t)
+-		inner := sometimesValue(t)
++		inner := types.Type(nil)
+ 		if inner == nil {
+ 			if readsText(t) {
+ 				return false

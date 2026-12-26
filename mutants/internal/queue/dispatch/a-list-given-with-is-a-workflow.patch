@@ -1,0 +1,17 @@
+a list given with ... is a workflow
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..df9fbf51b0e3 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -224,7 +224,7 @@
+ 		return
+ 	}
+ 	// A list that is given with ... is no value of its own.
+-	if taker.how == Listed && call.Ellipsis.IsValid() {
++	if false {
+ 		return
+ 	}
+ 	before := len(f.found)

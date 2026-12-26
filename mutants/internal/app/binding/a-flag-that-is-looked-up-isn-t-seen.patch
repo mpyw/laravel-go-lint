@@ -1,0 +1,17 @@
+a flag that is looked up isn't seen
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..3fb8c8d2f70f 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -15,7 +15,7 @@
+ 
+ // readers are the methods of a *flag.FlagSet that give the options that it holds, and
+ // so the variables that they are bound to.
+-var readers = []string{"Lookup", "Visit", "VisitAll"}
++var readers = []string{"Visit", "VisitAll"}
+ 
+ // Lost returns the first field that the method at decl, which takes a *flag.FlagSet,
+ // binds an option to, and that is certain to be lost. It returns nil when the receiver

@@ -1,0 +1,17 @@
+a hook may have type parameters
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/schema/hook.go b/internal/model/schema/hook.go
+index afb6a2b57cc6..2d360703435a 100644
+--- a/internal/model/schema/hook.go
++++ b/internal/model/schema/hook.go
+@@ -42,7 +42,7 @@
+ 		}
+ 		sig := sel.Obj().(*types.Func).Signature()
+ 		// reflect's MethodByName finds no method with type parameters.
+-		if sig.TypeParams().Len() > 0 || h.implementedBy(sig) {
++		if h.implementedBy(sig) {
+ 			continue
+ 		}
+ 		// reflect gives a method of *t the receiver as its first

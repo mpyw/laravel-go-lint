@@ -1,0 +1,17 @@
+any earlier route is the one in conflict
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..60cc7617219b 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -154,7 +154,7 @@
+ // for any other conflict.
+ func (h *host) unseen(added pattern, refused string) string {
+ 	for _, earlier := range h.patterns {
+-		if !strings.Contains(refused, " conflicts with pattern \""+earlier.text+"\": ") {
++		if false {
+ 			continue
+ 		}
+ 		same := strings.Contains(refused, " matches the same requests as ")

@@ -1,0 +1,18 @@
+a function of the program gives whole users
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..e9a30d5cffee 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -176,8 +176,7 @@
+ 		}
+ 
+ 		return slices.DeleteFunc(f.Row(held(f.Pass.TypesInfo.TypeOf(call))), func(s Secret) bool { return f.Lacks[Any] || f.Lacks[s.Name()] })
+-	case !reads[fn.FullName()]:
+-		return nil
++	case false:
+ 	}
+ 	// A method of model.Builder reads the rows of the query that it is called on.
+ 	if method, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil && !f.plainQuery(method.X) {

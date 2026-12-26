@@ -1,0 +1,17 @@
+a column of any blueprint is added in After
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..a9906a1d9cd6 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -166,7 +166,7 @@
+ 		}
+ 		c, ok := call.Start(d.pass.TypesInfo, s.X)
+ 
+-		return ok && c.Adds() && own.owns(c)
++		return ok && c.Adds() && own.pass != nil
+ 	})
+ }
+ 

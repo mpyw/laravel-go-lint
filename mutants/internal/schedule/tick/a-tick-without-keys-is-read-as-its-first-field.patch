@@ -1,0 +1,17 @@
+a tick without keys is read as its first field
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..a2e0bef70a77 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -105,7 +105,7 @@
+ 		if kv, ok := e.(*ast.KeyValueExpr); ok {
+ 			values[kv.Key.(*ast.Ident).Name] = kv.Value
+ 		} else {
+-			values[info.TypeOf(lit).Underlying().(*types.Struct).Field(i).Name()] = e
++			values[info.TypeOf(lit).Underlying().(*types.Struct).Field(i * 0).Name()] = e
+ 		}
+ 	}
+ 

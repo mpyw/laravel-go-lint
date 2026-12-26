@@ -1,0 +1,17 @@
+a pointer to an action has a name of its own
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..066962a138c9 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -271,7 +271,7 @@
+ 		return r.names[jobtype.Method(t, naming).FullName()]
+ 	}
+ 
+-	return strings.TrimPrefix(jobtype.Name(t), "*")
++	return strings.TrimPrefix(jobtype.Name(t), "")
+ }
+ 
+ // use adds the action e, when its type has a name, and the name that Slack gets is known.

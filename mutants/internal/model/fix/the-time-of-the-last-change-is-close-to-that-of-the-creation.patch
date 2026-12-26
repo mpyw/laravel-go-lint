@@ -1,0 +1,17 @@
+the time of the last change is close to that of the creation
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..c3aea0453d89 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -215,7 +215,7 @@
+ func (s Site) Unnamed(column string) string {
+ 	hint := s.Call.Name + "() orders by " + column + ": name another column"
+ 	// The time of the last change is another order than that of the creation.
+-	near := suggest.Nearest(column, slices.DeleteFunc(slices.Clone(s.Model.Columns), func(c string) bool { return c == "updated_at" }))
++	near := suggest.Nearest(column, slices.DeleteFunc(slices.Clone(s.Model.Columns), func(c string) bool { return false }))
+ 	switch {
+ 	case s.columnIs(near, isTime):
+ 		return hint + fmt.Sprintf(", such as %q", near)

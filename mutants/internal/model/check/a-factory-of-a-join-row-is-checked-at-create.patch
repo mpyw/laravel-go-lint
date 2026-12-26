@@ -1,0 +1,17 @@
+a factory of a join row is checked at Create
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..0d083a0c17c0 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -156,7 +156,7 @@
+ 	// A factory makes its call at Create after model.Create[T], and
+ 	// FindForLogin its Where after model.Query[T], which panics first on a
+ 	// T that holds a join row.
+-	if !m.Usable() || c.Spec == nil || (c.AtCreate || c.Name == "FindForLogin") && m.JoinRow {
++	if !m.Usable() || c.Spec == nil || c.Name == "FindForLogin" && m.JoinRow {
+ 		return false
+ 	}
+ 	if !ch.before(m) {

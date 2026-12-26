@@ -1,0 +1,17 @@
+a layout with a part of a date is reported
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/layout.go b/internal/validation/argument/layout.go
+index 3a55fc697aef..be8e69271ced 100644
+--- a/internal/validation/argument/layout.go
++++ b/internal/validation/argument/layout.go
+@@ -29,7 +29,7 @@
+ 			return ""
+ 		}
+ 		layout := constant.StringVal(value)
+-		if !datelayout.Plain(layout) {
++		if false && !datelayout.Plain(layout) {
+ 			return ""
+ 		}
+ 		texts = append(texts, fmt.Sprintf("%#q", layout))

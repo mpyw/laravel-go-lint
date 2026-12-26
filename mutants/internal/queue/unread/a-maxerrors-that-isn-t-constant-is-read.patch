@@ -1,0 +1,17 @@
+a MaxErrors that isn't constant is read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/unread/unread.go b/internal/queue/unread/unread.go
+index 5831438cfe48..24ee94d4b30f 100644
+--- a/internal/queue/unread/unread.go
++++ b/internal/queue/unread/unread.go
+@@ -72,7 +72,7 @@
+ 	if field := fields["MaxErrors"]; field != nil {
+ 		// One error is what a single try allows.
+ 		value := pass.TypesInfo.Types[field.Value].Value
+-		if value != nil && constant.Compare(value, token.GTR, constant.MakeInt64(1)) {
++		if constant.Compare(value, token.GTR, constant.MakeInt64(1)) {
+ 			pass.ReportRangef(field, maxErrors, value.ExactString())
+ 		}
+ 	}

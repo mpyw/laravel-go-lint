@@ -1,0 +1,16 @@
+a title template in a select isn't read
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index 9d55454010d5..b983be4f1738 100644
+--- a/internal/web/title/title.go
++++ b/internal/web/title/title.go
+@@ -35,7 +35,6 @@
+ 		case *ast.CaseClause:
+ 			list = n.Body
+ 		case *ast.CommClause:
+-			list = n.Body
+ 		}
+ 		for i, stmt := range list {
+ 			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {

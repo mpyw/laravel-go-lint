@@ -1,0 +1,17 @@
+an upload rule that passes has a want
+
+Check: cd testdata && go test -count=1 -run TestAnUploadRuleFailsOnAList ./oracle
+
+diff --git a/testdata/validation/upload/upload.go b/testdata/validation/upload/upload.go
+index fa38853999ec..bbd91b5689b0 100644
+--- a/testdata/validation/upload/upload.go
++++ b/testdata/validation/upload/upload.go
+@@ -207,7 +207,7 @@
+ 	},
+ 	func(r *web.Request) (validation.Errors, error) {
+ 		var f post
+-		return sent(r.ValidateInto(&f, rule.Field(&f.Docs, rule.Each(rule.Image))))
++		return sent(r.ValidateInto(&f, rule.Field(&f.Docs, rule.Each(rule.Image)))) // want `fails`
+ 	},
+ 	func(r *web.Request) (validation.Errors, error) {
+ 		var f post

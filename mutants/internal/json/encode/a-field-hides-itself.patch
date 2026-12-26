@@ -1,0 +1,17 @@
+a field hides itself
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..2bd7bb040c5d 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -659,7 +659,7 @@
+ 	var out []field
+ 	for _, f := range fields {
+ 		hidden := slices.ContainsFunc(fields, func(g field) bool {
+-			return g.name == f.name && !slices.Equal(g.index, f.index) && g.hides(f)
++			return g.name == f.name && g.hides(f)
+ 		})
+ 		if !hidden {
+ 			out = append(out, f)

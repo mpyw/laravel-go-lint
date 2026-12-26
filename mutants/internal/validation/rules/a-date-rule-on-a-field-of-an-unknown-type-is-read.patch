@@ -1,0 +1,17 @@
+a date rule on a field of an unknown type is read
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..08deefd6c41f 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -63,7 +63,7 @@
+ 			want &= held
+ 		}
+ 	}
+-	if value == nil || read&want != 0 {
++	if read&want != 0 {
+ 		return
+ 	}
+ 	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}

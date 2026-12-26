@@ -1,0 +1,17 @@
+a function that is called at once is given to one
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/entry/entry.go b/internal/appcontext/entry/entry.go
+index dcbb4b2f9fa9..1cdf8006ae7c 100644
+--- a/internal/appcontext/entry/entry.go
++++ b/internal/appcontext/entry/entry.go
+@@ -109,7 +109,7 @@
+ 		return ""
+ 	}
+ 	fn := typeutil.StaticCallee(pass.TypesInfo, opener)
+-	if fn == nil || !strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction") {
++	if !strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction") {
+ 		return ""
+ 	}
+ 	own := work.Type.Params.List[0].Names

@@ -1,0 +1,17 @@
+a struct in a Sometimes has a field that For finds
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..020041e8b87d 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -273,7 +273,7 @@
+ // HasComparedField reports whether t is a struct with a field that validation.For finds
+ // in it, and whose value a database rule compares.
+ func HasComparedField(t types.Type) bool {
+-	return isPlain(t) && slices.ContainsFunc(indexFields(t, indexed{}), func(f indexed) bool {
++	return slices.ContainsFunc(indexFields(unwrap(t), indexed{}), func(f indexed) bool {
+ 		ok, _ := Compares(f.v.Type())
+ 
+ 		return ok

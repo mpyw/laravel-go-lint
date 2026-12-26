@@ -1,0 +1,17 @@
+any pointer field is the one that the source goes through
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..2225e69ec422 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -76,7 +76,7 @@
+ 		if !ok || !isStruct(p.Elem()) {
+ 			continue
+ 		}
+-		if slices.Equal(f.index, at.through) {
++		if at.through != nil {
+ 			return nil, schema.TypeWords("cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When", t.Type, f.path, p.Elem()), p.Elem()
+ 		}
+ 		// For names the first of its pointers whose struct holds the address.

@@ -1,0 +1,17 @@
+a variable's declaration isn't read
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..2bedff838ab2 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -224,7 +224,7 @@
+ 			}
+ 		case *ast.ValueSpec:
+ 			for i, value := range n.Values {
+-				assign(n.Names[i], value)
++				_, _ = i, value
+ 			}
+ 		case *ast.AssignStmt:
+ 			if len(n.Lhs) != len(n.Rhs) {

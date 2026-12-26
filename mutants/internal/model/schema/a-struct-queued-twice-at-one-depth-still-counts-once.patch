@@ -1,0 +1,17 @@
+a struct queued twice at one depth still counts once
+
+Check: go test -tags leanmodel -count=1 -run TestFieldByNameAgreesWithLean ./internal/model/schema
+
+diff --git a/internal/model/schema/column.go b/internal/model/schema/column.go
+index 54c27b745462..de58b573226a 100644
+--- a/internal/model/schema/column.go
++++ b/internal/model/schema/column.go
+@@ -253,7 +253,7 @@
+ 					continue
+ 				}
+ 				if k := slices.IndexFunc(next, func(n scan) bool { return types.Identical(n.typ, inner) }); k >= 0 {
+-					nextCount[k] = 2
++					nextCount[k] = 1
+ 					continue
+ 				}
+ 				if nextCount == nil {

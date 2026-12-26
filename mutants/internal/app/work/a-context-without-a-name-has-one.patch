@@ -1,0 +1,17 @@
+a context without a name has one
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..3701d75cadb6 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -838,7 +838,7 @@
+ 
+ // unnamed reports whether a function can't use its parameter own.
+ func unnamed(own *ast.Field) bool {
+-	return len(own.Names) == 0 || own.Names[0].Name == "_"
++	return own.Names[0].Name == "_"
+ }
+ 
+ // called names the call that fails, and the function of the application that

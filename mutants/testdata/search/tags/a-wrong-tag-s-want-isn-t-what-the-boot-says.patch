@@ -1,0 +1,17 @@
+a wrong tag's want isn't what the boot says
+
+Check: cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle
+
+diff --git a/testdata/search/tags/tags.go b/testdata/search/tags/tags.go
+index 2522225ec80e..7fb30b9ce471 100644
+--- a/testdata/search/tags/tags.go
++++ b/testdata/search/tags/tags.go
+@@ -150,7 +150,7 @@
+ 			ID    int64
+ 			Votes int64 `search:"text"`
+ 		}
+-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Votes is tagged to match text, but it's a int64: tag a string field`
++		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Votes is tagged to match text, but it's a int64: tag a text field`
+ 	},
+ 	func() laravel.Options {
+ 		type Post struct {

@@ -1,0 +1,18 @@
+a step on another goroutine suspends the run
+
+Operations of a run on another goroutine.
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..540a99ca7afd 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -35,7 +35,6 @@
+ 
+ // suspending are the operations that may suspend the run, each with what to do instead.
+ var suspending = map[string]string{
+-	run + "Step":                        step,
+ 	run + "Do":                          step,
+ 	run + "Sleep":                       call,
+ 	run + "SleepUntil":                  call,

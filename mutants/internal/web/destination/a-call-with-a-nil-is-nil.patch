@@ -1,0 +1,17 @@
+a call with a nil is nil
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..2e5125feb556 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -83,7 +83,7 @@
+ // isNil reports whether e is nil, or a conversion of it, as (*Form)(nil).
+ func isNil(info *types.Info, e ast.Expr) bool {
+ 	call, ok := ast.Unparen(e).(*ast.CallExpr)
+-	if ok && info.Types[call.Fun].IsType() {
++	if ok && len(call.Args) > 0 {
+ 		e = call.Args[0]
+ 	}
+ 

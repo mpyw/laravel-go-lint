@@ -1,0 +1,17 @@
+a list of the root of a disk names no file
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..9ede69296139 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -62,7 +62,7 @@
+ 	"Directories":                {{1, orRoot}},
+ 	"DirectoryExists":            {{1, file}},
+ 	"Exists":                     {{1, file}},
+-	"Files":                      {{1, orRoot}},
++	"Files":                      {{1, file}},
+ 	"Get":                        {{1, file}},
+ 	"GetWithLimit":               {{1, file}},
+ 	"JSON":                       {{1, file}},

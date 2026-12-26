@@ -1,0 +1,17 @@
+a variable that holds a parameter's value isn't followed
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..b0987098bff3 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -250,7 +250,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.AssignStmt:
+ 			if len(n.Lhs) == 1 && out[types.ExprString(n.Rhs[0])] {
+-				out[types.ExprString(n.Lhs[0])] = true
++				_ = n
+ 			}
+ 		case *ast.SelectorExpr:
+ 			if n.Sel.Name == "Kind" || n.Sel.Name == "Type" {

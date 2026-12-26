@@ -1,0 +1,17 @@
+db.Rows without a column is right
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..e7285f055a59 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -58,7 +58,7 @@
+ 	default:
+ 		return rows, schema.TypeWords(sliceFormat, t)
+ 	}
+-	if len(columns) == 0 {
++	if len(columns) == 0 && false {
+ 		return rows, emptyWords
+ 	}
+ 	if p, ok := row.Underlying().(*types.Pointer); ok {

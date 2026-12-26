@@ -1,0 +1,17 @@
+the want of a transform tag isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/binding/binding.go b/testdata/web/binding/binding.go
+index 4fa9c5f08950..45eca8ff92af 100644
+--- a/testdata/web/binding/binding.go
++++ b/testdata/web/binding/binding.go
+@@ -287,7 +287,7 @@
+ 	},
+ 	func(r *web.Request) {
+ 		type form struct {
+-			Age int `json:"age" transform:"lowercase"` // want `field age on binding\.form has transform "lowercase", which only supports string fields \(or pointers, Sometimes, slices, arrays, or maps of strings\), not int`
++			Age int `json:"age" transform:"lowercase"` // want `field age on binding\.form has transform "lowercase", which only takes string fields \(or pointers, Sometimes, slices, arrays, or maps of strings\), not int`
+ 		}
+ 		_, _ = r.Query[form]()
+ 	},

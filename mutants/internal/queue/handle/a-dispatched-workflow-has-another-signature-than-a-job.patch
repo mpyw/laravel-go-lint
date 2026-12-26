@@ -1,0 +1,17 @@
+a dispatched workflow has another signature than a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
+index f3eb3e1f4615..5b6bdc085ebb 100644
+--- a/internal/queue/handle/handle.go
++++ b/internal/queue/handle/handle.go
+@@ -45,7 +45,7 @@
+ 	source := jobtype.Source(jobtype.Handle, jobtype.HandleSignature)
+ 	declare := func() string { return jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source) }
+ 	switch {
+-	case jobtype.IsWorkflow(t):
++	case false:
+ 		return "its Handle method is a workflow's: " + jobtype.Or("start it with workflow.Start", declare())
+ 	case jobtype.Signature(t, jobtype.Handle) != "":
+ 		return jobtype.Because("its Handle method has another signature than the queue's", declare())

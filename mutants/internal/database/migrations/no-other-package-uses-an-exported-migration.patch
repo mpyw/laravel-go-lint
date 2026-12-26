@@ -1,0 +1,17 @@
+no other package uses an exported migration
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..8e92a158113d 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -74,7 +74,7 @@
+ 			holds[at] = append(holds[at], name)
+ 		}
+ 		// Another package may use an exported name.
+-		if obj.Exported() {
++		if false {
+ 			used[at] = true
+ 		}
+ 	}

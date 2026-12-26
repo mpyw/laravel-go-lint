@@ -1,0 +1,16 @@
+the table lacks a function
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/table.go b/internal/appcontext/table/table.go
+index 8bdccb30262c..962d35e8909f 100644
+--- a/internal/appcontext/table/table.go
++++ b/internal/appcontext/table/table.go
+@@ -94,7 +94,6 @@
+ 	"go.laravel.com/cache.PutMany":                            "cache.PutMany",
+ 	"go.laravel.com/cache.Remember":                           "cache.Remember",
+ 	"go.laravel.com/cache.Touch":                              "cache.Touch",
+-	"go.laravel.com/config.From":                              "config.From",
+ 	"go.laravel.com/crypt.Decrypt":                            "crypt.Decrypt",
+ 	"go.laravel.com/crypt.DecryptString":                      "crypt.DecryptString",
+ 	"go.laravel.com/crypt.Encrypt":                            "crypt.Encrypt",

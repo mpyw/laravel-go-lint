@@ -1,0 +1,17 @@
+a channel is named encrypted- twice
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..53b267517214 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -71,7 +71,7 @@
+ 	// (routing/channels.go:206).
+ 	if r.Private && strings.HasPrefix(r.Text, encrypted) {
+ 		name := r.Text
+-		for strings.HasPrefix(name, encrypted) {
++		if strings.HasPrefix(name, encrypted) {
+ 			name = strings.TrimPrefix(name, encrypted)
+ 		}
+ 		if problem(name) != "" {

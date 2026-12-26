@@ -1,0 +1,17 @@
+a stream that is set again is its first
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..78aa9fb14517 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -246,7 +246,7 @@
+ 	ast.Inspect(c.body, func(n ast.Node) bool {
+ 		if s, ok := n.(*ast.AssignStmt); ok && s.Tok == token.DEFINE && len(s.Lhs) == len(s.Rhs) {
+ 			for i, lhs := range s.Lhs {
+-				if id, ok := lhs.(*ast.Ident); ok && c.pass.TypesInfo.Defs[id] == v && !variable.Changed(c.pass.TypesInfo, c.body, v, s) {
++				if id, ok := lhs.(*ast.Ident); ok && c.pass.TypesInfo.Defs[id] == v {
+ 					value = ast.Unparen(s.Rhs[i])
+ 				}
+ 			}

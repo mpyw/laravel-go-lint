@@ -1,0 +1,17 @@
+every embedded pointer has an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..17e66025e41d 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -282,7 +282,7 @@
+ 				return found, true
+ 			}
+ 			continue
+-		case !holdsAuthorize(inner, nil):
++		case false:
+ 			continue
+ 		default:
+ 			found = &Problem{Type: t, Web: nilPointer, args: []any{inner, t, inner}, embed: f, Places: way}

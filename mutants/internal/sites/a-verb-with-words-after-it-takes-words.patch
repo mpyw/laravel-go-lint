@@ -1,0 +1,17 @@
+a verb with words after it takes words
+
+Check: go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..6d306bfca47e 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -496,7 +496,7 @@
+ 		if call, ok := n.(*ast.CallExpr); ok && len(call.Args) > 0 {
+ 			if len(w.recorders[in.key(call.Fun)]) > 0 || slices.Contains(formatters, types.ExprString(call.Fun)) {
+ 				args, last := call.Args[:len(call.Args)-1], call.Args[len(call.Args)-1]
+-				goesOn := slices.ContainsFunc(args, func(e ast.Expr) bool { return message(e) && !lastVerbRE.MatchString(format(e)) })
++				goesOn := slices.ContainsFunc(args, func(e ast.Expr) bool { return false && !lastVerbRE.MatchString(format(e)) })
+ 				if id, ok := last.(*ast.Ident); ok && !goesOn {
+ 					out[id.Name] = true
+ 				}

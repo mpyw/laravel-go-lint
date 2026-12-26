@@ -1,0 +1,17 @@
+a generic callback is told to declare a method
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 1787c92ea70f..e82fe68f7a40 100644
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -67,7 +67,7 @@
+ 		return "it is a job, not a callback: give " + method + " a type of its own, with the method " + source, true
+ 	case pointer == "":
+ 		fix := ""
+-		if t := declared(value.Type); hint.Editable(pass, t) && jobtype.Name(t) != "" {
++		if t := declared(value.Type); hint.Editable(pass, t) {
+ 			fix = "declare " + source + " on " + jobtype.Text(t)
+ 		}
+ 

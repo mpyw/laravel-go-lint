@@ -1,0 +1,17 @@
+a function that gets m keeps the defaults
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..58aadbb59aba 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -309,7 +309,7 @@
+ 				use(n.X)
+ 			}
+ 		case *ast.Ident:
+-			known = known && (pass.TypesInfo.Uses[n] != param || used[n])
++			known = known && (pass.TypesInfo.Uses[n] != param || used[n] || true)
+ 		}
+ 		stack = append(stack, n)
+ 

@@ -1,0 +1,17 @@
+any generic event is the model package's
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..0a8bd4f4e5c7 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -139,7 +139,7 @@
+ 				pass.ReportRangef(l.At, "the listener for %s never runs, since the auth package dispatches %s", given.Name(l.Event), words)
+ 			}
+ 		}
+-		if !ok || !modelEvents[jobtype.Spell(event)] {
++		if !ok || !modelEvents[jobtype.Spell(event)] && false {
+ 			continue
+ 		}
+ 		model := pointee(event.TypeArgs().At(0))

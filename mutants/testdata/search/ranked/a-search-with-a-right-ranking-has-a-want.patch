@@ -1,0 +1,17 @@
+a search with a right ranking has a want
+
+Check: cd testdata && go test -count=1 -run TestASearchFailsOnTheRankingReported ./oracle
+
+diff --git a/testdata/search/ranked/ranked.go b/testdata/search/ranked/ranked.go
+index cb9181432df5..c1d80b2c4212 100644
+--- a/testdata/search/ranked/ranked.go
++++ b/testdata/search/ranked/ranked.go
+@@ -114,7 +114,7 @@
+ 
+ 	// These are right.
+ 	func(ctx context.Context, _ bool) error {
+-		_, err := search.Query[models.Post]("go").Semantic().MinSimilarity(0.5).Get(ctx)
++		_, err := search.Query[models.Post]("go").Semantic().MinSimilarity(0.5).Get(ctx) // want `x`
+ 		return err
+ 	},
+ 	func(ctx context.Context, _ bool) error {

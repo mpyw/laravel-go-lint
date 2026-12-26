@@ -1,0 +1,17 @@
+an option may come after a format
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..432ee2fd91c8 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -706,7 +706,7 @@
+ 	given := map[string]bool{}
+ 	for _, option := range strings.Split(rest, ",") {
+ 		key, _, _ := strings.Cut(option, ":")
+-		if given[key] || o.format {
++		if given[key] {
+ 			return o, false
+ 		}
+ 		given[key] = true

@@ -1,0 +1,17 @@
+a channel's parameter with a colon names a field
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.go
+index a328b5fc46c6..4329df1d8c53 100644
+--- a/internal/event/pattern/pattern.go
++++ b/internal/event/pattern/pattern.go
+@@ -127,7 +127,7 @@
+ 		name, closed := strings.CutSuffix(name, "}")
+ 		if !closed || !uri.Nameable(name) || seen[name] {
+ 			words := fmt.Sprintf("the broadcast channel %s has an invalid or repeated parameter %s", pattern, part)
+-			if field, by, ok := strings.Cut(name, ":"); ok && closed && uri.Nameable(field) && uri.Nameable(by) && !seen[field] {
++			if field, by, ok := strings.Cut(name, ":"); ok && closed && uri.Nameable(field) && !seen[field] {
+ 				fix := "write {" + field + "}"
+ 				// A type is no column.
+ 				if types.Universe.Lookup(by) == nil && by != "integer" && by != "number" {

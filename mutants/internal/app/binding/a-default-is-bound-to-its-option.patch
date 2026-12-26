@@ -1,0 +1,17 @@
+a default is bound to its option
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..8f3912a97ddd 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -121,7 +121,7 @@
+ func isAddress(cur inspector.Cursor) bool {
+ 	unary, ok := cur.Node().(*ast.UnaryExpr)
+ 
+-	return ok && unary.Op == token.AND
++	return ok && unary.Op != token.ARROW
+ }
+ 
+ // isRead reports whether the field at cur is there for its value, such as a default,

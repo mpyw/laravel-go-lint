@@ -1,0 +1,17 @@
+a method that takes an embedding has no place
+
+Check: go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/embedding
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..2b9ef36f2b4d 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -23,7 +23,7 @@
+ // coerceVectorInput, the place of that value. TestPlacesAreTheFrameworks
+ // reads them from the framework's source.
+ var places = map[string]map[string]int{
+-	call.Query:   {"WhereVectorSimilarTo": 1, "OrderByVectorDistance": 1},
++	call.Query:   {"WhereVectorSimilarTo": 1},
+ 	call.Builder: {"WhereVectorSimilarTo": 1, "OrderByVectorDistance": 1},
+ }
+ 

@@ -1,0 +1,16 @@
+a time it can't read doesn't silence the task
+
+Check: go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..2b44419a2614 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -399,7 +399,6 @@
+ 
+ func (st *state) time(call int, s maybe[string], writes bool) {
+ 	if !s.known {
+-		st.failWith(silentFail, problem{}, 0)
+ 		if writes {
+ 			st.fields[0], st.fields[1] = val{maybe[string]{}, call}, val{maybe[string]{}, call}
+ 		}

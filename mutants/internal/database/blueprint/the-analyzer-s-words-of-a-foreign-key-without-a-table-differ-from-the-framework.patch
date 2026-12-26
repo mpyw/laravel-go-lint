@@ -1,0 +1,17 @@
+the analyzer's words of a foreign key without a table differ from the framework's
+
+Check: go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..b49b59670565 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -33,7 +33,7 @@
+ 	fixedFormat   = "Fixed is for Binary columns, but `%s` isn't one"
+ 	changeFormat  = "the column `%s` can't change in Create, which makes a new table: use Alter"
+ 	indexFormat   = "an index on `%s` needs at least one column"
+-	foreignFormat = "the foreign key `%s` references no table: call References or Constrained"
++	foreignFormat = "the foreign key `%s` references no table: call References"
+ )
+ 
+ // Ours, of a place in a new table, with the method's name and what to do.

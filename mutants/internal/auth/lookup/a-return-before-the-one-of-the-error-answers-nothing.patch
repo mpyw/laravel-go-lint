@@ -1,0 +1,16 @@
+a return before the one of the error answers nothing
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..dc1110f40db8 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -493,7 +493,6 @@
+ 	ast.Inspect(stmt, func(n ast.Node) bool {
+ 		switch n.(type) {
+ 		case *ast.ReturnStmt, *ast.BranchStmt, *ast.LabeledStmt:
+-			may = true
+ 		}
+ 
+ 		return true

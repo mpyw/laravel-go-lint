@@ -1,0 +1,17 @@
+a Rules method may give two results
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..3ac771c3571c 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -668,7 +668,7 @@
+ 		return false
+ 	}
+ 	if params.Len() == 0 {
+-		return results.Len() == 1
++		return true
+ 	}
+ 
+ 	return w.request && params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 2 && isError(results.At(1).Type())

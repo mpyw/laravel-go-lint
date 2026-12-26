@@ -1,0 +1,17 @@
+the analyzer's words of db.Rows differ from the framework's
+
+Check: go test -count=1 -run TestWordsAreTheFrameworks ./internal/database/rows
+
+diff --git a/internal/database/rows/rows.go b/internal/database/rows/rows.go
+index 0a5e5a1caf00..25b6546896a5 100644
+--- a/internal/database/rows/rows.go
++++ b/internal/database/rows/rows.go
+@@ -23,7 +23,7 @@
+ const (
+ 	sliceFormat  = "Rows needs a slice, but it was given %s"
+ 	emptyWords   = "Rows needs at least one row and one column"
+-	columnFormat = "Rows was given %s, which has no field for the column %s"
++	columnFormat = "Rows was given %s, without a field for the column %s"
+ 	rowFormat    = "Rows needs rows that are structs or db.Values, but it was given %s"
+ )
+ 

@@ -1,0 +1,17 @@
+a function that is no argument is a call's
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..ed985fbd37be 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -462,7 +462,7 @@
+ 				c.background = info.Defs[own.Names[0]].(*types.Var)
+ 			}
+ 		case *ast.FuncLit:
+-			call, _ := stack[i-1].(*ast.CallExpr)
++			call, _ := stack[max(i-3, 0)].(*ast.CallExpr)
+ 			switch {
+ 			case c.body == nil:
+ 				c.body = n.Body

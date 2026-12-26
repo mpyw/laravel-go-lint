@@ -1,0 +1,17 @@
+a function that names the column doesn't know it
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..bc6d0afd8ade 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -275,7 +275,7 @@
+ 	ast.Inspect(decl, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.BasicLit:
+-			found = found || strings.Contains(n.Value, column)
++			found = found || n == nil
+ 		case *ast.Ident:
+ 			found = found || n.Name == field
+ 		}

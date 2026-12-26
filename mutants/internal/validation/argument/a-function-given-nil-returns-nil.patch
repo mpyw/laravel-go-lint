@@ -1,0 +1,15 @@
+a function given nil returns nil
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/moment.go b/internal/validation/argument/moment.go
+index f7beae2cf68e..f3ec9a5a212f 100644
+--- a/internal/validation/argument/moment.go
++++ b/internal/validation/argument/moment.go
+@@ -97,5 +97,5 @@
+ func momentIsNilPointer(info *types.Info, e ast.Expr) bool {
+ 	call, ok := e.(*ast.CallExpr)
+ 
+-	return ok && info.Types[call.Fun].IsType() && info.Types[call.Args[0]].IsNil()
++	return ok && info.Types[call.Args[0]].IsNil()
+ }

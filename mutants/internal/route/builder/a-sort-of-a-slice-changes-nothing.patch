@@ -1,0 +1,17 @@
+a sort of a slice changes nothing
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..f64ad507d26a 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -713,7 +713,7 @@
+ 	"mime":                   {"AddExtensionType"},
+ 	"path/filepath":          {"Abs", "EvalSymlinks", "Glob", "Walk"},
+ 	"reflect":                {"Copy", "Select", "Swapper"},
+-	"slices":                 {"Compact", "Delete", "Insert", "Replace", "Reverse", "Sort"},
++	"slices":                 {"Compact", "Delete", "Insert", "Replace", "Reverse"},
+ 	"time":                   {"After", "NewTicker", "NewTimer", "Sleep", "Tick"},
+ }
+ 

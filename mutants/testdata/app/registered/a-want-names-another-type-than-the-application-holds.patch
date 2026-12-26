@@ -1,0 +1,17 @@
+a want names another type than the application holds
+
+Check: cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle
+
+diff --git a/testdata/app/registered/registered.go b/testdata/app/registered/registered.go
+index 7f65d0ebafe4..ac6816dd67d0 100644
+--- a/testdata/app/registered/registered.go
++++ b/testdata/app/registered/registered.go
+@@ -65,7 +65,7 @@
+ 	func() func(env *config.Env, app *laravel.App) any {
+ 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Books](ctx) }
+ 
+-		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since newBooks returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Books: declare newBooks to return registered\.Books, not \*registered\.Books$`
++		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since newBooks returns a pointer and laravel\.BuildServices adds another, which makes a \*registered\.Books: declare newBooks to return registered\.Books, not \*registered\.Books$`
+ 	},
+ 	// The code that asks is in the package of the type.
+ 	func() func(env *config.Env, app *laravel.App) any {

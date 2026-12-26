@@ -1,0 +1,17 @@
+a batch that is added to a chain is in a batch
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/nested/nested.go b/internal/queue/nested/nested.go
+index 52293d352e8b..25af0b8c617a 100644
+--- a/internal/queue/nested/nested.go
++++ b/internal/queue/nested/nested.go
+@@ -78,7 +78,7 @@
+ 	case "AddToBatch":
+ 		report(pass, group, batchInBatch, instead(pass, group, method, "batch"))
+ 	case "NewChain", "Chain", "Then":
+-		if inMember(group, groups) {
++		if inMember(group, groups) || true {
+ 			report(pass, group, batchInMember, "")
+ 		}
+ 	case "PrependToChain", "AppendToChain":

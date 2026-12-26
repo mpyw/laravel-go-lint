@@ -1,0 +1,17 @@
+a request is live after its cleanup
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..4f6a795568db 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -785,7 +785,7 @@
+ 	switch {
+ 	case from == nil && given.Joins && len(c.over) > 0:
+ 		return ""
+-	case from != nil && c.serves() && ended.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
++	case from != nil && ended.Is(from.Type(), ended.Request) && variable.Seen(c.pass, from, given.Arg.Pos()):
+ 		return "use " + from.Name() + " instead"
+ 	}
+ 

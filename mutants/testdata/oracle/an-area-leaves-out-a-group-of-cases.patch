@@ -1,0 +1,18 @@
+an area leaves out a group of cases
+
+Check: cd testdata && go test -count=1 ./oracle
+
+diff --git a/testdata/oracle/database_test.go b/testdata/oracle/database_test.go
+index eeede31c8b65..39599c7366ac 100644
+--- a/testdata/oracle/database_test.go
++++ b/testdata/oracle/database_test.go
+@@ -69,8 +69,7 @@
+ 		"database/operator.Panics":     operator.Panics,
+ 		"database/list.Queries":        list.Queries,
+ 		"database/list.Builders":       list.Builders,
+-		"database/list.Ins":            list.Ins,
+-		"database/list.Panics":         list.Panics,
++				"database/list.Panics":         list.Panics,
+ 		"database/embedding.Queries":   embedding.Queries,
+ 		"database/embedding.Builders":  embedding.Builders,
+ 		"database/embedding.Panics":    embedding.Panics,

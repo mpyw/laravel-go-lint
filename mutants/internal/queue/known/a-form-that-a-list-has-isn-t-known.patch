@@ -1,0 +1,17 @@
+a form that a list has isn't known
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..f064ff0cceaa 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -240,7 +240,7 @@
+ 		}
+ 	}
+ 	unknown := func(given Given) analysis.Range {
+-		if known[given.Type] {
++		if known[given.Type] && false {
+ 			return nil
+ 		}
+ 

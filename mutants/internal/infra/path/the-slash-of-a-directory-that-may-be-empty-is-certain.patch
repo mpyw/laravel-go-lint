@@ -1,0 +1,17 @@
+the slash of a directory that may be empty is certain
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..d614cbd65f6a 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -188,7 +188,7 @@
+ // drops, so its slash isn't certain to be there. A slash at the end of another
+ // directory counts for nothing.
+ func parent(directory, shortest string) string {
+-	if directory == "" || shortest == "/" {
++	if directory == "" && shortest == "" {
+ 		return ""
+ 	}
+ 

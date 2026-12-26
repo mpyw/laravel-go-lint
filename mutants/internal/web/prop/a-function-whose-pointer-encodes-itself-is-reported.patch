@@ -1,0 +1,17 @@
+a function whose pointer encodes itself is reported
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..577eb99442a0 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -352,7 +352,7 @@
+ // with methods may encode itself.
+ func neverCalled(t types.Type) bool {
+ 	sig, ok := t.Underlying().(*types.Signature)
+-	if !ok || types.NewMethodSet(types.NewPointer(t)).Len() > 0 {
++	if !ok || types.NewMethodSet(t).Len() > 0 {
+ 		return false
+ 	}
+ 

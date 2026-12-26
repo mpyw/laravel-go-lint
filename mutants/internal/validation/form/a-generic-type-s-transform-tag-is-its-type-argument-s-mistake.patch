@@ -1,0 +1,17 @@
+a generic type's transform tag is its type argument's mistake
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..a76f1ce97793 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -139,7 +139,7 @@
+ func (at bindField) declaredBy(o types.Object) bool {
+ 	d := bindWalk{declared: true}
+ 	if o == at.way[0] {
+-		d.visitField(inputField{v: o.(*types.Var), tag: at.tag}, bindField{owner: at.owner, way: at.way[:1]})
++		d.visitField(inputField{v: o.(*types.Var)}, bindField{owner: at.owner, way: at.way[:1]})
+ 	} else {
+ 		d.visit(o.Type(), bindField{})
+ 	}

@@ -1,0 +1,17 @@
+any list of laravel.Options lists models
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/list/list.go b/internal/search/list/list.go
+index 12c685e82f21..d1cd57243fb6 100644
+--- a/internal/search/list/list.go
++++ b/internal/search/list/list.go
+@@ -68,7 +68,7 @@
+ 	var out []ast.Expr
+ 	for _, element := range lit.Elts {
+ 		field, ok := element.(*ast.KeyValueExpr)
+-		if !ok || field.Key.(*ast.Ident).Name != "Searchable" {
++		if !ok {
+ 			continue
+ 		}
+ 		list, ok := ast.Unparen(field.Value).(*ast.CompositeLit)

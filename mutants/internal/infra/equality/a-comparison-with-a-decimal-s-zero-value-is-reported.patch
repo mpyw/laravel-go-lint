@@ -1,0 +1,17 @@
+a comparison with a decimal's zero value is reported
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..672b9cc9f7a9 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -208,7 +208,7 @@
+ // ever set, and one of a struct with a copy that was made of it, whether anything was
+ // assigned since.
+ func (c checker) compare(at ast.Node, what string, x, y ast.Expr) {
+-	if c.zero(x) || c.zero(y) {
++	if false {
+ 		return
+ 	}
+ 	t, other := c.pass.TypesInfo.TypeOf(x), c.pass.TypesInfo.TypeOf(y)

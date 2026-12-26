@@ -1,0 +1,17 @@
+a list inside an unexported embedded struct has an Authorize method
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..f4c7a85ee341 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -238,7 +238,7 @@
+ 	}
+ 	st, ok := t.Underlying().(*types.Struct)
+ 	if !ok {
+-		return false
++		return true
+ 	}
+ 	seen = append(seen, t)
+ 	for f := range st.Fields() {

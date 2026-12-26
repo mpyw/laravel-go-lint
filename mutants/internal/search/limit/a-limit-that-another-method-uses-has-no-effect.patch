@@ -1,0 +1,17 @@
+a limit that another method uses has no effect
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/limit/limit.go b/internal/search/limit/limit.go
+index 60ca0a2aa053..c66fed0acf1a 100644
+--- a/internal/search/limit/limit.go
++++ b/internal/search/limit/limit.go
+@@ -21,7 +21,7 @@
+ 			continue
+ 		}
+ 		for _, step := range c.Steps {
+-			if step.Name != "Limit" || step.Shared {
++			if step.Name != "Limit" {
+ 				continue
+ 			}
+ 			if n := pass.TypesInfo.Types[step.Args[0]].Value; n != nil && constant.Sign(n) < 1 {

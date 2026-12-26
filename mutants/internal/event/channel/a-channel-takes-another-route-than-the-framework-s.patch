@@ -1,0 +1,17 @@
+a channel takes another route than the framework's
+
+Check: go test -count=1 -run TestChannelsAreTheFrameworks ./internal/event/channel
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..b127058aa30a 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -38,7 +38,7 @@
+ // application that registers another with the same name or message type doesn't
+ // start (notification/notification.go:130).
+ var Listed = []Channel{
+-	{Name: "sms", Message: "go.laravel.com/sms.Text", Notifiable: "sms.Notifiable", Method: "SMSNumber", Route: "string"},
++	{Name: "sms", Message: "go.laravel.com/sms.Text", Notifiable: "sms.Notifiable", Method: "SMSNumber", Route: "int"},
+ 	{Name: "slack", Message: "go.laravel.com/slack.Message", Notifiable: "slack.Notifiable", Method: "SlackRoute", Route: "go.laravel.com/slack.Route"},
+ }
+ 

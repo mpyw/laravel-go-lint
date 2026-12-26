@@ -1,0 +1,17 @@
+a channel gives one value
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..fa25c0ebcc50 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -307,7 +307,7 @@
+ 		b, ok := b.(*ast.UnaryExpr)
+ 
+ 		// A channel gives another value each time.
+-		return ok && a.Op == b.Op && a.Op != token.ARROW && same(info, a.X, b.X)
++		return ok && a.Op == b.Op && same(info, a.X, b.X)
+ 	}
+ 
+ 	return false

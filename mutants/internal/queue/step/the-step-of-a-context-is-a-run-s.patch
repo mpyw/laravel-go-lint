@@ -1,0 +1,17 @@
+the step of a context is a run's
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/step/step.go b/internal/queue/step/step.go
+index fd43bff04780..cd0b1852b1b3 100644
+--- a/internal/queue/step/step.go
++++ b/internal/queue/step/step.go
+@@ -36,7 +36,7 @@
+ 		if !push || fn == nil || fn.FullName() != workflow+".CurrentStep" {
+ 			return true
+ 		}
+-		if ctx := call.Args[0]; jobtype.Spell(pass.TypesInfo.TypeOf(ctx)) == "*"+workflow+".Run" {
++		if ctx := call.Args[0]; jobtype.Spell(pass.TypesInfo.TypeOf(ctx)) != "" {
+ 			pass.ReportRangef(ctx, "%s", hint.Add(words, instead(pass, call, stack)))
+ 		}
+ 

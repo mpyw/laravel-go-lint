@@ -1,0 +1,17 @@
+two assignments can't be replaced
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..971a46244112 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -105,7 +105,7 @@
+ 		}
+ 		name := types.ExprString(model) + "." + columns[i].Field.Name()
+ 		message := fmt.Sprintf(words, columns[i].Column, name)
+-		if assignments, read := f.uses(stack, call, entry.Value); !read && (assignments == 1 || assignments > 1 && fix == variable) {
++		if assignments, read := f.uses(stack, call, entry.Value); !read && (assignments == 1) {
+ 			message += fmt.Sprintf(fix, name)
+ 		}
+ 		pass.ReportRangef(entry.Value, "%s", message)

@@ -1,0 +1,17 @@
+a method that the framework calls has a want
+
+Check: cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle
+
+diff --git a/testdata/queue/optional/optional.go b/testdata/queue/optional/optional.go
+index 305bc1030eb9..8be9a928f220 100644
+--- a/testdata/queue/optional/optional.go
++++ b/testdata/queue/optional/optional.go
+@@ -389,7 +389,7 @@
+ 
+ 	// The framework calls the methods of these.
+ 	{Kept{}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Kept{ID: "a"})
++		_, err := queue.Dispatch(ctx, Kept{ID: "a"}) // want `never calls the Failed method`
+ 		return err
+ 	}},
+ 	{Late{}, func(ctx context.Context) error {

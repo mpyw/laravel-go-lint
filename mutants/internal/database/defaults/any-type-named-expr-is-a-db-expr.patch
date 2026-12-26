@@ -1,0 +1,17 @@
+any type named Expr is a db.Expr
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/defaults/defaults.go b/internal/database/defaults/defaults.go
+index 2d924c63b66e..c7455e36a780 100644
+--- a/internal/database/defaults/defaults.go
++++ b/internal/database/defaults/defaults.go
+@@ -73,7 +73,7 @@
+ func isExpr(t types.Type) bool {
+ 	n, ok := types.Unalias(t).(*types.Named)
+ 
+-	return ok && n.Obj().Name() == "Expr" && n.Obj().Pkg().Path() == call.DB
++	return ok && n.Obj().Name() == "Expr"
+ }
+ 
+ // bound reports whether value is a call of db.Raw whose result is known to

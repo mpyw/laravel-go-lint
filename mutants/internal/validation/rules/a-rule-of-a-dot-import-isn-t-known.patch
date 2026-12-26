@@ -1,0 +1,22 @@
+a rule of a dot import isn't known
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
+index 5deb26958f1f..fccb7bff0bf5 100644
+--- a/internal/validation/rules/rules.go
++++ b/internal/validation/rules/rules.go
+@@ -461,9 +461,11 @@
+ // ready returns the name of the variable of package rule that e is, or "" for
+ // another expression.
+ func (c *check) ready(e ast.Expr) string {
+-	if sel, ok := e.(*ast.SelectorExpr); ok {
+-		e = sel.Sel
++	sel, isSel := e.(*ast.SelectorExpr)
++	if !isSel {
++		return ""
+ 	}
++	e = sel.Sel
+ 	id, _ := e.(*ast.Ident)
+ 	v, ok := c.pass.TypesInfo.Uses[id].(*types.Var)
+ 	if !ok || v.Pkg().Path() != rulePath {

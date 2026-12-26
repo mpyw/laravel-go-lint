@@ -1,0 +1,17 @@
+an alias of context.Context is another type to a job
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..bbc0ba4f9a93 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -258,7 +258,7 @@
+ // An alias is the type that it stands for, and an interface without methods is any.
+ // A type of another shape, such as a map, is "?".
+ func Spell(t types.Type) string {
+-	switch t := types.Unalias(t).(type) {
++	switch t := t.(type) {
+ 	case *types.Named:
+ 		if t.Obj().Pkg() == nil {
+ 			return t.Obj().Name()

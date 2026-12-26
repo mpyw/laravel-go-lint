@@ -1,0 +1,17 @@
+a search sorts by what it may filter by
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..fa08e086a568 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -160,7 +160,7 @@
+ func (m *Model) allows(column string, use Use) bool {
+ 	field := m.fields[column]
+ 
+-	return column == m.key || use == Filter && field.filters || use == Sort && field.sorts
++	return column == m.key || field.filters || use == Sort && field.sorts
+ }
+ 
+ // allowed returns the columns that a search may use so.

@@ -1,0 +1,16 @@
+a sleep on another goroutine suspends the run
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..e032bea9fd61 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -37,7 +37,6 @@
+ var suspending = map[string]string{
+ 	run + "Step":                        step,
+ 	run + "Do":                          step,
+-	run + "Sleep":                       call,
+ 	run + "SleepUntil":                  call,
+ 	run + "WaitFor":                     call,
+ 	run + "WaitWithin":                  call,

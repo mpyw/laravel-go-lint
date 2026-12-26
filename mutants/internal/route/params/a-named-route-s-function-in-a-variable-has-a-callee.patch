@@ -1,0 +1,19 @@
+a named route's function in a variable has a callee
+
+The parameters of a named route's URL, the routeurl analyzer.
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..cd1dbf59862e 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -58,7 +58,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		call := n.(*ast.CallExpr)
+ 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
+-		if fn == nil || !functions[fn.FullName()] {
++		if !functions[fn.FullName()] {
+ 			return
+ 		}
+ 		// The type of a method expression, as in (*urls.Generator).Route,

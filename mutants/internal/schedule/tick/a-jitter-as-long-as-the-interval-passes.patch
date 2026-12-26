@@ -1,0 +1,17 @@
+a jitter as long as the interval passes
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..c62046500c77 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -185,7 +185,7 @@
+ 		return "Every", noEvery
+ 	}
+ 	jitter, ok := value(t, "Jitter", boot.Int)
+-	if !ok || 0 <= jitter && jitter < every {
++	if !ok || 0 <= jitter && jitter <= every {
+ 		return "", ""
+ 	}
+ 

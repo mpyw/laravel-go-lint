@@ -1,0 +1,17 @@
+any method of a workflow is its Handle
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..dbb9fddb99a1 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -44,7 +44,7 @@
+ 	for _, file := range pass.Files {
+ 		for _, decl := range file.Decls {
+ 			fd, ok := decl.(*ast.FuncDecl)
+-			if !ok || fd.Recv == nil || fd.Name.Name != jobtype.Handle || fd.Body == nil {
++			if !ok || fd.Recv == nil || fd.Body == nil {
+ 				continue
+ 			}
+ 			if name := nameOf(pass, pass.TypesInfo.Defs[fd.Name].(*types.Func)); name != "" {

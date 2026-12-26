@@ -1,0 +1,17 @@
+the fix that a diff shows still has the report
+
+Check: go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+
+diff --git a/docs/app.md b/docs/app.md
+index b42bdad0022b..96646ee887fb 100644
+--- a/docs/app.md
++++ b/docs/app.md
+@@ -57,7 +57,7 @@
+ -laravel.Background(r, func(context.Context) error {
+ -	_, err := httpclient.EnsureSuccessful().Post(r.Context(), url)
+ +laravel.Background(r, func(ctx context.Context) error {
+-+	_, err := httpclient.EnsureSuccessful().Post(ctx, url)
+++	_, err := httpclient.EnsureSuccessful().Post(r.Context(), url)
+ 
+  	return err
+  })

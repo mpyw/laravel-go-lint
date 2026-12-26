@@ -1,0 +1,17 @@
+a URL without a parameter has no want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/route/named/named.go b/testdata/route/named/named.go
+index df5f5e36b07b..eb2658a4279e 100644
+--- a/testdata/route/named/named.go
++++ b/testdata/route/named/named.go
+@@ -235,7 +235,7 @@
+ 		return urls.TemporarySignedRoute(ctx, "links.show", time.Hour, "link", 1)
+ 	},
+ 
+-	func(ctx context.Context) (string, error) { return urls.Route(ctx, "archive", "year", 2026) },
++	func(ctx context.Context) (string, error) { return urls.Route(ctx, "archive") },
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "pages") },
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "tags", "tag", "") },
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "lists.index") },

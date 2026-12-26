@@ -1,0 +1,17 @@
+a second release is the first
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/release/release.go b/internal/queue/release/release.go
+index 08bde3fb42a3..2afa280a317a 100644
+--- a/internal/queue/release/release.go
++++ b/internal/queue/release/release.go
+@@ -203,7 +203,7 @@
+ 		case *ast.DeferStmt:
+ 			deferred = true
+ 		case *ast.ReturnStmt:
+-			if release != nil || len(n.Results) != 1 {
++			if len(n.Results) != 1 {
+ 				return true
+ 			}
+ 			if call, ok := ast.Unparen(n.Results[0]).(*ast.CallExpr); ok {

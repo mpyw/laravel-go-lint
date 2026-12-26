@@ -1,0 +1,17 @@
+a transform tag may not be on a list
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..505288aea970 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -182,7 +182,7 @@
+ 			if readsText(t) {
+ 				return false
+ 			}
+-			inner = element(t)
++			_ = element(t)
+ 		}
+ 		if inner == nil {
+ 			basic, ok := t.Underlying().(*types.Basic)

@@ -1,0 +1,17 @@
+a route's name is whole when its function isn't known
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..1ed136b7f1d0 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -316,7 +316,7 @@
+ 	found := false
+ 	for _, p := range f.Packages {
+ 		for _, r := range p.Routes {
+-			if r.Test && !test || !strings.HasSuffix(c.Name, r.Name) {
++			if r.Test && !test || c.Name != r.Name {
+ 				continue
+ 			}
+ 			if !certain[r.Function] {

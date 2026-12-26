@@ -1,0 +1,17 @@
+a form with a type parameter has a size
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..4ea14de69083 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -48,7 +48,7 @@
+ 	// A type parameter may stand for the form, or be in one that a function
+ 	// named _ declares, and has no size. Two fields without a size may have one
+ 	// address, which For refuses in other words.
+-	if !schema.TypeSpellable(at.around[0]) || schema.HasTypeParam(at.around[0]) || sizes.Sizeof(at.last()) == 0 {
++	if !schema.TypeSpellable(at.around[0]) || sizes.Sizeof(at.last()) == 0 {
+ 		return nil, "", nil
+ 	}
+ 	fields := indexFields(t.Type, indexed{})

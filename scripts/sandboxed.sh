@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs test_all.sh with the network blocked, which is how to run the
 # checks that execute go.laravel.com's code: the tests, the oracles, the
-# Lean model tests, coverage.sh, and controls.sh. Only module downloads,
+# Lean model tests, coverage.sh, and mutpatch. Only module downloads,
 # which run no code, happen outside the sandbox, first.
 #
 # macOS only: it uses sandbox-exec with the profile in LGL_SANDBOX_PROFILE,

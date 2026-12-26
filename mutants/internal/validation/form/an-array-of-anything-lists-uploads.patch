@@ -1,0 +1,17 @@
+an array of anything lists uploads
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..ee88d319d28c 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -230,7 +230,7 @@
+ func ListsUploads(t types.Type) bool {
+ 	switch t.Underlying().(type) {
+ 	case *types.Slice, *types.Array:
+-		return isUpload(element(t)) && !HoldsUploads(t)
++		return !HoldsUploads(t)
+ 	}
+ 
+ 	return false

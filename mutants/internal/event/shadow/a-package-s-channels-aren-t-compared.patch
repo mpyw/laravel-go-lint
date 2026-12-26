@@ -1,0 +1,17 @@
+a package's channels aren't compared
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..e27971079e0e 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -277,7 +277,7 @@
+ 			At: fmt.Sprintf("%s/%s:%d", w.pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
+ 		}}
+ 	}
+-	if fn.FullName() == "(*"+registrar+").Channels" && w.is(pathvalue.Receiver(call)) {
++	if fn.FullName() == "(*"+registrar+").Channel" && w.is(pathvalue.Receiver(call)) {
+ 		return call, elsewhere(w.given(args[0]))
+ 	}
+ 	if w.is(args[0]) {

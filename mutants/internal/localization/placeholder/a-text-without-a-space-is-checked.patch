@@ -1,0 +1,17 @@
+a text without a space is checked
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..5df0d03876b3 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -78,7 +78,7 @@
+ 		key := texts[len(texts)-1]
+ 		// A key without a space may name a line of a file elsewhere, such as
+ 		// "quotes:greeting".
+-		if !strings.Contains(key, " ") {
++		if key == "" {
+ 			return
+ 		}
+ 		unused, left := compare(texts, names, f.own)

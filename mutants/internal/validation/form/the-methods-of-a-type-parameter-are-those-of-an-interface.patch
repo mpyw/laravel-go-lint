@@ -1,0 +1,17 @@
+the methods of a type parameter are those of an interface
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..f68f7ddb5a9c 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -61,7 +61,7 @@
+ 	if value := sometimesValue(t); value != nil {
+ 		return w.visit(value, at)
+ 	}
+-	if isOpen(t) && (!w.declared || types.IsInterface(t)) {
++	if isOpen(t) && (!w.declared) {
+ 		return !w.declared
+ 	}
+ 	if readsText(t) || contains(w.seen, t) {

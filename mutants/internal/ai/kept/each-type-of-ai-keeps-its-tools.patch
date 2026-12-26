@@ -1,0 +1,17 @@
+each type of ai keeps its tools
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..574a9d34bbb0 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -152,7 +152,7 @@
+ 	}
+ 	named, ok := types.Unalias(t).(*types.Named)
+ 
+-	return ok && ofAI(named.Obj()) && named.Obj().Name() == "Tool"
++	return ok && ofAI(named.Obj())
+ }
+ 
+ // argument reports whether a value keeps its schema as the argument i of call.

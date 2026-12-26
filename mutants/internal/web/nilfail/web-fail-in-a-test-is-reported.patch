@@ -1,0 +1,17 @@
+web.Fail in a test is reported
+
+Check: go test -count=1 ./webresponse
+
+diff --git a/internal/web/nilfail/nilfail.go b/internal/web/nilfail/nilfail.go
+index 36e5d53392f4..87a45f2c2536 100644
+--- a/internal/web/nilfail/nilfail.go
++++ b/internal/web/nilfail/nilfail.go
+@@ -55,7 +55,7 @@
+ 		return
+ 	}
+ 	// A test may give it nil to see what it answers.
+-	if strings.HasSuffix(pass.Fset.Position(instr.Pos()).Filename, "_test.go") {
++	if strings.HasSuffix("", "_test.go") {
+ 		return
+ 	}
+ 	arg := call.Common().Args[0]

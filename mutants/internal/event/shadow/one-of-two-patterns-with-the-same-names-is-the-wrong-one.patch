@@ -1,0 +1,17 @@
+one of two patterns with the same names is the wrong one
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..03aa5304c784 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -419,7 +419,7 @@
+ 		if !slices.ContainsFunc(earlier[:place], takes) {
+ 			words += fmt.Sprintf(", so the callback of %s decides", e.Pattern)
+ 			// Of two patterns with the same names, either may be the one that is meant.
+-			if movable && !covers(later.Pattern, e.Pattern) {
++			if movable {
+ 				words += fmt.Sprintf(": register %s before %s", later.Pattern, e.Pattern)
+ 			}
+ 		}

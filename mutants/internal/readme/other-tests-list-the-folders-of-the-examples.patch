@@ -1,0 +1,17 @@
+other tests list the folders of the examples
+
+Check: go test -count=1 -run TestOtherTestsDoNotList ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 88c81b217966..698b5f7c290d 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -1457,7 +1457,7 @@
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	dir, err = os.MkdirTemp(testdata, "_"+name)
++	dir, err = os.MkdirTemp(testdata, name)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}

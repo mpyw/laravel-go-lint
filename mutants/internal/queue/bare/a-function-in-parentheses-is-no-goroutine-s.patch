@@ -1,0 +1,16 @@
+a function in parentheses is no goroutine's
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..ba2819b594b8 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -209,7 +209,6 @@
+ // started reports whether the function literal at c runs on a goroutine of its own: a go
+ // statement calls it, or (*sync.WaitGroup).Go is given it.
+ func started(info *types.Info, c inspector.Cursor) bool {
+-	c = c.UnparenEnclosing()
+ 	switch c.ParentEdgeKind() {
+ 	case edge.CallExpr_Fun:
+ 		return c.Parent().ParentEdgeKind() == edge.GoStmt_Call

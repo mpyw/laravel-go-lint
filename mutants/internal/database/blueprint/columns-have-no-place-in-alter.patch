@@ -1,0 +1,17 @@
+columns have no place in Alter
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..448712beabd7 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -131,7 +131,7 @@
+ 		}
+ 	case !d.owns(c):
+ 	case c.Name == "After" && len(c.Args) == 2:
+-		if d.creating && d.names(c.Args[0]) && d.adds(c.Args[1]) {
++		if d.names(c.Args[0]) && d.adds(c.Args[1]) {
+ 			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "move the columns out of After, to where they belong among the others")
+ 		}
+ 		d.check(c.Args[1])

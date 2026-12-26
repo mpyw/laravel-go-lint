@@ -1,0 +1,17 @@
+a report in the preamble of a new side doesn't count
+
+Check: go test -count=1 -run TestCounts ./internal/readme
+
+diff --git a/internal/readme/readme_test.go b/internal/readme/readme_test.go
+index 88c81b217966..258e0ef89cf7 100644
+--- a/internal/readme/readme_test.go
++++ b/internal/readme/readme_test.go
+@@ -1404,7 +1404,7 @@
+ // example's. On a new side, one in the preamble is too, since the fix may have
+ // led to it.
+ func counts(side, line string, inExample bool) bool {
+-	return inExample || side == newSide && !strings.HasSuffix(line, onPurpose)
++	return inExample || false && !strings.HasSuffix(line, onPurpose)
+ }
+ 
+ // dropsResults says whether an example's report is only of the result that it drops.

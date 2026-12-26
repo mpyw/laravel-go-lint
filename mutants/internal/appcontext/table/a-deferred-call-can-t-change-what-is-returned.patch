@@ -1,0 +1,16 @@
+a deferred call can't change what is returned
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..bed56dd8321a 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -314,7 +314,6 @@
+ 			w.left = true
+ 		}
+ 		// It runs after the return, which may give what it changes.
+-		w.forget()
+ 		return result{}
+ 	case *ast.GoStmt, *ast.EmptyStmt, *ast.SendStmt:
+ 		return result{}

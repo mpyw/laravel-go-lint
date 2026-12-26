@@ -1,0 +1,17 @@
+an update's destination is its values
+
+Check: go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 304d842fe19f..b032ef500772 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -107,7 +107,7 @@
+ // isn't here, since it ends there only when it finds a row.
+ // TestWritesAreTheFrameworks reads them from the framework's source.
+ var writes = map[string]int{
+-	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 2,
++	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 1,
+ 	"Increment": none, "Decrement": none,
+ 	"Delete": none, "DeleteReturning": none, "DeleteReturningInto": none,
+ }

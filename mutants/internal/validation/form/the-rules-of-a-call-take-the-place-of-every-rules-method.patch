@@ -1,0 +1,17 @@
+the rules of a call take the place of every Rules method
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..4853e042544e 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -376,7 +376,7 @@
+ 	if w.schema && len(w.seen) > 0 && readsText(t) {
+ 		return mayHaveMethod(t, "Rules")
+ 	}
+-	if w.schema && (len(w.seen) > 0 || !w.given) {
++	if w.schema && !w.given {
+ 		if rules := w.refusedRules(t); rules != nil {
+ 			w.found = &Problem{Type: t, Rules: rules}
+ 			// One that web.Request calls is right. The call that gives the form

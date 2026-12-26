@@ -1,0 +1,17 @@
+a value stays the same when something else is assigned
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 4dd342e7d967..232cc6557e90 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -180,7 +180,7 @@
+ 			switch {
+ 			case ok && f.is(selector):
+ 				return ast.Unparen(assignment.Rhs[i])
+-			case !ok || !same(f.info, selector.X, f.model) || !same(f.info, assignment.Rhs[i], assignment.Rhs[i]):
++			case !ok || !same(f.info, assignment.Rhs[i], assignment.Rhs[i]):
+ 				return nil
+ 			}
+ 		}

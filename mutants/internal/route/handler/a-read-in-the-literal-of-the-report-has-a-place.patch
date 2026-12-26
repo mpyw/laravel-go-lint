@@ -1,0 +1,17 @@
+a read in the literal of the report has a place
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..a4754f8595b7 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -505,7 +505,7 @@
+ 	}
+ 
+ 	place := " at " + read.Place
+-	if reader.Literal && !read.Below && routes[0].Package == path {
++	if reader.Literal && false && !read.Below && routes[0].Package == path {
+ 		// The report is at the literal that holds the read.
+ 		place = ""
+ 	}

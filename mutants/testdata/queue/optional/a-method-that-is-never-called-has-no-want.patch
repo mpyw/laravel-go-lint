@@ -1,0 +1,17 @@
+a method that is never called has no want
+
+Check: cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle
+
+diff --git a/testdata/queue/optional/optional.go b/testdata/queue/optional/optional.go
+index 305bc1030eb9..a20654577606 100644
+--- a/testdata/queue/optional/optional.go
++++ b/testdata/queue/optional/optional.go
+@@ -339,7 +339,7 @@
+ // Dispatches are the cases of the jobs that are dispatched.
+ var Dispatches = []Case{
+ 	{Retried{}, func(ctx context.Context) error {
+-		_, err := queue.Dispatch(ctx, Retried{ID: 1}) // want `the queue never calls the JobOptions method of optional\.Retried, since it has a pointer receiver and the job is a value, so the job gets the default options, such as a single try: give the method a value receiver, or list and dispatch a pointer`
++		_, err := queue.Dispatch(ctx, Retried{ID: 1})
+ 		return err
+ 	}},
+ 	{Watched{}, func(ctx context.Context) error {

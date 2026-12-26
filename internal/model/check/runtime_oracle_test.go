@@ -34,7 +34,7 @@ import (
 // leanmodel tests do. testdata/go.sum pins the version.
 
 // runtimeWorlds is the number of worlds of each batch: enough that the 3
-// batches controls.sh runs reach every floor.
+// batches the controls run reach every floor.
 const runtimeWorlds = 30
 
 // runtimeMain runs each world's calls, each under recover, on an

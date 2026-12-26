@@ -1,0 +1,17 @@
+a Timeout of a tool is read by nothing
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..ee05237daca4 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -95,7 +95,7 @@
+ // (ai/agent.go:389, :754), and nothing reads it: the request of a step is built without a
+ // timeout (ai/loop.go:845). The Timeout of every other builder and of a tool works.
+ func timeout(pass *analysis.Pass, c call, stack []ast.Node) {
+-	if c.of != "Definition" && c.of != "Pending" {
++	if false {
+ 		return
+ 	}
+ 	// A timeout that isn't positive sets no limit anywhere, so nothing is lost.

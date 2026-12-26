@@ -1,0 +1,18 @@
+an address that a function returns is another function's
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..87ceb198c5c8 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -153,7 +153,8 @@
+ 				returned[e] = true
+ 			}
+ 		case *ast.UnaryExpr:
+-			if n.Op == token.AND && !returned[n] {
++			if n.Op == token.AND {
++				_ = returned
+ 				w.slacken(n.X)
+ 			}
+ 		}

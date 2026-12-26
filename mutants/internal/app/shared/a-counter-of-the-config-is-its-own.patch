@@ -1,0 +1,17 @@
+a counter of the Config is its own
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..feb0a37f5871 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -42,7 +42,7 @@
+ 		case *ast.CallExpr:
+ 			flag(pass, n)
+ 		case *ast.IncDecStmt:
+-			write(pass, stack, n.X)
++			_ = n
+ 		case *ast.AssignStmt:
+ 			for _, lhs := range n.Lhs {
+ 				write(pass, stack, lhs)

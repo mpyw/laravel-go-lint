@@ -1,0 +1,17 @@
+a function of the application gets the message as it is
+
+Check: go test -count=1 ./mailbody
+
+diff --git a/internal/event/body/body.go b/internal/event/body/body.go
+index b0f61fbfaee0..886c8ffacaee 100644
+--- a/internal/event/body/body.go
++++ b/internal/event/body/body.go
+@@ -241,7 +241,7 @@
+ 	switch parent := cur.Parent().Node().(type) {
+ 	case *ast.CallExpr:
+ 		fn := typeutil.StaticCallee(pass.TypesInfo, parent)
+-		if fn == nil || !strings.HasPrefix(fn.Pkg().Path(), framework) {
++		if fn == nil {
+ 			return false
+ 		}
+ 		signature := fn.Type().(*types.Signature)

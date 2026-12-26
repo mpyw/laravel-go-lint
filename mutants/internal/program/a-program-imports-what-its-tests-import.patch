@@ -1,0 +1,17 @@
+a program imports what its tests import
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/program/program.go b/internal/program/program.go
+index 5cddc9dc7333..a2769b7cdf37 100644
+--- a/internal/program/program.go
++++ b/internal/program/program.go
+@@ -50,7 +50,7 @@
+ func Facts(pass *analysis.Pass) (facts []analysis.PackageFact) {
+ 	imported := map[string]bool{}
+ 	for _, file := range pass.Files {
+-		if strings.HasSuffix(pass.Fset.File(file.Pos()).Name(), "_test.go") {
++		if strings.HasSuffix(pass.Fset.File(file.Pos()).Name(), "_none.go") {
+ 			continue
+ 		}
+ 		for _, spec := range file.Imports {

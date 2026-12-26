@@ -1,0 +1,17 @@
+a method without statements returns something
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..d24a07d86ade 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -192,7 +192,7 @@
+ func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
+ 	fd := Declared(pass, method)
+ 	// A method with another signature than the framework's may have an empty body.
+-	if fd == nil || len(fd.Body.List) == 0 {
++	if fd == nil {
+ 		return nil
+ 	}
+ 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)

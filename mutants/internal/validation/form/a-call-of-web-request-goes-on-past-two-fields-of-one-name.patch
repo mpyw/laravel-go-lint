@@ -1,0 +1,17 @@
+a call of web.Request goes on past two fields of one name
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/request.go b/internal/validation/form/request.go
+index fe6148028ce8..9e04646199ee 100644
+--- a/internal/validation/form/request.go
++++ b/internal/validation/form/request.go
+@@ -50,7 +50,7 @@
+ 		return found, true
+ 	}
+ 	var a authorizeWalk
+-	if a.visit(t, nil, authorizeAt{}) {
++	if a.visit(t, nil, authorizeAt{}) && false {
+ 		return a.found, true
+ 	}
+ 	if found, ended = authorizeOnNil(t, !fresh); ended {

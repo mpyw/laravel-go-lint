@@ -1,0 +1,17 @@
+a run that waits for its task has a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/queue/concurrent/concurrent.go b/testdata/queue/concurrent/concurrent.go
+index f922810c4827..fd8d831f85fd 100644
+--- a/testdata/queue/concurrent/concurrent.go
++++ b/testdata/queue/concurrent/concurrent.go
+@@ -206,7 +206,7 @@
+ 	}
+ 	_ = run.NewToken[string]()
+ 
+-	return run.Sleep(0)
++	return run.Sleep(0) // want `x`
+ }
+ 
+ // Named names its sleep.

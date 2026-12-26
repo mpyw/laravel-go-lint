@@ -1,0 +1,17 @@
+the analyzer's words of a list differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/list
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..e0573d3b40b8 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -33,7 +33,7 @@
+ // The framework's words (db/query.go:685, db/expand.go:22), with the type
+ // that its %T prints. TestCheckIsTheFrameworks reads them from its source.
+ const (
+-	whereInFormat = "WhereIn needs a slice or a subquery, but it was given %s"
++	whereInFormat = "WhereIn needs a slice or subquery, but it was given %s"
+ 	inFormat      = "In needs a slice, but it was given %s"
+ )
+ 

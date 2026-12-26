@@ -1,0 +1,17 @@
+any function is a query
+
+Check: go test -count=1 ./dbnotfound
+
+diff --git a/internal/database/notfound/notfound.go b/internal/database/notfound/notfound.go
+index b94b816026fa..9e70d9c16a1a 100644
+--- a/internal/database/notfound/notfound.go
++++ b/internal/database/notfound/notfound.go
+@@ -174,7 +174,7 @@
+ 		callee = origin
+ 	}
+ 	fn, ok := callee.Object().(*types.Func)
+-	if !ok || !queries[fn.Origin().FullName()] {
++	if !ok {
+ 		return "", false
+ 	}
+ 	if fn.Signature().Recv() != nil {

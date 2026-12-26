@@ -1,0 +1,17 @@
+a db.In of a subquery has no subquery to take
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..86a54438ba68 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -84,7 +84,7 @@
+ 	if expr, ok := ast.Unparen(value).(*ast.CallExpr); ok {
+ 		if in := call.Of(info, expr); in.Owner == call.DB && in.Name == "In" {
+ 			t = info.TypeOf(in.Args[0])
+-			if isQuery(t) {
++			if false {
+ 				return "remove db.In: " + c.Name + " takes the subquery itself"
+ 			}
+ 			if _, wrong := refused(info.Types[in.Args[0]], false); !wrong {

@@ -1,0 +1,17 @@
+a method in parentheses isn't unwrapped
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..59002aa6be96 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -134,7 +134,7 @@
+ // selector is the selector of a call that method accepts, which may be
+ // in parentheses, as in (task.HourlyAt)(60).
+ func selector(call *ast.CallExpr) *ast.SelectorExpr {
+-	return ast.Unparen(call.Fun).(*ast.SelectorExpr)
++	return call.Fun.(*ast.SelectorExpr)
+ }
+ 
+ func methodName(call *ast.CallExpr) string {

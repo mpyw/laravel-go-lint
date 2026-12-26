@@ -1,0 +1,17 @@
+a loop builds one index
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..ed96f49e43f5 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -219,7 +219,7 @@
+ 	}
+ 	stmt, ok := define.Body.List[0].(*ast.ExprStmt)
+ 	if !ok {
+-		return false
++		return true
+ 	}
+ 	_, ok = call.Start(r.pass.TypesInfo, stmt.X)
+ 

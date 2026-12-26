@@ -1,0 +1,17 @@
+the reader matches the key by its field's name
+
+Check: go test -tags schemaoracle -count=1 -run TestReadAgreesWithTheFramework ./internal/search/declared
+
+diff --git a/internal/search/declared/declared.go b/internal/search/declared/declared.go
+index d7cb6efb4afd..4f7976c9baa3 100644
+--- a/internal/search/declared/declared.go
++++ b/internal/search/declared/declared.go
+@@ -94,7 +94,7 @@
+ 			continue
+ 		}
+ 		// A document struct holds the key under the key's column.
+-		field, ok := m.readTag(f.field, tag, columns[at].Column == m.key)
++		field, ok := m.readTag(f.field, tag, f.field.Name() == "ID")
+ 		if !ok {
+ 			m.unread = true
+ 			continue

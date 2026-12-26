@@ -1,0 +1,17 @@
+a function of any package needs a unit
+
+Check: go test -count=1 ./durationunit
+
+diff --git a/internal/infra/duration/duration.go b/internal/infra/duration/duration.go
+index 68dbadf20ad2..ab20045b6a06 100644
+--- a/internal/infra/duration/duration.go
++++ b/internal/infra/duration/duration.go
+@@ -77,7 +77,7 @@
+ // call reports the durations that call gives a function or a method of the framework.
+ func (r *reader) call(call *ast.CallExpr) {
+ 	fn, ok := typeutil.Callee(r.pass.TypesInfo, call).(*types.Func)
+-	if !ok || !ours(fn) {
++	if !ok || fn.Pkg() == nil {
+ 		return
+ 	}
+ 	signature := r.pass.TypesInfo.TypeOf(call.Fun).(*types.Signature)

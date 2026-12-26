@@ -1,0 +1,17 @@
+a constraint's pattern that it can't read doesn't compile
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..231c0009dfea 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -115,7 +115,7 @@
+ func uncompiled(pass *analysis.Pass, pattern ast.Expr) string {
+ 	text, ok := registration.Text(pass.TypesInfo, pattern)
+ 	if !ok {
+-		return ""
++		return "x"
+ 	}
+ 	if _, err := regexp.Compile(`^(?:` + text + `)$`); err != nil {
+ 		return fmt.Sprintf("routing.Matches: %v", err)

@@ -1,0 +1,17 @@
+a work's context has its name anywhere
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..57f520c0092a 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -810,7 +810,7 @@
+ 		}
+ 
+ 		return "name the " + what + " of this function literal, and use it instead of " + types.ExprString(arg)
+-	case !variable.Names(c.pass, c.body, own.Names[0], arg.Pos()):
++	case !variable.Names(c.pass, c.body, own.Names[0], arg.Pos()) && false:
+ 		return ""
+ 	}
+ 

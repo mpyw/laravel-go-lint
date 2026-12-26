@@ -1,0 +1,17 @@
+a dispatched callback is no callback
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
+index f3eb3e1f4615..c7e8f00cc62e 100644
+--- a/internal/queue/handle/handle.go
++++ b/internal/queue/handle/handle.go
+@@ -51,7 +51,7 @@
+ 		return jobtype.Because("its Handle method has another signature than the queue's", declare())
+ 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
+ 		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+-	case IsCallback(t):
++	case false:
+ 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
+ 	case !unnamed && !holdsJobs(t):
+ 		return "it isn't a job: give it a method Handle(ctx context.Context) error"

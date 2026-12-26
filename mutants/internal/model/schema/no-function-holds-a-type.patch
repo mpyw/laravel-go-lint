@@ -1,0 +1,17 @@
+no function holds a type
+
+Check: go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..d4ab7efcd2ca 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -179,7 +179,7 @@
+ 	for _, name := range scope.Names() {
+ 		switch o := scope.Lookup(name).(type) {
+ 		case *types.Func:
+-			if holds(o) {
++			if holds(o) && false {
+ 				return true
+ 			}
+ 		case *types.TypeName:

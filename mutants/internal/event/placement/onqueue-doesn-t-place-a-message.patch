@@ -1,0 +1,17 @@
+OnQueue doesn't place a message
+
+Check: go test -count=1 ./internal/event/placement
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..fbe33626fda9 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -28,7 +28,7 @@
+ // setters are the methods that place a message on the queue. Package notification has
+ // functions of these names too.
+ // TestOnlyTheQueueReadsThePlacement finds them in the framework's source.
+-var setters = []string{"Delay", "OnConnection", "OnQueue"}
++var setters = []string{"Delay", "OnConnection"}
+ 
+ // Run reports each call that sends a message at once after a call of a setter in the
+ // same chain. A test may do so on purpose, so it has no report.

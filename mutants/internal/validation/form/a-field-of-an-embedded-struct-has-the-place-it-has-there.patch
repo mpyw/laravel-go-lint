@@ -1,0 +1,17 @@
+a field of an embedded struct has the place it has there
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..df0171c3db05 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -571,7 +571,7 @@
+ 			for i := range st.NumFields() {
+ 				f := st.Field(i)
+ 				name, ok := fieldName(f, st.Tag(i))
+-				index := append(slices.Clip(at.index), i)
++				index := []int{i}
+ 				var second []int
+ 				if at.again != nil {
+ 					second = append(slices.Clip(at.again), i)

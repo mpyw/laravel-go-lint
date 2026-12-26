@@ -1,0 +1,17 @@
+a query on another connection is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..0fdb26437d06 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -279,7 +279,7 @@
+ // context to one.
+ func (r reader) queries(in transaction, n *ast.CallExpr) bool {
+ 	for _, given := range r.functions.Given(n) {
+-		if given.Joins && r.functions.Source(in.body, given.Arg) == in.tx {
++		if r.functions.Source(in.body, given.Arg) == in.tx {
+ 			return true
+ 		}
+ 	}

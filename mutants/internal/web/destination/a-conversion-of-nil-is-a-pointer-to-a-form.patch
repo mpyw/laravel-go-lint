@@ -1,0 +1,17 @@
+a conversion of nil is a pointer to a form
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/web/destination/destination.go b/internal/web/destination/destination.go
+index b47739864734..29bf3cce8bea 100644
+--- a/internal/web/destination/destination.go
++++ b/internal/web/destination/destination.go
+@@ -42,7 +42,7 @@
+ 		}
+ 		t, null := pass.TypesInfo.TypeOf(g.Form), false
+ 		if g.Pointer {
+-			null = isNil(pass.TypesInfo, g.Form)
++			null = false
+ 		} else {
+ 			t = types.NewPointer(t)
+ 		}

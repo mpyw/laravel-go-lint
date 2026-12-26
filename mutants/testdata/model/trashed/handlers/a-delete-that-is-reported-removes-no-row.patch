@@ -1,0 +1,17 @@
+a delete that is reported removes no row
+
+Check: cd testdata && go test -count=1 -run TestDeleteRemovesARowThatHasDeletedAt ./oracle
+
+diff --git a/testdata/model/trashed/handlers/handlers.go b/testdata/model/trashed/handlers/handlers.go
+index 4ccb2aed743f..b54d43bc846d 100644
+--- a/testdata/model/trashed/handlers/handlers.go
++++ b/testdata/model/trashed/handlers/handlers.go
+@@ -19,7 +19,7 @@
+ }
+ 
+ func Clear(ctx context.Context, ids []int64) (int64, error) {
+-	return model.Destroy[models.Comment](ctx, ids...)
++	return model.Destroy[models.Comment](ctx, ids[:0]...)
+ }
+ 
+ func Empty(ctx context.Context) (int64, error) {

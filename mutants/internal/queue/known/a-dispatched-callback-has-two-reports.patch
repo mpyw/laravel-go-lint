@@ -1,0 +1,17 @@
+a dispatched callback has two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..c229e2bf08af 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -147,7 +147,7 @@
+ 			return slices.Concat(dispatch.Jobs(pass), dispatch.Callbacks(pass))
+ 		},
+ 		runs: func(t types.Type, how dispatch.How) bool {
+-			return jobtype.IsJob(t) || how == dispatch.Called && handle.IsCallback(t)
++			return jobtype.IsJob(t) || handle.IsCallback(t)
+ 		},
+ 		side: func(p *Package) *Side { return &p.Jobs },
+ 	}

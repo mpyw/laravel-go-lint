@@ -1,0 +1,17 @@
+a foreign key's column has a name in a variable
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..886323b3cadf 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -213,7 +213,7 @@
+ 	}
+ 	names := make([]string, len(columns))
+ 	for i, column := range columns {
+-		if names[i], ok = call.Text(d.pass.TypesInfo, column); !ok {
++		if names[i], ok = call.Text(d.pass.TypesInfo, column); false {
+ 			return "", false
+ 		}
+ 	}

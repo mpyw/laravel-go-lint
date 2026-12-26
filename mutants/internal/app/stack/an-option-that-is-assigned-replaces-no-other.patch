@@ -1,0 +1,17 @@
+an option that is assigned replaces no other
+
+Check: go test -count=1 ./internal/app/stack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index dd776dd75d5c..1709c3b4e9fb 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -124,7 +124,7 @@
+ 		given += p.Given
+ 		assigned = assigned || p.Assigned
+ 	}
+-	if assigned && given > 1 {
++	if false {
+ 		return nil
+ 	}
+ 	for _, p := range fact.Packages {

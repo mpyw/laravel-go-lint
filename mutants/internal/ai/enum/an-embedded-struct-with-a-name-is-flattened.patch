@@ -1,0 +1,17 @@
+an embedded struct with a name is flattened
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
+index 35e33b45ac40..34579cd7a057 100644
+--- a/internal/ai/enum/enum.go
++++ b/internal/ai/enum/enum.go
+@@ -237,7 +237,7 @@
+ 		json := tag.Get("json")
+ 		if f.Embedded() {
+ 			t := elem(f.Type())
+-			if inner, ok := t.Underlying().(*types.Struct); ok && json == "" {
++			if inner, ok := t.Underlying().(*types.Struct); ok {
+ 				// The framework follows an embedded struct that holds itself until the
+ 				// stack overflows.
+ 				key := types.TypeString(t, nil)

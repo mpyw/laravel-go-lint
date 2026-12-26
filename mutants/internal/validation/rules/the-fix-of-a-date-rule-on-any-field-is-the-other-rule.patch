@@ -1,0 +1,17 @@
+the fix of a date rule on any field is the other rule
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
+index dd4ecf556802..f9397f9d1e87 100644
+--- a/internal/validation/rules/date.go
++++ b/internal/validation/rules/date.go
+@@ -86,7 +86,7 @@
+ 		if _, held := form.DatesIn(item); held&want != 0 {
+ 			format += eachFix
+ 		}
+-		if read != 0 {
++		if true {
+ 			format += rule.fix
+ 		}
+ 	}

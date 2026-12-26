@@ -1,0 +1,16 @@
+a group may count
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..8e94bf114c22 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -181,7 +181,6 @@
+ 		case *ast.UnaryExpr:
+ 			ok = ok && n.Op != token.ARROW
+ 		case *ast.IncDecStmt:
+-			ok = ok && own(n.X)
+ 		case *ast.AssignStmt:
+ 			ok = ok && !slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return !own(e) })
+ 		case *ast.CallExpr:

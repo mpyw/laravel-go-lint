@@ -1,0 +1,17 @@
+the first field of an entry is any field
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..0582326a50c9 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -168,7 +168,7 @@
+ 		switch kv, ok := elt.(*ast.KeyValueExpr); {
+ 		case !ok && i == place:
+ 			return elt
+-		case ok && kv.Key.(*ast.Ident).Name == name:
++		case ok:
+ 			return kv.Value
+ 		}
+ 	}

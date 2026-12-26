@@ -1,0 +1,17 @@
+a value that no call gives is a new context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..9a88cfd5a9dd 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -700,7 +700,7 @@
+ 			continue
+ 		}
+ 		from, ok := ast.Unparen(made.Rhs[0]).(*ast.CallExpr)
+-		if !ok {
++		if false {
+ 			continue
+ 		}
+ 		deferred, ok := block.List[i+1].(*ast.DeferStmt)

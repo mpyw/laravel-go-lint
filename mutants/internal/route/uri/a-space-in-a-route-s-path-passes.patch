@@ -1,0 +1,19 @@
+a space in a route's path passes
+
+The paths of routes, the routetable analyzer's first check.
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..3dd94c497ee6 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -145,7 +145,7 @@
+ // its parameters' names. A URI with optional parameters is one path for
+ // each form: /posts/{post?} is /posts/{post} and /posts.
+ func expand(uri string) (paths, params []string, err error) {
+-	if strings.ContainsAny(uri, " \t") {
++	if strings.ContainsAny(uri, "\t") {
+ 		return nil, nil, errors.New("a route's path can't contain spaces")
+ 	}
+ 	if uri == "/" {

@@ -1,0 +1,17 @@
+a slice of callbacks is the callbacks in it
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..b3671a9865c3 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -93,7 +93,7 @@
+ // callers are the exported methods of queue that take callbacks.
+ // TestCallersAreTheFrameworks reads the framework's source for them.
+ var callers = map[string]taker{
+-	batch + "Then":    {0, Called},
++	batch + "Then":    {0, Several},
+ 	batch + "Catch":   {0, Called},
+ 	batch + "Finally": {0, Called},
+ 	chain + "Catch":   {0, Called},

@@ -1,0 +1,16 @@
+a lookup with a defer is read
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..b2c86b82f391 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -410,7 +410,6 @@
+ 	ast.Inspect(found.body, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.DeferStmt:
+-			certain = false
+ 		case *ast.FuncLit:
+ 			certain = certain && !m.uses(n, m.failure)
+ 		case *ast.UnaryExpr:

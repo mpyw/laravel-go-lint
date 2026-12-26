@@ -1,0 +1,17 @@
+an optional method may have any signature
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..63e3d569a016 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -106,7 +106,7 @@
+ 			continue
+ 		}
+ 		for _, m := range methods {
+-			if jobtype.PointerSignature(value.Type, m.name) != m.signature || m.fields != nil && lacks(pass, value.Type, m.fields) {
++			if jobtype.PointerSignature(value.Type, m.name) == "" || m.fields != nil && lacks(pass, value.Type, m.fields) {
+ 				continue
+ 			}
+ 			words := schema.TypeWords(format, m.name, value.Type, m.without)

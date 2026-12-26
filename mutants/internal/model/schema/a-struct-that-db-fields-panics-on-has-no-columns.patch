@@ -1,0 +1,17 @@
+a struct that db.Fields panics on has no columns
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/model/schema/column.go b/internal/model/schema/column.go
+index 54c27b745462..247f81ea0636 100644
+--- a/internal/model/schema/column.go
++++ b/internal/model/schema/column.go
+@@ -55,7 +55,7 @@
+ // overflows.
+ func ColumnFields(t types.Type) ([]ColumnField, bool) {
+ 	columns, issues, ok := fieldColumns(t, nil, 0, nil)
+-	if !ok || len(issues) > 0 {
++	if !ok || len(issues) < 0 {
+ 		return nil, false
+ 	}
+ 	var fields []ColumnField

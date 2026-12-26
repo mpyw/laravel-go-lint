@@ -1,0 +1,17 @@
+the report says less than the framework
+
+Check: go test -count=1 ./appcontext
+
+diff --git a/internal/appcontext/table/words.go b/internal/appcontext/table/words.go
+index ab46c24dc184..90738b4e3441 100644
+--- a/internal/appcontext/table/words.go
++++ b/internal/appcontext/table/words.go
+@@ -3,7 +3,7 @@
+ 
+ // Words are what the panic says after the name in Needs. The test of the table
+ // reads them in the framework's source too.
+-const Words = " needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"
++const Words = " needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test"
+ 
+ // Query is the name in the panic of a query, also of one that model.Query starts.
+ const Query = "a db.Table query"

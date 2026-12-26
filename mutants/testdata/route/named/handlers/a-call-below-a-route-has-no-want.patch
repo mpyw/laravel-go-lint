@@ -1,0 +1,17 @@
+a call below a route has no want
+
+Check: cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle
+
+diff --git a/testdata/route/named/handlers/handlers.go b/testdata/route/named/handlers/handlers.go
+index d597fe5bf937..badb82044692 100644
+--- a/testdata/route/named/handlers/handlers.go
++++ b/testdata/route/named/handlers/handlers.go
+@@ -18,7 +18,7 @@
+ // Cases build a URL of a route that package routes registers.
+ var Cases = append([]func(ctx context.Context) (string, error){
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "orders.show", "id", 1) },
+-	func(ctx context.Context) (string, error) { return urls.Route(ctx, "orders.show", "order", 1) },
++	func(ctx context.Context) (string, error) { return urls.Route(ctx, "orders.show") },
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "orders.show", 1) },
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "api.items.show", "order", 1) },
+ 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "api.items.show") },

@@ -1,0 +1,17 @@
+a parent of an interface type isn't a model
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..294109a0933f 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -109,7 +109,7 @@
+ // message names: the struct's for a model, and arg's own otherwise.
+ func parentID(info *types.Info, arg ast.Expr) (types.Type, parentIDState) {
+ 	t := info.TypeOf(arg)
+-	if types.IsInterface(t) {
++	if false {
+ 		return nil, parentIDUnknown
+ 	}
+ 	model := t

@@ -1,0 +1,17 @@
+a field of an embedded pointer is always there
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..ae5688314f3b 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -478,7 +478,7 @@
+ 			if !ok {
+ 				return nil, nil
+ 			}
+-			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero, o.quoted && !quotes(v.Type(), o.omitempty), o.omitempty, o.quoted, v.Pkg()}
++			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", o.omitzero, o.quoted && !quotes(v.Type(), o.omitempty), o.omitempty, o.quoted, v.Pkg()}
+ 			if v.Embedded() && !f.named {
+ 				inner := indirect(f.typ)
+ 				if _, ok := inner.Underlying().(*types.Struct); !ok {

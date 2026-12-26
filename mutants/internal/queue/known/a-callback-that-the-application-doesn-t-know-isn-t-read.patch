@@ -1,0 +1,17 @@
+a callback that the application doesn't know isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..622f271f1393 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -144,7 +144,7 @@
+ 		words: "%s isn't a job the application knows: add %s{} to laravel.Options.Jobs",
+ 		do:    "dispatch",
+ 		values: func(pass *analysis.Pass) []dispatch.Value {
+-			return slices.Concat(dispatch.Jobs(pass), dispatch.Callbacks(pass))
++			return dispatch.Jobs(pass)
+ 		},
+ 		runs: func(t types.Type, how dispatch.How) bool {
+ 			return jobtype.IsJob(t) || how == dispatch.Called && handle.IsCallback(t)

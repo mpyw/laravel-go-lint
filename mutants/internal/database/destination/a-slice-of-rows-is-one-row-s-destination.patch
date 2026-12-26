@@ -1,0 +1,17 @@
+a slice of rows is one row's destination
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..fb5c6b21eb70 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -101,7 +101,7 @@
+ 	if formats[needed] == elemFormat {
+ 		switch u := t.Underlying().(type) {
+ 		case *types.Slice:
+-			if needed == row && !types.Identical(u.Elem().Underlying(), types.Typ[types.Uint8]) {
++			if needed == sets && !types.Identical(u.Elem().Underlying(), types.Typ[types.Uint8]) {
+ 				if every[name] == "" {
+ 					return ""
+ 				}

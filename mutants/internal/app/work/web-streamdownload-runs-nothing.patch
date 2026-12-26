@@ -1,0 +1,16 @@
+web.StreamDownload runs nothing
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..5082466ecd4d 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -83,7 +83,6 @@
+ 	"go.laravel.com.OnFinishFor":                  {place: 2, after: true, finish: true},
+ 	"(*go.laravel.com/web.Response).Then":         {place: 0, after: true},
+ 	"go.laravel.com/web.Stream":                   {place: 0, after: true},
+-	"go.laravel.com/web.StreamDownload":           {place: 1, after: true},
+ 	"go.laravel.com/web.StreamEvents":             {place: 0, after: true},
+ 	"go.laravel.com/web.StreamJSON":               {place: 0, after: true},
+ 	"go.laravel.com/web.Events":                   {place: 0, after: true},

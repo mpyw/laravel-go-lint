@@ -1,0 +1,17 @@
+the Lean model's runtime swaps a tick's interval and jitter
+
+Check: go test -tags scheduleoracle -count=1 -run TestLeanTicksAgreeWithTheFramework ./internal/schedule/tick
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..b95caa92e214 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -608,7 +608,7 @@
+   | "ticksRuntime" =>
+     return tickErrors (Schedule.Tick.runtime [] (← (← tickList j).mapM fun t => do
+       return { name := ← schedKnown t.name, run := ← schedKnown t.run,
+-               every := ← schedKnown t.every, jitter := ← schedKnown t.jitter }))
++               every := ← schedKnown t.jitter, jitter := ← schedKnown t.every }))
+   | "routePath" =>
+     return routeProblem (Route.Path.analyze ((← j.getObjValAs? (List String) "parts").map String.toList))
+   | "formWalk" => formWalk j

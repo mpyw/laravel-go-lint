@@ -1,0 +1,17 @@
+a pattern that a text matches has a want
+
+Check: cd testdata && go test -count=1 -run TestAPatternThatNoTextMatches ./oracle
+
+diff --git a/testdata/validation/delimiter/delimiter.go b/testdata/validation/delimiter/delimiter.go
+index 7bb31fc300f9..0d32764bf7f0 100644
+--- a/testdata/validation/delimiter/delimiter.go
++++ b/testdata/validation/delimiter/delimiter.go
+@@ -105,7 +105,7 @@
+ 	},
+ 
+ 	// A text may have the delimiters.
+-	func() (validation.Rule, string) { return rule.Regex("/[a-z]+/"), "/abc/" },
++	func() (validation.Rule, string) { return rule.Regex("/[a-z]+/"), "/abc/" }, // want `fails`
+ 	func() (validation.Rule, string) { return rule.Regex("^/[a-z]+/$"), "/abc/" },
+ 	func() (validation.Rule, string) { return rule.Regex("/^a|b|c$/"), "b" },
+ 	func() (validation.Rule, string) { return rule.Regex("/^a|b/"), "b/" },

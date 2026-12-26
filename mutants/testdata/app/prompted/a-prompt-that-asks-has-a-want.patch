@@ -1,0 +1,17 @@
+a prompt that asks has a want
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/app/prompted/prompted.go b/testdata/app/prompted/prompted.go
+index dd1eb44952ba..a60da85712cc 100644
+--- a/testdata/app/prompted/prompted.go
++++ b/testdata/app/prompted/prompted.go
+@@ -205,7 +205,7 @@
+ 		return err
+ 	},
+ 	func(ctx context.Context, c *console.Console) error {
+-		_, err := c.Select(ctx, "Where?", envs, console.Default(Env("production")))
++		_, err := c.Select(ctx, "Where?", envs, console.Default(Env("production"))) // want `the default production of the prompt "Where\?" is a string, but its answers are prompted\.Env`
+ 
+ 		return err
+ 	},

@@ -1,0 +1,18 @@
+the rules inside an item of an unknown type aren't read
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..9b853391ba80 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -134,6 +134,9 @@
+ // validation.For panics, since t holds no items.
+ func Item(t types.Type) (item types.Type, refused bool) {
+ 	t = unwrap(t)
++	if t == nil {
++		return nil, true
++	}
+ 	if t == nil || types.IsInterface(t) {
+ 		return nil, false
+ 	}

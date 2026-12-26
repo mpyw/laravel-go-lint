@@ -1,0 +1,17 @@
+a wrong tag has no want
+
+Check: cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle
+
+diff --git a/testdata/search/tags/tags.go b/testdata/search/tags/tags.go
+index 2522225ec80e..b4a5211e0e38 100644
+--- a/testdata/search/tags/tags.go
++++ b/testdata/search/tags/tags.go
+@@ -189,7 +189,7 @@
+ 			Title string     `search:"text"`
+ 			Wave  complex128 `search:"filterable"`
+ 		}
+-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Wave is a complex128, which an index can't hold: tag a string, number, bool, or time.Time field$`
++		return laravel.Options{Searchable: []any{Post{}}}
+ 	},
+ 	func() laravel.Options {
+ 		type Post struct {

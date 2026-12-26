@@ -1,0 +1,17 @@
+a target that isn't written names no provider
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..f8ab8cdea472 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -182,7 +182,7 @@
+ 	if slices.ContainsFunc(list.expr.Args, func(e ast.Expr) bool {
+ 		other, ok := named(info, e)
+ 
+-		return !ok || other == name
++		return ok && other == name
+ 	}) {
+ 		return
+ 	}

@@ -1,0 +1,16 @@
+a parameter of a pattern matches only itself
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..06cba33f752f 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -449,6 +449,6 @@
+ 		other := bs[0]
+ 		bs = bs[1:]
+ 
+-		return !strings.HasPrefix(part, "{") && part != other
++		return part != other
+ 	})
+ }

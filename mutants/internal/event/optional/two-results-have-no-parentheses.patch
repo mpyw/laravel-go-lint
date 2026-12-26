@@ -1,0 +1,17 @@
+two results have no parentheses
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/optional/optional.go b/internal/event/optional/optional.go
+index 7454e7de453b..b1f38919df05 100644
+--- a/internal/event/optional/optional.go
++++ b/internal/event/optional/optional.go
+@@ -87,7 +87,7 @@
+ // source is m as an application declares it, without its receiver.
+ func (m method) source() string {
+ 	results := strings.ReplaceAll(m.results, "go.laravel.com/", "")
+-	if strings.Contains(results, ",") {
++	if strings.Contains(results, ",") && false {
+ 		results = "(" + results + ")"
+ 	}
+ 

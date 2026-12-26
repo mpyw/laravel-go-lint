@@ -1,0 +1,17 @@
+a pointer to another variable's field is the form's
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..ab3f1a83d3b3 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -119,7 +119,7 @@
+ 
+ // follow goes from v to the field that index leads to.
+ func (t Target) follow(v *types.Var, index []int) place {
+-	at := place{around: []types.Type{v.Type()}, declared: true, inForm: v == t.Var && t.Value}
++	at := place{around: []types.Type{v.Type()}, declared: true, inForm: t.Value}
+ 	atForm := v == t.Var
+ 	for _, i := range index {
+ 		holder := at.last()

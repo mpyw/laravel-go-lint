@@ -1,0 +1,17 @@
+a group given to a function is reported
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/widened/widened.go b/internal/database/widened/widened.go
+index dfaf8d0c7749..9d450fc3c77a 100644
+--- a/internal/database/widened/widened.go
++++ b/internal/database/widened/widened.go
+@@ -233,7 +233,7 @@
+ 			switch c := call.Of(f.info, n); {
+ 			case c.Owner == call.Builder:
+ 				found = found || len(c.Args) > 0 && !written(f.info, c.Args[0])
+-			case queries(f.info.TypeOf(n)):
++			case false && queries(f.info.TypeOf(n)):
+ 				found = true
+ 			}
+ 		}

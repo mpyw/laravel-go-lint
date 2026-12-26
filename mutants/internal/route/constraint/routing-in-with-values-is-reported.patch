@@ -1,0 +1,17 @@
+routing.In with values is reported
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/constraint/constraint.go b/internal/route/constraint/constraint.go
+index 977b7ce8e5fd..2cc38eac1b44 100644
+--- a/internal/route/constraint/constraint.go
++++ b/internal/route/constraint/constraint.go
+@@ -61,7 +61,7 @@
+ 		return nil
+ 	}
+ 	given, ok := ast.Unparen(call.Args[1]).(*ast.CallExpr)
+-	if !ok || len(given.Args) != 0 {
++	if !ok {
+ 		return nil
+ 	}
+ 	if fn := typeutil.StaticCallee(pass.TypesInfo, given); fn == nil || fn.FullName() != "go.laravel.com/routing.In" {

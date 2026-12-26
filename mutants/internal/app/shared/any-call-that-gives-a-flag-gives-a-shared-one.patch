@@ -1,0 +1,20 @@
+any call that gives a flag gives a shared one
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..9a4dac6712d9 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -220,10 +220,7 @@
+ 		// A field has no scope, so it isn't a package variable.
+ 		id = x.Sel
+ 	case *ast.CallExpr:
+-		if name := nameOf(info, x); name != before && name != guests {
+-			return nil
+-		}
+-		// A method is only called through a selector.
++				// A method is only called through a selector.
+ 		return packageVariable(info, ast.Unparen(x.Fun).(*ast.SelectorExpr).X)
+ 	default:
+ 		return nil

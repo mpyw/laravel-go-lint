@@ -1,0 +1,17 @@
+any later option replaces a default
+
+Check: go test -count=1 ./consoleprompt
+
+diff --git a/internal/app/prompt/prompt.go b/internal/app/prompt/prompt.go
+index 8d1fe311b80c..569b040b0c8e 100644
+--- a/internal/app/prompt/prompt.go
++++ b/internal/app/prompt/prompt.go
+@@ -127,7 +127,7 @@
+ 	return slices.ContainsFunc(later, func(option ast.Expr) bool {
+ 		_, name := p.option(option)
+ 
+-		return name == "" || name == "Default"
++		return name != "-"
+ 	})
+ }
+ 

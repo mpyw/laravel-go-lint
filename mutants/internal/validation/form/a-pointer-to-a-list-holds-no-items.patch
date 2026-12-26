@@ -1,0 +1,18 @@
+a pointer to a list holds no items
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..8f0b6d76b928 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -306,7 +306,8 @@
+ 		if !ok {
+ 			return t
+ 		}
+-		t = p.Elem()
++		_ = p
++		t = types.Typ[types.Int]
+ 	}
+ 
+ 	return nil

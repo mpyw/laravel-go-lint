@@ -1,0 +1,17 @@
+a request is live as it finishes
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..aa1cf0452a26 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -834,7 +834,7 @@
+ }
+ 
+ // serves reports whether the request of the handler is live when the work runs.
+-func (c *check) serves() bool { return c.start == token.NoPos && !c.finish }
++func (c *check) serves() bool { return c.start == token.NoPos }
+ 
+ // unnamed reports whether a function can't use its parameter own.
+ func unnamed(own *ast.Field) bool {

@@ -1,0 +1,17 @@
+a test's application is the program's
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..2a583d6073c6 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -237,7 +237,7 @@
+ 	given, shaped := map[string]bool{}, map[string]bool{}
+ 	for _, p := range f.Packages {
+ 		for _, g := range p.Given {
+-			given[g.Function] = given[g.Function] || test || !g.Test
++			given[g.Function] = given[g.Function] || true
+ 		}
+ 		for _, function := range p.Shaped {
+ 			shaped[function] = true

@@ -1,0 +1,17 @@
+a nil's kind isn't zero
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..bf693e3cb047 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -158,7 +158,7 @@
+ 			// The framework crashes on a nil before it has words for it.
+ 			return ""
+ 		case row:
+-			return fmt.Sprintf(elemFormat, "zero")
++			return fmt.Sprintf(elemFormat, "invalid")
+ 		}
+ 
+ 		return fmt.Sprintf(formats[needed], "<nil>")

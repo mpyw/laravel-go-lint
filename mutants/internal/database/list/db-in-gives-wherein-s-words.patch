@@ -1,0 +1,17 @@
+db.In gives WhereIn's words
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/list/list.go b/internal/database/list/list.go
+index 574b7836942f..bb47027e41a1 100644
+--- a/internal/database/list/list.go
++++ b/internal/database/list/list.go
+@@ -58,7 +58,7 @@
+ 			return
+ 		}
+ 		value, format := c.Args[place], inFormat
+-		if c.Owner != call.DB {
++		if true {
+ 			format = whereInFormat
+ 		}
+ 		name, ok := refused(pass.TypesInfo.Types[value], c.Owner != call.DB)

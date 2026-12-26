@@ -1,0 +1,17 @@
+a transaction in the work can't be used in it
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..9de8e4ff46f0 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -679,7 +679,7 @@
+ 
+ 	// A transaction in the work is what a query in it has to use.
+ 	if own != nil {
+-		if _, ok := c.lent[own.Pos()]; ok && !c.replaces(own, given.Arg) {
++		if _, ok := c.lent[own.Pos()]; !c.replaces(own, given.Arg) && (ok || true) {
+ 			own = nil
+ 		}
+ 	}

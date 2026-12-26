@@ -1,0 +1,125 @@
+# How mutpatch runs the controls in mutants. AGENTS.md says how to add one.
+env:
+  LGL_LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/lglmodel
+  LGL_ORACLE_SEEDS: "3"
+  # A control asks only whether a test fails, so none makes its case smaller.
+  RAPID_SHRINKTIME: 0s
+
+# The first entry that matches the check of a control is used. packages adds the
+# packages that the tests are built from. files has what the tests read besides.
+checks:
+  # --- Checks that take 5 to 7 GB, since they load every fixture or every example.
+  # A runner has 16 GB, so one of them runs at a time.
+  - match: ^go test (?:-count=1 |-run '?\^?(?:TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|TestNoAnalyzerReportsAnotherForm)\S* )*\./(analyzers|internal/(?:readme|oddcode|correct))$
+    packages: [./$1, ./cmd/laravelgolint]
+    files: [testdata, docs, README.md, go.mod]
+    serial: true
+  - match: ^\./coverage\.sh$
+    packages: [./...]
+    files: [coverage.sh, testdata, docs, README.md, proof]
+    serial: true
+
+  # --- The Lean model
+  - match: ^go test -tags (leanmodel|factoryoracle|scheduleoracle) .*\./(\S+)$
+    packages: [./$2]
+    tags: $1
+    files: [testdata/go.mod, testdata/go.sum, proof]
+    exclude: ["proof/*.md"]
+    # A bug in the model must build, so that the test catches it, not lake.
+    build: cd proof && lake build lglmodel
+  - match: ^\./proof/verify\.sh$
+    files: [proof]
+  - match: ^python3 -I scripts/check-invariants\.py$
+    files: [scripts, proof/INVARIANTS.md]
+    copy: [mutants]
+
+  # --- The oracles, which run the framework that testdata/go.mod names
+  - match: ^go test -tags (schemaoracle) .*\./(\S+)$
+    packages: [./$2]
+    tags: $1
+    files: [testdata/go.mod, testdata/go.sum]
+  # This one runs the fixtures.
+  - match: ^cd testdata && go test .*\./oracle$
+    files: [testdata, internal/appcontext/table]
+
+  # --- The analyzers, and the folders of testdata with their fixtures
+  - match: ^go test .*\./(aiagent|aischema)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/ai]
+  - match: ^go test .*\./(backgroundctx|consolecommand|consolemarkup|consoleprompt|keyvalue|middlewarestack|oncevalue|servicetype|sharedwrite)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/app]
+  - match: ^go test .*\./(appcontext)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/appcontext]
+  - match: ^go test .*\./(authlookup|authresult|authuser|userpassword)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/auth]
+  - match: ^go test .*\./(modelcolumn)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/auth, testdata/factory, testdata/model]
+  - match: ^go test .*\./(dbnotfound|dbtransaction)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/database]
+  - match: ^go test .*\./(dbmigrate|dbquery)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/database, testdata/model]
+  - match: ^go test .*\./(broadcastchannel|event|mailbody|notification|queuedmessage|slackaction)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/event]
+  - match: ^go test .*\./(modelrelation)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/factory, testdata/model]
+  - match: ^go test .*\./(cachelock|dateformat|durationunit|httpresult|numeric|redisclient|storagepath)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/infra]
+  - match: ^go test .*\./(jsontype)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/json, testdata/queue]
+  - match: ^go test .*\./(modeltag|modelwrite)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/model]
+  - match: ^go test .*\./(queuejob|workflow)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/queue]
+  - match: ^go test .*\./(builderresult|middlewareexclusion|routetable|routeurl)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/route]
+  - match: ^go test .*\./(schedule)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/schedule]
+  - match: ^go test .*\./(searchmodel|searchquery)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/search]
+  - match: ^go test .*\./(validationform|validationrule)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/validation]
+  - match: ^go test .*\./(inertiapage|sessionvalue|webform|webresponse)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum, testdata/web]
+  - match: ^go test .*\./translation$
+    packages: [./translation]
+    files: [testdata]
+
+  # --- The packages that the analyzers share
+  # These load fixtures of several areas, or list the folders.
+  - match: ^go test .*\./(internal/(?:app/stack|auth/credential|event/action|hint|infra/redis|infra/unread|model/fix|model/trash|program|queue/dispatch|queue/known|route/exclusion|route/handler|route/named|validation/entry|validation/rules))$
+    packages: [./$1]
+    files: [testdata]
+  # The list of the sites is checked against the wants of the fixtures.
+  - match: ^go test .*\./internal/sites$
+    packages: [./internal/sites]
+    files: [testdata, proof/SITES.md, proof/INVARIANTS.md]
+  - match: ^go test .*\./internal/(readme|oddcode|correct)$
+    packages: [./internal/$1, ./cmd/laravelgolint]
+    files: [testdata, docs, README.md, go.mod]
+  - match: ^go test .*\./analyzers$
+    packages: [./analyzers]
+    files: [testdata]
+  - match: ^go test .*\./internal/want$
+    packages: [./internal/want]
+    files: [testdata/oracle]
+  # The go command looks for the framework's source in the module of testdata.
+  - match: ^go test .*\./(internal/\S+)$
+    packages: [./$1]
+    files: [testdata/go.mod, testdata/go.sum]

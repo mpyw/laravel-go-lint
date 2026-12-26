@@ -1,0 +1,17 @@
+a handler has its first route only
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..7e28cf75ba59 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -455,7 +455,7 @@
+ 		}
+ 		said := map[string]bool{}
+ 		for _, read := range reader.Reads {
+-			if said[read.Name] || slices.ContainsFunc(routes, func(s serving) bool { return slices.Contains(s.params, read.Name) }) {
++			if said[read.Name] || slices.ContainsFunc(routes[:1], func(s serving) bool { return slices.Contains(s.params, read.Name) }) {
+ 				continue
+ 			}
+ 			said[read.Name] = true

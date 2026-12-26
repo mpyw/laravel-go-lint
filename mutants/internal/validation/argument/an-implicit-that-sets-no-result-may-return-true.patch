@@ -1,0 +1,17 @@
+an Implicit that sets no result may return true
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..b09fa9d87fa6 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -87,7 +87,7 @@
+ 	}
+ 	// A named result that nothing sets is false.
+ 	if len(result.Results) == 0 {
+-		return true
++		return false
+ 	}
+ 	value := pass.TypesInfo.Types[result.Results[0]].Value
+ 

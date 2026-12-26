@@ -1,0 +1,17 @@
+any value that isn't nil is a failure
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..e55f4a69bdeb 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -271,7 +271,7 @@
+ 	}
+ 	id, ok := ast.Unparen(c.X).(*ast.Ident)
+ 
+-	return ok && r.pass.TypesInfo.Uses[id] == failure
++	return ok && id != nil
+ }
+ 
+ // queries reports whether n runs a query on the connection of the transaction:

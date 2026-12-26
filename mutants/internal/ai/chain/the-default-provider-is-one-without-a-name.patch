@@ -1,0 +1,17 @@
+the default provider is one without a name
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
+index 74d88a61c172..f92a6ac91cca 100644
+--- a/internal/ai/chain/chain.go
++++ b/internal/ai/chain/chain.go
+@@ -209,7 +209,7 @@
+ 	// An empty name stands for the default provider (ai/provider.go:142), whose name the
+ 	// configuration gives.
+ 	v := info.Types[expr.Args[0]].Value
+-	if v == nil || constant.StringVal(v) == "" {
++	if v == nil {
+ 		return "", false
+ 	}
+ 

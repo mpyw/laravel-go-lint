@@ -1,0 +1,17 @@
+a migration's function that is given is declared
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..57a5156b5354 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -97,7 +97,7 @@
+ 	case *ast.FuncLit:
+ 		r.function(run.Type, run.Body, "this db.Migration")
+ 	case *ast.Ident:
+-		if decl := r.decls[r.pass.TypesInfo.Uses[run]]; decl != nil {
++		if decl := r.decls[r.pass.TypesInfo.Uses[run]]; decl != nil || true {
+ 			r.function(decl.Type, decl.Body, "the db.Migration that runs "+run.Name)
+ 		}
+ 	}

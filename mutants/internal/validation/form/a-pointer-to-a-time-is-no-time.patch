@@ -1,0 +1,16 @@
+a pointer to a time is no time
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
+index e12814100d5b..69a29da2fd14 100644
+--- a/internal/validation/form/measure.go
++++ b/internal/validation/form/measure.go
+@@ -60,7 +60,5 @@
+ // AreDates reports whether a rule such as rule.After compares a field of type t
+ // with one of type u: both are a time.Time, or both a date.Date.
+ func AreDates(t, u types.Type) bool {
+-	t = unwrap(t)
+-
+ 	return types.Identical(t, unwrap(u)) && (isDeclared(t, "time", "Time") || isDeclared(t, "go.laravel.com/date", "Date"))
+ }

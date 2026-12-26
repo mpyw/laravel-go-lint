@@ -1,0 +1,17 @@
+a job without options has an ID
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..e3fb6d838b41 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -166,7 +166,7 @@
+ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
+ 	method := jobtype.Method(t, options)
+ 	if method == nil {
+-		return true
++		return false
+ 	}
+ 	literal := Returned(pass, method.Origin())
+ 	// The framework never calls one with another signature.

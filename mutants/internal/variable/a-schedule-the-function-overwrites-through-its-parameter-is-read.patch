@@ -1,0 +1,17 @@
+a schedule the function overwrites through its parameter is read
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/variable/variable.go b/internal/variable/variable.go
+index d9d86fabfb6f..ecb22badc590 100644
+--- a/internal/variable/variable.go
++++ b/internal/variable/variable.go
+@@ -28,7 +28,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.AssignStmt:
+ 			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
+-				if star, ok := ast.Unparen(e).(*ast.StarExpr); ok {
++				if star, ok := ast.Unparen(e).(*ast.StarExpr); ok && false {
+ 					e = star.X
+ 				}
+ 

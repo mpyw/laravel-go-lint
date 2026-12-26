@@ -1,0 +1,17 @@
+a Handle that the package calls has no user
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
+index 717c80138883..cb34806344cd 100644
+--- a/internal/queue/userless/userless.go
++++ b/internal/queue/userless/userless.go
+@@ -74,7 +74,7 @@
+ 				continue
+ 			}
+ 			decl := optional.Declared(pass, fn.Origin())
+-			if decl == nil || seen[decl] || dispatch.InTest(pass, decl.Pos()) || jobtype.Called(pass, fn.Origin()) {
++			if decl == nil || seen[decl] || dispatch.InTest(pass, decl.Pos()) {
+ 				continue
+ 			}
+ 			seen[decl] = true

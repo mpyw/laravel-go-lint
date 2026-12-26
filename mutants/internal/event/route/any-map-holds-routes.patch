@@ -1,0 +1,17 @@
+any map holds routes
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/route/route.go b/internal/event/route/route.go
+index e26c0c9c591c..69eb371e626b 100644
+--- a/internal/event/route/route.go
++++ b/internal/event/route/route.go
+@@ -25,7 +25,7 @@
+ 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+ 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil)}, func(n ast.Node) {
+ 		lit := n.(*ast.CompositeLit)
+-		if jobtype.Spell(pass.TypesInfo.TypeOf(lit)) != channel.Notification+".Routes" {
++		if jobtype.Spell(pass.TypesInfo.TypeOf(lit)) == "" {
+ 			return
+ 		}
+ 		for _, elt := range lit.Elts {

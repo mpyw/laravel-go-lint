@@ -1,0 +1,17 @@
+a bool has no text
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/printed/printed.go b/internal/printed/printed.go
+index 9c600341e43b..e08367517212 100644
+--- a/internal/printed/printed.go
++++ b/internal/printed/printed.go
+@@ -22,7 +22,7 @@
+ 	switch kind := tv.Type.Underlying().(*types.Basic).Info(); {
+ 	case kind&types.IsString != 0:
+ 		return constant.StringVal(tv.Value), true
+-	case kind&(types.IsInteger|types.IsBoolean) != 0:
++	case kind&(types.IsInteger) != 0:
+ 		return tv.Value.ExactString(), true
+ 	}
+ 

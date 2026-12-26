@@ -1,0 +1,17 @@
+a function that the program uses elsewhere has only the routers it is seen to get
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..d97c3d33246e 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -384,7 +384,7 @@
+ 	}
+ 	// A function that gives itself a router has any number of them.
+ 	p.known[slot] = nil
+-	if p.loose[slot[:strings.LastIndexByte(slot, '#')]] {
++	if p.loose[slot[:strings.LastIndexByte(slot, '#')]] && false {
+ 		return nil
+ 	}
+ 	var all []mounted

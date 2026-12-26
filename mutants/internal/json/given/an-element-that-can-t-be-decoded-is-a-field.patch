@@ -1,0 +1,17 @@
+an element that can't be decoded is a field
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..c40a0449d348 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -186,7 +186,7 @@
+ 		return
+ 	}
+ 	what, fix, alike := "field", "make the value in "+r.place, true
+-	if strings.HasSuffix(path, "]") {
++	if strings.HasSuffix(path, "}") {
+ 		what, alike = "elements", r.alike
+ 	}
+ 	if alike && returns(concrete) {

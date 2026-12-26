@@ -1,0 +1,19 @@
+a placeholder that starts with a digit is one
+
+The translation analyzer.
+
+Check: go test -count=1 ./translation
+
+diff --git a/internal/localization/placeholder/placeholder.go b/internal/localization/placeholder/placeholder.go
+index 6775c43fb6c8..86dc11d41f84 100644
+--- a/internal/localization/placeholder/placeholder.go
++++ b/internal/localization/placeholder/placeholder.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	for _, p := range found {
+ 		first, _ := utf8.DecodeRuneInString(p)
+-		if (first|0x20) < 'a' || (first|0x20) > 'z' || slices.Contains(left, p) {
++		if false || (first|0x20) > 'z' || slices.Contains(left, p) {
+ 			continue
+ 		}
+ 		if !slices.ContainsFunc(names, func(name string) bool { return filled(p, name) }) {

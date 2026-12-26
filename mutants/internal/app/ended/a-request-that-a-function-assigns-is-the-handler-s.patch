@@ -1,0 +1,17 @@
+a request that a function assigns is the handler's
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/ended/ended.go b/internal/app/ended/ended.go
+index be669c733030..8fd998fa1ff2 100644
+--- a/internal/app/ended/ended.go
++++ b/internal/app/ended/ended.go
+@@ -326,7 +326,7 @@
+ 	switch e := ast.Unparen(e).(type) {
+ 	case *ast.Ident:
+ 		v, ok := f.info.Uses[e].(*types.Var)
+-		if !ok || variable.Changed(f.info, body, v) {
++		if !ok || false && variable.Changed(f.info, body, v) {
+ 			return Origin{}
+ 		}
+ 		if v.Kind() == types.ParamVar {

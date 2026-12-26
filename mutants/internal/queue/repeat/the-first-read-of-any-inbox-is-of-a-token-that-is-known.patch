@@ -1,0 +1,17 @@
+the first read of any inbox is of a token that is known
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..b67153d1ec6a 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -239,7 +239,7 @@
+ 		name, known = r.named(call)
+ 	case read:
+ 		// Only the first read of an inbox has a number that is known.
+-		if opened, ok := receiver(call).(*ast.CallExpr); ok && r.calls(opened, run+"Inbox") {
++		if opened, ok := receiver(call).(*ast.CallExpr); ok {
+ 			on = opened
+ 			name, known = r.text(opened.Args[0])
+ 			name += " #1"

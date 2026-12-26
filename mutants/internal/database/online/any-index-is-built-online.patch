@@ -1,0 +1,17 @@
+any index is built online
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..fa04fb5b4d8d 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -244,7 +244,7 @@
+ 		}
+ 		// The only Online of what starts at a blueprint is an index's.
+ 		c := call.Of(r.pass.TypesInfo, expr)
+-		if c.Name != "Online" {
++		if c.Name == "" {
+ 			return true
+ 		}
+ 		if add, _ := call.Start(r.pass.TypesInfo, c.Receiver); add.Name != "Primary" && r.is(add.Receiver, blueprint) {

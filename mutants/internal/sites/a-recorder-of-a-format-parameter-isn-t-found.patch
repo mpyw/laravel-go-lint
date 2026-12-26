@@ -1,0 +1,17 @@
+a recorder of a format parameter isn't found
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..17637404371a 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -295,7 +295,7 @@
+ 
+ // formatters are the calls that make a recorder of a function that passes
+ // them its own parameter in their first argument, for an error or a panic.
+-var formatters = []string{"fmt.Sprintf", "fmt.Errorf", "errors.New"}
++var formatters = []string{}
+ 
+ // words are the names through which the framework's packages write words:
+ // the recorders, each with the indexes of the parameters that hold its

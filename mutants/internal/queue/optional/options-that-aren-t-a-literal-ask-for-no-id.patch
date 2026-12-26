@@ -1,0 +1,17 @@
+options that aren't a literal ask for no ID
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..9b07f4be8cd0 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -174,7 +174,7 @@
+ 		return true
+ 	}
+ 	if literal == nil {
+-		return false
++		return true
+ 	}
+ 	for _, element := range literal.Elts {
+ 		field, ok := element.(*ast.KeyValueExpr)

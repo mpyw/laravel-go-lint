@@ -1,0 +1,17 @@
+an upload is stored under no directory
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..c0135a308b7e 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -109,7 +109,7 @@
+ 		return first(info, args, []argument{{1, file}})
+ 	case "(*go.laravel.com/laraveltest.Disk).AssertExists", "(*go.laravel.com/laraveltest.Disk).AssertMissing", "(*go.laravel.com/laraveltest.Disk).AssertContents":
+ 		return first(info, args, []argument{{0, file}})
+-	case "(*go.laravel.com/web.Upload).Store", "(*go.laravel.com/web.Upload).StoreAs":
++	case "(*go.laravel.com/web.Upload).StoreAs":
+ 		return stored(info, args)
+ 	}
+ 

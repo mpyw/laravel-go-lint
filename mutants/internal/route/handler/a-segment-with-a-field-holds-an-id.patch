@@ -1,0 +1,17 @@
+a segment with a field holds an ID
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..2ca3261598ee 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -555,7 +555,7 @@
+ 	case finds && param == read.Model:
+ 		// FromRoute finds the model by the field of the segment, when it has one.
+ 		return true
+-	case field != "":
++	case field != "" && plain(field) == plain(read.Name):
+ 		// The segment holds that column.
+ 		return plain(field) == plain(read.Name)
+ 	case plain(param) == plain(read.Name), near(read, param):

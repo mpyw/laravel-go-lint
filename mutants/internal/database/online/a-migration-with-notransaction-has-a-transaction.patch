@@ -1,0 +1,17 @@
+a migration with NoTransaction has a transaction
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..4816f3c601d2 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -89,7 +89,7 @@
+ 		}
+ 	}
+ 	if without := fields[flag]; without != nil {
+-		if value := r.pass.TypesInfo.Types[without].Value; value == nil || constant.BoolVal(value) {
++		if value := r.pass.TypesInfo.Types[without].Value; value == nil || constant.BoolVal(value) && false {
+ 			return
+ 		}
+ 	}

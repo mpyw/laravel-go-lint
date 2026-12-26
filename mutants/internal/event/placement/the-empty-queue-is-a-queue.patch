@@ -1,0 +1,17 @@
+the empty queue is a queue
+
+Check: go test -count=1 ./queuedmessage
+
+diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
+index 841b8e251d87..98dc8951db5f 100644
+--- a/internal/event/placement/placement.go
++++ b/internal/event/placement/placement.go
+@@ -97,7 +97,7 @@
+ 	case value == nil:
+ 		return false
+ 	case value.Kind() == constant.String:
+-		return constant.StringVal(value) == ""
++		return false
+ 	}
+ 
+ 	return constant.Sign(value) == 0

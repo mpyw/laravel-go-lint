@@ -1,0 +1,17 @@
+a type parameter is a model
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..8b88278868df 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -202,7 +202,7 @@
+ func ParameterOf(t types.Type) string {
+ 	// Read gives nil for a type parameter, and for a type with type arguments.
+ 	m := schema.NewReader(func(*types.Func) (string, bool) { return "id", true }).Read(t)
+-	if m == nil || !m.Usable() {
++	if !m.Usable() {
+ 		return ""
+ 	}
+ 

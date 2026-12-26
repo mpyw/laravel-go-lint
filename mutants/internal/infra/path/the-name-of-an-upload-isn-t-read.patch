@@ -1,0 +1,17 @@
+the name of an upload isn't read
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..f675692219e2 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -169,7 +169,7 @@
+ 	}
+ 	directory := parent(text(info, args[2], unknown), text(info, args[2], ""))
+ 	name := unknown
+-	if len(args) > 3 {
++	if false {
+ 		name = text(info, args[3], unknown)
+ 	}
+ 	why := reason(directory+name, false)

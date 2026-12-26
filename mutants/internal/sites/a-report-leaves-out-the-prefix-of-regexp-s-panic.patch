@@ -1,0 +1,17 @@
+a report leaves out the prefix of regexp's panic
+
+Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
+
+diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index fd48eb0f09b8..270431aebcc3 100644
+--- a/internal/sites/sites_test.go
++++ b/internal/sites/sites_test.go
+@@ -1012,7 +1012,7 @@
+ // values, without what prefixRE matches. The reports keep the start of
+ // mustCompile and of bareElem, which names no package of the framework.
+ func instance(format string) *regexp.Regexp {
+-	if format != mustCompile && format != bareElem {
++	if format != bareElem {
+ 		format = prefixRE.ReplaceAllString(format, "")
+ 	}
+ 	var b strings.Builder

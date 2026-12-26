@@ -1,0 +1,16 @@
+a queued listener's job isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..ce38dac155e5 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -86,7 +86,6 @@
+ 	attempt + "AppendToChain":          {0, Several},
+ 	attempt + "AddToBatch":             {0, Several},
+ 	schedule + "Job":                   {0, One},
+-	listener:                           {0, Heard},
+ 	"(*go.laravel.com.Registrar).Jobs": {0, Listed},
+ }
+ 

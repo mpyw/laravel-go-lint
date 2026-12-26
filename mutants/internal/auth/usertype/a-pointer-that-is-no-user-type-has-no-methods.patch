@@ -1,0 +1,17 @@
+a pointer that is no user type has no methods
+
+Check: go test -count=1 ./authuser
+
+diff --git a/internal/auth/usertype/usertype.go b/internal/auth/usertype/usertype.go
+index cd3f387ed793..1ab3ac31c385 100644
+--- a/internal/auth/usertype/usertype.go
++++ b/internal/auth/usertype/usertype.go
+@@ -117,7 +117,7 @@
+ 	// another pointer has none.
+ 	holder := user
+ 	switch user.Underlying().(type) {
+-	case *types.Interface, *types.Pointer:
++	case *types.Interface:
+ 	default:
+ 		holder = types.NewPointer(user)
+ 	}

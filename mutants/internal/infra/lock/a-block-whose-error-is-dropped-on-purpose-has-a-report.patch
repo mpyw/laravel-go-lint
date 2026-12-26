@@ -1,0 +1,17 @@
+a Block whose error is dropped on purpose has a report
+
+Check: go test -count=1 ./cachelock
+
+diff --git a/internal/infra/lock/lock.go b/internal/infra/lock/lock.go
+index 57cfe937e7d4..13b3b3946ef0 100644
+--- a/internal/infra/lock/lock.go
++++ b/internal/infra/lock/lock.go
+@@ -223,7 +223,7 @@
+ 	switch _, alone := took[0].around.(*ast.ExprStmt); {
+ 	case took[0].method == "Acquire" && (alone || dropsFirst(took[0].around)):
+ 		c.report(took[0].call, unread)
+-	case took[0].method == "Block" && alone:
++	case took[0].method == "Block":
+ 		c.report(took[0].call, unreadWait)
+ 	}
+ }

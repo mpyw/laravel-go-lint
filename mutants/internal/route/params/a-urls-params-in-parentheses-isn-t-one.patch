@@ -1,0 +1,17 @@
+a urls.Params in parentheses isn't one
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..f0dc99a38782 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -146,7 +146,7 @@
+ func namesOf(info *types.Info, params []ast.Expr) (map[string]bool, bool) {
+ 	given := map[string]bool{}
+ 	if len(params) == 1 {
+-		lit, ok := ast.Unparen(params[0]).(*ast.CompositeLit)
++		lit, ok := params[0].(*ast.CompositeLit)
+ 		if !ok || types.TypeString(types.Unalias(info.TypeOf(lit)), nil) != "go.laravel.com/urls.Params" {
+ 			return nil, false
+ 		}

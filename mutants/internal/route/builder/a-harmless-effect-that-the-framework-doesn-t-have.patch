@@ -1,0 +1,17 @@
+a harmless effect that the framework doesn't have
+
+Check: go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+
+diff --git a/internal/route/builder/derive_test.go b/internal/route/builder/derive_test.go
+index 1bb04eea7fe2..d31418b15e03 100644
+--- a/internal/route/builder/derive_test.go
++++ b/internal/route/builder/derive_test.go
+@@ -21,7 +21,7 @@
+ // that the function does, and what it calls, is still read.
+ var harmless = map[string]map[string]string{
+ 	"go.laravel.com/model.schemaFor": {
+-		"calls (*sync.Map).Load":        "it keeps what it read of a type",
++		"calls nothing":        "it keeps what it read of a type",
+ 		"calls (*sync.Map).LoadOrStore": "it keeps what it read of a type",
+ 	},
+ 	"go.laravel.com/model.readSchema": {

@@ -1,0 +1,17 @@
+a method that takes raw SQL has no place
+
+Check: go test -count=1 -run TestQueriesAreTheFrameworks ./internal/database/bound
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..ace79cdd6240 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -43,7 +43,7 @@
+ 	},
+ 	call.Conn:    {"Exec": 1, "Select": 1, "SelectOne": 1, "SelectInto": 2, "SelectOneInto": 2, "SelectSets": 2},
+ 	call.Query:   {"SelectRaw": 0, "WhereRaw": 0, "OrWhereRaw": 0, "HavingRaw": 0, "OrderByRaw": 0},
+-	call.Builder: {"WhereRaw": 0, "OrWhereRaw": 0, "HavingRaw": 0, "OrderByRaw": 0},
++	call.Builder: {"WhereRaw": 0},
+ }
+ 
+ // format is in our words, since those of the failure are each driver's.

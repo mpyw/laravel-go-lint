@@ -1,0 +1,17 @@
+a field that input can't bind to is a type alone
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/bind.go b/internal/validation/form/bind.go
+index ae739207b7f9..f3fc62412c0d 100644
+--- a/internal/validation/form/bind.go
++++ b/internal/validation/form/bind.go
+@@ -78,7 +78,7 @@
+ 	switch {
+ 	case inField == "":
+ 		return false
+-	case at.owner == nil:
++	case true:
+ 		w.found = &Problem{Type: t, Web: alone, args: []any{t}}
+ 		return true
+ 	}

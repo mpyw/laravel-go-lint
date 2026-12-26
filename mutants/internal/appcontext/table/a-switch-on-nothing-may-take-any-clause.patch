@@ -1,0 +1,17 @@
+a switch on nothing may take any clause
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..cb81f949ff86 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -334,7 +334,7 @@
+ 		if r := w.first(stmt.Init, stmt.Tag); r.ended {
+ 			return r
+ 		}
+-		if stmt.Tag == nil && !branches(stmt) {
++		if stmt.Tag == nil && !branches(stmt) && false {
+ 			return w.choice(stmt.Body.List)
+ 		}
+ 	case *ast.TypeSwitchStmt:

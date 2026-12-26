@@ -1,0 +1,17 @@
+a full-text index fails in one way on every database
+
+Check: go test -count=1 -run TestIndexesAreTheFrameworks ./internal/database/blueprint
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..04c6ef930a8e 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -50,7 +50,7 @@
+ // they are given, on every database. FullText and SpatialIndex fail on SQLite
+ // for another reason first. TestIndexesAreTheFrameworks reads them from the
+ // framework's source.
+-var indexes = map[string]bool{"Primary": true, "Unique": true, "Index": true}
++var indexes = map[string]bool{"Primary": true, "Unique": true, "Index": true, "FullText": true}
+ 
+ // Run reports each call that the framework refuses. The words of some hold
+ // only the column's name, so they are read wherever the blueprint comes from.

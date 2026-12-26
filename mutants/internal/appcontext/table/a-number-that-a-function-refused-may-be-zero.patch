@@ -1,0 +1,17 @@
+a number that a function refused may be zero
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..b4722784ec23 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -443,7 +443,7 @@
+ // leaves only when it is positive, or nil.
+ func (w *walk) refused(stmt *ast.IfStmt) types.Object {
+ 	cond, ok := stmt.Cond.(*ast.BinaryExpr)
+-	if !ok || cond.Op != token.LEQ || types.ExprString(cond.Y) != "0" || len(stmt.Body.List) != 1 {
++	if !ok || cond.Op != token.LSS || types.ExprString(cond.Y) != "0" || len(stmt.Body.List) != 1 {
+ 		return nil
+ 	}
+ 	x, ok := cond.X.(*ast.Ident)

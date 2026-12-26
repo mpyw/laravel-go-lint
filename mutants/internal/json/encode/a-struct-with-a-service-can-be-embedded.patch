@@ -1,0 +1,17 @@
+a struct with a service can be embedded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..1485dd3d0fa5 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -600,7 +600,7 @@
+ 	return func(s Storage) string {
+ 		itself := has(inner, marshalMethods) || has(inner, unmarshalMethods)
+ 		switch {
+-		case s.hides(v.Type()), itself && (embed || !v.Exported()):
++		case itself && (embed || !v.Exported()):
+ 			return leave(v.Name())
+ 		case itself:
+ 			return named(v)

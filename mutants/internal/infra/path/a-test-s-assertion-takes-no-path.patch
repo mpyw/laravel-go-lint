@@ -1,0 +1,17 @@
+a test's assertion takes no path
+
+Check: go test -count=1 ./storagepath
+
+diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
+index a4cfec473c92..38855eedd47f 100644
+--- a/internal/infra/path/path.go
++++ b/internal/infra/path/path.go
+@@ -107,7 +107,7 @@
+ 	switch name {
+ 	case "go.laravel.com/web.DiskFile", "go.laravel.com/web.DiskDownload":
+ 		return first(info, args, []argument{{1, file}})
+-	case "(*go.laravel.com/laraveltest.Disk).AssertExists", "(*go.laravel.com/laraveltest.Disk).AssertMissing", "(*go.laravel.com/laraveltest.Disk).AssertContents":
++	case "(*go.laravel.com/laraveltest.Disk).AssertMissing", "(*go.laravel.com/laraveltest.Disk).AssertContents":
+ 		return first(info, args, []argument{{0, file}})
+ 	case "(*go.laravel.com/web.Upload).Store", "(*go.laravel.com/web.Upload).StoreAs":
+ 		return stored(info, args)

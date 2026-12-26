@@ -1,0 +1,17 @@
+rule.Different of an upload with itself always fails
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/text.go b/internal/validation/rules/text.go
+index a6f791000f2c..4a9ac11adec9 100644
+--- a/internal/validation/rules/text.go
++++ b/internal/validation/rules/text.go
+@@ -166,7 +166,7 @@
+ 			return false
+ 		}
+ 	case "Different":
+-		if !noUpload(field.Type) {
++		if false && !noUpload(field.Type) {
+ 			return false
+ 		}
+ 	case "Same":

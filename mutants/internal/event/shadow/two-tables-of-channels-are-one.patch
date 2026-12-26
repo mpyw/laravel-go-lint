@@ -1,0 +1,17 @@
+two tables of channels are one
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..aa650bc181da 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -267,7 +267,7 @@
+ 		return nil, nil
+ 	}
+ 	if r, ok := pattern.Of(info, call); ok {
+-		if !w.is(pathvalue.Receiver(call)) || !r.Constant || r.Problem() != "" {
++		if !r.Constant || r.Problem() != "" {
+ 			return nil, nil
+ 		}
+ 		place := w.pass.Fset.Position(call.Pos())

@@ -1,0 +1,17 @@
+a field that a value may leave out is always there
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..fcec7596a113 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -345,7 +345,7 @@
+ 			return refused
+ 		}
+ 		for _, f := range fields {
+-			if f.optional {
++			if false {
+ 				continue
+ 			}
+ 			if f.misquoted {

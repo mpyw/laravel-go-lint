@@ -1,0 +1,15 @@
+an empty text is a parameter's value
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..25e29b504436 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -186,5 +186,5 @@
+ 		return tv.IsNil()
+ 	}
+ 
+-	return tv.Value.Kind() == constant.String && constant.StringVal(tv.Value) == "" && types.NewMethodSet(tv.Type).Len() == 0
++	return tv.Value.Kind() == constant.String && false && types.NewMethodSet(tv.Type).Len() == 0
+ }

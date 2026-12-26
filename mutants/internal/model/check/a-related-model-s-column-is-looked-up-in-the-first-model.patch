@@ -1,0 +1,17 @@
+a related model's column is looked up in the first model
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..5986624a442a 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -78,7 +78,7 @@
+ 			if r == nil {
+ 				return false
+ 			}
+-			m = reader.Read(r.Related)
++			_ = r
+ 			continue
+ 		}
+ 		column := ss[0].value

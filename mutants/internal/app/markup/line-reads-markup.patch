@@ -1,0 +1,17 @@
+Line reads markup
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..1002e81bda81 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -37,7 +37,7 @@
+ 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+ 		call := n.(*ast.CallExpr)
+ 		fn, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
+-		if fn == nil || fn.FullName() != markup {
++		if fn == nil {
+ 			return
+ 		}
+ 		arg := call.Args[len(call.Args)-1]

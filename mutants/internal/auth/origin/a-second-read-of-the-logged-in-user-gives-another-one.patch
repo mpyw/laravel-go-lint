@@ -1,0 +1,17 @@
+a second read of the logged-in user gives another one
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..a7fcc8600f59 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -171,7 +171,7 @@
+ 		return f.Secrets(call.Args[0])
+ 	case logins[fn.FullName()]:
+ 		// A second call gives the same pointer, through which its secret may be emptied.
+-		if f.logins() > 1 {
++		if f.logins() > 9 {
+ 			return nil
+ 		}
+ 

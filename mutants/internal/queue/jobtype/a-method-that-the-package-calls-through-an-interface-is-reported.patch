@@ -1,0 +1,17 @@
+a method that the package calls through an interface is reported
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..3b8424f9f330 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -179,7 +179,7 @@
+ func Called(pass *analysis.Pass, method *types.Func) bool {
+ 	for id, obj := range pass.TypesInfo.Uses {
+ 		used, ok := obj.(*types.Func)
+-		if ok && (used.Origin() == method || stands(used, method)) && !strings.HasSuffix(pass.Fset.Position(id.Pos()).Filename, "_test.go") {
++		if ok && (used.Origin() == method) && !strings.HasSuffix(pass.Fset.Position(id.Pos()).Filename, "_test.go") {
+ 			return true
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+an embedded pointer inside an embedded struct is never nil
+
+Check: go test -count=1 ./inertiapage
+
+diff --git a/internal/web/prop/prop.go b/internal/web/prop/prop.go
+index 2f1e13e2de7f..d60e33ef44a5 100644
+--- a/internal/web/prop/prop.go
++++ b/internal/web/prop/prop.go
+@@ -284,7 +284,7 @@
+ 			continue
+ 		}
+ 		if inlined && isStruct {
+-			if !collect(fields, f.Type()) {
++			if !collect(fields, f.Type()) && false {
+ 				return false
+ 			}
+ 			continue

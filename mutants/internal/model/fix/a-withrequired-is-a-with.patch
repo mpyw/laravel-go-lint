@@ -1,0 +1,19 @@
+a WithRequired is a With
+
+What the reports on models and factories say to change.
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..894418f7bf3c 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -43,7 +43,7 @@
+ func (s Site) PastMorph(name string) string {
+ 	model := "M is a model that " + name + " holds: "
+ 	switch where := filters[s.Call.Name]; {
+-	case s.Call.Name == "With":
++	case strings.HasPrefix(s.Call.Name, "With"):
+ 		return model + "add a WithWhere for each"
+ 	case where != "":
+ 		return model + "to filter, call " + where + " and q.Has instead"

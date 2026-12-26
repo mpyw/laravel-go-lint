@@ -1,0 +1,17 @@
+a type declared as a decimal holds none
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..cecef8115456 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -385,7 +385,7 @@
+ 		}
+ 	case *types.Struct:
+ 		// A type declared as numeric.Decimal has its fields.
+-		if u.NumFields() > 0 && u.Field(0).Pkg().Path() == "go.laravel.com/numeric" {
++		if u.NumFields() > 0 && u.Field(0).Pkg().Path() == "" {
+ 			return "", true
+ 		}
+ 		for field := range u.Fields() {

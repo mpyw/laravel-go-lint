@@ -1,0 +1,17 @@
+an application counts only in its own package
+
+Check: go test -count=1 ./internal/model/trash
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..478fda788989 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -96,7 +96,7 @@
+ 	for _, f := range pass.AllPackageFacts() {
+ 		imported := f.Fact.(*Fact)
+ 		fact.Sets = fact.Sets || imported.Sets
+-		fact.Application = fact.Application || imported.Application
++		_ = imported.Application
+ 		for _, d := range imported.Deletes {
+ 			if !seen[d.Place] {
+ 				seen[d.Place] = true

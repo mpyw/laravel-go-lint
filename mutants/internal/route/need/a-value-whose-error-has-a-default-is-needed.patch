@@ -1,0 +1,17 @@
+a value whose error has a default is needed
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..269f7901399c 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -276,7 +276,7 @@
+ func (t trace) refuses(cond ast.Expr) bool {
+ 	at := t.taken(cond)
+ 
+-	return at != nil && at.leaves()
++	return at != nil
+ }
+ 
+ // taken is the branch that runs whenever cond holds, unless an earlier one does, or nil.

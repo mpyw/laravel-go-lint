@@ -1,0 +1,17 @@
+a call of several results has an operator
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
+index 5bca1139a8b7..55de5eef06e6 100644
+--- a/internal/database/operator/operator.go
++++ b/internal/database/operator/operator.go
+@@ -96,7 +96,7 @@
+ 		place, ok := places[c.Owner][c.Name]
+ 		// The arguments may be one call of several results, as in
+ 		// Where(condition()).
+-		if !ok || place >= len(c.Args) {
++		if !ok {
+ 			return
+ 		}
+ 		value := pass.TypesInfo.Types[c.Args[place]].Value

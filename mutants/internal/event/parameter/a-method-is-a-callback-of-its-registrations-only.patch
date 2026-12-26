@@ -1,0 +1,17 @@
+a method is a callback of its registrations only
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..c99139f62fe0 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -184,7 +184,7 @@
+ 		id = e.Sel
+ 	}
+ 	fn, ok := c.info.Uses[id].(*types.Func)
+-	if !ok || fn.Signature().Recv() != nil {
++	if !ok {
+ 		return nil
+ 	}
+ 

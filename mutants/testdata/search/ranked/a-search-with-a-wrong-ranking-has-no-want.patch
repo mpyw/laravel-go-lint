@@ -1,0 +1,17 @@
+a search with a wrong ranking has no want
+
+Check: cd testdata && go test -count=1 -run TestASearchFailsOnTheRankingReported ./oracle
+
+diff --git a/testdata/search/ranked/ranked.go b/testdata/search/ranked/ranked.go
+index cb9181432df5..e6afbebb072b 100644
+--- a/testdata/search/ranked/ranked.go
++++ b/testdata/search/ranked/ranked.go
+@@ -69,7 +69,7 @@
+ 
+ 	// An order in place of the similarity.
+ 	func(ctx context.Context, _ bool) error {
+-		_, err := search.Query[models.Post]("go").Semantic().Latest().Get(ctx) // want "a semantic search of `models.Post` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone"
++		_, err := search.Query[models.Post]("go").Semantic().Latest().Get(ctx)
+ 		return err
+ 	},
+ 	func(ctx context.Context, on bool) error {

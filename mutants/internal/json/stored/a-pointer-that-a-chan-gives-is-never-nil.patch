@@ -1,0 +1,17 @@
+a pointer that a chan gives is never nil
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/stored/stored.go b/internal/json/stored/stored.go
+index 77a53b8369b8..b6b594f978f0 100644
+--- a/internal/json/stored/stored.go
++++ b/internal/json/stored/stored.go
+@@ -80,7 +80,7 @@
+ 	if !ok {
+ 		return t
+ 	}
+-	if address, ok := ast.Unparen(e).(*ast.UnaryExpr); !ok || address.Op != token.AND {
++	if address, ok := ast.Unparen(e).(*ast.UnaryExpr); !ok || address.Op != token.AND && false {
+ 		return t
+ 	}
+ 

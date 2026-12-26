@@ -1,0 +1,17 @@
+a field whose address is given gets nothing
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/need/need.go b/internal/route/need/need.go
+index 295f13521238..2ad64cf7bf39 100644
+--- a/internal/route/need/need.go
++++ b/internal/route/need/need.go
+@@ -358,7 +358,7 @@
+ 	}
+ 	id, isName := e.(*ast.Ident)
+ 	if !isName {
+-		return true
++		return false
+ 	}
+ 	v := t.info.ObjectOf(id)
+ 	if !t.inside(v) {

@@ -1,0 +1,17 @@
+a job that embeds a struct may have the tag
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..5fdf0c43da5f 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -293,7 +293,7 @@
+ // stores no relationship, and it reads the row from the default database.
+ func (b *body) loses(columns, others []column) bool {
+ 	for f := range b.owner.Underlying().(*types.Struct).Fields() {
+-		if f.Embedded() {
++		if f.Embedded() && false {
+ 			return true
+ 		}
+ 	}

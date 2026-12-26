@@ -1,0 +1,17 @@
+a variable keeps its session value
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..bbd46e7a26bc 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -119,7 +119,7 @@
+ 	if call == nil {
+ 		return r.read(e)
+ 	}
+-	if r.asserted[v] > 1 || slices.ContainsFunc(r.pass.Files, func(file *ast.File) bool { return variable.Changed(r.pass.TypesInfo, file, v) }) {
++	if r.asserted[v] > 1 || slices.ContainsFunc(r.pass.Files, func(file *ast.File) bool { return variable.Changed(r.pass.TypesInfo, file, v) && false }) {
+ 		return nil
+ 	}
+ 

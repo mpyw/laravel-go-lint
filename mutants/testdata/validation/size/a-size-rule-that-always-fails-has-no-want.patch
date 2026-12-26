@@ -1,0 +1,17 @@
+a size rule that always fails has no want
+
+Check: cd testdata && go test -count=1 -run TestASizeRuleFailsWithoutASize ./oracle
+
+diff --git a/testdata/validation/size/size.go b/testdata/validation/size/size.go
+index fb2cdc365019..635c3fea7f6d 100644
+--- a/testdata/validation/size/size.go
++++ b/testdata/validation/size/size.go
+@@ -269,7 +269,7 @@
+ 	},
+ 	func(r *web.Request, n int) (validation.Errors, error) {
+ 		f := made(n)
+-		return validation.Validate(r.Context(), &f, rule.Field(&f.Flag, rule.Max(2))) // want `rule\.Max on size\.post\.Flag fails for every value, since it needs a size, and size\.flag has none: remove the rule, or use rule\.Accepted or rule\.Declined if one value is wrong$`
++		return validation.Validate(r.Context(), &f, rule.Field(&f.Flag, rule.Max(2)))
+ 	},
+ 	func(r *web.Request, n int) (validation.Errors, error) {
+ 		f := made(n)

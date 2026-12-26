@@ -1,0 +1,16 @@
+a method that takes a column isn't read
+
+Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/search/column
+
+diff --git a/internal/search/column/column.go b/internal/search/column/column.go
+index 4e238e795e6f..60a67cb05b70 100644
+--- a/internal/search/column/column.go
++++ b/internal/search/column/column.go
+@@ -39,7 +39,6 @@
+ 	"WhereGt":     {declared.Filter, ""},
+ 	"WhereGe":     {declared.Filter, ""},
+ 	"WhereIn":     {declared.Filter, ""},
+-	"WhereNotIn":  {declared.Filter, ""},
+ 	"OrderBy":     {declared.Sort, ""},
+ 	"OrderByDesc": {declared.Sort, ""},
+ 	"Latest":      {declared.Sort, "created_at"},

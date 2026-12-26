@@ -1,0 +1,17 @@
+an array is a zero
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/given/given.go b/internal/json/given/given.go
+index 364071e8f8af..3668fbd7d482 100644
+--- a/internal/json/given/given.go
++++ b/internal/json/given/given.go
+@@ -255,7 +255,7 @@
+ 				if set, ok := element.(*ast.KeyValueExpr); ok {
+ 					element = set.Value
+ 				}
+-				if !r.zero(u.Elem(), element) {
++				if !r.zero(u.Elem(), element) && false {
+ 					return false
+ 				}
+ 			}

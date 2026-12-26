@@ -1,0 +1,17 @@
+a job may embed a struct beside a model
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..92fc4e8a9448 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -95,7 +95,7 @@
+ 	switch {
+ 	case !models:
+ 		return t
+-	case embeds:
++	case false && embeds:
+ 		return unknown
+ 	}
+ 

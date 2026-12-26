@@ -1,0 +1,17 @@
+an option may be given twice
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..bb4058ebaa17 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -706,7 +706,7 @@
+ 	given := map[string]bool{}
+ 	for _, option := range strings.Split(rest, ",") {
+ 		key, _, _ := strings.Cut(option, ":")
+-		if given[key] || o.format {
++		if o.format {
+ 			return o, false
+ 		}
+ 		given[key] = true

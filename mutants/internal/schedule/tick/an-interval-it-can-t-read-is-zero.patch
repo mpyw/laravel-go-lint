@@ -1,0 +1,17 @@
+an interval it can't read is zero
+
+Check: go test -tags leanmodel -count=1 -run TestTicksAgreeWithLean ./internal/schedule/tick
+
+diff --git a/internal/schedule/tick/tick.go b/internal/schedule/tick/tick.go
+index 4f1ded3d7334..b4d14203686b 100644
+--- a/internal/schedule/tick/tick.go
++++ b/internal/schedule/tick/tick.go
+@@ -178,7 +178,7 @@
+ 		return "Run", noRun
+ 	}
+ 	every, ok := value(t, "Every", boot.Int)
+-	if !ok {
++	if !ok && false {
+ 		return "", ""
+ 	}
+ 	if every <= 0 {

@@ -1,0 +1,17 @@
+a slice of anything has numbers to convert
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..95b94d22f23b 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -59,7 +59,7 @@
+ 		t = p.Elem()
+ 	}
+ 	s, ok := t.Underlying().(*types.Slice)
+-	if !ok || !types.Identical(s.Elem().Underlying(), types.Typ[types.Float64]) {
++	if !ok || s == nil {
+ 		return ""
+ 	}
+ 

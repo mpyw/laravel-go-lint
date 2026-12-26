@@ -1,0 +1,17 @@
+the Lean model calls a wildcard before the end one after an optional parameter
+
+Check: go test -tags leanmodel -count=1 -run TestProblemAgreesWithLean ./internal/route/uri
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..f4450db006cb 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -409,7 +409,7 @@
+   | some (.mixes s) => of "mixes" s
+   | some (.notParameter s) => of "notParameter" s
+   | some (.followsOptional s) => of "followsOptional" s
+-  | some (.notLast s) => of "notLast" s
++  | some (.notLast s) => of "followsOptional" s
+   | some (.twice n) => of "twice" n
+ 
+ /-- A type of a form, `formTypes` in `internal/validation/form/lean_test.go`:

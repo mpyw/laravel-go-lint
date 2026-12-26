@@ -1,0 +1,17 @@
+an ID without a tag has no name
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..4793f314a1fa 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -328,7 +328,7 @@
+ 		return key{}, false
+ 	}
+ 	if k.name == "" {
+-		k.name = field.Name()
++		k.name = ""
+ 	}
+ 	basic, isBasic := field.Type().Underlying().(*types.Basic)
+ 	k.numbered = isBasic && basic.Info()&types.IsInteger != 0

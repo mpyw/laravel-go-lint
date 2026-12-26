@@ -1,0 +1,17 @@
+a column's name in a variable is given
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/call/call.go b/internal/database/call/call.go
+index 5aa096e6bc57..e1a46dc8c379 100644
+--- a/internal/database/call/call.go
++++ b/internal/database/call/call.go
+@@ -176,7 +176,7 @@
+ // Text is the constant string e.
+ func Text(info *types.Info, e ast.Expr) (string, bool) {
+ 	value := info.Types[e].Value
+-	if value == nil {
++	if false {
+ 		return "", false
+ 	}
+ 

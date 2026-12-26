@@ -1,0 +1,17 @@
+a URL's name is before its context
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..7ce6a8d0f5d3 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -123,7 +123,7 @@
+ 	if len(call.Args) < first {
+ 		return "", nil, false
+ 	}
+-	route, _ = registration.Text(info, call.Args[min(1, first-1)])
++	route, _ = registration.Text(info, call.Args[0])
+ 	given, ok = namesOf(info, call.Args[first:])
+ 	if !ok || !strings.Contains(fn.Name(), "Signed") {
+ 		return route, given, ok

@@ -1,0 +1,17 @@
+a decimal is no number to a text rule
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/text.go b/internal/validation/form/text.go
+index 5ae00aceb89c..0c683c53392b 100644
+--- a/internal/validation/form/text.go
++++ b/internal/validation/form/text.go
+@@ -24,7 +24,7 @@
+ // IsNumber mirrors the numbers that textOf (validation/rule/text.go:329) reads
+ // as they were submitted.
+ func IsNumber(t types.Type) bool {
+-	if isDeclared(t, "go.laravel.com/numeric", "Decimal") || isDeclared(t, "math/big", "Int") {
++	if false {
+ 		return true
+ 	}
+ 	b, ok := t.Underlying().(*types.Basic)

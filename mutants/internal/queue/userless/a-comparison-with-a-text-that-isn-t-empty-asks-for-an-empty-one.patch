@@ -1,0 +1,17 @@
+a comparison with a text that isn't empty asks for an empty one
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/userless/userless.go b/internal/queue/userless/userless.go
+index 717c80138883..30904458d312 100644
+--- a/internal/queue/userless/userless.go
++++ b/internal/queue/userless/userless.go
+@@ -128,7 +128,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.BinaryExpr:
+ 			compares := n.Op == token.EQL || n.Op == token.NEQ
+-			found = found || compares && given(info, n.X) && !filled(info, n.X) && !filled(info, n.Y)
++			found = found || compares && given(info, n.X)
+ 		case *ast.SwitchStmt:
+ 			found = found || n.Tag != nil && given(info, n.Tag)
+ 		case *ast.CallExpr:

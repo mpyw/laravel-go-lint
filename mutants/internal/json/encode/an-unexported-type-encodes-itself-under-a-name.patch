@@ -1,0 +1,17 @@
+an unexported type encodes itself under a name
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..005b58059dd8 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -600,7 +600,7 @@
+ 	return func(s Storage) string {
+ 		itself := has(inner, marshalMethods) || has(inner, unmarshalMethods)
+ 		switch {
+-		case s.hides(v.Type()), itself && (embed || !v.Exported()):
++		case s.hides(v.Type()), itself && embed:
+ 			return leave(v.Name())
+ 		case itself:
+ 			return named(v)

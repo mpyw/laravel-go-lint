@@ -1,0 +1,17 @@
+a list in a variable isn't read
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..660abf827430 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -78,7 +78,7 @@
+ 		if len(fact.Jobs)+len(fact.Workflows) == 0 || slices.ContainsFunc(pass.Files, changed) {
+ 			continue
+ 		}
+-		lists[v] = fact
++		_ = fact
+ 		pass.ExportObjectFact(v, fact)
+ 	}
+ 

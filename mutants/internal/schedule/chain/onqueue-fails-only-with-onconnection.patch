@@ -1,0 +1,17 @@
+OnQueue fails only with OnConnection
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/chain/chain.go b/internal/schedule/chain/chain.go
+index 9cc687299f43..a72e0bb4e2ca 100644
+--- a/internal/schedule/chain/chain.go
++++ b/internal/schedule/chain/chain.go
+@@ -452,7 +452,7 @@
+ 		// queue != "" || connection != "", true when either is known
+ 		// true, false when both are known false.
+ 		switch q, c := nonEmpty(st.queue), nonEmpty(st.conn); {
+-		case q == known(true) || c == known(true):
++		case q == known(true) && c == known(true):
+ 			tests[2].fails = known(true)
+ 		case !q.known || !c.known:
+ 			tests[2].fails = maybe[bool]{}

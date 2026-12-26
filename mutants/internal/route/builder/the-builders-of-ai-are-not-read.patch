@@ -1,0 +1,17 @@
+the builders of ai are not read
+
+Check: go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+
+diff --git a/internal/route/builder/derive_test.go b/internal/route/builder/derive_test.go
+index 1bb04eea7fe2..2c40c12bf2f7 100644
+--- a/internal/route/builder/derive_test.go
++++ b/internal/route/builder/derive_test.go
+@@ -306,7 +306,7 @@
+ func outside(path string) bool {
+ 	parts := strings.Split(strings.TrimPrefix(path, "go.laravel.com/"), "/")
+ 
+-	return slices.Contains(parts, "internal") || parts[0] == "aitest"
++	return slices.Contains(parts, "internal") || parts[0] == "aitest" || parts[0] == "ai"
+ }
+ 
+ func isContext(t types.Type) bool { return types.TypeString(t, nil) == "context.Context" }

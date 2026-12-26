@@ -1,0 +1,17 @@
+a struct seen before ends the walk
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..53d75249075d 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -389,7 +389,7 @@
+ 		}
+ 	}
+ 	if contains(w.seen, t) {
+-		return false
++		return true
+ 	}
+ 	w.seen = append(w.seen, t)
+ 	fields, twice := inputFields(t)

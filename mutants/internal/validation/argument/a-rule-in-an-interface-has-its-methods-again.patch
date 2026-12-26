@@ -1,0 +1,17 @@
+a rule in an interface has its methods again
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/validation/argument/custom.go b/internal/validation/argument/custom.go
+index b59c5a1ff095..395eea7e0e4a 100644
+--- a/internal/validation/argument/custom.go
++++ b/internal/validation/argument/custom.go
+@@ -39,7 +39,7 @@
+ // which validation doesn't find, or "".
+ func customWords(pass *analysis.Pass, t types.Type) string {
+ 	// The value in an interface may have the method.
+-	if types.IsInterface(t) {
++	if false {
+ 		return ""
+ 	}
+ 	found := jobtype.Method(t, customImplicit)

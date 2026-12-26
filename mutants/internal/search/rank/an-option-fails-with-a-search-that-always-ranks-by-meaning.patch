@@ -1,0 +1,17 @@
+an option fails with a search that always ranks by meaning
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/rank/rank.go b/internal/search/rank/rank.go
+index 0356b08649c9..8b74545bafaa 100644
+--- a/internal/search/rank/rank.go
++++ b/internal/search/rank/rank.go
+@@ -101,7 +101,7 @@
+ 		if len(s.ranked) > 0 {
+ 			// The search is one of text when the one condition is false.
+ 			when := s.ranked[0].When
+-			if step.When != nil || when == nil || slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.When != when }) {
++			if step.When != nil || slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.When != when }) {
+ 				continue
+ 			}
+ 			// The function may have the option already, with a value of its own.

@@ -1,0 +1,17 @@
+a map of named string keys isn't walked
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..03ba98a93836 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -460,7 +460,7 @@
+ 	case *types.Array:
+ 		return u.Elem()
+ 	case *types.Map:
+-		if key, ok := u.Key().Underlying().(*types.Basic); isOpen(u) || ok && key.Kind() == types.String {
++		if key, ok := types.Unalias(u.Key()).(*types.Basic); isOpen(u) || ok && key.Kind() == types.String {
+ 			return u.Elem()
+ 		}
+ 	}

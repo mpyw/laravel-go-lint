@@ -1,0 +1,17 @@
+a method that names a table may have type parameters
+
+Check: go test -count=1 ./modelcolumn
+
+diff --git a/internal/model/schema/read.go b/internal/model/schema/read.go
+index 2a2bd5948c2c..a4a43a531189 100644
+--- a/internal/model/schema/read.go
++++ b/internal/model/schema/read.go
+@@ -87,7 +87,7 @@
+ 	}
+ 	sig := fn.Signature()
+ 	// A method with type parameters implements no interface.
+-	if sig.TypeParams().Len() > 0 || sig.Params().Len() != 0 || sig.Results().Len() != 1 || types.Unalias(sig.Results().At(0).Type()) != types.Typ[types.String] {
++	if sig.Params().Len() != 0 || sig.Results().Len() != 1 || types.Unalias(sig.Results().At(0).Type()) != types.Typ[types.String] {
+ 		return nil
+ 	}
+ 

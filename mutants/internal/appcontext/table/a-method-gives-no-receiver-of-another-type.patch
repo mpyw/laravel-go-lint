@@ -1,0 +1,17 @@
+a method gives no receiver of another type
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/unbound_test.go b/internal/appcontext/table/unbound_test.go
+index 1a8930124826..3c40809a9dad 100644
+--- a/internal/appcontext/table/unbound_test.go
++++ b/internal/appcontext/table/unbound_test.go
+@@ -154,7 +154,7 @@
+ 		if on != nil {
+ 			recv = on.value
+ 			maker += " of " + on.name
+-			if nameOf(results.At(0).Type()) == on.of {
++			if true {
+ 				maker = ""
+ 			}
+ 		}

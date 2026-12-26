@@ -1,0 +1,17 @@
+a model field may be embedded
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/job/job.go b/internal/json/job/job.go
+index 7bb22bf0ade2..d9bf3755ed2f 100644
+--- a/internal/json/job/job.go
++++ b/internal/json/job/job.go
+@@ -80,7 +80,7 @@
+ 		tag, tagged := reflect.StructTag(s.Tag(i)).Lookup("queue")
+ 		switch {
+ 		case tagged:
+-			if what, _, _ := strings.Cut(tag, ","); what != "model" || !f.Exported() || f.Embedded() {
++			if what, _, _ := strings.Cut(tag, ","); what != "model" || !f.Exported() {
+ 				return unknown
+ 			}
+ 			models = true

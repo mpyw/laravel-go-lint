@@ -1,0 +1,17 @@
+a pattern it can't read is one that doesn't compile
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..bc7dffa7899f 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -99,7 +99,7 @@
+ 			case rulePath + ".Regex", rulePath + ".NotRegex":
+ 				pattern := pass.TypesInfo.Types[call.Args[0]].Value
+ 				if pattern == nil {
+-					return
++					pattern = constant.MakeString("(")
+ 				}
+ 				text := constant.StringVal(pattern)
+ 				if message := cmp.Or(hint.Add(compilePanic(text), argument.PatternHint(text)), argument.Pattern(fn.Name(), text)); message != "" {

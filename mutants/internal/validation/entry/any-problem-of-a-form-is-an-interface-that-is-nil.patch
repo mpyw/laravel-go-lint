@@ -1,0 +1,17 @@
+any problem of a form is an interface that is nil
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/entry/entry.go b/internal/validation/entry/entry.go
+index 96e9a0dde992..eb18c0ed2bca 100644
+--- a/internal/validation/entry/entry.go
++++ b/internal/validation/entry/entry.go
+@@ -161,7 +161,7 @@
+ // so that nothing in the call can set it. It is "" for any other problem or call.
+ func (g Given) fill(p *form.Problem) string {
+ 	name := p.NilInterface()
+-	if name == "" || g.Pointer {
++	if g.Pointer {
+ 		return ""
+ 	}
+ 

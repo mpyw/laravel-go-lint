@@ -1,0 +1,17 @@
+the Lean model's model function gives an unread M another reason
+
+Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+
+diff --git a/proof/LaravelGoLint/Factory/Relation.lean b/proof/LaravelGoLint/Factory/Relation.lean
+index 97d604b40992..62a858344312 100644
+--- a/proof/LaravelGoLint/Factory/Relation.lean
++++ b/proof/LaravelGoLint/Factory/Relation.lean
+@@ -375,7 +375,7 @@
+ def runtimeVia (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat) : Result :=
+   match (w.model m).schema with
+   | .problem _ => .panic (.problem m)
+-  | .unread => .other (.unread m)
++  | .unread => .other .localKey
+   | s =>
+     if v.writes && s.isJoinRow then .panic (.takesModel (.via v) m) else
+     match find (w.model m).rels n with

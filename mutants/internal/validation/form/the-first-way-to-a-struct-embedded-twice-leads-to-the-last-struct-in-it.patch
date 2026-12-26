@@ -1,0 +1,17 @@
+the first way to a struct embedded twice leads to the last struct in it
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..60e82cebedf9 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -581,7 +581,7 @@
+ 				case name == "":
+ 					inner := deref(f.Type())
+ 					if j := slices.IndexFunc(next, func(e embedded) bool { return types.Identical(e.t, inner) }); j >= 0 {
+-						next[j].again = lastWay(next[j].again, index, second)
++						next[j].again = lastWay(next[j].again, index)
+ 					} else {
+ 						next = append(next, embedded{inner, index, second, at.pointer || !types.Identical(inner, f.Type())})
+ 					}

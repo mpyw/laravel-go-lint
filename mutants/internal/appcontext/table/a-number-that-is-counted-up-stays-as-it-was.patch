@@ -1,0 +1,16 @@
+a number that is counted up stays as it was
+
+Check: go test -count=1 ./internal/appcontext/table
+
+diff --git a/internal/appcontext/table/source_test.go b/internal/appcontext/table/source_test.go
+index 986482385c2a..e50baad0ba52 100644
+--- a/internal/appcontext/table/source_test.go
++++ b/internal/appcontext/table/source_test.go
+@@ -279,7 +279,6 @@
+ 		}
+ 		return r
+ 	case *ast.IncDecStmt:
+-		w.set(stmt.X, value{})
+ 		return result{}
+ 	case *ast.DeclStmt:
+ 		for _, spec := range stmt.Decl.(*ast.GenDecl).Specs {

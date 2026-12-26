@@ -1,0 +1,17 @@
+a group may call any function
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/builder.go b/internal/route/builder/builder.go
+index 45dca5d57190..7cb1e60c1bcf 100644
+--- a/internal/route/builder/builder.go
++++ b/internal/route/builder/builder.go
+@@ -187,7 +187,7 @@
+ 		case *ast.CallExpr:
+ 			if !pass.TypesInfo.Types[n.Fun].IsType() {
+ 				fn, b, known := called(pass, n)
+-				ok = ok && known && quiet(pass, n, fn, b)
++				ok = ok && (!known || quiet(pass, n, fn, b))
+ 			}
+ 		}
+ 

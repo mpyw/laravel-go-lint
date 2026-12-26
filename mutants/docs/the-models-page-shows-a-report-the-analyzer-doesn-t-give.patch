@@ -1,0 +1,17 @@
+the models page shows a report the analyzer doesn't give
+
+Check: go test -count=1 ./internal/readme
+
+diff --git a/docs/models.md b/docs/models.md
+index fcd9f2f9da50..4944e9ec0a54 100644
+--- a/docs/models.md
++++ b/docs/models.md
+@@ -58,7 +58,7 @@
+ ```
+ 
+ </td>
+-<td><code>Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)</code></td>
++<td><code>Post has no relationship "coments": its relationships are user, comments</code></td>
+ </tr>
+ <tr>
+ <td>

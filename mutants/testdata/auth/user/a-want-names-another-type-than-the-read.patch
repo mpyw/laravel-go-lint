@@ -1,0 +1,17 @@
+a want names another type than the read
+
+Check: cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle
+
+diff --git a/testdata/auth/user/user.go b/testdata/auth/user/user.go
+index 14fb6d44cb80..b79cc4d6d65d 100644
+--- a/testdata/auth/user/user.go
++++ b/testdata/auth/user/user.go
+@@ -157,7 +157,7 @@
+ 		auth.User[*Numbered](r) // want `auth\.User\[\*user\.Numbered\] panics on every call, since no guard can log in a user of that type: read the user as the type that auth\.Session or auth\.Via logs in$`
+ 	},
+ 	func(r *web.Request) {
+-		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[int\]\] panics on every call, since no guard can log in a user of that type: read the user as the type that auth\.Session or auth\.Via logs in, or, if that is user\.Box\[int\], give it the methods of auth\.Authenticatable$`
++		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[string\]\] panics on every call, since no guard can log in a user of that type: read the user as the type that auth\.Session or auth\.Via logs in, or, if that is user\.Box\[int\], give it the methods of auth\.Authenticatable$`
+ 	},
+ 	func(r *web.Request) {
+ 		(Guest{r}).User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since no guard can log in a user of that type: read the user as the type that auth\.Session or auth\.Via logs in, or, if that is user\.Team, give it the methods of auth\.Authenticatable$`

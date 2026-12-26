@@ -1,0 +1,17 @@
+an interface that holds a zero is a zero ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..cb62c5f37c3b 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -212,7 +212,7 @@
+ // a struct or an array with no elements, such as uuid.UUID{}. A field of an
+ // interface type is zero only when it is nil, not when it holds a zero.
+ func parentZero(info *types.Info, e ast.Expr, t types.Type) bool {
+-	if types.IsInterface(t) {
++	if false {
+ 		return parentNil(info, ast.Unparen(e))
+ 	}
+ 	if v := info.Types[e].Value; v != nil {

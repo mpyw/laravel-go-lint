@@ -1,0 +1,17 @@
+a method that an embedded type of another package gives is at the call
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..c2921e95a41a 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -80,7 +80,7 @@
+ func methodPlaces(t types.Type, method *types.Func) []types.Object {
+ 	_, index, _ := types.LookupFieldOrMethod(t, true, nil, method.Name())
+ 
+-	return append([]types.Object{method.Origin()}, along(t, index[:len(index)-1])...)
++	return append([]types.Object{method.Origin()}, along(t, index[:0])...)
+ }
+ 
+ // Words returns the framework's panic, without its prefix, or "" when the text

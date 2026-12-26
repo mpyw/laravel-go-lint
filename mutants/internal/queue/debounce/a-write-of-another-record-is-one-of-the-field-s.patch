@@ -1,0 +1,17 @@
+a write of another record is one of the field's
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/debounce/debounce.go b/internal/queue/debounce/debounce.go
+index ba92dede7a22..5e27e9daa884 100644
+--- a/internal/queue/debounce/debounce.go
++++ b/internal/queue/debounce/debounce.go
+@@ -286,7 +286,7 @@
+ 
+ // writes reports whether call writes the record.
+ func (h handler) writes(call *ast.CallExpr) bool {
+-	return slices.Contains(writes, h.name(call)) && len(call.Args) > 1 && h.holds(call.Args[1]) || h.queries(call, queryWrites)
++	return slices.Contains(writes, h.name(call)) && len(call.Args) > 1 || h.queries(call, queryWrites)
+ }
+ 
+ // queries reports whether call is one of methods on model.Query[T]().WhereEq("id", j.PostID),

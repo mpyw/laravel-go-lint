@@ -1,0 +1,17 @@
+a loop of Handle runs on another goroutine
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/bare/bare.go b/internal/queue/bare/bare.go
+index c794fdf636e4..260c196890f6 100644
+--- a/internal/queue/bare/bare.go
++++ b/internal/queue/bare/bare.go
+@@ -197,7 +197,7 @@
+ 		case *ast.DeferStmt:
+ 			return token.NoPos, false
+ 		case *ast.ForStmt, *ast.RangeStmt:
+-			if from != token.NoPos {
++			if true {
+ 				from = n.Pos()
+ 			}
+ 		}

@@ -1,0 +1,17 @@
+a function of the program keeps what it is given
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..0667fb3bda81 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -1067,7 +1067,7 @@
+ 		return name == "len" || name == "cap"
+ 	}
+ 	fn := f.callee(call)
+-	if fn == nil || !program.Framework(fn.Pkg()) {
++	if fn == nil {
+ 		return false
+ 	}
+ 	for _, arg := range call.Args {

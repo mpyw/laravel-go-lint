@@ -1,0 +1,20 @@
+a type with two embedded Rules methods has none
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..ffdde761b7a2 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -748,9 +748,9 @@
+ // embedded types have, so that t itself has none, and for a field called name,
+ // which may hide one.
+ func mayHaveMethod(t types.Type, name string) bool {
+-	_, index, _ := types.LookupFieldOrMethod(t, true, nil, name)
++	obj, _, _ := types.LookupFieldOrMethod(t, true, nil, name)
+ 
+-	return index != nil
++	return obj != nil
+ }
+ 
+ var (

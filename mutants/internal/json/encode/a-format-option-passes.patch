@@ -1,0 +1,17 @@
+a format option passes
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..2cae7a240f73 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -525,7 +525,7 @@
+ 			return nil, refuse(export(s), noExported)
+ 		}
+ 	}
+-	if unsupported != nil {
++	if false {
+ 		return nil, unsupported
+ 	}
+ 

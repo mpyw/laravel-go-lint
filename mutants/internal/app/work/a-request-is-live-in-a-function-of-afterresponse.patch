@@ -1,0 +1,16 @@
+a request is live in a function of AfterResponse
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..b0dde8c8bc39 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -827,7 +827,6 @@
+ 	}
+ 	name := r.Name()
+ 	if !c.serves() {
+-		name = "context.WithoutCancel(" + name + ")"
+ 	}
+ 
+ 	return "use " + name + " instead of " + types.ExprString(arg) + ", whose transaction has ended"

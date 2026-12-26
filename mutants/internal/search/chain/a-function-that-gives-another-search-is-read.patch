@@ -1,0 +1,17 @@
+a function that gives another search is read
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/search/chain/chain.go b/internal/search/chain/chain.go
+index 084608e6a22d..9c980a1cbd94 100644
+--- a/internal/search/chain/chain.go
++++ b/internal/search/chain/chain.go
+@@ -119,7 +119,7 @@
+ 	case c.Owner == "go.laravel.com/search" && c.Name == "Query":
+ 		r.chain.Terms = c.Args[0]
+ 
+-		return r.when == nil
++		return true
+ 	case c.Owner != builder || !r.read(c.Receiver):
+ 		return false
+ 	case c.Name == "When":

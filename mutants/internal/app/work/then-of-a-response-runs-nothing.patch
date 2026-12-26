@@ -1,0 +1,16 @@
+Then of a response runs nothing
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..fd7589aff93f 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -81,7 +81,6 @@
+ 	"(*go.laravel.com/cache.Cache).Flexible":      {place: 4, runs: later, inside: true},
+ 	"go.laravel.com.OnFinish":                     {place: 1, after: true, finish: true},
+ 	"go.laravel.com.OnFinishFor":                  {place: 2, after: true, finish: true},
+-	"(*go.laravel.com/web.Response).Then":         {place: 0, after: true},
+ 	"go.laravel.com/web.Stream":                   {place: 0, after: true},
+ 	"go.laravel.com/web.StreamDownload":           {place: 1, after: true},
+ 	"go.laravel.com/web.StreamEvents":             {place: 0, after: true},

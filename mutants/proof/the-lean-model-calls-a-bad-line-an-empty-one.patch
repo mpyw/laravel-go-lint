@@ -1,0 +1,17 @@
+the Lean model calls a bad line an empty one
+
+Check: go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+
+diff --git a/proof/Main.lean b/proof/Main.lean
+index fd700534691c..71be92e8ef99 100644
+--- a/proof/Main.lean
++++ b/proof/Main.lean
+@@ -350,7 +350,7 @@
+     Json.mkObj [("kind", k), ("expr", schedText e), ("field", toJson i), ("text", schedText t)]
+   | .time t => Json.mkObj [("kind", "time"), ("text", schedText t)]
+   | .overlap d => Json.mkObj [("kind", "overlap"), ("d", toJson d)]
+-  | .line l => Json.mkObj [("kind", "line"), ("text", schedText l)]
++  | .line _ => Json.mkObj [("kind", "emptyLine")]
+   | .emptyLine => Json.mkObj [("kind", "emptyLine")]
+   | .needsName => Json.mkObj [("kind", "needsName")]
+   | .output => Json.mkObj [("kind", "output")]

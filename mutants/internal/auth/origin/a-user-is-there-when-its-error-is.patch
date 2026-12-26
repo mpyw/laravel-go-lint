@@ -1,0 +1,17 @@
+a user is there when its error is
+
+Check: go test -count=1 ./userpassword
+
+diff --git a/internal/auth/origin/origin.go b/internal/auth/origin/origin.go
+index ecddb5f931c7..31e0a3c85ab7 100644
+--- a/internal/auth/origin/origin.go
++++ b/internal/auth/origin/origin.go
+@@ -644,7 +644,7 @@
+ 			// The error is nil where there is a value.
+ 			there := test.Op == token.NEQ
+ 			if f.names(test.X, a.err) {
+-				there = !there
++				there = there
+ 			}
+ 			if there != (use.End() <= n.Body.End()) {
+ 				return false

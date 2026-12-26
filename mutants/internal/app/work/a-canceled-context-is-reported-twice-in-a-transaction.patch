@@ -1,0 +1,17 @@
+a canceled context is reported twice in a transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..16e67b6557a6 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -762,7 +762,7 @@
+ 		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg, tx))
+ 	}
+ 	l, ok := c.lapsed[variableOf(c.pass.TypesInfo, ast.Unparen(given.Arg))]
+-	if !ok || len(c.openers) > 0 {
++	if !ok {
+ 		return ""
+ 	}
+ 	message := types.ExprString(given.Arg) + " is canceled by defer " + l.by + string(l.when) + ", so " + called(given) + " fails"

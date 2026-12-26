@@ -1,0 +1,17 @@
+a color for the reader to choose is a mistake
+
+Check: go test -count=1 ./consolemarkup
+
+diff --git a/internal/app/markup/markup.go b/internal/app/markup/markup.go
+index 6bcb4b44e8c3..88c403c005ad 100644
+--- a/internal/app/markup/markup.go
++++ b/internal/app/markup/markup.go
+@@ -114,7 +114,7 @@
+ 		return "Markup prints <" + name + "> as text, since it has no style of that name: write " + style + " before the text and </> after it"
+ 	}
+ 	attributes := strings.Split(name, ";")
+-	if !slices.ContainsFunc(attributes, isStyle) || slices.ContainsFunc(attributes, isPlaceholder) || taken(attributes) {
++	if !slices.ContainsFunc(attributes, isStyle) || taken(attributes) {
+ 		return ""
+ 	}
+ 	cause := "it gives one key twice"

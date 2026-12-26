@@ -1,0 +1,17 @@
+a driver.Valuer key is taken as known
+
+Check: go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..2892ddd69ff6 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -717,7 +717,7 @@
+ 	case nullKey:
+ 		return true
+ 	case unknownKey:
+-		return false
++		return true
+ 	}
+ 	if r.Kind == schema.HasOne || r.Kind == schema.HasMany {
+ 		// The framework names the default after the model, with

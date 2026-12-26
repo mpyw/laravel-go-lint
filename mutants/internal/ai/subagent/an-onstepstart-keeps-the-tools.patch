@@ -1,0 +1,17 @@
+an OnStepStart keeps the tools
+
+Check: go test -count=1 ./aiagent
+
+diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
+index 97a673ae4f59..da0282a8599a 100644
+--- a/internal/ai/subagent/subagent.go
++++ b/internal/ai/subagent/subagent.go
+@@ -135,7 +135,7 @@
+ // rebuilds are the methods of an agent after which the tools of a step may not be the
+ // ones that are given to Tools. The hooks of PrepareStep and OnStepStart are given the
+ // step to change, and its tools are read after them (ai/loop.go:393, :399, :406).
+-var rebuilds = []string{"OnStepStart", "PrepareStep", "ToolChoice", "Use"}
++var rebuilds = []string{"PrepareStep", "ToolChoice", "Use"}
+ 
+ // tools are the tools of the agent that e is written as, in their order. It reports
+ // false when they aren't all known, or when a step may have others.

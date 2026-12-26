@@ -1,0 +1,17 @@
+a workflow that can't run has an output
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/run/run.go b/internal/json/run/run.go
+index 3fffc000e8d3..baca18379b17 100644
+--- a/internal/json/run/run.go
++++ b/internal/json/run/run.go
+@@ -93,7 +93,7 @@
+ 		return
+ 	}
+ 	sig := pass.TypesInfo.Defs[decl.Name].Type().(*types.Signature)
+-	if !workflow.Runs(sig.Recv().Type()) {
++	if false {
+ 		return
+ 	}
+ 	result := sig.Results().At(0).Type()

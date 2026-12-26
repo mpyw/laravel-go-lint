@@ -1,0 +1,17 @@
+a type of any module is the user's
+
+Check: go test -count=1 ./internal/hint
+
+diff --git a/internal/hint/hint.go b/internal/hint/hint.go
+index 016638643ac4..94374a130e67 100644
+--- a/internal/hint/hint.go
++++ b/internal/hint/hint.go
+@@ -31,7 +31,7 @@
+ 		module = pass.Module.Path
+ 	}
+ 
+-	return path == module || strings.HasPrefix(path, module+"/")
++	return path != "" || strings.HasPrefix(path, module)
+ }
+ 
+ // Add returns words with each hint after them. An empty hint is none. Words that are

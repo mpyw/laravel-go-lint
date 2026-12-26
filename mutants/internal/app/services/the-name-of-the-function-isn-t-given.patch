@@ -1,0 +1,17 @@
+the name of the function isn't given
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..d91e41a9411b 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -192,7 +192,7 @@
+ 			if buildsServices(pass.TypesInfo, n) {
+ 				ast.Inspect(n.Fun, func(part ast.Node) bool {
+ 					if id, ok := part.(*ast.Ident); ok {
+-						given[id] = n.Args[0]
++						given[id] = nil
+ 					}
+ 
+ 					return true

@@ -1,0 +1,17 @@
+any function compares the elements of a list
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/equality/equality.go b/internal/infra/equality/equality.go
+index 82c1c9939e8e..2a7848b986d3 100644
+--- a/internal/infra/equality/equality.go
++++ b/internal/infra/equality/equality.go
+@@ -258,7 +258,7 @@
+ 		return
+ 	}
+ 	to, ok := comparers[fn.FullName()]
+-	if !ok {
++	if false {
+ 		return
+ 	}
+ 	// The type is read from the function, since one call may give all the arguments.

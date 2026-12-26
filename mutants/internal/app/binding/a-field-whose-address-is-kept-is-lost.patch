@@ -1,0 +1,17 @@
+a field whose address is kept is lost
+
+Check: go test -count=1 ./consolecommand
+
+diff --git a/internal/app/binding/binding.go b/internal/app/binding/binding.go
+index 9a3cfd3d3490..7f44b884938b 100644
+--- a/internal/app/binding/binding.go
++++ b/internal/app/binding/binding.go
+@@ -128,7 +128,7 @@
+ // which doesn't lead to the copy: it is of a basic type or a pointer, and nothing takes
+ // its address.
+ func (m method) isRead(cur inspector.Cursor) bool {
+-	if isAddress(cur.Parent()) {
++	if false {
+ 		return false
+ 	}
+ 	switch types.Unalias(m.info.TypeOf(cur.Node().(ast.Expr))).(type) {

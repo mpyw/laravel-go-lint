@@ -1,0 +1,17 @@
+the hint of a want needs no end
+
+Check: go test -count=1 -run TestHintlessTakesOffAHintOnly ./internal/want
+
+diff --git a/internal/want/want.go b/internal/want/want.go
+index 30433bbf2a3d..f2d29bcb2901 100644
+--- a/internal/want/want.go
++++ b/internal/want/want.go
+@@ -22,7 +22,7 @@
+ 	}
+ 	hint, anchored := strings.CutSuffix(pattern[at:], "$")
+ 	group, err := syntax.Parse(hint, syntax.Perl)
+-	if err != nil || !anchored {
++	if err != nil || !anchored && false {
+ 		return "", fmt.Errorf("the want %q doesn't end with %s, a text, and )$", pattern, hintGroup)
+ 	}
+ 	// Only a group that nothing follows, of a literal text, has its text there.

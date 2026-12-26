@@ -1,0 +1,17 @@
+the old input of a session isn't read
+
+Check: go test -count=1 ./sessionvalue
+
+diff --git a/internal/web/held/held.go b/internal/web/held/held.go
+index 1f48f7568173..c7cf9085f9b9 100644
+--- a/internal/web/held/held.go
++++ b/internal/web/held/held.go
+@@ -92,7 +92,7 @@
+ 	}
+ 	if fn := typeutil.StaticCallee(r.pass.TypesInfo, call); fn != nil {
+ 		switch fn.FullName() {
+-		case session + "Get", session + "OldInput":
++		case session + "Get":
+ 			return call
+ 		}
+ 	}

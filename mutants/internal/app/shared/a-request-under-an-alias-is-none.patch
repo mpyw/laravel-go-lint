@@ -1,0 +1,17 @@
+a request under an alias is none
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..7dad58c0d0e0 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -91,7 +91,7 @@
+ 	if !ok {
+ 		return false
+ 	}
+-	named, ok := types.Unalias(p.Elem()).(*types.Named)
++	named, ok := p.Elem().(*types.Named)
+ 
+ 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go.laravel.com/web" && named.Obj().Name() == "Request"
+ }

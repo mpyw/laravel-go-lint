@@ -1,0 +1,17 @@
+a column's place in a new table has no want
+
+Check: cd testdata && go test -count=1 -run TestAPlaceInANewTableIsInItsSQL ./oracle
+
+diff --git a/testdata/database/placed/placed.go b/testdata/database/placed/placed.go
+index 2f011d650607..91a813605ae7 100644
+--- a/testdata/database/placed/placed.go
++++ b/testdata/database/placed/placed.go
+@@ -28,7 +28,7 @@
+ // posts.
+ var Tables = []func(c context.Context) error{
+ 	func(c context.Context) error {
+-		return schema.Create(c, "posts", func(t T) { t.ID(); t.Text("a").After("id") }) // want "^After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: remove After, and add the column where it belongs among the others$"
++		return schema.Create(c, "posts", func(t T) { t.ID(); t.Text("a").After("id") })
+ 	},
+ 	func(c context.Context) error {
+ 		return schema.Create(c, "posts", func(t T) { t.Text("a"); t.ID().First() }) // want "^First makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: remove First, and add the column where it belongs among the others$"

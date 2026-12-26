@@ -1,0 +1,17 @@
+a function given to After by its name is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..94737fc062a7 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -154,7 +154,7 @@
+ // a statement of its own, which every run of it reaches.
+ func (d definition) adds(define ast.Expr) bool {
+ 	lit, ok := ast.Unparen(define).(*ast.FuncLit)
+-	if !ok {
++	if !ok && false {
+ 		return false
+ 	}
+ 	own := definition{pass: d.pass, blueprint: d.pass.TypesInfo.TypeOf(lit).(*types.Signature).Params().At(0)}

@@ -1,0 +1,17 @@
+a report has only the calls of the first parameter
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/named/named.go b/internal/route/named/named.go
+index d1a57b5effbe..be34b10c2ff4 100644
+--- a/internal/route/named/named.go
++++ b/internal/route/named/named.go
+@@ -212,7 +212,7 @@
+ 		}
+ 	}
+ 	var parts []string
+-	for _, param := range r.Needs {
++	for _, param := range r.Needs[:1] {
+ 		if at := slices.Compact(places[param]); len(at) == 1 {
+ 			parts = append(parts, fmt.Sprintf(missing+", in the call at %s", param, at[0]))
+ 		} else if len(at) > 1 {

@@ -1,0 +1,17 @@
+a list that is replaced is sent
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/message/message.go b/internal/event/message/message.go
+index d6e38b0719be..2de5ef882058 100644
+--- a/internal/event/message/message.go
++++ b/internal/event/message/message.go
+@@ -212,7 +212,7 @@
+ 					b.channels = slices.Concat(b.channels, call.Args[1:])
+ 				}
+ 			} else {
+-				b.channels = elements(value)
++				b.channels = append(b.channels, elements(value)...)
+ 			}
+ 		}
+ 	}

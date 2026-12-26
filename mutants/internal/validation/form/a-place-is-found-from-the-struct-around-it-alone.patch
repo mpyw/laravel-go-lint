@@ -1,0 +1,17 @@
+a place is found from the struct around it alone
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/pointer.go b/internal/validation/form/pointer.go
+index af3e737910db..ea3ac9dd3770 100644
+--- a/internal/validation/form/pointer.go
++++ b/internal/validation/form/pointer.go
+@@ -251,7 +251,7 @@
+ 	var offset int64
+ 	for _, i := range index {
+ 		fields := slices.Collect(t.Underlying().(*types.Struct).Fields())
+-		offset += sizes.Offsetsof(fields)[i]
++		offset = sizes.Offsetsof(fields)[i]
+ 		t = fields[i].Type()
+ 	}
+ 

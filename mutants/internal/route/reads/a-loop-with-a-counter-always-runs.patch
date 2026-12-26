@@ -1,0 +1,17 @@
+a loop with a counter always runs
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..4249bd6605b5 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -242,7 +242,7 @@
+ 			w.some(false, n.Body, n.Else)
+ 		case *ast.ForStmt:
+ 			w.some(certain, n.Init, n.Cond)
+-			w.some(false, n.Post, n.Body)
++			w.some(certain, n.Post, n.Body)
+ 		case *ast.RangeStmt:
+ 			w.some(certain, n.X)
+ 			w.some(false, n.Body)

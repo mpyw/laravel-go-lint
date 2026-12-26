@@ -1,0 +1,17 @@
+a column with no near one has a hint
+
+Check: go test -count=1 ./searchquery
+
+diff --git a/internal/suggest/suggest.go b/internal/suggest/suggest.go
+index 8b1eb9811865..e2516638f8e8 100644
+--- a/internal/suggest/suggest.go
++++ b/internal/suggest/suggest.go
+@@ -7,7 +7,7 @@
+ 
+ // Hint is the hint of a report that suggests near, or "" when that is empty.
+ func Hint(near string) string {
+-	if near == "" {
++	if near == "-" {
+ 		return ""
+ 	}
+ 

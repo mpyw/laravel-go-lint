@@ -1,0 +1,17 @@
+a package's own function for the stacks is known
+
+Check: go test -count=1 ./internal/route/exclusion
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+index b60cec778c75..85bee2c2641f 100644
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -318,7 +318,7 @@
+ 	case *types.Var:
+ 		return object.IsField() && (object.Name() == "Global" || object.Name() == "Middleware")
+ 	case *types.Func:
+-		return object.FullName() == "(*"+laravel+".Registrar).Middleware"
++		return false
+ 	}
+ 
+ 	return false

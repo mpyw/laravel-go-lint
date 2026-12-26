@@ -1,0 +1,17 @@
+a parameter that no one reads doesn't matter
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/handler/handler.go b/internal/route/handler/handler.go
+index 6becaa6bc8c5..52fd33e87c0b 100644
+--- a/internal/route/handler/handler.go
++++ b/internal/route/handler/handler.go
+@@ -529,7 +529,7 @@
+ 		left := slices.DeleteFunc(slices.Clone(s.params), func(param string) bool {
+ 			return slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == param })
+ 		})
+-		if len(left) != 1 || i > 0 && left[0] != name || !fit(reader, read, s, left[0]) {
++		if len(left) == 0 || i > 0 && left[0] != name || !fit(reader, read, s, left[0]) {
+ 			return ""
+ 		}
+ 		name = left[0]

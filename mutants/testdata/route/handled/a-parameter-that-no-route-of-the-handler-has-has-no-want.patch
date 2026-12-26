@@ -1,0 +1,17 @@
+a parameter that no route of the handler has has no want
+
+Check: cd testdata && go test -count=1 -run TestAReportedHandlerGetsNoParameter ./oracle
+
+diff --git a/testdata/route/handled/handled.go b/testdata/route/handled/handled.go
+index ec365ddd0133..24e8f2c22f3c 100644
+--- a/testdata/route/handled/handled.go
++++ b/testdata/route/handled/handled.go
+@@ -45,7 +45,7 @@
+ var Cases = []Case{
+ 	{Get: "/orders/1", Routes: func() laravel.Routes {
+ 		return laravel.Routes{Health: "/up", Web: func(route *routing.Router, _ *config.Config) {
+-			route.Get("/orders/{id}", byModel) // want `handled\.byModel always gets an empty "order" at example\.com/app/route/handled/handlers\.go:33, since its route GET /orders/\{id\} has only \{id\}: pass "id" to FromRoute$`
++			route.Get("/orders/{id}", byModel)
+ 		}}
+ 	}},
+ 	{Get: "/orders/1", Routes: func() laravel.Routes {

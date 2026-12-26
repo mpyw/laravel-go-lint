@@ -1,0 +1,17 @@
+a change by a function that is given one is lost
+
+Check: go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+
+diff --git a/internal/route/builder/effects_test.go b/internal/route/builder/effects_test.go
+index cf2ed1747a70..a18eaff2b05b 100644
+--- a/internal/route/builder/effects_test.go
++++ b/internal/route/builder/effects_test.go
+@@ -365,7 +365,7 @@
+ 			for _, p := range calls {
+ 				then = append(then, translated(p, given))
+ 			}
+-			s.value(c.Args[i], then)
++			_ = then
+ 		}
+ 	}
+ }

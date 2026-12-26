@@ -1,0 +1,17 @@
+the functions of any package named rule are read
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/validationrule/validationrule.go b/validationrule/validationrule.go
+index 9441a0d18015..2be0239e0150 100644
+--- a/validationrule/validationrule.go
++++ b/validationrule/validationrule.go
+@@ -95,7 +95,7 @@
+ 			if fn == nil {
+ 				return
+ 			}
+-			switch fn.FullName() {
++			switch rulePath + "." + fn.Name() {
+ 			case rulePath + ".Regex", rulePath + ".NotRegex":
+ 				pattern := pass.TypesInfo.Types[call.Args[0]].Value
+ 				if pattern == nil {

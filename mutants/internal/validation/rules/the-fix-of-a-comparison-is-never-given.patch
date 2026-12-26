@@ -1,0 +1,17 @@
+the fix of a comparison is never given
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
+index 10c3ad05d5d2..7c6a675422d9 100644
+--- a/internal/validation/rules/size.go
++++ b/internal/validation/rules/size.go
+@@ -93,7 +93,7 @@
+ 		}
+ 		format += because("it needs a size, and %s has none", fix)
+ 		args = append(args, field.Type)
+-		if other != nil && form.AreDates(field.Type, other.Type) {
++		if false && form.AreDates(field.Type, other.Type) {
+ 			format += "; use rule." + dated + " to compare dates"
+ 		}
+ 	case against == form.Sizeless:

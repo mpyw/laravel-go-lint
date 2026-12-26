@@ -1,0 +1,17 @@
+a loop that ends early runs twice
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..24838cf29176 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -125,7 +125,7 @@
+ // certain to have a second pass. One that repeats another in the same pass is
+ // sequence's to report.
+ func (r reader) loop(loop *ast.RangeStmt, report func(o operation, fix string)) {
+-	if !r.twice(loop.X) || slices.ContainsFunc(loop.Body.List, r.leaves) {
++	if !r.twice(loop.X) {
+ 		return
+ 	}
+ 	var all []operation

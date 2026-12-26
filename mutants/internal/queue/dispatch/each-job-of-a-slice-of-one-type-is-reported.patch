@@ -1,0 +1,17 @@
+each job of a slice of one type is reported
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/dispatch/dispatch.go b/internal/queue/dispatch/dispatch.go
+index 604c6bdf0672..ba6ba18afa0b 100644
+--- a/internal/queue/dispatch/dispatch.go
++++ b/internal/queue/dispatch/dispatch.go
+@@ -335,7 +335,7 @@
+ 		return nil
+ 	}
+ 	slice, ok := types.Unalias(info.TypeOf(lit)).(*types.Slice)
+-	if !ok || !types.IsInterface(slice.Elem()) {
++	if !ok || slice == nil {
+ 		return nil
+ 	}
+ 	elements := make([]ast.Expr, len(lit.Elts))

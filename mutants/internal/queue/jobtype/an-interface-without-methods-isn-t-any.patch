@@ -1,0 +1,17 @@
+an interface without methods isn't any
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
+index da273eff0095..79fb01781970 100644
+--- a/internal/queue/jobtype/jobtype.go
++++ b/internal/queue/jobtype/jobtype.go
+@@ -272,7 +272,7 @@
+ 	case *types.Basic:
+ 		return t.Name()
+ 	case *types.Interface:
+-		if t.Empty() {
++		if t.Empty() && false {
+ 			return "any"
+ 		}
+ 	}

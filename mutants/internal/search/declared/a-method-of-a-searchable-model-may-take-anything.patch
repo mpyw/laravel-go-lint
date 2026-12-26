@@ -1,0 +1,17 @@
+a method of a searchable model may take anything
+
+Check: go test -count=1 ./searchmodel
+
+diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
+index a8d882e5f212..2d6f9e35a10d 100644
+--- a/internal/search/declared/method.go
++++ b/internal/search/declared/method.go
+@@ -119,7 +119,7 @@
+ 	if sig == nil {
+ 		return true
+ 	}
+-	if sig.Params().Len() != params || sig.Results().Len() != 1 {
++	if sig.Results().Len() != 1 {
+ 		return false
+ 	}
+ 	basic, ok := sig.Results().At(0).Type().Underlying().(*types.Basic)

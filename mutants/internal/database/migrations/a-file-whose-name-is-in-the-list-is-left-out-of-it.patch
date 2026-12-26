@@ -1,0 +1,17 @@
+a file whose name is in the list is left out of it
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/migrations/migrations.go b/internal/database/migrations/migrations.go
+index 128a59b2319c..32732dd876fa 100644
+--- a/internal/database/migrations/migrations.go
++++ b/internal/database/migrations/migrations.go
+@@ -82,7 +82,7 @@
+ 		at := fileAt(pass, f.FileStart)
+ 		dir, base := path.Split(filepath.ToSlash(at))
+ 		name := strings.TrimSuffix(base, ".go")
+-		if _, listed := names[name]; listed || len(holds[at]) == 0 || used[at] || test(at) {
++		if _, listed := names[name]; listed && false || len(holds[at]) == 0 || used[at] || test(at) {
+ 			continue
+ 		}
+ 		if strings.HasSuffix(dir, "/"+directory+"/") && file.MatchString(base) {

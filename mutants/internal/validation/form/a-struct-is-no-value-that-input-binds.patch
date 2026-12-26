@@ -1,0 +1,17 @@
+a struct is no value that input binds
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/text.go b/internal/validation/form/text.go
+index 5ae00aceb89c..8abb9e2c9ce4 100644
+--- a/internal/validation/form/text.go
++++ b/internal/validation/form/text.go
+@@ -37,7 +37,7 @@
+ // or a struct. A request binds nothing to a func, a channel, or a complex number.
+ func IsValue(t types.Type) bool {
+ 	switch u := t.Underlying().(type) {
+-	case *types.Slice, *types.Array, *types.Map, *types.Struct:
++	case *types.Slice, *types.Array, *types.Map:
+ 		return true
+ 	case *types.Basic:
+ 		return u.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0

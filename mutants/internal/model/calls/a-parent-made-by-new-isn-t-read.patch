@@ -1,0 +1,17 @@
+a parent made by new isn't read
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..1ff28afe0880 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -145,7 +145,7 @@
+ 	case *ast.StarExpr:
+ 		return parentIDAt(info, e.X, index)
+ 	case *ast.CallExpr:
+-		if b, ok := typeutil.Callee(info, e).(*types.Builtin); !ok || b.Name() != "new" {
++		if b, ok := typeutil.Callee(info, e).(*types.Builtin); !ok || b.Name() == "new" {
+ 			return parentIDSet
+ 		}
+ 		if info.Types[e.Args[0]].IsType() {

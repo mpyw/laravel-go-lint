@@ -1,0 +1,18 @@
+a Sometimes of uploads holds none
+
+Check: go test -count=1 ./validationrule
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..2c039dc3af0e 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -197,9 +197,6 @@
+ // value, which is no list (:390, :405), and a pointer to a list hands it on to
+ // decodeUploads, which refuses any value (:461). A map takes them under its keys.
+ func HoldsUploads(t types.Type) bool {
+-	if value := sometimesValue(t); value != nil {
+-		t = value
+-	}
+ 	_, isList := types.Unalias(t).(*types.Slice)
+ 	_, isMap := t.Underlying().(*types.Map)
+ 	if !isList && !isMap {

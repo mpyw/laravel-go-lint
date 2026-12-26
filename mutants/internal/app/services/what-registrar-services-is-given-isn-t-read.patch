@@ -1,0 +1,16 @@
+what Registrar.Services is given isn't read
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 93fe08b5a403..6639533566be 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -204,7 +204,6 @@
+ 			}
+ 			known[ast.Unparen(n.Fun).(*ast.SelectorExpr).Sel] = true
+ 			// A method expression is given the registrar first.
+-			fact.register(pass.TypesInfo.TypeOf(n.Args[len(n.Args)-1]))
+ 		case *ast.Ident:
+ 			if known[n] {
+ 				return

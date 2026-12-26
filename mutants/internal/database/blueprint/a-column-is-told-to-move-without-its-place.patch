@@ -1,0 +1,17 @@
+a column is told to move without its place
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/blueprint/blueprint.go b/internal/database/blueprint/blueprint.go
+index 4f78c3efb939..ea041c3823dc 100644
+--- a/internal/database/blueprint/blueprint.go
++++ b/internal/database/blueprint/blueprint.go
+@@ -127,7 +127,7 @@
+ 		}
+ 	case d.creating && (c.Name == "First" || c.Name == "After" && len(c.Args) == 1 && d.names(c.Args[0])):
+ 		if add, _ := call.Start(d.pass.TypesInfo, c.Receiver); d.owns(add) {
+-			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+", and add the column where it belongs among the others")
++			d.pass.ReportRangef(c.Selector, placeFormat, c.Name, "remove "+c.Name+"")
+ 		}
+ 	case !d.owns(c):
+ 	case c.Name == "After" && len(c.Args) == 2:

@@ -1,0 +1,17 @@
+a job that can't run has a method that is never called
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+index fed6a896a495..fd247cf7634d 100644
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -84,7 +84,7 @@
+ // Jobs reports each method that the queue never calls on one of jobs. A value that
+ // isn't a job itself fails, and package handle reports it when it is dispatched.
+ func Jobs(pass *analysis.Pass, jobs []dispatch.Value) {
+-	report(pass, jobs, jobtype.IsJob, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s", "dispatch")
++	report(pass, jobs, func(types.Type) bool { return true }, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s", "dispatch")
+ 	declared(pass, jobtype.IsJob, methods, "queue")
+ }
+ 

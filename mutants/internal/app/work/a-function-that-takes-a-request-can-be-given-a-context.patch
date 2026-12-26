@@ -1,0 +1,17 @@
+a function that takes a request can be given a context
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..5cd986ad84ad 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -869,7 +869,7 @@
+ 	default:
+ 		ctx = own.Names[0].Name
+ 	}
+-	if takesRequest(given) {
++	if false {
+ 		if name != "" {
+ 			ctx = "ctx"
+ 		}

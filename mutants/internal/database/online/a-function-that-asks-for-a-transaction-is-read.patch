@@ -1,0 +1,17 @@
+a function that asks for a transaction is read
+
+Check: go test -count=1 -run TestAnalyzer ./dbmigrate
+
+diff --git a/internal/database/online/online.go b/internal/database/online/online.go
+index 21d16ebef0ed..eb383e00b900 100644
+--- a/internal/database/online/online.go
++++ b/internal/database/online/online.go
+@@ -154,7 +154,7 @@
+ 		switch n := n.(type) {
+ 		case *ast.Ident:
+ 			if fn, ok := r.pass.TypesInfo.Uses[n].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == call.DB {
+-				found = found || fn.Name() == "Dialect" || fn.Name() == "InTransaction"
++				found = found || fn.Name() == "Dialect"
+ 			}
+ 		case *ast.CallExpr:
+ 			found = found || r.tells(n)

@@ -1,0 +1,17 @@
+a brace on one side of a segment is a parameter
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/uri/uri.go b/internal/route/uri/uri.go
+index 6415a6260894..b162a5122d92 100644
+--- a/internal/route/uri/uri.go
++++ b/internal/route/uri/uri.go
+@@ -123,7 +123,7 @@
+ 	if !strings.ContainsAny(part, "{}") {
+ 		return "", "", literal, nil
+ 	}
+-	if !strings.HasPrefix(part, "{") || !strings.HasSuffix(part, "}") {
++	if !strings.HasPrefix(part, "{") && !strings.HasSuffix(part, "}") {
+ 		return "", "", literal, fmt.Errorf("%q mixes text and a parameter: a parameter fills a whole segment, as in /users/{user}", part)
+ 	}
+ 

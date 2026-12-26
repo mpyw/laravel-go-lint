@@ -1,0 +1,17 @@
+a pointer to a literal of an event isn't one that a helper may dispatch
+
+Check: go test -count=1 ./event
+
+diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
+index 20b7839bc371..2f151b7ca781 100644
+--- a/internal/event/listener/listener.go
++++ b/internal/event/listener/listener.go
+@@ -206,7 +206,7 @@
+ 		case *ast.CompositeLit:
+ 			own.Set(pass.TypesInfo.TypeOf(n), true)
+ 		case *ast.UnaryExpr:
+-			if n.Op == token.AND {
++			if n.Op == token.AND && false {
+ 				own.Set(pass.TypesInfo.TypeOf(n), true)
+ 			}
+ 		case *ast.ValueSpec:

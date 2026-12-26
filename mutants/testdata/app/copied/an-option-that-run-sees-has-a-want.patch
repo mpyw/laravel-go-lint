@@ -1,0 +1,17 @@
+an option that Run sees has a want
+
+Check: cd testdata && go test -count=1 -run TestAnOptionOfACopyIsLost ./oracle
+
+diff --git a/testdata/app/copied/copied.go b/testdata/app/copied/copied.go
+index df92ed871ff9..11d886268a04 100644
+--- a/testdata/app/copied/copied.go
++++ b/testdata/app/copied/copied.go
+@@ -165,7 +165,7 @@
+ }
+ 
+ // Flags declares the options.
+-func (r *Right) Flags(flags *flag.FlagSet) { flags.IntVar(&r.days, "days", 30, "") }
++func (r *Right) Flags(flags *flag.FlagSet) { flags.IntVar(&r.days, "days", 30, "") } // want `the Flags method of copied\.Right x`
+ 
+ // Run keeps what it sees. It gets its copy after Flags.
+ func (r Right) Run(context.Context, *console.Console) error {

@@ -1,0 +1,17 @@
+a package variable holds an application of its own
+
+Check: go test -count=1 ./sharedwrite
+
+diff --git a/internal/app/shared/shared.go b/internal/app/shared/shared.go
+index 490e5f97de7e..9378f8994cf9 100644
+--- a/internal/app/shared/shared.go
++++ b/internal/app/shared/shared.go
+@@ -165,7 +165,7 @@
+ 	if v == nil {
+ 		return false
+ 	}
+-	if v.Parent() == v.Pkg().Scope() {
++	if false {
+ 		return true
+ 	}
+ 	outermost := true

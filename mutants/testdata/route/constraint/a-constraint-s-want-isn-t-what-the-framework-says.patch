@@ -1,0 +1,17 @@
+a constraint's want isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheConstraintsReported ./oracle
+
+diff --git a/testdata/route/constraint/constraint.go b/testdata/route/constraint/constraint.go
+index 9707cd0b338d..646ccef9fbfe 100644
+--- a/testdata/route/constraint/constraint.go
++++ b/testdata/route/constraint/constraint.go
+@@ -34,7 +34,7 @@
+ // Names are the cases of a name that no parameter can have.
+ var Names = []table.Case{
+ 	func(route *routing.Router) {
+-		route.Get("/users/{user}", home).Where("{user}", routing.Number) // want `it restricts the parameter "{user}", but the route has no such parameter$`
++		route.Get("/users/{user}", home).Where("{user}", routing.Number) // want `it restricts the parameter "{user}", but it has no such parameter$`
+ 	},
+ 	func(route *routing.Router) {
+ 		route.Prefix("/{team:slug}").Get("/users", home).Where("team:slug", routing.Alpha) // want `it restricts the parameter "team:slug", but the route has no such parameter$`

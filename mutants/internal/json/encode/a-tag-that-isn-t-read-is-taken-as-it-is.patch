@@ -1,0 +1,17 @@
+a tag that isn't read is taken as it is
+
+Check: go test -count=1 ./internal/json/encode
+
+diff --git a/internal/json/encode/encode.go b/internal/json/encode/encode.go
+index 6103bb3bfd32..c61eb8e75078 100644
+--- a/internal/json/encode/encode.go
++++ b/internal/json/encode/encode.go
+@@ -475,7 +475,7 @@
+ 			}
+ 			encodes = true
+ 			o, ok := readTag(tag)
+-			if !ok {
++			if false && !ok {
+ 				return nil, nil
+ 			}
+ 			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero, o.quoted && !quotes(v.Type(), o.omitempty), o.omitempty, o.quoted, v.Pkg()}

@@ -1,0 +1,17 @@
+Load fills a model
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..e476852bafad 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -36,7 +36,7 @@
+ )
+ 
+ // kept are the functions of model that change no column of the model that they are given.
+-var kept = []string{"Load", "LoadCount", "LoadExists", "LoadSum", "LoadAvg", "LoadMin", "LoadMax", "Delete"}
++var kept = []string{"LoadCount", "LoadExists", "LoadSum", "LoadAvg", "LoadMin", "LoadMax", "Delete"}
+ 
+ const save = "go.laravel.com/model.Save"
+ 

@@ -1,0 +1,17 @@
+a generic type's own Authorize problem is at the field around it
+
+Check: go test -count=1 ./webform
+
+diff --git a/internal/validation/form/authorize.go b/internal/validation/form/authorize.go
+index 3c3f00760df1..97b37aa8c3fa 100644
+--- a/internal/validation/form/authorize.go
++++ b/internal/validation/form/authorize.go
+@@ -169,7 +169,7 @@
+ 	}
+ 	d := authorizeWalk{declared: true}
+ 	d.visit(f.Origin().Type(), nil, authorizeAt{nested: nested})
+-	if d.found != nil {
++	if false {
+ 		return f
+ 	}
+ 

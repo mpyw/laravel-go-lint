@@ -1,0 +1,17 @@
+a range with steps is told to be two
+
+Check: go test -count=1 ./schedule
+
+diff --git a/internal/schedule/cron/cron.go b/internal/schedule/cron/cron.go
+index cb194bdf7af2..b1107d3fbcbf 100644
+--- a/internal/schedule/cron/cron.go
++++ b/internal/schedule/cron/cron.go
+@@ -181,7 +181,7 @@
+ 	}
+ 	l, p := f.low(span)
+ 	if p != nil {
+-		if stepped && p.Kind == Backward {
++		if stepped && p.Kind == Step {
+ 			// The second range would start its steps again.
+ 			p.Hint = ""
+ 		}

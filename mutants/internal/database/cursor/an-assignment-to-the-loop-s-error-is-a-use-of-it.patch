@@ -1,0 +1,17 @@
+an assignment to the loop's error is a use of it
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/cursor/cursor.go b/internal/database/cursor/cursor.go
+index 5b41d286a5bc..c8614d250e3f 100644
+--- a/internal/database/cursor/cursor.go
++++ b/internal/database/cursor/cursor.go
+@@ -211,7 +211,7 @@
+ 			unsure = unsure || r.uses(n, failure)
+ 		case *ast.AssignStmt:
+ 			// An assignment to the loop's error isn't a use of it.
+-			for _, value := range n.Rhs {
++			for _, value := range append(n.Lhs, n.Rhs...) {
+ 				ast.Inspect(value, visit)
+ 			}
+ 

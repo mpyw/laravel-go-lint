@@ -1,0 +1,17 @@
+the name of a job doesn't count
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/trash/trash.go b/internal/model/trash/trash.go
+index b8bd31d057fe..3c81bcba0c55 100644
+--- a/internal/model/trash/trash.go
++++ b/internal/model/trash/trash.go
+@@ -265,7 +265,7 @@
+ 	if function, ok := decl.(*ast.FuncDecl); ok {
+ 		name := function.Name.Name
+ 		if function.Recv != nil {
+-			name += types.ExprString(function.Recv.List[0].Type)
++			_ = types.ExprString(function.Recv.List[0].Type)
+ 		}
+ 		if forGood.MatchString(name) {
+ 			return true

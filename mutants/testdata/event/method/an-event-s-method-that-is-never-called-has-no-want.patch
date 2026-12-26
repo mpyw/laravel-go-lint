@@ -1,0 +1,17 @@
+an event's method that is never called has no want
+
+Check: cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle
+
+diff --git a/testdata/event/method/method.go b/testdata/event/method/method.go
+index 5e440d7aaf02..f6709280a9ec 100644
+--- a/testdata/event/method/method.go
++++ b/testdata/event/method/method.go
+@@ -31,7 +31,7 @@
+ func (Shipped) BroadcastOn() []broadcast.Channel { return orders() }
+ 
+ // BroadcastWith gives the payload without the note.
+-func (e Shipped) BroadcastWith() map[string]any { // want `the framework never calls the BroadcastWith method of method\.Shipped, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare it as BroadcastWith\(\) any$`
++func (e Shipped) BroadcastWith() map[string]any {
+ 	note("BroadcastWith")
+ 
+ 	return map[string]any{"id": e.ID}

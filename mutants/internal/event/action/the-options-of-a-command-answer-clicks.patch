@@ -1,0 +1,17 @@
+the options of a command answer clicks
+
+Check: go test -count=1 ./slackaction
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..76023df98f79 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -312,7 +312,7 @@
+ 	if list := value(lit, field); list != nil {
+ 		r.own.App, r.at = true, list
+ 		r.add(list)
+-	} else if value(lit, "Routes") != nil {
++	} else {
+ 		r.own.App, r.at = true, lit.Type
+ 	}
+ }

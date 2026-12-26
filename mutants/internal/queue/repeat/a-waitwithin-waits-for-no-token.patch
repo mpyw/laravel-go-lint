@@ -1,0 +1,16 @@
+a WaitWithin waits for no token
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/repeat/repeat.go b/internal/queue/repeat/repeat.go
+index b822a7ce09ff..8a7a8c70edcc 100644
+--- a/internal/queue/repeat/repeat.go
++++ b/internal/queue/repeat/repeat.go
+@@ -54,7 +54,6 @@
+ 	run + "Sleep":        sleep,
+ 	run + "SleepUntil":   sleep,
+ 	run + "WaitFor":      wait,
+-	run + "WaitWithin":   wait,
+ 	inbox + "Next":       read,
+ 	inbox + "NextWithin": read,
+ }

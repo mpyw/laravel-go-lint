@@ -1,0 +1,17 @@
+a pattern can have a parameter of any name
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..1f7f3b6018d4 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -322,7 +322,7 @@
+ 		fixes = append(fixes, read)
+ 	}
+ 	switch {
+-	case !uri.Nameable(l.name):
++	case !uri.Nameable(l.name) && false:
+ 		// A pattern can't have it.
+ 	case len(quoted) == 1 && !l.reads:
+ 		fixes = append(fixes, fmt.Sprintf("name the parameter {%s} in the pattern", l.name))

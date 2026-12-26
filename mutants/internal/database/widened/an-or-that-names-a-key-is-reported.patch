@@ -1,0 +1,17 @@
+an or that names a key is reported
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/widened/widened.go b/internal/database/widened/widened.go
+index dfaf8d0c7749..d4dee8096b14 100644
+--- a/internal/database/widened/widened.go
++++ b/internal/database/widened/widened.go
+@@ -243,7 +243,7 @@
+ 				found = found || types.Identical(pointed(t), parent)
+ 			}
+ 			if v := f.info.Types[e].Value; v != nil && v.Kind() == constant.String {
+-				found = found || keyed(constant.StringVal(v))
++				_ = v
+ 			}
+ 		}
+ 

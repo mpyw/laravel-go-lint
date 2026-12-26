@@ -1,0 +1,17 @@
+a value of an interface type is refused as an embedding
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/embedding/embedding.go b/internal/database/embedding/embedding.go
+index 0bf40edb3c16..a46dd4af3bcd 100644
+--- a/internal/database/embedding/embedding.go
++++ b/internal/database/embedding/embedding.go
+@@ -45,7 +45,7 @@
+ 			return
+ 		}
+ 		t := pass.TypesInfo.TypeOf(c.Args[place])
+-		if types.IsInterface(t) || embeds(t) || !schema.TypeSpellable(t) || !c.ReachesQuery(pass, reader) {
++		if embeds(t) || !schema.TypeSpellable(t) || !c.ReachesQuery(pass, reader) {
+ 			return
+ 		}
+ 		pass.ReportRangef(c.Args[place], "%s", hint.Add(fmt.Sprintf(embeddingFormat, c.Name, schema.TypeString(t)), convert(t)))

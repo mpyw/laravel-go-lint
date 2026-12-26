@@ -1,0 +1,17 @@
+a call that gives a sleep its arguments gives no name
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/outstanding/outstanding.go b/internal/queue/outstanding/outstanding.go
+index 1e355dc6c084..718bdbb5bebb 100644
+--- a/internal/queue/outstanding/outstanding.go
++++ b/internal/queue/outstanding/outstanding.go
+@@ -227,7 +227,7 @@
+ 	}
+ 	_, several := r.pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple)
+ 
+-	return several
++	return several && false
+ }
+ 
+ // called gives the variable that call calls a method on, and the method's full name. The

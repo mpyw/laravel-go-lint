@@ -1,0 +1,17 @@
+a route that the framework rejects has no want
+
+Check: cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheRoutesReported ./oracle
+
+diff --git a/testdata/route/table/table.go b/testdata/route/table/table.go
+index 0eb4ee2ae780..892e17ee53d6 100644
+--- a/testdata/route/table/table.go
++++ b/testdata/route/table/table.go
+@@ -57,7 +57,7 @@
+ var Names = []Case{
+ 	func(route *routing.Router) {
+ 		route.Get("/users/{user}", home).Name(name)
+-		route.Get("/account", home).Name("users.show") // want `the name "users\.show" already belongs to GET /users/{user}$`
++		route.Get("/account", home).Name("users.show")
+ 	},
+ 	func(route *routing.Router) {
+ 		route.Get("/users", home).Name("users.index")

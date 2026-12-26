@@ -1,0 +1,17 @@
+a copy forgets the columns that were set before it
+
+Check: go test -count=1 ./jsontype
+
+diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
+index 7ccb3a362698..f6f9c9482240 100644
+--- a/internal/json/hidden/hidden.go
++++ b/internal/json/hidden/hidden.go
+@@ -272,7 +272,7 @@
+ 			// It is a copy of the row.
+ 			continue
+ 		}
+-		c := reader{info: r.info, parents: r.parents, columns: columns, stored: others, filled: slices.Clone(r.filled)}
++		c := reader{info: r.info, parents: r.parents, columns: columns, stored: others}
+ 		for _, id := range c.named(v, decl.Body) {
+ 			c.model(id)
+ 		}

@@ -1,0 +1,17 @@
+two callbacks without a name are one
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/shadow/shadow.go b/internal/event/shadow/shadow.go
+index c0dd2f05311b..4a2cd9891224 100644
+--- a/internal/event/shadow/shadow.go
++++ b/internal/event/shadow/shadow.go
+@@ -407,7 +407,7 @@
+ 		later.Dead = true
+ 		e := earlier[place]
+ 		// One callback for both decides all the same.
+-		if e.Callback != "" && e.Callback == later.Callback {
++		if e.Callback == later.Callback {
+ 			continue
+ 		}
+ 		kind := "presence"

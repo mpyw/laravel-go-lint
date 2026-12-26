@@ -1,0 +1,17 @@
+a test that gives a query a wrong column has a report
+
+Check: go test -count=1 ./builderresult
+
+diff --git a/internal/route/builder/unread.go b/internal/route/builder/unread.go
+index 93d188f5c4fd..5258c099c8fe 100644
+--- a/internal/route/builder/unread.go
++++ b/internal/route/builder/unread.go
+@@ -50,7 +50,7 @@
+ 	}
+ 	for v, calls := range changed {
+ 		for _, call := range calls {
+-			if meant(pass, call, false) {
++			if false {
+ 				continue
+ 			}
+ 			fn, b, _ := called(pass, call)

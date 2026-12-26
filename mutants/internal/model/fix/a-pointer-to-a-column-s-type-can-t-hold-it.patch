@@ -1,0 +1,17 @@
+a pointer to a column's type can't hold it
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/fix/fix.go b/internal/model/fix/fix.go
+index e37dec9049d9..f93d3752c734 100644
+--- a/internal/model/fix/fix.go
++++ b/internal/model/fix/fix.go
+@@ -275,7 +275,7 @@
+ 	values := []types.Type{types.Typ[types.String], local}
+ 	for i, value := range values[len(values)-len(columns):] {
+ 		field, ok := owner.ColumnType(columns[i])
+-		if !ok || !takes(pointee(field), pointee(value)) {
++		if !ok || !takes(field, pointee(value)) {
+ 			return false
+ 		}
+ 	}

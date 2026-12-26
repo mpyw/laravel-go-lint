@@ -1,0 +1,17 @@
+a loaded model gives its Authorize away
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..5e170f22adc1 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -169,7 +169,7 @@
+ 	switch {
+ 	case fn.Name() == "JSONInto":
+ 		return words + schema.TypeWords(filled, model)
+-	case at >= 0 && len(key.methods) > 0:
++	case at < -1:
+ 		// The methods may read what the model holds, as an Authorize that refuses a locked
+ 		// one does. On a new struct they would read zeros, and let the request in.
+ 		return words

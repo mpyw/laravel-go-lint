@@ -1,0 +1,17 @@
+a function of another package registers the channels of an application only
+
+Check: go test -count=1 ./broadcastchannel
+
+diff --git a/internal/event/parameter/parameter.go b/internal/event/parameter/parameter.go
+index 9d760b57c823..d35a09003152 100644
+--- a/internal/event/parameter/parameter.go
++++ b/internal/event/parameter/parameter.go
+@@ -102,7 +102,7 @@
+ 	for fn, places := range served {
+ 		// A function that the package calls itself, too, may register the channels of
+ 		// a route of its own.
+-		if c.declared[fn] != nil || len(places) != c.uses[fn] {
++		if c.declared[fn] != nil {
+ 			continue
+ 		}
+ 		var fact Fact

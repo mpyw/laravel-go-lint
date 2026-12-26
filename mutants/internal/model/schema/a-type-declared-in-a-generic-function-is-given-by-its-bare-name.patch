@@ -1,0 +1,19 @@
+a type declared in a generic function is given by its bare name
+
+The name of a type declared in a function.
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/model/schema/type.go b/internal/model/schema/type.go
+index 244695a3f94a..2ba1c589a82f 100644
+--- a/internal/model/schema/type.go
++++ b/internal/model/schema/type.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	// The link name of a type declared in a function ends in a number that
+ 	// the compiler gives it, which any other name leaves out.
+-	if obj.Parent() != obj.Pkg().Scope() && (w.link || typeInGeneric(obj)) {
++	if obj.Parent() != obj.Pkg().Scope() && w.link {
+ 		w.unknown = true
+ 	}
+ 	if w.link {

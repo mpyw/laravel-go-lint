@@ -1,0 +1,17 @@
+a method of Users finds another model whose user may be gone
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..4d1414edb457 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -422,7 +422,7 @@
+ 				return true
+ 			}
+ 			other := finds(m.info, n)
+-			if found.kind != "" || other == nil || types.Identical(other, found.user) {
++			if other == nil || types.Identical(other, found.user) {
+ 				certain = false
+ 			}
+ 		}

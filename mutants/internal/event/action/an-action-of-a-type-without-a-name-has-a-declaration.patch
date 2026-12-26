@@ -1,0 +1,19 @@
+an action of a type without a name has a declaration
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+index 6fd85d8fafcd..202404defba2 100644
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -289,9 +289,7 @@
+ 	}
+ 	// A struct without a name of its own may have the ActionName of one that it embeds.
+ 	named, ok := types.Unalias(elem).(*types.Named)
+-	if !ok {
+-		return
+-	}
++	_ = ok
+ 	fix := "a value of that type"
+ 	if _, ok := elem.Underlying().(*types.Struct); ok && named.Obj().Exported() {
+ 		fix = star + jobtype.Text(elem) + "{}"

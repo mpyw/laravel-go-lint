@@ -1,0 +1,17 @@
+numeric.Parse isn't read
+
+Check: go test -count=1 ./numeric
+
+diff --git a/internal/infra/decimal/decimal.go b/internal/infra/decimal/decimal.go
+index d90a302d8cbd..73068a06ff89 100644
+--- a/internal/infra/decimal/decimal.go
++++ b/internal/infra/decimal/decimal.go
+@@ -25,7 +25,7 @@
+ 		if fn == nil {
+ 			return
+ 		}
+-		if name := fn.FullName(); name != "go.laravel.com/numeric.MustParse" && name != "go.laravel.com/numeric.Parse" {
++		if name := fn.FullName(); name != "go.laravel.com/numeric.MustParse" {
+ 			return
+ 		}
+ 		value := pass.TypesInfo.Types[call.Args[0]].Value

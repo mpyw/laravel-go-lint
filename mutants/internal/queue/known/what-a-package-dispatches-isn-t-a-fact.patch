@@ -1,0 +1,18 @@
+what a package dispatches isn't a fact
+
+A job or a workflow in a form that the application doesn't know, both analyzers.
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 1ec8e3f086fe..ca04aecee868 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -185,7 +185,6 @@
+ 		imported = append(imported, own)
+ 	}
+ 	if len(imported) > 0 {
+-		pass.ExportPackageFact(&Fact{imported})
+ 	}
+ 
+ 	return reports

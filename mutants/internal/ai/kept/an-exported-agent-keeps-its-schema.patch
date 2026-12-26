@@ -1,0 +1,17 @@
+an exported agent keeps its schema
+
+Check: go test -count=1 ./aischema
+
+diff --git a/internal/ai/kept/kept.go b/internal/ai/kept/kept.go
+index e6078dadb73b..751ff5e0fd24 100644
+--- a/internal/ai/kept/kept.go
++++ b/internal/ai/kept/kept.go
+@@ -187,7 +187,7 @@
+ 	w.seen[obj] = true
+ 	v, ok := obj.(*types.Var)
+ 	// Another package may read an exported variable, and a naked return gives a result.
+-	if !ok || v.Kind() == types.ResultVar || v.Kind() == types.PackageVar && v.Exported() && !sealed(v.Type()) {
++	if !ok || v.Kind() == types.ResultVar {
+ 		return false
+ 	}
+ 	for _, use := range w.uses[v] {

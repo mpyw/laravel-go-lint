@@ -1,0 +1,17 @@
+a context that a function passes on has no transaction
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..91b37d7ff70e 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -801,7 +801,7 @@
+ 	switch {
+ 	case own == nil:
+ 		return c.request(arg, tx)
+-	case !c.replaces(own, arg):
++	case false:
+ 		return ""
+ 	case unnamed(own):
+ 		what := "context"

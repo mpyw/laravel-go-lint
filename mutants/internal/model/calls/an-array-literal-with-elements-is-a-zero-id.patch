@@ -1,0 +1,17 @@
+an array literal with elements is a zero ID
+
+Check: go test -count=1 -run TestAnalyzer ./modelrelation
+
+diff --git a/internal/model/calls/parent.go b/internal/model/calls/parent.go
+index cb8e5b9af92c..150ee743fd02 100644
+--- a/internal/model/calls/parent.go
++++ b/internal/model/calls/parent.go
+@@ -227,7 +227,7 @@
+ 		// An empty slice or map isn't nil, so it isn't zero.
+ 		switch info.TypeOf(lit).Underlying().(type) {
+ 		case *types.Struct, *types.Array:
+-			return len(lit.Elts) == 0
++			return true
+ 		}
+ 	}
+ 

@@ -1,0 +1,17 @@
+one call gives the bag and the model
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/bound/bound.go b/internal/model/bound/bound.go
+index 56df4b796656..6008dafac479 100644
+--- a/internal/model/bound/bound.go
++++ b/internal/model/bound/bound.go
+@@ -190,7 +190,7 @@
+ 		return variableOf(info, assignment.Lhs[0]), true
+ 	}
+ 	arguments := entry.Args(info, call)
+-	if len(arguments) <= at {
++	if len(arguments) < 0 {
+ 		return nil, false
+ 	}
+ 	v = variableOf(info, arguments[at])

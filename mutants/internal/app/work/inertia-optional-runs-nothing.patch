@@ -1,0 +1,16 @@
+inertia.Optional runs nothing
+
+Check: go test -count=1 ./backgroundctx
+
+diff --git a/internal/app/work/work.go b/internal/app/work/work.go
+index ab1449eb8568..776bb219cc9a 100644
+--- a/internal/app/work/work.go
++++ b/internal/app/work/work.go
+@@ -88,7 +88,6 @@
+ 	"go.laravel.com/web.StreamJSON":               {place: 0, after: true},
+ 	"go.laravel.com/web.Events":                   {place: 0, after: true},
+ 	"go.laravel.com/inertia.Lazy":                 {place: 0, after: true},
+-	"go.laravel.com/inertia.Optional":             {place: 0, after: true},
+ 	"go.laravel.com/inertia.Defer":                {place: 0, after: true},
+ }
+ 

@@ -1,0 +1,17 @@
+a login by an embedded struct has no hint
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index b81c989df14c..db3b8a87550f 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -1054,7 +1054,7 @@
+ 	if operator == "=" {
+ 		switch {
+ 		case c.Spec.Gives != "":
+-			ch.embedGiven(m, s.value, s.expr, c.Spec.Gives, "the string is the login: set Username to a column that holds it")
++			ch.embedGiven(m, s.value, s.expr, c.Spec.Gives)
+ 		case c.Spec.Value != 0 && c.Spec.Value < len(c.Expr.Args):
+ 			ch.embedValue(m, s.value, c.Expr.Args[c.Spec.Value])
+ 		}

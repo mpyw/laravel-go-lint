@@ -1,0 +1,17 @@
+a queued listener's job that can't run has two reports
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 29e4f29b4137..fc6952a11de0 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -191,7 +191,7 @@
+ func hears(value dispatch.Value) bool {
+ 	_, pointer := types.Unalias(value.Type).(*types.Pointer)
+ 
+-	return value.How == dispatch.Heard && !pointer && jobtype.IsJob(value.Type)
++	return value.How == dispatch.Heard && !pointer
+ }
+ 
+ // signatures are what define says that each method of a job or a callback takes, in

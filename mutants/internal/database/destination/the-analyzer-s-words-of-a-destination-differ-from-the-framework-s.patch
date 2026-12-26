@@ -1,0 +1,17 @@
+the analyzer's words of a destination differ from the framework's
+
+Check: go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index da504b736d60..e9832e810c7a 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -57,7 +57,7 @@
+ // without a check (db/scan.go:672), with a kind. TestCheckIsTheFrameworks
+ // reads the framework's from its source.
+ const (
+-	rowsFormat = "scanning rows needs a pointer to a slice, but it was given %s"
++	rowsFormat = "scanning rows needs a slice pointer, but it was given %s"
+ 	soleFormat = "Sole needs a pointer, but it was given %s"
+ 	elemFormat = "reflect: call of reflect.Value.Elem on %s Value"
+ )

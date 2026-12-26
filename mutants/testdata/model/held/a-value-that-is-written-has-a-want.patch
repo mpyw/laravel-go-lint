@@ -1,0 +1,17 @@
+a value that is written has a want
+
+Check: cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle
+
+diff --git a/testdata/model/held/held.go b/testdata/model/held/held.go
+index c11d646b5954..cb18062cc070 100644
+--- a/testdata/model/held/held.go
++++ b/testdata/model/held/held.go
+@@ -310,7 +310,7 @@
+ 	func(ctx context.Context, post *Post) error {
+ 		title := form.Title
+ 
+-		return model.Update(ctx, post, db.Values{"title": title})
++		return model.Update(ctx, post, db.Values{"title": title}) // want `leaves`
+ 	},
+ 	// Another field, or another post's.
+ 	func(ctx context.Context, post *Post) error {

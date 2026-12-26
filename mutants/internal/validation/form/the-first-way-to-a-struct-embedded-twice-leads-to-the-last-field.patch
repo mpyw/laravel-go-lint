@@ -1,0 +1,17 @@
+the first way to a struct embedded twice leads to the last field
+
+Check: go test -count=1 ./validationform
+
+diff --git a/internal/validation/form/form.go b/internal/validation/form/form.go
+index f2ea640a0055..23e06420eae4 100644
+--- a/internal/validation/form/form.go
++++ b/internal/validation/form/form.go
+@@ -587,7 +587,7 @@
+ 					}
+ 				case !hidden[name]:
+ 					if _, ok := again[name]; ok {
+-						again[name] = lastWay(again[name], index, second)
++						again[name] = lastWay(again[name], index)
+ 					} else {
+ 						found = append(found, inputField{name, f, st.Tag(i), index, at.pointer})
+ 						again[name] = second

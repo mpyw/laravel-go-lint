@@ -1,0 +1,17 @@
+a dispatch in a form that isn't known has no want
+
+Check: cd testdata && go test -count=1 -run TestAnApplicationKnowsOneForm ./oracle
+
+diff --git a/testdata/queue/unknown/unknown.go b/testdata/queue/unknown/unknown.go
+index 35ae8747469a..a7716417e6e9 100644
+--- a/testdata/queue/unknown/unknown.go
++++ b/testdata/queue/unknown/unknown.go
+@@ -107,7 +107,7 @@
+ 		return err
+ 	}},
+ 	{inLiteral, Letter{}, func(ctx context.Context) error {
+-		return queue.DispatchSync(ctx, Letter{}) // want `unknown\.Letter isn't a job the application knows: add unknown\.Letter\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &unknown\.Letter\{\}, and can't have both: dispatch that\))$`
++		return queue.DispatchSync(ctx, Letter{})
+ 	}},
+ 	{inLiteral, &Tuned{}, func(ctx context.Context) error {
+ 		_, err := queue.NewChain(Mail{}, &Tuned{}).Dispatch(ctx) // want `\*unknown\.Tuned isn't a job the application knows: add \*unknown\.Tuned\{\} to laravel\.Options\.Jobs(?<hint> \(the list has unknown\.Tuned\{\}, and can't have both: dispatch that\))$`

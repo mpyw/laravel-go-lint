@@ -1,0 +1,17 @@
+a call gives PathValue its name as its first argument
+
+Check: go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+
+diff --git a/internal/route/pathvalue/pathvalue.go b/internal/route/pathvalue/pathvalue.go
+index 5b5554e854af..2089cb6512a5 100644
+--- a/internal/route/pathvalue/pathvalue.go
++++ b/internal/route/pathvalue/pathvalue.go
+@@ -156,7 +156,7 @@
+ 	at, ok := readers[fn.Origin().FullName()]
+ 	args := entry.Args(info, call)
+ 	// One call may give all the arguments of a method expression, and then there are none.
+-	if !ok || len(args) == 0 {
++	if !ok || at > len(args) {
+ 		return Read{}, false
+ 	}
+ 	r := Read{Func: fn.Name()}

@@ -1,0 +1,17 @@
+a query of another package finds a model
+
+Check: go test -count=1 ./authlookup
+
+diff --git a/internal/auth/lookup/lookup.go b/internal/auth/lookup/lookup.go
+index 58e170bed339..7a6f31c234b5 100644
+--- a/internal/auth/lookup/lookup.go
++++ b/internal/auth/lookup/lookup.go
+@@ -383,7 +383,7 @@
+ 		return nil
+ 	}
+ 	fn := typeutil.StaticCallee(info, call)
+-	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != modelPath {
++	if fn == nil || fn.Pkg() == nil {
+ 		return nil
+ 	}
+ 	switch fn.Name() {

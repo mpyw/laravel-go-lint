@@ -1,0 +1,17 @@
+a changed request is that of the route
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/reads/reads.go b/internal/route/reads/reads.go
+index 9dd7a827c07a..80866fbe2f29 100644
+--- a/internal/route/reads/reads.go
++++ b/internal/route/reads/reads.go
+@@ -204,7 +204,7 @@
+ 			continue
+ 		}
+ 		v := f.pass.TypesInfo.Defs[field.Names[0]].(*types.Var)
+-		if variable.Changed(f.pass.TypesInfo, body, v) {
++		if variable.Changed(f.pass.TypesInfo, body, v) && false {
+ 			return nil
+ 		}
+ 

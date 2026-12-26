@@ -1,0 +1,17 @@
+the want of a title template isn't what the framework says
+
+Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+
+diff --git a/testdata/web/title/title.go b/testdata/web/title/title.go
+index e2d9a099e528..afe02a52ef16 100644
+--- a/testdata/web/title/title.go
++++ b/testdata/web/title/title.go
+@@ -57,7 +57,7 @@
+ 	},
+ 	func(r *web.Request) *web.Response {
+ 		if r.Method == "GET" {
+-			head.Merge(r, head.Head{TitleTemplate: "Get"}) // want `the title template "Get" must hold %s once`
++			head.Merge(r, head.Head{TitleTemplate: "Get"}) // want `the title template "Got" must hold %s once`
+ 			return inertia.Render("Post")
+ 		}
+ 

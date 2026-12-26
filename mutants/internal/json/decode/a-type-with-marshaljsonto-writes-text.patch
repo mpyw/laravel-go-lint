@@ -1,0 +1,17 @@
+a type with MarshalJSONTo writes text
+
+Check: go test -count=1 ./internal/json/decode
+
+diff --git a/internal/json/decode/decode.go b/internal/json/decode/decode.go
+index cbab5381f100..55acd86f205b 100644
+--- a/internal/json/decode/decode.go
++++ b/internal/json/decode/decode.go
+@@ -88,7 +88,7 @@
+ // method of it.
+ func WritesText(t types.Type) bool {
+ 	methods := types.NewMethodSet(types.NewPointer(t))
+-	if methods.Lookup(nil, "MarshalJSONTo") != nil || methods.Lookup(nil, "MarshalJSON") != nil {
++	if methods.Lookup(nil, "MarshalJSON") != nil {
+ 		return false
+ 	}
+ 	for name, signature := range textMethods {

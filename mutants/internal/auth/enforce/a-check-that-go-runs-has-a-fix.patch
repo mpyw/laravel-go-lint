@@ -1,0 +1,17 @@
+a check that go runs has a fix
+
+Check: go test -count=1 ./authresult
+
+diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
+index dbe0dbb238db..a76459042425 100644
+--- a/internal/auth/enforce/enforce.go
++++ b/internal/auth/enforce/enforce.go
+@@ -219,7 +219,7 @@
+ 		}
+ 	}
+ 	switch stack[len(stack)-1].(type) {
+-	case *ast.GoStmt, *ast.DeferStmt:
++	case *ast.DeferStmt:
+ 		return later
+ 	}
+ 

@@ -1,0 +1,17 @@
+the call that a report names authorizes nothing
+
+Check: cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle
+
+diff --git a/testdata/web/unasked/validated/validated.go b/testdata/web/unasked/validated/validated.go
+index c0e7a8aadcfa..a2e209cfe734 100644
+--- a/testdata/web/unasked/validated/validated.go
++++ b/testdata/web/unasked/validated/validated.go
+@@ -9,7 +9,7 @@
+ 
+ // Cases follow the reports of unasked.Cases, in their order.
+ var Cases = []func(r *web.Request) error{
+-	func(r *web.Request) error { _, err := r.Validate[unasked.UpdatePost](); return err },
++	func(r *web.Request) error { _, err := r.Bind[unasked.UpdatePost](); return err },
+ 	func(r *web.Request) error {
+ 		var form unasked.DeletePost
+ 		return r.ValidateInto(&form)

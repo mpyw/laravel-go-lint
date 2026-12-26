@@ -1,0 +1,17 @@
+bytes are no item
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/bound/bound.go b/internal/database/bound/bound.go
+index 705e5c9a0796..d0fcb67c22d6 100644
+--- a/internal/database/bound/bound.go
++++ b/internal/database/bound/bound.go
+@@ -202,7 +202,7 @@
+ 	}
+ 
+ 	// A driver finds no method with type parameters, and neither does Method.
+-	return isBytes(t) || jobtype.Method(t, "Value") != nil || jobtype.Method(t, "MarshalText") != nil
++	return jobtype.Method(t, "Value") != nil || jobtype.Method(t, "MarshalText") != nil
+ }
+ 
+ func isBytes(t types.Type) bool {

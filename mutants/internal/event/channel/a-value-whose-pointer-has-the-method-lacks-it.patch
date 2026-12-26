@@ -1,0 +1,17 @@
+a value whose pointer has the method lacks it
+
+Check: go test -count=1 ./notification
+
+diff --git a/internal/event/channel/channel.go b/internal/event/channel/channel.go
+index 6b1156b6206a..8354becf2edc 100644
+--- a/internal/event/channel/channel.go
++++ b/internal/event/channel/channel.go
+@@ -61,7 +61,7 @@
+ // interface, and none with a field of the method's name. The user can't give a type of
+ // another module a method, but can send to a notification.Routes in its place.
+ func (c Channel) fix(pass *analysis.Pass, t types.Type) string {
+-	if jobtype.PointerSignature(t, c.Method) == "() "+c.Route {
++	if jobtype.PointerSignature(t, c.Method) == "() "+c.Route && false {
+ 		return schema.TypeWords("take a *%s in Messages, since %s has a pointer receiver", t, c.Method)
+ 	}
+ 	declared := types.Unalias(t)

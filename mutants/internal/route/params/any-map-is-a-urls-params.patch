@@ -1,0 +1,17 @@
+any map is a urls.Params
+
+Check: go test -count=1 ./routeurl
+
+diff --git a/internal/route/params/params.go b/internal/route/params/params.go
+index d27907765aef..95bc7d7c04f0 100644
+--- a/internal/route/params/params.go
++++ b/internal/route/params/params.go
+@@ -147,7 +147,7 @@
+ 	given := map[string]bool{}
+ 	if len(params) == 1 {
+ 		lit, ok := ast.Unparen(params[0]).(*ast.CompositeLit)
+-		if !ok || types.TypeString(types.Unalias(info.TypeOf(lit)), nil) != "go.laravel.com/urls.Params" {
++		if !ok {
+ 			return nil, false
+ 		}
+ 		for _, e := range lit.Elts {

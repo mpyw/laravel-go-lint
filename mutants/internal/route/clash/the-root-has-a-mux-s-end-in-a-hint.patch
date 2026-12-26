@@ -1,0 +1,17 @@
+the root has a mux's end in a hint
+
+Check: go test -count=1 ./routetable
+
+diff --git a/internal/route/clash/clash.go b/internal/route/clash/clash.go
+index 1075ad4ac34d..fb688b3119a6 100644
+--- a/internal/route/clash/clash.go
++++ b/internal/route/clash/clash.go
+@@ -132,7 +132,7 @@
+ 	for i, path := range paths {
+ 		without := ""
+ 		if i > 0 {
+-			without = strings.TrimSuffix(path, "{$}")
++			without = path
+ 		}
+ 		for _, method := range methods {
+ 			added := pattern{strings.TrimSpace(method + " " + path), r, without}
