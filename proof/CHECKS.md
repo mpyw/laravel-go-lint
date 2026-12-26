@@ -266,6 +266,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
 
 | Check | What it shows |
 | --- | --- |
+| [Stored and sent values](../testdata/oracle/json_served_test.go) | The oracle runs each case in a handler of an application. One with a report must fail with the framework's error or panic for that boundary, or, for a value that can't be read back without an error, run its function or resolver again. Each other must neither fail nor log an error. |
 | [Dispatches](../testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
 | [Hidden columns](../testdata/json/hidden) | The oracle runs each job and each workflow with a user whose row has a password and a token. One with a report must read an empty password, or leave the row without the columns that the report names. Each other must read and keep both. |
 | [Random types](../internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |

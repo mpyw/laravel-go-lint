@@ -822,9 +822,15 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/broadcast"
 	"go.laravel.com/cache"
+	"go.laravel.com/crypt"
+	"go.laravel.com/db"
+	"go.laravel.com/feature"
+	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
+	"go.laravel.com/slack"
 	"go.laravel.com/web"
 	"go.laravel.com/workflow"
 )
@@ -848,6 +854,12 @@ func exported(path string) {}
 
 var (
 	_    = sendAfter
+	_    broadcast.Channel
+	_    = crypt.Encrypt
+	_    db.Values
+	_    feature.Global
+	_    = httpclient.JSON
+	_    slack.Button
 	_    = deliver
 	_    model.CreatingHook
 	_    = exported

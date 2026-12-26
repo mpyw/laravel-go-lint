@@ -1,6 +1,6 @@
-// Package column holds the cases of the columns that go.laravel.com/db writes as
+// Package jsoncolumn holds the cases of the columns that go.laravel.com/db writes as
 // JSON.
-package column
+package jsoncolumn
 
 import (
 	"time"
@@ -35,7 +35,7 @@ func value(v interface{ Value() (any, error) }) (*web.Response, error) {
 var Cases = []cases.Case{
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
 		type Row struct {
-			Prefs db.JSON[Prefs] // want `every write of a db\.JSON column of column\.Prefs fails, since encoding/json/v2 can't encode its field Every of type time\.Duration: use an int64 instead, such as a number of seconds$`
+			Prefs db.JSON[Prefs] // want `every write of a db\.JSON column of jsoncolumn\.Prefs fails, since encoding/json/v2 can't encode its field Every of type time\.Duration: use an int64 instead, such as a number of seconds$`
 		}
 		_, err := Row{}.Prefs.Value()
 
@@ -51,20 +51,20 @@ var Cases = []cases.Case{
 		return nil, err
 	}},
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
-		_, err := db.NewJSON(Prefs{}).Value() // want `every write of a db\.JSON with column\.Prefs fails, since`
+		_, err := db.NewJSON(Prefs{}).Value() // want `every write of a db\.JSON with jsoncolumn\.Prefs fails, since`
 
 		return nil, err
 	}},
 	{Fails: "couldn't serialize the data", Run: func(r *web.Request) (*web.Response, error) {
 		var row struct {
-			Token crypt.Encrypted[Prefs] // want `every write of a crypt\.Encrypted column of column\.Prefs fails, since`
+			Token crypt.Encrypted[Prefs] // want `every write of a crypt\.Encrypted column of jsoncolumn\.Prefs fails, since`
 		}
 		_, err := row.Token.Encrypt(&crypt.Encrypter{})
 
 		return nil, err
 	}},
 	{Fails: "db: the value a JSON document should contain can't be JSON", Run: func(r *web.Request) (*web.Response, error) {
-		_, err := db.Table("named").WhereJSONContains("meta", Prefs{}).Exists(r) // want `every query for a JSON document with column\.Prefs fails, since`
+		_, err := db.Table("named").WhereJSONContains("meta", Prefs{}).Exists(r) // want `every query for a JSON document with jsoncolumn\.Prefs fails, since`
 
 		return nil, err
 	}},

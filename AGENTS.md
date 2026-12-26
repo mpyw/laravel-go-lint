@@ -45,7 +45,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `aischema` | The AI area's analyzer of the types that a model answers with: an `enum` that no answer passes, or that keeps spaces. Its reports are in our words. It is an analyzer of its own since it reads types and tags, not calls |
 | `appcontext` | The analyzer of the contexts that have no application. It belongs to no area: one analyzer checks the functions of every package of the framework, so that no area's repeats it |
 | `notification` | The events area's analyzer of notifications: those that panic when they are sent. It takes the name of the framework's package, and other checks of notifications belong here too. Those of events, broadcasting, and mail go to analyzers of their own |
-| `jsontype` | The JSON area's analyzer of the values that the framework stores as JSON: those that `encoding/json/v2` can't encode, those that it encodes and can't decode, and those that lose a field. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`, and what `workflow` stores of a run, and the columns of a model that both lose, and that the cache loses too. Its reports are in our words |
+| `jsontype` | The JSON area's analyzer of the values that the framework stores as JSON: those that `encoding/json/v2` can't encode, those that it encodes and can't decode, and those that lose a field. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`, what `workflow` stores of a run, the values that `cache`, `httpclient`, responses, `session`, `crypt`, `db`, `feature`, `broadcast`, and `slack` store or send, and the columns of a model that jobs, workflows, and the cache lose. Its reports are in our words |
 | `event` | The events area's analyzer of events and their listeners: the optional methods that the framework never calls, and the listeners that never run. Its reports are in our words. Checks of what an event broadcasts belong here too |
 | `broadcastchannel` | The events area's analyzer of broadcast channels: the patterns that stop the boot, those that no one can subscribe to, those whose names an earlier pattern takes, so that another callback decides, and the callbacks that read a parameter that their pattern doesn't have. It is an analyzer of its own since its reports are about the application's routes, not about an event. The first are the framework's panics, and the others are in our words. Checks of channel names and of what a callback returns belong here too |
 | `queuedmessage` | The events area's analyzer of the emails, texts, and notifications that are given a delay, a queue, or a connection, and sent at once. Its reports are in our words. It is an analyzer of its own since it reads the calls of three packages, and nothing of the message |
@@ -190,6 +190,14 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/json/stored` | The report of a value that the framework stores, which every place that stores one uses |
 | `internal/json/job` | The check of the jobs and callbacks that the queue stores |
 | `internal/json/run` | The check of what a workflow stores: the workflow, the results of its steps, its output, and the values that it is resumed with |
+| `internal/json/cached` | The check of what the cache stores, and of the types that it reads a value as |
+| `internal/json/posted` | The check of the JSON bodies of `httpclient` |
+| `internal/json/answered` | The check of what a response writes: `web.JSON`, streams, events, `inertia.Flash`, and a head's schemas |
+| `internal/json/kept` | The check of what a session and `crypt` write |
+| `internal/json/column` | The check of the JSON of a column: `db.JSON` and `crypt.Encrypted` fields, the values that a query looks for in a document, and those that it writes into one |
+| `internal/json/flagged` | The check of the values of feature flags |
+| `internal/json/broadcasted` | The check of the payloads and Inertia props of broadcast events |
+| `internal/json/acted` | The check of the actions of Slack buttons and menus, with the carriers of `internal/event/action` |
 | `internal/json/hidden` | The check of the columns that JSON leaves out of a model in a job, a workflow, or the cache, and that code then reads, or empties with `model.Save` |
 | `internal/event/given` | The events that a package dispatches or broadcasts, and the listeners that it makes |
 | `internal/event/optional` | The check of the optional methods of an event, and of `ShouldQueue`, that the framework never calls, since they have another signature or a pointer receiver. It reads the methods with `internal/queue/jobtype` |
@@ -237,7 +245,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `testdata/search` | The search area's fixtures |
 | `testdata/ai` | The AI area's fixtures. Those of its streams are in `testdata/app` |
 | `testdata/appcontext` | The fixtures of `appcontext` |
-| `testdata/json` | The JSON area's fixtures |
+| `testdata/json` | The JSON area's fixtures. `cases` holds what the oracle runs of those that store or send a value outside a job |
 | `testdata/infra` | The infrastructure area's fixtures |
 | `testdata/localization` | The localization area's fixtures, with their `lang` folders |
 | `testdata/through` | A package that uses the framework through another one, without importing it, for the test of `go vet` in `internal/oddcode` |

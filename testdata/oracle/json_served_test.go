@@ -26,10 +26,10 @@ import (
 	"example.com/app/json/broadcasted"
 	"example.com/app/json/cached"
 	"example.com/app/json/cases"
-	"example.com/app/json/column"
 	"example.com/app/json/flagged"
-	"example.com/app/json/kept"
+	"example.com/app/json/jsoncolumn"
 	jsonposted "example.com/app/json/posted"
+	"example.com/app/json/sessioned"
 )
 
 // TestAValueThatCantBeStoredOrSentFails runs each case of the fixtures of the JSON
@@ -45,7 +45,7 @@ func TestAValueThatCantBeStoredOrSentFails(t *testing.T) {
 
 	for name, list := range map[string][]cases.Case{
 		"acted": acted.Cases, "answered": answered.Cases, "broadcasted": broadcasted.Cases, "cached": cached.Cases,
-		"column": column.Cases, "flagged": flagged.Cases, "kept": kept.Cases, "posted": jsonposted.Cases,
+		"column": jsoncolumn.Cases, "flagged": flagged.Cases, "session": sessioned.Cases, "posted": jsonposted.Cases,
 	} {
 		for _, c := range list {
 			at := c.At
