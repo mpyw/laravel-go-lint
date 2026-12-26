@@ -36,6 +36,7 @@ Some analyzers use other words:
 | `event` | The framework ignores the method or the listener, without a message |
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
+| `slackmarkup` | The framework sends the text as it is, without a message |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
 | `rawinput` | The framework takes the text as it is, without a message |
@@ -105,6 +106,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | An update of a `Value` that `modelwrite` reports | Empty the column for a request that sends nothing, and keep it when the update is given the `Sometimes` |
 | A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
 | A delete that `modelwrite` reports | Remove the row, though it has a `deleted_at` |
+| A `Create` that `modelwrite` says writes over a default | Return no error, and store the zero value where the column has another default |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
 | An option that `queuejob` says does nothing | Run the job once, though it fails |
@@ -134,6 +136,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A close that `redisclient` reports | Leave the connection closed for the next command |
 | A message that `queuedmessage` reports | Send it, and queue none |
 | An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
+| A text that `slackmarkup` reports | Keep a `<!channel>` of the name in the message |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
@@ -241,6 +244,8 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [The oracle of `queuedmessage`](../testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
 
+[The oracle of `slackmarkup`](../testdata/oracle/slack_markup_test.go) gives each case a name that mentions the channel. A message of a case with a report must mention it, and one of a case that escapes the name must not.
+
 [The oracle of `mailbody`](../testdata/oracle/mail_body_test.go) sends each email with a fake in place of the provider, and with views of its own. One with a report must go out without the body that it writes, and one without must hold it, or the view that stands in for an empty one.
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
@@ -287,6 +292,8 @@ One more check keeps the schemas honest:
 | The schema oracle, [`internal/model/schema/oracle_test.go`](../internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
 
 [The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
+
+[The oracle of defaults](../testdata/oracle/model_overwritten_test.go) runs the migrations of [`overwritten`](../testdata/model/overwritten) on SQLite, and then each case. The row of a case with a report must hold the zero value where its column has another default.
 
 [The oracle of encrypted columns](../testdata/oracle/encrypted_test.go) runs each case of [`encrypted`](../testdata/model/encrypted) on a row with an encrypted token. One with a report must not give what a database that compares the values gives, and one without must.
 

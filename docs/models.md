@@ -7,7 +7,7 @@ The `go.laravel.com/model` package is checked today, by four analyzers.
 | [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the [parents](factories.md#modelrelation) that a factory's `For` and `Recycle` can't take |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models. Also the [`Username` of `auth.ModelUsers`](auth.md#modelcolumn) |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
-| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, a [field that an `Updating` hook sets](#a-field-that-updating-sets) and no write takes, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
+| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, a [field that an `Updating` hook sets](#a-field-that-updating-sets) and no write takes, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted), and a `Create` that [writes over a default](#a-default-that-create-writes-over) |
 
 [Overview](../README.md#overview) shows a program and the reports on it.
 
@@ -802,6 +802,51 @@ The delete is mostly in another package than `main`. Then the report is at the `
 </tbody>
 </table>
 
+#### A default that `Create` writes over
+
+`model.Create` writes every column, zero values included. It leaves out a zero field only for the tag `db:",default"`. So a field that a literal leaves out replaces the default that the migration gives the column: the row has `false`, `0`, or `""`. In Laravel for PHP, a column that isn't set keeps its default.
+
+Tag the field. `Create` then can't write the zero value at all, so make the field a pointer, such as `*bool`, when some rows need it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func createSubscribers(ctx context.Context) error {
+ 	return schema.Create(ctx, "subscribers", func(table *schema.Blueprint) {
+ 		table.ID()
+ 		table.String("email")
+ 		table.Boolean("active").Default(true)
+ 	})
+ }
+
+ type Subscriber struct {
+ 	ID     int64
+ 	Email  string
+-	Active bool
++	Active bool `db:",default"`
+ }
+
+ func signUp(ctx context.Context, email string) error {
+ 	return model.Create(ctx, &Subscriber{Email: email})
+ }
+```
+
+</td>
+<td><code>model.Create writes false to subscribers.active, not the column's default true, since its literal leaves out Subscriber.Active: tag Subscriber.Active `db:",default"`, and make it a pointer if Create must still write false</code></td>
+</tr>
+</tbody>
+</table>
+
+The migration, the model, and the call may each be in a package of their own. The report is then at the function `main`, and names the file and the line of the call, so the program has to import all three.
+
+Only a default that `schema.Create` gives counts. One that `schema.Alter` adds may be there for the rows that the table already has, while new rows are meant to hold the zero value.
+
 ## When it stays silent
 
 A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing:
@@ -1017,6 +1062,30 @@ db.Table("posts").WhereEq("id", 1).Delete(ctx)
 </td>
 <td>A query without a model removes rows in Laravel for PHP too</td>
 </tr>
+<tr>
+<td>
+
+```go
+func createReaders(ctx context.Context) error {
+	return schema.Create(ctx, "readers", func(table *schema.Blueprint) {
+		table.ID()
+		table.Boolean("active").Default(true)
+	})
+}
+
+type Reader struct {
+	ID     int64
+	Active bool
+}
+
+func signUp(ctx context.Context, reader *Reader) error {
+	return model.Create(ctx, reader)
+}
+```
+
+</td>
+<td>Only a literal with keys is read: the one that <code>model.Create</code> is given, or that of a variable which nothing uses before the call. Here another function fills the model.</td>
+</tr>
 </tbody>
 </table>
 
@@ -1028,9 +1097,11 @@ Nor does it report anything when one of these is true:
 - The function compares the models with `model.Is` before the write.
 - The function that deletes names `deleted_at` or `DeletedAt` itself, or its name says that the rows go, such as `Purge` or `Prune`.
 - The code is in a test.
+- For a default that `Create` writes over: anything may change the column later, such as `Change`, `DropColumn`, a `Rename` or a `Drop` of its table, or SQL with `alter table`; a function outside `schema.Create` adds a column of the same name, as a helper does; two calls of `schema.Create` make the table; the default isn't a constant; the field's type has a `Value` method, or a constant for its zero value, such as `const Member Role = 0`; or the function assigns the field, or names the column, after the call.
 
 > [!WARNING]
 > These reports are wrong, and need a `//nolint:modelwrite` in golangci-lint:
 >
 > - An import whose clients are meant to choose the number of an ID, or a request whose ID a middleware refuses.
+> - A `model.Create` that leaves out a field on purpose, to write the zero value over the default: set the field in the literal, such as `Active: false`.
 > - A delete, when something else than the Go code of this program sets `deleted_at`: a trigger in a `.sql` file, or another program on the same database, such as a second command of the module. Also when the column is left over, or when a listener for `model.Deleted` keeps a copy.

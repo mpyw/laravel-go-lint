@@ -23,3 +23,6 @@ func signUp(ctx context.Context, name string) error {
 }
 
 var _ = signUp
+
+// A call outside every function has the report too.
+var _ = model.Create(context.Background(), &models.Team{Name: "v", Public: true}) // want `^model\.Create writes false to teams\.open`

@@ -130,6 +130,34 @@ type Unsettled struct {
 	Active bool
 }
 
+// Flag has a name for false.
+type Flag bool
+
+const Off Flag = false
+
+// Odd has fields whose columns take no default that counts.
+type Odd struct {
+	ID     int64
+	Name   string
+	Signal complex64
+	Mode   Flag
+}
+
+type Assigned struct {
+	ID int64
+	model.Model
+	Name     string
+	Assigned bool
+	Held     bool
+}
+
+type Morph struct {
+	ID int64
+	model.Model
+	Name string
+	Open bool
+}
+
 var table = "users"
 
 func (Unsettled) TableName() string { return table }

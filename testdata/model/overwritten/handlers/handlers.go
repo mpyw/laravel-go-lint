@@ -114,6 +114,33 @@ var Kept = []func(context.Context) error{
 	func(ctx context.Context) error { return model.Create(ctx, &models.Unsettled{Active: false}) },
 }
 
+// Unread are the cases that aren't read.
+var Unread = []func(context.Context) error{
+	func(ctx context.Context) error { return model.Create(ctx, &models.Assigned{Name: "a"}) },
+	func(ctx context.Context) error { return model.Create(ctx, &models.Morph{Name: "m"}) },
+	func(ctx context.Context) error { return model.Create(ctx, &models.Odd{Name: "o"}) },
+	func(ctx context.Context) error {
+		return model.Create(ctx, &struct {
+			ID   int64
+			Name string
+		}{Name: "n"})
+	},
+	func(ctx context.Context) error {
+		return model.Create(ctx, &models.Team{0, model.Model{}, "p", false, false})
+	},
+	func(ctx context.Context) error { return model.Create(ctx, shared) },
+	later,
+}
+
+var shared = &models.Team{Name: "shared"}
+
+func later(ctx context.Context) error {
+	var u *models.Team
+	u = &models.Team{Name: "q"}
+
+	return model.Create(ctx, u)
+}
+
 func fill(u *models.User) { u.Active = true }
 
 func blank() *models.Swapped { return &models.Swapped{Name: "blank", Active: true, Late: true} }

@@ -73,7 +73,43 @@ func create(ctx context.Context) error {
 		}
 	}
 
+	// Calls whose arguments come from another call, and defaults that aren't read.
+	if db.From(ctx) == nil {
+		if err := schema.Create(arguments(ctx)); err != nil {
+			return err
+		}
+	}
+	if err := schema.Create(ctx, "assigneds", func(t *schema.Blueprint) {
+		t.ID()
+		t.String("name")
+		_ = t.Boolean("assigned").Default(true)
+		column := t.Boolean("held")
+		column.Default(true)
+		t.Timestamps()
+	}); err != nil {
+		return err
+	}
+	if err := schema.Create(ctx, "morphs", func(t *schema.Blueprint) {
+		t.ID()
+		t.String("name")
+		t.Boolean("open").Default(true)
+		t.Timestamps()
+	}); err != nil {
+		return err
+	}
+	if err := schema.Alter(ctx, "morphs", func(t *schema.Blueprint) {
+		if db.From(ctx) == nil {
+			t.DropMorphs("taggable")
+		}
+	}); err != nil {
+		return err
+	}
+
 	return nil
+}
+
+func arguments(ctx context.Context) (context.Context, string, func(*schema.Blueprint)) {
+	return ctx, "spreads", func(t *schema.Blueprint) { t.ID() }
 }
 
 func createFlagged(ctx context.Context, name string) error {

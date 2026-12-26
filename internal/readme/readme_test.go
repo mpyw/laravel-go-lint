@@ -1048,8 +1048,9 @@ type User struct {
 }
 
 type Order struct {
-	ID   int64
-	Slug string
+	ID           int64
+	Slug         string
+	CustomerName string
 }
 
 // An Account is who logs in.
@@ -1266,6 +1267,8 @@ var settings = map[string]setting{
 		"func Edit(":    fmt.Sprintf(writesPreamble, "%s"),
 		"func Import(":  fmt.Sprintf(writesPreamble, "%s"),
 		"func Destroy(": fmt.Sprintf(writesPreamble, "main // %s") + "\nfunc main() {}\n",
+		// A default is one of a program too.
+		"func signUp(": "package main // %s\n\nimport (\n\t\"context\"\n\n\t\"go.laravel.com/model\"\n\t\"go.laravel.com/schema\"\n)\n\nfunc main() {}\n",
 		// The method is declared on a Post of the example's own.
 		"scope=Featured": "package %s\n\nimport \"go.laravel.com/model\"\n\nvar _ model.Model\n",
 		"func (Land)": `package %s

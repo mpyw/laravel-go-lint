@@ -22,6 +22,7 @@ type Order struct {
 	Subject      Shown
 	Note         slack.Markdown
 	Reason       Free
+	Bio          int
 }
 
 type Status string
@@ -44,6 +45,8 @@ type Free string
 
 // Row has no ID, so it is no model.
 type Row struct{ Name string }
+
+func (Order) TableName() string { return "orders" }
 
 type markdown = slack.Markdown
 
@@ -79,7 +82,7 @@ var Silent = []func(o *Order, r Row) slack.Markdown{
 		return slack.Markdown("Order " + o.Number + " " + o.Body + " " + o.SlackName + " " + string(o.Status))
 	},
 	func(o *Order, _ Row) slack.Markdown {
-		return slack.Markdown(fmt.Sprintf("Order %d %d %s %s %s", o.ID, o.Kind, o.Title, o.Subject, o.Note))
+		return slack.Markdown(fmt.Sprintf("Order %d %d %s %s %s %v", o.ID, o.Kind, o.Title, o.Subject, o.Note, o.Bio))
 	},
 	// No model.
 	func(_ *Order, r Row) slack.Markdown { return slack.Markdown("Hello " + r.Name) },

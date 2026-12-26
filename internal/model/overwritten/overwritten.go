@@ -135,7 +135,6 @@ func check(pass *analysis.Pass) (reports Reports) {
 
 		return nil
 	}
-	seen := map[string]bool{}
 	report := func(at analysis.Range, place string, site Site) {
 		for _, omitted := range site.Omitted {
 			written, ok := all.overwritten(site.Table, omitted)
@@ -146,10 +145,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 			if omitted.Tag != "" {
 				message += fmt.Sprintf(": tag %s %s, and make it a pointer if Create must still write %s", omitted.Field, omitted.Tag, omitted.Zero)
 			}
-			if !seen[message] {
-				seen[message] = true
-				reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: message})
-			}
+			reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: message})
 		}
 	}
 	for _, site := range own.Sites {
@@ -456,10 +452,8 @@ func omission(pass *analysis.Pass, c schema.ColumnField, tag string) (Omitted, b
 // meansZero reports whether the package of a type gives its zero value a name, as in
 // const Member Role = 0, which leaving the field out may mean.
 func meansZero(named *types.Named) bool {
+	// No type of the universe scope, which has no package, has such an underlying type.
 	pkg := named.Obj().Pkg()
-	if pkg == nil {
-		return false
-	}
 
 	return slices.ContainsFunc(pkg.Scope().Names(), func(name string) bool {
 		c, ok := pkg.Scope().Lookup(name).(*types.Const)
