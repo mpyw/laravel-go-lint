@@ -1,12 +1,12 @@
-the events page shows a report the analyzer doesn't give
+the mail page shows a report the analyzer doesn't give
 
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
-diff --git a/docs/events.md b/docs/events.md
-index 06010975..f96a1405 100644
---- a/docs/events.md
-+++ b/docs/events.md
-@@ -141,7 +141,7 @@ Laravel finds the channel of a message in `Channels` by its exact type.
+diff --git a/docs/mail.md b/docs/mail.md
+index c16a1c21..3b416986 100644
+--- a/docs/mail.md
++++ b/docs/mail.md
+@@ -139,7 +139,7 @@ Laravel finds the channel of a message in `Channels` by its exact type.
  ```
  
  </td>

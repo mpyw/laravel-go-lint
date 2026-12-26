@@ -14,7 +14,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "queuemessage",
 	Doc:      "report an email, a text message, or a notification that is given a delay, a queue, or a queue connection, and then sent at once with Send, which reads none of them",
-	URL:      "https://mpyw.github.io/laravel-go-lint/events/#queuemessage",
+	URL:      "https://mpyw.github.io/laravel-go-lint/mail/#queuemessage",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		placement.Run(pass)

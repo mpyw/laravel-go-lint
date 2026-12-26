@@ -117,16 +117,21 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
-| | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
+| [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
+| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
 | [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 | [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
-| [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
-| | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
+
+### Events and messages
+
+| Page | Analyzer | What it finds |
+| --- | --- | --- |
+| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
-| | [`queuemessage`](docs/events.md#queuemessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
-| | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that run nothing when clicked |
-| | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
+| [Mail and notifications](docs/mail.md) | [`notification`](docs/mail.md#notification) | Notifications that can't be delivered |
+| | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
+| | [`slackaction`](docs/mail.md#slackaction) | Slack buttons and menus that run nothing when clicked |
+| | [`mailbody`](docs/mail.md#mailbody) | Email bodies that another body replaces, and are never sent |
 
 ### The whole application
 

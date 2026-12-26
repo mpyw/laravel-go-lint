@@ -686,7 +686,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 A step gives what was stored the first time too, and not what its work returned. So a run isn't replayed with another value than it first had, and a field that is lost is lost at once.
 
 > [!WARNING]
-> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is. [`workflow`](queues.md#a-model-that-a-workflow-stores-whole) reports the tag.
+> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is. [`workflow`](workflows.md#a-model-that-a-workflow-stores-whole) reports the tag.
 
 #### A value that is stored or sent outside a job
 
@@ -1442,6 +1442,6 @@ cache.Put(r, "wait", time.Minute, 0)
 </tbody>
 </table>
 
-A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it. [`workflow`](queues.md#workflow) reports a workflow without one.
+A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it. [`workflow`](workflows.md#workflow) reports a workflow without one.
 
 The cases are in the packages of [`testdata/json`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/json).
