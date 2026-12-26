@@ -30,7 +30,7 @@ var Middleware = []laravel.Options{
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Replace(middleware.ValidateCSRFToken{Except: []string{"hooks/*"}})
 		m.Global.Prepend(middleware.TrimStrings{})
-		m.Proxies = []string{"*"}
+		m.TrustedProxies = []string{"*"}
 		m.Web.Append(users{}, users{Username: "email"}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them` `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 		m.Web.Append(middleware.TrimStrings{})
 	}},
@@ -134,7 +134,7 @@ var Unsure = []laravel.Options{
 	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Web.Append(users{})
-		if m.Proxies == nil {
+		if m.TrustedProxies == nil {
 			goto end
 		}
 		m.Web.Append(admins{})
