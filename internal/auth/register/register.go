@@ -1,6 +1,6 @@
 // Package register reports the calls of (*laravel.Registrar).SocialProvider of
 // go.laravel.com that make laravel.New return an error. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 //
 // The framework checks the name first, then the provider (package.go:402-410). The names of
 // Laravel's own providers are refused in the Register method of a laravel.Package alone: the
