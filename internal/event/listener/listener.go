@@ -102,7 +102,8 @@ func record(pass *analysis.Pass) Dispatched {
 
 // key writes the type of an event, so that each name of one type gives the same text.
 func key(t types.Type) string {
-	switch t := types.Unalias(t).(type) {
+	t = types.Unalias(t)
+	switch t := t.(type) {
 	case *types.Pointer:
 		return "*" + key(t.Elem())
 	case *types.Named:
