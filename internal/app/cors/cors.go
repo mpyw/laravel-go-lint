@@ -7,6 +7,7 @@
 package cors
 
 import (
+	"cmp"
 	"go/ast"
 	"go/constant"
 	"go/types"
@@ -427,44 +428,29 @@ func hole(pattern string) (other, cause string) {
 // anyPort ends a match at the end of an origin, with or without a port.
 const anyPort = `(:\d+)?$`
 
-// written is a pattern of one host that is written out, once its dots are escaped: a ^, a
+// written are the patterns that mend is certain of, once their dots are escaped: a ^, a
 // scheme, what stands before the host, the host, a port, a .* that lets it go on, and a $.
-// Before the host is a .* or its like, or names that end in a dot. mend is certain of what
-// such a pattern is written for, and of no other's.
+// Before the host are a wildcard, a group of names, or both, each with a dot after it, or a
+// .* alone. So with a scheme and a $, a host that such a pattern matches is written out in
+// it, or is a name under one that is. A name in part, as in pr-\d+\., isn't among these:
+// someone else may own what fits it.
 var written = func() *regexp.Regexp {
 	const (
-		word  = `[a-z0-9](?:[a-z0-9-]*[a-z0-9])?`
-		part  = `(?:[a-z0-9-]|\\[dw]|\[[^\[\]]+\]|\.[*+]|\((?:\?:)?[a-z0-9-]+(?:\|[a-z0-9-]+)*\))[*+?]?`
-		names = `(?:(?:` + part + `)+?\\\.)+?`
-		digit = `(?:\\d|\[0-9\])(?:[*+]|\{\d+(?:,\d*)?\})?|\d+`
-		port  = `:(?:` + digit + `|\((?:\?:)?\d+(?:\|\d+)*\))`
+		word = `[a-z0-9](?:[a-z0-9-]*[a-z0-9])?`
+		wild = `(?:\.|\[[^\[\]]+\])[*+]`
+		port = `:(?:(?:\\d|\[0-9\])[*+]|\d+|\(\d+(?:\|\d+)*\))`
 	)
+	group := func(of string) string { return `\((?:\?:)?` + of + `(?:\|` + of + `)*\)` }
 
 	return regexp.MustCompile(`^(\^?)((?:https\?|https?):(?://|\\/\\/))?` +
-		`(|\.|\\\.|(?:\.|\[\^/\])[*+]|` + names + `|\((?:\?:)?` + names + `\)[?*])` +
+		`(\.\*|(?:` + wild + `\\\.|` + `\((?:\?:)?` + wild + `\\\.\)[?*]?|` + group(word+`\\\.`) + `\??)?(?:` + group(word) + `\\\.)?)` +
 		`(` + word + `(?:\\\.` + word + `)+|localhost)` +
-		`(` + port + `|\((?:\?:)?` + port + `\)\??)?(\.\*)?(\$?)$`)
+		`(` + port + `|` + group(port) + `\??)?(\.\*)?(\$?)$`)
 }()
 
-// wild is a part of a name in a pattern that stands for more than what is written.
-var wild = regexp.MustCompile(`(?:\\[dw]|\[[^\[\]]+\]|\([^()]*\)|[a-z0-9.-])[*+?]+|\\[dw]|\[[^\[\]]+\]`)
-
-// mixes reports whether the last name of names, which stand before a host and end in a dot,
-// is written out in part only, as those of .*?example\. and my-app-.*\. are. That host may
-// be one that anyone registers a name under, as me.uk is, and then no change to its end
-// keeps another site out.
-func mixes(names string) bool {
-	// No name has a #.
-	all := strings.Split(strings.TrimSuffix(wild.ReplaceAllString(names, "#"), `\.`), `\.`)
-	last := all[len(all)-1]
-
-	return strings.Contains(last, "#") && strings.Trim(last, "#") != ""
-}
-
-// mend says how to change a pattern that a hole is found in, or "" when it isn't of the
-// shape that written has, or its host names no site. Each change only takes origins away: it
-// ends the match, escapes a dot, or takes a ([^/]+\.)? for what stands before the host and
-// lets in any name.
+// mend says how to change a pattern that a hole is found in, or "" for one that isn't among
+// written. Each change only takes origins away: it ends the match, escapes a dot, or takes a
+// ([^/]+\.)? for a missing scheme or a .* before a site that someone has registered.
 func mend(pattern string) string {
 	escaped := escape(pattern)
 	m := written.FindStringSubmatch(escaped)
@@ -473,43 +459,17 @@ func mend(pattern string) string {
 	}
 	start, scheme, before, host, port, goes, end := m[1], m[2], m[3], m[4], m[5], m[6], m[7]
 	name := strings.ReplaceAll(host, `\`, "")
-	if site(name) == "" {
-		// What stands before co.uk holds the site's name, as .*example\. does.
-		return ""
-	}
-	own := registrable(name)
-	// optional is a group that the host may do without, as (www\.)? is and (www)\. isn't.
-	optional := strings.HasPrefix(before, "(") && !strings.HasSuffix(before, `\.`)
-	names := before
-	if optional {
-		names = strings.TrimPrefix(strings.TrimPrefix(strings.TrimRight(before, ")?*"), "("), "?:")
-	}
-	// joined is a .* or its like that takes a part of the host's name too.
-	joined := before != "" && strings.Contains("*+", before[len(before)-1:]) && !optional
-	// Without a scheme, a . before the host may be the / of one.
-	loose := scheme == "" && strings.HasSuffix(before, `\.`) && !strings.HasPrefix(pattern, start+before)
-	// open lets a name go on before the host.
-	open := loose || joined || start+scheme == "" && (before == "" || before == "." || optional)
-	rewrite := func(sub string) {
-		start, before = "^", sub
-		if scheme == "" {
-			scheme = "https?://"
-		}
-	}
 	switch {
-	case mixes(names):
+	case before == ".*" || scheme+before == "":
+		// A name may go on before the host. Before a longer one than a site, it may be meant
+		// to, as in my-dev.example.com for .*dev\.example\.com.
+		if !registrable(name) {
+			return ""
+		}
+		start, scheme, before = "^", cmp.Or(scheme, "https?://"), `([^/]+\.)?`
+	case scheme == "":
+		// Any name may go on before the first one here.
 		return ""
-	case loose && before != `.*\.` && before != `.+\.`, scheme == "" && start == "^" && !strings.HasPrefix(before, "."):
-		// The scheme is matched by a part that isn't written for it.
-		return ""
-	case open && !own && strings.Count(name, ".") > 1 && named.MatchString(name):
-		// The site may be the whole host, as example.me.uk is, and no $ closes its start.
-		return ""
-	case own && joined && before[len(before)-1] == '+' && (scheme != "" || before[0] == '['):
-		// The host alone doesn't match.
-		rewrite(`[^/]+\.`)
-	case loose, own && open:
-		rewrite(`([^/]+\.)?`)
 	}
 	fixed := start + scheme + before + host + port + "$"
 	orPort := ""

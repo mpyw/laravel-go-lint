@@ -99,14 +99,38 @@ var (
 	unwritten = regexp.MustCompile(`\\[bdw]|\[[^\[\]]*\]|\.[*+]`)
 	// host is a name of a domain among the rest of a pattern.
 	host = regexp.MustCompile(`[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}`)
+	// inner is a group without another in it.
+	inner = regexp.MustCompile(`\((?:\?:)?([^()]*)\)([?*]?)`)
 )
+
+// ungrouped are the patterns that a pattern with groups stands for: each has one name of each
+// group in its place, or none where the group may be left out.
+func ungrouped(pattern string) []string {
+	m := inner.FindStringSubmatchIndex(pattern)
+	if m == nil {
+		return []string{pattern}
+	}
+	names := strings.Split(pattern[m[2]:m[3]], "|")
+	if m[4] < m[5] {
+		names = append(names, "")
+	}
+	var all []string
+	for _, name := range names {
+		all = append(all, ungrouped(pattern[:m[0]]+name+pattern[m[1]:])...)
+	}
+
+	return all
+}
 
 // attacks are origins of others than the owners of the hosts that a pattern writes out, made
 // from these hosts: longer names, hosts that go on, and hosts with a letter for a dot. It
 // asks nothing of the check.
 func attacks(pattern string) []string {
-	plain := strings.NewReplacer(`\.`, ".", "[.]", ".", `\/`, "/").Replace(pattern)
-	written := host.FindAllString(unwritten.ReplaceAllString(plain, "#"), -1)
+	var written []string
+	for _, one := range ungrouped(pattern) {
+		plain := strings.NewReplacer(`\.`, ".", "[.]", ".", `\/`, "/").Replace(one)
+		written = append(written, host.FindAllString(unwritten.ReplaceAllString(plain, "#"), -1)...)
+	}
 	owners := map[string]bool{}
 	for _, name := range written {
 		owners[owner(name)] = true
@@ -116,7 +140,7 @@ func attacks(pattern string) []string {
 		if owner(name) == "" || strings.HasSuffix(name, ".test") {
 			continue
 		}
-		names := []string{"evil" + name, "evil-" + name, "evil1" + name, "a.evil-" + name, "my-app-evil" + name, name + ".evil.net", "www." + name + ".evil.net"}
+		names := []string{"x" + name, "evil" + name, "evil-" + name, "evil1" + name, "a.evil-" + name, "my-app-evil" + name, name + ".evil.net", "www." + name + ".evil.net"}
 		for i := range strings.LastIndexByte(name, '.') {
 			if name[i] == '.' {
 				names = append(names, name[:i]+"x"+name[i+1:], "www."+name[:i]+"x"+name[i+1:])
@@ -140,12 +164,13 @@ func TestAttacksFindTheOtherSite(t *testing.T) {
 	for _, pattern := range []string{
 		`^https://.*?example\.me\.uk$`, `^https://[\w-]+example\.me\.uk$`, `^https://.*-example\.me\.uk$`, `^https://[a-z]*example\.me\.uk(:\d+)?$`,
 		`^https://.*?example\.com$`, `^https://www.example.com$`, `^https://example\.com`,
+		`(my-app|my-admin)\.vercel\.app$`, `(?:my-app|my-admin)\.vercel\.app(:\d+)?$`, `^https://.*(my-app|x)\.vercel\.app$`, `^https://.my-app\.vercel\.app$`, `^https://.(my-app|x)\.vercel\.app$`,
 	} {
 		if !slices.ContainsFunc(attacks(pattern), regexp.MustCompile(pattern).MatchString) {
 			t.Errorf("no attack gets into %s", pattern)
 		}
 	}
-	for _, pattern := range []string{`^https://([^/]+\.)?example\.me\.uk$`, `^https://app\.example\.com(:\d+)?$`} {
+	for _, pattern := range []string{`^https://([^/]+\.)?example\.me\.uk$`, `^https://app\.example\.com(:\d+)?$`, `^https://(my-app|my-admin)\.vercel\.app$`} {
 		if i := slices.IndexFunc(attacks(pattern), regexp.MustCompile(pattern).MatchString); i >= 0 {
 			t.Errorf("%s gets into %s", attacks(pattern)[i], pattern)
 		}
@@ -209,7 +234,7 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`https://(.+\.)?example\.com`:                    "$ ends",
 		`https?://([a-z0-9-]+\.)*example\.com`:           "$ ends",
 		`^https:\/\/[a-z]+\.preview\.example\.com`:       "$ ends",
-		`^https:\/\/\d+.preview.example.com`:             "$ ends",
+		`^https:\/\/\d+.preview.example.com`:             none,
 		`^https://example\.com|^https://example\.org`:    none,
 		`^https://www.example.com|^https://example.org`:  none,
 		`^(https://)?example\.com`:                       none,
@@ -220,13 +245,25 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^http://127.0.0.1`:                              "$ ends",
 		`^https?://(localhost|app\.example\.com)(:\d+)?`: none,
 		`^https://example\.co\.jp`:                       "$ ends",
-		// The group is of names that must be there.
-		`(app|api)\.example\.com`:     "$ ends",
-		`(staging|www)\.example\.com`: "$ ends",
-		`(www)\.example\.com(:\d+)?`:  "$ ends",
-		`(app|api)-eu\.example\.com`:  "$ ends",
-		`(app|api)\.example\.com$`:    silent,
-		`(app|api).example.com`:       none,
+		// Each name of the group may be the end of another.
+		`(my-app|my-admin)\.vercel\.app`:            none,
+		`(my-app|my-admin)\.vercel\.app(:\d+)?`:     none,
+		`(?:my-app|my-admin)\.vercel\.app(:3000)?`:  none,
+		`^https://.my-app\.vercel\.app`:             none,
+		`^https://.(my-app|my-admin)\.vercel\.app`:  none,
+		`^https://.*(my-app|my-admin)\.vercel\.app`: none,
+		`^https://(.*\.|example\.)co\.uk`:           none,
+		`^https://(.*\.|example\.)me\.uk`:           none,
+		`^https://(app|api)?example\.me\.uk`:        none,
+		`^https://(my-app|my-admin)\.vercel\.app`:   "$ ends",
+		`https://(my-app|my-admin).vercel.app$`:     ". in",
+		`^https://.*\.(app|api)\.example\.com`:      "$ ends",
+		`(app|api)\.example\.com`:                   none,
+		`(staging|www)\.example\.com`:               none,
+		`(www)\.example\.com(:\d+)?`:                none,
+		`(app|api)-eu\.example\.com`:                none,
+		`(app|api)\.example\.com$`:                  silent,
+		`(app|api).example.com`:                     none,
 		// The name of the site is in a part that isn't written out.
 		`^https://[a-z0-9-]*example\.co\.uk$`: none,
 		`^https://[a-z0-9-]*example\.co\.uk`:  none,
@@ -265,7 +302,7 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://pr-\d+.preview.example.com$`:        none,
 		`https://my-app-.*\.vercel\.app`:              none,
 		`https://my-app-.*.vercel.app`:                none,
-		`^https://(app|api)-eu\.example\.me\.uk`:      "$ ends",
+		`^https://(app|api)-eu\.example\.me\.uk`:      none,
 		`^https://[a-z-]+\.example\.me\.uk(:\d+)?`:    "$ ends",
 		`^https://([a-z-]+\.)?example\.me\.uk:3000.*`: silent,
 		// No ^ starts these.
@@ -275,10 +312,10 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`(?i)example\.com$`:                       none,
 		`example\.com(:\d+)?`:                     "^ starts",
 		`example.com(:\d+)?$`:                     "^ starts",
-		`(www\.)?example\.com$`:                   "^ starts",
-		`(www\.)?example\.com`:                    "^ starts",
-		`(www.)?example.com`:                      "^ starts",
-		`(.+\.)?example\.com$`:                    "^ starts",
+		`(www\.)?example\.com$`:                   none,
+		`(www\.)?example\.com`:                    none,
+		`(www.)?example.com`:                      none,
+		`(.+\.)?example\.com$`:                    none,
 		`\bexample\.com$`:                         none,
 		`example\.(com|org)$`:                     none,
 		`example\.(com|org)`:                      none,
@@ -296,8 +333,8 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`https://.*.example.com$`:           ". in",
 		`https://.*.example.com(:\d+)?$`:    ". in",
 		`^https://(www.)?example.com$`:      ". in",
-		`^https://\d+.preview.example.com$`: ". in",
-		`^https://(\d+.)?example.com$`:      ". in",
+		`^https://\d+.preview.example.com$`: none,
+		`^https://(\d+.)?example.com$`:      none,
 		`^https://www.example.co.jp$`:       ". in",
 		// A name that ends with the domain gets in.
 		`^https://.*example\.com$`: "require a",
@@ -326,7 +363,7 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://app\.example\.com.*$`:           "before the $",
 		// A right visitor may be one of my-dev.example.com, and not of example.com.
 		`^https://.*dev\.example\.com`: none,
-		`https://.+example\.com$`:      "require a",
+		`https://.+example\.com$`:      none,
 		// No one can register a name like a private one, but a host may go on.
 		`^https://.*myapp\.test$`: silent,
 		`^https?://myapp\.test`:   "$ ends",
@@ -373,17 +410,23 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 // TestAdviceOnRandomPatterns follows the report on patterns that are put together from
 // usual starts, hosts, and ends. Some name no site, and have no report.
 func TestAdviceOnRandomPatterns(t *testing.T) {
-	sites := []string{`example\.com`, `example.com`, `app\.example\.com`, `app.example.com`, `example\.co\.jp`, `example.co.jp`, `example\.co\.uk`, `example.co.uk`, `example\.me\.uk`, `example.me.uk`, `app\.example\.me\.uk`, `example\.com\.au`, `(example\.com|example\.org)`, `(app|admin).example.com`, `(?:www\.)?my-shop.com`, `my-app-.*\.vercel\.app`, `[a-z]*example\.com`, `-example\.com`, `myapp\.test`, `example[.]com`, "localhost", `127.0.0.1`, `example\.com$|example\.org`}
+	sites := []string{`example\.com`, `example.com`, `app\.example\.com`, `app.example.com`, `example\.co\.jp`, `example.co.jp`, `example\.co\.uk`, `example.co.uk`, `example\.me\.uk`, `example.me.uk`, `app\.example\.me\.uk`, `example\.com\.au`, `(example\.com|example\.org)`, `(app|admin).example.com`, `(?:www\.)?my-shop.com`, `my-app-.*\.vercel\.app`, `[a-z]*example\.com`, `-example\.com`, `myapp\.test`, `example[.]com`, "localhost", `127.0.0.1`, `example\.com$|example\.org`, `my-app\.vercel\.app`, `(my-app|my-admin)\.vercel\.app`}
 	nameless := []string{"", ".*", ".+", "[^/]+", `[\w.-]+`, `[a-z]+\.com`, `shop\d\.com`, `.*\.test`, `\.local`, `.*\.internal`, `\.co\.jp`, `10\..*`, `192\.168\..*`}
 	pick := func(of ...string) *rapid.Generator[string] {
 		return rapid.Custom(func(t *rapid.T) string { return random.Pick(random.From(t), of...) })
 	}
-	starts := pick("", "^", "https://", "^https://", "^https?://", "http://", `^https:\/\/`, "^(https?://)?", "//", "(?i)^https://")
+	starts := pick("", "^", "https://", "^https://", "^https://", "^https://", "https://", "^https?://", "http://", `^https:\/\/`, "^(https?://)?", "//", "(?i)^https://")
 	befores := pick("", ".", `\.`, ".*", ".+", `.*\.`, `.+\.`, `.*.`, `.+.`, "[^/]+", "[^/]*", `[^.]+\.`, `[^.]+.`, `(.*\.)?`, `(.+.)?`, `(^|\.)`, `(www.)?`, `(www\.|api\.)?`, `[a-z0-9-]+\.`, `([a-z0-9-]+\.)*`, `pr-\d+.preview.`,
 		`(app|api)\.`, `(app|admin).`, `(staging|www)\.`, `(?:www)\.`, `(app|admin)-x\.`, `[a-z0-9-]*`, `[\w.-]*`, `[a-z]+`, `.*?`, `.+?`, `.*?\.`, `.*-`, `[a-z]*-`, `[\w-]+`, `\w*`, `[a-z]`, `.*?www\.`, `\d+-app\.`, `app-\d+\.`, `(.*?app\.)?`)
+	// Groups of any names, with what may come after them.
+	groups := rapid.Custom(func(t *rapid.T) string {
+		names := rapid.SliceOfN(pick("app", "api", "my-app", "www", "eu-1", "app", "api", `app\.`, "www.", ".*", `[a-z]+\.`, `pr-\d+`), 1, 3).Draw(t, "names")
+
+		return pick("", "", ".", ".*", `.*\.`).Draw(t, "ahead") + pick("(", "(?:").Draw(t, "open") + strings.Join(names, "|") + ")" + pick("", "", "?", "*").Draw(t, "times") + pick(`\.`, `\.`, ".", "", `-x\.`).Draw(t, "after")
+	})
 	ends := pick("", "$", ".*", ".*$", ".+$", `(:\d+)?`, `(:\d+)?$`, `:\d+$`, `(:3000)?`, `(:3000)?$`, `(:(3000|8080))?$`, ":3000$", `:3000`, `\b`, "/?$", "|localhost", `$|^https?://.*\.test$`)
-	advised, bare, none := 0, 0, 0
-	random.Check(t, 3000, func(t *rapid.T) {
+	advised, grouped, bare, none := 0, 0, 0, 0
+	random.Check(t, 10000, func(t *rapid.T) {
 		if rapid.IntRange(0, 4).Draw(t, "nameless") == 4 {
 			pattern := pick("^https?://", "^https://", "^http://", "").Draw(t, "start") + pick(nameless...).Draw(t, "host") + pick("", "$", `(:\d+)?$`, ":3000$").Draw(t, "end")
 			if other, cause := hole(pattern); other != "" {
@@ -393,7 +436,8 @@ func TestAdviceOnRandomPatterns(t *testing.T) {
 
 			return
 		}
-		pattern := starts.Draw(t, "start") + befores.Draw(t, "before") + pick(sites...).Draw(t, "host") + ends.Draw(t, "end")
+		before := rapid.OneOf(befores, groups).Draw(t, "before")
+		pattern := starts.Draw(t, "start") + before + pick(sites...).Draw(t, "host") + ends.Draw(t, "end")
 		other, _ := hole(pattern)
 		if other == "" {
 			return
@@ -403,13 +447,16 @@ func TestAdviceOnRandomPatterns(t *testing.T) {
 		}
 		if advice := mend(pattern); advice != "" {
 			advised++
+			if strings.Contains(before, "(") {
+				grouped++
+			}
 			follow(t, pattern, advice)
 		} else {
 			bare++
 		}
 	})
-	t.Logf("%d with advice, %d without, and %d that name no site", advised, bare, none)
-	if min(advised, bare, none) < 200 {
+	t.Logf("%d with advice, %d of them with a group, %d without, and %d that name no site", advised, grouped, bare, none)
+	if min(advised, grouped, bare, none) < 100 {
 		t.Error("one of them is rare")
 	}
 }
