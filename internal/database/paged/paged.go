@@ -329,6 +329,10 @@ type write struct {
 	// living reports that the write counts only for a row that is still there, not for
 	// one that is deleted.
 	living bool
+	// adds reports that the write may make a row, also after it was deleted. table
+	// is that of the row, or "" when it isn't known.
+	adds  bool
+	table string
 }
 
 // read finds the rows of the page, and what the loop does with them.
@@ -453,7 +457,12 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 		return []write{{at: expr.End()}}
 	case c.Owner == call.Model && slices.Contains([]string{"Update", "Delete", "Save", "Create", "CreateMany"}, c.Name),
 		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
-		return []write{{Call: c, at: expr.End()}}
+		return []write{r.added(c, expr)}
+	case (c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Insert"):
+		w := r.added(c, expr)
+		w.living = true
+
+		return []write{w}
 	case steps(c):
 		return []write{{Call: c, at: expr.End(), living: true}}
 	}
@@ -477,7 +486,40 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 		return nil
 	}
 
-	return []write{{at: expr.End(), living: true}}
+	w := r.added(c, expr)
+	// What it is isn't known, so it may put back nothing that was deleted, but for
+	// a function that says that it creates.
+	w.Call, w.living = call.Call{}, true
+
+	return []write{w}
+}
+
+// added is the write of c, with the table of the row that it may make.
+func (r reader) added(c call.Call, expr *ast.CallExpr) write {
+	w := write{Call: c, at: expr.End()}
+	var model types.Type
+	switch c.Owner {
+	case call.Model:
+		w.adds = strings.Contains(c.Name, "Create") || c.Name == "Save" || c.Name == "Upsert"
+		if w.adds && len(c.Args) > 1 {
+			model = r.info.TypeOf(c.Args[1])
+			if rows, ok := model.Underlying().(interface{ Elem() types.Type }); ok {
+				model = rows.Elem()
+			}
+		}
+	case call.Builder, call.Query:
+		w.adds = strings.HasPrefix(c.Name, "Insert") || c.Name == "Upsert" || c.Name == "UpdateOrInsert" || strings.Contains(c.Name, "Create")
+		if w.adds {
+			if q, ok := r.chain(c.Receiver, map[types.Object]bool{}); ok {
+				model, w.table = q.model, q.table
+			}
+		}
+	}
+	if model != nil {
+		w.table = r.tableOf(model)
+	}
+
+	return w
 }
 
 // steps reports whether c is Increment or Decrement, of model or of a query.
@@ -683,7 +725,14 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 
 	later := slices.DeleteFunc(slices.Clone(b.writes), func(w write) bool { return w.at <= expr.End() })
 	if c.Name == "Delete" {
-		return !slices.ContainsFunc(later, func(w write) bool { return !w.living && b.stores(w) })
+		queried := b.query.table
+		if queried == "" {
+			queried = b.tableOf(b.query.model)
+		}
+
+		return !slices.ContainsFunc(later, func(w write) bool {
+			return !w.living && b.stores(w) || w.adds && (w.table == "" || queried == "" || w.table == queried)
+		})
 	}
 
 	return b.unmatches(values, later)
@@ -707,11 +756,11 @@ func (b *body) other(w write) bool {
 }
 
 // tableOf gives the table of a model, or "" when it isn't known.
-func (b *body) tableOf(t types.Type) string {
+func (r reader) tableOf(t types.Type) string {
 	if t == nil {
 		return ""
 	}
-	if m := b.models.Read(t); m != nil {
+	if m := r.models.Read(t); m != nil {
 		return m.Table()
 	}
 
@@ -832,7 +881,8 @@ func (b *body) condition(l call.Call) (column string, compared ast.Expr, ok bool
 
 // restores reports whether w, a later write, may let the row pass l again.
 func (b *body) restores(l call.Call, w write) bool {
-	if w.Name == "Delete" {
+	// A new row doesn't put another one back.
+	if w.Name == "Delete" || strings.HasPrefix(w.Name, "Insert") {
 		return false
 	}
 	if steps(w.Call) && len(w.Args) > 2 {

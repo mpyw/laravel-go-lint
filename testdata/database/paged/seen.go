@@ -131,6 +131,44 @@ type Loop func(ctx, other context.Context, see func(int64)) error
 
 // Skips don't read each row.
 var Skips = []Loop{
+	// A helper creates a row of another table.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out`
+					return err
+				}
+				if err := jot(ctx, posts[i].ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does an insert here.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out`
+					return err
+				}
+				if err := db.Table("paged_notes").Insert(ctx, db.Values{"id": posts[i].ID}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 	// A copy of the row changes nothing.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
@@ -418,6 +456,82 @@ var Skips = []Loop{
 
 // Reads read each row.
 var Reads = []Loop{
+	// A helper creates the row again.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := remake(ctx, &posts[i]); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does the helper of a helper.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := remade(ctx, &posts[i]); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does one that inserts it.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := reinsert(ctx, posts[i].ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// So does an insert here.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := db.Table("paged_posts").Insert(ctx, db.Values{"id": posts[i].ID, "status": "pending", "notified": false, "votes": 1}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 	// The rows are of another database.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().Chunk(other, 2) {
@@ -1468,3 +1582,15 @@ func changes(ctx context.Context) (context.Context, *post, db.Values) { return c
 func saved(ctx context.Context) (context.Context, *post) { return ctx, &post{} }
 
 func pointer(p *post) *post { return p }
+
+func remake(ctx context.Context, p *post) error { return model.Create(ctx, p) }
+
+func remade(ctx context.Context, p *post) error { return remake(ctx, p) }
+
+func reinsert(ctx context.Context, id int64) error {
+	return db.Table("paged_posts").Insert(ctx, db.Values{"id": id, "status": "pending", "notified": false, "votes": 1})
+}
+
+func jot(ctx context.Context, id int64) error {
+	return model.Create(ctx, &note{ID: id})
+}
