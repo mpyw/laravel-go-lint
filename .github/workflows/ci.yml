@@ -328,6 +328,9 @@ jobs:
       - name: Test move-sites.py
         run: python3 -I scripts/test-move-sites.py
 
+      - name: Test the scripts of gomutants
+        run: python3 -I scripts/test-gomutants-areas.py && python3 -I scripts/test-gomutants-survivors.py
+
       - name: Test check-full-run.py
         run: python3 -I .github/scripts/test-check-full-run.py
 
