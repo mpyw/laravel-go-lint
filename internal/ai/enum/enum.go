@@ -1,6 +1,6 @@
 // Package enum walks the types that ai makes a schema of, and reports the enums of ai
 // tags that no answer passes, and the types that are read from text, which the schema
-// asks for in another form. Line numbers are those of go.laravel.com v0.5.0.
+// asks for in another form. Line numbers are those of go.laravel.com v0.6.0.
 //
 // The values of an enum are strings, put on the node of the field itself
 // (ai/schema.go:272), and compared with reflect.DeepEqual (:436). A number, a bool, or a

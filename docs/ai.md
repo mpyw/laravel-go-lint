@@ -1,10 +1,10 @@
 # AI
 
-These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that drops a pause, a limit that a run or a probability never reaches, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
+These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a sub-agent that drops a pause, a limit that a run or a probability never reaches, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`aiagent`](#aiagent) | A [`Timeout`](#a-timeout-that-nothing-reads) that nothing reads, a [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses), a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
+| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses), a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
 | [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces), and a [type that is read from text](#a-type-that-is-read-from-text) |
 
 Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
@@ -21,36 +21,6 @@ A stream that is answered with a context that the handler cancels is reported by
 ### aiagent
 
 The framework says nothing about these mistakes, or fails with an error that doesn't name the cause, so the reports are in the analyzer's own words.
-
-#### A timeout that nothing reads
-
-`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. Give `Run` a context with a deadline. It limits the whole run, not one step. A `Timeout` whose result you drop gets this report only: `droppedresult` doesn't tell you to use the copy, since the copy has no limit either.
-
-The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
-
-> [!NOTE]
-> Fixed in the framework by [#933](https://github.com/laravel/go-framework/pull/933), and not released yet. v0.5.0 still has the bug.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
-+tctx, cancel := context.WithTimeout(ctx, 45*time.Second)
-+defer cancel()
--_, _ = ai.Prompt(q).Timeout(45 * time.Second).Run(ctx)
-+_, _ = ai.Prompt(q).Run(tctx)
-```
-
-</td>
-<td>⚠️ <code>this Timeout limits nothing, since ai never reads it: give Run a context from context.WithTimeout</code></td>
-</tr>
-</tbody>
-</table>
 
 #### A Provider and a Failover in one chain
 
@@ -369,17 +339,6 @@ The same goes for a struct, a list, a number, or a bool of your own with an `Unm
 <tr><th>Code</th><th>Why it isn't checked</th></tr>
 </thead>
 <tbody>
-<tr>
-<td>
-
-```go
-_ = refund.Timeout(time.Minute)
-_, _ = ai.Image("a cat").Timeout(time.Minute).Run(ctx)
-```
-
-</td>
-<td>These are read: those of tools, images, audio, transcriptions, embeddings, and classifications.</td>
-</tr>
 <tr>
 <td>
 

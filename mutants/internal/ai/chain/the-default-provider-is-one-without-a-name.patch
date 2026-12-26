@@ -3,11 +3,11 @@ the default provider is one without a name
 Check: go test -count=1 ./aiagent
 
 diff --git a/internal/ai/chain/chain.go b/internal/ai/chain/chain.go
-index 74d88a61c172..f92a6ac91cca 100644
+index a837548aa339..9dfe278a872b 100644
 --- a/internal/ai/chain/chain.go
 +++ b/internal/ai/chain/chain.go
-@@ -209,7 +209,7 @@
- 	// An empty name stands for the default provider (ai/provider.go:142), whose name the
+@@ -167,7 +167,7 @@ func named(info *types.Info, e ast.Expr) (string, bool) {
+ 	// An empty name stands for the default provider (ai/provider.go:158), whose name the
  	// configuration gives.
  	v := info.Types[expr.Args[0]].Value
 -	if v == nil || constant.StringVal(v) == "" {

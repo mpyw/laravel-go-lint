@@ -40,6 +40,18 @@ var Canceled = []func(r *web.Request) *web.Response{
 		return nil
 	},
 	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return ai.Prompt("q").Stream(ctx).OnError(nil).Response() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs: pass r to Stream`
+	},
+	func(r *web.Request) *web.Response {
+		ctx, cancel := context.WithTimeout(r, time.Minute)
+		defer cancel()
+
+		return ai.Prompt("q").Stream(ctx).ThreadID("7").RunID("1").AGUI() // want `the visitor gets no answer, since defer cancel\(\) cancels ctx before the stream runs: pass r to Stream`
+	},
+	func(r *web.Request) *web.Response {
 		parent := context.WithValue(r, key{}, 1)
 		ctx, cancel := context.WithTimeout(parent, time.Minute)
 		defer cancel()

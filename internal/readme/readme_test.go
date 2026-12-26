@@ -1373,7 +1373,6 @@ const aiPreamble = `package %s
 
 import (
 	"context"
-	"time"
 
 	"go.laravel.com/ai"
 	"go.laravel.com/numeric"
@@ -1389,7 +1388,7 @@ var (
 	lookup  ai.Tool
 	trim    ai.StepStartHookFn
 	owner   ai.Owner
-	_       = []any{ctx, q, id, support, refund, lookup, trim, owner, time.Second, numeric.Parse}
+	_       = []any{ctx, q, id, support, refund, lookup, trim, owner, numeric.Parse}
 )
 `
 

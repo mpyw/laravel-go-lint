@@ -28,6 +28,10 @@ var Agents = []Case[ai.Definition[string]]{
 		func(a ai.Definition[string]) { a.Option("store", false) }, // want "this Option changes nothing, since it returns a new definition, which is dropped: use the definition it returns"
 		func(a ai.Definition[string]) ai.Definition[string] { return a.Option("store", false) },
 	},
+	{
+		func(a ai.Definition[string]) { a.Timeout(time.Minute) }, // want "this Timeout changes nothing, since it returns a new definition, which is dropped: use the definition it returns"
+		func(a ai.Definition[string]) ai.Definition[string] { return a.Timeout(time.Minute) },
+	},
 }
 
 // Prompts are the methods of a prompt.
@@ -47,6 +51,10 @@ var Prompts = []Case[ai.Pending[string]]{
 	{
 		func(p ai.Pending[string]) { p.Option("store", false) }, // want "this Option changes nothing, since it returns a new prompt, which is dropped: use the prompt it returns"
 		func(p ai.Pending[string]) ai.Pending[string] { return p.Option("store", false) },
+	},
+	{
+		func(p ai.Pending[string]) { p.Timeout(time.Minute) }, // want "this Timeout changes nothing, since it returns a new prompt, which is dropped: use the prompt it returns"
+		func(p ai.Pending[string]) ai.Pending[string] { return p.Timeout(time.Minute) },
 	},
 }
 
@@ -110,11 +118,4 @@ var Locales = []Case[context.Context]{
 		func(ctx context.Context) { lang.WithLocale(ctx, "es") }, // want "this WithLocale changes nothing, since it returns a new context, which is dropped: use the context it returns"
 		func(ctx context.Context) context.Context { return lang.WithLocale(ctx, "es") },
 	},
-}
-
-// Unlimited drop the copy that Timeout returns. Nothing reads the limit, so aiagent reports
-// them, and to use the copy wouldn't help.
-func Unlimited(a ai.Definition[string], p ai.Pending[string]) {
-	a.Timeout(time.Minute)
-	p.Timeout(time.Minute)
 }

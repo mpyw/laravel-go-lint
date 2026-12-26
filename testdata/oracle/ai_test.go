@@ -48,28 +48,6 @@ func agentOptions() laravel.Options {
 	return laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)}
 }
 
-// TestATimeoutNeverReachesTheProvider runs each case, whose Timeout is never a part of
-// what the provider is asked.
-func TestATimeoutNeverReachesTheProvider(t *testing.T) {
-	for _, c := range settings.Timeouts {
-		eachAgent(t, "Timeouts", c, func(t *testing.T, client *laraveltest.Client, reported bool) {
-			fake := aitest.New(client)
-			if err := c(client.Context()); err != nil {
-				t.Fatal(err)
-			}
-			requests := fake.Requests()
-			if len(requests) == 0 {
-				t.Fatal("nothing was asked")
-			}
-			for _, r := range requests {
-				if (r.Request.Timeout == 0) != reported {
-					t.Errorf("the provider is given the timeout %v, and an analyzer says that it is never read: %t", r.Request.Timeout, reported)
-				}
-			}
-		})
-	}
-}
-
 // TestALaterCallTakesTheProvidersPlace runs each chain while every provider is
 // overloaded, so that each one that the chain still has is asked. A chain with a want
 // must leave one that it writes unasked, and any other must ask them all.
