@@ -21,7 +21,7 @@ import (
 const (
 	cache = "go.laravel.com/cache."
 
-	unowned    = "this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on the lock that was acquired"
+	unowned    = "this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on that one, or, in another process, on cache.RestoreLock with its Owner"
 	unread     = "two processes can run this work at once, since the first result of Acquire is dropped: go on only when it is true"
 	unreadWait = "two processes can run this work at once, since the error of Block is dropped: go on only when it is nil"
 )

@@ -97,7 +97,7 @@ var Cases = []cases.Case{
 		return carried(r, &slack.Button{Label: "Up", Action: action}, action) // want `a click can't read the action acted\.Escalate back, since its field To is stored as text by a method of acted\.Level, and none reads it: give acted\.Level an UnmarshalText method$`
 	}},
 	{Fails: "the click lost the reason", Run: func(r *web.Request) (*web.Response, error) {
-		return carried(r, slack.Button{Label: "Mute", Action: Mute{ID: 1, reason: "noise"}}, Mute{ID: 1, reason: "noise"}) // want `this message with the action acted\.Mute loses reason, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		return carried(r, slack.Button{Label: "Mute", Action: Mute{ID: 1, reason: "noise"}}, Mute{ID: 1, reason: "noise"}) // want `this message with the action acted\.Mute loses its field reason, since JSON leaves out unexported fields: export it, or set it in Handle$`
 	}},
 	{Run: func(r *web.Request) (*web.Response, error) {
 		return carried(r, slack.Button{Label: "Yes", Action: Vote{ID: 1, choice: "yes"}}, Vote{choice: "yes"})

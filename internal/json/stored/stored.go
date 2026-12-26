@@ -89,7 +89,7 @@ func Report(pass *analysis.Pass, v Value) {
 	case failure != nil:
 		say(back, failure.Words())
 	case found.Lost != nil && !v.Kept:
-		say("this "+v.Act+" loses "+found.Lost.Path, found.Lost.Words)
+		say("this "+v.Act+" loses its field "+found.Lost.Path, found.Lost.Words)
 	}
 }
 

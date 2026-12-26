@@ -373,7 +373,7 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 ```
 
 </td>
-<td><code>the task emails:send runs every minute of every Monday, since Mondays picks no time: add one, such as At("08:00")</code></td>
+<td><code>the task emails:send runs every minute of every Monday, since Mondays picks no time: add one, such as At("08:00"), or call EveryMinute if you mean each minute</code></td>
 </tr>
 </tbody>
 </table>

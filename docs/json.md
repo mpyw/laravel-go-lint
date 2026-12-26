@@ -363,7 +363,7 @@ A service, such as a client with a connection, isn't data. Make it in `Handle` i
 ```
 
 </td>
-<td><code>this dispatch of requests.Charge loses key, since JSON leaves out unexported fields: export it, or set it in Handle</code></td>
+<td><code>this dispatch of requests.Charge loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle</code></td>
 </tr>
 </tbody>
 </table>
@@ -627,7 +627,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 ```
 
 </td>
-<td>⚠️ <code>this resume with requests.Decision loses by, since JSON leaves out unexported fields: export it, or set it in the workflow</code></td>
+<td>⚠️ <code>this resume with requests.Decision loses its field by, since JSON leaves out unexported fields: export it, or set it in the workflow</code></td>
 </tr>
 <tr>
 <td>

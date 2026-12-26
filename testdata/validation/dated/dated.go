@@ -140,23 +140,23 @@ var Rules = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(&f.LeavesAt)))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(&f.LeavesAt)))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.AfterOrEqual(&f.LeavesAt)))) // want `rule\.AfterOrEqual on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.AfterOrEqual(&f.LeavesAt)))) // want `rule\.AfterOrEqual on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(&f.EndsOn)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time and ends_on a date\.Date: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(&f.EndsOn)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with ends_on, a date\.Date: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.BeforeOrEqual(&f.EndsOn)))) // want `rule\.BeforeOrEqual on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time and ends_on a date\.Date: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.BeforeOrEqual(&f.EndsOn)))) // want `rule\.BeforeOrEqual on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with ends_on, a date\.Date: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.DateEquals(&f.StartsOn)))) // want `rule\.DateEquals on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time and starts_on a date\.Date: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.DateEquals(&f.StartsOn)))) // want `rule\.DateEquals on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with starts_on, a date\.Date: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
@@ -168,15 +168,15 @@ var Rules = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(&f.LeavesAt).Message("Wrong.")))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(&f.LeavesAt).Message("Wrong.")))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.Message(rule.After(&f.LeavesAt), "Wrong.")))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.Message(rule.After(&f.LeavesAt), "Wrong.")))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.Required, rule.When(yes, rule.After(&f.LeavesAt))))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.Required, rule.When(yes, rule.After(&f.LeavesAt))))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	// Both kinds of a rule with the right field pass.
 	func(r *web.Request) (validation.Errors, error) {
@@ -213,7 +213,7 @@ var Fields = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.Home.ArrivesOn, rule.After(&f.LeavesAt)))) // want `rule\.After on dated\.trip\.home\.arrives_on fails for every value, since home\.arrives_on is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Home.ArrivesOn, rule.After(&f.LeavesAt)))) // want `rule\.After on dated\.trip\.home\.arrives_on fails for every value, since it can't compare home\.arrives_on, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
@@ -254,32 +254,32 @@ var Fields = []Case{
 var Limits = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(started)))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date, not a time\.Time: write date\.Of\(started\), the day in its time zone$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(started)))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with a time\.Time: write date\.Of\(started\), the day in its time zone$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.BeforeOrEqual(time.Now().AddDate(500, 0, 0))))) // want `rule\.BeforeOrEqual on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date, not a time\.Time: write date\.Of\(time\.Now\(\)\.AddDate\(500, 0, 0\)\), the day in its time zone$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.BeforeOrEqual(time.Now().AddDate(500, 0, 0))))) // want `rule\.BeforeOrEqual on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with a time\.Time: write date\.Of\(time\.Now\(\)\.AddDate\(500, 0, 0\)\), the day in its time zone$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.ReturnsAt, rule.After(starts)))) // want `rule\.After on dated\.trip\.returns_at fails for every value, since returns_at is a time\.Time, not a date\.Date: use rule\.AfterOrEqual with starts\.AddDays\(1\)\.In\(loc\), the midnight that ends the day$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.ReturnsAt, rule.After(starts)))) // want `rule\.After on dated\.trip\.returns_at fails for every value, since it can't compare returns_at, a time\.Time, with a date\.Date: use rule\.AfterOrEqual with starts\.AddDays\(1\)\.In\(loc\), the midnight that ends the day$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.ReturnsAt, rule.AfterOrEqual(day{Year: 2026, Month: 1, Day: 1})))) // want `rule\.AfterOrEqual on dated\.trip\.returns_at fails for every value, since returns_at is a time\.Time, not a date\.Date: write day\.In\(loc\), the midnight that starts the day$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.ReturnsAt, rule.AfterOrEqual(day{Year: 2026, Month: 1, Day: 1})))) // want `rule\.AfterOrEqual on dated\.trip\.returns_at fails for every value, since it can't compare returns_at, a time\.Time, with a date\.Date: write day\.In\(loc\), the midnight that starts the day$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(starts)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time, not a date\.Date: write starts\.In\(loc\), the midnight that starts the day$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(starts)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with a date\.Date: write starts\.In\(loc\), the midnight that starts the day$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.BeforeOrEqual(starts)))) // want `rule\.BeforeOrEqual on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time, not a date\.Date: use rule\.Before with starts\.AddDays\(1\)\.In\(loc\), the midnight that ends the day$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.BeforeOrEqual(starts)))) // want `rule\.BeforeOrEqual on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with a date\.Date: use rule\.Before with starts\.AddDays\(1\)\.In\(loc\), the midnight that ends the day$`
 	},
 	// The day is two comparisons with a midnight, not one.
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.DateEquals(starts)))) // want `rule\.DateEquals on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time, not a date\.Date$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.DateEquals(starts)))) // want `rule\.DateEquals on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with a date\.Date$`
 	},
 	// The value of the field's kind. leaves_at is on the first day, at nine.
 	func(r *web.Request) (validation.Errors, error) {
@@ -308,27 +308,27 @@ var Limits = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(&f.Until)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time and until a date\.Date: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(&f.Until)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with until, a date\.Date: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.StartsOn, rule.Before(&f.Late)))) // want `rule\.Before on dated\.trip\.starts_on fails for every value, since starts_on is a date\.Date and late a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.StartsOn, rule.Before(&f.Late)))) // want `rule\.Before on dated\.trip\.starts_on fails for every value, since it can't compare starts_on, a date\.Date, with late, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(&f.Home.ArrivesOn)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since leaves_at is a time\.Time and home\.arrives_on a date\.Date: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.LeavesAt, rule.Before(&f.Home.ArrivesOn)))) // want `rule\.Before on dated\.trip\.leaves_at fails for every value, since it can't compare leaves_at, a time\.Time, with home\.arrives_on, a date\.Date: make both a date\.Date, or both a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(&f.Nights)))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and nights an int$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.After(&f.Nights)))) // want `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with nights, an int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.Day, rule.After(&f.Nights)))) // want `rule\.After on dated\.trip\.day fails for every value, since day is a string and nights an int$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Day, rule.After(&f.Nights)))) // want `rule\.After on dated\.trip\.day fails for every value, since it can't compare day, a string, with nights, an int$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.Before(&f.Stops)))) // want `rule\.Before on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date and stops a \[\]date\.Date$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.EndsOn, rule.Before(&f.Stops)))) // want `rule\.Before on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with stops, a \[\]date\.Date$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
@@ -385,7 +385,7 @@ var Elements = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
-		return sent(r.ValidateInto(&f, rule.Field(&f.Stops, rule.Each(rule.After(&f.LeavesAt))))) // want `rule\.After on dated\.trip\.stops\.\* fails for every value, since stops\.\* is a date\.Date and leaves_at a time\.Time: give both one type$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Stops, rule.Each(rule.After(&f.LeavesAt))))) // want `rule\.After on dated\.trip\.stops\.\* fails for every value, since it can't compare stops\.\*, a date\.Date, with leaves_at, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	// The fix of each.
 	func(r *web.Request) (validation.Errors, error) {
@@ -446,20 +446,20 @@ var Direct = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := plan{EndsOn: &starts, At: started.AddDate(0, 0, -1)}
-		return validation.Validate(r.Context(), &f, rule.Field(&f.EndsOn, rule.After(&f.At))) // want `rule\.After on dated\.plan\.EndsOn fails for every value, since EndsOn is a date\.Date and At a time\.Time: give both one type$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.EndsOn, rule.After(&f.At))) // want `rule\.After on dated\.plan\.EndsOn fails for every value, since it can't compare EndsOn, a date\.Date, with At, a time\.Time: make both a date\.Date, or both a time\.Time$`
 	},
 	// The user can't change one of the two fields.
 	func(r *web.Request) (validation.Errors, error) {
 		f := linked{Day: starts, File: storage.Metadata{LastModified: started.AddDate(0, 0, -1)}}
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Day, rule.After(&f.File.LastModified))) // want `rule\.After on dated\.linked\.Day fails for every value, since Day is a date\.Date and File\.LastModified a time\.Time$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Day, rule.After(&f.File.LastModified))) // want `rule\.After on dated\.linked\.Day fails for every value, since it can't compare Day, a date\.Date, with File\.LastModified, a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := linked{Day: starts, File: storage.Metadata{LastModified: started.AddDate(0, 0, -1)}}
-		return validation.Validate(r.Context(), &f, rule.Field(&f.File.LastModified, rule.Before(&f.Day))) // want `rule\.Before on dated\.linked\.File\.LastModified fails for every value, since File\.LastModified is a time\.Time and Day a date\.Date$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.File.LastModified, rule.Before(&f.Day))) // want `rule\.Before on dated\.linked\.File\.LastModified fails for every value, since it can't compare File\.LastModified, a time\.Time, with Day, a date\.Date$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := span[time.Time]{From: started.AddDate(0, 0, -1), Till: starts}
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Till, rule.After(&f.From))) // want `rule\.After on dated\.span\[time\.Time\]\.Till fails for every value, since Till is a date\.Date and From a time\.Time$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Till, rule.After(&f.From))) // want `rule\.After on dated\.span\[time\.Time\]\.Till fails for every value, since it can't compare Till, a date\.Date, with From, a time\.Time$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := plan{EndsOn: &starts, At: started}
@@ -523,7 +523,7 @@ func later() {
 	var f trip
 	_ = validation.For(&f,
 		rule.Field(&f.EndsOn, rule.After(stamp(started))), // want `rule\.after takes a field pointer, date\.Date, or time\.Time, not dated\.stamp$`
-		rule.Field(&f.EndsOn, rule.After(time.Time{})),    // want `rule\.after requires a non-zero time\.Time \(pass &f\.Field to compare against another field\)$` `rule\.After on dated\.trip\.ends_on fails for every value, since ends_on is a date\.Date, not a time\.Time: write date\.Of\(time\.Time\{\}\), the day in its time zone$`
+		rule.Field(&f.EndsOn, rule.After(time.Time{})),    // want `rule\.after requires a non-zero time\.Time \(pass &f\.Field to compare against another field\)$` `rule\.After on dated\.trip\.ends_on fails for every value, since it can't compare ends_on, a date\.Date, with a time\.Time: write date\.Of\(time\.Time\{\}\), the day in its time zone$`
 	)
 }
 

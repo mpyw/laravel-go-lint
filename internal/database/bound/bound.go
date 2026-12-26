@@ -50,7 +50,7 @@ var queries = map[string]map[string]int{
 // format is in our words, since those of the failure are each driver's.
 const format = "in (?) doesn't search the items of %[1]s, since a %[2]s is bound as one value: write db.In(%[1]s)"
 
-const surplus = "this query fails, or misses %[1]s on SQLite, since this SQL has %[2]d ? outside quotes for %[3]d values: write a ? for %[1]s"
+const surplus = "this query fails, or misses %[1]s on SQLite, since this SQL has %[2]d ? outside quotes for %[3]d values: write a ? for %[1]s, or remove %[1]s"
 
 // Run reports each slice that is the only value of an in (?), and each call
 // with more values than placeholders.

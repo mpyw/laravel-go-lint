@@ -5,12 +5,12 @@ Check: go test -count=1 ./modelwrite
 diff --git a/internal/model/unwritten/unwritten.go b/internal/model/unwritten/unwritten.go
 --- a/internal/model/unwritten/unwritten.go
 +++ b/internal/model/unwritten/unwritten.go
-@@ -78,7 +78,7 @@
+@@ -81,7 +81,7 @@
  		if c.Column == "updated_at" {
  			continue
  		}
 -		if to := h.set[c.Field]; to != nil && !h.read[c.Field] && !h.keys[c.Column] && !slices.Equal(c.Index, key) {
 +		if to := h.set[c.Field]; to != nil && !h.read[c.Field] && !slices.Equal(c.Index, key) {
- 			pass.ReportRangef(to, report, c.Column)
- 		}
- 	}
+ 			// A variable of the hook may have the name of values too.
+ 			name := h.values.Name()
+ 			if _, found := pass.Pkg.Scope().Innermost(to.Pos()).LookupParent(name, to.Pos()); found == h.values {

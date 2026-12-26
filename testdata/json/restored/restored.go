@@ -586,85 +586,85 @@ var Dispatches = []Case{
 
 	// The job runs without a field.
 	{[]any{Charge{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Charge{OrderID: 1, key: "a"}) // want `this dispatch of restored\.Charge loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Charge{OrderID: 1, key: "a"}) // want `this dispatch of restored\.Charge loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{&Charge{}}, func(ctx context.Context) error {
 		key := "a"
-		_, err := queue.Dispatch(ctx, &Charge{1, key}) // want `this dispatch of \*restored\.Charge loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, &Charge{1, key}) // want `this dispatch of \*restored\.Charge loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Invoice{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Invoice{key: "a"}) // want `this dispatch of restored\.Invoice loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Invoice{key: "a"}) // want `this dispatch of restored\.Invoice loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Invoice{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Invoice{Charge: Charge{key: "a"}, key: "b"}) // want `this dispatch of restored\.Invoice loses Charge\.key, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Invoice{Charge: Charge{key: "a"}, key: "b"}) // want `this dispatch of restored\.Invoice loses its field Charge\.key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Invoice{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Invoice{Rows: []Charge{{OrderID: 1}, {key: "a"}}}) // want `this dispatch of restored\.Invoice loses Rows\[1\]\.key, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Invoice{Rows: []Charge{{OrderID: 1}, {key: "a"}}}) // want `this dispatch of restored\.Invoice loses its field Rows\[1\]\.key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 
 	{[]any{Basket{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Basket{ID: 1, items: []string{"a"}}) // want `this dispatch of restored\.Basket loses items, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Basket{ID: 1, items: []string{"a"}}) // want `this dispatch of restored\.Basket loses its field items, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, wait: time.Second}) // want `this dispatch of restored\.Closed loses wait, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, wait: time.Second}) // want `this dispatch of restored\.Closed loses its field wait, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, waits: []time.Duration{1}}) // want `this dispatch of restored\.Closed loses waits, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, waits: []time.Duration{1}}) // want `this dispatch of restored\.Closed loses its field waits, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, client: &Client{}}) // want `this dispatch of restored\.Closed loses client, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, client: &Client{}}) // want `this dispatch of restored\.Closed loses its field client, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, then: work}) // want `this dispatch of restored\.Closed loses then, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, then: work}) // want `this dispatch of restored\.Closed loses its field then, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, sender: Mail{}}) // want `this dispatch of restored\.Closed loses sender, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, sender: Mail{}}) // want `this dispatch of restored\.Closed loses its field sender, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, levels: map[string]Level{"a": 1}}) // want `this dispatch of restored\.Closed loses levels, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, levels: map[string]Level{"a": 1}}) // want `this dispatch of restored\.Closed loses its field levels, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, read: Read{ID: 1}}) // want `this dispatch of restored\.Closed loses read, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, read: Read{ID: 1}}) // want `this dispatch of restored\.Closed loses its field read, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, visit: Visit{struct{ At Place }{Place{X: 1}}}}) // want `this dispatch of restored\.Closed loses visit, since JSON leaves out unexported fields: set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, visit: Visit{struct{ At Place }{Place{X: 1}}}}) // want `this dispatch of restored\.Closed loses its field visit, since JSON leaves out unexported fields: set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, data: 0}) // want `this dispatch of restored\.Closed loses data, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, data: 0}) // want `this dispatch of restored\.Closed loses its field data, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, tree: Tree{nil}}) // want `this dispatch of restored\.Closed loses tree, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, tree: Tree{nil}}) // want `this dispatch of restored\.Closed loses its field tree, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, pair: [2]bool{false, true}}) // want `this dispatch of restored\.Closed loses pair, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, pair: [2]bool{false, true}}) // want `this dispatch of restored\.Closed loses its field pair, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, place: Spot{Y: 1}}) // want `this dispatch of restored\.Closed loses place, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, place: Spot{Y: 1}}) // want `this dispatch of restored\.Closed loses its field place, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, rows: []bool{false}}) // want `this dispatch of restored\.Closed loses rows, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, rows: []bool{false}}) // want `this dispatch of restored\.Closed loses its field rows, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 	{[]any{Closed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Closed{ID: 1, spots: [1]*Spot{{}}}) // want `this dispatch of restored\.Closed loses spots, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := queue.Dispatch(ctx, Closed{ID: 1, spots: [1]*Spot{{}}}) // want `this dispatch of restored\.Closed loses its field spots, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 
@@ -678,7 +678,7 @@ var Dispatches = []Case{
 		return err
 	}},
 	{[]any{Broken{}, Escalate{}}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Broken{}).Catch(Escalate{key: "a"}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate loses key, since JSON leaves out unexported fields: export it, or set it in the callback's method$`
+		_, err := queue.NewChain(Broken{}).Catch(Escalate{key: "a"}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate loses its field key, since JSON leaves out unexported fields: export it, or set it in the callback's method$`
 		return err
 	}},
 

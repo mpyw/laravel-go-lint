@@ -30,7 +30,7 @@ type reader struct {
 // loggedIn is the type that a reader has to ask for. In a program that compiles, that is an
 // auth.Authenticatable, and so never the type of a report. In one that is still being
 // written, or that needs a change for a new version of the framework, it may be.
-const loggedIn = " the type that auth.Session logs in"
+const loggedIn = " the type that auth.Session or auth.Via logs in"
 
 // readers are the exported functions that read the logged-in user as a type that
 // may be any. The others, such as auth.Login, take only an auth.Authenticatable, so

@@ -3,15 +3,14 @@ a SearchIndexed with the builder of a model that can't be read is wrong
 Check: go test -count=1 ./searchmodel
 
 diff --git a/internal/search/declared/method.go b/internal/search/declared/method.go
-index a8d882e5f212..5e03a3bbb53e 100644
 --- a/internal/search/declared/method.go
 +++ b/internal/search/declared/method.go
-@@ -42,7 +42,7 @@
+@@ -43,7 +43,7 @@
  	const wrong = "%s's %s has the wrong signature: it's func (%s) %[2]s"
  	if name := "SearchIndexed"; m.methodSignature(name) != nil {
  		builder, found := reader.ScopeModel(m.typ, name)
 -		if !found || builder != nil && builder.Usable() && !types.Identical(builder.Model, s.Model) {
 +		if !found || builder != nil && !types.Identical(builder.Model, s.Model) {
- 			m.problem(methodHint(name), wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
+ 			m.problem(methodHint, wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
  		} else if param := m.methodEmbedsBuilder(name); param != nil {
  			m.problem("", "a search on the database engine finds the rows that %s's %s leaves out, since the method takes a %s: declare it as func (%s) %[2]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", m.typ, name, param, s.Name)

@@ -331,7 +331,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |
 | [Debounced jobs](../testdata/queue/debounced) | The oracle dispatches each for two records, and runs the queue. One with a report must run for one of them, and another for both, on its own or in one run for all. |
-| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. |
+| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. A job that gives `ai` an Owner from its context must get the conversation of another user, or do what else its report says. |
 | [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
 

@@ -44,7 +44,7 @@ A lock of `cache` that is taken or released wrongly gives no error. One with a l
 ```
 
 </td>
-<td><code>this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on the lock that was acquired</code></td>
+<td><code>this Release never frees the lock, since this is another cache.Lock than the one that acquired it: call Release on that one, or, in another process, on cache.RestoreLock with its Owner</code></td>
 </tr>
 </tbody>
 </table>

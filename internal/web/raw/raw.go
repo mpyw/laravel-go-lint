@@ -495,5 +495,5 @@ func run(text, name, before, line string) string {
 		method = "process.Start"
 	}
 
-	return fmt.Sprintf(": call %s with %s as an argument of its own, and refuse one that starts with -", method, text)
+	return fmt.Sprintf(": start the program itself with %s, with %s as an argument of its own, and refuse one that starts with -", method, text)
 }

@@ -37,6 +37,14 @@ var measured = map[form.Measure]string{
 	form.ItemCount:  "holds a list or a map",
 }
 
+// measuredOf name what the rule compares of a field that is measured by each thing, before
+// the field.
+var measuredOf = map[form.Measure]string{
+	form.Length:    "length of",
+	form.Value:     "number in",
+	form.ItemCount: "item count of",
+}
+
 // sizelessFix says what to do with a rule that needs the size of a field of type t, which
 // has none, or is empty when the rule may stand for a check that only the user knows, as
 // on an amount.
@@ -101,6 +109,9 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
 		args = append(args, other.Path, article(other.Type))
 	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
 		return
+	case !schema.TypeSpellable(field.Type) || !schema.TypeSpellable(other.Type):
+		// The other cases name the type, so they give no report on such a one either.
+		return
 	default:
 		fix := ""
 		text := field
@@ -110,8 +121,8 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
 		if measure != form.ItemCount && against != form.ItemCount && c.declares(text) {
 			fix = "make " + text.Path + " a number, such as int, if it holds one"
 		}
-		format += because("%s is %s and %s %s", fix)
-		args = append(args, field.Path, article(field.Type), other.Path, article(other.Type))
+		format += because("it can't compare the %s %s with the %s %s", fix)
+		args = append(args, measuredOf[measure], field.Path, measuredOf[against], other.Path)
 	}
 	if words := schema.TypeWords(format, args...); words != "" {
 		c.pass.ReportRangef(e, "%s", words)

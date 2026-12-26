@@ -3,10 +3,9 @@ the other field without a size isn't named
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index efeb21c46498..6875f283d65d 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -97,8 +97,8 @@
+@@ -105,8 +105,8 @@
  		format += because("%s has no size", fix)
  		args = append(args, article(field.Type))
  	case against == form.Sizeless:
@@ -16,4 +15,4 @@ index efeb21c46498..6875f283d65d 100644
 +		args = append(args, article(other.Type))
  	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
  		return
- 	default:
+ 	case !schema.TypeSpellable(field.Type) || !schema.TypeSpellable(other.Type):

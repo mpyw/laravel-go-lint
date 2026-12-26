@@ -1390,7 +1390,7 @@ For a line that needs the shell, such as one with a `|` or with `LANG=C` before 
 ```
 
 </td>
-<td><code>this command allows shell injection, since branch comes from the request and process.Shell runs it: call process.Run with branch as an argument of its own, and refuse one that starts with -</code></td>
+<td><code>this command allows shell injection, since branch comes from the request and process.Shell runs it: start the program itself with process.Run, with branch as an argument of its own, and refuse one that starts with -</code></td>
 </tr>
 </tbody>
 </table>

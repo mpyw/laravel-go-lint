@@ -3,13 +3,12 @@ an Isolation of any type is meant for the framework
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 9e12055a2de1..af18cfcef5e1 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
 @@ -74,7 +74,7 @@
  	{
  		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation(args []string) console.Isolation",
- 		"two runs of %s may overlap",
+ 		"%s has no --isolated option, so two runs may overlap",
 -		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
 +		func(sig *types.Signature) bool { return true },
  	},

@@ -44,7 +44,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: pass this one to m.Replace</code></td>
+<td><code>this Except has no effect, since the default middleware.ValidateCSRFToken still runs: pass your middleware.ValidateCSRFToken to m.Replace</code></td>
 </tr>
 <tr>
 <td>
@@ -140,7 +140,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>https://evil-example.com can read your answers too, since this pattern needs no \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
+<td><code>https://evil-example.com can read your answers too, since this pattern doesn't require a \. before example.com: write ^https://([^/]+\.)?example\.com$</code></td>
 </tr>
 </tbody>
 </table>

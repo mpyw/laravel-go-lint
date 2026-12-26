@@ -327,7 +327,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.Authorize[requests.Team] panics on every call, since an requests.Team can't log in: pass an ability of the type that auth.Session logs in, and check there what this user may do</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
+<td><code>auth.Authorize[requests.Team] panics on every call, since an requests.Team can't log in: pass an ability of the type that auth.Session or auth.Via logs in, and check there what this user may do</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
 </tr>
 <tr>
 <td>
@@ -339,7 +339,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>auth.User[interface {}] panics on every call, since an interface {} can't log in: read the user as the type that auth.Session logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
+<td><code>auth.User[interface {}] panics on every call, since an interface {} can't log in: read the user as the type that auth.Session or auth.Via logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
 </tr>
 <tr>
 <td>
@@ -375,7 +375,7 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 ```
 
 </td>
-<td><code>Channels.Private[requests.Team] panics on every subscription, since an requests.Team can't log in: declare the callback's second parameter as a pointer to the type that auth.Session logs in, and check there that this user may join</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
+<td><code>Channels.Private[requests.Team] panics on every subscription, since an requests.Team can't log in: declare the callback's second parameter as a pointer to the type that auth.Session or auth.Via logs in, and check there that this user may join</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
 </tr>
 </tbody>
 </table>

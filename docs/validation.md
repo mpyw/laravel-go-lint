@@ -1140,7 +1140,7 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 ```
 
 </td>
-<td><code>rule.AfterOrEqual on requests.StoreLease.starts_on fails for every value, since starts_on is a date.Date and signed_at a time.Time: give both one type</code></td>
+<td><code>rule.AfterOrEqual on requests.StoreLease.starts_on fails for every value, since it can't compare starts_on, a date.Date, with signed_at, a time.Time: make both a date.Date, or both a time.Time</code></td>
 </tr>
 <tr>
 <td>
@@ -1154,7 +1154,7 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 ```
 
 </td>
-<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value, since EndsOn is a date.Date, not a time.Time: write date.Of(time.Now()), the day in its time zone</code></td>
+<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value, since it can't compare EndsOn, a date.Date, with a time.Time: write date.Of(time.Now()), the day in its time zone</code></td>
 </tr>
 <tr>
 <td>
@@ -1287,7 +1287,7 @@ The report is in the linter's own words, at the rule. To compare a day with a mo
 ```
 
 </td>
-<td><code>rule.GT on requests.StoreOffer.maximum fails for every value, since maximum is an int and minimum a string: make minimum a number, such as int, if it holds one</code></td>
+<td><code>rule.GT on requests.StoreOffer.maximum fails for every value, since it can't compare the number in maximum with the length of minimum: make minimum a number, such as int, if it holds one</code></td>
 </tr>
 </tbody>
 </table>

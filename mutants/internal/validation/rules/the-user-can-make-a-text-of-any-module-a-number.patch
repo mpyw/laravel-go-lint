@@ -3,10 +3,9 @@ the user can make a text of any module a number
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index efeb21c46498..8d1e9bbb3201 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -107,7 +107,7 @@
+@@ -115,7 +115,7 @@
  		if against == form.Length {
  			text = other
  		}
@@ -14,4 +13,4 @@ index efeb21c46498..8d1e9bbb3201 100644
 +		if measure != form.ItemCount && against != form.ItemCount {
  			fix = "make " + text.Path + " a number, such as int, if it holds one"
  		}
- 		format += because("%s is %s and %s %s", fix)
+ 		format += because("it can't compare the %s %s with the %s %s", fix)

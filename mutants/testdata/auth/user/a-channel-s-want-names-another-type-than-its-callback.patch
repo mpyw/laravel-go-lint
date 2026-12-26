@@ -3,11 +3,10 @@ a channel's want names another type than its callback
 Check: cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle
 
 diff --git a/testdata/auth/user/user.go b/testdata/auth/user/user.go
-index 550ba20a41c3..0572bb50d34b 100644
 --- a/testdata/auth/user/user.go
 +++ b/testdata/auth/user/user.go
 @@ -210,7 +210,7 @@
- 		channel.Private("here", joinTeam) // want `Channels\.Private\[user\.Team\] panics on every subscription, since a user\.Team can't log in: declare the callback's second parameter as a pointer to the type that auth\.Session logs in, and check there that this user may join$`
+ 		channel.Private("here", joinTeam) // want `Channels\.Private\[user\.Team\] panics on every subscription, since a user\.Team can't log in: declare the callback's second parameter as a pointer to the type that auth\.Session or auth\.Via logs in, and check there that this user may join$`
  	},
  	func(channel *routing.Channels) {
 -		channel.Presence("here", joinPointed) // want `Channels\.Presence\[user\.Pointed\] panics on every subscription, since its auth methods have pointer receivers: give them value receivers$`

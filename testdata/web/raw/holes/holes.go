@@ -490,33 +490,33 @@ func wait(running *process.Running, err error) *web.Response {
 }
 
 func Echo(r *web.Request) *web.Response {
-	return output(process.Shell(r, "echo "+r.FormValue("name")+" out.png")) // want `^this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -$`
+	return output(process.Shell(r, "echo "+r.FormValue("name")+" out.png")) // want `^this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it: start the program itself with process\.Run, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -$`
 }
 
 func EchoQuoted(r *web.Request) *web.Response {
 	name := r.FormValue("name")
 
-	return output(process.Shell(r, fmt.Sprintf("echo '%v'", name))) // want `^this command allows shell injection, since name comes from the request and process\.Shell runs it: call process\.Run with name as an argument of its own, and refuse one that starts with -`
+	return output(process.Shell(r, fmt.Sprintf("echo '%v'", name))) // want `^this command allows shell injection, since name comes from the request and process\.Shell runs it: start the program itself with process\.Run, with name as an argument of its own, and refuse one that starts with -`
 }
 
 func Started(r *web.Request) *web.Response {
-	return wait(process.StartShell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.StartShell runs it: call process\.Start with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
+	return wait(process.StartShell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.StartShell runs it: start the program itself with process\.Start, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func Runner(r *web.Request) *web.Response {
-	return output(process.Dir("/").Shell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and Shell runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
+	return output(process.Dir("/").Shell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and Shell runs it: start the program itself with process\.Run, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func RunnerStarted(r *web.Request) *web.Response {
-	return wait(process.Dir("/").StartShell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and StartShell runs it: call process\.Start with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
+	return wait(process.Dir("/").StartShell(r, "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and StartShell runs it: start the program itself with process\.Start, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func Program(r *web.Request) *web.Response {
-	return output(process.Run(r, "sh", "-c", "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Run runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
+	return output(process.Run(r, "sh", "-c", "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Run runs it: start the program itself with process\.Run, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func ProgramStarted(r *web.Request) *web.Response {
-	return wait(process.Dir("/").Start(r, "/bin/sh", "-c", "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and Start runs it: call process\.Start with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
+	return wait(process.Dir("/").Start(r, "/bin/sh", "-c", "echo "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and Start runs it: start the program itself with process\.Start, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 func Piped(r *web.Request) *web.Response {
@@ -646,7 +646,7 @@ func OwnProgram(r *web.Request) *web.Response {
 
 // Logged has the name of a runner in an argument of another program.
 func Logged(r *web.Request) *web.Response {
-	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it: call process\.Run with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
+	return output(process.Shell(r, "git log -- docker "+r.FormValue("name"))) // want `this command allows shell injection, since r\.FormValue\("name"\) comes from the request and process\.Shell runs it: start the program itself with process\.Run, with r\.FormValue\("name"\) as an argument of its own, and refuse one that starts with -`
 }
 
 // Pages are those that a browser renders.

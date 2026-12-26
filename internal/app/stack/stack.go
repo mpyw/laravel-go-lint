@@ -143,16 +143,16 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 
 // words are the report on l, which is at place, or where the report is for "".
 func (l Loose) words(place string) string {
-	settings, the, one, has := strings.Join(l.Settings, " and "), "this ", "this one", "has"
+	settings, the, has := strings.Join(l.Settings, " and "), "this ", "has"
 	if len(l.Settings) > 1 {
 		settings, the, has = settings+" settings", "these ", "have"
 	}
 	if place != "" {
-		the, one, settings = "the ", "that one", settings+" at "+place
+		the, settings = "the ", settings+" at "+place
 	}
 	start := the + settings + " " + has + " no effect, since the default middleware." + l.Kind + " still runs: "
 	if l.Others == 0 {
-		return start + "pass " + one + " to " + l.Param + ".Replace"
+		return start + "pass your middleware." + l.Kind + " to " + l.Param + ".Replace"
 	}
 
 	// Each Replace takes the place of the one before.

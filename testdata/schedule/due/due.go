@@ -109,13 +109,13 @@ var Cases = []func(context.Context, *schedule.Schedule){
 		s.Call("s11", run).HourlyAt(30).Weekly() // want `Weekly replaces the time that HourlyAt gives the task s11, since the last call wins$`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Call("t", run).Mondays() // want `the task t runs every minute of every Monday, since Mondays picks no time: add one, such as At\("08:00"\)`
+		s.Call("t", run).Mondays() // want `the task t runs every minute of every Monday, since Mondays picks no time: add one, such as At\("08:00"\), or call EveryMinute if you mean each minute`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Call("u", run).Days(time.Sunday).WithoutOverlapping() // want `the task u runs every minute of each of its Days, since Days picks no time: add one, such as At\("08:00"\)`
+		s.Call("u", run).Days(time.Sunday).WithoutOverlapping() // want `the task u runs every minute of each of its Days, since Days picks no time: add one, such as At\("08:00"\), or call EveryMinute if you mean each minute`
 	},
 	func(_ context.Context, s *schedule.Schedule) {
-		s.Call("v", run).Weekdays().Sundays() // want `the task v runs every minute of every Sunday, since Sundays picks no time: add one, such as At\("08:00"\)`
+		s.Call("v", run).Weekdays().Sundays() // want `the task v runs every minute of every Sunday, since Sundays picks no time: add one, such as At\("08:00"\), or call EveryMinute if you mean each minute`
 	},
 }
 

@@ -113,13 +113,13 @@ var Cases = []Case{
 		return model.Query[User]().OrWhere("github_token", "<>", "secret").Count(ctx) // want `every row with a github_token matches this, since it is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and compare that`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereLt("github_token", "f").Count(ctx) // want `this compares the encrypted text of github_token, which is another one each time it is encrypted$`
+		return model.Query[User]().WhereLt("github_token", "f").Count(ctx) // want `this compares encrypted text, not the values of github_token, since github_token is encrypted differently each time$`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().WhereGt("github_token", "f").Count(ctx) // want `this compares the encrypted text of github_token, which is another one each time it is encrypted$`
+		return model.Query[User]().WhereGt("github_token", "f").Count(ctx) // want `this compares encrypted text, not the values of github_token, since github_token is encrypted differently each time$`
 	}},
 	{Right: 0, Run: func(ctx context.Context) (int, error) {
-		return model.Query[User]().Where("github_token", "<", "f").Count(ctx) // want `this compares the encrypted text of github_token, which is another one each time it is encrypted$`
+		return model.Query[User]().Where("github_token", "<", "f").Count(ctx) // want `this compares encrypted text, not the values of github_token, since github_token is encrypted differently each time$`
 	}},
 	{Right: 1, Run: func(ctx context.Context) (int, error) {
 		_, _, err := model.FirstOrCreate[User](ctx, db.Values{"github_token": token}, db.Values{"hash": "h2"}) // want `FirstOrCreate tries to create a row on each call, since github_token is encrypted differently each time: store a keyed hash \(HMAC\) of it in its own column, and look the row up by that`

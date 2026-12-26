@@ -73,7 +73,7 @@ var methods = []method{
 	},
 	{
 		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation(args []string) console.Isolation",
-		"two runs of %s may overlap",
+		"%s has no --isolated option, so two runs may overlap",
 		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
 	},
 	{
@@ -88,7 +88,7 @@ var methods = []method{
 	},
 	{
 		longRunning, "() bool", "LongRunning() bool",
-		"%s has one trace span for its whole run",
+		"no tick can run while %s does, and one trace span covers its whole run",
 		isSwitch,
 	},
 	{

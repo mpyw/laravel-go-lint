@@ -63,7 +63,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td>⚠️ <code>two runs of requests.Prune may overlap, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
+<td>⚠️ <code>requests.Prune has no --isolated option, so two runs may overlap, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
 </tr>
 <tr>
 <td>

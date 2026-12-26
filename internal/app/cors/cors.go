@@ -376,7 +376,7 @@ func hole(pattern string) (other, cause string) {
 	}
 	undotted := func(scheme, host, port string) (string, string) {
 		own := site(host)
-		cause := `this pattern needs no \. before ` + own
+		cause := `this pattern doesn't require a \. before ` + own
 		if strings.HasPrefix(own, "-") {
 			// A . there would name no host.
 			cause = "this pattern lets any name stand before " + own

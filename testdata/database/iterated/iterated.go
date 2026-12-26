@@ -34,77 +34,77 @@ func table() *db.Query { return db.Table("posts").OrderBy("id") }
 // Cases drop the error of an iterator.
 var Cases = []func(context.Context, func(string)) error{
 	func(ctx context.Context, seen func(string)) error {
-		for page := range posts().Chunk(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of Chunk: write for page, err := range, and return err when it isn't nil`
+		for page := range posts().Chunk(ctx, 2) { // want `a failed query runs this loop one last time with a page that is empty or lacks its relationships, and then ends it as if it were done, since the loop drops the error of Chunk: write for page, err := range, and return err when it isn't nil`
 			seen(describe(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for page, _ := range posts().ChunkByID(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of ChunkByID: write for page, err := range, and return err when it isn't nil`
+		for page, _ := range posts().ChunkByID(ctx, 2) { // want `a failed query runs this loop one last time with a page that is empty or lacks its relationships, and then ends it as if it were done, since the loop drops the error of ChunkByID: write for page, err := range, and return err when it isn't nil`
 			seen(describe(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for page := range posts().ChunkByIDDesc(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of ChunkByIDDesc: write for page, err := range, and return err when it isn't nil`
+		for page := range posts().ChunkByIDDesc(ctx, 2) { // want `a failed query runs this loop one last time with a page that is empty or lacks its relationships, and then ends it as if it were done, since the loop drops the error of ChunkByIDDesc: write for page, err := range, and return err when it isn't nil`
 			seen(describe(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for p := range posts().LazyByID(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of LazyByID: write for p, err := range, and return err when it isn't nil`
+		for p := range posts().LazyByID(ctx, 2) { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of LazyByID: write for p, err := range, and return err when it isn't nil`
 			seen(p.Title)
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for p := range posts().LazyByIDDesc(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of LazyByIDDesc: write for p, err := range, and return err when it isn't nil`
+		for p := range posts().LazyByIDDesc(ctx, 2) { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of LazyByIDDesc: write for p, err := range, and return err when it isn't nil`
 			seen(p.Title)
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for range posts().Cursor(ctx) { // want `a failed query looks like the end of the rows, since this loop drops the error of Cursor: write for _, err := range, and return err when it isn't nil`
+		for range posts().Cursor(ctx) { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Cursor: write for _, err := range, and return err when it isn't nil`
 			seen("one")
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for page := range table().Chunk[row](ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of Chunk: write for page, err := range, and return err when it isn't nil`
+		for page := range table().Chunk[row](ctx, 2) { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Chunk: write for page, err := range, and return err when it isn't nil`
 			seen(title(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for page := range table().ChunkByID[row](ctx, 2, "id") { // want `a failed query looks like the end of the rows, since this loop drops the error of ChunkByID: write for page, err := range, and return err when it isn't nil`
+		for page := range table().ChunkByID[row](ctx, 2, "id") { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of ChunkByID: write for page, err := range, and return err when it isn't nil`
 			seen(title(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for r := range table().LazyByID[row](ctx, 2, "id") { // want `a failed query looks like the end of the rows, since this loop drops the error of LazyByID: write for r, err := range, and return err when it isn't nil`
+		for r := range table().LazyByID[row](ctx, 2, "id") { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of LazyByID: write for r, err := range, and return err when it isn't nil`
 			seen(r.Title)
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for r, _ := range table().Cursor[row](ctx) { // want `a failed query looks like the end of the rows, since this loop drops the error of Cursor: write for r, err := range, and return err when it isn't nil`
+		for r, _ := range table().Cursor[row](ctx) { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Cursor: write for r, err := range, and return err when it isn't nil`
 			seen(r.Title)
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for r := range db.Cursor[row](ctx, "select title from posts") { // want `a failed query looks like the end of the rows, since this loop drops the error of Cursor: write for r, err := range, and return err when it isn't nil`
+		for r := range db.Cursor[row](ctx, "select title from posts") { // want `a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Cursor: write for r, err := range, and return err when it isn't nil`
 			seen(r.Title)
 		}
 
@@ -124,21 +124,21 @@ var Cases = []func(context.Context, func(string)) error{
 // Loaded give a page of real posts with the error of the query for their comments.
 var Loaded = []func(context.Context, func(string)) error{
 	func(ctx context.Context, seen func(string)) error {
-		for page := range posts().With("comments").Chunk(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of Chunk: write for page, err := range, and return err when it isn't nil`
+		for page := range posts().With("comments").Chunk(ctx, 2) { // want `a failed query runs this loop one last time with a page that is empty or lacks its relationships, and then ends it as if it were done, since the loop drops the error of Chunk: write for page, err := range, and return err when it isn't nil`
 			seen(describe(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for page := range posts().With("comments").ChunkByID(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of ChunkByID: write for page, err := range, and return err when it isn't nil`
+		for page := range posts().With("comments").ChunkByID(ctx, 2) { // want `a failed query runs this loop one last time with a page that is empty or lacks its relationships, and then ends it as if it were done, since the loop drops the error of ChunkByID: write for page, err := range, and return err when it isn't nil`
 			seen(describe(page))
 		}
 
 		return nil
 	},
 	func(ctx context.Context, seen func(string)) error {
-		for page := range posts().With("comments").ChunkByIDDesc(ctx, 2) { // want `a failed query looks like the end of the rows, since this loop drops the error of ChunkByIDDesc: write for page, err := range, and return err when it isn't nil`
+		for page := range posts().With("comments").ChunkByIDDesc(ctx, 2) { // want `a failed query runs this loop one last time with a page that is empty or lacks its relationships, and then ends it as if it were done, since the loop drops the error of ChunkByIDDesc: write for page, err := range, and return err when it isn't nil`
 			seen(describe(page))
 		}
 

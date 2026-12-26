@@ -3,7 +3,6 @@ a value that a date rule is given is a field's
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..a9ac86f26356 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
 @@ -70,7 +70,7 @@
@@ -12,6 +11,6 @@ index 8c22af793521..a9ac86f26356 100644
  	switch {
 -	case read&rule.reads != 0 && limit.Path != "":
 +	case read&rule.reads != 0:
- 		format += because("%s is %s and %s %s", c.fieldsFix(held, field, limit))
+ 		format += because("it can't compare %s, %s, with %s, %s", c.fieldsFix(held, field, limit))
  		args = append(args, field.Path, article(value), limit.Path, article(limited))
  	case read&rule.reads != 0:

@@ -3,15 +3,14 @@ a size rule's field whose text isn't known is given
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/size.go b/internal/validation/rules/size.go
-index efeb21c46498..afecaaf2a2b2 100644
 --- a/internal/validation/rules/size.go
 +++ b/internal/validation/rules/size.go
-@@ -113,7 +113,7 @@
- 		format += because("%s is %s and %s %s", fix)
- 		args = append(args, field.Path, article(field.Type), other.Path, article(other.Type))
- 	}
--	if words := schema.TypeWords(format, args...); words != "" {
-+	if words := schema.TypeWords(format, args...); true {
- 		c.pass.ReportRangef(e, "%s", words)
- 	}
- }
+@@ -109,7 +109,7 @@
+ 		args = append(args, other.Path, article(other.Type))
+ 	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
+ 		return
+-	case !schema.TypeSpellable(field.Type) || !schema.TypeSpellable(other.Type):
++	case false:
+ 		// The other cases name the type, so they give no report on such a one either.
+ 		return
+ 	default:

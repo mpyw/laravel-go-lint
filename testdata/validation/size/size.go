@@ -371,19 +371,19 @@ var Fields = []Case{
 var Pairs = []Case{
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.copies fails for every value, since copies is an int and short a string: make short a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.copies fails for every value, since it can't compare the number in copies with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Least))) // want `rule\.LT on size\.post\.title fails for every value, since title is a string and least an int: make title a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Least))) // want `rule\.LT on size\.post\.title fails for every value, since it can't compare the length of title with the number in least: make title a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Tags, rule.GTE(&f.Least))) // want `rule\.GTE on size\.post\.tags fails for every value, since tags is a \[\]string and least an int$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Tags, rule.GTE(&f.Least))) // want `rule\.GTE on size\.post\.tags fails for every value, since it can't compare the item count of tags with the number in least$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Label, rule.LTE(&f.Pair))) // want `rule\.LTE on size\.post\.Label fails for every value, since Label is a \*size\.label and pair a \[\]string$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Label, rule.LTE(&f.Pair))) // want `rule\.LTE on size\.post\.Label fails for every value, since it can't compare the length of Label with the item count of pair$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -395,19 +395,19 @@ var Pairs = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Rating, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Rating fails for every value, since Rating is a float32 and short a string: make short a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Rating, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Rating fails for every value, since it can't compare the number in Rating with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Price, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Price fails for every value, since Price is a numeric\.Decimal and short a string: make short a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Price, rule.GT(&f.Short))) // want `rule\.GT on size\.post\.Price fails for every value, since it can't compare the number in Price with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Slots, rule.LTE(&f.Least))) // want `rule\.LTE on size\.post\.Slots fails for every value, since Slots is a \[2\]int and least an int$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Slots, rule.LTE(&f.Least))) // want `rule\.LTE on size\.post\.Slots fails for every value, since it can't compare the item count of Slots with the number in least$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Meta, rule.GT(&f.Least))) // want `rule\.GT on size\.post\.Meta fails for every value, since Meta is a map\[string\]int and least an int$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Meta, rule.GT(&f.Least))) // want `rule\.GT on size\.post\.Meta fails for every value, since it can't compare the item count of Meta with the number in least$`
 	},
 	// A rule of dates reads text. What the others mean isn't known.
 	func(r *web.Request, n int) (validation.Errors, error) {
@@ -433,7 +433,7 @@ var Pairs = []Case{
 	// The user can't make the text a number.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := visit{Copies: n, Site: url.URL{Host: "aa"}}
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Site.Host))) // want `rule\.GT on size\.visit\.Copies fails for every value, since Copies is an int and Site\.Host a string$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Site.Host))) // want `rule\.GT on size\.visit\.Copies fails for every value, since it can't compare the number in Copies with the length of Site\.Host$`
 	},
 	// The other field has no size, whatever this one is.
 	func(r *web.Request, n int) (validation.Errors, error) {
@@ -537,7 +537,7 @@ var Elements = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Words, rule.Each(rule.GT(&f.Least)))) // want `rule\.GT on size\.post\.Words\.\* fails for every value, since Words\.\* is a string and least an int: make Words\.\* a number, such as int, if it holds one$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Words, rule.Each(rule.GT(&f.Least)))) // want `rule\.GT on size\.post\.Words\.\* fails for every value, since it can't compare the length of Words\.\* with the number in least: make Words\.\* a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -582,7 +582,7 @@ var Inputs = []Case{
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Copies, rule.GT(&f.Short)))) // want `rule\.GT on size\.post\.copies fails for every value, since copies is an int and short a string: make short a number, such as int, if it holds one$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Copies, rule.GT(&f.Short)))) // want `rule\.GT on size\.post\.copies fails for every value, since it can't compare the number in copies with the length of short: make short a number, such as int, if it holds one$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post

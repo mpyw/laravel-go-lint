@@ -143,7 +143,7 @@ var Starts = []Case{
 		return err
 	}},
 	{Renew{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Renew{ID: 1, key: "a"}) // want `this start of stepped\.Renew loses key, since JSON leaves out unexported fields: export it, or set it in Handle$`
+		_, err := workflow.Start(ctx, Renew{ID: 1, key: "a"}) // want `this start of stepped\.Renew loses its field key, since JSON leaves out unexported fields: export it, or set it in Handle$`
 		return err
 	}},
 
@@ -360,7 +360,7 @@ var Resumes = []Case{
 		return err
 	}},
 	{Vote{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", Answer{Yes: true, by: "a"}) // want `this resume with stepped\.Answer loses by, since JSON leaves out unexported fields: export it, or set it in the workflow$`
+		_, err := workflow.Resume(ctx, "answer", Answer{Yes: true, by: "a"}) // want `this resume with stepped\.Answer loses its field by, since JSON leaves out unexported fields: export it, or set it in the workflow$`
 		return err
 	}},
 

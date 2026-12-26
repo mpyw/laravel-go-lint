@@ -3,7 +3,6 @@ a report shows another signature than the framework asks for
 Check: go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 9e12055a2de1..27803caca009 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
 @@ -72,7 +72,7 @@
@@ -12,6 +11,6 @@ index 9e12055a2de1..27803caca009 100644
  	{
 -		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation(args []string) console.Isolation",
 +		"Isolation", "([]string) go.laravel.com/console.Isolation", "Isolation() console.Isolation",
- 		"two runs of %s may overlap",
+ 		"%s has no --isolated option, so two runs may overlap",
  		func(sig *types.Signature) bool { return names(sig.Results(), "go.laravel.com/console.Isolation") },
  	},

@@ -864,7 +864,7 @@ A job is reported when all of these hold:
 
 #### A job that reads the logged-in user
 
-⚠️ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `auth.User` and `auth.Check` panic instead, so they have no report.
+⚠️ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `ListFor` gives it none. `auth.User` and `auth.Check` panic instead, so they have no report.
 
 <table>
 <thead>

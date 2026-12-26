@@ -3,15 +3,14 @@ a read that panics has no want
 Check: cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle
 
 diff --git a/testdata/auth/user/user.go b/testdata/auth/user/user.go
-index 550ba20a41c3..e7953d6477a0 100644
 --- a/testdata/auth/user/user.go
 +++ b/testdata/auth/user/user.go
 @@ -100,7 +100,7 @@
  // Reads are the cases that each read the user of a request.
  var Reads = []func(r *web.Request){
  	func(r *web.Request) {
--		auth.User[Team](r) // want `auth\.User\[user\.Team\] panics on every call, since a user\.Team can't log in: read the user as the type that auth\.Session logs in$`
+-		auth.User[Team](r) // want `auth\.User\[user\.Team\] panics on every call, since a user\.Team can't log in: read the user as the type that auth\.Session or auth\.Via logs in$`
 +		auth.User[Team](r)
  	},
  	func(r *web.Request) {
- 		r.User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since a user\.Team can't log in: read the user as the type that auth\.Session logs in$`
+ 		r.User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since a user\.Team can't log in: read the user as the type that auth\.Session or auth\.Via logs in$`

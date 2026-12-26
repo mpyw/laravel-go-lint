@@ -254,7 +254,7 @@ A search matches text only, so a number needs another tag, and the model a text 
 ```
 
 </td>
-<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (declare it so)</code></td>
+<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -278,7 +278,7 @@ A search matches text only, so a number needs another tag, and the model a text 
 ```
 
 </td>
-<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (declare it so)</code></td>
+<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -300,7 +300,7 @@ A search matches text only, so a number needs another tag, and the model a text 
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (declare it so)</code></td>
+<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -327,7 +327,7 @@ A search matches text only, so a number needs another tag, and the model a text 
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (declare it so)</code></td>
+<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (change it to this signature)</code></td>
 </tr>
 <tr>
 <td>
@@ -351,7 +351,7 @@ A search matches text only, so a number needs another tag, and the model a text 
 ```
 
 </td>
-<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (declare it so)</code></td>
+<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (change it to this signature)</code></td>
 </tr>
 </tbody>
 </table>

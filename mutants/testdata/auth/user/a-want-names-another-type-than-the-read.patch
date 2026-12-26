@@ -3,15 +3,14 @@ a want names another type than the read
 Check: cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle
 
 diff --git a/testdata/auth/user/user.go b/testdata/auth/user/user.go
-index 550ba20a41c3..405a5a246006 100644
 --- a/testdata/auth/user/user.go
 +++ b/testdata/auth/user/user.go
 @@ -157,7 +157,7 @@
- 		auth.User[*Numbered](r) // want `auth\.User\[\*user\.Numbered\] panics on every call, since a \*user\.Numbered can't log in: read the user as the type that auth\.Session logs in$`
+ 		auth.User[*Numbered](r) // want `auth\.User\[\*user\.Numbered\] panics on every call, since a \*user\.Numbered can't log in: read the user as the type that auth\.Session or auth\.Via logs in$`
  	},
  	func(r *web.Request) {
--		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[int\]\] panics on every call, since a user\.Box\[int\] can't log in: read the user as the type that auth\.Session logs in$`
-+		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[string\]\] panics on every call, since a user\.Box\[int\] can't log in: read the user as the type that auth\.Session logs in$`
+-		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[int\]\] panics on every call, since a user\.Box\[int\] can't log in: read the user as the type that auth\.Session or auth\.Via logs in$`
++		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[string\]\] panics on every call, since a user\.Box\[int\] can't log in: read the user as the type that auth\.Session or auth\.Via logs in$`
  	},
  	func(r *web.Request) {
- 		(Guest{r}).User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since a user\.Team can't log in: read the user as the type that auth\.Session logs in$`
+ 		(Guest{r}).User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since a user\.Team can't log in: read the user as the type that auth\.Session or auth\.Via logs in$`

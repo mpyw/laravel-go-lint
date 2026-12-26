@@ -71,11 +71,11 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}
 	switch {
 	case read&rule.reads != 0 && limit.Path != "":
-		format += because("%s is %s and %s %s", c.fieldsFix(held, field, limit))
+		format += because("it can't compare %s, %s, with %s, %s", c.fieldsFix(held, field, limit))
 		args = append(args, field.Path, article(value), limit.Path, article(limited))
 	case read&rule.reads != 0:
 		_, call := c.built(e)
-		format += because("%s is %s, not %s", limitFix(name, held, call.Args[0]))
+		format += because("it can't compare %s, %s, with %s", limitFix(name, held, call.Args[0]))
 		args = append(args, field.Path, article(value), article(limited))
 	case name == "DateFormat" && read != 0:
 		format += because("the field is %s, not text", "remove the rule")
@@ -114,7 +114,7 @@ func (c *check) fieldsFix(held form.Dates, field, limit *form.Field) string {
 		return ""
 	}
 
-	return "give both one type"
+	return "make both a date.Date, or both a time.Time"
 }
 
 // limitFix says how the rule of that name can compare its field with limit, the value of a

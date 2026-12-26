@@ -1085,5 +1085,5 @@ func dueEveryMinute(_ *types.Info, st state, calls []*ast.CallExpr, _ [5]string)
 		on = "each of its Days"
 	}
 
-	return day, fmt.Sprintf(`the task %s runs every minute of %s, since %s picks no time: add one, such as At("08:00")`, st.name.v, on, name), true
+	return day, fmt.Sprintf(`the task %s runs every minute of %s, since %s picks no time: add one, such as At("08:00"), or call EveryMinute if you mean each minute`, st.name.v, on, name), true
 }

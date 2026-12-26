@@ -106,7 +106,7 @@ var Cases = []Case{
 		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
 			regexp.MustCompile(`^https://.*-example\.com$`),        // want `https://evil-example\.com can read your answers too, since this pattern lets any name stand before -example\.com$`
 			regexp.MustCompile(`^https?://.*\.example\.com:?.*$`),  // want `https://a\.example\.com\.evil\.test can read your answers too, since the host may go on before the \$ of this pattern$`
-			regexp.MustCompile(`^https://.*example\.com(:3000)?$`), // want `https://evil-example\.com can read your answers too, since this pattern needs no \\\. before example\.com: write \^https://\(\[\^/\]\+\\\.\)\?example\\\.com\(:3000\)\?\$$`
+			regexp.MustCompile(`^https://.*example\.com(:3000)?$`), // want `https://evil-example\.com can read your answers too, since this pattern doesn't require a \\\. before example\.com: write \^https://\(\[\^/\]\+\\\.\)\?example\\\.com\(:3000\)\?\$$`
 		}})
 	},
 	func(s *web.Stack) {
@@ -127,7 +127,7 @@ var Cases = []Case{
 	func(s *web.Stack) {
 		// A part that isn't written out holds the name of the site, so there is no advice.
 		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
-			regexp.MustCompile(`^https://[a-z0-9-]*example\.co\.uk$`), // want `https://evil-example\.co\.uk can read your answers too, since this pattern needs no \\\. before example\.co\.uk$`
+			regexp.MustCompile(`^https://[a-z0-9-]*example\.co\.uk$`), // want `https://evil-example\.co\.uk can read your answers too, since this pattern doesn't require a \\\. before example\.co\.uk$`
 			regexp.MustCompile(`^https://.*-example\.co\.uk$`),        // want `https://evil-example\.co\.uk can read your answers too, since this pattern lets any name stand before -example\.co\.uk$`
 			regexp.MustCompile(`^https://[\w.-]*example\.co\.uk`),     // want `https://example\.co\.uk\.evil\.test can read your answers too, since no \$ ends the match of this pattern$`
 			regexp.MustCompile(`^https://.*?example\.me\.uk`),         // want `https://aexample\.me\.uk\.evil\.test can read your answers too, since no \$ ends the match of this pattern$`
@@ -137,10 +137,10 @@ var Cases = []Case{
 	func(s *web.Stack) {
 		// More patterns that let other sites in.
 		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
-			regexp.MustCompile(`^.*example\.com$`),                     // want `https://evil-example\.com can read your answers too, since this pattern needs no \\\. before example\.com: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`
-			regexp.MustCompile(`^(https?://[^/]+)?example\.com$`),      // want `https://evil-example\.com can read your answers too, since this pattern needs no \\\. before example\.com$`
-			regexp.MustCompile(`^https://[a-z]*example\.com$`),         // want `https://evilexample\.com can read your answers too, since this pattern needs no \\\. before example\.com$`
-			regexp.MustCompile(`^https://.*example\.com$`),             // want `https://evil-example\.com can read your answers too, since this pattern needs no \\\. before example\.com: write \^https://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`
+			regexp.MustCompile(`^.*example\.com$`),                     // want `https://evil-example\.com can read your answers too, since this pattern doesn't require a \\\. before example\.com: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`
+			regexp.MustCompile(`^(https?://[^/]+)?example\.com$`),      // want `https://evil-example\.com can read your answers too, since this pattern doesn't require a \\\. before example\.com$`
+			regexp.MustCompile(`^https://[a-z]*example\.com$`),         // want `https://evilexample\.com can read your answers too, since this pattern doesn't require a \\\. before example\.com$`
+			regexp.MustCompile(`^https://.*example\.com$`),             // want `https://evil-example\.com can read your answers too, since this pattern doesn't require a \\\. before example\.com: write \^https://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`
 			regexp.MustCompile(`.example.com$`),                        // want `https://evil-example\.com can read your answers too, since no \^ starts the match of this pattern$`
 			regexp.MustCompile(`.*example.com`),                        // want `https://evil-example\.com can read your answers too, since no \^ starts the match of this pattern: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`
 			regexp.MustCompile(`app.example.com`),                      // want `https://app\.example\.com\.evil\.test can read your answers too, since no \$ ends the match of this pattern$`

@@ -3,12 +3,11 @@ a rule.DateFormat on any field is one on a date
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 8c22af793521..96f7ff1df6ca 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
 @@ -77,7 +77,7 @@
  		_, call := c.built(e)
- 		format += because("%s is %s, not %s", limitFix(name, held, call.Args[0]))
+ 		format += because("it can't compare %s, %s, with %s", limitFix(name, held, call.Args[0]))
  		args = append(args, field.Path, article(value), article(limited))
 -	case name == "DateFormat" && read != 0:
 +	case name == "DateFormat":

@@ -37,7 +37,7 @@ const (
 	equal   = "no row matches this, since %s" + cause + hash
 	differs = "every row with a %s matches this, since it" + cause + hash
 	// No hash keeps the order of the values.
-	ordered = "this compares the encrypted text of %s, which is another one each time it is encrypted"
+	ordered = "this compares encrypted text, not the values of %[1]s, since %[1]s" + cause
 	found   = "%s tries to create a row on each call, since %s" + cause + keyed + "look the row up by that"
 	unique  = "model.Unique accepts a value that is already taken, since %s" + cause + query
 	exists  = "model.Exists refuses every value, since %s" + cause + query

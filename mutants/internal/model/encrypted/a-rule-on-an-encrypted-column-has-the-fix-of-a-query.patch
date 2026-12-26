@@ -3,12 +3,11 @@ a rule on an encrypted column has the fix of a query
 Check: go test -count=1 ./modelcolumn
 
 diff --git a/internal/model/encrypted/encrypted.go b/internal/model/encrypted/encrypted.go
-index 78ac4294920d..5099c44949a3 100644
 --- a/internal/model/encrypted/encrypted.go
 +++ b/internal/model/encrypted/encrypted.go
 @@ -39,8 +39,8 @@
  	// No hash keeps the order of the values.
- 	ordered = "this compares the encrypted text of %s, which is another one each time it is encrypted"
+ 	ordered = "this compares encrypted text, not the values of %[1]s, since %[1]s" + cause
  	found   = "%s tries to create a row on each call, since %s" + cause + keyed + "look the row up by that"
 -	unique  = "model.Unique accepts a value that is already taken, since %s" + cause + query
 -	exists  = "model.Exists refuses every value, since %s" + cause + query

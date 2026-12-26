@@ -17,7 +17,7 @@ var Releases = []func(ctx context.Context) error{
 		if err := cache.Lock(Name, time.Minute).Block(ctx, time.Second); err != nil {
 			return err
 		}
-		defer cache.Lock(Name, time.Minute).Release(ctx) // want `^this Release never frees the lock, since this is another cache\.Lock than the one that acquired it: call Release on the lock that was acquired$`
+		defer cache.Lock(Name, time.Minute).Release(ctx) // want `^this Release never frees the lock, since this is another cache\.Lock than the one that acquired it: call Release on that one, or, in another process, on cache\.RestoreLock with its Owner$`
 
 		return idle(ctx)
 	},

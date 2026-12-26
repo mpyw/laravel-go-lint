@@ -320,7 +320,7 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^https://(\d+.)?example.com$`:      none,
 		`^https://www.example.co.jp$`:       ". in",
 		// A name that ends with the domain gets in.
-		`^https://.*example\.com$`: `needs no \.`,
+		`^https://.*example\.com$`: `doesn't require a \.`,
 		// These let in what they say, or what no advice here would mend.
 		`^https://app\.example\.com$`:              silent,
 		`^https://example.com$`:                    silent,
@@ -339,8 +339,8 @@ func TestAdviceLetsInTheMeantOriginsOnly(t *testing.T) {
 		`^\Qhttps://a.com`:                       none,
 		`^https://app\.example\.com$|^https?://`: silent,
 		// The pattern names its ports.
-		`^https://.*example\.com(:3000)?$`:        `needs no \.`,
-		`^https://.*example\.com(:(3000|8080))?$`: `needs no \.`,
+		`^https://.*example\.com(:3000)?$`:        `doesn't require a \.`,
+		`^https://.*example\.com(:(3000|8080))?$`: `doesn't require a \.`,
 		`^https://app\.example\.com(:3000)?`:      "$ ends",
 		`^https://app\.example\.com:3000.*`:       silent,
 		`^https://app\.example\.com.*$`:           "before the $",

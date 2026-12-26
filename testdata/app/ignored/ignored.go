@@ -36,7 +36,7 @@ func Commands() []laravel.Command {
 		Kept{&Pointed{}},
 		&Kept{&Pointed{}},
 		&Pointed{},
-		Pointed{}, // want `ignored\.Pointed has none of its options, since its Flags method has a pointer receiver and the command is a value: list a \*ignored\.Pointed$` `ignored\.Pointed accepts no arguments, since its Arguments method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `two runs of ignored\.Pointed may overlap, since its Isolation method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed traps no signal, since its Signals method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed has no alias, since its Aliases method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed has one trace span for its whole run, since its LongRunning method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `no tick runs while ignored\.Pointed does, since its WithTicks method has a pointer receiver and the command is a value: list a \*ignored\.Pointed`
+		Pointed{}, // want `ignored\.Pointed has none of its options, since its Flags method has a pointer receiver and the command is a value: list a \*ignored\.Pointed$` `ignored\.Pointed accepts no arguments, since its Arguments method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed has no --isolated option, so two runs may overlap, since its Isolation method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed traps no signal, since its Signals method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `ignored\.Pointed has no alias, since its Aliases method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `no tick can run while ignored\.Pointed does, and one trace span covers its whole run, since its LongRunning method has a pointer receiver and the command is a value: list a \*ignored\.Pointed` `no tick runs while ignored\.Pointed does, since its WithTicks method has a pointer receiver and the command is a value: list a \*ignored\.Pointed`
 	}
 }
 
@@ -54,7 +54,7 @@ func (*Wrong) Arguments() []string { // want `ignored\.Wrong accepts no argument
 }
 
 // Isolation doesn't take the arguments.
-func (Wrong) Isolation() console.Isolation { // want `two runs of ignored\.Wrong may overlap, since its Isolation method has the wrong signature: declare it as Isolation\(args \[\]string\) console\.Isolation$`
+func (Wrong) Isolation() console.Isolation { // want `ignored\.Wrong has no --isolated option, so two runs may overlap, since its Isolation method has the wrong signature: declare it as Isolation\(args \[\]string\) console\.Isolation$`
 	called.Note("Isolation")
 
 	return console.Isolation{}
@@ -75,7 +75,7 @@ func (*Wrong) Aliases() ([]string, error) { // want `ignored\.Wrong has no alias
 }
 
 // LongRunning gives an error too.
-func (*Wrong) LongRunning() (bool, error) { // want `ignored\.Wrong has one trace span for its whole run, since its LongRunning method has the wrong signature: declare it as LongRunning\(\) bool$`
+func (*Wrong) LongRunning() (bool, error) { // want `no tick can run while ignored\.Wrong does, and one trace span covers its whole run, since its LongRunning method has the wrong signature: declare it as LongRunning\(\) bool$`
 	called.Note("LongRunning")
 
 	return true, nil
@@ -102,7 +102,7 @@ func (Bare) Arguments() laravel.Argument { // want `ignored\.Bare accepts no arg
 }
 
 // Isolation takes any number of arguments, which isn't one slice of them.
-func (Bare) Isolation(...string) console.Isolation { // want `two runs of ignored\.Bare may overlap, since its Isolation method has the wrong signature: declare it as Isolation\(args \[\]string\) console\.Isolation`
+func (Bare) Isolation(...string) console.Isolation { // want `ignored\.Bare has no --isolated option, so two runs may overlap, since its Isolation method has the wrong signature: declare it as Isolation\(args \[\]string\) console\.Isolation`
 	called.Note("Isolation")
 
 	return console.Isolation{}
@@ -123,7 +123,7 @@ func (Bare) Aliases() string { // want `ignored\.Bare has no alias, since its Al
 }
 
 // LongRunning marks the command.
-func (Bare) LongRunning() { called.Note("LongRunning") } // want `ignored\.Bare has one trace span for its whole run, since its LongRunning method has the wrong signature: declare it as LongRunning\(\) bool`
+func (Bare) LongRunning() { called.Note("LongRunning") } // want `no tick can run while ignored\.Bare does, and one trace span covers its whole run, since its LongRunning method has the wrong signature: declare it as LongRunning\(\) bool`
 
 // WithTicks marks the command.
 func (Bare) WithTicks() { called.Note("WithTicks") } // want `no tick runs while ignored\.Bare does, since its WithTicks method has the wrong signature: declare it as WithTicks\(\) bool`

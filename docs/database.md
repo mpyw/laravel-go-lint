@@ -659,7 +659,7 @@ These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `Se
 ```
 
 </td>
-<td><code>this query fails, or misses id on SQLite, since this SQL has 1 ? outside quotes for 2 values: write a ? for id</code></td>
+<td><code>this query fails, or misses id on SQLite, since this SQL has 1 ? outside quotes for 2 values: write a ? for id, or remove id</code></td>
 </tr>
 <tr>
 <td>
@@ -671,7 +671,7 @@ These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `Se
 ```
 
 </td>
-<td><code>this query fails, or misses name on SQLite, since this SQL has 0 ? outside quotes for 1 values: write a ? for name</code></td>
+<td><code>this query fails, or misses name on SQLite, since this SQL has 0 ? outside quotes for 1 values: write a ? for name, or remove name</code></td>
 </tr>
 </tbody>
 </table>
@@ -781,7 +781,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>a failed query looks like the end of the rows, since this loop drops the error of Cursor: write for user, err := range, and return err when it isn't nil</code></td>
+<td><code>a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Cursor: write for user, err := range, and return err when it isn't nil</code></td>
 </tr>
 <tr>
 <td>
@@ -797,7 +797,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>a failed query looks like the end of the rows, since this loop drops the error of Chunk: write for _, err := range, and return err when it isn't nil</code></td>
+<td><code>a failed query runs this loop one last time with an empty value, and then ends it as if it were done, since the loop drops the error of Chunk: write for _, err := range, and return err when it isn't nil</code></td>
 </tr>
 </tbody>
 </table>
