@@ -2489,7 +2489,7 @@
 <p class="admonition-title">Note</p>
 <p>Before it parses the fields, <code>Check</code> checks the task's kind and options, in this order: a function needs a name, only commands, programs, and shell scripts send output to a file, only jobs take <code>OnQueue</code> and <code>OnConnection</code>, a command can't be one of the scheduler's own, whose first word starts with <code>schedule:</code>, and a command must be one the application registers. The analyzer reports all but the last. It reports a kind check at the call that last wrote the name, the output, or the queue (else the connection), and the scheduler's command at <code>Command</code>. When a command isn't registered, <code>Check</code> fails with <code>the application has no command named</code> before it parses the fields, and the analyzer's report of a field is the problem <code>Check</code> gives once the command is registered.</p>
 </div>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go"><code>testdata/schedule/cron</code></a>. The oracle runs each case on the framework and holds <code>Check</code>'s error to the report.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/cron/cron.go"><code>testdata/schedule/cron</code></a>. The oracle runs each case on the framework and holds <code>Check</code>'s error to the report.</p>
 <h4 id="tasks-that-never-run">Tasks that never run<a class="headerlink" href="#tasks-that-never-run" title="Permanent link">&para;</a></h4>
 <p>Two mistakes pass <code>Check</code>, so the application boots, and the task does nothing. The reports are in the analyzer's own words.</p>
 <p>A day that no year has, such as February 30, is never due. <code>schedule:list</code> shows that the task has no next run, and nothing else says so. The day of the month and the month must both match, unless the day of the week is restricted too.</p>
@@ -2890,7 +2890,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/unsure.go"><code>unsure.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/receiver.go"><code>receiver.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/later.go"><code>later.go</code></a>, and the kinds and options in <code>Kinds</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go"><code>cron.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/cron/unsure.go"><code>unsure.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/cron/receiver.go"><code>receiver.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/cron/later.go"><code>later.go</code></a>, and the kinds and options in <code>Kinds</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/cron/cron.go"><code>cron.go</code></a>.</p>
 <p>On a tick, where <code>run</code>, <code>name</code>, <code>every</code>, and <code>more</code> are variables:</p>
 <table>
 <thead>
@@ -3003,7 +3003,7 @@
 </table>
 
 <p>A tick with an index, as in <code>1: {...}</code>, isn't read, and neither are the ticks that an index leaves out, which have no name. A <code>Run</code> that is a call, a conversion, or a generic function with its type argument, as <code>work[int]</code>, isn't read either.</p>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go"><code>tick.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/unsure.go"><code>unsure.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/tick/tick.go"><code>tick.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/tick/unsure.go"><code>unsure.go</code></a>.</p>
 <p>On a call of <code>go.laravel.com/task</code>, where <code>limit</code> and <code>fns</code> are variables:</p>
 <table>
 <thead>
@@ -3042,7 +3042,7 @@
 </table>
 
 <p>A call whose arguments are one call of several results, as in <code>task.Map(args())</code>, isn't read either.</p>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/task.go"><code>task.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/imports.go"><code>imports.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/unsure.go"><code>unsure.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/task/task.go"><code>task.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/task/imports.go"><code>imports.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/task/unsure.go"><code>unsure.go</code></a>.</p>
 <p>On a task that never runs or starts:</p>
 <table>
 <thead>
@@ -3088,7 +3088,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/never/never.go"><code>never</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/commandline/commandline.go"><code>commandline</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/never/never.go"><code>never</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/schedule/commandline/commandline.go"><code>commandline</code></a>.</p>
 
 
 

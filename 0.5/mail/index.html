@@ -2857,7 +2857,7 @@
 
 <p>Messages returned beside an error in a variable, as in <code>return messages, err</code>, aren't checked, also when the error is nil. The framework drops them when it isn't.</p>
 <p>A channel of your own that sends a <code>*sms.Text</code> or a <code>*slack.Message</code> is seen only in the package of the notification. With one in another package, the report on such a pointer is wrong. A notifier that a program makes itself, with <code>notification.New</code>, is taken to have the channels of the application.</p>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/channel.go"><code>channel.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/unsure.go"><code>unsure.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ownchannel/ownchannel.go"><code>ownchannel.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ondemand/ondemand.go"><code>ondemand.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/event/channel/channel.go"><code>channel.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/event/channel/unsure.go"><code>unsure.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/event/ownchannel/ownchannel.go"><code>ownchannel.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/event/ondemand/ondemand.go"><code>ondemand.go</code></a>.</p>
 <h3 id="silent-cases-of-queuemessage">Silent cases of <code>queuemessage</code><a class="headerlink" href="#silent-cases-of-queuemessage" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2886,7 +2886,7 @@
 </tbody>
 </table>
 
-<p>A file of a test has no report. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/delayed/delayed.go"><code>delayed.go</code></a>.</p>
+<p>A file of a test has no report. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/event/delayed/delayed.go"><code>delayed.go</code></a>.</p>
 <h3 id="silent-cases-of-slackaction">Silent cases of <code>slackaction</code><a class="headerlink" href="#silent-cases-of-slackaction" title="Permanent link">&para;</a></h3>
 <p>One list that can't be read silences each report of the application: the action may be in it. A list is read when it is written in the options, in a call of <code>Registrar.SlackActions</code>, or as a variable of a package that nothing changes.</p>
 <table>

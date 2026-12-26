@@ -3155,7 +3155,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/path.go"><code>path.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/unsure.go"><code>unsure.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/path/path.go"><code>path.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/path/unsure.go"><code>unsure.go</code></a>.</p>
 <p>On two routes:</p>
 <table>
 <thead>
@@ -3262,7 +3262,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go"><code>conflict.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go"><code>table.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/unsure.go"><code>unsure.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/conflict/conflict.go"><code>conflict.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/table/table.go"><code>table.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/table/unsure.go"><code>unsure.go</code></a>.</p>
 <p>On a constraint:</p>
 <table>
 <thead>
@@ -3330,7 +3330,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go"><code>constraint.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go"><code>pattern.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/unsure.go"><code>unsure.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/constraint/constraint.go"><code>constraint.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/constraint/pattern.go"><code>pattern.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/constraint/unsure.go"><code>unsure.go</code></a>.</p>
 <p>On a parameter that a handler reads:</p>
 <table>
 <thead>
@@ -3441,7 +3441,7 @@
 </tbody>
 </table>
 
-<p>The API routes of a package, which it gives to <code>app.API</code>, aren't checked either: the application sets their prefix. Nor are those of an application whose package sets <code>APIPrefix</code> after the <code>laravel.Routes</code>. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handled.go"><code>handled.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/handlers.go"><code>handlers.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/handled/mounts/mounts.go"><code>mounts.go</code></a>.</p>
+<p>The API routes of a package, which it gives to <code>app.API</code>, aren't checked either: the application sets their prefix. Nor are those of an application whose package sets <code>APIPrefix</code> after the <code>laravel.Routes</code>. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/handled/handled.go"><code>handled.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/handled/handlers.go"><code>handlers.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/handled/mounts/mounts.go"><code>mounts.go</code></a>.</p>
 <table>
 <thead>
 <tr><th>Code</th><th>Why it isn't checked</th></tr>
@@ -3582,7 +3582,7 @@
 <li>the only application with the route is built in a test, and the call isn't in one,</li>
 <li>the call is a method of a <code>*urls.Generator</code>, which has routes of its own.</li>
 </ul>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go"><code>params.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go"><code>unsure.go</code></a>, and those of the parameters that a route needs in <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named"><code>named</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/params/params.go"><code>params.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.5.x/testdata/route/params/unsure.go"><code>unsure.go</code></a>, and those of the parameters that a route needs in <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named"><code>named</code></a>.</p>
 
 
 
