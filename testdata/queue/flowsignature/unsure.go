@@ -6,18 +6,6 @@ import (
 	"go.laravel.com/workflow"
 )
 
-// Named has a name that takes a language, which may be for something else.
-type Named struct{}
-
-// Handle runs the workflow.
-func (Named) Handle(*workflow.Run) error { return nil }
-
-// WorkflowName names the workflow for a reader.
-func (Named) WorkflowName(language string) string { return language }
-
-// WorkflowOptions lists what a reader can choose.
-func (Named) WorkflowOptions() []string { return nil }
-
 // Send is a job, whose options a workflow doesn't have.
 type Send struct{}
 

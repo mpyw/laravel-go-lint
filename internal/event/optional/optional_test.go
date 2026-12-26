@@ -2,6 +2,7 @@ package optional
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/types"
 	"maps"
 	"slices"
@@ -44,11 +45,39 @@ func TestMethodsAreTheFrameworks(t *testing.T) {
 		}
 	}
 	want := map[string]string{}
-	for _, m := range append([]method{broadcasts, atDispatch, shouldQueue}, shaping...) {
+	for _, m := range append([]method{broadcasts, atDispatch, shouldQueue}, checked...) {
 		want[m.name] = m.signature()
 	}
 	if !maps.Equal(got, want) {
 		t.Errorf("the framework asks for the methods %v, but the lists are %v", got, want)
+	}
+}
+
+// TestTheCheckedMethodsAreTheFrameworks compares them, in their order and as a report
+// writes them, with the list that a broadcaster reads.
+func TestTheCheckedMethodsAreTheFrameworks(t *testing.T) {
+	broadcast := framework.Root(t).Imports["go.laravel.com/broadcast"]
+	var got []string
+	for _, f := range broadcast.Syntax {
+		ast.Inspect(f, func(n ast.Node) bool {
+			spec, ok := n.(*ast.ValueSpec)
+			if !ok || spec.Names[0].Name != "optionalBroadcastMethods" {
+				return true
+			}
+			for _, element := range spec.Values[0].(*ast.CompositeLit).Elts {
+				fields := element.(*ast.CompositeLit).Elts
+				got = append(got, constant.StringVal(broadcast.TypesInfo.Types[fields[len(fields)-1]].Value))
+			}
+
+			return false
+		})
+	}
+	var want []string
+	for _, m := range checked {
+		want = append(want, m.source())
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("a broadcaster checks %q, but the list is %q", got, want)
 	}
 }
 

@@ -1,7 +1,7 @@
 // Package replayed reports the mail and the texts that a workflow's Handle sends outside a
 // step and before a run.Sleep. Each advance of a run calls Handle from the top, and only the
 // operations of the run are remembered (workflow/run.go:42-52), so the advance that goes on
-// after the sleep sends them again. Line numbers are those of go.laravel.com v0.5.0.
+// after the sleep sends them again. Line numbers are those of go.laravel.com v0.6.0.
 //
 // A send with nothing to send returns an error (mail/mail.go:530, mail/queue.go:132,
 // sms/message.go:54), so one whose error Handle returns either sends again or fails the

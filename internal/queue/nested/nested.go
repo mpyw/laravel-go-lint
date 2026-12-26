@@ -2,7 +2,7 @@
 // takes none: a chain in a chain, a batch in a batch, and either as a job. A dispatch
 // returns the error at once. A running job that adds one gets no error, and fails once its
 // Handle method is done, so its work runs again on each try. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package nested
 
 import (

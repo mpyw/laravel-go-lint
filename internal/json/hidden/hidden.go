@@ -2,7 +2,7 @@
 // JSON leaves out for their tag json:"-", such as a password. A field that holds a model is
 // stored whole, as JSON, unless a job's field is tagged queue:"model". So in the worker the
 // column has its zero value: code that reads it gets nothing, and model.Save writes that
-// over the row's. Nothing fails. Line numbers are those of go.laravel.com v0.5.0.
+// over the row's. Nothing fails. Line numbers are those of go.laravel.com v0.6.0.
 package hidden
 
 import (

@@ -1,5 +1,5 @@
 // Package placement reports an email, a text message, or a notification that is given a
-// delay, a queue, or a queue connection, and is then sent at once. Only Queue and the
+// delay, a queue, a queue connection, or tries of its own, and is then sent at once. Only Queue and the
 // methods like it read them. The framework says nothing.
 package placement
 
@@ -25,10 +25,10 @@ var senders = map[string]string{
 	"go.laravel.com/sms":          "this text message",
 }
 
-// setters are the methods that place a message on the queue. Package notification has
-// functions of these names too.
+// setters are the methods that say how the queue sends a message. Package notification has
+// functions of these names too, and only package mail has Backoff and Tries.
 // TestOnlyTheQueueReadsThePlacement finds them in the framework's source.
-var setters = []string{"Delay", "OnConnection", "OnQueue"}
+var setters = []string{"Backoff", "Delay", "OnConnection", "OnQueue", "Tries"}
 
 // Run reports each call that sends a message at once after a call of a setter in the
 // same chain. A test may do so on purpose, so it has no report.
@@ -63,7 +63,7 @@ func sending(info *types.Info, call *ast.CallExpr) *types.Func {
 }
 
 // placed names the setters that the chain of calls e calls, in their order. One that is
-// given a zero sets nothing.
+// given a zero, or nothing, sets nothing. A Backoff of zero is a wait of no time.
 func placed(info *types.Info, e ast.Expr) (names []string) {
 	for {
 		call, ok := ast.Unparen(e).(*ast.CallExpr)
@@ -74,7 +74,7 @@ func placed(info *types.Info, e ast.Expr) (names []string) {
 		if fn == nil {
 			break
 		}
-		if slices.Contains(setters, fn.Name()) && !zero(info.Types[call.Args[0]].Value) {
+		if slices.Contains(setters, fn.Name()) && len(call.Args) > 0 && (fn.Name() == "Backoff" || !zero(info.Types[call.Args[0]].Value)) {
 			names = append(names, fn.Name())
 		}
 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)

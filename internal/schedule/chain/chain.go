@@ -863,7 +863,7 @@ func opsOf(a args, call *ast.CallExpr) ([]op, bool) {
 }
 
 // The reports below are of a task that Check accepts, and that is due at other times than
-// its chain reads, so their words are ours. Line numbers are those of go.laravel.com v0.5.0.
+// its chain reads, so their words are ours. Line numbers are those of go.laravel.com v0.6.0.
 
 // dueWeekdayMethods are the methods that pick a day of the week.
 var dueWeekdayMethods = []string{

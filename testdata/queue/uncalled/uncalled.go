@@ -1,12 +1,11 @@
-// Package uncalled holds the cases of the optional methods of a workflow. Each
-// notes its call.
+// Package uncalled holds the cases of the optional methods of a workflow that only its
+// pointer has. Each notes its call.
 package uncalled
 
 import (
 	"context"
 	"errors"
 
-	"go.laravel.com"
 	"go.laravel.com/workflow"
 
 	"example.com/app/queue/shared"
@@ -111,12 +110,24 @@ func (Embedding) Handle(*workflow.Run) error { return ErrTried }
 // Handle runs the workflow.
 func (Linking) Handle(*workflow.Run) error { return ErrTried }
 
-// These have the options of a workflow that is given in another way.
-type (
-	Chunk[T any] struct{ Value T }
-	Listed       struct{}
-	Packaged     struct{}
-)
+// A Renamed has methods with other signatures on its pointer, and one that reflect doesn't
+// list.
+type Renamed struct{}
+
+// Handle runs the workflow.
+func (Renamed) Handle(*workflow.Run) error { return nil }
+
+// WorkflowName has a type parameter.
+func (*Renamed) WorkflowName[T any]() string { return "renamed" }
+
+// WorkflowOptions returns something else.
+func (*Renamed) WorkflowOptions() []string { return nil }
+
+// Failed takes no context.
+func (*Renamed) Failed(error) error { return nil }
+
+// A Chunk is generic.
+type Chunk[T any] struct{ Value T }
 
 // Handle runs the workflow.
 func (Chunk[T]) Handle(*workflow.Run) error { return ErrTried }
@@ -128,26 +139,6 @@ func (*Chunk[T]) WorkflowOptions() workflow.Options {
 	return workflow.Options{Queue: "slow"}
 }
 
-// Handle runs the workflow.
-func (Listed) Handle(*workflow.Run) error { return ErrTried }
-
-// WorkflowName names the workflow.
-func (*Listed) WorkflowName() string {
-	shared.Call("WorkflowName")
-
-	return "listed"
-}
-
-// Handle runs the workflow.
-func (Packaged) Handle(*workflow.Run) error { return ErrTried }
-
-// Failed is told of the failure.
-func (*Packaged) Failed(context.Context, error) error {
-	shared.Call("Failed")
-
-	return nil
-}
-
 // A Case starts a workflow.
 type Case struct {
 	// Workflow is what laravel.Options.Workflows has.
@@ -155,26 +146,31 @@ type Case struct {
 	Run      func(ctx context.Context) error
 }
 
-// Starts are the cases of the workflows that are started.
+// Starts are the cases of the workflows that are started. Each of those with a report
+// fails on an application that doesn't know the workflow, and none that lists it boots.
 var Starts = []Case{
 	{Order{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Order{ID: 1}) // want `uncalled\.Order is stored under the name of its type, since its WorkflowName method has a pointer receiver and the workflow is a value: give the method a value receiver$` `uncalled\.Order runs with the default options, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver` `nothing of its own runs when uncalled\.Order fails for good, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
+		_, err := workflow.Start(ctx, Order{ID: 1}) // want `every start of uncalled\.Order fails, since its WorkflowName method has a pointer receiver and the workflow is a value: give the method a value receiver$` `every start of uncalled\.Order fails, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver` `every start of uncalled\.Order fails, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
 		return err
 	}},
 	{Mixed{}, func(ctx context.Context) error {
-		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{}) // want `nothing of its own runs when uncalled\.Mixed fails for good, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
+		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{}) // want `every start of uncalled\.Mixed fails, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
 		return err
 	}},
 	{Embedding{}, func(ctx context.Context) error {
-		_, err := workflow.OnQueue("high").Start(ctx, Embedding{}) // want `uncalled\.Embedding runs with the default options, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the WorkflowOptions method of uncalled\.Slow a value receiver$`
+		_, err := workflow.OnQueue("high").Start(ctx, Embedding{}) // want `every start of uncalled\.Embedding fails, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the WorkflowOptions method of uncalled\.Slow a value receiver$`
 		return err
 	}},
 	{Chunk[int]{}, func(ctx context.Context) error {
-		_, err := workflow.OnQueue("high").StartOnce(ctx, "chunks.1", Chunk[int]{}) // want `uncalled\.Chunk\[int\] runs with the default options, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver`
+		_, err := workflow.OnQueue("high").StartOnce(ctx, "chunks.1", Chunk[int]{}) // want `every start of uncalled\.Chunk\[int\] fails, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver`
 		return err
 	}},
 	{shared.Remind{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, shared.Remind{}) // want `shared\.Remind runs with the default options, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver`
+		_, err := workflow.Start(ctx, shared.Remind{}) // want `every start of shared\.Remind fails, since its WorkflowOptions method has a pointer receiver and the workflow is a value: give the method a value receiver`
+		return err
+	}},
+	{Renamed{}, func(ctx context.Context) error {
+		_, err := workflow.Start(ctx, Renamed{}) // want `every start of uncalled\.Renamed fails, since its Failed method has a pointer receiver and the workflow is a value: declare it as Failed\(ctx context\.Context, err error\) error, with a value receiver$` `every start of uncalled\.Renamed fails, since its WorkflowOptions method has a pointer receiver and the workflow is a value: declare it as WorkflowOptions\(\) workflow\.Options, with a value receiver$`
 		return err
 	}},
 
@@ -198,36 +194,5 @@ var Starts = []Case{
 	{&Mixed{}, func(ctx context.Context) error {
 		_, err := workflow.Start(ctx, &Mixed{})
 		return err
-	}},
-}
-
-// A List gives an application a workflow without a start.
-type List struct {
-	Workflow any
-	Options  func() laravel.Options
-}
-
-type register func(*laravel.Registrar)
-
-func (r register) Register(app *laravel.Registrar) error {
-	r(app)
-
-	return nil
-}
-
-func packaged(r register) laravel.Options {
-	return laravel.Options{Packages: []laravel.Package{r}}
-}
-
-// Lists are the cases of the workflows that are listed.
-var Lists = []List{
-	{Listed{}, func() laravel.Options {
-		return laravel.Options{Workflows: []any{Listed{}}} // want `uncalled\.Listed is stored under the name of its type, since its WorkflowName method has a pointer receiver and the workflow is a value: give the method a value receiver`
-	}},
-	{Packaged{}, func() laravel.Options { return packaged(func(app *laravel.Registrar) { app.Workflows(Packaged{}) }) }}, // want `nothing of its own runs when uncalled\.Packaged fails for good, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
-	{Kept{}, func() laravel.Options { return laravel.Options{Workflows: []any{Kept{}}} }},
-	{&Listed{}, func() laravel.Options { return laravel.Options{Workflows: []any{&Listed{}}} }},
-	{&Packaged{}, func() laravel.Options {
-		return packaged(func(app *laravel.Registrar) { app.Workflows(&Packaged{}) })
 	}},
 }

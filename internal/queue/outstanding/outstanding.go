@@ -1,6 +1,6 @@
 // Package outstanding reports the operations of a workflow that fail the run while a task
 // of run.Go is outstanding, since no Wait has collected it: a sleep without a name, and a
-// token that the run generates. Line numbers are those of go.laravel.com v0.5.0.
+// token that the run generates. Line numbers are those of go.laravel.com v0.6.0.
 package outstanding
 
 import (

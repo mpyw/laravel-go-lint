@@ -1,24 +1,23 @@
-// Package optional reports the optional methods of an event, such as BroadcastWith,
-// that the framework never calls: it asserts the event to an interface with the
-// method, which fails for another signature, and for a value whose method has a
-// pointer receiver. The framework says nothing, and does what it does for an event
-// without the method. The same goes for the ShouldQueue method of a queued
-// listener's job.
+// Package optional reports the optional methods of an event that the framework doesn't
+// take for its own: those with another signature, and those of a value that have a
+// pointer receiver. A broadcaster refuses an event with such a BroadcastWith, or another of
+// its methods, in the framework's words. It says nothing of BroadcastOn, of AtDispatch, and
+// of the ShouldQueue method of a queued listener's job, and does what it does without the
+// method.
 package optional
 
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/inspect"
-	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
-	"github.com/mpyw/laravel-go-lint/internal/json/encode"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
@@ -29,10 +28,11 @@ type method struct {
 	// results are the types that it returns, as jobtype.Signature writes them.
 	results string
 	// without is what the framework does without the method, with %s for the event, or for
-	// the job of a listener.
+	// the job of a listener. It is "" for one whose event the framework refuses.
 	without string
 	// mistaken reports whether a method of this name, with another signature, is one
-	// that was meant for the framework, and not for a purpose of its own.
+	// that was meant for the framework, and not for a purpose of its own. It is nil for
+	// one whose event the framework refuses, whatever the method is for.
 	mistaken func(sig *types.Signature) bool
 }
 
@@ -55,23 +55,19 @@ var atDispatch = method{"AtDispatch", "bool", "in a transaction, the listeners o
 }}
 
 // shouldQueue is read from the job of a queued listener (laravel/listen.go:153).
-var shouldQueue = method{"ShouldQueue", "bool", "%s is queued for every event", anySignature}
+var shouldQueue = method{"ShouldQueue", "bool", "%s is queued for every event", func(*types.Signature) bool { return true }}
 
-const payload = "BroadcastWith"
-
-// shaping are the methods of an event that is broadcast (broadcast/broadcast.go:436 to
-// :394, and :519). On such an event, their names have no other purpose.
-var shaping = []method{
-	{payload, "any", "the payload of %s is the event itself", anySignature},
-	{"BroadcastWhen", "bool", "%s is broadcast every time", anySignature},
-	{"BroadcastAs", "string", "%s is broadcast under the name of its type", anySignature},
-	{"BroadcastVia", "string", "%s doesn't choose its connection", anySignature},
-	{"BroadcastNow", "bool", "the broadcast of %s goes through the queue", anySignature},
-	{"BroadcastQueue", "string, string", "%s doesn't choose its queue", anySignature},
-	{"BroadcastProps", "any", "Inertia's live props get no values from %s", anySignature},
+// checked are the methods that a broadcaster checks before it broadcasts an event, in its
+// order (optionalBroadcastMethods, broadcast/broadcast.go:363).
+var checked = []method{
+	{name: "BroadcastAs", results: "string"},
+	{name: "BroadcastVia", results: "string"},
+	{name: "BroadcastWith", results: "any"},
+	{name: "BroadcastProps", results: "any"},
+	{name: "BroadcastWhen", results: "bool"},
+	{name: "BroadcastNow", results: "bool"},
+	{name: "BroadcastQueue", results: "string, string"},
 }
-
-func anySignature(*types.Signature) bool { return true }
 
 func returns(sig *types.Signature, is func(types.Type) bool) bool {
 	for v := range sig.Results().Variables() {
@@ -96,32 +92,18 @@ func (m method) source() string {
 	return m.name + "() " + results
 }
 
-// consequence is what the framework does without m of t. Without BroadcastWith, it
-// encodes the event itself, and refuses one that doesn't encode as an object
-// (broadcast/broadcast.go:552), so that no subscriber gets it.
-func (m method) consequence(t types.Type) string {
-	if m.name == payload && encode.Shows(t) {
-		return "every subscriber gets the whole %s"
-	}
-
-	return m.without
-}
-
 // words are those of a report on m of t, with the cause, and with what jobtype.Fix makes of
 // it and change.
 func (m method) words(pass *analysis.Pass, t types.Type, cause, it, change string) string {
 	return jobtype.Because(
-		fmt.Sprintf(m.consequence(t), given.Name(t))+", since "+cause,
+		fmt.Sprintf(m.without, given.Name(t))+", since "+cause,
 		jobtype.Fix(pass, t, m.name, m.source(), it, change),
 	)
 }
 
-// Run reports each optional method that the framework never calls: one with another
-// signature, where the type of a broadcast event declares it, and the others, and one
-// that the event has from a type that it embeds, at the
-// first event of their type that the package dispatches, or the first listener.
+// Run reports each optional method that isn't the framework's, at the first event of its
+// type that the package dispatches or broadcasts, or at the first listener.
 func Run(pass *analysis.Pass, events []given.Event, listeners []given.Listener) {
-	declared(pass)
 	var read typeutil.Map
 	// first reports whether m of t wasn't read yet. What is wrong with it is the same
 	// wherever a value of type t is.
@@ -137,11 +119,10 @@ func Run(pass *analysis.Pass, events []given.Event, listeners []given.Listener) 
 		return !seen
 	}
 	for _, e := range events {
-		for _, m := range shaping {
+		for _, m := range checked {
 			if isBroadcast(e.Type) && first(e.Type, m) {
-				reportReceiver(pass, e.Type, m, "event", e.At)
-				if !declaredByEvent(e.Type, m) {
-					reportSignature(pass, e.Type, m, e.At)
+				if words := m.refusal(e.Type); words != "" {
+					pass.ReportRangef(e.At, "%s", words)
 				}
 			}
 		}
@@ -165,33 +146,35 @@ func isBroadcast(t types.Type) bool {
 	return jobtype.Signature(t, broadcasts.name) == broadcasts.signature()
 }
 
-// declared reports each method of shaping that the package declares with another
-// signature, on a type that is broadcast, as a value or as a pointer.
-func declared(pass *analysis.Pass) {
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
-		decl := n.(*ast.FuncDecl)
-		if decl.Recv == nil {
-			return
-		}
-		for _, m := range shaping {
-			if m.name != decl.Name.Name {
-				continue
-			}
-			t := pass.TypesInfo.Defs[decl.Name].(*types.Func).Signature().Recv().Type()
-			if isBroadcast(jobtype.Addressed(t)) {
-				reportSignature(pass, t, m, decl.Name)
-			}
-		}
-	})
+// refusal is the error of a broadcaster for m of an event of type t, without its prefix
+// (checkEventMethods, broadcast/broadcast.go:381), or "" when it has none, or when a type
+// in it has a text that isn't known. A purpose that the package has for the method changes
+// nothing.
+func (m method) refusal(t types.Type) string {
+	switch jobtype.PointerSignature(t, m.name) {
+	case "":
+	case m.signature():
+		return schema.TypeWords("the "+m.name+" method of %s has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a *%s instead", t, t)
+	default:
+		t = types.NewPointer(t)
+	}
+	if signature := jobtype.Signature(t, m.name); signature == "" || signature == m.signature() {
+		return ""
+	}
+
+	return schema.TypeWords("the "+m.name+" method of %s has signature %s, so Laravel would ignore it: declare it as "+m.source(), t, expression(t, m.name))
 }
 
-// declaredByEvent reports whether the type that declares m of t is broadcast itself, so
-// that declared reports m there. Another type may only be embedded in events.
-func declaredByEvent(t types.Type, m method) bool {
-	fn := jobtype.Method(jobtype.Addressed(t), m.name)
+// expression is the type of the method expression of the method called name of t, which
+// reflect gives as the method's: a function that takes the receiver first.
+func expression(t types.Type, name string) types.Type {
+	sig := jobtype.Method(t, name).Signature()
+	params := []*types.Var{types.NewParam(token.NoPos, nil, "", t)}
+	for param := range sig.Params().Variables() {
+		params = append(params, param)
+	}
 
-	return fn != nil && isBroadcast(jobtype.Addressed(fn.Origin().Signature().Recv().Type()))
+	return types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
 }
 
 // reportReceiver reports m of t at at when a value of type t lacks it, since it has a

@@ -4,7 +4,7 @@
 // Handle that waits for a task of run.Go ends too (:575-577), and so does one that reaches
 // another operation (:841-844). One that does neither returns, and the run is completed
 // (workflow/advance.go:138-160), so nothing tries the operation again. Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 package bare
 
 import (

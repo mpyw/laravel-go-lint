@@ -2,7 +2,7 @@
 // can't be stored or read back: a workflow that is started, the result of a step, the
 // output of a run, and the value that a run is resumed with. The framework encodes
 // each as it is, also a workflow with a field tagged queue:"model". Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 package run
 
 import (
@@ -18,7 +18,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/json/stored"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
-	"github.com/mpyw/laravel-go-lint/internal/queue/workflow"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -31,7 +30,7 @@ func Run(pass *analysis.Pass) {
 	}
 	for _, flow := range dispatch.Workflows(pass) {
 		// Package workflow reports one that can't run.
-		if flow.How == dispatch.Listed || !workflow.Runs(flow.Type) {
+		if flow.How == dispatch.Listed || !jobtype.IsWorkflow(flow.Type) {
 			continue
 		}
 		e := flow.At.(ast.Expr)
@@ -93,7 +92,7 @@ func output(pass *analysis.Pass, decl *ast.FuncDecl) {
 		return
 	}
 	sig := pass.TypesInfo.Defs[decl.Name].Type().(*types.Signature)
-	if !workflow.Runs(sig.Recv().Type()) {
+	if !jobtype.IsWorkflow(sig.Recv().Type()) {
 		return
 	}
 	result := sig.Results().At(0).Type()

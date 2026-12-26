@@ -1,4 +1,4 @@
-// Package optional holds the cases of the optional methods of a job.
+// Package optional holds the cases of the optional methods of a job that only its pointer has.
 package optional
 
 import (
@@ -6,7 +6,6 @@ import (
 	"errors"
 	"time"
 
-	"go.laravel.com"
 	"go.laravel.com/queue"
 
 	"example.com/app/queue/shared"
@@ -281,49 +280,43 @@ func (Owning) JobOptions() queue.Options {
 	return queue.Options{Tries: 5}
 }
 
-// These have the options of a job that is given in another way.
-type (
-	Chunk[T any] struct{ Value T }
-	Listed       struct{}
-	Packaged     struct{}
-	Heard        struct{}
-)
+// A Renamed has methods with other signatures on its pointer, and one that reflect doesn't
+// list.
+type Renamed struct{}
+
+// Handle runs the job.
+func (Renamed) Handle(context.Context) error { return nil }
+
+// JobOptions returns something else.
+func (*Renamed) JobOptions() int { return 5 }
+
+// Failed takes no context.
+func (*Renamed) Failed(error) error { return nil }
+
+// JobName has a type parameter.
+func (*Renamed) JobName[T any]() string { return "renamed" }
+
+// A Plain has IDs, and no options that would ask for them. The framework refuses it all the
+// same.
+type Plain struct{}
+
+// Handle runs the job.
+func (Plain) Handle(context.Context) error { return nil }
+
+// UniqueID tells the jobs apart.
+func (*Plain) UniqueID() string { return "a" }
+
+// DebounceID tells the jobs apart.
+func (*Plain) DebounceID() string { return "a" }
+
+// A Chunk is generic.
+type Chunk[T any] struct{ Value T }
 
 // Handle runs the job.
 func (Chunk[T]) Handle(context.Context) error { return nil }
 
 // JobOptions gives the job five tries.
 func (*Chunk[T]) JobOptions() queue.Options {
-	shared.Call("JobOptions")
-
-	return queue.Options{Tries: 5}
-}
-
-// Handle runs the job.
-func (Listed) Handle(context.Context) error { return nil }
-
-// JobOptions gives the job five tries.
-func (*Listed) JobOptions() queue.Options {
-	shared.Call("JobOptions")
-
-	return queue.Options{Tries: 5}
-}
-
-// Handle runs the job.
-func (Packaged) Handle(context.Context) error { return nil }
-
-// JobOptions gives the job five tries.
-func (*Packaged) JobOptions() queue.Options {
-	shared.Call("JobOptions")
-
-	return queue.Options{Tries: 5}
-}
-
-// Handle runs the job.
-func (Heard) Handle(context.Context) error { return nil }
-
-// JobOptions gives the job five tries.
-func (*Heard) JobOptions() queue.Options {
 	shared.Call("JobOptions")
 
 	return queue.Options{Tries: 5}
@@ -336,54 +329,63 @@ type Case struct {
 	Run func(ctx context.Context) error
 }
 
-// Dispatches are the cases of the jobs that are dispatched.
+// Dispatches are the cases of the jobs that are dispatched. Each of those with a report
+// fails on an application that doesn't know the job, and none that lists it boots.
 var Dispatches = []Case{
 	{Retried{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Retried{ID: 1}) // want `optional\.Retried runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Retried{ID: 1}) // want `every dispatch of optional\.Retried fails, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Watched{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Watched{ID: 1}).Dispatch(ctx) // want `optional\.Watched runs without its middleware, since its Middleware method has a pointer receiver and the job is a value: give the method a value receiver` `nothing of its own runs when optional\.Watched fails for good, since its Failed method has a pointer receiver and the job is a value: give the method a value receiver` `optional\.Watched is stored under the name of its type, since its JobName method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.NewChain(Watched{ID: 1}).Dispatch(ctx) // want `every dispatch of optional\.Watched fails, since its Middleware method has a pointer receiver and the job is a value: give the method a value receiver` `every dispatch of optional\.Watched fails, since its Failed method has a pointer receiver and the job is a value: give the method a value receiver` `every dispatch of optional\.Watched fails, since its JobName method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Unique{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Unique{ID: "a"}) // want `a unique optional\.Unique blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Unique{ID: "a"}) // want `every dispatch of optional\.Unique fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Held{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Held{ID: "a"}) // want `a unique optional\.Held blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Held{ID: "a"}) // want `every dispatch of optional\.Held fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Named{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Named{}) // want `a unique optional\.Named blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Named{}) // want `every dispatch of optional\.Named fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Locked[int]{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Locked[int]{}) // want `a unique optional\.Locked\[int\] blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Locked[int]{}) // want `every dispatch of optional\.Locked\[int\] fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{shared.Sync{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, shared.Sync{ID: "a"}) // want `a unique shared\.Sync blocks every other, whatever its values, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, shared.Sync{ID: "a"}) // want `every dispatch of shared\.Sync fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Debounced{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Debounced{ID: "a"}) // want `a debounced optional\.Debounced replaces the one that waits, whatever its values, since its DebounceID method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Debounced{ID: "a"}) // want `every dispatch of optional\.Debounced fails, since its DebounceID method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{shared.Import{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, shared.Import{ID: 1}) // want `shared\.Import runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, shared.Import{ID: 1}) // want `every dispatch of shared\.Import fails, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Embedding{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Embedding{}) // want `optional\.Embedding runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the JobOptions method of optional\.Patient a value receiver$`
+		_, err := queue.Dispatch(ctx, Embedding{}) // want `every dispatch of optional\.Embedding fails, since its JobOptions method has a pointer receiver and the job is a value: give the JobOptions method of optional\.Patient a value receiver$`
 		return err
 	}},
 	{Hiding{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Hiding{}) // want `optional\.Hiding runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Dispatch(ctx, Hiding{}) // want `every dispatch of optional\.Hiding fails, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
 		return err
 	}},
 	{Chunk[int]{}, func(ctx context.Context) error {
-		_, err := queue.Bulk(ctx, []Chunk[int]{{Value: 1}}) // want `optional\.Chunk\[int\] runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
+		_, err := queue.Bulk(ctx, []Chunk[int]{{Value: 1}}) // want `every dispatch of optional\.Chunk\[int\] fails, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
+		return err
+	}},
+	{Renamed{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Renamed{}) // want `every dispatch of optional\.Renamed fails, since its Failed method has a pointer receiver and the job is a value: declare it as Failed\(ctx context\.Context, err error\) error, with a value receiver$` `every dispatch of optional\.Renamed fails, since its JobOptions method has a pointer receiver and the job is a value: declare it as JobOptions\(\) queue\.Options, with a value receiver$`
+		return err
+	}},
+	{Plain{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Plain{}) // want `every dispatch of optional\.Plain fails, since its UniqueID method has a pointer receiver and the job is a value: give the method a value receiver$` `every dispatch of optional\.Plain fails, since its DebounceID method has a pointer receiver and the job is a value: give the method a value receiver$`
 		return err
 	}},
 
@@ -428,41 +430,4 @@ var Dispatches = []Case{
 		_, err := queue.Dispatch(ctx, &Debounced{ID: "a"})
 		return err
 	}},
-}
-
-// A List gives an application a job without a dispatch.
-type List struct {
-	Job     any
-	Options func() laravel.Options
-}
-
-type register func(*laravel.Registrar)
-
-func (r register) Register(app *laravel.Registrar) error {
-	r(app)
-
-	return nil
-}
-
-func packaged(r register) laravel.Options {
-	return laravel.Options{Packages: []laravel.Package{r}}
-}
-
-// A Paid is an event.
-type Paid struct{}
-
-func toHeard(Paid) Heard { return Heard{} }
-
-// Lists are the cases of the jobs that are listed.
-var Lists = []List{
-	{Listed{}, func() laravel.Options {
-		return laravel.Options{Jobs: []any{Listed{}}} // want `optional\.Listed runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
-	}},
-	{Packaged{}, func() laravel.Options { return packaged(func(app *laravel.Registrar) { app.Jobs(Packaged{}) }) }}, // want `optional\.Packaged runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver`
-	{Heard{}, func() laravel.Options {
-		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toHeard)}} // want `optional\.Heard runs with the default options, such as a single try, since its JobOptions method has a pointer receiver and the job is a value: give the method a value receiver$`
-	}},
-	{Kept{}, func() laravel.Options { return laravel.Options{Jobs: []any{0: Kept{}}} }},
-	{&Listed{}, func() laravel.Options { return laravel.Options{Jobs: []any{&Listed{}}} }},
-	{&Packaged{}, func() laravel.Options { return packaged(func(app *laravel.Registrar) { app.Jobs(&Packaged{}) }) }},
 }

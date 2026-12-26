@@ -1,17 +1,12 @@
-// Package optional reports the optional methods of a job, such as JobOptions, and
-// of a workflow, such as WorkflowOptions, that the framework never calls, since
-// they have a pointer receiver and the job or the workflow is a value, or another
-// signature than the framework's. The framework says nothing. Line numbers are those of
-// go.laravel.com v0.5.0.
+// Package optional reports the jobs and the workflows that a program dispatches or starts
+// and that fail each time for an optional method, such as JobOptions: only a pointer has it
+// and the job or the workflow is a value, or it has another signature than the framework's.
+// Line numbers are those of go.laravel.com v0.6.0.
 package optional
 
 import (
-	"fmt"
 	"go/ast"
-	"go/token"
 	"go/types"
-	"slices"
-	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
@@ -19,7 +14,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
-	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 // A method is an optional method of a job or a workflow.
@@ -28,165 +22,88 @@ type method struct {
 	// signature is the one that the framework takes, as jobtype.Signature writes
 	// it.
 	signature string
-	// without is what the framework does without the method, with %s for the type.
-	without string
-	// fields are those of queue.Options of which the job must set one for the
-	// method to do anything, or none for a method that always counts.
-	fields []string
-	// mistaken reports whether a method of this name, with another signature, was meant
-	// for the framework, and not for a purpose of its own. It is nil for one that stops
-	// the boot with another signature, which package boot reports, and for a name, which
-	// may be one of the application's own.
-	mistaken func(sig *types.Signature) bool
 }
 
-// givesOptions reports whether sig is that of a method made for the framework's options:
-// it takes or gives those of a job or a workflow, or a pointer or a list of them.
-func givesOptions(sig *types.Signature) bool {
-	for _, vars := range []*types.Tuple{sig.Params(), sig.Results()} {
-		for v := range vars.Variables() {
-			switch strings.TrimLeft(typename.Of(v.Type()), "*[]") {
-			case "go.laravel.com/queue.Options", "go.laravel.com/workflow.Options":
-				return true
-			}
-		}
+// methods are the optional methods of a job, in the order of the framework's
+// jobMethodNames (queue/job.go:262), and workflowMethods those of a workflow
+// (workflowMethodNames, workflow/workflow.go:218).
+var (
+	methods = []method{
+		{jobtype.Failed, jobtype.FailedSignature},
+		{"Middleware", "() []go.laravel.com/queue.Middleware"},
+		{"UniqueID", "() string"},
+		{"DebounceID", "() string"},
+		{"JobName", "() string"},
+		{"JobOptions", "() go.laravel.com/queue.Options"},
 	}
-
-	return false
-}
-
-// anySignature is for a method whose name has no other purpose on a job whose options may
-// ask for it.
-func anySignature(*types.Signature) bool { return true }
-
-const (
-	options  = "JobOptions"
-	unfailed = "nothing of its own runs when %s fails for good"
+	workflowMethods = []method{
+		{jobtype.Failed, jobtype.FailedSignature},
+		{"WorkflowName", "() string"},
+		{"WorkflowOptions", "() go.laravel.com/workflow.Options"},
+	}
 )
 
-// methods are the optional methods of a job, which define looks up in the job's
-// type, or in its value (queue/job.go:270), and encode in its value
-// (queue/queue.go:637). The ID methods matter only to a job whose options make it
-// unique or debounced.
-var methods = []method{
-	{options, "() go.laravel.com/queue.Options", "%s runs with the default options, such as a single try", nil, givesOptions},
-	{"Middleware", "() []go.laravel.com/queue.Middleware", "%s runs without its middleware", nil, nil},
-	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
-	{"JobName", "() string", "%s is stored under the name of its type", nil, nil},
-	{"UniqueID", "() string", "a unique %s blocks every other, whatever its values", []string{"Unique", "UniqueFor"}, nil},
-	{"DebounceID", "() string", "a debounced %s replaces the one that waits, whatever its values", []string{"DebounceFor"}, anySignature},
-}
-
-// workflowMethods are those of a workflow, which define looks up in the workflow's
-// type, or in its value (workflow/workflow.go:225).
-var workflowMethods = []method{
-	{"WorkflowName", "() string", "%s is stored under the name of its type", nil, nil},
-	{"WorkflowOptions", "() go.laravel.com/workflow.Options", "%s runs with the default options", nil, givesOptions},
-	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
-}
-
-// Jobs reports each method that the queue never calls on one of jobs. A value that
-// isn't a job itself fails, and package handle reports it when it is dispatched.
+// Jobs reports each method for which every dispatch of one of jobs fails. A value that
+// isn't a job itself is package handle's to report.
 func Jobs(pass *analysis.Pass, jobs []dispatch.Value) {
 	report(pass, jobs, jobtype.IsJob, methods, "job", "dispatch")
-	declared(pass, jobtype.IsJob, methods)
 }
 
-// Workflows reports each method that the framework never calls on one of
-// workflows. A value that isn't a workflow itself is package workflow's to report.
+// Workflows does the same for a start of one of workflows. A value that isn't a workflow
+// itself is package workflow's to report.
 func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
 	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "workflow", "start")
-	declared(pass, jobtype.IsWorkflow, workflowMethods)
 }
 
-// report reports each of methods that the framework never calls on one of values,
-// once: at the first of the values of that type that runs says can run. The
-// what says what the values are, and use what the program does with them, for the fix.
+// report reports the mistakes in methods once for each type of values: at the first one
+// that is given to be run, and that runs says can run. The error depends on
+// laravel.Options: a type that isn't there is unknown to each dispatch, and one that is
+// there stops the boot. So the report says in our words what is true of both. When the
+// package lists the type itself, package boot has the framework's words. The what says
+// what the values are, and use what the program does with them.
 func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, what, use string) {
 	var seen typeutil.Map
 	for _, value := range values {
-		if !runs(value.Type) || seen.Set(value.Type, true) != nil {
+		if value.InList() {
+			seen.Set(value.Type, true)
+		}
+	}
+	for _, value := range values {
+		if value.How == dispatch.Listed || !runs(value.Type) || seen.Set(value.Type, true) != nil {
 			continue
 		}
 		for _, m := range methods {
-			if jobtype.PointerSignature(value.Type, m.name) != m.signature || m.fields != nil && lacks(pass, value.Type, m.fields) {
+			cause, fix := m.mistake(pass, value, what, use)
+			if cause == "" {
 				continue
 			}
-			words := schema.TypeWords(m.without+", since "+jobtype.PointerReceiver(m.name, what), value.Type)
-			if words != "" {
-				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), "list and "+use+" a pointer")))
+			if words := schema.TypeWords("every "+use+" of %s fails, since "+cause, value.Type); words != "" {
+				pass.ReportRangef(value.At, "%s", jobtype.Because(words, fix))
 			}
 		}
 	}
 }
 
-// declared reports each of methods that the package declares with another signature than
-// the framework's, by mistake, on a type that runs says can run as a value or a pointer.
-// Nothing makes the framework call one, so the report needs no use of the type, and is
-// where the method is. A method that the package calls itself has a purpose of its own
-// (jobtype.Called). One of another package is left out, and a type of a test is no reason
-// to report code outside the tests.
-func declared(pass *analysis.Pass, runs func(types.Type) bool, methods []method) {
-	reported := map[*types.Func]bool{}
-	scope := pass.Pkg.Scope()
-	for _, name := range scope.Names() {
-		typ, ok := scope.Lookup(name).(*types.TypeName)
-		if !ok || typ.IsAlias() || !runs(types.NewPointer(typ.Type())) {
-			continue
-		}
-		t := types.NewPointer(typ.Type())
-		for _, m := range methods {
-			fn := jobtype.Method(t, m.name)
-			if m.mistaken == nil || fn == nil || jobtype.Signature(t, m.name) == m.signature || !m.mistaken(fn.Signature()) {
-				continue
-			}
-			fn = fn.Origin()
-			if fn.Pkg() != pass.Pkg || dispatch.InTest(pass, typ.Pos()) && !dispatch.InTest(pass, fn.Pos()) || reported[fn] {
-				continue
-			}
-			if m.fields != nil && lacks(pass, t, m.fields) || jobtype.Called(pass, fn) {
-				continue
-			}
-			reported[fn] = true
-			source := jobtype.Source(m.name, m.signature)
-			change := "declare %s as " + source
-			if runs(typ.Type()) && jobtype.Method(typ.Type(), m.name) == nil {
-				// A value of the type would lack the method still.
-				change += ", with a value receiver"
-			}
-			words := fmt.Sprintf(m.without, jobtype.Text(typ.Type())) + ", since " + jobtype.WrongSignature(m.name)
-			pass.Report(analysis.Diagnostic{
-				Pos: fn.Pos(), End: fn.Pos() + token.Pos(len(m.name)),
-				Message: jobtype.Because(words, jobtype.Fix(pass, t, m.name, source, "it", change)),
-			})
-		}
+// mistake says why the framework refuses m of value, with the fix, or returns "" when
+// it doesn't.
+func (m method) mistake(pass *analysis.Pass, value dispatch.Value, what, use string) (cause, fix string) {
+	t, source := value.Type, jobtype.Source(m.name, m.signature)
+	switch jobtype.Signature(t, m.name) {
+	case "":
+	case m.signature:
+		return "", ""
+	default:
+		return jobtype.WrongSignature(m.name), jobtype.Redeclare(pass, t, m.name, m.signature)
 	}
-}
-
-// lacks reports whether the options of a job of type t are known to set none of
-// fields: it has no JobOptions method that the framework calls, or one of this
-// package that does nothing but return a literal without them.
-func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
-	method := jobtype.Method(t, options)
-	if method == nil {
-		return true
-	}
-	literal := Returned(pass, method.Origin())
-	// The framework never calls one with another signature.
-	if jobtype.Signature(t, options) != methods[0].signature {
-		return true
-	}
-	if literal == nil {
-		return false
-	}
-	for _, element := range literal.Elts {
-		field, ok := element.(*ast.KeyValueExpr)
-		if !ok || slices.Contains(fields, field.Key.(*ast.Ident).Name) {
-			return false
-		}
+	switch jobtype.PointerSignature(t, m.name) {
+	case "":
+		return "", ""
+	case m.signature:
+		return jobtype.PointerReceiver(m.name, what), value.Fix(pass, m.name, source, "list and "+use+" a pointer")
 	}
 
-	return true
+	// A value receiver alone would leave the signature.
+	return jobtype.PointerReceiver(m.name, what), jobtype.Fix(pass, t, m.name, source, "it", "declare %s as "+source+", with a value receiver")
 }
 
 // Returned gives the literal that method returns, or nil when it does anything

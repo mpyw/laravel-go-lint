@@ -18,7 +18,6 @@ type (
 	Letter struct{ ID int64 }
 	Call   struct{ ID int64 }
 	Import struct{ ID int64 }
-	Tuned  struct{ ID int64 }
 )
 
 // Handle runs the job.
@@ -44,13 +43,6 @@ func (Call) JobName() string { return "call" }
 
 // Handle runs the job.
 func (Import) Handle(context.Context) error { return nil }
-
-// Handle runs the job.
-func (Tuned) Handle(context.Context) error { return nil }
-
-// JobOptions is a method of the pointer, so only a job that is listed as one has it.
-// The report on the dispatch is the only one.
-func (*Tuned) JobOptions() queue.Options { return queue.Options{Tries: 3} }
 
 // A Report is a callback.
 type Report struct{}
@@ -79,7 +71,7 @@ func (r register) Register(app *laravel.Registrar) error {
 }
 
 func inLiteral() laravel.Options {
-	return laravel.Options{Jobs: []any{Mail{}, Tuned{}, Report{}, &Sent{}, &Letter{}}}
+	return laravel.Options{Jobs: []any{Mail{}, Push{}, Report{}, &Sent{}, &Letter{}}}
 }
 
 func inVariable() laravel.Options { return laravel.Options{Jobs: All} }
@@ -109,8 +101,8 @@ var Cases = []Case{
 	{inLiteral, Letter{}, func(ctx context.Context) error {
 		return queue.DispatchSync(ctx, Letter{}) // want `unknown\.Letter isn't a job the application knows: add unknown\.Letter\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &unknown\.Letter\{\}: don't add this, and dispatch that\))$`
 	}},
-	{inLiteral, &Tuned{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Mail{}, &Tuned{}).Dispatch(ctx) // want `\*unknown\.Tuned isn't a job the application knows: add \*unknown\.Tuned\{\} to laravel\.Options\.Jobs(?<hint> \(the list has unknown\.Tuned\{\}: don't add this, and dispatch that\))$`
+	{inLiteral, &Push{}, func(ctx context.Context) error {
+		_, err := queue.NewChain(Mail{}, &Push{}).Dispatch(ctx) // want `\*unknown\.Push isn't a job the application knows: add \*unknown\.Push\{\} to laravel\.Options\.Jobs(?<hint> \(the list has unknown\.Push\{\}: don't add this, and dispatch that\))$`
 		return err
 	}},
 	{inLiteral, &Report{}, func(ctx context.Context) error {

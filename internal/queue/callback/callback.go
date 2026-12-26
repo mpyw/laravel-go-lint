@@ -1,7 +1,8 @@
 // Package callback reports the callbacks of a chain or a batch without the method that
 // their place calls, such as a job given to a chain's Catch. A chain says nothing and
-// never runs the callback, and a batch fails each dispatch. Line numbers are those of
-// go.laravel.com v0.5.0.
+// never runs the callback, and a batch fails each dispatch. When only the pointer of the
+// callback has the method, a dispatch of either fails. Line numbers are those of
+// go.laravel.com v0.6.0.
 package callback
 
 import (
@@ -29,17 +30,19 @@ func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
 		if !job && !handle.IsCallback(value.Type) || jobtype.Signature(value.Type, method) != "" {
 			continue
 		}
-		why, known := missing(pass, value, method, job)
+		pointer := jobtype.PointerSignature(value.Type, method)
+		why, known := missing(pass, value, method, pointer, job)
 		if !known {
 			continue
 		}
 		words := ""
-		if owner == "Chain" {
-			words = schema.TypeWords("the chain never runs %s when a job fails, since ", value.Type)
-			if words != "" {
-				words += why
-			}
-		} else {
+		switch {
+		case pointer != "":
+			// The boot stops for the type, or the application doesn't know it.
+			words = begin("every dispatch with the callback %s fails, since ", value.Type, why)
+		case owner == "Chain":
+			words = begin("the chain never runs %s when a job fails, since ", value.Type, why)
+		default:
 			if strings.HasPrefix(why, none) {
 				// The framework's words say so.
 				why = ""
@@ -52,17 +55,29 @@ func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
 	}
 }
 
+// begin is format, which names t, and then why, or "" when the text of t isn't known.
+func begin(format string, t types.Type, why string) string {
+	words := schema.TypeWords(format, t)
+	if words == "" {
+		return ""
+	}
+
+	return words + why
+}
+
 const none = "it has no "
 
 // missing says why the framework finds no method on value, with the fix. A job can't have
 // one beside its Handle, which would stop the boot (queue/job.go:370), so it needs a type
 // beside it. A type of a function can't declare one, and a generic one isn't the type that
-// the call names. A method of the pointer with another signature is two mistakes, and not known.
-func missing(pass *analysis.Pass, value dispatch.Value, method string, job bool) (why string, known bool) {
+// the call names. The pointer is the Signature of the method that only a pointer has, or "".
+// With another signature than the framework's, it is two mistakes, and not known.
+func missing(pass *analysis.Pass, value dispatch.Value, method, pointer string, job bool) (why string, known bool) {
 	signatures := handle.Callbacks[method]
 	source := jobtype.Source(method, signatures[0])
-	pointer := jobtype.PointerSignature(value.Type, method)
 	switch {
+	case job && pointer != "":
+		return jobtype.PointerReceiver(method, "callback") + ": give " + method + " a type of its own, with the method " + source, true
 	case job:
 		return "it is a job, not a callback: give " + method + " a type of its own, with the method " + source, true
 	case pointer == "":

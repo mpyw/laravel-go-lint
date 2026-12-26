@@ -7,7 +7,7 @@
 // function that is seen to be given to laravel.Routes, or to Registrar.Channels, count.
 // The framework serves those at /broadcasting/auth (router.go:56-65). That function is
 // most often in another package than the literal, so a fact holds the reports on it.
-// Line numbers are those of go.laravel.com v0.5.0.
+// Line numbers are those of go.laravel.com v0.6.0.
 package parameter
 
 import (

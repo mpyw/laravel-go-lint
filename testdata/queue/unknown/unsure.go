@@ -23,7 +23,8 @@ type (
 // Handle runs the job.
 func (Titled) Handle(context.Context) error { return nil }
 
-// JobName names the pointer only, so an application may know both forms.
+// JobName names the pointer only, so the boot refuses the value, and says to list a
+// pointer.
 func (*Titled) JobName() string { return "titled" }
 
 // Handle runs the job.
@@ -56,10 +57,10 @@ var More = []any{Titled{}, Both{}, Heard{}, Box[int]{}, Tried{}}
 // Kept isn't.
 var Kept = []any{Missing{}}
 
-// Unsure has no report.
+// Unsure has no report on a dispatch.
 func Unsure(ctx context.Context) {
 	type local struct{ Both }
-	_ = laravel.Options{Jobs: More}
+	_ = laravel.Options{Jobs: More} // want `the method unknown\.Titled\.JobName has a pointer receiver, so the queue would ignore it: use a value receiver, or register a \*unknown\.Titled instead$`
 	_ = laravel.Options{Jobs: []any{&Both{}, local{}}}
 	_ = laravel.ListenQueued(func(Paid) *Heard { return nil })
 	var options laravel.Options
