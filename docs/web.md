@@ -1,11 +1,11 @@
 # Web requests and responses
 
-Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, or the path of a file.
+Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: the page, its props, and its head. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, or the path of a file.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
-| [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
+| [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), for a [title template](#a-title-template-without-s) without exactly one `%s`, for a [scroll prop](#a-scroll-prop-that-isnt-a-page-of-items) or a [page](#a-page-that-isnt-a-struct) of the wrong type, or for a [schema](#a-schema-that-laravel-refuses) with an empty value |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
 | [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
 | [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, or a script of their own |
@@ -921,6 +921,125 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 | Which templates are read | A constant in the literal that `head.Merge` is given, when the same block then returns `inertia.Render` or `inertia.RenderPage` |
 | What may come between | Anything but a call that may merge another template: one that is given the request or a context, or one of a function in a variable |
 
+#### A scroll prop that isn't a page of items
+
+`inertia.Scroll` takes a page of items, such as what a query's `CursorPaginate` returns, or a function that loads one. Laravel reads the page's numbers from it, so a slice, or any other value without them, fails the page.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Post struct{ Title string }
+ 
+ func show(r *web.Request) *web.Response {
+ 	return inertia.Render("Feed", inertia.Props{
+-		"posts": inertia.Scroll([]Post{}),
++		"posts": inertia.Scroll(func(ctx context.Context) (*pagination.CursorPaginator[Post], error) {
++			return db.Table("posts").CursorPaginate[Post](ctx, r.Page(15))
++		}),
+ 	})
+ }
+```
+
+</td>
+<td><code>a page with this scroll prop fails to render, since a []requests.Post isn't a page of items: give inertia.Scroll a paginator, such as a query's CursorPaginate returns</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A page that isn't a struct
+
+The fields of the value given to `inertia.RenderPage` are the page's props, so it has to be a struct. Laravel panics on any other type.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Post struct{ Title string }
+ 
+-type Posts []Post
++type Posts struct{ Items []Post }
+ 
+ func (Posts) Component() string { return "Posts/Index" }
+ 
+ func show(r *web.Request) *web.Response {
+ 	return inertia.RenderPage(Posts{})
+ }
+```
+
+</td>
+<td><code>RenderPage needs a struct Page, not requests.Posts</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A schema that Laravel refuses
+
+The head refuses a JSON-LD schema with a value that is `""`, `null`, `[]`, or `{}`, at any depth, and one without a type. It adds its schemas to those of the config and the route, so nothing takes one away. Tag a field `omitzero` to leave it out while it has no value.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Job struct {
+ 	Title       string `json:"title"`
+-	Description string `json:"description"`
++	Description string `json:"description,omitzero"`
+ }
+ 
+ func (Job) SchemaType() string { return "JobPosting" }
+ 
+ func show(r *web.Request) *web.Response {
+ 	head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "Go developer"}}})
+ 
+ 	return inertia.Render("Jobs/Show")
+ }
+```
+
+</td>
+<td><code>the page fails to render, since this requests.Job leaves Description empty: set it, or tag it json:"description,omitzero"</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Job struct {
+ 	Title string `json:"title"`
+ }
+ 
+-func (Job) SchemaType() string { return "" }
++func (Job) SchemaType() string { return "JobPosting" }
+ 
+ func show(r *web.Request) *web.Response {
+ 	head.Merge(r, head.Head{Schemas: []head.Schema{Job{Title: "Go developer"}}})
+ 
+ 	return inertia.Render("Jobs/Show")
+ }
+```
+
+</td>
+<td><code>a requests.Job schema has an empty @type</code></td>
+</tr>
+</tbody>
+</table>
+
+The schemas are read where the title templates are: in a `head.Merge` right before the block returns the page, and only a literal written in its `Schemas`.
+
 ### sessionvalue
 
 #### A type that a session never gives back
@@ -1757,10 +1876,61 @@ func show(r *web.Request) *web.Response {
 </td>
 <td>A view fails only when its template, or its layout, calls <code>{{head}}</code>. The analyzer doesn't read templates.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func feed(items any) *web.Response {
+	return inertia.Render("Feed", inertia.Props{"posts": inertia.Scroll(items)})
+}
+```
+
+</td>
+<td>An <code>any</code> may hold a paginator. The same holds for a function, which Laravel calls first.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Posts []string
+
+func (*Posts) Component() string { return "Posts/Index" }
+
+func show(r *web.Request, posts *Posts) *web.Response {
+	return inertia.RenderPage(posts)
+}
+```
+
+</td>
+<td>A nil pointer gives a page without props. Only <code>&amp;Posts{}</code> is certain not to be nil.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Job struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+func (Job) SchemaType() string { return "JobPosting" }
+
+func show(r *web.Request) *web.Response {
+	job := Job{Title: "Go developer"}
+	job.Description = "Remote"
+	head.Merge(r, head.Head{Schemas: []head.Schema{job}})
+
+	return inertia.Render("Jobs/Show")
+}
+```
+
+</td>
+<td>Only a literal written in <code>Schemas</code> is read.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/unsure.go) for functions, in [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go) for names, and in [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go) for title templates.
+The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/unsure.go) for functions, in [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go) for names, in [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go) for title templates, and in [`shape.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/shape/shape.go) and [`unfilled.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unfilled/unfilled.go) for pages, scroll props, and schemas.
 
 ### Silent cases of `sessionvalue`
 

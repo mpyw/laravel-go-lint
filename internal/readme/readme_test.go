@@ -558,6 +558,7 @@ import (
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/pagination"
 	"go.laravel.com/mail"
 	"go.laravel.com/process"
 	"go.laravel.com/storage"
@@ -568,6 +569,7 @@ import (
 
 var (
 	_ context.Context
+	_ pagination.Page
 	_ = fmt.Sprintf
 	_ = http.StatusGone
 	_ validation.Rules
