@@ -3,10 +3,10 @@ a call of several results has values
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/write/write.go b/internal/database/write/write.go
-index 304d842fe19f..730a45e00a3d 100644
+index 1dbda9b3..cd0894cf 100644
 --- a/internal/database/write/write.go
 +++ b/internal/database/write/write.go
-@@ -139,7 +139,7 @@
+@@ -145,7 +145,7 @@ func Run(pass *analysis.Pass) {
  			return
  		}
  		// The arguments may be one call of several results.
@@ -14,4 +14,4 @@ index 304d842fe19f..730a45e00a3d 100644
 +		if values != none && (!hold(pass.TypesInfo, c.Args[values])) {
  			return
  		}
- 		// The framework looks for a subquery first.
+ 		// A model's builder panics first on a column that the model lacks.

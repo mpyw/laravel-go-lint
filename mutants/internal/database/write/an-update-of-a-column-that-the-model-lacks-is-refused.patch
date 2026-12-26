@@ -1,0 +1,18 @@
+an update of a column that the model lacks is refused
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 1dbda9b3..1af386e9 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -149,9 +149,6 @@ func Run(pass *analysis.Pass) {
+ 			return
+ 		}
+ 		// A model's builder panics first on a column that the model lacks.
+-		if !c.ReachesQuery(pass, r.models) {
+-			return
+-		}
+ 		// The framework looks for a subquery first.
+ 		if q.subquery {
+ 			if q.alias != nil {

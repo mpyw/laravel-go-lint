@@ -3,10 +3,10 @@ a related model's column is looked up in the first model
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/model/check/check.go b/internal/model/check/check.go
-index b81c989df14c..5986624a442a 100644
+index 711b7708..bb45a268 100644
 --- a/internal/model/check/check.go
 +++ b/internal/model/check/check.go
-@@ -78,7 +78,7 @@
+@@ -78,7 +78,7 @@ func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
  			if r == nil {
  				return false
  			}
@@ -14,4 +14,4 @@ index b81c989df14c..5986624a442a 100644
 +			_ = r
  			continue
  		}
- 		column := ss[0].value
+ 		if slices.ContainsFunc(ss, func(s str) bool { return !finds(m, arg.Role, s.value) }) {

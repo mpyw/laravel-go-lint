@@ -1,0 +1,18 @@
+an update writes a column with its table's name
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index 711b7708..50bd352b 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -95,9 +95,6 @@ func finds(m *schema.Model, role calls.Role, column string) bool {
+ 	if m.HasEmbed(column) {
+ 		return false
+ 	}
+-	if role == calls.WriteColumn {
+-		return m.HasColumn(written(column))
+-	}
+ 	name, read := m.ReadColumn(column)
+ 
+ 	return read && m.HasColumn(name) || !read && m.Table() != ""

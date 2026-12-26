@@ -44,7 +44,7 @@ func TestNoCallGetsTwoReports(t *testing.T) {
 	dir := testdata(t)
 	reports := func(a *analysis.Analyzer) map[string]string {
 		out := map[string]string{}
-		for _, r := range analysistest.Run(unheld{}, dir, a, operators, lists, embeddings, "example.com/app/model/column", "example.com/app/model/relation") {
+		for _, r := range analysistest.Run(unheld{}, dir, a, operators, lists, embeddings, writes, "example.com/app/model/column", "example.com/app/model/relation") {
 			for _, d := range r.Action.Diagnostics {
 				pos := r.Action.Package.Fset.Position(d.Pos)
 				out[fmt.Sprintf("%s:%d", pos.Filename, pos.Line)] = d.Message

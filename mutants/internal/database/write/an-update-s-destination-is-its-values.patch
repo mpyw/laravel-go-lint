@@ -3,11 +3,11 @@ an update's destination is its values
 Check: go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
 
 diff --git a/internal/database/write/write.go b/internal/database/write/write.go
-index b42ec1a..1ede35b 100644
+index 1dbda9b3..5b5da390 100644
 --- a/internal/database/write/write.go
 +++ b/internal/database/write/write.go
-@@ -107,7 +107,7 @@ const none = -1
- // isn't here, since it ends there only when it finds a row.
+@@ -112,7 +112,7 @@ const none = -1
+ // some of them, with the values in the same place.
  // TestWritesAreTheFrameworks reads them from the framework's source.
  var writes = map[string]int{
 -	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 2, "UpdateFrom": 3,

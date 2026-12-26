@@ -1,0 +1,17 @@
+a model's builder isn't read for its writes
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/write/write.go b/internal/database/write/write.go
+index 1dbda9b3..aeb6d191 100644
+--- a/internal/database/write/write.go
++++ b/internal/database/write/write.go
+@@ -201,7 +201,7 @@ func (r reader) read(e ast.Expr) (query, bool) {
+ 		return q, q.subquery || c.Name == "Table"
+ 	case call.Model:
+ 		return query{}, c.Name == "Query" && c.ReachesQuery(r.pass, r.models)
+-	case call.Query, call.Builder:
++	case call.Query:
+ 		does, known := effects[c.Name]
+ 		// Select of a model's union reads it as a subquery.
+ 		if !known || c.Owner == call.Builder && c.Name == "Select" {

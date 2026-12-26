@@ -279,3 +279,88 @@ func TestCheckIsTheFrameworks(t *testing.T) {
 		t.Errorf("optionalValue is %s, not %s", got, want)
 	}
 }
+
+// builders gives, for each exported method of model.Builder, the exported
+// methods of db.Query that it calls on its own query, itself or through other
+// methods of the builder.
+func builders(t *testing.T) map[string][]*types.Func {
+	t.Helper()
+	model := framework.Builders(t)[1:]
+	decls := framework.Declared(model)
+	var calls func(fn *types.Func) []*types.Func
+	calls = func(fn *types.Func) []*types.Func {
+		var out []*types.Func
+		ast.Inspect(decls[fn].Body, func(n ast.Node) bool {
+			if _, ok := n.(*ast.FuncLit); ok {
+				return false
+			}
+			c, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			callee := typeutil.StaticCallee(model[0].TypesInfo, c)
+			if callee == nil {
+				return true
+			}
+			callee = callee.Origin()
+			switch {
+			case strings.HasPrefix(callee.FullName(), call.Query+"."):
+				out = append(out, callee)
+			case strings.HasPrefix(callee.FullName(), call.Builder+"."):
+				out = append(out, calls(callee)...)
+			}
+
+			return true
+		})
+
+		return out
+	}
+	out := map[string][]*types.Func{}
+	for fn := range decls {
+		if name, ok := strings.CutPrefix(fn.FullName(), call.Builder+"."); ok && fn.Exported() {
+			out[name] = calls(fn)
+		}
+	}
+
+	return out
+}
+
+// TestAModelsBuilderDoesTheSame holds effects and writes to model.Builder's
+// source: a method with the name of one in effects changes its db.Query with
+// methods of the same effect, and one that writes ends in the method of its
+// name. The db.Query that a model starts with has no clause.
+func TestAModelsBuilderDoesTheSame(t *testing.T) {
+	compared, wrote := 0, map[string]bool{}
+	for name, called := range builders(t) {
+		var got effect
+		for _, fn := range called {
+			e := effects[fn.Name()]
+			got.adds |= e.adds
+			got.clears |= e.clears
+			if _, ok := writes[fn.Name()]; ok {
+				wrote[name+" "+fn.Name()] = true
+			}
+		}
+		e, known := effects[name]
+		if !known || name == "Select" {
+			continue
+		}
+		compared++
+		// On keeps the connection for the builder's own context.
+		if len(called) == 0 && name != "On" || got.adds != e.adds || got.clears != e.clears {
+			t.Errorf("%s of a model adds %06b and clears %06b, but effects says %06b and %06b", name, got.adds, got.clears, e.adds, e.clears)
+		}
+	}
+	if compared < 80 {
+		t.Errorf("compared %d methods", compared)
+	}
+	want := map[string]bool{
+		"Update Update": true, "UpdateFrom UpdateFrom": true, "Increment Update": true, "Decrement Update": true, "Delete Delete": true,
+	}
+	if !maps.Equal(wrote, want) {
+		t.Errorf("a model's builder writes with %v, not %v", wrote, want)
+	}
+	if source := framework.Sources(framework.Builders(t)[1]); !strings.Contains(source["readSchema"], "s.baseQuery = db.Table(s.table).Select(s.columns...)") {
+		t.Error("the query of a model starts in another way")
+	}
+}
