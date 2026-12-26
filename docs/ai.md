@@ -5,7 +5,7 @@ These mistakes with `go.laravel.com/ai` are checked today: a setting that nothin
 | Analyzer | Reports |
 | --- | --- |
 | [`aiagent`](#aiagent) | A [`Timeout`](#a-timeout-that-nothing-reads) that nothing reads, a [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses), a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
-| [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces) |
+| [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces), and a [type that is read from text](#a-type-that-is-read-from-text) |
 
 Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
 
@@ -216,7 +216,7 @@ The values of an `enum` are strings, and `ai` compares them with the answer as i
 
 In a `Schema` method of your own, write the values of the `enum` as `ai` decodes them from JSON: a plain `string`, a `float64`, or a `bool`. `[]any{1, 2}` holds values of the type `int`, which no answer equals, so write `[]any{1.0, 2.0}`. A constant of a named string type is refused too, so convert it with `string(...)`.
 
-The report has no fix for a type that a method reads from text, such as `numeric.Decimal`: its schema asks for an object, so every answer is refused without the `enum` too. Use a string with a `pattern`, and parse it yourself. Nor has it one when two fields have the same JSON name.
+The report has no fix for a type that a method reads, since its `enum` isn't the only mistake: a field that an answer must set is reported [for its type](#a-type-that-is-read-from-text) instead. Nor has it one when two fields have the same JSON name. No value of a map is checked, so an `enum` in one refuses nothing, and isn't reported.
 
 <table>
 <thead>
@@ -300,6 +300,35 @@ The report has no fix for a type that a method reads from text, such as `numeric
 
 </td>
 <td><code>the enum of State.Status allows "open " and " closed", since ai splits it at | without trimming: remove the spaces around each |</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A type that is read from text
+
+`ai` makes the schema of a type from its kind, and knows `time.Time` alone. So it asks for an object for a `numeric.Decimal` or a `date.Date`, and for a list for a `uuid.UUID`. Each of them is read from a string: a string is refused, and what the schema asks for fails to decode. The run ends in `*ai.InvalidOutputError`, after a paid try at a repair, and a tool answers each such call with an error.
+
+The same goes for a struct, a list, a number, or a bool of your own with an `UnmarshalText` method and no `UnmarshalJSON`. Use a string and parse it, or give your type a `Schema` method.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Bill struct {
+-	Total numeric.Decimal `json:"total"`
++	Total string `json:"total"`
+ }
+
+ _ = ai.AgentOf[Bill]("bills")
+```
+
+</td>
+<td><code>every answer that sets Bill.Total is refused, since numeric.Decimal is read from a string, and ai asks the model for an object: make Total a string, and parse it</code></td>
 </tr>
 </tbody>
 </table>
@@ -526,6 +555,35 @@ _, _ = ai.SchemaOf[Level]()
 
 </td>
 <td><code>SchemaOf</code> only makes the schema, which the caller may change before a model gets it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Draft struct {
+	Total *numeric.Decimal `json:"total"`
+	Tax   numeric.Decimal  `json:"tax,omitzero"`
+}
+
+_ = ai.AgentOf[Draft]("drafts")
+```
+
+</td>
+<td>An answer may leave out a field that is optional: a pointer, one with <code>omitempty</code> or <code>omitzero</code>, or one tagged <code>ai:"optional"</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Ledger struct {
+	Totals map[string]numeric.Decimal `json:"totals"`
+}
+
+_ = ai.AgentOf[Ledger]("ledgers")
+```
+
+</td>
+<td>No value of a map is checked, so a string passes, and decodes.</td>
 </tr>
 </tbody>
 </table>

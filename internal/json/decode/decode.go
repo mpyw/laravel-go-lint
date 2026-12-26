@@ -109,6 +109,20 @@ func Itself(t types.Type) bool {
 	})
 }
 
+// OnlyText reports whether json.Unmarshal reads a t from a string alone: by the
+// method UnmarshalText, with none that reads JSON.
+func OnlyText(t types.Type) bool {
+	methods := types.NewMethodSet(types.NewPointer(t))
+	if methods.Lookup(nil, "UnmarshalJSONFrom") != nil || methods.Lookup(nil, "UnmarshalJSON") != nil {
+		return false
+	}
+	text := types.NewParam(0, nil, "", types.NewSlice(types.Typ[types.Byte]))
+	failed := types.NewParam(0, nil, "", types.Universe.Lookup("error").Type())
+	method := methods.Lookup(nil, "UnmarshalText")
+
+	return method != nil && types.Identical(method.Type(), types.NewSignatureType(nil, nil, nil, types.NewTuple(text), types.NewTuple(failed), false))
+}
+
 // takesText reports whether json.Unmarshal takes a string for a t without the help of
 // a method: for a string (arshal_default.go:281), and for a list of bytes, whose string
 // it reads as base64 (:424).
