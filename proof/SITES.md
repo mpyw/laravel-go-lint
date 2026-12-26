@@ -159,11 +159,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 1 | 30 | 10 | 2 | 43 |
 | `urls` | 6 | 15 | 1 | 0 | 22 |
-| `validation` | 11 | 19 | 3 | 0 | 33 |
+| `validation` | 19 | 11 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 20 | 15 | 20 | 5 | 60 |
-| total | 246 | 707 | 401 | 66 | 1420 |
+| total | 254 | 699 | 401 | 66 | 1420 |
 
 ## Sites
 
@@ -1480,16 +1480,16 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
 | `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validationform: K4 |
-| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Missed | #5 |
+| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Reported | validationform: K17 |
 | `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Reported | validationform: K45 |
 | `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationform: K46 |
-| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Missed | #5 |
-| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Missed | #5 |
-| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Missed | #5 |
-| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Missed | #5 |
-| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Missed | #5 |
-| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Missed | #5 |
-| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Missed | #5 |
+| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Reported | validationform: K17 |
+| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Reported | validationform: K17 |
+| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Reported | validationform: K17 |
+| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Reported | validationform: K17 |
+| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Reported | validationform: K17 |
+| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Reported | validationform: K17 |
+| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
 | `validation/structs.go:588` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules"` | Reported | validationform: K17 |
 | `validation/structs.go:591` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
 | `validation/validation.go:120` | error | `"the %v rule failed"` | Out of scope | `Failure`'s words for a failed rule without a message report input that a rule rejects, the result validation exists to give, not a mistake in the program. |

@@ -4,7 +4,7 @@ The `go.laravel.com/validation` package and its rules are checked today, by two 
 
 | Analyzer | Reports |
 | --- | --- |
-| [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call, a [JSON name](#two-fields-of-one-json-name) that two fields have, and one [with a dot](#a-json-name-with-a-dot) |
+| [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call, or [can't reach](#a-rules-method-that-validation-cant-reach), a [JSON name](#two-fields-of-one-json-name) that two fields have, and one [with a dot](#a-json-name-with-a-dot) |
 | [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list, a [date rule](#a-date-rule-on-another-kind-of-date), such as `rule.Date`, on a field without a date that it can read or compare, and a [size rule](#a-size-rule-on-a-field-without-a-size), such as `rule.Max` or `rule.GT`, on a field without a size, or on two that it can't compare, a [text rule](#a-text-rule-on-a-field-that-isnt-text) or a [list rule](#a-list-rule-on-a-field-without-a-list) on a field that holds neither, a [field compared with itself](#a-field-compared-with-itself), [arguments that no value passes](#arguments-that-no-value-passes), and a rule's [method that validation never calls](#a-rules-method-that-validation-never-calls) |
 
 ## What it reports
@@ -192,6 +192,91 @@ The report is the framework's panic message, without its `validation: ` prefix.
 
 > [!NOTE]
 > A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, on a field that input can't bind to, such as a `func()`, an `Authorize` method that it can't call, or an `Authorize` method that it runs on nil. [`webform`](web.md#webform) reports the last three, and this analyzer is silent on a form that has one of them, or that may run a method on nil.
+
+#### A `Rules` method that validation can't reach
+
+Validation calls the `Rules` method of a struct that is in a form, and of a struct that it embeds. Some types have a `Rules` method that it can never call. The framework panics on them rather than leave their rules out:
+
+| Type with a `Rules` method | Why it is refused |
+| --- | --- |
+| An embedded struct, interface, or other type that is unexported | Validation can't call a method through an unexported field |
+| An embedded struct that is tagged `json:"-"` | Input has none of its fields |
+| An embedded type that isn't a struct, such as `type Tags []string` | It has no fields to add rules to |
+| A struct in a form that implements `encoding.TextUnmarshaler` | Input fills it from one text, as a value without fields |
+
+An embedded interface that is exported is looked at too. Its `Rules` method must be one that validation [can call](#a-rules-method-that-cant-be-called).
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-type audit struct{ Actor string }
++type Audit struct{ Actor string }
+
+-func (a *audit) Rules() validation.Rules {
++func (a *Audit) Rules() validation.Rules {
+ 	return validation.For(a)
+ }
+
+ type StorePost struct {
+-	audit
++	Audit
+ 	Title string
+ }
+
+ r.Validate[StorePost]()
+```
+
+</td>
+<td><code>unexported embedded struct requests.audit on requests.StorePost defines Rules, which Laravel cannot invoke; export requests.audit or call it from requests.StorePost's own Rules method</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Code struct{ Value string }
+
+ func (c *Code) UnmarshalText(b []byte) error {
+ 	c.Value = string(b)
+ 	return nil
+ }
+
+-func (c *Code) Rules() validation.Rules {
+-	return validation.For(c)
+-}
+-
+ type StorePost struct {
+ 	Code Code
+ }
+
++func (f *StorePost) Rules() validation.Rules {
++	return validation.For(f,
++		rule.Field(&f.Code, rule.Required),
++	)
++}
++
+ r.Validate[StorePost]()
+```
+
+</td>
+<td><code>nested struct requests.Code implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `validation: ` prefix. Where the message says to define `Rules` on the form, or to call the embedded one from there, also give the embedded type's method another name. The framework panics as long as that type has a method called `Rules`.
+
+| Question | Answer |
+| --- | --- |
+| Which calls are read | Those that are read for a [`Rules` method that can't be called](#a-rules-method-that-cant-be-called) |
+| Where the report is | At the embedded field, or at the field that holds the struct that reads text, when the package that makes the call declares it. Otherwise at the call |
+| What comes first | The struct's own `Rules` method, and then two fields of one name |
+| Whether rules in the call change it | No. They take the place of the form's own method, and the embedded field stays refused |
 
 #### Two fields of one JSON name
 
@@ -1571,7 +1656,7 @@ func (f *Report) Rules() []string { return nil }
 <td>
 
 ```go
-type Ruled interface{ Rules() []validation.Rule }
+type Ruled interface{ Rules() validation.Rules }
 
 type StorePost struct{ Ruled }
 
@@ -1579,7 +1664,7 @@ validation.Validate(ctx, &StorePost{})
 ```
 
 </td>
-<td>The framework panics in other words on an embedded type with a <code>Rules</code> method that it can't call or can't reach. A check of these is planned.</td>
+<td>Validation can call the method of an embedded interface. A nil one panics later, and the call doesn't show whether it is nil.</td>
 </tr>
 </tbody>
 </table>
@@ -1588,6 +1673,7 @@ validation.Validate(ctx, &StorePost{})
 | --- | --- |
 | Misplaced `Sometimes` | [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go) |
 | `Rules` methods | [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature) |
+| Embedded types and structs that read text | [`embed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/signature/embed/embed.go) |
 | JSON names | [`naming.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/naming.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/once.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/unsure.go) |
 
 ### Silent cases of `validationrule`
@@ -1996,9 +2082,3 @@ validation.For(&form, rule.Field(&form.Code, KnownCode{}))
 | A field compared with itself | [`selfsame.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/selfsame/selfsame.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/selfsame/unsure.go) |
 | Arguments that no value passes | [`bounds.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/bounds/bounds.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/bounds/unsure.go) |
 | A rule's method | [`custom.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/custom/custom.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/custom/unsure.go) |
-
-## What is still planned
-
-- In `validationform`, an embedded type whose `Rules` method the validator can't reach
-
-The plan is in [mpyw/laravel-go-lint#5](https://github.com/mpyw/laravel-go-lint/issues/5), which lists every planned check, in order of value.

@@ -50,6 +50,10 @@ type Problem struct {
 	Web   string
 	args  []any
 	embed *types.Var
+	// format is that of a panic that checkSchema raises on an embedded type with
+	// a Rules method, or on a struct that reads text and has one, and "" for any
+	// other problem. args are what it takes, and embed is the embedded field.
+	format string
 	// nested is whether the struct that embeds it is inside the form, where a method of
 	// its own is a problem too.
 	nested bool
@@ -89,6 +93,8 @@ func (p *Problem) Words() string {
 	switch {
 	case p.Web != "":
 		return schema.TypeWords(p.Web, p.args...)
+	case p.format != "":
+		return schema.TypeWords(p.format, p.args...)
 	case p.twice:
 		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.name)
 	case p.name != "":
@@ -116,9 +122,8 @@ func pointerMethod(t types.Type, sig *types.Signature) *types.Signature {
 }
 
 // Validated returns the problem that checkSchema (validation/structs.go:446)
-// panics on for the struct type t, or nil. That walk also looks for embedded
-// types whose Rules method it can't call, which a Problem doesn't hold.
-// Validated returns nil when one of them comes first, or may. given is whether
+// panics on for the struct type t, or nil. It returns nil also when the walk
+// stops without one, as at a type parameter. given is whether
 // the call gives rules for t itself, which take the place of its own Rules
 // method, so that nothing looks at that.
 func Validated(t types.Type, given bool) *Problem {
@@ -374,6 +379,11 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	// checkSchema takes a type that reads text as a scalar, unless it is the
 	// form itself, which is the first struct.
 	if w.schema && len(w.seen) > 0 && readsText(t) {
+		if hasRules(t, nil) {
+			w.found = &Problem{Type: t, format: textRules, args: []any{t}, Places: places(field)}
+			return true
+		}
+
 		return mayHaveMethod(t, "Rules")
 	}
 	if w.schema && (len(w.seen) > 0 || !w.given) {
@@ -398,6 +408,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 		return true
 	}
 	if w.schema && mayRefuseEmbeds(st) {
+		w.found = w.refusedEmbed(t, st, field)
 		return true
 	}
 	for i := range st.NumFields() {
@@ -725,7 +736,8 @@ func methodNamed(t types.Type, name string) (method *types.Func, own bool) {
 // mayRefuseEmbeds reports whether checkAnonymousEmbeds
 // (validation/structs.go:504) may panic on the struct type st, which embeds a
 // type whose Rules method Validate can't call. It is true for some that it
-// accepts, such as one that embeds an interface with a Rules method.
+// accepts, such as one that embeds an interface with a Rules method, on which
+// the walk stops without a problem.
 func mayRefuseEmbeds(st *types.Struct) bool {
 	for i := range st.NumFields() {
 		f := st.Field(i)
@@ -735,6 +747,105 @@ func mayRefuseEmbeds(st *types.Struct) bool {
 		}
 		_, isStruct := inner.Underlying().(*types.Struct)
 		if !isStruct || !f.Exported() || jsonName(st.Tag(i)) == "-" {
+			return true
+		}
+	}
+
+	return false
+}
+
+// The formats of checkSchema's panics on a Rules method that an embedded type, or
+// a struct that reads text, has.
+const (
+	textRules             = "nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"
+	hiddenStructRules     = "unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"
+	hiddenInterfaceRules  = "unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"
+	hiddenTypeRules       = "unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"
+	ignoredStructRules    = "embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"
+	embeddedTypeRules     = "embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"
+	interfaceRulesResults = "the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"
+	interfaceRules        = "the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"
+)
+
+// refusedEmbed mirrors checkAnonymousEmbeds (validation/structs.go:504): it
+// returns the problem of the first field that the struct type t embeds that the
+// walk panics on, or nil when it panics on none. field is the one that holds t.
+func (w *walk) refusedEmbed(t types.Type, st *types.Struct, field *types.Var) *Problem {
+	for i := range st.NumFields() {
+		f := st.Field(i)
+		if !f.Embedded() {
+			continue
+		}
+		if format, args := w.embedRefusal(t, f, st.Tag(i)); format != "" {
+			return &Problem{Type: t, format: format, args: args, embed: f, Places: places(field, f.Origin())}
+		}
+	}
+
+	return nil
+}
+
+// embedRefusal returns the format and the arguments of the panic on the field f
+// that the struct type t embeds, with the tag, or "".
+func (w *walk) embedRefusal(t types.Type, f *types.Var, tag string) (string, []any) {
+	inner := deref(f.Type())
+	_, isStruct := inner.Underlying().(*types.Struct)
+	rules, _ := methodNamed(inner, "Rules")
+	switch {
+	case !f.Exported() && isStruct:
+		if hasRules(inner, nil) {
+			return hiddenStructRules, []any{inner, t, inner, t}
+		}
+	case !f.Exported() && types.IsInterface(f.Type()):
+		if rules != nil {
+			return hiddenInterfaceRules, []any{f.Type(), t, f.Type(), t}
+		}
+	case !f.Exported():
+		if rules != nil {
+			return hiddenTypeRules, []any{inner, t, t}
+		}
+	case types.IsInterface(f.Type()):
+		if rules == nil || w.calls(rules.Signature()) {
+			return "", nil
+		}
+		sig := rules.Signature()
+		if sig.Params().Len() == 0 && sig.Results().Len() == 1 {
+			return interfaceRulesResults, []any{f.Type(), sig.Results().At(0).Type()}
+		}
+
+		return interfaceRules, []any{f.Type(), types.NewSignatureType(nil, nil, nil, sig.Params(), sig.Results(), sig.Variadic())}
+	case isStruct:
+		if jsonName(tag) == "-" && hasRules(inner, nil) {
+			return ignoredStructRules, []any{inner, t, t}
+		}
+	case rules != nil:
+		return embeddedTypeRules, []any{inner, t, t}
+	}
+
+	return "", nil
+}
+
+// hasRules mirrors structOrEmbedHasRules (validation/structs.go:720): whether
+// the struct type t, or a type that it embeds at any depth, has a Rules method.
+func hasRules(t types.Type, seen []types.Type) bool {
+	if contains(seen, t) {
+		return false
+	}
+	seen = append(seen, t)
+	if rules, _ := methodNamed(t, "Rules"); rules != nil {
+		return true
+	}
+	st := t.Underlying().(*types.Struct)
+	for i := range st.NumFields() {
+		f := st.Field(i)
+		if !f.Embedded() {
+			continue
+		}
+		inner := deref(f.Type())
+		if _, ok := inner.Underlying().(*types.Struct); ok {
+			if hasRules(inner, seen) {
+				return true
+			}
+		} else if rules, _ := methodNamed(inner, "Rules"); rules != nil {
 			return true
 		}
 	}
