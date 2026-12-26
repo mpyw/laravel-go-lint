@@ -309,7 +309,9 @@ Before claiming the full gate passes, run `scripts/sandboxed.sh`.
 
 ## The controls
 
-Each patch in `mutants` is a control: a bug, and the check that must fail with it. [mutpatch](https://github.com/mpyw/mutpatch) runs them. To add one:
+Each patch in `mutants` is a control: a bug, and the check that must fail with it. [mutpatch](https://github.com/mpyw/mutpatch) runs them.
+
+The rule for new patches: no patch makes a change that gomutants makes too, such as an operand that is left out, `<` for `<=`, or a branch that does nothing. [MUTATION_TESTING.md](.github/MUTATION_TESTING.md) says which bugs get one. To add one:
 
 1. Put the bug in the code, and save `git diff` to `mutants/<folder of the file>/<name>.patch`. Take the bug out again.
 2. Above the diff, write the name, an empty line, and `Check: ` with the command that must fail. No two controls have one name.
