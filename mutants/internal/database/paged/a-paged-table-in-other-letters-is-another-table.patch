@@ -1,0 +1,16 @@
+a paged table in other letters is another table
+
+Check: go test -count=1 ./dbquery
+
+diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
+--- a/internal/database/paged/paged.go
++++ b/internal/database/paged/paged.go
+@@ -793,7 +793,7 @@ func differs(a, b string) bool {
+ 		return table[strings.LastIndex(table, ".")+1:]
+ 	}
+ 
+-	return a != "" && b != "" && !strings.EqualFold(plain(a), plain(b))
++	return a != "" && b != "" && plain(a) != plain(b)
+ }
+ 
+ // tableOf gives the table of a model, or "" when it isn't known.

@@ -232,6 +232,24 @@ var Skips = []Loop{
 
 		return nil
 	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range db.Table("paged_posts").OrderBy("id").Chunk[row](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				if _, err := db.Table("paged_posts").WhereEq("id", p.ID).Delete(ctx); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out`
+					return err
+				}
+				if err := model.Create(ctx, &note{ID: p.ID}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 	// A copy of the row changes nothing.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
@@ -758,6 +776,63 @@ var Reads = []Loop{
 					return err
 				}
 				if err := db.Table("paged_posts").Insert(ctx, db.Values{"id": posts[i].ID, "status": "pending", "notified": false, "votes": 1}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// A table has more than one name: this one has its schema.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range db.Table("main.paged_posts").OrderBy("id").Chunk[row](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				if _, err := db.Table("main.paged_posts").WhereEq("id", p.ID).Delete(ctx); err != nil {
+					return err
+				}
+				if err := model.Create(ctx, &post{ID: p.ID, Status: pending}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// This one is another name of the table.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range db.Table("paged_posts as p").OrderBy("id").Chunk[row](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				if _, err := db.Table("paged_posts as p").WhereEq("id", p.ID).Delete(ctx); err != nil {
+					return err
+				}
+				if err := reinsert(ctx, p.ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// A database may take the letters of a name for the same.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range db.Table("Paged_Posts").OrderBy("id").Chunk[row](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				if _, err := db.Table("Paged_Posts").WhereEq("id", p.ID).Delete(ctx); err != nil {
+					return err
+				}
+				if err := reinsert(ctx, p.ID); err != nil {
 					return err
 				}
 			}

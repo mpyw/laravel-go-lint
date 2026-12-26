@@ -327,9 +327,6 @@ type write struct {
 	call.Call
 	// at is where the call ends, when it has run.
 	at token.Pos
-	// living reports that the write counts only for a row that is still there, not for
-	// one that is deleted.
-	living bool
 	// adds reports that the write may make a row, also after it was deleted. table
 	// is that of the row, or "" when it isn't known.
 	adds  bool
@@ -455,11 +452,11 @@ func (r reader) writesIn(code *ast.BlockStmt, seen map[*types.Func]bool) (writes
 			writes = append(writes, r.writesOf(n, seen)...)
 		case *ast.SendStmt:
 			// Who receives it may write.
-			writes = append(writes, write{at: n.End(), living: true, adds: true})
+			writes = append(writes, write{at: n.End(), adds: true})
 		case *ast.RangeStmt:
 			// So may an iterator. One that a call gives is read with the call.
 			if _, called := ast.Unparen(n.X).(*ast.CallExpr); !called && isFunc(r.info.TypeOf(n.X)) {
-				writes = append(writes, write{at: n.End(), living: true, adds: true})
+				writes = append(writes, write{at: n.End(), adds: true})
 			}
 		}
 
@@ -485,12 +482,9 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
 		return []write{r.added(c, expr)}
 	case (c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Insert"):
-		w := r.added(c, expr)
-		w.living = true
-
-		return []write{w}
+		return []write{r.added(c, expr)}
 	case steps(c):
-		return []write{{Call: c, at: expr.End(), living: true}}
+		return []write{{Call: c, at: expr.End()}}
 	}
 	if code := r.bodies[fn.Origin()]; code != nil {
 		if seen == nil {
@@ -503,7 +497,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 		writes := r.writesIn(code, seen)
 		for i := range writes {
 			// They are over when this call is.
-			writes[i].at, writes[i].living = expr.End(), true
+			writes[i].at = expr.End()
 		}
 
 		return writes
@@ -518,7 +512,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 	if !strings.HasPrefix(fn.Pkg().Path()+"/", "go.laravel.com/") {
 		w.adds = true
 	}
-	w.Call, w.living = call.Call{}, true
+	w.Call = call.Call{}
 
 	return []write{w}
 }
@@ -777,28 +771,29 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 		}
 
 		return !slices.ContainsFunc(later, func(w write) bool {
-			return !w.living && b.stores(w) || w.adds && (w.table == "" || queried == "" || w.table == queried)
+			return w.adds && !differs(w.table, queried)
 		})
 	}
 
 	return b.unmatches(values, later)
 }
 
-// stores reports whether w may write each column of a row, as model.Create does.
-func (b *body) stores(w write) bool {
-	if w.Owner != call.Model || w.Name == "Update" || w.Name == "Delete" {
-		return w.Owner == ""
-	}
-
-	return len(w.Args) < 2 || !b.other(w)
-}
-
 // other reports whether w writes rows of another table than the query's. Without a
 // model, as for a query of db.Table, that isn't known, nor is it for a type parameter.
 func (b *body) other(w write) bool {
-	written, queried := b.tableOf(b.updated(w)), b.tableOf(b.query.model)
+	return differs(b.tableOf(b.updated(w)), b.tableOf(b.query.model))
+}
 
-	return written != "" && queried != "" && written != queried
+// differs reports whether a and b, which are "" when they aren't known, are certain to
+// name two tables. Either may have a schema or an alias, and a database may ignore case.
+func differs(a, b string) bool {
+	plain := func(table string) string {
+		table, _, _ = strings.Cut(table, " ")
+
+		return table[strings.LastIndex(table, ".")+1:]
+	}
+
+	return a != "" && b != "" && !strings.EqualFold(plain(a), plain(b))
 }
 
 // tableOf gives the table of a model, or "" when it isn't known.
@@ -938,8 +933,9 @@ func (b *body) restores(l call.Call, w write) bool {
 		return !b.other(w) && (!ok || bare(stepped) == bare(column))
 	}
 	if w.Name != "Update" || len(w.Args) < 2 {
-		// Another update of a query, such as UpdateOrInsert, may write any column.
-		return b.stores(w) || w.Owner != call.Model || w.Name == "Update"
+		// Another update of a query, such as UpdateOrInsert, may write any column, and so
+		// may model.Create and a function that isn't known.
+		return w.Owner != call.Model || len(w.Args) < 2 || !b.other(w)
 	}
 	if b.other(w) {
 		return false

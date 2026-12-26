@@ -5,12 +5,12 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -692,7 +692,7 @@
- // stores reports whether w may write each column of a row, as model.Create does.
- func (b *body) stores(w write) bool {
- 	if w.Owner != call.Model || w.Name == "Update" || w.Name == "Delete" {
--		return w.Owner == ""
-+		return w.Owner == "" && false
- 	}
- 
- 	return len(w.Args) < 2 || !b.other(w)
+@@ -477,7 +477,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[
+ 		return nil
+ 	case !named:
+ 		// A function in a variable may make any row, also when a helper calls it.
+-		return []write{{at: expr.End(), adds: true}}
++		return nil
+ 	case c.Owner == call.Model && slices.Contains([]string{"Update", "Delete", "Save", "Create", "CreateMany"}, c.Name),
+ 		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
+ 		return []write{r.added(c, expr)}

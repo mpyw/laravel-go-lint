@@ -5,7 +5,7 @@ Check: go test -count=1 ./dbquery
 diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 --- a/internal/database/paged/paged.go
 +++ b/internal/database/paged/paged.go
-@@ -465,7 +465,7 @@
+@@ -494,7 +494,7 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[
  			return nil
  		}
  		seen[fn.Origin()] = true
@@ -13,4 +13,4 @@ diff --git a/internal/database/paged/paged.go b/internal/database/paged/paged.go
 +		writes := r.writesIn(code, seen)[:0]
  		for i := range writes {
  			// They are over when this call is.
- 			writes[i].at, writes[i].living = expr.End(), true
+ 			writes[i].at = expr.End()
