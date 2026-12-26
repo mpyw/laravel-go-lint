@@ -1,0 +1,16 @@
+an alias of a global middleware uses it
+
+Check: go test -count=1 -run TestAliasesChangeNoReport ./internal/correct
+
+diff --git a/internal/route/exclusion/exclusion.go b/internal/route/exclusion/exclusion.go
+--- a/internal/route/exclusion/exclusion.go
++++ b/internal/route/exclusion/exclusion.go
+@@ -264,7 +264,7 @@
+ 			// Each use of an alias says what the middleware is for.
+ 			if n.Assign.IsValid() {
+ 				if id := nameOf(n.Type); id != nil {
+-					said[id] = true
++					said[id] = false
+ 				}
+ 			}
+ 		case *ast.CallExpr:

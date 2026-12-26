@@ -30,6 +30,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/change"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 	"github.com/mpyw/laravel-go-lint/internal/random"
@@ -1115,6 +1116,78 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 			t.Errorf("only %d edits are of the form %q", c.made[f.name], f.name)
 		}
 	}
+}
+
+// TestAliasesChangeNoReport writes the types of the fixtures under other names, as
+// type Request = web.Request does, and demands the same reports on the same lines.
+func TestAliasesChangeNoReport(t *testing.T) {
+	if !once.Runs {
+		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
+	}
+	fixtures := load(t)
+	for _, c := range change.All {
+		if c.Name != change.Alias && c.Name != change.AliasInside {
+			continue
+		}
+		t.Run(c.Name, func(t *testing.T) {
+			var pkgs []*packages.Package
+			var of []*fixture
+			var variants []*rewrite.Variant
+			written := map[*types.Package]map[string]string{}
+			for _, f := range fixtures {
+				f.rewrite.Restart()
+				c.Make(f.rewrite)
+				if v := f.rewrite.Check(c.Name); v != nil {
+					pkgs, of, variants = append(pkgs, v.Package), append(of, f), append(variants, v)
+					written[v.Types] = v.Files
+				}
+			}
+			if len(pkgs) < len(fixtures)*9/10 {
+				t.Errorf("only %d of %d fixtures build with aliases", len(pkgs), len(fixtures))
+			}
+			defer read(written)()
+			reports, words := reportsOf(t, pkgs, func(at int, file string, line int) int {
+				return aliased(t, of[at].rewrite, variants[at].Files[file], line)
+			}, func(_ int, p oddcode.Panic) {
+				t.Errorf("%s panics on %s: %s", p.Analyzer, p.Pkg.Path(), p.Words)
+			})
+			for i, got := range reports {
+				for at, n := range got {
+					if n > of[i].reports[at] {
+						t.Errorf("a new report of %s:%s\n%s", at.analyzer, words[i][at], around(variants[i], at))
+					}
+				}
+				for at, n := range of[i].reports {
+					if n > got[at] {
+						t.Errorf("a lost report of %s:%s\n%s", at.analyzer, of[i].words[at], around(variants[i], at))
+					}
+				}
+			}
+		})
+	}
+}
+
+// alias finds the declaration of an alias at the end of a file, with the place of its type
+// in the fixture.
+var alias = regexp.MustCompile(`^type odd\w+_(\d+) = `)
+
+// aliased gives the line of a fixture that a line of its variant was taken from.
+func aliased(t *testing.T, r *rewrite.Rewrite, text string, line int) int {
+	lines := strings.Split(text, "\n")
+	for i := line; i > 0; i-- {
+		m := alias.FindStringSubmatch(lines[i-1])
+		if m == nil {
+			continue
+		}
+		pos, err := strconv.Atoi(m[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return r.Fset.Position(token.Pos(pos)).Line + line - i
+	}
+
+	return line
 }
 
 // named names the forms of edits.

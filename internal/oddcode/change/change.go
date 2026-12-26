@@ -31,6 +31,14 @@ func (change Change) Make(r *rewrite.Rewrite) {
 // code is a package that a change reads and rewrites.
 type code struct{ *rewrite.Rewrite }
 
+// The names of the changes that write a type under another name of the same type, which
+// internal/correct makes too: one of a whole type, such as *web.Request, and one of each
+// name in a type, such as the Request in it.
+const (
+	Alias       = "aliases"
+	AliasInside = "aliases inside types"
+)
+
 // All are the changes.
 var All = slices.Concat([]Change{
 	{"calls of a call with several results", func(c code, n ast.Node, _ []ast.Node) bool {
@@ -312,7 +320,8 @@ var All = slices.Concat([]Change{
 
 		return true
 	}},
-	{"aliases", func(c code, n ast.Node, up []ast.Node) bool { return c.typeName(n, up, "type %s = %s") }},
+	{Alias, func(c code, n ast.Node, up []ast.Node) bool { return c.typeName(n, up, "type %s = %s") }},
+	{AliasInside, code.innerName},
 	{"types defined by another", func(c code, n ast.Node, _ []ast.Node) bool {
 		if spec, ok := n.(*ast.TypeSpec); ok && spec.TypeParams == nil && !spec.Assign.IsValid() {
 			c.Begin(n)
@@ -876,18 +885,80 @@ func (c code) typeName(n ast.Node, up []ast.Node, declaration string) bool {
 	if !ok || !c.TypesInfo.Types[e].IsType() {
 		return true
 	}
-	switch parent := up[len(up)-1].(type) {
+	switch up[len(up)-1].(type) {
 	case *ast.TypeSpec, *ast.FuncLit, *ast.FuncDecl:
 		return true
-	case *ast.Field:
-		if len(parent.Names) == 0 {
-			return true
-		}
 	}
-	name := fmt.Sprintf("oddType%d", n.Pos())
+	if embedded(up) || c.local(n) {
+		return true
+	}
+	// One line for several would move the lines after them, and with them the reports.
+	if strings.Contains(c.Text(n), "\n") {
+		return true
+	}
+	name := fmt.Sprintf("oddType_%d", n.Pos())
 	c.Begin(n)
 	c.Replace(n, name)
 	c.Declare(n, fmt.Sprintf(declaration, name, c.Text(n)))
+
+	return false
+}
+
+// local says whether a type names one that a function declares, or a type parameter, which a
+// declaration at the end of the file can't.
+func (c code) local(n ast.Node) bool {
+	found := false
+	ast.Inspect(n, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			name, ok := c.TypesInfo.Uses[id].(*types.TypeName)
+			found = found || ok && name.Parent() != types.Universe && name.Parent() != name.Pkg().Scope()
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// embedded says whether a type is that of an embedded field, or in it, which has the name of
+// its type.
+func embedded(up []ast.Node) bool {
+	for i, n := range slices.Backward(up) {
+		field, ok := n.(*ast.Field)
+		if !ok {
+			continue
+		}
+		_, inStruct := up[i-2].(*ast.StructType)
+
+		return inStruct && len(field.Names) == 0
+	}
+
+	return false
+}
+
+// innerName writes each name of a type of another package through an alias, wherever it
+// stands: behind a pointer, in a slice, or alone. A generic type has one with its type
+// arguments.
+func (c code) innerName(n ast.Node, up []ast.Node) bool {
+	generic := n
+	if index, ok := n.(*ast.IndexExpr); ok {
+		generic = index.X
+	}
+	selector, ok := generic.(*ast.SelectorExpr)
+	if !ok {
+		return true
+	}
+	name, ok := c.TypesInfo.Uses[selector.Sel].(*types.TypeName)
+	if !ok {
+		return true
+	}
+	if embedded(up) || c.local(n) {
+		return true
+	}
+	alias := fmt.Sprintf("odd%s_%d", name.Name(), n.Pos())
+	c.Begin(n)
+	c.Replace(n, alias)
+	c.Declare(n, fmt.Sprintf("type %s = %s", alias, c.Text(n)))
 
 	return false
 }

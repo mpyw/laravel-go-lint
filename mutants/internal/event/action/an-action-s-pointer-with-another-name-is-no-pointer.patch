@@ -1,0 +1,19 @@
+an action's pointer with another name is no pointer
+
+Check: go test -count=1 -run TestAliasesChangeNoReport ./internal/correct
+
+diff --git a/internal/event/action/action.go b/internal/event/action/action.go
+--- a/internal/event/action/action.go
++++ b/internal/event/action/action.go
+@@ -215,7 +215,10 @@
+ 	if !strings.Contains(name, "#") || dispatch.InTest(r.pass, fd.Pos()) {
+ 		return
+ 	}
+-	t := jobtype.Declarer(method)
++	t := method.Signature().Recv().Type()
++	if pointer, ok := t.(*types.Pointer); ok {
++		t = pointer.Elem()
++	}
+ 	// The action is the value when it has Handle, and else the pointer. Its
+ 	// ActionName is the one that the framework calls.
+ 	action := t
