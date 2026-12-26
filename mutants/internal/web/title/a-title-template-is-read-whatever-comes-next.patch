@@ -3,11 +3,12 @@ a title template is read whatever comes next
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index cec0df257bb2..0c41715ee6d5 100644
 --- a/internal/web/title/title.go
 +++ b/internal/web/title/title.go
-@@ -44,7 +44,7 @@ func Run(pass *analysis.Pass) {
+@@ -45,7 +45,7 @@ func Run(pass *analysis.Pass) {
  			if lit := literal(pass.TypesInfo, stmt); lit != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
- 				schemas(pass, lit)
+ 				jsonld.Check(pass, lit)
  			}
 -			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
 +			if template := merged(pass.TypesInfo, stmt); template != nil && i >= 0 {

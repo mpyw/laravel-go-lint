@@ -3,10 +3,11 @@ an empty title template is read
 Check: go test -count=1 ./inertiapage
 
 diff --git a/internal/web/title/title.go b/internal/web/title/title.go
+index cec0df257bb2..fc7c667eced3 100644
 --- a/internal/web/title/title.go
 +++ b/internal/web/title/title.go
-@@ -45,7 +45,7 @@ func Run(pass *analysis.Pass) {
- 				schemas(pass, lit)
+@@ -46,7 +46,7 @@ func Run(pass *analysis.Pass) {
+ 				jsonld.Check(pass, lit)
  			}
  			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
 -				if text := constant.StringVal(pass.TypesInfo.Types[template].Value); text != "" && strings.Count(text, "%s") != 1 {

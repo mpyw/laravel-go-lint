@@ -1,6 +1,6 @@
-// Package title reports what fails the page that a handler merges it into right
-// before it renders: a title template of go.laravel.com/head such as "My App",
-// which has no %s for the page's title, and a JSON-LD schema that head refuses.
+// Package title reports a title template of go.laravel.com/head that fails the page that
+// a handler merges it into right before it renders, such as "My App", which has no %s for
+// the page's title. It gives each head that is merged there to package jsonld too.
 package title
 
 import (
@@ -16,6 +16,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/typename"
+	"github.com/mpyw/laravel-go-lint/internal/web/jsonld"
 )
 
 // format is the framework's words (head/render.go:109).
@@ -42,7 +43,7 @@ func Run(pass *analysis.Pass) {
 		}
 		for i, stmt := range list {
 			if lit := literal(pass.TypesInfo, stmt); lit != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
-				schemas(pass, lit)
+				jsonld.Check(pass, lit)
 			}
 			if template := merged(pass.TypesInfo, stmt); template != nil && rendersNext(pass.TypesInfo, list[i+1:]) {
 				if text := constant.StringVal(pass.TypesInfo.Types[template].Value); text != "" && strings.Count(text, "%s") != 1 {

@@ -102,7 +102,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/web/nilfail` | The check of the calls of `web.Fail` that are certain to be given nil |
 | `internal/web/committed` | The check of the failed responses of a write that roll no transaction back, since its function returns a nil error, in our words |
 | `internal/web/prop` | The check of the props and the pages that no Inertia page can render: a function that the framework doesn't call and a scroll prop that isn't a page of items, in our words, a prop called `head`, and a page that isn't a struct |
-| `internal/web/title` | The check of the title templates and the JSON-LD schemas that a handler merges right before it renders an Inertia page |
+| `internal/web/title` | The check of the title templates that a handler merges right before it renders an Inertia page. It gives the schemas of the same head to `internal/web/jsonld` |
+| `internal/web/jsonld` | The check of the JSON-LD schemas of a head that the framework refuses for an empty value or an empty `@type` |
 | `internal/web/unasked` | An analyzer that finds, across packages, the forms that are only read, as `r.Bind` does, and those that are validated, and reports one whose `Authorize` or `Rules` method never runs, in our words: at the call, or, for rules of a form that another package can use, in package `main` |
 | `internal/web/untagged` | The check of the `validate`, `binding`, `form`, and `query` tags of a form, which the framework doesn't read, in our words |
 | `internal/formvar` | The variable that a call of `web.Request` reads a form into, and whether the program does more with it than read its fields |

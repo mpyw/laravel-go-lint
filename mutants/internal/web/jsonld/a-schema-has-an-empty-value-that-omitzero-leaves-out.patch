@@ -2,10 +2,11 @@ a schema has an empty value that omitzero leaves out
 
 Check: go test -count=1 ./inertiapage
 
-diff --git a/internal/web/title/schema.go b/internal/web/title/schema.go
---- a/internal/web/title/schema.go
-+++ b/internal/web/title/schema.go
-@@ -95,7 +95,7 @@ func checkSchema(pass *analysis.Pass, e ast.Expr) {
+diff --git a/internal/web/jsonld/jsonld.go b/internal/web/jsonld/jsonld.go
+index 22f6d79e7e47..ea55c79612ca 100644
+--- a/internal/web/jsonld/jsonld.go
++++ b/internal/web/jsonld/jsonld.go
+@@ -93,7 +93,7 @@ func checkSchema(pass *analysis.Pass, e ast.Expr) {
  // value in the JSON.
  func plainOptions(options string) bool {
  	return !slices.ContainsFunc(strings.Split(options, ","), func(o string) bool {

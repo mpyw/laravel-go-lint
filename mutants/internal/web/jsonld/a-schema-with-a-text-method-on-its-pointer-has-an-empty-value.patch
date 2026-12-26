@@ -2,10 +2,11 @@ a schema with a text method on its pointer has an empty value
 
 Check: go test -count=1 ./inertiapage
 
-diff --git a/internal/web/title/schema.go b/internal/web/title/schema.go
---- a/internal/web/title/schema.go
-+++ b/internal/web/title/schema.go
-@@ -117,7 +117,7 @@ func emptyable(t types.Type) bool {
+diff --git a/internal/web/jsonld/jsonld.go b/internal/web/jsonld/jsonld.go
+index 22f6d79e7e47..88fbc63179eb 100644
+--- a/internal/web/jsonld/jsonld.go
++++ b/internal/web/jsonld/jsonld.go
+@@ -115,7 +115,7 @@ func emptyable(t types.Type) bool {
  // encodesItself reports whether t, or a pointer to it, has a method that writes
  // its JSON.
  func encodesItself(t types.Type) bool {

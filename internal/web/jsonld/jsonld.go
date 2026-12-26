@@ -1,9 +1,7 @@
-// The schemas are read off the literal that title.go finds, so they join its
-// namespace.
-//
-//declscope:namespace title
-
-package title
+// Package jsonld reports the JSON-LD schemas of a head of go.laravel.com/head that the
+// framework refuses each time that the page renders: one with an empty @type, and one with
+// an empty value. Line numbers are those of go.laravel.com v0.5.0.
+package jsonld
 
 import (
 	"go/ast"
@@ -27,10 +25,10 @@ const (
 	emptyFormat = "the page fails to render, since this %s leaves %s empty: set it"
 )
 
-// schemas reports each schema written out in the head literal lit that head refuses
+// Check reports each schema written out in the head literal lit that head refuses
 // each time that the page renders (jsonLD, head/render.go:411). A head adds its
 // schemas to those of the layers under it, so nothing takes one away.
-func schemas(pass *analysis.Pass, lit *ast.CompositeLit) {
+func Check(pass *analysis.Pass, lit *ast.CompositeLit) {
 	for _, field := range lit.Elts {
 		kv, ok := field.(*ast.KeyValueExpr)
 		if !ok || kv.Key.(*ast.Ident).Name != "Schemas" {
