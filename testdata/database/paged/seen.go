@@ -640,6 +640,25 @@ var Reads = []Loop{
 
 		return nil
 	},
+	// So may one that calls a function in a variable.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Delete(ctx, &posts[i]); err != nil {
+					return err
+				}
+				if err := handled(ctx, posts[i].ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 	// So does one of another package.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
@@ -1867,6 +1886,12 @@ func remade(ctx context.Context, p *post) error { return remake(ctx, p) }
 
 func reinsert(ctx context.Context, id int64) error {
 	return db.Table("paged_posts").Insert(ctx, db.Values{"id": id, "status": "pending", "notified": false, "votes": 1})
+}
+
+func handled(ctx context.Context, id int64) error {
+	insert := reinsert
+
+	return insert(ctx, id)
 }
 
 func jot(ctx context.Context, id int64) error {

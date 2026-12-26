@@ -482,7 +482,8 @@ func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write 
 	case literal || fun.IsType() || fun.IsBuiltin():
 		return nil
 	case !named:
-		return []write{{at: expr.End()}}
+		// A function in a variable may make any row, also when a helper calls it.
+		return []write{{at: expr.End(), adds: true}}
 	case c.Owner == call.Model && slices.Contains([]string{"Update", "Delete", "Save", "Create", "CreateMany"}, c.Name),
 		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
 		return []write{r.added(c, expr)}
