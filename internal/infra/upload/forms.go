@@ -67,11 +67,8 @@ var Forms = &analysis.Analyzer{
 			}
 		}
 		for _, f := range pass.AllObjectFacts() {
-			looked := f.Fact.(*Looked)
-			found.methods[f.Object.(*types.Func)] = looked
-			found.some = found.some || len(looked.Fields) > 0
+			found.methods[f.Object.(*types.Func)] = f.Fact.(*Looked)
 		}
-		found.some = found.some || len(found.fields) > 0
 
 		return found, nil
 	},
@@ -83,9 +80,8 @@ type forms struct {
 	fields map[*types.Var]bool
 	// methods are the facts of this package and its imports.
 	methods map[*types.Func]*Looked
-	// some is whether there is any such upload, and unsure whether this package
-	// has a rule for one that can't be told.
-	some, unsure bool
+	// unsure is whether this package has a rule for one that can't be told.
+	unsure bool
 }
 
 // lookups adds to fields those whose uploads the code of root may look up by
@@ -295,79 +291,49 @@ func mayHold(t types.Type, fields map[*types.Var]bool) {
 	}
 }
 
-// ruled reports whether the rules of a form may have looked up the upload whose
-// name e is, before the code here has it.
-func (f *function) ruled(e ast.Expr) bool {
-	found := f.forms.unsure
-	ast.Inspect(e, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.Ident:
-			if v := f.variable(n); v != nil && f.values[v] != nil {
-				found = found || f.ruled(f.values[v])
-			}
-		case *ast.SelectorExpr:
-			if f.isName(n) {
-				found = found || f.lookedUp(n.X)
-
-				return false
-			}
-		}
-
-		return !found
-	})
-
-	return found
-}
-
-// lookedUp reports whether the rules of a form may have looked up the upload e. An
-// upload that no field here holds, such as a parameter, may be of any form.
-func (f *function) lookedUp(e ast.Expr) bool {
+// unasked returns the call that reads the upload e from a request, or nil when the
+// code doesn't show it, or when the rules of a form may have looked the upload up.
+func (f *function) unasked(e ast.Expr) *ast.CallExpr {
 	var fields []*types.Var
 	var holders []types.Type
-	for depth := 0; depth <= deep; {
+	for {
 		switch at := ast.Unparen(e).(type) {
 		case *ast.StarExpr:
 			e = at.X
-
-			continue
+		case *ast.UnaryExpr:
+			e = at.X
 		case *ast.IndexExpr:
 			e = at.X
-
-			continue
 		case *ast.Ident:
-			if v := f.variable(at); v != nil && f.values[v] != nil {
-				e = f.values[v]
-				depth++
-
-				continue
-			}
+			e = f.values[f.variable(at)]
 		case *ast.SelectorExpr:
-			if selection := f.info.Selections[at]; selection != nil && selection.Kind() == types.FieldVal {
-				t := selection.Recv()
-				// The way leads through the structs that are embedded.
-				for _, i := range selection.Index() {
-					if p, ok := t.Underlying().(*types.Pointer); ok {
-						t = p.Elem()
-					}
-					holders = append(holders, t)
-					field := t.Underlying().(*types.Struct).Field(i)
-					fields = append(fields, field.Origin())
-					t = field.Type()
-				}
-				e = at.X
-
-				continue
+			selection := f.info.Selections[at]
+			if selection == nil {
+				return nil
 			}
+			t := selection.Recv()
+			// The way leads through the structs that are embedded.
+			for _, i := range selection.Index() {
+				if p, ok := t.Underlying().(*types.Pointer); ok {
+					t = p.Elem()
+				}
+				holders = append(holders, t)
+				field := t.Underlying().(*types.Struct).Field(i)
+				fields = append(fields, field.Origin())
+				t = field.Type()
+			}
+			e = at.X
+		case *ast.CallExpr:
+			if !requested(f.info, at) || slices.ContainsFunc(fields, func(field *types.Var) bool { return f.forms.fields[field] }) ||
+				slices.ContainsFunc(holders, func(t types.Type) bool { return f.forms.lookUp(t, fields) }) {
+				return nil
+			}
+
+			return at
+		default:
+			return nil
 		}
-
-		break
 	}
-	if len(fields) == 0 {
-		return f.forms.some
-	}
-
-	return slices.ContainsFunc(fields, func(field *types.Var) bool { return f.forms.fields[field] }) ||
-		slices.ContainsFunc(holders, func(t types.Type) bool { return f.forms.lookUp(t, fields) })
 }
 
 // lookUp reports whether the Rules method of the form t may look up one of

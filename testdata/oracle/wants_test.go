@@ -46,7 +46,6 @@ var unrun = map[string][]string{
 	"its event has a type without a name":                                          {"event/method.Unnamed"},
 	"its want is in a function inside the case":                                    {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started", "auth/lookup.Via", "auth/password/stored.transaction", "infra/response/dropped.closure"},
 	"it panics in a goroutine of its own":                                          {"queue/instep.Waiting"},
-	"the oracle runs the handler that gives it an upload, or one that is the same": {"infra/photoform.store", "infra/uploadform.firstOf", "infra/uploadname.inner"},
 	"its line would run or install programs of the machine": {
 		"web/raw/holes.ComposeRun", "web/raw/holes.CondaRun", "web/raw/holes.DockerExe", "web/raw/holes.Dockered", "web/raw/holes.Git", "web/raw/holes.GoRun",
 		"web/raw/holes.Installed", "web/raw/holes.Logged", "web/raw/holes.OwnProgram", "web/raw/holes.Packaged", "web/raw/holes.Pnpx", "web/raw/holes.PoetryRun",

@@ -111,7 +111,16 @@ func (s *spread) Rules() validation.Rules {
 }
 
 // stored stores the uploads of each.
-func stored(r *web.Request, a *common, b *keeping, c *kind, d *made, e *several, f *wrapped, g *worded, h *reading, i *spread) {
+func stored(r *web.Request) {
+	a, _ := r.Validate[common]()
+	b, _ := r.Validate[keeping]()
+	c, _ := r.Validate[kind]()
+	d, _ := r.Validate[made]()
+	e, _ := r.Validate[several]()
+	f, _ := r.Validate[wrapped]()
+	g, _ := r.Validate[worded]()
+	h, _ := r.Validate[reading]()
+	i, _ := r.Validate[spread]()
 	public := storage.Use("public")
 	a.Avatar.StoreAs(r, public, "avatars", a.Avatar.Name)
 	b.Avatar.StoreAs(r, public, "avatars", b.Avatar.Name)

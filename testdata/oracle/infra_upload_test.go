@@ -22,7 +22,6 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
-	"example.com/app/infra/photoform"
 	"example.com/app/infra/uploadform"
 	"example.com/app/infra/uploadname"
 )
@@ -99,40 +98,10 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 }
 
 // TestAFormThatLooksNothingUpOverwritesTheFile runs each case of package uploadform
-// in two requests, whose rules both pass, and the handlers that give what a form
-// held to a helper that has the want.
+// in two requests, whose rules both pass.
 func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
-	// Each case, and the function that has its want.
-	type given struct {
-		run storer
-		at  any
-	}
-	overwrites := func(t *testing.T, run storer) {
-		stored := storing(t, run)
-		first := stored("first")
-		second := stored("second")
-		if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
-			t.Errorf("the disks hold %q, and then %q", first, second)
-		}
-	}
-	t.Run("photoform.Handle", func(t *testing.T) {
-		overwrites(t, func(ctx context.Context, _ *web.Upload) (string, error) {
-			return "", photoform.Handle(ctx.(*web.Request))
-		})
-	})
-	t.Run("uploadform.Handle", func(t *testing.T) {
-		overwrites(t, func(ctx context.Context, photo *web.Upload) (string, error) {
-			return "", uploadform.Handle(ctx.(*web.Request))
-		})
-	})
-	var cases []given
 	for _, c := range uploadform.Cases {
-		cases = append(cases, given{func(ctx context.Context, _ *web.Upload) (string, error) {
-			return "", c(ctx.(*web.Request))
-		}, c})
-	}
-	for _, c := range cases {
-		file, start, end := linesOf(t, c.at)
+		file, start, end := linesOf(t, c)
 		t.Run(fmt.Sprintf("%s:%d", filepath.Base(file), start), func(t *testing.T) {
 			wants := 0
 			for line := start; line <= end; line++ {
@@ -141,7 +110,14 @@ func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
 			if wants != 1 {
 				t.Fatalf("%d wants", wants)
 			}
-			overwrites(t, c.run)
+			stored := storing(t, func(ctx context.Context, _ *web.Upload) (string, error) {
+				return "", c(ctx.(*web.Request))
+			})
+			first := stored("first")
+			second := stored("second")
+			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
+				t.Errorf("the disks hold %q, and then %q", first, second)
+			}
 		})
 	}
 }

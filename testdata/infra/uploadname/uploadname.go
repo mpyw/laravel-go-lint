@@ -103,33 +103,42 @@ var Cases = []Case{
 		slog.Info("upload", "at", keptAt, "also", also, "of", photo.Name)
 		fmt.Println((photo.Name))
 		return photo.StoreAs(r, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
+	}, func(r *web.Request) (string, error) {
+		// A pointer to the form, and what a literal does with it, show here.
+		var form avatar
+		if err := r.BindInto(&form); err != nil {
+			return "", err
+		}
+		// Nothing that this literal is given can hold an upload.
+		store := func(ctx context.Context, _ map[string]int, _ func(int) bool, _ struct{ kept []string }, _ *loop) (string, error) {
+			sent := &form
+			return sent.Photo.StoreAs(ctx, public, "avatars", sent.Photo.Name) // want `another upload with the same name overwrites this file`
+		}
+		var ctx context.Context = r
+		return store(ctx, nil, nil, struct{ kept []string }{}, nil)
 	},
+	func(r *web.Request) (at string, err error) {
+		form, err := r.Bind[struct {
+			Photos []*web.Upload `json:"avatar"`
+		}]()
+		for _, photo := range form.Photos {
+			at, err = photo.StoreAs(r, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file`
+		}
+		return at, err
+	},
+	after,
 }
 
-// Attach stores a photo through helpers that only this package calls, none of
-// which asks about the name.
-func Attach(r *web.Request) error {
-	var form form
-	if err := r.BindInto(&form); err != nil {
-		return err
+// after asks about the name when the file is there already.
+func after(r *web.Request) (string, error) {
+	form, err := r.Bind[avatar]()
+	if err != nil {
+		return "", err
 	}
-	if err := attach(r, form.Photo); err != nil {
-		return err
-	}
-	keep := func(photo *web.Upload) error {
-		// A literal that is kept may be called anywhere below, after a check.
-		_, err := photo.StoreAs(r, public, "avatars", photo.Name)
-
-		return err
+	at, err := form.Photo.StoreAs(r, public, "avatars", form.Photo.Name) // want `another upload with the same name overwrites this file`
+	if form.Photo.Name == "logo.png" {
+		return "", err
 	}
 
-	return keep(form.Photo)
-}
-
-func attach(ctx context.Context, photo *web.Upload) error { return inner(ctx, photo) }
-
-func inner(ctx context.Context, photo *web.Upload) error {
-	_, err := photo.StoreAs(ctx, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file`
-
-	return err
+	return at, err
 }

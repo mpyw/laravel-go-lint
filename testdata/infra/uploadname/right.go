@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"iter"
 	"log/slog"
 	"path"
 	"path/filepath"
@@ -17,6 +18,8 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/str"
 	"go.laravel.com/web"
+
+	"example.com/app/infra/profileform"
 )
 
 type form struct {
@@ -44,154 +47,195 @@ func swap(other *storage.Disk) { replaced = other }
 
 // right stores uploads under names that are the application's, or where a second
 // upload of a name meets only what it may.
-func right(ctx context.Context, f *form, photo *web.Upload, id string) {
+func right(r *web.Request, id string) {
+	f, _ := r.Bind[form]()
+	photo := f.Photo
 	public := storage.Use("public")
-	photo.Store(ctx, public, "avatars")
-	photo.StoreAs(ctx, public, "avatars", id+"-"+photo.Name)
-	photo.StoreAs(ctx, public, "avatars/"+id, photo.Name)
-	photo.StoreAs(ctx, public, "avatars", str.Random(8)+"-"+photo.Name)
-	photo.StoreAs(ctx, public, "avatars", fmt.Sprintf("%s/%s", id, photo.Name))
-	photo.StoreAs(ctx, public, "avatars", "logo"+".png")
-	photo.StoreAs(ctx, public, "avatars", f.Name)
+	photo.Store(r, public, "avatars")
+	photo.StoreAs(r, public, "avatars", id+"-"+photo.Name)
+	photo.StoreAs(r, public, "avatars/"+id, photo.Name)
+	photo.StoreAs(r, public, "avatars", str.Random(8)+"-"+photo.Name)
+	photo.StoreAs(r, public, "avatars", fmt.Sprintf("%s/%s", id, photo.Name))
+	photo.StoreAs(r, public, "avatars", "logo"+".png")
+	photo.StoreAs(r, public, "avatars", f.Name)
 	// The names aren't the visitor's only: nothing but what is written here.
-	public.Put(ctx, "avatars/"+f.Name, nil)
+	public.Put(r, "avatars/"+f.Name, nil)
 	slog.Info("upload", "name", photo.Name)
 }
 
 // disks stores on disks that may be the visitor's own.
-func disks(ctx context.Context, photo *web.Upload, id string, disk *storage.Disk, cfg config.Disk) {
+func disks(r *web.Request, id string) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	public := storage.Use("public")
-	photo.StoreAs(ctx, disk, "avatars", photo.Name)
-	photo.StoreAs(ctx, storage.Use(id), "avatars", photo.Name)
-	photo.StoreAs(ctx, public.Disk(id), "avatars", photo.Name)
-	built, _ := public.Build(cfg)
-	photo.StoreAs(ctx, built, "avatars", photo.Name)
-	photo.StoreAs(ctx, replaced, "avatars", photo.Name)
+	photo.StoreAs(r, diskOf(id), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use(id), "avatars", photo.Name)
+	photo.StoreAs(r, public.Disk(id), "avatars", photo.Name)
+	built, _ := public.Build(config.LocalDisk{Root: id})
+	photo.StoreAs(r, built, "avatars", photo.Name)
+	photo.StoreAs(r, replaced, "avatars", photo.Name)
 }
 
+func diskOf(id string) *storage.Disk { return storage.Use(id) }
+
 // changing stores under a variable that is set again.
-func changing(ctx context.Context, photo *web.Upload, id string) {
+func changing(r *web.Request, id string) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	name := photo.Name
 	name = id + name
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", name)
 	first, second := "a", "b"
 	use(first, second)
 }
 
 // made gives the name to a function, whose result it stores under.
-func made(ctx context.Context, photo *web.Upload, id string) {
+func made(r *web.Request, id string) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	public := storage.Use("public")
-	photo.StoreAs(ctx, public, "avatars", path.Join(id, photo.Name))
-	photo.StoreAs(ctx, public, "avatars", strings.ToLower(photo.Name))
+	photo.StoreAs(r, public, "avatars", path.Join(id, photo.Name))
+	photo.StoreAs(r, public, "avatars", strings.ToLower(photo.Name))
 }
 
 // extended keeps only the extension of the name.
-func extended(ctx context.Context, photo *web.Upload) {
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", filepath.Ext(photo.Name))
+func extended(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	photo.StoreAs(r, storage.Use("public"), "avatars", filepath.Ext(photo.Name))
 }
 
 // listed stores only the names that it lists.
-func listed(ctx context.Context, photo *web.Upload) {
+func listed(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	if !slices.Contains(allowed, photo.Name) {
 		return
 	}
-	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 }
 
 // compared, Returned, Switched, Looped, Indexed, Looked, and Checked ask something of the
 // name.
-func compared(ctx context.Context, photo *web.Upload) {
+func compared(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	keeps := photo.Name == "logo.png"
 	use(keeps)
-	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 }
 
-func returned(ctx context.Context, photo *web.Upload) {
+func returned(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	if func() string { return photo.Name }() == "logo.png" {
-		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+		photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 	}
 }
 
-func switched(ctx context.Context, photo *web.Upload) {
+func switched(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	switch name := photo.Name; name {
 	case "logo.png":
-		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+		photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 	}
 	switch {
 	case strings.HasSuffix(photo.Name, ".png"):
-		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+		photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 	}
 }
 
-func looped(ctx context.Context, photo *web.Upload) {
+func looped(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	for len(photo.Name) > 1 {
-		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+		photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 	}
 }
 
-func indexed(ctx context.Context, photo *web.Upload) {
+func indexed(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	use(chosen[photo.Name])
-	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 }
 
-func looked(ctx context.Context, photo *web.Upload) {
+func looked(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	public := storage.Use("public")
-	exists, _ := public.Exists(ctx, "logos/"+photo.Name)
+	exists, _ := public.Exists(r, "logos/"+photo.Name)
 	use(exists)
-	photo.StoreAs(ctx, public, "logos", photo.Name)
+	photo.StoreAs(r, public, "logos", photo.Name)
 }
 
-func missed(ctx context.Context, photo *web.Upload) {
-	missing, _ := storage.Missing(ctx, "logos/"+photo.Name)
+func missed(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	missing, _ := storage.Missing(r, "logos/"+photo.Name)
 	use(missing)
-	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 }
 
-func checkedUpload(ctx context.Context, photo *web.Upload) {
+func checkedUpload(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	err := check(photo.Name)
 	use(err)
-	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "logos", photo.Name)
 }
 
 // renamed, Sanitized, Normalized, and Passed may store another name than the
 // visitor's.
-func renamed(ctx context.Context, f *form) {
+func renamed(r *web.Request) {
+	f, _ := r.Bind[form]()
 	f.Photo.Name = str.Random(40)
-	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+	f.Photo.StoreAs(r, storage.Use("public"), "avatars", f.Photo.Name)
 }
 
-func sanitized(ctx context.Context, f *form) {
+func sanitized(r *web.Request) {
+	f, _ := r.Bind[form]()
 	rename(f.Photo)
-	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+	f.Photo.StoreAs(r, storage.Use("public"), "avatars", f.Photo.Name)
 }
 
-func normalized(ctx context.Context, f *form) {
-	save(f)
-	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+func normalized(r *web.Request) {
+	f, _ := r.Bind[form]()
+	save(&f)
+	f.Photo.StoreAs(r, storage.Use("public"), "avatars", f.Photo.Name)
 }
 
-func passed(ctx context.Context, f form) {
+func passed(r *web.Request) {
+	f, _ := r.Bind[form]()
 	rename(&f.Other)
-	f.Other.StoreAs(ctx, storage.Use("public"), "avatars", f.Other.Name)
+	f.Other.StoreAs(r, storage.Use("public"), "avatars", f.Other.Name)
 }
 
 // spread gives the arguments in one call, and Bytes writes what isn't a path.
-func spread(ctx context.Context, photo *web.Upload, parts []any) {
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", fmt.Sprintf("%s", parts...))
-	storage.Put(ctx, "a", []byte(photo.Name))
-	storage.Use("public").WriteStream(ctx, "a", bytes.NewReader([]byte(photo.Name)))
+func spread(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	parts := []any{photo.Name}
+	photo.StoreAs(r, storage.Use("public"), "avatars", fmt.Sprintf("%s", parts...))
+	storage.Put(r, "a", []byte(photo.Name))
+	storage.Use("public").WriteStream(r, "a", bytes.NewReader([]byte(photo.Name)))
 	slog.Info(photo.Name)
 	keep(&record{Name: "x"})
 }
 
-func inADirectory(ctx context.Context, photo *web.Upload) {
-	photo.StoreAs(ctx, storage.Use("public"), id(), photo.Name)
+func inADirectory(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	photo.StoreAs(r, storage.Use("public"), id(), photo.Name)
 }
 
 func id() string { return "" }
 
 // deep follows a name through too many variables to tell.
-func deep(ctx context.Context, photo *web.Upload) {
+func deep(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	a := photo.Name
 	b := a
 	c := b
@@ -204,18 +248,23 @@ func deep(ctx context.Context, photo *web.Upload) {
 	j := i
 	k := j
 	l := k
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", l)
+	photo.StoreAs(r, storage.Use("public"), "avatars", l)
 }
 
 type holding struct{ disk *storage.Disk }
 
+func hold() holding { return holding{} }
+
 var unset *storage.Disk
 
 // held stores on disks that nothing here shows.
-func held(ctx context.Context, h holding, photo *web.Upload, count int) {
-	photo.StoreAs(ctx, h.disk, "avatars", photo.Name)
-	photo.StoreAs(ctx, unset, "avatars", photo.Name)
-	photo.StoreAs(ctx, func() *storage.Disk { return nil }(), "avatars", photo.Name)
+func held(r *web.Request, count int) {
+	h := hold()
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	photo.StoreAs(r, h.disk, "avatars", photo.Name)
+	photo.StoreAs(r, unset, "avatars", photo.Name)
+	photo.StoreAs(r, func() *storage.Disk { return nil }(), "avatars", photo.Name)
 	use(&count)
 }
 
@@ -234,150 +283,182 @@ func copied(web.Upload)  {}
 func walk(*loop)         {}
 
 // valued, Nested, and Method give the upload to code that may rename it.
-func valued(ctx context.Context, f form) {
+func valued(r *web.Request) {
+	f, _ := r.Bind[form]()
 	save2(f)
-	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+	f.Photo.StoreAs(r, storage.Use("public"), "avatars", f.Photo.Name)
 }
 
 func save2(form) {}
 
-func nestedUpload(ctx context.Context, n nested) {
+func nestedUpload(r *web.Request) {
+	n, _ := r.Bind[nested]()
 	take(n)
-	n.Files[0].StoreAs(ctx, storage.Use("public"), "avatars", n.Files[0].Name)
+	n.Files[0].StoreAs(r, storage.Use("public"), "avatars", n.Files[0].Name)
 }
 
-func method(ctx context.Context, f *form) {
+func method(r *web.Request) {
+	f, _ := r.Bind[form]()
 	f.Normalize()
-	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+	f.Photo.StoreAs(r, storage.Use("public"), "avatars", f.Photo.Name)
 }
 
-func valuedly(ctx context.Context, f form) {
+func valuedly(r *web.Request) {
+	f, _ := r.Bind[form]()
 	normalize := f.Normalize
 	normalize()
-	f.Other.StoreAs(ctx, storage.Use("public"), "avatars", f.Other.Name)
+	f.Other.StoreAs(r, storage.Use("public"), "avatars", f.Other.Name)
 }
 
 // arrayed gives an array of uploads to other code.
-func arrayed(ctx context.Context, files [2]*web.Upload) {
+func arrayed(r *web.Request) {
+	got, _ := r.Bind[nested]()
+	files := got.Pair
 	use(files)
-	files[0].StoreAs(ctx, storage.Use("public"), "avatars", files[0].Name)
+	files[0].StoreAs(r, storage.Use("public"), "avatars", files[0].Name)
 }
 
 // readUpload takes the name apart in ways that may lead to a condition, so that the
 // code below them is left alone.
-func readUpload(ctx context.Context, photo *web.Upload, ch chan string, names map[string]bool) {
+func readUpload(r *web.Request, names map[string]bool) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	names[photo.Name] = true
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func sent(ctx context.Context, photo *web.Upload, ch chan string) {
+func sent(r *web.Request, ch chan string) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	ch <- photo.Name
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func mapped(ctx context.Context, photo *web.Upload) {
+func mapped(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	kept := map[int]string{0: photo.Name}
 	use(kept)
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func keyed(ctx context.Context, photo *web.Upload) {
+func keyed(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	use(map[string]int{photo.Name: 0})
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func listing(ctx context.Context, photo *web.Upload) {
+func listing(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	use([]string{photo.Name})
 	use2 := []string{photo.Name}
 	use(use2)
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
 // put writes what the code made of an upload, which Upload.Store can't.
-func put(ctx context.Context, photo *web.Upload, small []byte) {
+func put(r *web.Request, small []byte) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	at := path.Join("avatars", photo.Name)
-	storage.Put(ctx, at, small)
-	storage.WriteStream(ctx, at, bytes.NewReader(small))
-	storage.Use("public").Put(ctx, at, small)
-	replaced.WriteStream(ctx, at, bytes.NewReader(small))
+	storage.Put(r, at, small)
+	storage.WriteStream(r, at, bytes.NewReader(small))
+	storage.Use("public").Put(r, at, small)
+	replaced.WriteStream(r, at, bytes.NewReader(small))
 }
 
 // tabled, modeled, created, inserted, kept, statted, moved, deleted, and locked
 // give the name to the framework first, which may find what has it already.
-func tabled(ctx context.Context, photo *web.Upload) error {
-	taken, err := db.Table("docs").Where("name", "=", photo.Name).Exists(ctx)
+func tabled(r *web.Request) error {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	taken, err := db.Table("docs").Where("name", "=", photo.Name).Exists(r)
 	if err != nil || taken {
 		return err
 	}
-	_, err = photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+	_, err = photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 
 	return err
 }
 
-func modeled(ctx context.Context, photo *web.Upload) error {
-	taken, err := model.Query[Doc]().WhereEq("name", photo.Name).Exists(ctx)
+func modeled(r *web.Request) error {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	taken, err := model.Query[Doc]().WhereEq("name", photo.Name).Exists(r)
 	if err != nil || taken {
 		return err
 	}
-	_, err = photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+	_, err = photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 
 	return err
 }
 
-func created(ctx context.Context, photo *web.Upload) error {
+func created(r *web.Request) error {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	// The table has a unique index on the name.
-	if err := model.Create(ctx, &Doc{Name: photo.Name}); err != nil {
+	if err := model.Create(r, &Doc{Name: photo.Name}); err != nil {
 		return err
 	}
-	_, err := photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+	_, err := photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 
 	return err
 }
 
-func inserted(ctx context.Context, photo *web.Upload) error {
-	if err := db.Table("docs").Insert(ctx, db.Values{"name": photo.Name}); err != nil {
+func inserted(r *web.Request) error {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	if err := db.Table("docs").Insert(r, db.Values{"name": photo.Name}); err != nil {
 		return err
 	}
-	_, err := photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+	_, err := photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 
 	return err
 }
 
-func kept(ctx context.Context, photo *web.Upload) error {
+func kept(r *web.Request) error {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	doc := &Doc{Name: photo.Name}
-	if err := model.Create(ctx, doc); err != nil {
+	if err := model.Create(r, doc); err != nil {
 		return err
 	}
-	_, err := photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+	_, err := photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 
 	return err
 }
 
-func statted(ctx context.Context, photo *web.Upload) error {
+func statted(r *web.Request) error {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	public := storage.Use("public")
-	if _, err := public.Stat(ctx, "docs/"+photo.Name); err == nil {
+	if _, err := public.Stat(r, "docs/"+photo.Name); err == nil {
 		return nil
 	}
-	_, err := photo.StoreAs(ctx, public, "docs", photo.Name)
+	_, err := photo.StoreAs(r, public, "docs", photo.Name)
 
 	return err
 }
 
-func moved(ctx context.Context, photo *web.Upload, id string) {
+func moved(r *web.Request, id string) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	public := storage.Use("public")
-	public.Move(ctx, "docs/"+photo.Name, "old/"+id)
-	photo.StoreAs(ctx, public, "docs", photo.Name)
+	public.Move(r, "docs/"+photo.Name, "old/"+id)
+	photo.StoreAs(r, public, "docs", photo.Name)
 }
 
 // The oracle calls these, each with a request whose upload nothing has asked about.
-func Tabled(r *web.Request) error   { return tabled(r, avatarOf(r)) }
-func Modeled(r *web.Request) error  { return modeled(r, avatarOf(r)) }
-func Created(r *web.Request) error  { return created(r, avatarOf(r)) }
-func Inserted(r *web.Request) error { return inserted(r, avatarOf(r)) }
-func Kept(r *web.Request) error     { return kept(r, avatarOf(r)) }
-func Statted(r *web.Request) error  { return statted(r, avatarOf(r)) }
+func Tabled(r *web.Request) error   { return tabled(r) }
+func Modeled(r *web.Request) error  { return modeled(r) }
+func Created(r *web.Request) error  { return created(r) }
+func Inserted(r *web.Request) error { return inserted(r) }
+func Kept(r *web.Request) error     { return kept(r) }
+func Statted(r *web.Request) error  { return statted(r) }
 func Moved(r *web.Request) error {
-	moved(r, avatarOf(r), "1")
+	moved(r, "1")
 
 	return nil
 }
@@ -393,15 +474,19 @@ func avatarOf(r *web.Request) *web.Upload {
 	return form.Avatar
 }
 
-func deleted(ctx context.Context, photo *web.Upload) {
-	storage.Delete(ctx, "docs/"+photo.Name)
-	photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+func deleted(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	storage.Delete(r, "docs/"+photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 }
 
-func locked(ctx context.Context, photo *web.Upload) {
-	added, _ := cache.Add(ctx, "docs/"+photo.Name, true, 0)
+func locked(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	added, _ := cache.Add(r, "docs/"+photo.Name, true, 0)
 	use(added)
-	photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "docs", photo.Name)
 }
 
 // Doc is a row of a stored file.
@@ -410,39 +495,52 @@ type Doc struct {
 	Name string
 }
 
-func selected(ctx context.Context, photo *web.Upload) {
+func selected(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	got := (record{photo.Name}).Name
 	use(got)
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func assigned(ctx context.Context, photo *web.Upload, into *record) {
+func assigned(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
+	var into record
 	into.Name = photo.Name
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func declared(ctx context.Context, photo *web.Upload) {
+func declared(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	var later = photo.Name
 	later = "a"
 	use(later)
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func added(ctx context.Context, photo *web.Upload) {
+func added(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	use("avatars/"+photo.Name == "avatars/logo.png")
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func lowered(ctx context.Context, photo *web.Upload) {
+func lowered(r *web.Request) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	lower := str.ASCII(photo.Name)
 	use(lower)
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
-func printed(ctx context.Context, photo *web.Upload, id string) {
+func printed(r *web.Request, id string) {
+	sent, _ := r.Bind[avatar]()
+	photo := sent.Photo
 	label := fmt.Sprintf("%s-%s", id, photo.Name)
 	use(label)
-	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+	photo.StoreAs(r, storage.Use("public"), "avatars", photo.Name)
 }
 
 // Wrapped is given the upload, however the call wraps it.
@@ -574,4 +672,202 @@ func Checked(r *web.Request) error {
 	}
 
 	return nil
+}
+
+// Each of these is given the upload in another way. Its caller may have checked the name.
+func received(ctx context.Context, c chan *web.Upload) {
+	p := <-c
+	p.StoreAs(ctx, public, "avatars", p.Name)
+}
+
+func gotten(ctx context.Context, g func() *web.Upload) {
+	p := g()
+	p.StoreAs(ctx, public, "avatars", p.Name)
+}
+
+func iterated(ctx context.Context, all iter.Seq[*web.Upload]) {
+	for p := range all {
+		p.StoreAs(ctx, public, "avatars", p.Name)
+	}
+}
+
+func asserted(ctx context.Context, photo any) {
+	p, _ := photo.(*web.Upload)
+	p.StoreAs(ctx, public, "avatars", p.Name)
+}
+
+func filled(ctx context.Context, photo *web.Upload) {
+	var f form
+	f.Photo = photo
+	f.Photo.StoreAs(ctx, public, "avatars", f.Photo.Name)
+}
+
+var setLiteral = func(ctx context.Context, photo *web.Upload) {
+	var p *web.Upload
+	p = photo
+	p.StoreAs(ctx, public, "avatars", p.Name)
+}
+
+var filledLiteral = func(ctx context.Context, photo *web.Upload) {
+	var f form
+	f.Photo = photo
+	f.Photo.StoreAs(ctx, public, "avatars", f.Photo.Name)
+}
+
+var receivedLiteral = func(ctx context.Context, c chan *web.Upload) {
+	p := <-c
+	p.StoreAs(ctx, public, "avatars", p.Name)
+}
+
+var gottenLiteral = func(ctx context.Context, g func() *web.Upload) {
+	p := g()
+	p.StoreAs(ctx, public, "avatars", p.Name)
+}
+
+// Each of these reads the form again, whose upload its caller has, and may have
+// checked.
+func again(r *web.Request, _ *web.Upload) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+	func() { f.Photo.StoreAs(r, public, "avatars", f.Photo.Name) }()
+}
+
+func againAs[T any](r *web.Request, _ T) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+func (f *form) again(r *web.Request) {
+	g, _ := r.Bind[form]()
+	g.Photo.StoreAs(r, public, "avatars", g.Photo.Name)
+}
+
+var againLiteral = func(r *web.Request, _ [1]chan<- []form) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+var againKeyed = func(r *web.Request, _ map[*web.Upload]bool) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+var againMapped = func(r *web.Request, _ map[string]*web.Upload) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+var againIterated = func(r *web.Request, _ iter.Seq[*web.Upload]) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+var againGotten = func(r *web.Request, _ func() *web.Upload) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+// Helped gets the upload from a function, a variable, a context, and a literal, where the
+// name may have been checked.
+func Helped(r *web.Request) {
+	photo := latest()
+	photo.StoreAs(r, public, "avatars", photo.Name)
+	current.StoreAs(r, public, "avatars", current.Name)
+	kept, _ := r.Value("photo").(*web.Upload)
+	kept.StoreAs(r, public, "avatars", kept.Name)
+	(&form{Photo: photo}).Photo.StoreAs(r, public, "avatars", (&form{Photo: photo}).Photo.Name)
+	name := photo.Name
+	photo.StoreAs(r, public, "avatars", name)
+	profileform.Current.Avatar.StoreAs(r, public, "avatars", profileform.Current.Avatar.Name)
+}
+
+var current *web.Upload
+
+func latest() *web.Upload { return current }
+
+// Replaced and Ranged put another upload in the form that they read.
+func Replaced(r *web.Request) {
+	f, _ := r.Bind[form]()
+	f.Photo = latest()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+func Ranged(r *web.Request) {
+	f, _ := r.Bind[form]()
+	for _, f.Photo = range []*web.Upload{latest()} {
+		f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+	}
+}
+
+// Both stores under the names of two uploads, one of which it is given by a function.
+func Both(r *web.Request) {
+	f, _ := r.Bind[form]()
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name+latest().Name)
+}
+
+// Renamed stores under names of its own.
+func Renamed(r *web.Request) {
+	f, _ := r.Bind[form]()
+	name := f.Photo.Name
+	for _, name = range allowed {
+		f.Photo.StoreAs(r, public, "avatars", name)
+	}
+}
+
+// Deferred checks the name before it calls the literal that stores.
+func Deferred(r *web.Request) {
+	f, _ := r.Bind[form]()
+	store := func() { f.Photo.StoreAs(r, public, "avatars", f.Photo.Name) }
+	if check(f.Photo.Name) == nil {
+		store()
+	}
+}
+
+// Filled checks the name after a literal that stores, which has the form before it is read.
+func Filled(r *web.Request) {
+	var f form
+	store := func() { f.Photo.StoreAs(r, public, "avatars", f.Photo.Name) }
+	if r.BindInto(&f) == nil && check(f.Photo.Name) == nil {
+		store()
+	}
+}
+
+// Defaulted keeps an upload of its own when the request has none.
+func Defaulted(r *web.Request) {
+	f := form{Photo: latest()}
+	r.BindInto(&f)
+	f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+}
+
+// Picked and Tried store on a disk that is set after it is declared.
+func Picked(r *web.Request) {
+	f, _ := r.Bind[form]()
+	disk := storage.Use("public")
+	pick(&disk)
+	f.Photo.StoreAs(r, disk, "avatars", f.Photo.Name)
+}
+
+func pick(disk **storage.Disk) { *disk = diskOf("mine") }
+
+func Tried(r *web.Request) {
+	f, _ := r.Bind[form]()
+	disk := storage.Use("public")
+	for _, disk = range []*storage.Disk{diskOf("mine")} {
+		f.Photo.StoreAs(r, disk, "avatars", f.Photo.Name)
+	}
+}
+
+// Locked and Unlocked look for another file first.
+func Locked(r *web.Request) {
+	f, _ := r.Bind[form]()
+	if there, _ := public.Exists(r, "avatars/lock"); !there {
+		f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+	}
+}
+
+func Unlocked(r *web.Request) {
+	f, _ := r.Bind[form]()
+	if gone, _ := public.Missing(r, "avatars/lock"); gone {
+		f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+	}
 }

@@ -22,9 +22,13 @@ func rules(form *Form, free func(context.Context, validation.Field) error) []val
 	return []validation.FieldRules{rule.Field(avatar, rule.Required, rule.Func(free))}
 }
 
-// store stores what the rules of its call let through.
-func store(r *web.Request, form *Form) error {
-	_, err := form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
+// Store stores an upload that the rule may be of.
+func Store(r *web.Request) error {
+	form, err := r.Bind[Form]()
+	if err != nil {
+		return err
+	}
+	_, err = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
 
 	return err
 }

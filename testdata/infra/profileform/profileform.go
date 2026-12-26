@@ -56,3 +56,6 @@ func (FreeName) Validate(ctx context.Context, field validation.Field) error {
 var Common = func(form Free) validation.Rules {
 	return validation.For(&form, rule.Field(&form.Avatar, FreeName{}))
 }(Free{})
+
+// Current is a form that this package may have checked.
+var Current Loose

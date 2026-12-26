@@ -1,8 +1,9 @@
 // Package upload reports a file that a visitor uploads and that is stored under
 // the name that the visitor sends, on a disk that every visitor writes to. The
 // framework overwrites what is there (web/upload.go:90-93), so that one upload
-// replaces another's. A function that is given the upload has a report only when
-// each of its callers is in the package and none may have checked the name. Line numbers are those of go.laravel.com v0.5.0.
+// replaces another's. It reports only an upload that a function reads from its
+// request itself: a caller that gives one may have checked its name. Line numbers
+// are those of go.laravel.com v0.5.0.
 package upload
 
 import (
@@ -14,6 +15,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const storage = "go.laravel.com/storage"
@@ -29,17 +32,16 @@ func Run(pass *analysis.Pass) {
 	}
 	values := starting(pass.TypesInfo, pass.Files)
 	forms := pass.ResultOf[Forms].(*forms)
-	callers := callersOf(pass, values)
 	for _, file := range pass.Files {
 		if strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go") {
 			continue
 		}
 		for _, decl := range file.Decls {
-			f := callers.read(decl)
+			f := read(pass.TypesInfo, values, decl)
 			f.forms = forms
-			ast.Inspect(decl, func(n ast.Node) bool {
+			ast.PreorderStack(decl, nil, func(n ast.Node, stack []ast.Node) bool {
 				if call, ok := n.(*ast.CallExpr); ok {
-					f.check(pass, callers, decl, call)
+					f.check(pass, call, stack)
 				}
 
 				return true
@@ -59,18 +61,14 @@ func storesAs(info *types.Info) bool {
 	return false
 }
 
-// starting are the expressions that variables start with, for those that
-// nothing sets again.
+// starting are the expressions that variables get their values from, for those
+// that nothing sets again: a call for each of its results, a list for the value of
+// a range over it, and the call of a request that fills a form.
 func starting(info *types.Info, files []*ast.File) map[*types.Var]ast.Expr {
 	values, set := map[*types.Var]ast.Expr{}, map[ast.Expr]bool{}
-	start := func(names []*ast.Ident, to []ast.Expr) {
-		if len(names) != len(to) {
-			return
-		}
-		for i, id := range names {
-			if v, ok := info.Defs[id].(*types.Var); ok {
-				values[v] = to[i]
-			}
+	start := func(id *ast.Ident, i int, to []ast.Expr) {
+		if v, ok := info.Defs[id].(*types.Var); ok && len(to) > 0 {
+			values[v] = to[min(i, len(to)-1)]
 		}
 	}
 	for _, file := range files {
@@ -79,19 +77,39 @@ func starting(info *types.Info, files []*ast.File) map[*types.Var]ast.Expr {
 			case *ast.AssignStmt:
 				for i, e := range n.Lhs {
 					if id, ok := e.(*ast.Ident); ok && info.Defs[id] != nil {
-						if len(n.Lhs) == len(n.Rhs) {
-							start([]*ast.Ident{id}, n.Rhs[i:i+1])
-						}
+						start(id, i, n.Rhs)
 
 						continue
 					}
 					set[ast.Unparen(e)] = true
 				}
+			case *ast.RangeStmt:
+				if id, ok := n.Value.(*ast.Ident); ok {
+					start(id, 0, []ast.Expr{n.X})
+				}
+				if n.Tok == token.ASSIGN {
+					set[n.Key], set[n.Value] = true, true
+				}
 			case *ast.ValueSpec:
-				start(n.Names, n.Values)
+				for i, id := range n.Names {
+					start(id, i, n.Values)
+				}
 			case *ast.UnaryExpr:
-				if n.Op == token.AND {
+				// What is done with a pointer to an upload is seen to in read.
+				if n.Op == token.AND && !holds(info.TypeOf(n.X), true) {
 					set[ast.Unparen(n.X)] = true
+				}
+			case *ast.CallExpr:
+				if !requested(info, n) {
+					return true
+				}
+				for _, arg := range n.Args {
+					if address, ok := ast.Unparen(arg).(*ast.UnaryExpr); ok {
+						id, _ := ast.Unparen(address.X).(*ast.Ident)
+						if v, ok := info.Uses[id].(*types.Var); ok && values[v] == nil {
+							values[v] = n
+						}
+					}
 				}
 			}
 
@@ -109,6 +127,13 @@ func starting(info *types.Info, files []*ast.File) map[*types.Var]ast.Expr {
 	return values
 }
 
+// requested reports whether call is of a method of a request, such as Bind.
+func requested(info *types.Info, call *ast.CallExpr) bool {
+	fn := typeutil.StaticCallee(info, call)
+
+	return fn != nil && strings.HasPrefix(fn.FullName(), "(*go.laravel.com/web.Request).")
+}
+
 // A function is what one declaration shows of the names of uploads.
 type function struct {
 	info *types.Info
@@ -117,7 +142,7 @@ type function struct {
 	// forms are the rules that the package and its imports give uploads.
 	forms *forms
 	// looked is whether the code looks at what is on a disk, so that it may see
-	// to two uploads of one name.
+	// to two uploads of one name, or sets an upload, which may be any then.
 	looked bool
 	// checked are the places where the code asks something of an upload's name,
 	// or gives an upload to other code that may rename it.
@@ -139,6 +164,10 @@ func read(info *types.Info, values map[*types.Var]ast.Expr, root ast.Node) *func
 			f.call(n)
 		case *ast.SelectorExpr:
 			f.method(n)
+		case *ast.AssignStmt:
+			f.set(n.Lhs...)
+		case *ast.RangeStmt:
+			f.set(n.Key, n.Value)
 		}
 		if e, ok := n.(ast.Expr); ok && !f.defines(e) && f.named(e, 0) && !f.harmless(e, stack) {
 			f.checked = append(f.checked, e.Pos())
@@ -156,6 +185,15 @@ func (f *function) defines(e ast.Expr) bool {
 	id, ok := e.(*ast.Ident)
 
 	return ok && f.info.Defs[id] != nil
+}
+
+// set notes an upload, or what holds one, that gets another value.
+func (f *function) set(to ...ast.Expr) {
+	for _, e := range to {
+		if t := f.info.TypeOf(e); t != nil && !f.defines(e) && holds(t, true) {
+			f.looked = true
+		}
+	}
 }
 
 // harmless reports whether the name of an upload that is read at e, below the
@@ -404,213 +442,105 @@ func (f *function) shared(e ast.Expr, depth int) bool {
 	return false
 }
 
-// check reports call, in decl, when it stores an upload at an upload's name.
-func (f *function) check(pass *analysis.Pass, callers *callers, decl ast.Decl, call *ast.CallExpr) {
+// check reports call, below the nodes of stack, when it stores an upload at an
+// upload's name.
+func (f *function) check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 	fn, _ := typeutil.Callee(f.info, call).(*types.Func)
 	// The arguments may be one call of several results.
-	if fn == nil || fn.FullName() != storeAs || f.looked || len(call.Args) != 4 {
+	if fn == nil || fn.FullName() != storeAs || f.looked || f.forms.unsure || len(call.Args) != 4 {
 		return
 	}
 	disk, directory, name := call.Args[1], call.Args[2], call.Args[3]
 	if !f.named(name, 0) || !f.shared(disk, 0) || f.info.Types[directory].Value == nil {
 		return
 	}
-	if f.asked(call.Pos()) || f.ruled(name) || callers.mayHave(decl, f.upload(name, 0), map[ast.Decl]bool{}) {
-		return
+	inner := stack[0]
+	for _, n := range stack {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			if given(f.info.Defs[n.Name].Type()) {
+				return
+			}
+		case *ast.FuncLit:
+			if given(f.info.TypeOf(n)) {
+				return
+			}
+			inner = n
+		}
+	}
+	for _, upload := range f.uploads(name) {
+		from := f.unasked(upload)
+		if from == nil {
+			return
+		}
+		// A literal may run after a check that is below it.
+		until := call.Pos()
+		if from.Pos() < inner.Pos() || inner.End() <= from.Pos() {
+			until = stack[0].End()
+		}
+		if slices.ContainsFunc(f.checked, func(checked token.Pos) bool { return checked < until }) {
+			return
+		}
 	}
 	pass.ReportRangef(name, "another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns")
 }
 
-// asked reports whether the code may have checked a name before at.
-func (f *function) asked(at token.Pos) bool {
-	return f.looked || slices.ContainsFunc(f.checked, func(checked token.Pos) bool { return checked < at })
-}
-
-// upload returns the upload whose name e is, as named reads it.
-func (f *function) upload(e ast.Expr, depth int) ast.Expr {
-	switch e := ast.Unparen(e).(type) {
-	case *ast.SelectorExpr:
-		return e.X
-	case *ast.Ident:
-		return f.upload(f.values[f.variable(e)], depth+1)
-	case *ast.BinaryExpr:
-		if f.named(e.X, depth+1) {
-			return f.upload(e.X, depth+1)
-		}
-
-		return f.upload(e.Y, depth+1)
-	default:
-		call := e.(*ast.CallExpr)
-		i := slices.IndexFunc(call.Args, func(arg ast.Expr) bool { return f.named(arg, depth+1) })
-
-		return f.upload(call.Args[i], depth+1)
-	}
-}
-
-// callers are what a package shows of who calls its functions.
-type callers struct {
-	info   *types.Info
-	values map[*types.Var]ast.Expr
-	main   bool
-	// calls are the calls of each of the package's functions, and used the
-	// identifiers that call them. Another use of one is as a value.
-	calls map[*types.Func][]site
-	used  map[*ast.Ident]bool
-	// valued are the functions that may be called where nothing here shows.
-	valued map[*types.Func]bool
-	// local are the parameters of function literals. A literal may be kept in a variable,
-	// a field, or a list, so its calls, and what they check, don't show here.
-	local map[*types.Var]bool
-	// ranged is what each variable of a range takes its values of.
-	ranged map[*types.Var]ast.Expr
-	seen   map[ast.Decl]*function
-}
-
-// A site is a call, and the declaration that it is in.
-type site struct {
-	decl ast.Decl
-	call *ast.CallExpr
-}
-
-func callersOf(pass *analysis.Pass, values map[*types.Var]ast.Expr) *callers {
-	c := &callers{
-		info: pass.TypesInfo, values: values, main: pass.Pkg.Name() == "main",
-		calls: map[*types.Func][]site{}, used: map[*ast.Ident]bool{}, valued: map[*types.Func]bool{},
-		local: map[*types.Var]bool{}, ranged: map[*types.Var]ast.Expr{}, seen: map[ast.Decl]*function{},
-	}
-	for _, file := range pass.Files {
-		for _, decl := range file.Decls {
-			c.walk(decl)
-		}
-	}
-	for id, used := range pass.TypesInfo.Uses {
-		if fn, ok := used.(*types.Func); ok && !c.used[id] {
-			c.valued[fn.Origin()] = true
-		}
-	}
-
-	return c
-}
-
-// walk notes the calls of a declaration, and where its variables come from.
-func (c *callers) walk(decl ast.Decl) {
-	ast.Inspect(decl, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.FuncLit:
-			for _, field := range n.Type.Params.List {
-				for _, name := range field.Names {
-					// A blank parameter has a variable too.
-					c.local[c.info.Defs[name].(*types.Var)] = true
-				}
-			}
-		case *ast.RangeStmt:
-			for _, e := range []ast.Expr{n.Key, n.Value} {
-				if id, ok := e.(*ast.Ident); ok {
-					if v, ok := c.info.Defs[id].(*types.Var); ok {
-						c.ranged[v] = n.X
-					}
-				}
-			}
-		case *ast.CallExpr:
-			fun := ast.Unparen(n.Fun)
-			if index, ok := fun.(*ast.IndexExpr); ok {
-				fun = index.X
-			}
-			if id, ok := fun.(*ast.Ident); ok {
-				if fn, ok := c.info.Uses[id].(*types.Func); ok {
-					c.used[id] = true
-					c.calls[fn.Origin()] = append(c.calls[fn.Origin()], site{decl, n})
-				}
-			}
-		}
-
-		return true
-	})
-}
-
-func (c *callers) read(decl ast.Decl) *function {
-	if c.seen[decl] == nil {
-		c.seen[decl] = read(c.info, c.values, decl)
-	}
-
-	return c.seen[decl]
-}
-
-// origins returns the variables that e may get an upload from: each one that it names,
-// however it is wrapped, as in a call or a literal, or the one that such a variable got
-// its value from.
-func (c *callers) origins(e ast.Expr, depth int) (origins []*types.Var) {
+// uploads returns the uploads whose names are in e, as named reads it.
+func (f *function) uploads(e ast.Expr) (found []ast.Expr) {
 	ast.Inspect(e, func(n ast.Node) bool {
-		id, ok := n.(*ast.Ident)
-		if !ok || depth > deep {
-			return true
-		}
-		v, ok := c.info.Uses[id].(*types.Var)
-		switch {
-		case !ok || v.IsField():
-		case c.values[v] != nil:
-			origins = append(origins, c.origins(c.values[v], depth+1)...)
-		case c.ranged[v] != nil:
-			origins = append(origins, c.origins(c.ranged[v], depth+1)...)
-		case carries(v.Type()) || types.IsInterface(v.Type()):
-			origins = append(origins, v)
+		switch n := n.(type) {
+		case *ast.Ident:
+			if value := f.values[f.variable(n)]; value != nil {
+				found = append(found, f.uploads(value)...)
+			}
+		case *ast.SelectorExpr:
+			if f.isName(n) {
+				found = append(found, n.X)
+
+				return false
+			}
 		}
 
 		return true
 	})
 
-	return origins
+	return found
 }
 
-// mayHave reports whether a caller of decl may have checked the name of an
-// upload that decl is given. It is false where decl isn't given it.
-func (c *callers) mayHave(decl ast.Decl, upload ast.Expr, seen map[ast.Decl]bool) bool {
-	origins := c.origins(upload, 0)
-	if slices.ContainsFunc(origins, func(v *types.Var) bool { return c.local[v] }) {
-		return true
-	}
-	declared, ok := decl.(*ast.FuncDecl)
-	if !ok || seen[decl] {
-		return false
-	}
-	fn := c.info.Defs[declared.Name].(*types.Func)
-	// The upload may come from any parameter that holds one, since a variable that is set
-	// later, or through a pointer or a channel, doesn't show what it got.
-	given := slices.Collect(fn.Signature().Params().Variables())
-	if recv := fn.Signature().Recv(); recv != nil {
-		given = append(given, recv)
-	}
-	if !slices.ContainsFunc(given, func(v *types.Var) bool { return carries(v.Type()) || slices.Contains(origins, v) }) {
-		return false
-	}
-	seen[decl] = true
-	// A method may be called through an interface, and another package may call
-	// what is exported.
-	if declared.Recv != nil || fn.Exported() && !c.main || c.valued[fn] {
-		return true
-	}
+// given reports whether a function of type t has a receiver or a parameter that
+// may give it an upload.
+func given(t types.Type) bool {
+	signature := t.(*types.Signature)
+	seen := &typeutil.Map{}
 
-	return slices.ContainsFunc(c.calls[fn], func(s site) bool {
-		if c.read(s.decl).asked(s.call.Pos()) {
-			return true
-		}
-
-		return slices.ContainsFunc(s.call.Args, func(arg ast.Expr) bool {
-			return carries(c.info.TypeOf(arg)) && c.mayHave(s.decl, arg, seen)
-		})
-	})
+	return signature.Recv() != nil && gives(signature.Recv().Type(), seen) || gives(signature.Params(), seen)
 }
 
-// carries reports whether an argument of t may be where a function gets an
-// upload from. The framework's other values, such as a *web.Request, aren't.
-func carries(t types.Type) bool {
-	of := types.Unalias(t)
-	if p, ok := of.(*types.Pointer); ok {
-		of = types.Unalias(p.Elem())
+// gives reports whether code may get an upload from a value of t, in any way. The
+// request that a handler gets, and a context, are no such values. The types that
+// seen has are asked already.
+func gives(t types.Type, seen *typeutil.Map) bool {
+	if isUpload(t) {
+		return true
 	}
-	if named, ok := of.(*types.Named); ok && !isUpload(named) && named.Obj().Pkg() != nil && laravelPackage(named.Obj().Pkg().Path()) {
+	if typename.Is(t, "*go.laravel.com/web.Request") || typename.Is(t, "context.Context") || seen.Set(t, true) != nil {
 		return false
 	}
+	switch t := t.Underlying().(type) {
+	case *types.Interface:
+		return true
+	case *types.Map:
+		return gives(t.Key(), seen) || gives(t.Elem(), seen)
+	case interface{ Elem() types.Type }:
+		return gives(t.Elem(), seen)
+	case *types.Signature:
+		// An iterator gives its values to its parameter.
+		return gives(t.Params(), seen) || gives(t.Results(), seen)
+	case *types.Tuple:
+		return slices.ContainsFunc(slices.Collect(t.Variables()), func(v *types.Var) bool { return gives(v.Type(), seen) })
+	case *types.Struct:
+		return slices.ContainsFunc(slices.Collect(t.Fields()), func(v *types.Var) bool { return gives(v.Type(), seen) })
+	}
 
-	return holds(t, false) || isUpload(of)
+	return false
 }

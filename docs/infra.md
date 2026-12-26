@@ -751,9 +751,8 @@ _ = storage.Put(r, "avatars/"+form.Avatar.Name, image)
 <td>
 
 ```go
-func store(ctx context.Context, disk *storage.Disk, avatar *web.Upload) {
-	_, _ = avatar.StoreAs(ctx, disk, "avatars", avatar.Name)
-}
+form, _ := r.Bind[Form]()
+_, _ = form.Avatar.StoreAs(r, storage.Use(team), "avatars", form.Avatar.Name)
 ```
 
 </td>
@@ -769,7 +768,7 @@ func SaveAvatar(ctx context.Context, avatar *web.Upload) {
 ```
 
 </td>
-<td>Another package may call it after a check of the name. A function that is given the upload is reported only when it isn't exported, each of its calls is in the package, and none may have checked the name. A method, a function that is used as a value, and a function literal that is given it have no report.</td>
+<td>The caller may have checked the name, so an upload has a report only in a function that reads it from the request itself, and that has no parameter or receiver that may hold an upload.</td>
 </tr>
 </tbody>
 </table>

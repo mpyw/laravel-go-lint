@@ -5,10 +5,10 @@ Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
 --- a/internal/sites/sites_test.go
 +++ b/internal/sites/sites_test.go
-@@ -1032,7 +1032,6 @@ var silent = []string{
+@@ -1030,7 +1030,6 @@
+ 	"signer",
  	"uploadname",
  	"uploadform",
- 	"photoform",
 -	"builder",
  	"propfunc",
  	"unfilled",
