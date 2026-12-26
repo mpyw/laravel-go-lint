@@ -3,15 +3,15 @@ the fix that a diff shows doesn't build
 Check: go test -count=1 -timeout=20m -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 
 diff --git a/docs/services.md b/docs/services.md
-index c8775003e9ff..f72d393cf027 100644
+index 752b2031b1dc..96f624026d36 100644
 --- a/docs/services.md
 +++ b/docs/services.md
-@@ -32,7 +32,7 @@ The framework says that the application has no services of the type, and to buil
- -func New(*config.Env, *laravel.App) *Services {
- -	return &Services{}
- +func New(*config.Env, *laravel.App) Services {
--+	return Services{}
-++	return &Services{}
+@@ -40,7 +40,7 @@ The framework's message has two fixes. Its second, to register a `Services`, doe
+ 
+ -func From(ctx context.Context) Services {
+ -	return laravel.ServicesOf[Services](ctx)
+-+func From(ctx context.Context) *Services {
+++func From(ctx context.Context) Services {
+ +	return laravel.ServicesOf[*Services](ctx)
   }
  
-  func From(ctx context.Context) *Services {

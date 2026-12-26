@@ -4,7 +4,7 @@ The types of an application's services are checked.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
+| [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as another type than `laravel.ServicesOf` asks for |
 
 ## What it reports
 
@@ -19,12 +19,9 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 #### Services of another type
 
-`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices` keeps a pointer to what its function returns. A `New` that returns a `*Services` therefore gives the application a `**Services`, and `laravel.ServicesOf[*Services]` panics. The fix is a `New` that returns a `Services`. `From` stays as it is.
+`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices(New)` always keeps a pointer: a `*Services`, whether `New` returns a `Services` or a `*Services`. So `laravel.ServicesOf[Services]` panics.
 
-The framework says that the application has no services of the type, and to build them, though the application does build them. So the report is in the analyzer's own words.
-
-> [!NOTE]
-> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug.
+The framework's message has two fixes. Its second, to register a `Services`, doesn't help with `laravel.BuildServices`, so a hint in parentheses names the one that does.
 
 <table>
 <thead>
@@ -37,14 +34,14 @@ The framework says that the application has no services of the type, and to buil
 ```diff
  type Services struct{}
 
--func New(*config.Env, *laravel.App) *Services {
--	return &Services{}
-+func New(*config.Env, *laravel.App) Services {
-+	return Services{}
+ func New(*config.Env, *laravel.App) *Services {
+ 	return &Services{}
  }
 
- func From(ctx context.Context) *Services {
- 	return laravel.ServicesOf[*Services](ctx)
+-func From(ctx context.Context) Services {
+-	return laravel.ServicesOf[Services](ctx)
++func From(ctx context.Context) *Services {
++	return laravel.ServicesOf[*Services](ctx)
  }
 
  laravel.New(laravel.Options{
@@ -53,7 +50,31 @@ The framework says that the application has no services of the type, and to buil
 ```
 
 </td>
-<td>❌ <code>laravel.ServicesOf[*requests.Services] panics, since laravel.BuildServices makes a pointer of what New returns, which is one already: declare New to return requests.Services</code></td>
+<td>❌ <code>the application has services of type *requests.Services, not requests.Services: pass *requests.Services to laravel.ServicesOf, or register requests.Services instead (change laravel.ServicesOf: laravel.BuildServices always keeps a pointer)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Services interface{ Charge(cents int) error }
+
+ func New(*config.Env, *laravel.App) Services {
+ 	return nil
+ }
+
+-func From(ctx context.Context) *Services {
+-	return laravel.ServicesOf[*Services](ctx)
++func From(ctx context.Context) Services {
++	return laravel.ServicesOf[Services](ctx)
+ }
+
+ laravel.New(laravel.Options{
+ 	Services: laravel.BuildServices(New),
+ })
+```
+
+</td>
+<td>❌ <code>the application has no services of type *requests.Services: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages (pass requests.Services to laravel.ServicesOf, not a pointer to it)</code></td>
 </tr>
 </tbody>
 </table>
@@ -75,35 +96,13 @@ It assumes that the code that asks runs in the application that builds these ser
 ```go
 type Services struct{}
 
-func From(ctx context.Context) *Services {
-	return laravel.ServicesOf[*Services](ctx)
+func From(ctx context.Context) Services {
+	return laravel.ServicesOf[Services](ctx)
 }
 ```
 
 </td>
 <td>No registration is in sight. Another package may register the services, and nothing tells which application runs this code.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Services interface{ Charge(cents int) error }
-
-func New(*config.Env, *laravel.App) Services {
-	return nil
-}
-
-func From(ctx context.Context) Services {
-	return laravel.ServicesOf[Services](ctx)
-}
-
-laravel.New(laravel.Options{
-	Services: laravel.BuildServices(New),
-})
-```
-
-</td>
-<td>The application holds a <code>*Services</code>, which isn't a <code>Services</code>, so this most often panics too. But any other service with the interface's methods would be found.</td>
 </tr>
 <tr>
 <td>

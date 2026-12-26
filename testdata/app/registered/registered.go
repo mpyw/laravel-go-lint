@@ -1,8 +1,7 @@
 // Package registered holds the cases of the services that an application
 // registers, whose types the servicetype analyzer compares with those that
-// laravel.ServicesOf asks for. The wants are in the analyzer's own words, since
-// the framework says only that there are no such services. The oracle builds an
-// application with each case, and asks it for the services.
+// laravel.ServicesOf asks for. The oracle builds an application with each case, and asks
+// it for the services.
 //
 // Each case has types of its own, since the analyzer reads the whole package for
 // what is asked for and registered.
@@ -32,119 +31,125 @@ type (
 	Jar    struct{ Count int }
 	Jug    struct{ Count int }
 	Lid    struct{ Count int }
-	Pot    struct{ Count int }
+	// Handle is a pointer with a name of its own.
+	Handle *Lid
 	// Binder is an alias.
 	Binder = Folder
 	// Box is generic.
 	Box[T any] struct{ Value T }
+	// Gauge and Scale are interfaces, and a Dial is both.
+	Gauge interface{ Read() int }
+	Scale interface{ Read() int }
+	Dial  struct{ Count int }
 )
 
-func newBooks(*config.Env, *laravel.App) *Books     { return &Books{} }
-func newDesk(*config.Env, *laravel.App) *Desk       { return &Desk{} }
-func newBox(*config.Env, *laravel.App) *Box[int]    { return &Box[int]{} }
-func newBytes(*config.Env, *laravel.App) *Box[byte] { return &Box[byte]{} }
-func newFolder(*config.Env, *laravel.App) *Folder   { return &Folder{} }
-func newShelf(*config.Env, *laravel.App) Shelf      { return Shelf{} }
-func newChest(*config.Env, *laravel.App) *Chest     { return &Chest{} }
-func newVase(*config.Env, *laravel.App) *Vase       { return &Vase{} }
+// Read reads the dial.
+func (d Dial) Read() int { return d.Count }
+
+func newBooks(*config.Env, *laravel.App) *Books    { return &Books{} }
+func newDesk(*config.Env, *laravel.App) Desk       { return Desk{} }
+func newBox(*config.Env, *laravel.App) *Box[int]   { return &Box[int]{} }
+func newBytes(*config.Env, *laravel.App) Box[byte] { return Box[byte]{} }
+func newFolder(*config.Env, *laravel.App) *Folder  { return &Folder{} }
+func newShelf(*config.Env, *laravel.App) Shelf     { return Shelf{} }
+func newChest(*config.Env, *laravel.App) *Chest    { return &Chest{} }
+func newVase(*config.Env, *laravel.App) *Vase      { return &Vase{} }
+func newHandle(*config.Env, *laravel.App) Handle   { return &Lid{} }
+func newGauge(*config.Env, *laravel.App) Gauge     { return Dial{} }
+func newScale(*config.Env, *laravel.App) Scale     { return Dial{} }
 
 func newOf[T any](*config.Env, *laravel.App) *T { return new(T) }
-
-func newWith[T, U any](*config.Env, *laravel.App) *T { return new(T) }
-
-type kitchen struct{}
-
-func (kitchen) newPot(*config.Env, *laravel.App) *Pot { return &Pot{} }
 
 // Ask is how the last case asks for its services.
 var Ask func(ctx context.Context)
 
 // Built are the cases of laravel.Options.Services.
 var Built = []func() func(env *config.Env, app *laravel.App) any{
-	// The function returns a pointer, and the application keeps a pointer to that.
+	// The function returns a pointer, which the application keeps.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Books](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Books](ctx) }
 
-		return laravel.BuildServices(newBooks) // want `laravel\.ServicesOf\[\*registered\.Books\] panics, since laravel\.BuildServices makes a pointer of what newBooks returns, which is one already: declare newBooks to return registered\.Books$`
+		return laravel.BuildServices(newBooks) // want `the application has services of type \*registered\.Books, not registered\.Books: pass \*registered\.Books to laravel\.ServicesOf, or register registered\.Books instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
+	},
+	// The function returns a value, and the application keeps a pointer to it.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Desk](ctx) }
+
+		return laravel.BuildServices[Desk](newDesk) // want `the application has services of type \*registered\.Desk, not registered\.Desk: pass \*registered\.Desk to laravel\.ServicesOf, or register registered\.Desk instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
 	},
 	// The code that asks is in the package of the type.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { billing.From(ctx) }
 
-		return laravel.BuildServices(billing.New) // want `laravel\.ServicesOf\[\*billing\.Client\] panics, since laravel\.BuildServices makes a pointer of what billing\.New returns, which is one already: declare billing\.New to return billing\.Client$`
+		return laravel.BuildServices(billing.New) // want `the application has services of type \*billing\.Client, not billing\.Client: pass \*billing\.Client to laravel\.ServicesOf, or register billing\.Client instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
 	},
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Desk](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Box[int]](ctx) }
 
-		return laravel.BuildServices[*Desk](newDesk) // want `laravel\.ServicesOf\[\*registered\.Desk\] panics, since laravel\.BuildServices makes a pointer of what newDesk returns, which is one already: declare newDesk to return registered\.Desk$`
+		return laravel.BuildServices(newBox) // want `the application has services of type \*registered\.Box\[int\], not registered\.Box\[int\]: pass \*registered\.Box\[int\] to laravel\.ServicesOf, or register registered\.Box\[int\] instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
 	},
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Box[int]](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Box[uint8]](ctx) }
 
-		return laravel.BuildServices(newBox) // want `laravel\.ServicesOf\[\*registered\.Box\[int\]\] panics, since laravel\.BuildServices makes a pointer of what newBox returns, which is one already: declare newBox to return registered\.Box\[int\]$`
-	},
-	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Box[uint8]](ctx) }
-
-		return laravel.BuildServices(newBytes) // want `laravel\.ServicesOf\[\*registered\.Box\[uint8\]\] panics, since laravel\.BuildServices makes a pointer of what newBytes returns, which is one already: declare newBytes to return registered\.Box\[uint8\]$`
+		return laravel.BuildServices(newBytes) // want `the application has services of type \*registered\.Box\[uint8\], not registered\.Box\[uint8\]: pass \*registered\.Box\[uint8\] to laravel\.ServicesOf, or register registered\.Box\[uint8\] instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
 	},
 	// The alias is another name of the type.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Binder](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Binder](ctx) }
 
-		return laravel.BuildServices(newFolder) // want `laravel\.ServicesOf\[\*registered\.Folder\] panics, since laravel\.BuildServices makes a pointer of what newFolder returns, which is one already: declare newFolder to return registered\.Folder$`
+		return laravel.BuildServices(newFolder) // want `the application has services of type \*registered\.Folder, not registered\.Folder: pass \*registered\.Folder to laravel\.ServicesOf, or register registered\.Folder instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
 	},
-	// The function has no name.
+	// This was right before v0.6.0 of the framework.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Crate](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[**Crate](ctx) }
 
-		return laravel.BuildServices( // want `laravel\.ServicesOf\[\*registered\.Crate\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Crate$`
-			func(*config.Env, *laravel.App) *Crate { return &Crate{} },
-		)
+		return laravel.BuildServices(newOf[Crate]) // want `the application has services of type \*registered\.Crate, not \*\*registered\.Crate: pass \*registered\.Crate to laravel\.ServicesOf, or register \*\*registered\.Crate instead$`
 	},
 	// BuildServices isn't given its function where it is named.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Chest](ctx) }
-		keep := laravel.BuildServices[*Chest] // want `laravel\.ServicesOf\[\*registered\.Chest\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Chest$`
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Chest](ctx) }
+		keep := laravel.BuildServices[*Chest] // want `the application has services of type \*registered\.Chest, not registered\.Chest: pass \*registered\.Chest to laravel\.ServicesOf, or register registered\.Chest instead(?<hint> \(change laravel\.ServicesOf: laravel\.BuildServices always keeps a pointer\))$`
 
 		return keep(newChest)
 	},
-	// The function is generic.
+	// The function returns a pointer to a pointer.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Jar](ctx) }
 
-		return laravel.BuildServices(newOf[Jar]) // want `laravel\.ServicesOf\[\*registered\.Jar\] panics, since laravel\.BuildServices makes a pointer of what newOf returns, which is one already: declare newOf to return registered\.Jar$`
+		return laravel.BuildServices(newOf[*Jar]) // want `the application has services of type \*\*registered\.Jar, not \*registered\.Jar: pass \*\*registered\.Jar to laravel\.ServicesOf, or register \*registered\.Jar instead$`
 	},
-	// It has several type parameters.
+	// The application keeps a pointer that has a name as it is.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Jug](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Handle](ctx) }
 
-		return laravel.BuildServices(newWith[Jug, int]) // want `laravel\.ServicesOf\[\*registered\.Jug\] panics, since laravel\.BuildServices makes a pointer of what newWith returns, which is one already: declare newWith to return registered\.Jug$`
+		return laravel.BuildServices(newHandle) // want `the application has services of type registered\.Handle, not \*registered\.Handle: pass registered\.Handle to laravel\.ServicesOf, or register \*registered\.Handle instead$`
 	},
-	// An element of a slice has no name.
+	// An interface is kept as what it holds. A pointer to one was right before v0.6.0.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Lid](ctx) }
-		lids := []func(*config.Env, *laravel.App) *Lid{newOf[Lid]}
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Gauge](ctx) }
 
-		return laravel.BuildServices(lids[0]) // want `laravel\.ServicesOf\[\*registered\.Lid\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Lid$`
+		return laravel.BuildServices(newGauge) // want `the application has no services of type \*registered\.Gauge: build them in laravel\.Options\.Services, or install the package that registers them in laravel\.Options\.Packages(?<hint> \(pass registered\.Gauge to laravel\.ServicesOf, not a pointer to it\))$`
 	},
-	// Nor has a method of a value without one.
-	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[*Pot](ctx) }
-
-		return laravel.BuildServices(kitchen{}.newPot) // want `laravel\.ServicesOf\[\*registered\.Pot\] panics, since laravel\.BuildServices makes a pointer of what the function returns, which is one already: declare the function to return registered\.Pot$`
-	},
-	// This is right.
+	// These are right.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Shelf](ctx) }
 
 		return laravel.BuildServices(newShelf)
 	},
-	// Nobody writes this, but it is what the application holds.
 	func() func(env *config.Env, app *laravel.App) any {
-		Ask = func(ctx context.Context) { laravel.ServicesOf[**Vase](ctx) }
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Vase](ctx) }
 
 		return laravel.BuildServices(newVase)
+	},
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Scale](ctx) }
+
+		return laravel.BuildServices(newScale)
+	},
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[**Jug](ctx) }
+
+		return laravel.BuildServices(newOf[*Jug])
 	},
 }
 

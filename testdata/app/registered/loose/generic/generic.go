@@ -15,13 +15,13 @@ type Tray struct{ Size int }
 // From asks for a pointer.
 func From(ctx context.Context) *Tray { return laravel.ServicesOf[*Tray](ctx) }
 
-var _ = laravel.BuildServices(func(*config.Env, *laravel.App) *Tray { return nil })
+var _ = laravel.BuildServices(func(*config.Env, *laravel.App) **Tray { return nil })
 
 func boot[S any](build func(*config.Env, *laravel.App) S) laravel.Options {
 	return laravel.Options{Services: laravel.BuildServices(build)}
 }
 
-// Options builds the value that the application keeps a pointer to.
+// Options builds a pointer.
 func Options() laravel.Options {
-	return boot(func(*config.Env, *laravel.App) Tray { return Tray{} })
+	return boot(func(*config.Env, *laravel.App) *Tray { return &Tray{} })
 }
