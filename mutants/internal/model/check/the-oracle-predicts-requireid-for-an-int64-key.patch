@@ -1,6 +1,6 @@
 the oracle predicts requireID for an int64 key
 
-Check: go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+Check: go test -tags factoryoracle -count=1 -timeout=20m -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 
 diff --git a/internal/model/check/runtime_oracle_test.go b/internal/model/check/runtime_oracle_test.go
 index 0231119d7dd3..fe873ef79802 100644

@@ -1,6 +1,6 @@
 a callback that is listed is dispatched
 
-Check: go test -count=1 ./queuejob
+Check: go test -count=1 ./internal/queue/boot
 
 diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
 index 29e4f29b4137..e556a26fe67e 100644
