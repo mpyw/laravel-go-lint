@@ -1,6 +1,6 @@
 # Events, broadcasting and notifications
 
-A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Five analyzers find such mistakes today. More checks of mail, SMS, and Slack messages are planned. [`rawinput`](web.md#a-requests-text-in-slack-markup) reports the text of a request in the markup of a Slack message.
+A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Such mistakes are reported today. More checks of mail, SMS, and Slack messages are planned. [`rawinput`](web.md#a-requests-text-in-slack-markup) reports the text of a request in the markup of a Slack message.
 
 | Analyzer | Reports |
 | --- | --- |

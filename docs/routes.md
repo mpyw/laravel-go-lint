@@ -1,6 +1,6 @@
 # Routes
 
-The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, by three analyzers. A fourth, `middlewareexclusion`, reads the calls that leave a middleware out.
+The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, and so are the calls that leave a middleware out.
 
 | Analyzer | Reports |
 | --- | --- |

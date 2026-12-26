@@ -1,6 +1,6 @@
 # Models
 
-The `go.laravel.com/model` package is checked today, by four analyzers.
+The `go.laravel.com/model` package is checked today.
 
 | Analyzer | Reports |
 | --- | --- |

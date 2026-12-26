@@ -1,6 +1,6 @@
 # Database
 
-The code that uses `go.laravel.com/db` is checked today, by four analyzers. A mistake in any of the things they check compiles.
+The code that uses `go.laravel.com/db` is checked today. A mistake in any of the things they check compiles.
 
 | Analyzer | Reports |
 | --- | --- |
