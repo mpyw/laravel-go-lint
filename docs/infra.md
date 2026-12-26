@@ -720,7 +720,7 @@ if form.Avatar.Name == "logo.png" {
 ```
 
 </td>
-<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, a query, a model, a disk, or a record before the call counts as asked about.</td>
+<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, a query, a model, a disk, or a record before the call counts as asked about. So does one whose upload, or whose request, is given to another function of yours, such as <code>checkAvatar(r)</code>.</td>
 </tr>
 <tr>
 <td>

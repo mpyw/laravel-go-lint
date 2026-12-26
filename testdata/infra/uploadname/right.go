@@ -279,7 +279,6 @@ type loop struct{ Next *loop }
 
 func (*form) Normalize() {}
 func take(nested)        {}
-func copied(web.Upload)  {}
 func walk(*loop)         {}
 
 // valued, Nested, and Method give the upload to code that may rename it.
@@ -854,6 +853,47 @@ func Tried(r *web.Request) {
 	disk := storage.Use("public")
 	for _, disk = range []*storage.Disk{diskOf("mine")} {
 		f.Photo.StoreAs(r, disk, "avatars", f.Photo.Name)
+	}
+}
+
+// Asked, Copied, and Holding call a function that may ask about the name: one that reads
+// the upload from the request, and two that have a copy of it.
+func Asked(r *web.Request) error {
+	if err := checkRequest(r); err != nil {
+		return err
+	}
+	f, _ := r.Bind[form]()
+	_, err := f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+
+	return err
+}
+
+func checkRequest(r *web.Request) error {
+	f, err := r.Bind[form]()
+	if err != nil {
+		return err
+	}
+
+	return check(f.Photo.Name)
+}
+
+func Copied(r *web.Request) {
+	f, _ := r.Bind[form]()
+	if free(*f.Photo) {
+		f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
+	}
+}
+
+func free(photo web.Upload) bool { return check(photo.Name) == nil }
+
+type copyOf struct{ photo web.Upload }
+
+func (c copyOf) free() bool { return free(c.photo) }
+
+func Holding(r *web.Request) {
+	f, _ := r.Bind[form]()
+	if (copyOf{*f.Photo}).free() {
+		f.Photo.StoreAs(r, public, "avatars", f.Photo.Name)
 	}
 }
 

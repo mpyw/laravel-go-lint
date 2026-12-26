@@ -53,7 +53,7 @@ var Forms = &analysis.Analyzer{
 					continue
 				}
 				fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
-				if !holds(fn.Signature().Recv().Type(), true) {
+				if !holds(fn.Signature().Recv().Type()) {
 					continue
 				}
 				fields := map[*types.Var]bool{}
@@ -96,7 +96,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 	// reads marks each field with an upload that code reads, but for those of shown.
 	reads := func(n ast.Node, shown map[ast.Expr]bool) {
 		selector, _ := n.(*ast.SelectorExpr)
-		if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.FieldVal && !shown[selector] && holds(selection.Type(), true) {
+		if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.FieldVal && !shown[selector] && holds(selection.Type()) {
 			mark(selection.Obj().(*types.Var))
 		}
 	}
@@ -114,7 +114,7 @@ func lookups(info *types.Info, root ast.Node, recv *types.Var, fields map[*types
 			}
 			if fn := typeutil.StaticCallee(info, call); fn != nil && fn.FullName() == rulePath+".Field" {
 				field := pointed(info, call.Args[0], shown)
-				if holds(info.TypeOf(call.Args[0]), true) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
+				if holds(info.TypeOf(call.Args[0])) && slices.ContainsFunc(call.Args[1:], func(e ast.Expr) bool { return !builtin(info, e) }) {
 					if field == nil {
 						unsure = true
 					} else {
@@ -269,7 +269,7 @@ func checks(t types.Type) bool {
 
 // mayHold adds the fields that lead to an upload from t.
 func mayHold(t types.Type, fields map[*types.Var]bool) {
-	if !holds(t, true) {
+	if !holds(t) {
 		return
 	}
 	switch t := t.Underlying().(type) {
@@ -283,7 +283,7 @@ func mayHold(t types.Type, fields map[*types.Var]bool) {
 		mayHold(t.Elem(), fields)
 	case *types.Struct:
 		for field := range t.Fields() {
-			if !fields[field.Origin()] && holds(field.Type(), true) {
+			if !fields[field.Origin()] && holds(field.Type()) {
 				fields[field.Origin()] = true
 				mayHold(field.Type(), fields)
 			}
@@ -346,7 +346,7 @@ func (f *forms) lookUp(t types.Type, fields []*types.Var) bool {
 	method := selection.Obj().(*types.Func).Origin()
 	looked := f.methods[method]
 	if looked == nil {
-		return holds(method.Signature().Recv().Type(), true)
+		return holds(method.Signature().Recv().Type())
 	}
 
 	return slices.ContainsFunc(fields, func(field *types.Var) bool { return slices.Contains(looked.Fields, field.Name()) })

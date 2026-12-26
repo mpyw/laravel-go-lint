@@ -74,8 +74,7 @@ var Cases = []Case{
 			return "", err
 		}
 		photo := form.Photo
-		// What can't rename the upload is given a copy, or nothing of it.
-		copied(*photo)
+		// This is given nothing of the upload.
 		walk(&loop{})
 		if at, err := photo.StoreAs(r, public, "avatars", photo.Name); err == nil { // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 			return at, nil

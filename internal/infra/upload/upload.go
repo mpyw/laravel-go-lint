@@ -96,7 +96,7 @@ func starting(info *types.Info, files []*ast.File) map[*types.Var]ast.Expr {
 				}
 			case *ast.UnaryExpr:
 				// What is done with a pointer to an upload is seen to in read.
-				if n.Op == token.AND && !holds(info.TypeOf(n.X), true) {
+				if n.Op == token.AND && !holds(info.TypeOf(n.X)) {
 					set[ast.Unparen(n.X)] = true
 				}
 			case *ast.CallExpr:
@@ -190,7 +190,7 @@ func (f *function) defines(e ast.Expr) bool {
 // set notes an upload, or what holds one, that gets another value.
 func (f *function) set(to ...ast.Expr) {
 	for _, e := range to {
-		if t := f.info.TypeOf(e); t != nil && !f.defines(e) && holds(t, true) {
+		if t := f.info.TypeOf(e); t != nil && !f.defines(e) && holds(t) {
 			f.looked = true
 		}
 	}
@@ -242,7 +242,8 @@ func laravelPackage(path string) bool {
 }
 
 // call notes what a call may do about an upload's name: look for a file, or be
-// given the name, or the upload, by a function that may ask something of it. The
+// given the name, or the upload, by a function that may ask something of it. One that
+// is given the request counts too, since it may read the upload from it. The
 // framework's functions may look the name up, in a table or on a disk, but don't
 // change an upload. Those that only write text, and StoreAs, ask nothing.
 func (f *function) call(call *ast.CallExpr) {
@@ -272,54 +273,44 @@ func (f *function) call(call *ast.CallExpr) {
 		return
 	}
 	for _, arg := range call.Args {
-		if f.named(arg, 0) || holds(f.info.TypeOf(arg), false) {
+		if f.named(arg, 0) || holds(f.info.TypeOf(arg)) {
 			f.checked = append(f.checked, call.Pos())
 		}
 	}
 }
 
-// method notes a method, called or kept as a value, that may change an upload
-// that its receiver holds.
+// method notes a method, called or kept as a value, that may change an upload that its
+// receiver holds, or ask something of it.
 func (f *function) method(selector *ast.SelectorExpr) {
 	fn, ok := f.info.Uses[selector.Sel].(*types.Func)
 	// The method of an error has no package.
 	if !ok || fn.Pkg() == nil || fn.Signature().Recv() == nil || laravelPackage(fn.Pkg().Path()) {
 		return
 	}
-	_, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer)
-	if holds(f.info.TypeOf(selector.X), pointer) {
+	if holds(f.info.TypeOf(selector.X)) {
 		f.checked = append(f.checked, selector.Pos())
 	}
 }
 
-// holds reports whether a function that is given a value of t can change the
-// name of an upload through it: the value leads to an upload through a pointer,
-// a slice, or a map.
-func holds(t types.Type, pointed bool) bool {
-	return leads(t, pointed, map[bool]*typeutil.Map{false: {}, true: {}})
-}
+// holds reports whether a value of t leads to an upload. A function that is given one
+// may change the upload's name, or ask something of it, which it can of a copy too.
+func holds(t types.Type) bool { return leads(t, &typeutil.Map{}) }
 
-// leads is holds, but for the types that seen has, by whether they are pointed
-// to. A type may lead back to itself, in many ways.
-func leads(t types.Type, pointed bool, seen map[bool]*typeutil.Map) bool {
+// leads is holds, but for the types that seen has. A type may lead back to itself, in
+// many ways.
+func leads(t types.Type, seen *typeutil.Map) bool {
 	if isUpload(t) {
-		return pointed
+		return true
 	}
-	if seen[pointed].Set(t, true) != nil {
+	if seen.Set(t, true) != nil {
 		return false
 	}
 	switch t := t.Underlying().(type) {
-	case *types.Pointer:
-		return leads(t.Elem(), true, seen)
-	case *types.Slice:
-		return leads(t.Elem(), true, seen)
-	case *types.Map:
-		return leads(t.Elem(), pointed, seen)
-	case *types.Array:
-		return leads(t.Elem(), pointed, seen)
+	case *types.Pointer, *types.Slice, *types.Map, *types.Array:
+		return leads(t.(interface{ Elem() types.Type }).Elem(), seen)
 	case *types.Struct:
 		for field := range t.Fields() {
-			if leads(field.Type(), pointed, seen) {
+			if leads(field.Type(), seen) {
 				return true
 			}
 		}
