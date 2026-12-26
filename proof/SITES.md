@@ -26,9 +26,9 @@ Together they hold all the framework code that a call into a checked package can
 `jsontype` checks the jobs and callbacks given to `queue`, what `workflow` stores of a run, and the values that `cache`, `httpclient`, `web`, `inertia`, `head`, `session`, `crypt`, `db`, `feature`, `broadcast`, and `slack` are given to store or send. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643`, those of `workflow`, and the others go on with the words of `encoding/json/v2`, which vary. So the rows are Missed, and name what has no report. A mail `TransportOption` is encoded only when its email is queued, and a hidden value of `log` only when a job on a connection that stores it or a workflow carries it, so each has its report only where a call is certain to do so: a dispatch has none, since the `sync` connection stores no job. A route and a message of a notification have none, since the queue skips a notifiable without a route.
 `queuejob` has words of its own for a job that releases itself in its only try (J16), since those of `queue/worker.go:159` come later, on a worker. So that row is Missed.
 `dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed.
-`servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (M1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
+`servicetype` checks calls of `laravel`, which is listed. It reports the panic of `laravel/laravel.go:861` only for a pointer to an interface. Services that nothing registers have no report (MR309, MR310).
 `inertiapage` has words of its own for a scroll prop that isn't a page of items and for a schema with an empty value, since those of `inertia/resolve.go:215` and `head/render.go:431` name a prop and the first empty value, which the literal alone doesn't settle. So those rows are Missed.
-`consolecommand` checks the types of `laravel` and `flag` that a command has, and has words of its own, since the framework says nothing.
+`consolecommand` checks the types of `laravel` and `flag` that a command has. It has words of its own for an option that is lost, since the framework says nothing, and for a method that stops the boot when the package doesn't show what the framework's words hold (M11 in `INVARIANTS.md`).
 `aiagent` and `aischema` check calls of `ai`, which is listed, and have words of their own (AI1 to AI7 in `INVARIANTS.md`), since the framework says nothing, or, for an enum or a type read from text, names the answer and not the declaration. So the rows that they are about are Missed. `db` calls its embedder too.
 `logattr` checks calls of `log` and `tracing`, which have no site, and has words of its own, since the framework says nothing (M17 in `INVARIANTS.md`).
 `cachelock` checks calls of `cache`, which is listed. Its reports are in words of its own (SD9 and SD10 in `INVARIANTS.md`), since the framework says nothing. Its sites are the errors that it doesn't report. `durationunit` reads the durations of every package of the framework, and has words of its own (SD7 and SD8): most of the functions say nothing, and `rate.Per` panics for one. `queuemessage` checks calls of `mail`, `notification`, and `sms`, and `slackaction` the actions of `slack`, in words of their own too (Z20 to Z22).
@@ -572,17 +572,15 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `console/console.go:350` | error | `"exit status %d"` | Out of scope | The words of a `console.Exit`, by which a command's own code ends with a status that it chooses. It's no mistake. |
 | `console/progress.go:151` | error | `"%v"` | Internal | No error. The `Fail` of a spinner has the name of a recorder, `validation`'s `Field.Fail`. It prints the spinner's label, and `Spin` returns the work's own error. |
 | `console/prompt.go:208` | error | `"Answer yes or no."` | Missed | MR312 |
-| `console/prompt.go:388` | error | `"Choose one of the options, by its name or its number."` | Missed | MR312 |
 | `console/prompt.go:471` | error | `"Choose from the options, by their names or numbers, separated by commas."` | Missed | MR312 |
 | `console/prompt.go:528` | error | `"console: the search prompt %q requires a search function"` | Missed | MR313 |
 | `console/prompt.go:532` | error | `"console: the search prompt %q doesn't accept a default"` | Reported | consoleprompt: M6, M9 |
 | `console/prompt.go:573` | error | `` "the answer `%s` to `%s` isn't among the results for %q" `` | Out of scope | The results are what the search function returns when it runs. |
 | `console/prompt.go:576` | error | `` "the answer `%s` to `%s` isn't accepted: %w" `` | Out of scope | The command's own check refuses one of the results, which the search function returns when it runs. |
-| `console/prompt.go:662` | error | `` "the prompt `%s` needs an answer: no results" `` | Out of scope | The input ends, and what it holds is what a person types. |
-| `console/prompt.go:689` | error | `` "the prompt `%s` needs an answer: no option chosen" `` | Out of scope | The input ends, and what it holds is what a person types. |
-| `console/prompt.go:698` | error | `` "the prompt `%s` needs an answer: %w" `` | Out of scope | The input ends, and what it holds is what a person types. |
-| `console/prompt.go:698` | error | `"Choose one of the options, by its name or its number."` | Out of scope | The input ends, and what it holds is what a person types. |
-| `console/prompt.go:706` | error | `` "the prompt `%s` needs an answer: %w" `` | Out of scope | The input ends, and what it holds is what a person types. |
+| `console/prompt.go:608` | error | `` "the prompt `%s` needs an answer: no results" `` | Out of scope | The input ends, and what it holds is what a person types. |
+| `console/prompt.go:625` | error | `` "the prompt `%s` needs an answer: no option chosen" `` | Out of scope | The input ends, and what it holds is what a person types. |
+| `console/prompt.go:634` | error | `` "the prompt `%s` needs an answer: %w" `` | Out of scope | The input ends, and what it holds is what a person types. |
+| `console/prompt.go:697` | error | `"Choose one of the options, by its name or its number."` | Missed | MR312 |
 | `console/prompt.go:705` | error | `"Choose at least one option."` | Missed | MR312 |
 | `console/prompt.go:770` | error | `"console: the default %v of the prompt %q is a %T, but its answers are %v"` | Reported | consoleprompt: M6, M7 |
 | `console/prompt.go:776` | error | `"console: the default %v of the prompt %q isn't one of its choices"` | Missed | #11 |
@@ -844,6 +842,11 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `ai/tool.go:264` | error | `"decoding tool arguments: %w"` | Missed | #156 |
 | `ai/tool.go:272` | error | `"encoding tool result: %w"` | Missed | MR629 |
 | `ai/tool.go:318` | error | `"encoding tool result: %w"` | Missed | MR629 |
+| `laravel/api_auth.go:27` | error | `"laravel: API authentication needs a single auth.Session in the web middleware group"` | Missed | #6 |
+| `laravel/api_auth.go:39` | error | `"laravel: API authentication needs a user type: append auth.Session[models.User]{} to the web middleware group"` | Missed | #6 |
+| `laravel/api_auth.go:45` | error | `"laravel: StatefulAPI needs EncryptCookies, StartSession, and ValidateCSRFToken in the web middleware group"` | Missed | #6 |
+| `laravel/api_auth.go:56` | error | `"laravel: a token prefix may contain only ASCII letters, digits, and -._~+/"` | Missed | #6 |
+| `laravel/auth_commands.go:30` | error | ``"`--hours` must be between 0 and %d"`` | Out of scope | It reports an option of a built-in command, which the person who runs it gives. |
 | `laravel/broadcasting.go:33` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:40` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:45` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -859,6 +862,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/command.go:243` | error | `` "command `%s` needs a positive isolation lock duration" `` | Missed | MR37 |
 | `laravel/command.go:459` | error | `"expected a number from 0 to 255"` | Missed | MR30 |
 | `laravel/command.go:488` | error | `"give no value, or a level from 0 to 3"` | Missed | MR30 |
+| `laravel/command.go:575` | error | `"laravel: the %s method of command %s (%s) from %s has a pointer receiver, so Laravel would ignore it: register a *%s instead, or use a value receiver"` | Reported | consolecommand: M11, M12 |
+| `laravel/command.go:578` | error | `"laravel: the %s method of command %s (%s) from %s has signature %s, so Laravel would ignore it: declare it as %s"` | Reported | consolecommand: M11 |
+| `laravel/command.go:583` | error | `"laravel: command %s (%s) from %s defines WithTicks without LongRunning, so ticks would never run: declare LongRunning() bool returning true"` | Reported | consolecommand: M13 |
 | `laravel/command.go:598` | error | `"laravel: the options of the command %s from %s can't be declared: %v"` | Missed | #11 |
 | `laravel/command.go:609` | error | `"laravel: the command %s from %s has the option %s, which every command has: give it another name"` | Missed | #11 |
 | `laravel/command.go:612` | error | `"laravel: the command %s from %s declares --isolated, which Isolation already adds: give it another name"` | Missed | MR37 |
@@ -880,7 +886,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/lang_publish.go:53` | error | `` "`%s` isn't a language code, such as `es` or `pt_BR`" `` | Missed | MR30 |
 | `laravel/lang_publish.go:65` | error | `"%s isn't valid: %w"` | Out of scope | It reports a translation file of the application that isn't valid, which is a file. |
 | `laravel/lang_publish.go:75` | error | `"%s isn't valid: %w"` | Out of scope | It reports a translation file of the application that isn't valid, which is a file. |
-| `laravel/laravel.go:828` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Missed | #11, MR309, MR310 |
+| `laravel/laravel.go:858` | panic | `"laravel: the application has services of type %s, not %s: pass %s to laravel.ServicesOf, or register %s instead"` | Reported | servicetype: M1 |
+| `laravel/laravel.go:861` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Reported | servicetype: M1 |
 | `laravel/laravel.go:877` | error | `"laravel: Options.LogHandler: %w"` | Out of scope | It wraps the error that the application's own `Options.LogHandler` function returns at startup. |
 | `laravel/laravel.go:923` | error | `"laravel: the application has no database: set DATABASE_URL, such as postgres://postgres@127.0.0.1/laravel"` | Missed | MR29 |
 | `laravel/laravel.go:954` | error | `"laravel: the database connection %s has no URL: set it in config.Database.Connections"` | Missed | MR29 |
@@ -903,8 +910,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/make_command.go:50` | error | `` "command name `%s` can't end in `test`, since Go builds a file whose name ends in `_test.go` only for tests" `` | Missed | MR30 |
 | `laravel/make_command.go:65` | error | `` "a command already exists in `%s`" `` | Out of scope | It reports a file that already exists in the application's directory. |
 | `laravel/make_command.go:158` | panic | `"laravel: the command stub doesn't parse: %v"` | Internal | The framework's own embedded stub fails to parse, which no user's code or input causes. |
-| `laravel/make_job.go:75` | error | `` "`%s` can't import `%s`: %w" `` | Out of scope | It wraps the error of editing the application's jobs file, which depends on the file. |
-| `laravel/make_job.go:87` | error | `` "a job already exists in `%s`" `` | Out of scope | It reports a file that already exists in the application's directory. |
+| `laravel/make_job.go:66` | error | `` "`%s` can't import `%s`: %w" `` | Out of scope | It wraps the error of editing the application's jobs file, which depends on the file. |
+| `laravel/make_job.go:78` | error | `` "a job already exists in `%s`" `` | Out of scope | It reports a file that already exists in the application's directory. |
 | `laravel/make_job.go:104` | error | `` "package `%s` needs a lowercase path, such as `orders`" `` | Missed | MR30 |
 | `laravel/make_job.go:112` | error | `` "job name `%s` needs to start with a letter and have only letters, digits, dashes, and underscores" `` | Missed | MR30 |
 | `laravel/make_job.go:116` | error | `` "job name `%s` can't end in `test`, since Go builds a file whose name ends in `_test.go` only for tests" `` | Missed | MR30 |
@@ -1050,6 +1057,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `config/log.go:121` | error | `"isn't a list of the log channels stderr, stdout, daily, and laravel-cloud-socket"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/log.go:131` | error | `"lists %s twice"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/log.go:166` | error | `"isn't text or json"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/mail.go:97` | error | `"isn't a whole number from 1 up"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/mail.go:109` | error | `"isn't a list of whole seconds separated by commas, such as 10,60,600"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/queue.go:174` | error | `"config: LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG isn't Laravel Cloud's JSON description of managed queues"` | Missed | MR29 |
 | `config/reverb.go:191` | error | `"isn't a whole number of seconds from 1 up"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/reverb.go:207` | error | `"isn't all, members, or none"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
@@ -1279,7 +1288,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:338` | panic | `"inertia.Flash: the %T flashed as %q can't encode as JSON: %v"` | Missed | #15 |
 | `inertia/page.go:363` | panic | `"inertia.Share: the shared prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
-| `inertia/page.go:446` | error | `"inertia: server-side rendering at %s failed, so the page renders in the browser: %w"` | Out of scope | It reports a request to the server-side rendering server that failed, which depends on that server. |
+| `inertia/page.go:440` | error | `"inertia: server-side rendering at %s failed, so the page renders in the browser: %w"` | Out of scope | It reports a request to the server-side rendering server that failed, which depends on that server. |
 | `inertia/page.go:473` | error | `"the server answered %s"` | Out of scope | It reports the status that the server-side rendering server answered with. |
 | `inertia/props.go:179` | error | `"Live needs at least one event"` | Missed | #8 |
 | `inertia/props.go:184` | error | `"%s broadcasts on no channels, so the prop can't listen for it: return its channels from BroadcastOn, or name one with LiveOn"` | Missed | MR93 |
@@ -1456,11 +1465,11 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `urls/urls.go:293` | error | `"can't match %T to a route parameter; name the parameters explicitly"` | Missed | MR49 |
 | `urls/urls.go:296` | error | `"multiple models match the %q parameter; name the parameters explicitly"` | Missed | MR49 |
 | `urls/urls.go:316` | error | `"urls: no route is named %q"` | Missed | #7 |
-| `urls/urls.go:318` | error | `"urls: route %q: %w"` | Missed | #7, MR49, MR103 |
-| `urls/urls.go:322` | error | `"urls: route %q: %w"` | Missed | #7 |
-| `urls/urls.go:329` | error | `"urls: route %q: %w"` | Missed | MR16 |
-| `urls/urls.go:341` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
-| `urls/urls.go:348` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
+| `urls/urls.go:321` | error | `"urls: route %q: %w"` | Missed | #7, MR49, MR103 |
+| `urls/urls.go:325` | error | `"urls: route %q: %w"` | Missed | #7 |
+| `urls/urls.go:332` | error | `"urls: route %q: %w"` | Missed | MR16 |
+| `urls/urls.go:344` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
+| `urls/urls.go:351` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
 | `urls/urls.go:378` | error | `"the %q parameter: %w"` | Missed | MR16 |
 | `urls/urls.go:440` | error | `"missing the %q parameter"` | Reported | routeurl: R25 |
 | `urls/urls.go:442` | error | `"%q is given, but %q before it isn't"` | Missed | #7 |
@@ -1469,11 +1478,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Reported | validationrule: K10 |
-| `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationrule: K14 |
-| `validation/for.go:367` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
-| `validation/for.go:371` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |
+| `validation/for.go:245` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
+| `validation/for.go:249` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |
+| `validation/for.go:268` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationrule: K14 |
 | `validation/for.go:369` | panic | `"validation: field pointer of type %T on %s is ambiguous (multiple zero-sized fields share the same address)"` | Missed | MR21 |
-| `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | MR76 |
 | `validation/for.go:378` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Reported | validationrule: K14 |
 | `validation/for.go:383` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Reported | validationrule: K14 |
 | `validation/for.go:387` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Reported | validationrule: K14 |
@@ -1497,8 +1505,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/validation.go:268` | panic | `"validation: Validate requires a non-nil pointer to a struct, not nil %T"` | Missed | #5 |
 | `validation/validation.go:271` | panic | `"validation: Validate requires a pointer to a struct, not %T"` | Missed | #5 |
 | `validation/validation.go:302` | panic | `"validation: Input.Target must be a non-nil pointer to a struct, not %T"` | Missed | #5 |
-| `validation/validation.go:711` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
-| `validation/validation.go:736` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `validation/validation.go:734` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `validation/validation.go:759` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
 | `view/auth.go:40` | error | `"view: the ability must be an auth.Ability or an auth.GuestAbility, such as a policy returns, not a %T"` | Missed | MR94 |
 | `view/feature.go:17` | error | `"view: feature %q takes at most one scope, got %d"` | Missed | MR94 |
 | `view/feature.go:22` | error | `"view: there is no feature named %s"` | Missed | MR94 |
@@ -1510,7 +1518,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `view/format.go:128` | error | `"round takes a number, after an optional number of decimals, but has %d arguments"` | Missed | MR94 |
 | `view/format.go:134` | error | `"the number of decimals must be an integer, not %T"` | Missed | MR94 |
 | `view/format.go:145` | error | `"round needs a number, not %T"` | Missed | MR94 |
-| `view/lists.go:37` | error | `"a list is needed, not %T"` | Missed | MR94 |
+| `view/lists.go:33` | error | `"a list is needed, not %T"` | Missed | MR94 |
 | `view/lists.go:71` | error | `"the field must be a string, not %T"` | Missed | MR94 |
 | `view/lists.go:77` | error | `"a list is needed, after an optional field, but there are %d arguments"` | Missed | MR94 |
 | `view/lists.go:94` | error | `"%s has no exported field %s"` | Missed | MR94 |
@@ -1529,8 +1537,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `vite/vite.go:38` | error | ``"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server"`` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:175` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's input and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:261` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's assets and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
-| `vite/vite.go:308` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
-| `vite/vite.go:316` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:293` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:301` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:305` | error | `"vite: %s isn't a Vite manifest: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `web/bind.go:54` | panic | `"web: Bind and Validate need a non-nil pointer, not %T"` | Reported | webform: W1 |
 | `web/bind.go:197` | panic | `"web: field %s on %s has unbindable non-empty interface type %s; tag it json:\"-\", unexport it, or use a concrete type"` | Reported | webform: W8 |
@@ -1561,6 +1569,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/error.go:259` | panic | `"%v"` | Internal | It panics again with `http.ErrAbortHandler`, which net/http's server recovers without logging it. |
 | `web/precognition.go:39` | error | `"precognitive validation passed"` | Out of scope | Whether the request is a live validation that passes depends on what the client sent. `Fail` answers it with a 204. |
 | `web/proxy.go:38` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Missed | #7 |
+| `web/proxy.go:62` | error | `"web: %q isn't a forwarded header: use %s"` | Missed | #7 |
 | `web/request.go:593` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
 | `web/request.go:610` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6, MR260 |
 | `web/request.go:615` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6, MR260 |

@@ -1,7 +1,7 @@
 // Package prompt reports the options of a go.laravel.com/console prompt that
 // make it fail each time, before it asks: a default or a check of another type
 // than its answer, and a default of a search. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package prompt
 
 import (

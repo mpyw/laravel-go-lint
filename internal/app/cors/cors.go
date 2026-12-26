@@ -3,7 +3,7 @@
 // origin that a pattern matches in part. HandleCORS names each origin where
 // browsers would refuse a * with cookies (middleware/cors.go:212-219), and asks
 // a pattern whether it matches any part of an origin (:223). Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 package cors
 
 import (

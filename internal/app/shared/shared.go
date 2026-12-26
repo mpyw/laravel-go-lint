@@ -3,7 +3,7 @@
 // package variable holds, which Before and ForGuests write (feature/feature.go:119-132). A
 // function with a *web.Request parameter serves a request, and no other code is certain
 // to run after the application has started. Line numbers are those of go.laravel.com
-// v0.5.0.
+// v0.6.0.
 package shared
 
 import (

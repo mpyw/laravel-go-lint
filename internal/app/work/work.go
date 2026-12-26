@@ -1,6 +1,6 @@
 // Package work reports work that runs later, with a context that is over by then,
 // in place of the context that the work is given. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 //
 // The kernel cancels a request's context as soon as its handler has answered
 // (web/kernel.go:173), and net/http does too. The work's own context keeps the

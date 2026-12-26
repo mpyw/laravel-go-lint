@@ -254,7 +254,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
+| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that stop the boot, lost options, and `Many` before the last argument |
 | | [`consoleprompt`](docs/console.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolemarkup`](docs/console.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
 
