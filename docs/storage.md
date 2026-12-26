@@ -82,6 +82,20 @@ The report is the framework's error without its start, such as `write /avatars/1
 <td>
 
 ```diff
+ _ = storage.DeleteMany(r, []string{
+ 	"avatars/1.png",
+-	"/avatars/2.png",
++	"avatars/2.png",
+ })
+```
+
+</td>
+<td>❌ <code>invalid argument: storage paths are relative, with no backslashes or control characters</code><br>One wrong path stops the call before it deletes any file.</td>
+</tr>
+<tr>
+<td>
+
+```diff
 -_ = storage.Put(r, ".laravel-storage-logo", image)
 +_ = storage.Put(r, "logo.png", image)
 ```

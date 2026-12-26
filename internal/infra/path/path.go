@@ -11,6 +11,7 @@ import (
 	"go/types"
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -46,6 +47,8 @@ const (
 	// orSame is the path of the file on the other disk, when the text is empty: of
 	// CopyToDisk and MoveToDisk (storage/transfer.go:36, :45). "." isn't.
 	orSame
+	// each is as file is, for each path of a list: of DeleteMany.
+	each
 )
 
 // arguments are the paths of each function of package storage, and of the method
@@ -59,6 +62,7 @@ var arguments = map[string][]argument{
 	"CopyToDisk":                 {{1, file}, {3, orSame}},
 	"Delete":                     {{1, file}},
 	"DeleteDirectory":            {{1, file}},
+	"DeleteMany":                 {{1, each}},
 	"Directories":                {{1, orRoot}},
 	"DirectoryExists":            {{1, file}},
 	"Exists":                     {{1, file}},
@@ -148,16 +152,34 @@ func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error
 		if path.at >= len(args) {
 			break
 		}
-		written := text(info, args[path.at], unknown)
-		if path.takes == orSame && written == "" {
-			continue
+		given := args[path.at : path.at+1]
+		if path.takes == each {
+			given = elements(given[0])
 		}
-		if why := reason(written, path.takes == orRoot); why != nil {
-			return args[path.at], why
+		for _, arg := range given {
+			written := text(info, arg, unknown)
+			if path.takes == orSame && written == "" {
+				continue
+			}
+			if why := reason(written, path.takes == orRoot); why != nil {
+				return arg, why
+			}
 		}
 	}
 
 	return nil, nil
+}
+
+// elements gives the elements of a literal of a slice, which the framework checks in
+// their order. It gives none of another expression, or of a literal with an index, whose
+// elements may have another order.
+func elements(e ast.Expr) []ast.Expr {
+	literal, ok := ast.Unparen(e).(*ast.CompositeLit)
+	if !ok || slices.ContainsFunc(literal.Elts, func(e ast.Expr) bool { _, keyed := e.(*ast.KeyValueExpr); return keyed }) {
+		return nil
+	}
+
+	return literal.Elts
 }
 
 // stored reads the directory and the name that an upload is stored under, as
