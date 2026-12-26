@@ -108,6 +108,7 @@ var Right = map[string]Case{
 
 		return store(r, form.Avatar)
 	},
+	"a parameter of a helper": Handed,
 	"a condition": func(r *web.Request) error {
 		form, err := r.Validate[conditional]()
 		if err != nil {
@@ -135,6 +136,23 @@ var Right = map[string]Case{
 
 		return err
 	},
+}
+
+// Handed gives a helper the avatar of a form that looks its name up. Nothing else in it
+// asks about a name.
+func Handed(r *web.Request) error {
+	form, err := r.Validate[functional]()
+	if err != nil {
+		return err
+	}
+
+	return handed(r, form.Avatar)
+}
+
+func handed(r *web.Request, avatar *web.Upload) error {
+	_, err := avatar.StoreAs(r, storage.Use("public"), "avatars", avatar.Name)
+
+	return err
 }
 
 func keep(r *web.Request, form *called) error {
