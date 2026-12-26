@@ -5,7 +5,7 @@ Check: go test -count=1 ./storagepath
 diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
 --- a/internal/infra/upload/upload.go
 +++ b/internal/infra/upload/upload.go
-@@ -384,7 +384,7 @@
+@@ -401,7 +401,7 @@ func (f *function) shared(e ast.Expr, depth int) bool {
  		}
  	}
  
@@ -13,4 +13,4 @@ diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
 +	return true
  }
  
- // check reports call when it stores an upload at an upload's name.
+ // check reports call, in decl, when it stores an upload at an upload's name.

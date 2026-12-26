@@ -5,12 +5,11 @@ Check: go test -count=1 ./workflow
 diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
 --- a/internal/queue/replayed/replayed.go
 +++ b/internal/queue/replayed/replayed.go
-@@ -38,7 +38,7 @@
- 			writes[prefix+name] = said + name
- 		}
- 	}
--	add(framework+"mail.", "mail.", "Send", "Queue")
-+	add(framework+"mail.", "mail.", "Queue")
- 	add("(*"+framework+"mail.Mailer).", "mail.", "Send", "Queue", "SendEmail", "QueueEmail")
- 	add(framework+"notification.", "notification.", "Send", "Queue", "SendAll", "QueueAll")
- 	add("(*"+framework+"notification.Notifier).", "notification.", "Send", "Queue", "SendAll", "QueueAll")
+@@ -26,7 +26,6 @@ import (
+ 
+ // sends are the functions that send, each with the name that a report gives it.
+ var sends = map[string]string{
+-	"go.laravel.com/mail.Send":           "mail.Send",
+ 	"go.laravel.com/mail.Queue":          "mail.Queue",
+ 	"(*go.laravel.com/sms.Texter).Send":  "sms.Texter.Send",
+ 	"(*go.laravel.com/sms.Texter).Queue": "sms.Texter.Queue",

@@ -5,12 +5,12 @@ Check: cd testdata && go test -count=1 -run TestWorkOutsideAStepRunsAgain ./orac
 diff --git a/testdata/queue/replayed/replayed.go b/testdata/queue/replayed/replayed.go
 --- a/testdata/queue/replayed/replayed.go
 +++ b/testdata/queue/replayed/replayed.go
-@@ -195,7 +195,7 @@
+@@ -217,7 +217,7 @@ type Queued struct{}
  
  // Handle runs the workflow.
- func (Deferring) Handle(run *workflow.Run) error {
--	defer mail.Send(run, welcome()) // want `the deferred mail.Send runs at the end of every advance of the run, such as the one that run.Sleep suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after run.Sleep$`
-+	defer mail.Send(run, welcome())
- 	if err := run.Sleep(day); err != nil {
- 		return err
+ func (Queued) Handle(run *workflow.Run) error {
+-	if err := mail.Queue(run, welcome()); err != nil { // want `mail.Queue runs again when the run goes on after run.Sleep, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step$`
++	if err := mail.Queue(run, welcome()); err != nil {
+ 		count := 1
+ 		return fmt.Errorf("queueing %d: %w", count, err)
  	}

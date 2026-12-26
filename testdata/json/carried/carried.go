@@ -54,6 +54,11 @@ var Cases = []cases.Case{
 		return nil, err
 	}),
 	queued("couldn't carry its context", func(r *web.Request) (*web.Response, error) {
+		_, err := workflow.Start(log.WithHidden(r, "done", make(chan int)), Onboard{}) // want `every start of a workflow with the hidden value chan int fails, since encoding/json/v2 can't encode it \(JSON has no form for a chan\)`
+
+		return nil, err
+	}),
+	queued("couldn't carry its context", func(r *web.Request) (*web.Response, error) {
 		ctx := log.WithHidden(r, "trace", Trace{}) // want `every start of a workflow with the hidden value carried\.Trace fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
 		ctx = log.With(ctx, "a", 1)
 		_, err := workflow.StartOnce(ctx, "a", Onboard{})

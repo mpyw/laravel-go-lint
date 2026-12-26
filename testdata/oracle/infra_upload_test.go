@@ -55,14 +55,10 @@ func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
 // TestAnUploadThatIsLookedUpKeepsTheFile runs functions that give the name to the
 // framework before they store, which have no report. The first file must stay.
 func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
-	for name, keep := range map[string]func(context.Context, *web.Upload) error{
+	for name, keep := range map[string]func(*web.Request) error{
 		"Tabled": uploadname.Tabled, "Modeled": uploadname.Modeled, "Created": uploadname.Created,
 		"Inserted": uploadname.Inserted, "Kept": uploadname.Kept, "Statted": uploadname.Statted,
-		"Moved": func(ctx context.Context, photo *web.Upload) error {
-			uploadname.Moved(ctx, photo, "1")
-
-			return nil
-		},
+		"Moved": uploadname.Moved,
 	} {
 		t.Run(name, func(t *testing.T) {
 			stored := storing(t, func(ctx context.Context, photo *web.Upload) (string, error) {
@@ -86,7 +82,7 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 					}
 				}
 				// The second request may be refused by the unique index.
-				_ = keep(ctx, photo)
+				_ = keep(ctx.(*web.Request))
 
 				return "", nil
 			})

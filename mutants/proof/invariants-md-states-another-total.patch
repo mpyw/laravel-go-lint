@@ -9,8 +9,8 @@ diff --git a/proof/INVARIANTS.md b/proof/INVARIANTS.md
  | Test | 142 |
  | Out of scope | 2 |
  | Open | 0 |
--| Total | 607 |
-+| Total | 608 |
+-| Total | 606 |
++| Total | 607 |
  
  `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It also fails when a row names a control that isn't in `mutants`, or when two controls have one name. `test_all.sh` and CI run it.
  

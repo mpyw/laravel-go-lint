@@ -75,6 +75,14 @@ var Cases = []cases.Case{
 	}},
 	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
 		var row struct {
+			Mixed db.JSON[Mixed] // want `every write of a db\.JSON column of jsoncolumn\.Mixed fails, since`
+		}
+		_, err := row.Mixed.Value()
+
+		return nil, err
+	}},
+	{Fails: "doesn't encode as JSON", Run: func(r *web.Request) (*web.Response, error) {
+		var row struct {
 			Wait *db.JSON[time.Duration] // want `every write of a db\.JSON column of time\.Duration fails, since`
 		}
 		row.Wait = &db.JSON[time.Duration]{}

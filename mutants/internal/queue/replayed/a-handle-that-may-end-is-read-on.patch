@@ -5,12 +5,12 @@ Check: go test -count=1 ./workflow
 diff --git a/internal/queue/replayed/replayed.go b/internal/queue/replayed/replayed.go
 --- a/internal/queue/replayed/replayed.go
 +++ b/internal/queue/replayed/replayed.go
-@@ -108,7 +108,7 @@
- 				pending = append(pending, write{call: call, name: name})
+@@ -78,7 +78,7 @@ func (h *handler) walk(pass *analysis.Pass, statements []ast.Stmt) {
+ 				pending[call] = h.sent(call)
  			}
  		}
--		if !goesOn(info, statement) {
-+		if !goesOn(info, statement) && false {
+-		if !h.goesOn(statement) {
++		if !h.goesOn(statement) && false {
  			return
  		}
- 	}
+ 		h.operated = h.operated || h.operates(statement)

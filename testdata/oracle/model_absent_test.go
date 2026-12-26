@@ -45,6 +45,21 @@ func TestAnOmittedValueIsWritten(t *testing.T) {
 
 		return count == 1
 	}
+	for _, c := range absent.Times {
+		file, line := placeOf(c)
+		t.Run(fmt.Sprintf("Times:%d", line), func(t *testing.T) {
+			// The database refuses the zero value of some types.
+			var refused error
+			same := kept(t, func(r *web.Request) error {
+				refused = c(r)
+
+				return nil
+			})
+			if len(wantsWithin(t, file, line)) == 0 || same && refused == nil {
+				t.Error("the case has no want, or the row is as it was")
+			}
+		})
+	}
 	for i, c := range absent.Cases {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {

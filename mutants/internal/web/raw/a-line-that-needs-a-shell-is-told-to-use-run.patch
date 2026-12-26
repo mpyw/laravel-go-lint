@@ -5,12 +5,12 @@ Check: go test -count=1 ./rawinput
 diff --git a/internal/web/raw/raw.go b/internal/web/raw/raw.go
 --- a/internal/web/raw/raw.go
 +++ b/internal/web/raw/raw.go
-@@ -380,7 +380,7 @@
+@@ -482,7 +482,7 @@ var (
  // run says how to give the input to a program as an argument, or "" when the line isn't one
- // program, when the input is a part of the program's name, or when the arguments may be code.
+ // program that is known to take its arguments for data, or when an option takes code.
  func run(text, name, before, line string) string {
--	if nested.MatchString(line) || joined.MatchString(line) || !strings.Contains(strings.TrimLeft(before, " "), " ") {
-+	if nested.MatchString(line) || !strings.Contains(strings.TrimLeft(before, " "), " ") {
+-	if !plain.MatchString(before) || nested.MatchString(line) || joined.MatchString(line) {
++	if !plain.MatchString(before) || nested.MatchString(line) {
  		return ""
  	}
  	method := "process.Run"

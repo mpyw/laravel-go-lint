@@ -7,9 +7,9 @@ Check: go test -count=1 ./storagepath
 diff --git a/internal/infra/upload/upload.go b/internal/infra/upload/upload.go
 --- a/internal/infra/upload/upload.go
 +++ b/internal/infra/upload/upload.go
-@@ -25,7 +25,7 @@
- 	values := starting(pass.TypesInfo, pass.Files)
+@@ -31,7 +31,7 @@ func Run(pass *analysis.Pass) {
  	forms := pass.ResultOf[Forms].(*forms)
+ 	callers := callersOf(pass, values)
  	for _, file := range pass.Files {
 -		if strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go") {
 +		if strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_nothing") {
