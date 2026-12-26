@@ -25,6 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/durationunit"
 	"github.com/mpyw/laravel-go-lint/event"
+	"github.com/mpyw/laravel-go-lint/faker"
 	"github.com/mpyw/laravel-go-lint/httpresult"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
@@ -120,4 +121,5 @@ var All = []*analysis.Analyzer{
 	aiagent.Analyzer,
 	aischema.Analyzer,
 	translation.Analyzer,
+	faker.Analyzer,
 }

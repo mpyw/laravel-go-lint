@@ -294,6 +294,8 @@ One more check keeps the schemas honest:
 
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
+[The oracle](../testdata/oracle/factory_test.go) runs each case of [`faker`](../testdata/factory/faker/faker.go). A case with a report must panic in its words, and one without must return.
+
 ## Queues and workflows
 
 | Check | What it shows |

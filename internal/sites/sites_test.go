@@ -779,6 +779,7 @@ var fixtures = map[string]string{
 	"naming":        "validationform",
 	"signature":     "validationform",
 	"embed":         "validationform",
+	"faker":         "faker",
 	"given":         "validationform",
 	"nested":        "validationform",
 	"order":         "validationform",

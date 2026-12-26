@@ -5,11 +5,13 @@ import (
 	"strings"
 
 	"example.com/app/factory/column"
+	"example.com/app/factory/faker"
 	"example.com/app/factory/relation"
 )
 
 // factoryArea is the cases of go.laravel.com/factory's methods that pass
-// a relationship name to model functions, or take a model that exists.
+// a relationship name to model functions, or take a model that exists, and of
+// a faker's methods.
 var factoryArea = area{
 	groups: map[string][]func(){
 		"factory/relation.For":     relation.For,
@@ -20,6 +22,8 @@ var factoryArea = area{
 		"factory/relation.Attach":  relation.Attach,
 		"factory/relation.Stored":  relation.Stored,
 		"factory/column.Models":    column.Models,
+		"factory/faker.Calls":      faker.Calls,
+		"factory/faker.Silent":     faker.Silent,
 	},
 	use: func(ctx context.Context) {
 		relation.Use(ctx)

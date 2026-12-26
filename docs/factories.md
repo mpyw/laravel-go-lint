@@ -1,11 +1,12 @@
 # Factories
 
-The `go.laravel.com/factory` package's relationship methods are checked today, by two of the [model analyzers](models.md). So are the parents that `For` and `Recycle` are given.
+The `go.laravel.com/factory` package's relationship methods are checked today, by two of the [model analyzers](models.md). So are the parents that `For` and `Recycle` are given. The calls of a factory's faker have an analyzer of their own.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`modelrelation`](#modelrelation) | Relationships that a method can't take, and parents and children that aren't the relationship's |
 | [`modelcolumn`](#modelcolumn) | Factories of a model that the framework can't read, or of a join row in a write |
+| [`faker`](#faker) | Calls of a factory's faker with constant arguments that it panics on |
 
 Each method gets the checks of the functions it calls:
 
@@ -213,6 +214,73 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 
 A factory of a model the framework can't read, or of a join row in a write, gets the report that [`modelcolumn`](models.md#modelcolumn) gives for the model function.
 
+### faker
+
+A method of a `*factory.Faker`, or of `Unique()`, checks its arguments and panics when it can't give a value for them. When the arguments are constants, the call panics each time it runs. `fake` is a `*factory.Faker`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-fake.Number(10, 1)
++fake.Number(1, 10)
+```
+
+</td>
+<td><code>Number requires low to be less than or equal to high</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-fake.Decimal(1, 100, 17)
++fake.Decimal(1, 100, 2)
+```
+
+</td>
+<td><code>Decimal range overflows when scaled</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-fake.Past(-24 * time.Hour)
++fake.Past(24 * time.Hour)
+```
+
+</td>
+<td><code>Past requires a non-negative duration</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-fake.Pick[string]()
++fake.Pick("draft", "published")
+```
+
+</td>
+<td><code>Pick needs at least one item</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `factory: ` prefix.
+
+| Method | Refused |
+| --- | --- |
+| `Words`, `Paragraphs` | A negative count |
+| `Alphanumeric`, `Unique().Alphanumeric` | A negative length |
+| `Past`, `Future`, `PastDate`, `FutureDate` | A negative duration |
+| `Number`, `Unique().Number`, `Float` | A low bound above the high one |
+| `Decimal` | A scale outside 0 to 18, a low bound above the high one, or a bound that overflows `int64` when it is scaled |
+| `Pick` | No items |
+
 ## When it stays silent
 
 <table>
@@ -366,16 +434,48 @@ posts.Recycle(users)
 </td>
 <td><code>Recycle</code> doesn't panic on a factory, though its message names one. It never uses it</td>
 </tr>
+<tr>
+<td>
+
+```go
+count := -1
+fake.Words(count)
+```
+
+</td>
+<td>The argument is not a constant, so code between the two lines could have changed it</td>
+</tr>
+<tr>
+<td>
+
+```go
+var items []string
+fake.Pick(items...)
+```
+
+</td>
+<td>The call doesn't show how many items the list has</td>
+</tr>
+<tr>
+<td>
+
+```go
+words := fake.Words
+words(-1)
+```
+
+</td>
+<td>The method is called through a variable</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go), where `valuerKey` is the `driver.Valuer` case, `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go), and `Stored` and `StoredUnsure` in [`stored.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/stored.go).
+The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go), where `valuerKey` is the `driver.Valuer` case, `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go), and `Stored` and `StoredUnsure` in [`stored.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/stored.go). The faker's are in [`faker.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/faker/faker.go).
 
 ## What is still planned
 
 - `Recycle` given a parent of the wrong model
 - The relationship that a call without a name infers: none or several that fit
 - `InsertMany` on a factory with `Has`, `Attach`, or a `For` that would create a parent
-- Faker calls with constant arguments that always panic
 
 The plan is in [mpyw/laravel-go-lint#9](https://github.com/mpyw/laravel-go-lint/issues/9), which lists every planned check, in order of value.

@@ -304,6 +304,7 @@ const factoriesPreamble = `package %s
 import (
 	"context"
 	"database/sql/driver"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
@@ -334,6 +335,8 @@ var (
 	userRoles *factory.Factory[UserRole]
 	authors   *factory.Factory[Author]
 	books     *factory.Factory[Book]
+	fake      *factory.Faker
+	_         = time.Hour
 	_         driver.Valuer
 	_         model.Model
 	_         = db.Values{}

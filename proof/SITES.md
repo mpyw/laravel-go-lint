@@ -114,7 +114,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
 | `model` | 72 | 22 | 1 | 2 | 97 |
-| `factory` | 2 | 21 | 1 | 0 | 24 |
+| `factory` | 16 | 6 | 2 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
@@ -163,7 +163,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 20 | 15 | 20 | 5 | 60 |
-| total | 254 | 699 | 401 | 66 | 1420 |
+| total | 268 | 684 | 402 | 66 | 1420 |
 
 ## Sites
 
@@ -272,25 +272,25 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
 | `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Reported | modelrelation: P21 |
 | `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Reported | modelrelation: P21 |
-| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Missed | #9 |
-| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Missed | #9 |
-| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Missed | #9 |
-| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Missed | #9 |
-| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Missed | #9 |
-| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Missed | #9 |
-| `factory/faker.go:310` | panic | `"factory: Float bounds must be finite numbers"` | Missed | #9 |
-| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Missed | #9 |
-| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Missed | #9 |
-| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Reported | faker: S0 |
+| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Reported | faker: S0 |
+| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Reported | faker: S0 |
+| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Reported | faker: S0 |
+| `factory/faker.go:310` | panic | `"factory: Float bounds must be finite numbers"` | Out of scope | No constant is NaN or infinite, and `faker` reads constants alone. |
+| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Reported | faker: S0 |
+| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Reported | faker: S0 |
+| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Reported | faker: S0 |
 | `factory/faker.go:367` | panic | `"factory: Between requires start to be on or before end"` | Out of scope | `Between` takes two `time.Time` values, which only calls such as `time.Date` give. #9 leaves it out. |
-| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Missed | #9 |
-| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Reported | faker: S0 |
+| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Reported | faker: S0 |
 | `factory/faker.go:402` | panic | `"factory: DateBetween requires start to be on or before end"` | Missed | MR40 |
-| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Missed | #9 |
+| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Reported | faker: S0 |
 | `factory/faker.go:568` | panic | `"factory: the faker's hasher can't hash a password: %v"` | Missed | MR23 |
-| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Missed | #9 |
+| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Reported | faker: S0 |
 | `factory/faker.go:672` | panic | `"factory: Unique().Alphanumeric(%d) gave out nearly every string of %[1]d characters"` | Missed | MR33 |
-| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Missed | #9 |
+| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Reported | faker: S0 |
 | `factory/faker.go:697` | panic | `"factory: Unique().Number gave out every number from %d to %d"` | Missed | MR33 |
 | `schedule/cron.go:57` | error | `"the cron expression %q: %w"` | Reported | schedule: T1, T4 |
 | `schedule/cron.go:73` | error | `"the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"` | Reported | schedule: T4, T7 |
