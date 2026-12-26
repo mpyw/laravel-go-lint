@@ -38,8 +38,9 @@ const (
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	nodes := []ast.Node{(*ast.CallExpr)(nil), (*ast.AssignStmt)(nil), (*ast.IncDecStmt)(nil)}
+	tests := testfile.Of(pass)
 	in.WithStack(nodes, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || !serving(pass.TypesInfo, stack) || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
+		if !push || !serving(pass.TypesInfo, stack) || tests.Has(n.Pos()) {
 			return true
 		}
 		switch n := n.(type) {

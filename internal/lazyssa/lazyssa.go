@@ -22,10 +22,8 @@ var Analyzer = &analysis.Analyzer{
 		own := *pass
 
 		return sync.OnceValue(func() []*ssa.Function {
-			result, err := buildssa.Analyzer.Run(&own)
-			if err != nil {
-				panic(err)
-			}
+			// It never gives an error.
+			result, _ := buildssa.Analyzer.Run(&own)
 
 			return result.(*buildssa.SSA).SrcFuncs
 		}), nil
