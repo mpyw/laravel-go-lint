@@ -4,7 +4,7 @@ The jobs that `go.laravel.com/queue` is given are checked today. The queue looks
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback without the method](#a-callback-without-its-method) that its place calls, such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback without the method](#a-callback-without-its-method) that its place calls, such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take, and a [job that reads the logged-in user](#a-job-that-reads-the-logged-in-user) or asks for a scope of its token |
 
 <a id="workflow"></a>[`workflow`](workflows.md#workflow) is on the page of workflows.
 
@@ -902,7 +902,7 @@ A job is reported when all of these hold:
 
 #### A job that reads the logged-in user
 
-A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `ListFor` gives it none. `auth.User` and `auth.Check` panic instead, so they have no report.
+A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `ListFor` gives it none. `auth.TokenCan` is false for every scope, also when the token of the user who dispatched the job has it. `auth.User` and `auth.Check` panic instead, so they have no report.
 
 <table>
 <thead>
@@ -930,8 +930,39 @@ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai
 </td>
 <td>⚠️ <code>auth.ID is empty here, since a job runs without the user who dispatched it: store the user's ID in a field of Summarize</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+-type RefundOrder struct{ OrderID int64 }
++type RefundOrder struct {
++	OrderID   int64
++	MayRefund bool
++}
+
+-func (RefundOrder) Handle(ctx context.Context) error {
+-	if !auth.TokenCan(ctx, "orders:refund") {
++func (j RefundOrder) Handle(ctx context.Context) error {
++	if !j.MayRefund {
+ 		return fmt.Errorf("the token can't refund")
+ 	}
+ 	return nil
+ }
+
+ func (RefundOrder) JobOptions() queue.Options {
+ 	return queue.Options{Tries: 3}
+ }
+```
+
+</td>
+<td>⚠️ <code>auth.TokenCan is always false here, since a job runs without the user who dispatched it: call it before the dispatch, and store the answer in a field of RefundOrder</code></td>
+</tr>
 </tbody>
 </table>
+
+The request that dispatches `RefundOrder` sets `MayRefund: auth.TokenCan(r, "orders:refund")`. When the job isn't to run at all without the scope, check it there, and don't dispatch the job.
+
+`auth.TokenCanFor` has no report. It is true in a job, for any user but nil and any scope, since it asks about the token of a request, and a job has none.
 
 The analyzer reads the `Handle` and `Failed` of a type that its package dispatches or lists, or that has `JobOptions`.
 
@@ -1639,9 +1670,30 @@ func (Summarize) JobOptions() queue.Options {
 </td>
 <td>The method asks whether the read is empty, so it knows what to do then.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type RefundOrder struct{ MayRefund bool }
+
+func (j RefundOrder) Handle(ctx context.Context) error {
+	if !auth.TokenCan(ctx, "orders:refund") && !j.MayRefund {
+		return fmt.Errorf("the token can't refund")
+	}
+	return nil
+}
+
+func (RefundOrder) JobOptions() queue.Options {
+	return queue.Options{Tries: 3}
+}
+```
+
+</td>
+<td>The job has another answer, so it may know that this one is false.</td>
+</tr>
 </tbody>
 </table>
 
-A debounced job has no report when a `DebounceFor` isn't a constant, when it embeds a struct, or when a struct of its package embeds it. A read of the user has none when the method compares any text or `ai.Owner` with a value that may be empty, takes the length of a text, switches on one, or gives one to `cmp.Or`, when it sets its context again, when its package calls the method itself, or when it is in another function.
+A debounced job has no report when a `DebounceFor` isn't a constant, when it embeds a struct, or when a struct of its package embeds it. A read of the user has none when the method compares any text or `ai.Owner` with a value that may be empty, takes the length of a text, switches on one, or gives one to `cmp.Or`, when it sets its context again, when its package calls the method itself, or when it is in another function. An `auth.TokenCan` has none in these cases too, nor when the method reads a `bool` of the job, calls a method of the job that returns one, or calls `auth.CurrentToken`. It has a report only when it decides an `if` alone, itself or in a variable: one without an `else` that does more for a token with the scope, or one that returns for a token without it. Anywhere else, another answer may stand in for it.
 
 The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases, in [`jobsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/jobsignature) for methods with another signature, and in [`callback`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/callback) and [`uncaught`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncaught) for callbacks, in [`enclosed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/enclosed) for chains and batches, in [`debounced`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/debounced) for debounced jobs, and in [`userless`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/userless) for reads of the user.

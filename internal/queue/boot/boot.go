@@ -7,7 +7,6 @@ package boot
 import (
 	"go/ast"
 	"go/constant"
-	"go/token"
 	"go/types"
 	"reflect"
 	"slices"
@@ -73,7 +72,7 @@ func read(pass *analysis.Pass) Lists {
 		}
 		v := set.Lhs[0]
 		changed := func(file *ast.File) bool {
-			return variable.Changed(pass.TypesInfo, file, v) || changesElement(pass.TypesInfo, file, v)
+			return variable.Changed(pass.TypesInfo, file, v) || variable.ChangedElement(pass.TypesInfo, file, v)
 		}
 		if len(fact.Jobs)+len(fact.Workflows) == 0 || slices.ContainsFunc(pass.Files, changed) {
 			continue
@@ -83,33 +82,6 @@ func read(pass *analysis.Pass) Lists {
 	}
 
 	return lists
-}
-
-// changesElement reports whether file assigns an element of the list v, as in
-// All[0] = jobs.Ping{}, or takes the address of one.
-func changesElement(info *types.Info, file *ast.File, v *types.Var) bool {
-	element := func(e ast.Expr) bool {
-		index, ok := ast.Unparen(e).(*ast.IndexExpr)
-		if !ok {
-			return false
-		}
-		id, ok := ast.Unparen(index.X).(*ast.Ident)
-
-		return ok && info.Uses[id] == v
-	}
-	found := false
-	ast.Inspect(file, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			found = found || slices.ContainsFunc(n.Lhs, element)
-		case *ast.UnaryExpr:
-			found = found || n.Op == token.AND && element(n.X)
-		}
-
-		return !found
-	})
-
-	return found
 }
 
 // A kind is what a list holds: jobs or workflows.

@@ -4,7 +4,7 @@ The code that uses `go.laravel.com/db` is checked today. A mistake in any of the
 
 | Analyzer | Reports |
 | --- | --- |
-| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, [more values than placeholders](#more-values-than-placeholders), and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
+| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, [more values than placeholders](#more-values-than-placeholders), [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor), an [upsert without a unique column](#an-upsert-without-a-unique-column), and a [`LockOnly` that names a table by another name than its alias](#a-lockonly-that-names-a-table-by-another-name-than-its-alias) |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
 | [`dbnotfound`](#dbnotfound) | [Comparisons with `sql.ErrNoRows`](#a-comparison-with-sqlerrnorows) that a missing row never matches |
@@ -31,6 +31,8 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 | A slice for `in (?)` | Raw SQL that is a constant | The query fails, or doesn't look for the slice's items |
 | More values than placeholders | Raw SQL that is a constant | SQLite runs the query with other values than the code says, and the others refuse it |
 | A query in the loop of a cursor | A function that runs in a transaction | The query returns an error once the cursor finds a row |
+| The unique columns of an upsert | `Upsert` and `UpsertSet` of `db.Table` | The method returns an error, and writes nothing |
+| The names of `LockOnly` | A chain from `db.Table` to the method that reads | PostgreSQL and MySQL refuse the query |
 
 #### Operators
 
@@ -518,6 +520,64 @@ The report is at the method that writes. It is the framework's error without its
 
 > [!TIP]
 > Without a limit, an order changes nothing, so take it away. Else choose the rows in a subquery. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit, and MySQL one that reads the table that the query writes to. There, read the IDs first, with `Pluck`, and give them to `WhereIn`.
+
+#### An upsert without a unique column
+
+`Upsert` and `UpsertSet` need the columns that tell whether a row is there already. Laravel refuses an empty list on every database, before it writes a row. On MySQL and MariaDB, which use their unique indexes and not this list, name the column too.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ db.Table("users").Upsert(ctx,
+ 	[]db.Values{{"email": name, "name": name}},
+-	nil,
++	[]string{"email"},
+ 	[]string{"name"},
+ )
+```
+
+</td>
+<td>❌ <code>an upsert needs at least one unique column</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the list, when it is written as `nil` or without an item. It is the framework's error without its `db: ` prefix.
+
+#### A LockOnly that names a table by another name than its alias
+
+`LockOnly` locks the rows of the tables that it names. Once a query gives a table an alias, only the alias is a name of the query. PostgreSQL and MySQL refuse the table's own name, and the query fails. SQLite has no such lock, and MariaDB gets no names, so a test on SQLite passes.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _, _ = db.Table("orders as o").
+ 	Join("users as u", "u.id", "=", "o.user_id").
+ 	WhereEq("o.id", id).
+-	LockOnly("orders").
++	LockOnly("o").
+ 	Exists(ctx)
+```
+
+</td>
+<td>❌ <code>LockOnly(&quot;orders&quot;) makes this query fail on PostgreSQL and MySQL, since db.Table gives orders the alias o: write &quot;o&quot;</code></td>
+</tr>
+</tbody>
+</table>
+
+The words are the analyzer's own, since each database has other ones, such as `relation "orders" in FOR UPDATE clause not found in FROM clause`.
 
 #### Rows that `db.Rows` can't write
 
@@ -1718,6 +1778,40 @@ db.Transaction(ctx, func(ctx context.Context) error {
 </td>
 <td>The query runs only when the cursor fails, and one whose query failed holds nothing.</td>
 </tr>
+<tr>
+<td>
+
+```go
+db.Table("users").Upsert(ctx, nil, nil, nil)
+```
+
+</td>
+<td>An upsert of no rows writes nothing, and returns no error.</td>
+</tr>
+<tr>
+<td>
+
+```go
+q := db.Table("orders as o").LockOnly("orders")
+_, _ = q.Exists(ctx)
+```
+
+</td>
+<td>The query is built in several statements, and another one may join a table. The same goes for a <code>When</code>, a <code>Scope</code>, or a union in the chain, and for a name that isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = db.Table("orders as o").
+	Join("orders", "orders.id", "=", "o.parent_id").
+	LockOnly("orders").
+	Exists(ctx)
+```
+
+</td>
+<td>The joined table has the name <code>orders</code>.</td>
+</tr>
 </tbody>
 </table>
 
@@ -1735,7 +1829,7 @@ Raw SQL isn't read when it isn't a constant, or when its values are a slice give
 
 In a transaction, a cursor or a query in a variable isn't read, and neither is a query with a context made from the transaction's, such as `db.Concurrent(ctx)`, which waits for the cursor forever. A query in a function literal, in a goroutine, or in a `defer` isn't read, since it may run after the loop. A goroutine in a function that the loop calls is taken for a query of that function, and is reported. When a test in the same package gives a function with such a loop to `db.Transaction`, `go vet` reports the loop in its file, as it reads the package with its tests. Queries of `schema`, of factories, and of `CallSeeder` aren't known, nor is a second loop over `LazyByID` in the first. When the loop uses its error in any way but `if err != nil`, it has no report, since the code after that may run for an error only. A pool with one connection, such as that of `sqlite::memory:`, hangs in such a loop outside a transaction too. That isn't reported, since the configuration decides it.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`rows`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/rows), [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound), and [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor).
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`rows`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/rows), [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound), [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor), [`upserted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/upserted), and [`aliasedlock`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/aliasedlock).
 
 ### Silent cases of `dbmigrate`
 

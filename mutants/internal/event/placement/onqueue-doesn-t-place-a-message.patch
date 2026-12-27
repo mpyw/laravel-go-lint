@@ -5,7 +5,7 @@ Check: go test -count=1 ./internal/event/placement
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
 --- a/internal/event/placement/placement.go
 +++ b/internal/event/placement/placement.go
-@@ -28,7 +28,7 @@
+@@ -32,7 +32,7 @@ var senders = map[string]string{
  // setters are the methods that say how the queue sends a message. Package notification has
  // functions of these names too, and only package mail has Backoff and Tries.
  // TestOnlyTheQueueReadsThePlacement finds them in the framework's source.
@@ -13,4 +13,4 @@ diff --git a/internal/event/placement/placement.go b/internal/event/placement/pl
 +var setters = []string{"Backoff", "Delay", "OnConnection", "Tries"}
  
  // Run reports each call that sends a message at once after a call of a setter in the
- // same chain. A test may do so on purpose, so it has no report.
+ // same chain, and each Backoff of an email that is queued with a single try. A test may do

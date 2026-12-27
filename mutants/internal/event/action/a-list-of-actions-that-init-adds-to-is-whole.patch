@@ -3,15 +3,15 @@ a list of actions that init adds to is whole
 Check: go test -count=1 ./slackaction
 
 diff --git a/internal/event/action/action.go b/internal/event/action/action.go
-index 6fd85d8fafcd..48e0695a9081 100644
+index 92138784..d6151634 100644
 --- a/internal/event/action/action.go
 +++ b/internal/event/action/action.go
-@@ -172,7 +172,7 @@
+@@ -180,7 +180,7 @@ func (r *reader) read() {
  	})
  	for _, set := range r.pass.TypesInfo.InitOrder {
  		v := set.Lhs[0]
--		if !isList(v.Type()) || slices.ContainsFunc(r.pass.Files, func(f *ast.File) bool { return variable.Changed(r.pass.TypesInfo, f, v) }) {
-+		if !isList(v.Type()) || slices.ContainsFunc(r.pass.Files, func(f *ast.File) bool { return variable.Changed(r.pass.TypesInfo, f, v) && false }) {
+-		if !isList(v.Type()) || r.changed(v) {
++		if !isList(v.Type()) {
  			continue
  		}
  		if names, ok := r.list(set.Rhs); ok {

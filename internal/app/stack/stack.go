@@ -1,5 +1,5 @@
 // Package stack checks the middleware that an application adds beside a default one, to
-// loosen it.
+// loosen it, and the settings beside them that stop the boot.
 package stack
 
 import (
@@ -16,6 +16,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/app/refused"
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/program"
@@ -64,6 +65,16 @@ type Package struct {
 	// set it to false, which it is without that.
 	Stateful bool
 	Loose    []Loose
+	Refused  []Refused
+}
+
+// A Refused is a setting of the function Func, or "" for a literal, that stops the boot with
+// Words. Field and Place say which it is, and where. In are the functions and variables of the
+// package that give an application the function.
+type Refused struct {
+	Func, Words, Field, Place string
+	In                        []string
+	at                        token.Pos
 }
 
 // A Loose is a middleware that loosens nothing, or several of a type that are added at once.
@@ -93,7 +104,8 @@ var Analyzer = &analysis.Analyzer{
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 }
 
-// Run reports each middleware of an application's function that loosens nothing.
+// Run reports each middleware of an application's function that loosens nothing, and each of
+// its settings that the boot refuses.
 func Run(pass *analysis.Pass) {
 	for _, d := range pass.ResultOf[Analyzer].(program.Reports) {
 		pass.Report(d)
@@ -128,11 +140,12 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 		return nil
 	}
 	var others, calls []string
-	given, assigned, stateful := 0, false, false
+	given, assigned, stateful, unknown := 0, false, false, false
 	for _, p := range fact.Packages {
-		if p.Read || p.Others.All {
+		if p.Read {
 			return nil
 		}
+		unknown = unknown || p.Others.All
 		others = append(others, p.Others.Types...)
 		calls = append(calls, p.Calls...)
 		given += p.Given
@@ -142,14 +155,27 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	if assigned && given > 1 {
 		return nil
 	}
+	named := names(pass)
 	for _, p := range fact.Packages {
-		for _, l := range p.Loose {
+		// report has the words for a report at at, or for one at the main function.
+		report := func(at token.Pos, here, there string) {
 			switch {
-			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func), stateful && l.Last:
 			case p.Path == pass.Pkg.Path():
-				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("")})
+				reports = append(reports, analysis.Diagnostic{Pos: at, Message: here})
 			case hint.Ours(pass, types.NewPackage(p.Path, "")):
-				reports = append(reports, analysis.Diagnostic{Pos: main.Pos(), Message: l.words(l.Place)})
+				reports = append(reports, analysis.Diagnostic{Pos: main.Pos(), Message: there})
+			}
+		}
+		for _, l := range p.Loose {
+			if !unknown && !slices.Contains(others, l.Kind) && !slices.Contains(calls, l.Func) && (!stateful || !l.Last) {
+				report(l.at, l.words(""), l.words(l.Place))
+			}
+		}
+		for _, r := range p.Refused {
+			// Another command may start the application that has it.
+			used := p.Path == pass.Pkg.Path() || slices.ContainsFunc(r.In, func(name string) bool { return named[p.Path+"."+name] })
+			if used && !slices.Contains(calls, r.Func) {
+				report(r.at, r.Words, hint.Add(r.Words, r.Field+" at "+r.Place))
 			}
 		}
 	}
@@ -238,9 +264,73 @@ func read(pass *analysis.Pass) Package {
 	}
 	for _, fn := range functions {
 		p.Loose = append(p.Loose, loose(pass, fn)...)
+		for _, r := range refused.Of(pass, fn) {
+			p.Refused = append(p.Refused, Refused{nameOf(fn), r.Words, r.Field, program.Place(pass, r.At.Pos()), holders(pass, fn), r.At.Pos()})
+		}
 	}
 
 	return p
+}
+
+// names are the functions and variables of other packages that the package names, but for its
+// tests, each with the path of its package.
+func names(pass *analysis.Pass) map[string]bool {
+	all := map[string]bool{}
+	tests := testfile.Of(pass)
+	for id, object := range pass.TypesInfo.Uses {
+		if object.Pkg() != nil && object.Parent() == object.Pkg().Scope() && !tests.Has(id.Pos()) {
+			all[object.Pkg().Path()+"."+object.Name()] = true
+		}
+	}
+
+	return all
+}
+
+// holders are the functions and variables of the package whose declaration has the literal fn,
+// or names the function fn, and those that name one of them.
+func holders(pass *analysis.Pass, fn removed.Function) (all []string) {
+	held := map[types.Object]bool{fn.Object: fn.Object != nil}
+	holds := func(n ast.Node) (found bool) {
+		ast.Inspect(n, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			found = found || n == fn.Body || ok && held[pass.TypesInfo.Uses[id]]
+
+			return !found
+		})
+
+		return found
+	}
+	// add adds the names of a declaration that holds fn, and says whether one is new.
+	add := func(n ast.Node, names ...*ast.Ident) (added bool) {
+		if held[pass.TypesInfo.Defs[names[0]]] || !holds(n) {
+			return false
+		}
+		for _, name := range names {
+			held[pass.TypesInfo.Defs[name]] = true
+			all = append(all, name.Name)
+		}
+
+		return true
+	}
+	for again := true; again; {
+		again = false
+		for _, file := range pass.Files {
+			for _, decl := range file.Decls {
+				switch decl := decl.(type) {
+				case *ast.FuncDecl:
+					again = decl.Recv == nil && add(decl, decl.Name) || again
+				case *ast.GenDecl:
+					for _, spec := range decl.Specs {
+						if spec, ok := spec.(*ast.ValueSpec); ok {
+							again = add(spec, spec.Names...) || again
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return all
 }
 
 func option(pass *analysis.Pass, id *ast.Ident) bool {
@@ -259,6 +349,15 @@ type addition struct {
 	last bool
 }
 
+// nameOf is the full name of an application's function, or "" for a literal.
+func nameOf(fn removed.Function) string {
+	if fn, ok := fn.Object.(*types.Func); ok {
+		return fn.FullName()
+	}
+
+	return ""
+}
+
 // loose gives the middleware that the function adds and that loosen nothing, when it does
 // nothing else with its stacks than to add to them and take out of them.
 func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
@@ -267,17 +366,13 @@ func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
 	if own.All || !known {
 		return nil
 	}
-	name := ""
-	if fn, ok := fn.Object.(*types.Func); ok {
-		name = fn.FullName()
-	}
 	seen := map[string]bool{}
 	for _, first := range added {
 		if first.settings == nil || seen[first.kind] || slices.Contains(own.Types, first.kind) {
 			continue
 		}
 		seen[first.kind] = true
-		l := Loose{Kind: first.kind, Func: name, Param: fn.Param.Name, Settings: first.settings, Last: first.last, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
+		l := Loose{Kind: first.kind, Func: nameOf(fn), Param: fn.Param.Name, Settings: first.settings, Last: first.last, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
 		// Replace puts one middleware in the place of each of its type. So another one that
 		// is stricter, that runs under another condition, or in another stack, would go.
 		together := true
@@ -326,10 +421,10 @@ func additions(pass *analysis.Pass, fn removed.Function) (added []addition, know
 					known = known && !types.IsInterface(pass.TypesInfo.TypeOf(arg))
 					kind := removed.Named(pass.TypesInfo.TypeOf(arg), removed.MiddlewarePath)
 					var loose []string
-					if !repeats(stack) {
+					if !removed.Repeats(stack) {
 						loose = settings(pass, on, arg)
 					}
-					added = append(added, addition{arg, kind, on, loose, block(stack), name == "Append" && loosens[kind].last})
+					added = append(added, addition{arg, kind, on, loose, removed.Block(stack), name == "Append" && loosens[kind].last})
 				}
 			case "Remove", "Replace":
 				use(of)
@@ -347,29 +442,6 @@ func additions(pass *analysis.Pass, fn removed.Function) (added []addition, know
 	})
 
 	return added, known
-}
-
-// repeats reports whether the code inside stack may run more than once, in a loop or in a
-// function. It may add one middleware each time, and of several Replace only the last stays.
-func repeats(stack []ast.Node) bool {
-	return slices.ContainsFunc(stack, func(n ast.Node) bool {
-		switch n.(type) {
-		case *ast.ForStmt, *ast.RangeStmt, *ast.FuncLit:
-			return true
-		}
-
-		return false
-	})
-}
-
-// block gives the innermost node of stack that holds statements.
-func block(stack []ast.Node) ast.Node {
-	for i := len(stack) - 1; ; i-- {
-		switch stack[i].(type) {
-		case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
-			return stack[i]
-		}
-	}
 }
 
 // settings gives the settings of arg when it is written out, and only loosens the default

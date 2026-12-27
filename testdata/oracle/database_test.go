@@ -11,6 +11,7 @@ import (
 	"example.com/app/database/list"
 	"example.com/app/database/operator"
 	"example.com/app/database/rows"
+	"example.com/app/database/upserted"
 	"example.com/app/database/write"
 )
 
@@ -22,7 +23,8 @@ import (
 // since only a write checks its query's clauses.
 // A case of a default creates a table with its column, and one of a blueprint
 // creates or alters a table.
-// The cases of packages bound and cursor aren't here: cursor_test.go runs them.
+// The cases of packages bound and cursor aren't here: cursor_test.go runs them. Nor are
+// those of aliasedlock, which production_test.go runs.
 // The Unsure of each package, its later or Later, embedding's generic, list's generic
 // and unbound, destination's generic, and defaults's Later and
 // generic, aren't here (see their comments).
@@ -39,6 +41,7 @@ var databaseArea = func() area {
 			list.Use(c)
 			destination.Use(c)
 			write.Use(c)
+			upserted.Use(c)
 		},
 		outcome: func(run func()) (string, bool) {
 			var err error
@@ -55,6 +58,7 @@ var databaseArea = func() area {
 				strings.Contains(got, " expects a string, db.Vector, ") ||
 				strings.Contains(got, " needs a pointer") || strings.Contains(got, " needs a non-nil pointer") ||
 				strings.HasPrefix(got, "an update or delete can't have ") || strings.HasPrefix(got, "the query reads the subquery ") ||
+				strings.HasPrefix(got, "an upsert needs ") ||
 				strings.HasPrefix(got, "the default of `") ||
 				strings.HasPrefix(got, "Rows needs ") || strings.Contains(got, ", which has no field for the column ") ||
 				strings.HasPrefix(got, "the enum column `") || strings.HasPrefix(got, "Fixed is for Binary columns, ") ||
@@ -83,6 +87,7 @@ var databaseArea = func() area {
 		"database/write.Calls":         write.Calls,
 		"database/write.Models":        write.Models,
 		"database/rows.Inserts":        rows.Inserts,
+		"database/upserted.Upserts":    upserted.Upserts,
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { built = c() })

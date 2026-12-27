@@ -81,6 +81,8 @@ func Run(pass *analysis.Pass) {
 		case "Run", "Stream":
 			stored(pass, c)
 			steps(pass, c)
+		case "Response", "Vercel":
+			unsent(pass, c)
 		}
 	})
 }
@@ -354,4 +356,29 @@ func agent(info *types.Info, e ast.Expr) bool {
 	fn := typeutil.StaticCallee(info, expr)
 
 	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == pkg && fn.Signature().Recv() == nil && (fn.Name() == "Agent" || fn.Name() == "AgentOf")
+}
+
+// unsent reports the ThreadID and the RunID of a stream in a chain that goes from the
+// Stream of a prompt to Response or Vercel. Only AGUI reads them (ai/stream.go:475).
+//
+// They change the stream that they are called on (ai/stream.go:440, :447), so a stream
+// from a variable or a function may still end in AGUI.
+func unsent(pass *analysis.Pass, end call) {
+	var ids []call
+	c, ok := method(pass.TypesInfo, end.sel.X)
+	for ; ok && c.of == "Stream"; c, ok = method(pass.TypesInfo, c.sel.X) {
+		if c.name() == "ThreadID" || c.name() == "RunID" {
+			ids = append(ids, c)
+		}
+	}
+	// Any other method of ai that gives a stream is the prompt's.
+	if !ok {
+		return
+	}
+	for _, c := range ids {
+		pass.Report(analysis.Diagnostic{
+			Pos: c.sel.Sel.Pos(), End: c.expr.End(),
+			Message: c.name() + " is never sent, since only AGUI sends it and this stream ends in " + end.name() + ": remove " + c.name(),
+		})
+	}
 }

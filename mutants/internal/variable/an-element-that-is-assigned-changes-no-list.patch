@@ -1,0 +1,17 @@
+an element that is assigned changes no list
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/variable/variable.go b/internal/variable/variable.go
+index 55efef27..4a05d3a4 100644
+--- a/internal/variable/variable.go
++++ b/internal/variable/variable.go
+@@ -57,7 +57,7 @@ func ChangedElement(info *types.Info, code ast.Node, v *types.Var) bool {
+ 	ast.Inspect(code, func(n ast.Node) bool {
+ 		switch n := n.(type) {
+ 		case *ast.AssignStmt:
+-			found = found || slices.ContainsFunc(n.Lhs, element)
++			_ = n
+ 		case *ast.UnaryExpr:
+ 			found = found || n.Op == token.AND && element(n.X)
+ 		}

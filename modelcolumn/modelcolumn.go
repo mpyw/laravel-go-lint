@@ -4,7 +4,7 @@
 // auth.ModelUsers that names no column of its user type. It also reports, in words
 // of ours, a condition that compares a column stored encrypted, which nothing equals.
 // Across packages, it reports the users of auth.Session and of the functions of auth, without
-// a provider of their own, whose model lacks a column that auth.ModelUsers reads.
+// a provider of their own, whose model lacks a column that auth.ModelUsers reads or writes.
 package modelcolumn
 
 import (

@@ -1,9 +1,11 @@
-// Package userless reports a job that reads the logged-in user from the context of
-// its own Handle or Failed. A job has no user on any connection, sync too: the
-// context of a run is without the guard (queues.go:94), so auth.ID is "" (auth/auth.go:115),
+// Package userless reports a job that reads the logged-in user, or a scope of its token,
+// from the context of its own Handle or Failed. A job has no user on any connection, sync
+// too: the context of a run is without the guard (queues.go:94), so auth.ID is "" (auth/auth.go:115),
 // and ai.OwnerFromContext gives an empty Owner, whose ownership nothing checks
-// (ai/conversation.go:241). Nothing fails. Line numbers are those of go.laravel.com
-// v0.7.0. auth.User and auth.Check panic there, with a message that says why.
+// (ai/conversation.go:241). auth.TokenCan is false for any scope (auth/scopes.go:36).
+// Nothing fails. Line numbers are those of go.laravel.com v0.7.0. auth.User and auth.Check
+// panic there, with a message that says why. auth.TokenCanFor is true there, and asks of a
+// user that it is given, so it has no report.
 package userless
 
 import (
@@ -30,9 +32,12 @@ var reads = map[string]string{
 		"store the user's ID in a field of %s",
 	owner: "this Owner has no user, so ai %[2]s, since a job runs without the user who dispatched it: " +
 		"store the user's ID in a field of %[1]s, and pass that to ai.OwnerFor",
+	can: "auth.TokenCan is always false here, since a job runs without the user who dispatched it: " +
+		"call it before the dispatch, and store the answer in a field of %s",
 }
 
 const (
+	can   = "go.laravel.com/auth.TokenCan"
 	owner = "go.laravel.com/ai.OwnerFromContext"
 
 	unchecked = "doesn't check whose conversation it is"
@@ -123,6 +128,7 @@ func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 	if asks(pass.TypesInfo, method.Body) {
 		return
 	}
+	refusals := refusing(pass.TypesInfo, method)
 	// uses has what ai does with each argument of a call of it.
 	uses := map[ast.Expr]string{}
 	ast.Inspect(method.Body, func(n ast.Node) bool {
@@ -139,12 +145,12 @@ func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 				uses[ast.Unparen(arg)] = use
 			}
 		}
-		if len(call.Args) != 1 {
+		words, reading := reads[fn.FullName()]
+		if !reading || fn.FullName() == can && !refusals[call] {
 			return true
 		}
-		words, reading := reads[fn.FullName()]
 		id, isName := ast.Unparen(call.Args[0]).(*ast.Ident)
-		if reading && isName && pass.TypesInfo.Uses[id] == ctx {
+		if isName && pass.TypesInfo.Uses[id] == ctx {
 			args := []any{name}
 			if fn.FullName() == owner {
 				args = append(args, cmp.Or(uses[call], anyUse))
@@ -197,4 +203,150 @@ func filled(info *types.Info, e ast.Expr) bool {
 	value := info.Types[e].Value
 
 	return value != nil && value.ExactString() != `""`
+}
+
+// refusing gives the calls in method whose answer false is a mistake when they are of
+// auth.TokenCan: each decides an if alone, so that the code leaves out what the scope allows,
+// or refuses to go on. Any other call may have another answer beside it, for a job without
+// a user, and isn't here. Nor is one when method reads the token, or a bool that the job has
+// or that its method gives, which may be the answer of the one who dispatched it.
+func refusing(info *types.Info, method *ast.FuncDecl) map[*ast.CallExpr]bool {
+	if answered(info, method) {
+		return nil
+	}
+	// alone has the calls and the names of variables that decide an if alone.
+	alone := map[ast.Expr]bool{}
+	later := map[*ast.IfStmt]bool{}
+	ast.Inspect(method.Body, func(n ast.Node) bool {
+		if n, ok := n.(*ast.IfStmt); ok {
+			if other, ok := n.Else.(*ast.IfStmt); ok {
+				later[other] = true
+			}
+			ends, asks := shape(n.Body)
+			decide(n.Cond, true, n.Else == nil && !later[n] && !ends, ends && !asks, alone)
+		}
+
+		return true
+	})
+	calls := map[*ast.CallExpr]bool{}
+	for e := range alone {
+		if call, ok := e.(*ast.CallExpr); ok {
+			calls[call] = true
+		}
+	}
+	// hold adds the call e of auth.TokenCan that gives name its value, when each use of name
+	// decides an if.
+	hold := func(name *ast.Ident, e ast.Expr) {
+		call, isCall := ast.Unparen(e).(*ast.CallExpr)
+		v := info.Defs[name]
+		if !isCall || v == nil {
+			return
+		}
+		if fn := typeutil.StaticCallee(info, call); fn == nil || fn.FullName() != can {
+			return
+		}
+		used, other := false, false
+		for id, object := range info.Uses {
+			if object == v {
+				used = true
+				other = other || !alone[id]
+			}
+		}
+		if used && !other {
+			calls[call] = true
+		}
+	}
+	ast.Inspect(method.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if name, ok := n.Lhs[0].(*ast.Ident); ok && len(n.Lhs) == 1 {
+				hold(name, n.Rhs[0])
+			}
+		case *ast.ValueSpec:
+			if len(n.Names) == 1 && len(n.Values) == 1 {
+				hold(n.Names[0], n.Values[0])
+			}
+		}
+
+		return true
+	})
+
+	return calls
+}
+
+// shape reports whether body ends by leaving the code around it, and whether it asks
+// anything itself.
+func shape(body *ast.BlockStmt) (ends, asks bool) {
+	if len(body.List) > 0 {
+		switch body.List[len(body.List)-1].(type) {
+		case *ast.ReturnStmt, *ast.BranchStmt:
+			ends = true
+		}
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.IfStmt, *ast.SwitchStmt:
+			asks = true
+		}
+
+		return !asks
+	})
+
+	return ends, asks
+}
+
+// decide adds to alone each call and name in the condition e whose answer false decides it.
+// The asked is whether the condition asks for e, and not for the opposite. The holds and
+// fails are whether one that is asked for, or for its opposite, counts: beside an
+// "or", another answer can stand in for one that is asked for, and beside an "and" for
+// one whose opposite is.
+func decide(e ast.Expr, asked, holds, fails bool, alone map[ast.Expr]bool) {
+	e = ast.Unparen(e)
+	switch n := e.(type) {
+	case *ast.UnaryExpr:
+		if n.Op == token.NOT {
+			decide(n.X, !asked, holds, fails, alone)
+		}
+	case *ast.BinaryExpr:
+		if n.Op != token.LOR && n.Op != token.LAND {
+			return
+		}
+		either := (n.Op == token.LOR) == asked
+		for _, side := range []ast.Expr{n.X, n.Y} {
+			decide(side, asked, holds && !either, fails && either, alone)
+		}
+	case *ast.CallExpr, *ast.Ident:
+		if asked && holds || !asked && fails {
+			alone[e] = true
+		}
+	}
+}
+
+// answered reports whether method calls auth.CurrentToken, reads a bool of its job, or
+// calls a method of it that gives one.
+func answered(info *types.Info, method *ast.FuncDecl) bool {
+	var job types.Object
+	if names := method.Recv.List[0].Names; len(names) > 0 {
+		job = info.Defs[names[0]]
+	}
+	found := false
+	ast.Inspect(method.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectorExpr:
+			t := info.TypeOf(n)
+			if sig, ok := t.(*types.Signature); ok && sig.Results().Len() == 1 {
+				t = sig.Results().At(0).Type()
+			}
+			base, ok := ast.Unparen(n.X).(*ast.Ident)
+			basic, isBasic := t.Underlying().(*types.Basic)
+			found = found || ok && job != nil && info.Uses[base] == job && isBasic && basic.Info()&types.IsBoolean != 0
+		case *ast.CallExpr:
+			fn := typeutil.StaticCallee(info, n)
+			found = found || fn != nil && fn.FullName() == "go.laravel.com/auth.CurrentToken"
+		}
+
+		return !found
+	})
+
+	return found
 }

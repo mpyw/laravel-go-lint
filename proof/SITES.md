@@ -26,17 +26,17 @@ Together they hold all the framework code that a call into a checked package can
 `jsontype` checks the jobs and callbacks given to `queue`, what `workflow` stores of a run, and the values that `cache`, `httpclient`, `web`, `inertia`, `head`, `session`, `crypt`, `db`, `feature`, `broadcast`, and `slack` are given to store or send. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643`, those of `workflow`, and the others go on with the words of `encoding/json/v2`, which vary. So the rows are Missed, and name what has no report. A mail `TransportOption` is encoded only when its email is queued, and a hidden value of `log` only when a job on a connection that stores it or a workflow carries it, so each has its report only where a call is certain to do so: a dispatch has none, since the `sync` connection stores no job. A route and a message of a notification have none, since the queue skips a notifiable without a route.
 `queuejob` has words of its own for a job that releases itself in its only try (J16), since those of `queue/worker.go:159` come later, on a worker. So that row is Missed.
 `modelcolumn` has words of its own for a column with a table before it that `OrderBySum` is given (E27 in `INVARIANTS.md`), since what happens then is in the words of the database.
-`dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed.
+`dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed. So has it for a `LockOnly` that names a table by another name than its alias (Q55), since the words are the database's.
 `servicetype` checks calls of `laravel`, which is listed. It reports the panic of `laravel/laravel.go:862` only for a pointer to an interface. Services that nothing registers have no report (MR309, MR310).
 `inertiapage` has words of its own for a scroll prop that isn't a page of items and for a schema with an empty value, since those of `inertia/resolve.go:215` and `head/render.go:431` name a prop and the first empty value, which the literal alone doesn't settle. So those rows are Missed.
 `consolecommand` checks the types of `laravel` and `flag` that a command has. It has words of its own for an option that is lost, since the framework says nothing, and for a method that stops the boot when the package doesn't show what the framework's words hold (M11 in `INVARIANTS.md`).
-`aiagent` and `aischema` check calls of `ai`, which is listed, and have words of their own (AI2 to AI7 in `INVARIANTS.md`), since the framework says nothing, or, for an enum or a type read from text, names the answer and not the declaration. So the rows that they are about are Missed. `db` calls its embedder too.
+`aiagent` and `aischema` check calls of `ai`, which is listed, and have words of their own (AI2 to AI7 and AI13 in `INVARIANTS.md`), but for a provider that lacks a capability (AI14), since the framework says nothing, or, for an enum or a type read from text, names the answer and not the declaration. So the rows that they are about are Missed. `db` calls its embedder too.
 `logattr` checks calls of `log` and `tracing`, which have no site, and has words of its own, since the framework says nothing (M17 in `INVARIANTS.md`).
-`cachelock` checks calls of `cache`, which is listed. Its reports are in words of its own (SD9 and SD10 in `INVARIANTS.md`), since the framework says nothing. Its sites are the errors that it doesn't report. `durationunit` reads the durations of every package of the framework, and has words of its own (SD7 and SD8): most of the functions say nothing, and `rate.Per` panics for one. `queuemessage` checks calls of `mail`, `notification`, and `sms`, and `slackaction` the actions of `slack`, in words of their own too (Z20 to Z22).
+`cachelock` checks calls of `cache`, which is listed. Its reports are in words of its own (SD9 and SD10 in `INVARIANTS.md`), since the framework says nothing. Its sites are the errors that it doesn't report. `durationunit` reads the durations of every package of the framework, and has words of its own (SD7 and SD8): most of the functions say nothing, and `rate.Per` panics for one. `queuemessage` checks calls of `mail`, `notification`, and `sms`, and `slackaction` the actions of `slack`, in words of their own too (Z20 to Z22, Z25, Z26).
 `redisclient` checks calls of `redis`, and has words of its own, since the framework says nothing when a shared client is closed (SD16 in `INVARIANTS.md`).
 `schedule` has words of its own for a task whose cron fields name no day that exists (T35), since `laravel/schedule_commands.go:294` says so only in `schedule:list --json`. So that row is Missed.
 `sessionvalue` checks calls of `session`, which has no site for them, and has words of its own, since the framework says nothing (W21 in `INVARIANTS.md`). So has `queuejob` for options that a job with a single try ignores (J31).
-`dbnotfound` checks comparisons of the errors of `db` and `model`, and has words of its own, since the framework says nothing: the code for a missing row doesn't run (Q50 in `INVARIANTS.md`). So have `webresponse` for a status that it answers with a 500 (W24) and for a new token whose text isn't sent (W35), `rawinput` for the text of a request that is read as code (W31 to W33), `routetable` for routes that answer nothing (R40, R41), `slackaction` for a name with a `#` (Z24), and `consolecommand` for a `Many` before the last argument (M42).
+`dbnotfound` checks comparisons of the errors of `db` and `model`, and has words of its own, since the framework says nothing: the code for a missing row doesn't run (Q50 in `INVARIANTS.md`). So have `authconfig` for the two-factor methods that only the pointer of a user type has (U60), since `auth/two_factor.go:548` says so only when a user turns two-factor authentication on, and a login says nothing, `webresponse` for a status that it answers with a 500 (W24) and for a new token whose text isn't sent (W35), `rawinput` for the text of a request that is read as code (W31 to W33), `routetable` for routes that answer nothing (R40, R41), `slackaction` for a name with a `#` (Z24), and `consolecommand` for a `Many` before the last argument (M42).
 `event` checks the methods and the listeners of `event`, `broadcast`, and `laravel`, which are listed, and has words of its own for what the framework ignores without a word. `broadcastchannel` checks calls of `routing`, and has words of its own for encrypted channels and for parameters that a pattern doesn't have.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed, but for those of `laravel.CallSeeder`.
 `storagepath` checks calls of `storage` and `web`, and the analyzer `numeric` those of the package `numeric`. They are listed since the checked packages import them. `storagepath` checks the assertions of `laraveltest` too, which isn't listed: they give the error of the disk.
@@ -106,7 +106,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole but for a `$` or the near name that an analyzer adds at its end, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `droppedresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle`, `optional`, `jobsignature`, `pointed`, and `onlypointer`, whose words are `queuejob`'s own (J1, J4, and J22), or of `method` and `listener`, some of whose words are `event`'s own (Z7 to Z11). Those of `disallowed` hold the framework's words for `method`. Nor do those, or of `started`, `uncalled`, `flowsignature`, and `onlypointerflow`, whose words are `workflow`'s own (J8 and J11), or of `registered`, whose words are `servicetype`'s own (M1), or of `paired`, whose words are `logattr`'s own (M17), or of `never` and `commandline`, whose words are `schedule`'s own (T35 and T36), or of `abandoned`, whose words are `workflow`'s own (J33), or of `memo`, `writing`, and `marked`, whose words are `droppedresult`'s, `sharedwrite`'s, and `consolemarkup`'s own (M20 to M22), or of `propfunc` and `unfilled`, whose words are `inertiapage`'s own (W14), or of `limited` and `filtered`, whose words are `searchquery`'s and `searchmodel`'s own (SE15 and SE16), or of `routes`, whose reports have the place of a call after the framework's words (R29). Nor do those of `literal` and `serving`, whose words are `middlewareexclusion`'s own (R38 and R39), or of `streamed`, whose words are `backgroundctx`'s own (O14), or of `settings` and `typed`, whose words are `aiagent`'s and `aischema`'s own (AI2 to AI7). Nor do those of `cached`, `posted`, `answered`, `sessioned`, `jsoncolumn`, `flagged`, `broadcasted`, and `acted`, whose words are `jsontype`'s own (Y17 and Y18). Nor do those of `stacks` and `stacksapp`, whose words are `authconfig`'s own (U53). Nor do those of `mistaken` and `doubled/bootstrap`, which hold the reports of several analyzers, whose words are in the fixtures of each. Nor do those of `due`, `replaced`, `keyed`, `fetched`, and `replayed`, whose words are `schedule`'s, `searchquery`'s, `sharedwrite`'s, `jsontype`'s, and `workflow`'s own (T37 to T40, SE18, M23, Y16, and J36). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch, the start, or the broadcast fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and those of `limited` and `filtered`, for which it checks that the search finds more, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole but for a `$` or the near name that an analyzer adds at its end, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `droppedresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle`, `optional`, `jobsignature`, `pointed`, and `onlypointer`, whose words are `queuejob`'s own (J1, J4, and J22), or of `method` and `listener`, some of whose words are `event`'s own (Z7 to Z11). Those of `disallowed` hold the framework's words for `method`. Nor do those, or of `started`, `uncalled`, `flowsignature`, and `onlypointerflow`, whose words are `workflow`'s own (J8 and J11), or of `registered`, whose words are `servicetype`'s own (M1), or of `paired`, whose words are `logattr`'s own (M17), or of `never` and `commandline`, whose words are `schedule`'s own (T35 and T36), or of `abandoned`, whose words are `workflow`'s own (J33), or of `memo`, `writing`, and `marked`, whose words are `droppedresult`'s, `sharedwrite`'s, and `consolemarkup`'s own (M20 to M22), or of `propfunc` and `unfilled`, whose words are `inertiapage`'s own (W14), or of `limited` and `filtered`, whose words are `searchquery`'s and `searchmodel`'s own (SE15 and SE16), or of `routes`, whose reports have the place of a call after the framework's words (R29). Nor do those of `literal` and `serving`, whose words are `middlewareexclusion`'s own (R38 and R39), or of `streamed`, whose words are `backgroundctx`'s own (O14), or of `settings`, `threaded`, and `typed`, whose words are `aiagent`'s and `aischema`'s own (AI2 to AI7 and AI13), or of `aliasedlock`, whose words are `dbquery`'s own (Q55). Nor do those of `cached`, `posted`, `answered`, `sessioned`, `jsoncolumn`, `flagged`, `broadcasted`, and `acted`, whose words are `jsontype`'s own (Y17 and Y18). Nor do those of `stacks` and `stacksapp`, whose words are `authconfig`'s own (U53). Nor do those of `mistaken` and `doubled/bootstrap`, which hold the reports of several analyzers, whose words are in the fixtures of each. Nor do those of `due`, `replaced`, `keyed`, `fetched`, and `replayed`, whose words are `schedule`'s, `searchquery`'s, `sharedwrite`'s, `jsontype`'s, and `workflow`'s own (T37 to T40, SE18, M23, Y16, and J36). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch, the start, or the broadcast fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and those of `limited` and `filtered`, for which it checks that the search finds more, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -119,7 +119,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `factory` | 16 | 6 | 2 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
-| `auth` | 1 | 22 | 16 | 0 | 39 |
+| `auth` | 3 | 20 | 16 | 0 | 39 |
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 11 | 5 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
@@ -130,14 +130,14 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `slack` | 0 | 14 | 11 | 2 | 27 |
 | `console` | 3 | 9 | 7 | 1 | 20 |
 | `search` | 21 | 22 | 14 | 1 | 58 |
-| `ai` | 0 | 84 | 111 | 1 | 196 |
-| `laravel` | 16 | 125 | 23 | 4 | 168 |
+| `ai` | 2 | 82 | 111 | 1 | 196 |
+| `laravel` | 17 | 124 | 23 | 4 | 168 |
 | `broadcast` | 2 | 16 | 2 | 2 | 22 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 23 | 32 |
 | `crypt` | 5 | 7 | 0 | 1 | 13 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 28 | 63 | 48 | 9 | 148 |
+| `db` | 29 | 62 | 48 | 9 | 148 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -164,9 +164,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 19 | 10 | 3 | 0 | 32 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 20 | 16 | 20 | 5 | 61 |
+| `web` | 22 | 14 | 20 | 5 | 61 |
 | `str` | 0 | 0 | 0 | 1 | 1 |
-| total | 298 | 691 | 409 | 69 | 1467 |
+| total | 306 | 683 | 409 | 69 | 1467 |
 
 ## Sites
 
@@ -348,7 +348,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/policy.go:84` | error | `"%v"` | Out of scope | `Allow` gives `Deny` the words that a denied user sees. A denial is a policy's answer, not a mistake in the program. |
 | `auth/scopes.go:104` | error | `"Invalid scope provided."` | Missed | MR53 |
 | `auth/scopes.go:108` | error | `"Invalid scope provided."` | Missed | MR53 |
-| `auth/tokens.go:58` | error | `"auth: load the token with auth.FindToken before revoking it"` | Missed | MR53 |
+| `auth/tokens.go:58` | error | `"auth: load the token with auth.FindToken before revoking it"` | Reported | authresult: U59 |
 | `auth/tokens.go:152` | error | `"auth: enable personal access tokens by setting m.Tokens = true in bootstrap/app.go"` | Missed | MR53 |
 | `auth/tokens.go:155` | error | `"auth: personal access tokens belong to %s, not %s"` | Missed | MR53 |
 | `auth/two_factor.go:52` | error | `"Two-factor authentication is required."` | Out of scope | `ErrTwoFactorRequired` asks a user who set up two-factor authentication for a code. Whether one did is in the database. |
@@ -358,7 +358,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/two_factor.go:573` | error | `"auth: %T doesn't implement auth.TwoFactorUpdater[%s]: embed auth.ModelUsers[%[2]s] or implement UpdateTwoFactor"` | Missed | MR53 |
 | `auth/two_factor.go:620` | error | `"auth: couldn't generate random token: %w"` | Out of scope | It fails only when the machine gives no random bytes, which `crypto/rand` never reports. |
 | `auth/users.go:21` | error | `"auth: no user matches"` | Out of scope | The rows of the database decide it. |
-| `auth/users.go:183` | error | `"auth: %s needs a two_factor column"` | Missed | MR53 |
+| `auth/users.go:183` | error | `"auth: %s needs a two_factor column"` | Reported | modelcolumn: U61 |
 | `auth/verification.go:26` | error | `"This verification link is invalid."` | Out of scope | It depends on the link that the user followed, and when. |
 | `auth/verification.go:125` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Reported | authconfig: U55 |
 | `auth/verification.go:146` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
@@ -752,9 +752,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `ai/provider.go:701` | error | `"ai: driver %q failed: %w"` | Out of scope | the application's driver gives the error |
 | `ai/provider.go:705` | error | `"ai: unsupported provider target"` | Missed | MR623 |
 | `ai/provider.go:719` | error | `"ai: failover target nesting exceeds limit"` | Missed | MR622 |
-| `ai/provider.go:726` | error | `"ai: %s does not support failover chains; select a single provider"` | Missed | MR623 |
+| `ai/provider.go:726` | error | `"ai: %s does not support failover chains; select a single provider"` | Reported | aiagent: AI14 |
 | `ai/provider.go:729` | error | `"ai: Failover requires at least one provider target"` | Missed | MR622 |
-| `ai/provider.go:744` | error | `"ai: provider %q does not support %s"` | Missed | MR623 |
+| `ai/provider.go:744` | error | `"ai: provider %q does not support %s"` | Reported | aiagent: AI14 |
 | `ai/provider_anthropic.go:70` | error | `"ai: provider %q has no API key configured"` | Out of scope | the API key comes from the configuration of the environment |
 | `ai/provider_anthropic.go:190` | error | `"decoding response: %v"` | Out of scope | the provider's response decides it |
 | `ai/provider_anthropic.go:236` | error | `"invalid Anthropic SSE JSON: %v"` | Out of scope | the provider's response decides it |
@@ -875,7 +875,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/api_auth.go:28` | error | `"laravel: API authentication needs a single auth.Session in the web middleware group"` | Reported | authconfig: U53 |
 | `laravel/api_auth.go:42` | error | `"laravel: API authentication needs a user type: append auth.Session[models.User]{} to the web middleware group"` | Missed | #183 |
 | `laravel/api_auth.go:48` | error | `"laravel: StatefulAPI needs EncryptCookies, StartSession, and ValidateCSRFToken in the web middleware group"` | Missed | #183 |
-| `laravel/api_auth.go:61` | error | `"laravel: a token prefix may contain only ASCII letters, digits, and -._~+/"` | Missed | #183 |
+| `laravel/api_auth.go:61` | error | `"laravel: a token prefix may contain only ASCII letters, digits, and -._~+/"` | Reported | middlewarestack: M45 |
 | `laravel/auth_commands.go:30` | error | ``"`--hours` must be between 0 and %d"`` | Out of scope | It reports an option of a built-in command, which the person who runs it gives. |
 | `laravel/broadcasting.go:33` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:40` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
@@ -1254,7 +1254,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/vector.go:160` | error | `"db: %s expects a string, db.Vector, or []float32, got %T"` | Reported | dbquery: Q15, Q16 |
 | `db/vector.go:239` | error | `"db: embedder returned %d vectors for %d texts"` | Out of scope | It depends on what the connection's embedder, such as an AI provider, returns when the query runs. |
 | `db/vector.go:249` | error | `"db: vectors run on PostgreSQL with pgvector and on MariaDB 11.7 or later, not %s"` | Missed | MR28 |
-| `db/write.go:138` | error | `"db: an upsert needs at least one unique column"` | Missed | MR26 |
+| `db/write.go:138` | error | `"db: an upsert needs at least one unique column"` | Reported | dbquery: Q54 |
 | `db/write.go:225` | error | `"db: db.Excluded(%q) names an upsert's incoming column, so it's only for Query.UpsertSet"` | Missed | #10 |
 | `db/write.go:279` | error | `"db: an insert needs at least one column"` | Missed | #10 |
 | `db/write.go:300` | error | `"db: every inserted row needs the same columns, but row %d has %d and row 0 has %d"` | Missed | #10 |
@@ -1608,8 +1608,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/error.go:246` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a handler, or in a function given to package `task`, when it runs. |
 | `web/error.go:259` | panic | `"%v"` | Internal | It panics again with `http.ErrAbortHandler`, which net/http's server recovers without logging it. |
 | `web/precognition.go:39` | error | `"precognitive validation passed"` | Out of scope | Whether the request is a live validation that passes depends on what the client sent. `Fail` answers it with a 204. |
-| `web/proxy.go:38` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Missed | #7 |
-| `web/proxy.go:62` | error | `"web: %q isn't a forwarded header: use %s"` | Missed | #183 |
+| `web/proxy.go:38` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Reported | middlewarestack: M45 |
+| `web/proxy.go:62` | error | `"web: %q isn't a forwarded header: use %s"` | Reported | middlewarestack: M45 |
 | `web/request.go:593` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
 | `web/request.go:610` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6, MR260 |
 | `web/request.go:615` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6, MR260 |

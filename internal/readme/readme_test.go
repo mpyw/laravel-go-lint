@@ -429,6 +429,7 @@ const authPreamble = `package %s
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -493,6 +494,16 @@ var orders web.Handler
 
 func prepareProfile(*Profile) {}
 
+type Subscriber struct {
+	ID        int64
+	Email     string
+	TwoFactor *crypt.Encrypted[auth.TwoFactorCredentials] ` + "`json:\"-\"`" + `
+}
+
+func (s Subscriber) AuthIdentifier() string    { return "" }
+func (s Subscriber) AuthPassword() string      { return "" }
+func (s Subscriber) AuthRememberToken() string { return "" }
+
 func UpdateTeam(team *Team) auth.Ability[Member] {
 	return func(_ context.Context, member *Member) error {
 		return auth.Allow(member.ID == team.OwnerID)
@@ -518,6 +529,7 @@ var (
 	_      = strings.HasPrefix
 	_      = social.GitHub
 	_      = crypt.AES256CBC
+	_      = json.Valid
 	_      = os.Getenv
 )
 `
@@ -529,10 +541,12 @@ const authProgramPreamble = `package main // %s
 
 import (
 	"context"
+	"strconv"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/crypt"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
@@ -547,6 +561,13 @@ func (Clerk) AuthPassword() string      { return "" }
 func (Clerk) AuthRememberToken() string { return "" }
 
 type clerks struct{ auth.ModelUsers[Clerk] }
+
+func challenge(*web.Request) *web.Response { return web.Text("") }
+
+var (
+	_ = crypt.New
+	_ = strconv.Itoa
+)
 
 type Staff struct {
 	ID     int64
@@ -1081,6 +1102,12 @@ func countOrdersOf(context.Context, string) (int, error) { return 0, nil }
 
 var _ = ai.Prompt
 
+type Owner struct{ ID int64 }
+
+func (Owner) AuthIdentifier() string    { return "" }
+func (Owner) AuthPassword() string      { return "" }
+func (Owner) AuthRememberToken() string { return "" }
+
 var _ = auth.ID
 
 var _ = regexp.MustCompile
@@ -1205,6 +1232,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/notification"
+	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/slack"
 	"go.laravel.com/sms"
@@ -1256,6 +1284,7 @@ var (
 	_ mail.Message
 	_ model.Change
 	_ notification.Messages
+	_ queue.Options
 	_ routing.Channels
 	_ slack.Message
 	_ sms.Text
@@ -1391,10 +1420,11 @@ type input struct{}
 var (
 	ctx     context.Context
 	q, id   string
+	key     string
 	support ai.Definition[string]
 	lookup  ai.Tool
 	owner   ai.Owner
-	_       = []any{ctx, q, id, support, lookup, owner, numeric.Parse}
+	_       = []any{ctx, q, id, key, support, lookup, owner, numeric.Parse}
 )
 `
 
@@ -1539,6 +1569,8 @@ var (
 		"laravel.Run(": authProgramPreamble,
 		// The report on a login with a provider that nothing registers is only in a program.
 		`"GitLab"`: inProgram(authPreamble, ""),
+		// The report names the package of the user type.
+		"func (s *Subscriber)": inProgram(authPreamble, ""),
 	}, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md": {routesPreamble, map[string]string{

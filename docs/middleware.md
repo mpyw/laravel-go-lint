@@ -4,7 +4,7 @@ The middleware that an application adds, leaves out, or replaces, and the origin
 
 | Analyzer | Reports |
 | --- | --- |
-| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
+| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing, and a [setting that stops the boot](#a-setting-that-stops-the-boot), such as a `TrustedProxies` with a name |
 | [`corsorigin`](#corsorigin) | [CORS settings](#cors-that-lets-other-sites-in) that let other sites in |
 | [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware), and a `Without` that takes off [every check of scopes](#a-check-of-scopes-that-takes-off-the-others) |
 
@@ -23,7 +23,7 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 Laravel puts `TrimStrings` and `ConvertEmptyStrings` in every request's stack, and `EncryptCookies` and `ValidateCSRFToken` in the web group. Their settings, such as `Except`, only loosen them. A second one that `Append` or `Prepend` adds runs beside the default one, which still refuses, trims, or encrypts what the second one was to leave alone. `Replace` puts yours in its place.
 
-The framework says nothing about the mistake, so the report is in the analyzer's own words.
+The framework says nothing about a second middleware, so that report is in the analyzer's own words.
 
 #### A middleware beside the default one
 
@@ -77,6 +77,73 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 </tr>
 </tbody>
 </table>
+
+#### A setting that stops the boot
+
+`laravel.New` checks the settings beside the stacks when the application starts, and refuses a text that it can't use. `TrustedProxies` takes IP addresses, networks, and `*`, and no host names. The report is in the framework's words, and is in package `main`, as for a middleware, since another package may change the setting later. It is in each `main` that names the function or the variable with the options, or one of the same package that uses it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.TrustedProxies = []string{"load-balancer"}
++			m.TrustedProxies = []string{"10.0.0.0/8"}
+ 		},
+ 	}
+ }
+```
+
+</td>
+<td>❌ <code>"load-balancer" isn't an IP address or network, such as 10.0.0.0/8</code>. Use <code>*</code> only when nothing but your proxy can reach the application: with it, a visitor who gets there directly chooses the IP address and the host that the application sees</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.TrustedHeaders = []string{"X-Real-IP"}
++			m.TrustedHeaders = []string{"X-Forwarded-For"}
+ 		},
+ 	}
+ }
+```
+
+</td>
+<td>❌ <code>"X-Real-IP" isn't a forwarded header: use Forwarded, X-Forwarded-For, X-Forwarded-Host, X-Forwarded-Port, X-Forwarded-Prefix, X-Forwarded-Proto</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Web.Append(auth.Session[Owner]{})
+ 			m.Tokens = true
+-			m.TokenPrefix = "app:"
++			m.TokenPrefix = "app_"
+ 		},
+ 	}
+ }
+```
+
+</td>
+<td>❌ <code>a token prefix may contain only ASCII letters, digits, and -._~+/</code>. The framework reads the prefix only with <code>Tokens</code></td>
+</tr>
+</tbody>
+</table>
+
+A setting in an `if` has a report too, such as one for production alone: the application then stops there, and not on your machine.
 
 ### corsorigin
 
@@ -442,10 +509,62 @@ func bootstrap() laravel.Options {
 </td>
 <td>With <code>StatefulAPI</code>, API routes run the last <code>EncryptCookies</code> and <code>ValidateCSRFToken</code> of the web group, so the setting works there. On web routes it still has no effect. Pass yours to <code>m.Replace</code>, which works on both.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.TrustedProxies = []string{cfg.App.Name, "load-balancer"}
+		},
+	}
+}
+```
+
+</td>
+<td>The first entry isn't constant. It may be a <code>*</code>, after which nothing is read. Only a list that is written in the assignment is read, and not one of a variable or of <code>append</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.TrustedProxies = []string{"load-balancer"}
+			if cfg.App.Debug {
+				m.TrustedProxies = nil
+			}
+		},
+	}
+}
+```
+
+</td>
+<td>Only the last place that names the setting is read, since a later one may change it. A function that is given <code>m</code> may change it too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.TokenPrefix = "app:"
+			m.Tokens = cfg.App.Debug
+		},
+	}
+}
+```
+
+</td>
+<td>Without <code>Tokens</code>, the framework ignores the prefix. It has to be set to <code>true</code> wherever the prefix is set.</td>
+</tr>
 </tbody>
 </table>
 
-Only a middleware that is written out in a function that `laravel.Options.Middleware` names is read. A program that anywhere reads that option, sets a whole stack, or takes out what the analyzer can't tell has no report. Nor has a middleware whose type the program takes out, or adds in other code. A function that a package gives by another name, such as one that another package declares, isn't followed. The cases are in [`loosened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/loosened).
+Only a middleware that is written out in a function that `laravel.Options.Middleware` names is read. A program that anywhere reads that option, sets a whole stack, or takes out what the analyzer can't tell has no report. Nor has a middleware whose type the program takes out, or adds in other code. A function that a package gives by another name, such as one that another package declares, isn't followed. The cases are in [`loosened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/loosened), and those of the settings in [`untrusted.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/untrusted/untrusted.go).
 
 ### Silent cases of `corsorigin`
 

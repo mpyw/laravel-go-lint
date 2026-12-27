@@ -27,7 +27,7 @@ Some analyzers use other words:
 | `authresult`, on a check without a scope | The framework lets the token in, or refuses each with the words for a missing scope |
 | `webresponse`, on a new token | The response is a 200 without the text of the token |
 | `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
-| `queuejob`, on debounced jobs and on reads of the user | The queue removes the job, or the read gives nothing, without a message |
+| `queuejob`, on debounced jobs and on reads of the user and of a token's scopes | The queue removes the job, or the read gives nothing or false, without a message |
 | `dateformat` | Go writes the layout, without a message |
 | `queuejob`, on options that do nothing | The queue doesn't read them, without a message |
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
@@ -36,8 +36,8 @@ Some analyzers use other words:
 | `workflow`, on a link that expires within a second | The framework says so to the visitor, not where the link is made |
 | `workflow`, on mail and texts outside a step | They are sent twice, without a message |
 | `event`, on `BroadcastOn`, `AtDispatch`, `ShouldQueue`, and listeners | The framework ignores the method or the listener, without a message |
-| `queuemessage` | The framework ignores the delay, the queue, and the tries, without a message |
-| `slackaction` | The framework logs a warning, and only when someone clicks |
+| `queuemessage` | The framework ignores the delay, the queue, the tries, and the waits of a single try, without a message |
+| `slackaction` | The framework logs a warning, and only when someone clicks. It ignores a `JobOptions` without a message |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
 | `rawinput` | The framework takes the text as it is, without a message |
@@ -62,13 +62,15 @@ Some analyzers use other words:
 | `authconfig`, on two guards of one stack | The framework takes the later guard without a message. When the application sets `Tokens` or `StatefulAPI`, the boot stops, and the report has its words |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `authconfig`, on a login with a provider that nothing registers | The framework answers 404, without a message |
-| `middlewarestack` | The framework runs both middleware, without a message |
+| `authconfig`, on two-factor methods of a pointer | The framework logs the user in without a code and without a message, and has an error only for a user who turns two-factor authentication on |
+| `middlewarestack`, on a second middleware | The framework runs both middleware, without a message |
 | `corsorigin` | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
 | `storagepath`, on an upload under its visitor's name | The framework overwrites the file, without a message |
 | `inertiapage`, on functions, scroll props, and empty schema values, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
+| `dbquery`, on a name of `LockOnly` | The message is each database's |
 | `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
@@ -131,20 +133,22 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A link that `workflow` reports | Answer 403 a second later |
 | A guard that `authconfig` says a later one replaces | Not be there when the logged-in user is read as its type, or stop the boot with the words of the report |
 | A login that `authconfig` reports | Answer 404 on an application that has the registered providers |
+| A user type that `authconfig` reports for its two-factor methods | Log in without a code though it has credentials, and fail to turn two-factor authentication on |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, a message to Slack mentions its channel, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | A lock that `cachelock` reports | Never release it, or let the work run beside the owner |
 | A duration that `durationunit` reports for a lock or a value of the cache | End it at once |
 | A close that `redisclient` reports | Leave the connection closed for the next command |
-| A message that `queuemessage` reports | Send it, and queue none |
-| An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
+| A message that `queuemessage` reports | Send it, and queue none, or fail for good on its first error |
+| An action that `slackaction` reports | Not run it on a click, and run it once it is listed, or run it on the default queue and not on that of its `JobOptions` |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
 | A limit that `searchquery` reports | Find more than the limit |
 | A filter option that `searchquery` reports | Send the option to the engine, and no condition of the search |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
+| A name of `LockOnly` that `dbquery` reports | Give PostgreSQL and MySQL a lock of a name that the query gives no table, and pass on SQLite |
 | Raw SQL with more values than placeholders that `dbquery` reports | Run on SQLite without an error |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
@@ -160,6 +164,8 @@ A call with several mistakes panics at the first. So each other mistake also has
 | --- | --- |
 | [Settings](../testdata/ai/settings) | The oracle runs each case with the fakes of `aitest`. It reads which provider is asked when all are overloaded, and the tables of conversations, after a resumed run too. A case with a report must lose the setting. |
 | [Limits](../testdata/ai/limits) | A fake model calls a tool at every step: a run with a report fails with `*ai.TooManyStepsError`, and each without one ends. A fake classification answers with probability 1: a threshold with a report isn't passed. |
+| [IDs of a stream](../testdata/ai/threaded) | The oracle serves each stream. The answer of one with a report must not hold the ID, and that of one that ends in `AGUI` must. |
+| [Providers](../testdata/ai/lacking) | The oracle runs each case with fakes that answer for every provider. One with a report must fail in its words, and one without must pass. [Tests](../internal/ai/capability/capability_test.go) read from the framework's source what each provider can do, by the methods of its type. |
 | [Types read from text](../testdata/ai/typed/read.go) | The model answers with what the schema asks for, and with a string. A case with a report must refuse both, and each case without one must accept its answers. |
 | [Enums](../testdata/ai/typed/typed.go) | The model answers with the values that would set each field. A case with a report must refuse every one of them for the enum, and each case without one must accept one of them. So must the agents of [another package](../testdata/ai/leaving), which it gives another schema. |
 | [Streams](../testdata/app/streamed/streamed.go) | The oracle serves each handler. One with a report must send no text, and one without must send the model's. Another test shows that a tool of a stream can't query with a transaction that has ended. |
@@ -205,6 +211,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Writes of a request](../testdata/app/writing) | The oracle serves a request with each case with a report. The next request must see the write. |
 | [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. Three texts without a report must print as they are meant to. |
 | [Middleware beside a default one](../testdata/app/loosened) | The oracle sends a request to an application with each case. One with a report must answer as without the setting, and must work as the report says to write it. The reports are in package `main`, so a test runs whole programs as `go vet` does. |
+| [Settings that stop the boot](../testdata/oracle/middleware_untrusted_test.go) | `laravel.New` gets each application of [`untrusted.go`](../testdata/app/untrusted/untrusted.go). One with a report must fail with its words, and each of `Clean` must start. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
@@ -219,7 +226,9 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 
 The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
-It runs each route of [`scopeless.go`](../testdata/auth/scopeless/scopeless.go) with tokens of every scope, of one, and of none.
+It runs each route of [`scopeless.go`](../testdata/auth/scopeless/scopeless.go) with tokens of every scope, of one, and of none. It runs each case of [`revoked.go`](../testdata/auth/revoked/revoked.go) with the ID of a token that is there, which must stay.
+
+[The oracle of two-factor authentication](../testdata/oracle/auth_two_factor_test.go) logs each user type of [`enrolling.go`](../testdata/auth/enrolling/enrolling.go) in, with credentials and without. One with a report must get in without a code. It confirms the setup of each program such as [`uncolumned`](../testdata/auth/session/uncolumned/uncolumned.go) with a right code, which must fail with the words of its report.
 
 [The oracle of a program's guards](../testdata/oracle/auth_setup_test.go) builds an application for each case. Each call of [`misspelled`](../testdata/auth/session/misspelled/misspelled.go), [`unmailed`](../testdata/auth/session/unmailed/unmailed.go), [`unkeyed`](../testdata/auth/session/unkeyed/unkeyed.go), [`provided`](../testdata/auth/session/provided/provided.go), and [`named`](../testdata/auth/session/named/named.go) is made through a route of its program, and must panic with the words of the report. A member of `named` must log in once the program has the provider that the hints ask for. Each request to [`mistaken`](../testdata/auth/skeleton/mistaken/bootstrap/app.go), an application as `laravel new` lays one out, must fail with the words of its report, and none to [`right`](../testdata/auth/skeleton/right/bootstrap/app.go) may fail. [A test](../authconfig/skeleton_test.go) runs the auth analyzers together on both, and [another](../internal/auth/setup/setup_test.go) runs them as `go vet` does. The guards of [`stacks`](../testdata/auth/guards/stacks/stacks.go) with a report must leave no guard of the type that it names. `laravel.New` gets each list of [`providers`](../testdata/auth/guards/providers/providers.go), and a user of each type of [`verify`](../testdata/auth/guards/verify/verify.go) follows a verification link.
 
@@ -235,14 +244,14 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](../testdata/database) | The oracle builds each query of [`operator.go`](../testdata/database/operator/operator.go), [`list.go`](../testdata/database/list/list.go), [`rows.go`](../testdata/database/rows/rows.go), and [`embedding.go`](../testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](../testdata/database/destination/destination.go) and each write of [`write.go`](../testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](../testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](../testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](../testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](../testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
-| [Production databases](../testdata/oracle/production_test.go) | Each case of `placed` and `online` must pass on SQLite. The framework then writes its SQL for MySQL and MariaDB, or for PostgreSQL, to a driver that only records it: a case with a report must give a `create table` with a place, or a `create index concurrently` in a transaction, and one without must not. That the databases refuse these comes from their manuals. `db:seed` runs each list of `seeded`, and a seeder with a report must not run. |
+| [Fixtures](../testdata/database) | The oracle builds each query of [`operator.go`](../testdata/database/operator/operator.go), [`list.go`](../testdata/database/list/list.go), [`rows.go`](../testdata/database/rows/rows.go), and [`embedding.go`](../testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](../testdata/database/destination/destination.go) each write of [`write.go`](../testdata/database/write/write.go), and each upsert of [`upserted.go`](../testdata/database/upserted/upserted.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](../testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](../testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](../testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](../testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Production databases](../testdata/oracle/production_test.go) | Each case of `placed` and `online` must pass on SQLite. The framework then writes its SQL for MySQL and MariaDB, or for PostgreSQL, to a driver that only records it: a case with a report must give a `create table` with a place, or a `create index concurrently` in a transaction, and one without must not. That the databases refuse these comes from their manuals. It reads the lock of each query of [`aliasedlock`](../testdata/database/aliasedlock) in the same way. That PostgreSQL 18.6 and MySQL 26.7.0 refuse one of a name that isn't there was seen on servers, once and by hand. `db:seed` runs each list of `seeded`, and a seeder with a report must not run. |
 | [Cursors and slices](../testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](../testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](../testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. It runs each query of [`surplus.go`](../testdata/database/bound/surplus.go) on SQLite too, which must run also with a report ([`surplus_test.go`](../testdata/oracle/surplus_test.go)), and shows that a surplus value goes to a later `?`. That MySQL and PostgreSQL refuse such a query comes from their drivers' argument count. |
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | [A missing row](../testdata/oracle/missing_row_test.go) | The oracle runs each case of [`missing.go`](../testdata/database/missing/missing.go) on an empty table. Each query must fail with a `*db.NotFoundError`, and the case must take it for a missing row exactly when it has no report. |
 | [Loops that drop a query's error](../testdata/database/iterated) | The oracle runs each case on a database without the table. One with a report must run its body once and give no error, and each fixed one must give the error without running it. |
 | [A `Chunk` whose loop changes what it matches](../testdata/database/paged) | The oracle runs each case on five rows, with pages of two. One with a report must leave rows that the loop was to change, and one without must leave none. The loops of [`seen.go`](../testdata/database/paged/seen.go) tell each row that they read, with a second database: one with a report must miss a row, and one without must read all five. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, which of them join a table, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## Events, broadcasting and notifications
 
@@ -250,7 +259,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures, compares the errors with the reports, and notes the methods that Laravel calls. It writes a model with each listener, and registers each pattern. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
-[The oracle of `queuemessage`](../testdata/oracle/queue_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
+[The oracle of `queuemessage`](../testdata/oracle/queue_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. An email with a `Backoff` and a single try is queued, and a worker runs while the provider is down: one with a report must fail for good on the first error, and each other one must be tried again. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run. [Its actions with a `JobOptions`](../testdata/oracle/slack_options_test.go) are clicked: one with a report must go to the default queue, and one whose method is right to the queue that this names.
 
 [The oracle of `mailbody`](../testdata/oracle/mail_body_test.go) sends each email with a fake in place of the provider, and with views of its own. One with a report must go out without the body that it writes, and one without must hold it, or the view that stands in for an empty one.
 
@@ -332,7 +341,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |
 | [Debounced jobs](../testdata/queue/debounced) | The oracle dispatches each for two records, and runs the queue. One with a report must run for one of them, and another for both, on its own or in one run for all. |
-| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. A job that gives `ai` an Owner from its context must get the conversation of another user, or do what else its report says. |
+| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. A job that gives `ai` an Owner from its context must get the conversation of another user, or do what else its report says. No `auth.TokenCan` of a job may be true, though the user who dispatches it has the scope. |
 | [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
 

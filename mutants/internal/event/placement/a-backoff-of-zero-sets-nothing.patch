@@ -5,12 +5,12 @@ Check: go test -count=1 ./queuemessage
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
 --- a/internal/event/placement/placement.go
 +++ b/internal/event/placement/placement.go
-@@ -74,7 +74,7 @@
- 		if fn == nil {
- 			break
+@@ -101,7 +101,7 @@ func waits(pass *analysis.Pass, fn *types.Func, e ast.Expr) {
+ // given a zero, or nothing, sets nothing. A Backoff of zero is a wait of no time.
+ func placed(info *types.Info, e ast.Expr) (names []string) {
+ 	for _, s := range set(info, e) {
+-		if len(s.call.Args) > 0 && (s.name == "Backoff" || !zero(info.Types[s.call.Args[0]].Value)) {
++		if len(s.call.Args) > 0 && !zero(info.Types[s.call.Args[0]].Value) {
+ 			names = append(names, s.name)
  		}
--		if slices.Contains(setters, fn.Name()) && len(call.Args) > 0 && (fn.Name() == "Backoff" || !zero(info.Types[call.Args[0]].Value)) {
-+		if slices.Contains(setters, fn.Name()) && len(call.Args) > 0 && !zero(info.Types[call.Args[0]].Value) {
- 			names = append(names, fn.Name())
- 		}
- 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+ 	}

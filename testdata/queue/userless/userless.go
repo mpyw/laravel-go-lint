@@ -1,6 +1,7 @@
 // Package userless holds the cases of the jobs that read a user from their context,
 // which queuejob checks. The oracle dispatches Note, Draft, Audit, Labeled, and
-// Chat, as a user who is logged in, and they must see none.
+// Chat, as a user who is logged in, and they must see none. Those of scopes.go must
+// have no scope.
 package userless
 
 import (
