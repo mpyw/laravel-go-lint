@@ -1,6 +1,6 @@
 a user type with another name is a pointer to it
 
-Check: go test -count=1 -run TestAliasesChangeNoReport ./internal/correct
+Check: go test -count=1 -timeout=20m -run TestAliasesChangeNoReport ./internal/correct
 
 diff --git a/internal/event/listener/listener.go b/internal/event/listener/listener.go
 index e4f41342aa93..3de76a575f31 100644

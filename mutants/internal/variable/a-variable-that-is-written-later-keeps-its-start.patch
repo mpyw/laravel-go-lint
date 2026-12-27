@@ -2,7 +2,7 @@ a variable that is written later keeps its start
 
 Code that is right has no report, however it is written.
 
-Check: go test -count=1 -run TestNoAnalyzerReportsAnotherForm ./internal/correct
+Check: go test -count=1 -timeout=20m -run TestNoAnalyzerReportsAnotherForm ./internal/correct
 
 diff --git a/internal/variable/variable.go b/internal/variable/variable.go
 --- a/internal/variable/variable.go

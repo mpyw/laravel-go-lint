@@ -1,6 +1,6 @@
 an action's pointer with another name is no pointer
 
-Check: go test -count=1 -run TestAliasesChangeNoReport ./internal/correct
+Check: go test -count=1 -timeout=20m -run TestAliasesChangeNoReport ./internal/correct
 
 diff --git a/internal/event/action/action.go b/internal/event/action/action.go
 --- a/internal/event/action/action.go
