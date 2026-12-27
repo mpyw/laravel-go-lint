@@ -47,10 +47,10 @@ var (
 // field, or never one of the kind that limit holds. limit is what the rule
 // compares the field with, and nil when it compares with nothing or that isn't
 // known. The rule isn't checked for a value that is missing, null, or blank, and
-// fails for any other.
+// fails for any other. beside is the rule of the same list that dateKind gives.
 //
 //declscope:shared // rules.go calls it for each rule
-func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
+func (c *check) date(name string, e ast.Expr, field, limit *form.Field, beside string) {
 	rule, ok := dateRules[name]
 	if !ok || field == nil {
 		return
@@ -65,6 +65,9 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 		}
 	}
 	if value == nil || read&want != 0 {
+		if read&form.DateText != 0 && beside != "" && dateRules[beside].reads&want == 0 {
+			c.dateBeside(name, e, field, limit, held, beside)
+		}
 		return
 	}
 	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}
@@ -89,6 +92,51 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 		}
 		format += because("it checks "+rule.words+", not %s", fix)
 		args = append(args, value)
+	}
+	if words := schema.TypeWords(format, args...); words != "" {
+		c.pass.ReportRangef(e, "%s", words)
+	}
+}
+
+// dateKind returns the name of the first rule.Date or rule.DateTime of list, which settles
+// what kind of date a text may be, or "" when there is none. A rule.DateFormat has the
+// other rules read the text by its own layouts (validation/rule/date.go:137).
+//
+//declscope:shared // rules.go calls it for each list of rules
+func (c *check) dateKind(list []ast.Expr) string {
+	kind := ""
+	for _, e := range list {
+		switch name, _ := c.built(e); name {
+		case "DateFormat":
+			return ""
+		case "Date", "DateTime":
+			if kind == "" {
+				kind = name
+			}
+		}
+	}
+
+	return kind
+}
+
+// dateBeside reports e, the rule of that name on a text, which takes no text that kind, a rule
+// of the same list, passes: one is of a day, and the other of a moment. limit is what e
+// compares the field with, as date has it, and held the kind that it holds.
+func (c *check) dateBeside(name string, e ast.Expr, field, limit *form.Field, held form.Dates, kind string) {
+	format, args := "rule.%s on %s.%s fails for every value that rule.%s passes", []any{name, c.form.Type, field.Path, kind}
+	what := map[string]string{"Date": "a day", "DateTime": "a moment"}[kind]
+	switch {
+	case name == "Date":
+		format += ", since it refuses a time, which rule.DateTime needs"
+	case name == "DateTime":
+		format += ", since it needs a time, which rule.Date refuses"
+	case limit.Path != "":
+		format += ", since it can't compare %s with %s, %s"
+		args = append(args, what, limit.Path, article(limit.Type))
+	default:
+		_, call := c.built(e)
+		format += because("it can't compare %s with %s", dateLimitFix(name, held, call.Args[0]))
+		args = append(args, what, article(limit.Type))
 	}
 	if words := schema.TypeWords(format, args...); words != "" {
 		c.pass.ReportRangef(e, "%s", words)

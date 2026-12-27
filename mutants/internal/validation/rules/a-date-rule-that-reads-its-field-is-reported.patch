@@ -3,15 +3,15 @@ a date rule that reads its field is reported
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index dd4ecf556802..dc24c65e66f8 100644
+index 0f6ecadd..57f8f796 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -63,7 +63,7 @@
+@@ -64,7 +64,7 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field, beside s
  			want &= held
  		}
  	}
 -	if value == nil || read&want != 0 {
 +	if value == nil {
- 		return
- 	}
- 	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}
+ 		if read&form.DateText != 0 && beside != "" && dateRules[beside].reads&want == 0 {
+ 			c.dateBeside(name, e, field, limit, held, beside)
+ 		}

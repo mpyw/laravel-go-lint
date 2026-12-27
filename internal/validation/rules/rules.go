@@ -228,6 +228,7 @@ func (c *check) pointer(e ast.Expr, movable bool) *form.Field {
 // panics at the first mistake. Each of the others is one that it panics on
 // once that is fixed.
 func (c *check) rules(list []ast.Expr, field *form.Field) {
+	beside := c.dateKind(list)
 	for _, e := range list {
 		switch name, call := c.built(e); name {
 		case "When":
@@ -271,7 +272,7 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 				}
 				limit = c.dateLimit(call.Args[0], other)
 			}
-			c.date(name, e, field, limit)
+			c.date(name, e, field, limit, beside)
 			c.text(name, e, field)
 			c.collection(name, e, field)
 			if fileRules[name] {

@@ -340,6 +340,47 @@ var Limits = []Case{
 	},
 }
 
+// Texts are rules of one text, whose kind of date another rule of it settles.
+var Texts = []Case{
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Day, rule.Date, rule.DateTime))) // want `rule\.DateTime on dated\.trip\.day fails for every value that rule\.Date passes, since it needs a time, which rule\.Date refuses$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Moment, rule.DateTime.Message("Wrong."), rule.Date))) // want `rule\.Date on dated\.trip\.moment fails for every value that rule\.DateTime passes, since it refuses a time, which rule\.DateTime needs$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Day, rule.Date, rule.After(started)))) // want `rule\.After on dated\.trip\.day fails for every value that rule\.Date passes, since it can't compare a day with a time\.Time: write date\.Of\(started\), the day in its time zone$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Day, rule.After(&f.LeavesAt), rule.Date))) // want `rule\.After on dated\.trip\.day fails for every value that rule\.Date passes, since it can't compare a day with leaves_at, a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Moment, rule.DateTime, rule.After(starts)))) // want `rule\.After on dated\.trip\.moment fails for every value that rule\.DateTime passes, since it can't compare a moment with a date\.Date: use rule\.AfterOrEqual with starts\.AddDays\(1\)\.In\(loc\), the midnight that ends the day$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Names, rule.Each(rule.Date, rule.Before(&f.ReturnsAt))))) // want `rule\.Before on dated\.trip\.names\.\* fails for every value that rule\.Date passes, since it can't compare a day with returns_at, a time\.Time$`
+	},
+	// The rules agree, or a text that passes both may exist.
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Day, rule.Required, rule.Date, rule.After(date.Of(started)), rule.After(&f.StartsOn), rule.AfterOrEqual(&f.Extra), rule.DateFormat("2006-01-02"))))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Moment, rule.Required, rule.DateTime, rule.AfterOrEqual(starts.AddDays(1).In(time.UTC)), rule.After(&f.LeavesAt))))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f trip
+		return sent(r.ValidateInto(&f, rule.Field(&f.Moment, rule.Required, rule.When(yes, rule.DateTime), rule.When(!yes, rule.Date))))
+	},
+}
+
 // Elements are lists of dates, and the rules of their elements.
 var Elements = []Case{
 	func(r *web.Request) (validation.Errors, error) {

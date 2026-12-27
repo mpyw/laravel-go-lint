@@ -3,12 +3,12 @@ a collection rule isn't read
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/rules.go b/internal/validation/rules/rules.go
-index 5deb26958f1f..8e486c4e2e69 100644
+index de5403b2..050f861f 100644
 --- a/internal/validation/rules/rules.go
 +++ b/internal/validation/rules/rules.go
-@@ -266,7 +266,7 @@
+@@ -274,7 +274,7 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
  			}
- 			c.date(name, e, field, limit)
+ 			c.date(name, e, field, limit, beside)
  			c.text(name, e, field)
 -			c.collection(name, e, field)
 +			_ = name
