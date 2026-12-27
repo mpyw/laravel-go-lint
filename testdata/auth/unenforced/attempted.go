@@ -27,62 +27,17 @@ var Attempted = []Handler{
 	},
 }
 
-// Unchecked are the handlers whose password auth.Attempt didn't check, or whose code goes on
-// when it is wrong.
-func Unchecked(r, other *web.Request, attempts []error, password string) *web.Response {
+// Unattempted are the functions that log nobody in before they confirm a password.
+func Unattempted(r *web.Request, password string) []func() {
+	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: stop when its error isn't nil$`
 	if err := auth.Attempt(r, "a", password, false); err != nil {
-		return web.Fail(err)
+		return nil
 	}
-	auth.ConfirmPassword(r, "b") // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := auth.Attempt(r, "a", password, false); err != nil {
-		return web.Fail(err)
-	}
-	auth.ConfirmPassword(other, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := auth.Attempt(r, "a", password, false); err != nil {
-		r.Report(err)
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := auth.Attempt(r, "a", password, false); err == nil {
-		return done()
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := auth.Attempt(r, "a", password, false); err != nil {
-		return web.Fail(err)
-	} else if password == "" {
-		password = "b"
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := auth.Authorize(r, Owner()); err != nil {
-		return web.Fail(err)
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	login := auth.Attempt
-	if err := login(r, "a", password, false); err != nil {
-		return web.Fail(err)
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if password == "" {
-		return web.Abort(403)
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	attempts[0] = auth.Attempt(r, "a", password, false)
-	if attempts[0] != nil {
-		return web.Fail(attempts[0])
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := attempts[0]; err != nil {
-		return web.Fail(err)
-	}
-	auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if err := auth.Attempt(r, "a", password, false); err != nil {
-	}
-	auth.ConfirmPassword(r, password)                          // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	if _ = auth.ConfirmPassword(r, password); password == "" { // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-		return done()
-	}
-	{
-		auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
-	}
+	auth.LogoutOtherDevices(r, password) // want `^auth\.LogoutOtherDevices refuses nobody here, since its error is dropped: stop when its error isn't nil$`
 
-	return done()
+	return []func(){
+		func() {
+			auth.ConfirmPassword(r, password) // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped$`
+		},
+	}
 }

@@ -3,13 +3,13 @@ a dropped check isn't reported
 Check: go test -count=1 ./authresult
 
 diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
-index c43993b..8d3c41e 100644
+index 52c545e..44646d3 100644
 --- a/internal/auth/enforce/enforce.go
 +++ b/internal/auth/enforce/enforce.go
 @@ -126,7 +126,7 @@ func Run(pass *analysis.Pass) {
  			c, ok := checkOf(pass.TypesInfo, call)
  			switch {
- 			case !ok, attempted(pass.TypesInfo, stack, call):
+ 			case !ok, c.name == "auth.ConfirmPassword" && loggedIn(pass.TypesInfo, stack):
 -			case d.whole:
 +			case d.whole && false:
  				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))

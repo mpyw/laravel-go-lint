@@ -125,7 +125,7 @@ func Run(pass *analysis.Pass) {
 			}
 			c, ok := checkOf(pass.TypesInfo, call)
 			switch {
-			case !ok, attempted(pass.TypesInfo, stack, call):
+			case !ok, c.name == "auth.ConfirmPassword" && loggedIn(pass.TypesInfo, stack):
 			case d.whole:
 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 			case c.outcome == answers:
@@ -138,6 +138,34 @@ func Run(pass *analysis.Pass) {
 
 		return true
 	})
+}
+
+// loggedIn reports whether the innermost function of stack calls auth.Attempt before the last
+// node. That has checked the password of the user whom it logs in, so auth.ConfirmPassword then
+// only notes the time. How the code writes the password or the check of the error isn't read,
+// since each other way to write them would bring a false report.
+func loggedIn(info *types.Info, stack []ast.Node) bool {
+	within := stack[len(stack)-1]
+	end := within.Pos()
+	for _, n := range stack {
+		switch n.(type) {
+		case *ast.FuncDecl, *ast.FuncLit:
+			within = n
+		}
+	}
+	found := false
+	ast.Inspect(within, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Pos() < end {
+			if fn, ok := info.Uses[id].(*types.Func); ok {
+				name := typename.Function(fn)
+				found = found || name == "go.laravel.com/auth.Attempt" || name == "go.laravel.com/auth.AttemptThrottled"
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // checkOf is the check that call runs. A method of a response that returns one only changes

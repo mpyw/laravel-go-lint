@@ -65,7 +65,7 @@ var unrun = map[string][]string{
 	"it is a handler's, not a case's":                                            {"app/outlived.Served", "route/named/routes.Redirect"},
 	"it takes the application, which no case of package writing does":            {"app/writing.Application", "app/writing.Handlers", "app/writing.Serve"},
 	"its check is another case's, in a function with other results": {
-		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Unchecked", "auth/unenforced.Visited",
+		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Unattempted", "auth/unenforced.Visited",
 	},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"queue/wholemodel.Embedding", "queue/wholemodel.Onboard", "queue/wholemodel.Remind",
