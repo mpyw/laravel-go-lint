@@ -51,6 +51,7 @@ func verify(r *web.Request) *web.Response {
 
 func main() {
 	laravel.Run(laravel.Options{
+		Middleware: func(*laravel.Middleware, *config.Config) {},
 		Users: []laravel.UserProvider{
 			laravel.Users[tenant[region, int64]](tenants{}), // want `VerifyEmail stores the verification with the application's Users, but main\.tenants has no MarkEmailAsVerified method: add one, or embed auth\.ModelUsers`
 		},

@@ -137,7 +137,7 @@ A report in `main.go` names the file and the line of the mistake. Three things k
 
 - `Options` only returns the literal. When it builds the options in several statements, the analyzers are silent, since another statement may change what the literal says.
 - `main` has one call of `laravel.Run` or `laravel.New`, and gives it `bootstrap.Options()` directly. The function may have another name, be in another package that `main` imports, or be a method.
-- The options have a `Middleware`, `Users`, or `SocialProviders`, which only a request needs. A new application has a `Middleware`. Without any of them, the program may be a worker that has the routes only for the URLs in its mails, and that answers no request.
+- The options have a `Middleware` or `SocialProviders`, which only a request needs. A new application has a `Middleware`. Without either, the program may be a worker that has the routes only for the URLs in its mails, and that answers no request.
 
 The analyzers' tests run [such an application](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/skeleton/mistaken) with each of the first four mistakes, and [a right one](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/skeleton/right), which has no report.
 
@@ -786,6 +786,9 @@ An application is set up with guards and with user providers, and `auth` takes o
  
  func main() {
  	laravel.Run(laravel.Options{
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Web.Append(auth.Session[Verified]{})
+ 		},
  		Routes: laravel.Routes{Web: routes},
  		Users: []laravel.UserProvider{
  			laravel.Users[Verified](verifiedUsers{}),

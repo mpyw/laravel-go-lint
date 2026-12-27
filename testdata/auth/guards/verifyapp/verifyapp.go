@@ -3,12 +3,14 @@ package main
 
 import (
 	"go.laravel.com"
+	"go.laravel.com/config"
 
 	"example.com/app/auth/guards/verify"
 )
 
 func main() {
 	laravel.Run(laravel.Options{
+		Middleware: func(*laravel.Middleware, *config.Config) {},
 		Users: []laravel.UserProvider{
 			laravel.Users[verify.Lacking](verify.Lacks{}),       // want `VerifyEmail stores the verification with the application's Users, but verify\.Lacks has no MarkEmailAsVerified method: add one, or embed auth\.ModelUsers`
 			laravel.Users[verify.Misshaped](verify.Misshapes{}), // want `VerifyEmail stores the verification with the application's Users, but verify\.Misshapes has no MarkEmailAsVerified method: add one, or embed auth\.ModelUsers`
