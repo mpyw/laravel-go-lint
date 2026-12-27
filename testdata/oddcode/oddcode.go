@@ -211,3 +211,15 @@ type paged[T any] struct{ Item T }
 
 // The form has the field of a type argument, so no field of this package holds a Code.
 func ofCode(r *web.Request) { _, _ = r.Validate[paged[Code]]() }
+
+type sized struct{ Width, Height, Depth int }
+
+type counted struct {
+	sized
+	Count int
+}
+
+// A key may name a field of an embedded struct, so there may be more keys than fields.
+func ofPromoted() *web.Response {
+	return web.JSON(counted{Width: 1, Height: 2, Depth: 3, Count: 4})
+}

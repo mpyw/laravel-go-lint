@@ -153,18 +153,16 @@ func parentIDAt(info *types.Info, e ast.Expr, index []int) parentIDState {
 		}
 		return parentIDAt(info, e.Args[0], index)
 	case *ast.CompositeLit:
-		st, ok := info.TypeOf(e).Underlying().(*types.Struct)
-		if !ok {
+		if _, ok := info.TypeOf(e).Underlying().(*types.Struct); !ok {
 			// A type parameter's literal, converted to a struct.
 			return parentIDUnknown
 		}
-		field := st.Field(index[0])
-		value := parentElement(e, field.Name(), index[0])
+		value, field, rest := parentElement(info, e, index)
 		switch {
 		case value == nil:
 			return parentZeroAt(info.TypeOf(e), index)
-		case len(index) > 1:
-			return parentIDAt(info, value, index[1:])
+		case len(rest) > 0:
+			return parentIDAt(info, value, rest)
 		case parentZero(info, value, field.Type()):
 			return parentIDZero
 		}
@@ -173,24 +171,31 @@ func parentIDAt(info *types.Info, e ast.Expr, index []int) parentIDState {
 	return parentIDSet
 }
 
-// parentElement returns the value that lit, a struct's literal, gives its
-// field called name, which is the i-th, or nil.
-func parentElement(lit *ast.CompositeLit, name string, i int) ast.Expr {
-	for at, elt := range lit.Elts {
-		kv, ok := elt.(*ast.KeyValueExpr)
-		if !ok {
-			// A literal without keys gives every field.
-			if at == i {
-				return elt
+// parentElement returns the value that lit, a struct's literal, gives a field
+// on the way to the one at index, with that field and the index from there on.
+// The value is nil when lit gives none of them. A key may name the field of an
+// embedded struct.
+func parentElement(info *types.Info, lit *ast.CompositeLit, index []int) (value ast.Expr, field *types.Var, rest []int) {
+	t := info.TypeOf(lit)
+	for depth, i := range index {
+		if p, ok := t.Underlying().(*types.Pointer); ok {
+			t = p.Elem()
+		}
+		field = t.Underlying().(*types.Struct).Field(i)
+		for at, elt := range lit.Elts {
+			kv, ok := elt.(*ast.KeyValueExpr)
+			switch {
+			case !ok && at == index[0]:
+				// A literal without keys gives every field.
+				return elt, field, index[1:]
+			case ok && info.Uses[kv.Key.(*ast.Ident)].(*types.Var).Origin() == field.Origin():
+				return kv.Value, field, index[depth+1:]
 			}
-			continue
 		}
-		if kv.Key.(*ast.Ident).Name == name {
-			return kv.Value
-		}
+		t = field.Type()
 	}
 
-	return nil
+	return nil, nil, nil
 }
 
 // parentZeroAt returns what reflect finds in the field at index of the
