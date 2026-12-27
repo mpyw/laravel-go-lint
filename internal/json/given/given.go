@@ -138,7 +138,8 @@ func (r *reader) elements(t types.Type, literal *ast.CompositeLit, path string) 
 }
 
 // fields reads the fields that literal sets. One that json.Marshal may leave out is
-// skipped, and so is an embedded struct, some of whose fields others may hide.
+// skipped, and so is an embedded struct, some of whose fields others may hide, with
+// those of its fields that literal sets by their own names.
 func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
 	stored := encode.Fields(t)
 	// The struct is unknown, or has nothing to encode.
@@ -147,6 +148,9 @@ func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
 	}
 	for i, value := range literal.Elts {
 		field, tag := r.field(literal, i)
+		if field == nil {
+			continue
+		}
 		if set, ok := value.(*ast.KeyValueExpr); ok {
 			value = set.Value
 		}
@@ -168,7 +172,8 @@ func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
 	}
 }
 
-// field returns the field that the i-th element of literal sets, and its tag.
+// field returns the field that the i-th element of literal sets, and its tag, or nil for
+// one of a struct that it embeds.
 func (r *reader) field(literal *ast.CompositeLit, i int) (*types.Var, string) {
 	t := r.info.TypeOf(literal)
 	if pointer, ok := t.Underlying().(*types.Pointer); ok {
@@ -176,7 +181,10 @@ func (r *reader) field(literal *ast.CompositeLit, i int) (*types.Var, string) {
 	}
 	s := t.Underlying().(*types.Struct)
 	if set, ok := literal.Elts[i].(*ast.KeyValueExpr); ok {
-		for i = 0; s.Field(i).Name() != set.Key.(*ast.Ident).Name; i++ {
+		name := set.Key.(*ast.Ident).Name
+		i = slices.IndexFunc(slices.Collect(s.Fields()), func(f *types.Var) bool { return f.Name() == name })
+		if i < 0 {
+			return nil, ""
 		}
 	}
 
