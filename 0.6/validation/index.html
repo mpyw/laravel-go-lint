@@ -4108,6 +4108,22 @@
 </td>
 <td>❌ <code>rule.TodayOrAfter on struct { Holidays []date.Date }.Holidays fails for every value, since it checks a date.Date, a time.Time, or text, not []date.Date: put it in rule.Each</code></td>
 </tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="w"> </span>var form struct{ EndsOn string }
+<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-49-3" name="__codelineno-49-3" href="#__codelineno-49-3"></a><span class="w"> </span>   rule.Field(&amp;form.EndsOn,
+<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a><span class="w"> </span>       rule.Date,
+<a id="__codelineno-49-5" name="__codelineno-49-5" href="#__codelineno-49-5"></a><span class="gd">-       rule.After(time.Now()),</span>
+<a id="__codelineno-49-6" name="__codelineno-49-6" href="#__codelineno-49-6"></a><span class="gi">+       rule.After(date.Today(r)),</span>
+<a id="__codelineno-49-7" name="__codelineno-49-7" href="#__codelineno-49-7"></a><span class="w"> </span>   ),
+<a id="__codelineno-49-8" name="__codelineno-49-8" href="#__codelineno-49-8"></a><span class="w"> </span>)
+</code></pre></div>
+
+</td>
+<td>❌ <code>rule.After on struct { EndsOn string }.EndsOn fails for every value that rule.Date passes, since it can't compare a day with a time.Time: write date.Of(time.Now()), the day in its time zone</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -4130,7 +4146,7 @@
 </tr>
 <tr>
 <td>Which comparisons are reported</td>
-<td>One of a <code>date.Date</code> with a <code>time.Time</code>, whether the rule is given a field or a value, and one with a field that never holds a date, such as an <code>int</code>. The rules on today's date compare the day of both kinds</td>
+<td>One of a <code>date.Date</code> with a <code>time.Time</code>, whether the rule is given a field or a value, and one with a field that never holds a date, such as an <code>int</code>. A <code>string</code> beside a <code>rule.Date</code> is a day, and one beside a <code>rule.DateTime</code> a moment, so <code>rule.Date</code> and <code>rule.DateTime</code> on one field are reported too. The rules on today's date compare the day of both kinds</td>
 </tr>
 <tr>
 <td>How to compare a <code>time.Time</code> field with a day <code>d</code></td>
@@ -4157,15 +4173,15 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="w"> </span>type StoreEvent struct {
-<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a><span class="w"> </span>   Public bool `json:"public"`
-<a id="__codelineno-49-3" name="__codelineno-49-3" href="#__codelineno-49-3"></a><span class="w"> </span>}
-<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a>
-<a id="__codelineno-49-5" name="__codelineno-49-5" href="#__codelineno-49-5"></a><span class="w"> </span>var form StoreEvent
-<a id="__codelineno-49-6" name="__codelineno-49-6" href="#__codelineno-49-6"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-49-7" name="__codelineno-49-7" href="#__codelineno-49-7"></a><span class="gd">-   rule.Field(&amp;form.Public, rule.Required, rule.Max(1)),</span>
-<a id="__codelineno-49-8" name="__codelineno-49-8" href="#__codelineno-49-8"></a><span class="gi">+   rule.Field(&amp;form.Public, rule.Required),</span>
-<a id="__codelineno-49-9" name="__codelineno-49-9" href="#__codelineno-49-9"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="w"> </span>type StoreEvent struct {
+<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a><span class="w"> </span>   Public bool `json:"public"`
+<a id="__codelineno-50-3" name="__codelineno-50-3" href="#__codelineno-50-3"></a><span class="w"> </span>}
+<a id="__codelineno-50-4" name="__codelineno-50-4" href="#__codelineno-50-4"></a>
+<a id="__codelineno-50-5" name="__codelineno-50-5" href="#__codelineno-50-5"></a><span class="w"> </span>var form StoreEvent
+<a id="__codelineno-50-6" name="__codelineno-50-6" href="#__codelineno-50-6"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-50-7" name="__codelineno-50-7" href="#__codelineno-50-7"></a><span class="gd">-   rule.Field(&amp;form.Public, rule.Required, rule.Max(1)),</span>
+<a id="__codelineno-50-8" name="__codelineno-50-8" href="#__codelineno-50-8"></a><span class="gi">+   rule.Field(&amp;form.Public, rule.Required),</span>
+<a id="__codelineno-50-9" name="__codelineno-50-9" href="#__codelineno-50-9"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4174,16 +4190,16 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="w"> </span>type StoreEvent struct {
-<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a><span class="w"> </span>   StartsAt time.Time `json:"starts_at"`
-<a id="__codelineno-50-3" name="__codelineno-50-3" href="#__codelineno-50-3"></a><span class="w"> </span>   EndsAt   time.Time `json:"ends_at"`
-<a id="__codelineno-50-4" name="__codelineno-50-4" href="#__codelineno-50-4"></a><span class="w"> </span>}
-<a id="__codelineno-50-5" name="__codelineno-50-5" href="#__codelineno-50-5"></a>
-<a id="__codelineno-50-6" name="__codelineno-50-6" href="#__codelineno-50-6"></a><span class="w"> </span>var form StoreEvent
-<a id="__codelineno-50-7" name="__codelineno-50-7" href="#__codelineno-50-7"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-50-8" name="__codelineno-50-8" href="#__codelineno-50-8"></a><span class="gd">-   rule.Field(&amp;form.EndsAt, rule.GT(&amp;form.StartsAt)),</span>
-<a id="__codelineno-50-9" name="__codelineno-50-9" href="#__codelineno-50-9"></a><span class="gi">+   rule.Field(&amp;form.EndsAt, rule.After(&amp;form.StartsAt)),</span>
-<a id="__codelineno-50-10" name="__codelineno-50-10" href="#__codelineno-50-10"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="w"> </span>type StoreEvent struct {
+<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a><span class="w"> </span>   StartsAt time.Time `json:"starts_at"`
+<a id="__codelineno-51-3" name="__codelineno-51-3" href="#__codelineno-51-3"></a><span class="w"> </span>   EndsAt   time.Time `json:"ends_at"`
+<a id="__codelineno-51-4" name="__codelineno-51-4" href="#__codelineno-51-4"></a><span class="w"> </span>}
+<a id="__codelineno-51-5" name="__codelineno-51-5" href="#__codelineno-51-5"></a>
+<a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a><span class="w"> </span>var form StoreEvent
+<a id="__codelineno-51-7" name="__codelineno-51-7" href="#__codelineno-51-7"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-51-8" name="__codelineno-51-8" href="#__codelineno-51-8"></a><span class="gd">-   rule.Field(&amp;form.EndsAt, rule.GT(&amp;form.StartsAt)),</span>
+<a id="__codelineno-51-9" name="__codelineno-51-9" href="#__codelineno-51-9"></a><span class="gi">+   rule.Field(&amp;form.EndsAt, rule.After(&amp;form.StartsAt)),</span>
+<a id="__codelineno-51-10" name="__codelineno-51-10" href="#__codelineno-51-10"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4192,17 +4208,17 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="w"> </span>type StoreRoom struct {
-<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a><span class="w"> </span>   Guests  int  `json:"guests"`
-<a id="__codelineno-51-3" name="__codelineno-51-3" href="#__codelineno-51-3"></a><span class="w"> </span>   Beds    int  `json:"beds"`
-<a id="__codelineno-51-4" name="__codelineno-51-4" href="#__codelineno-51-4"></a><span class="w"> </span>   Limited bool `json:"limited"`
-<a id="__codelineno-51-5" name="__codelineno-51-5" href="#__codelineno-51-5"></a><span class="w"> </span>}
-<a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a>
-<a id="__codelineno-51-7" name="__codelineno-51-7" href="#__codelineno-51-7"></a><span class="w"> </span>var form StoreRoom
-<a id="__codelineno-51-8" name="__codelineno-51-8" href="#__codelineno-51-8"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-51-9" name="__codelineno-51-9" href="#__codelineno-51-9"></a><span class="gd">-   rule.Field(&amp;form.Guests, rule.LTE(&amp;form.Limited)),</span>
-<a id="__codelineno-51-10" name="__codelineno-51-10" href="#__codelineno-51-10"></a><span class="gi">+   rule.Field(&amp;form.Guests, rule.LTE(&amp;form.Beds)),</span>
-<a id="__codelineno-51-11" name="__codelineno-51-11" href="#__codelineno-51-11"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="w"> </span>type StoreRoom struct {
+<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a><span class="w"> </span>   Guests  int  `json:"guests"`
+<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a><span class="w"> </span>   Beds    int  `json:"beds"`
+<a id="__codelineno-52-4" name="__codelineno-52-4" href="#__codelineno-52-4"></a><span class="w"> </span>   Limited bool `json:"limited"`
+<a id="__codelineno-52-5" name="__codelineno-52-5" href="#__codelineno-52-5"></a><span class="w"> </span>}
+<a id="__codelineno-52-6" name="__codelineno-52-6" href="#__codelineno-52-6"></a>
+<a id="__codelineno-52-7" name="__codelineno-52-7" href="#__codelineno-52-7"></a><span class="w"> </span>var form StoreRoom
+<a id="__codelineno-52-8" name="__codelineno-52-8" href="#__codelineno-52-8"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-52-9" name="__codelineno-52-9" href="#__codelineno-52-9"></a><span class="gd">-   rule.Field(&amp;form.Guests, rule.LTE(&amp;form.Limited)),</span>
+<a id="__codelineno-52-10" name="__codelineno-52-10" href="#__codelineno-52-10"></a><span class="gi">+   rule.Field(&amp;form.Guests, rule.LTE(&amp;form.Beds)),</span>
+<a id="__codelineno-52-11" name="__codelineno-52-11" href="#__codelineno-52-11"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4211,16 +4227,16 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="w"> </span>type StoreOffer struct {
-<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a><span class="gd">-   Minimum string `json:"minimum"`</span>
-<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a><span class="gi">+   Minimum int    `json:"minimum"`</span>
-<a id="__codelineno-52-4" name="__codelineno-52-4" href="#__codelineno-52-4"></a><span class="w"> </span>   Maximum int    `json:"maximum"`
-<a id="__codelineno-52-5" name="__codelineno-52-5" href="#__codelineno-52-5"></a><span class="w"> </span>}
-<a id="__codelineno-52-6" name="__codelineno-52-6" href="#__codelineno-52-6"></a>
-<a id="__codelineno-52-7" name="__codelineno-52-7" href="#__codelineno-52-7"></a><span class="w"> </span>var form StoreOffer
-<a id="__codelineno-52-8" name="__codelineno-52-8" href="#__codelineno-52-8"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-52-9" name="__codelineno-52-9" href="#__codelineno-52-9"></a><span class="w"> </span>   rule.Field(&amp;form.Maximum, rule.GT(&amp;form.Minimum)),
-<a id="__codelineno-52-10" name="__codelineno-52-10" href="#__codelineno-52-10"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="w"> </span>type StoreOffer struct {
+<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a><span class="gd">-   Minimum string `json:"minimum"`</span>
+<a id="__codelineno-53-3" name="__codelineno-53-3" href="#__codelineno-53-3"></a><span class="gi">+   Minimum int    `json:"minimum"`</span>
+<a id="__codelineno-53-4" name="__codelineno-53-4" href="#__codelineno-53-4"></a><span class="w"> </span>   Maximum int    `json:"maximum"`
+<a id="__codelineno-53-5" name="__codelineno-53-5" href="#__codelineno-53-5"></a><span class="w"> </span>}
+<a id="__codelineno-53-6" name="__codelineno-53-6" href="#__codelineno-53-6"></a>
+<a id="__codelineno-53-7" name="__codelineno-53-7" href="#__codelineno-53-7"></a><span class="w"> </span>var form StoreOffer
+<a id="__codelineno-53-8" name="__codelineno-53-8" href="#__codelineno-53-8"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-53-9" name="__codelineno-53-9" href="#__codelineno-53-9"></a><span class="w"> </span>   rule.Field(&amp;form.Maximum, rule.GT(&amp;form.Minimum)),
+<a id="__codelineno-53-10" name="__codelineno-53-10" href="#__codelineno-53-10"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4270,15 +4286,15 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="w"> </span>type StoreInvite struct {
-<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a><span class="w"> </span>   Emails []string `json:"emails"`
-<a id="__codelineno-53-3" name="__codelineno-53-3" href="#__codelineno-53-3"></a><span class="w"> </span>}
-<a id="__codelineno-53-4" name="__codelineno-53-4" href="#__codelineno-53-4"></a>
-<a id="__codelineno-53-5" name="__codelineno-53-5" href="#__codelineno-53-5"></a><span class="w"> </span>var form StoreInvite
-<a id="__codelineno-53-6" name="__codelineno-53-6" href="#__codelineno-53-6"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-53-7" name="__codelineno-53-7" href="#__codelineno-53-7"></a><span class="gd">-   rule.Field(&amp;form.Emails, rule.Email),</span>
-<a id="__codelineno-53-8" name="__codelineno-53-8" href="#__codelineno-53-8"></a><span class="gi">+   rule.Field(&amp;form.Emails, rule.Each(rule.Email)),</span>
-<a id="__codelineno-53-9" name="__codelineno-53-9" href="#__codelineno-53-9"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="w"> </span>type StoreInvite struct {
+<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a><span class="w"> </span>   Emails []string `json:"emails"`
+<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a><span class="w"> </span>}
+<a id="__codelineno-54-4" name="__codelineno-54-4" href="#__codelineno-54-4"></a>
+<a id="__codelineno-54-5" name="__codelineno-54-5" href="#__codelineno-54-5"></a><span class="w"> </span>var form StoreInvite
+<a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a><span class="gd">-   rule.Field(&amp;form.Emails, rule.Email),</span>
+<a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a><span class="gi">+   rule.Field(&amp;form.Emails, rule.Each(rule.Email)),</span>
+<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4287,17 +4303,17 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="w"> </span>type Secret string
-<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a>
-<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a><span class="w"> </span>type StoreAccount struct {
-<a id="__codelineno-54-4" name="__codelineno-54-4" href="#__codelineno-54-4"></a><span class="gd">-   Password Secret `json:"password"`</span>
-<a id="__codelineno-54-5" name="__codelineno-54-5" href="#__codelineno-54-5"></a><span class="gi">+   Password string `json:"password"`</span>
-<a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a><span class="w"> </span>}
-<a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a>
-<a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a><span class="w"> </span>var form StoreAccount
-<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-54-10" name="__codelineno-54-10" href="#__codelineno-54-10"></a><span class="w"> </span>   rule.Field(&amp;form.Password, rule.Required, rule.Password),
-<a id="__codelineno-54-11" name="__codelineno-54-11" href="#__codelineno-54-11"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="w"> </span>type Secret string
+<a id="__codelineno-55-2" name="__codelineno-55-2" href="#__codelineno-55-2"></a>
+<a id="__codelineno-55-3" name="__codelineno-55-3" href="#__codelineno-55-3"></a><span class="w"> </span>type StoreAccount struct {
+<a id="__codelineno-55-4" name="__codelineno-55-4" href="#__codelineno-55-4"></a><span class="gd">-   Password Secret `json:"password"`</span>
+<a id="__codelineno-55-5" name="__codelineno-55-5" href="#__codelineno-55-5"></a><span class="gi">+   Password string `json:"password"`</span>
+<a id="__codelineno-55-6" name="__codelineno-55-6" href="#__codelineno-55-6"></a><span class="w"> </span>}
+<a id="__codelineno-55-7" name="__codelineno-55-7" href="#__codelineno-55-7"></a>
+<a id="__codelineno-55-8" name="__codelineno-55-8" href="#__codelineno-55-8"></a><span class="w"> </span>var form StoreAccount
+<a id="__codelineno-55-9" name="__codelineno-55-9" href="#__codelineno-55-9"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-55-10" name="__codelineno-55-10" href="#__codelineno-55-10"></a><span class="w"> </span>   rule.Field(&amp;form.Password, rule.Required, rule.Password),
+<a id="__codelineno-55-11" name="__codelineno-55-11" href="#__codelineno-55-11"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4343,15 +4359,15 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="w"> </span>type StoreMember struct {
-<a id="__codelineno-55-2" name="__codelineno-55-2" href="#__codelineno-55-2"></a><span class="w"> </span>   Role string `json:"role"`
-<a id="__codelineno-55-3" name="__codelineno-55-3" href="#__codelineno-55-3"></a><span class="w"> </span>}
-<a id="__codelineno-55-4" name="__codelineno-55-4" href="#__codelineno-55-4"></a>
-<a id="__codelineno-55-5" name="__codelineno-55-5" href="#__codelineno-55-5"></a><span class="w"> </span>var form StoreMember
-<a id="__codelineno-55-6" name="__codelineno-55-6" href="#__codelineno-55-6"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-55-7" name="__codelineno-55-7" href="#__codelineno-55-7"></a><span class="gd">-   rule.Field(&amp;form.Role, rule.Contains("admin")),</span>
-<a id="__codelineno-55-8" name="__codelineno-55-8" href="#__codelineno-55-8"></a><span class="gi">+   rule.Field(&amp;form.Role, rule.In("admin")),</span>
-<a id="__codelineno-55-9" name="__codelineno-55-9" href="#__codelineno-55-9"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a><span class="w"> </span>type StoreMember struct {
+<a id="__codelineno-56-2" name="__codelineno-56-2" href="#__codelineno-56-2"></a><span class="w"> </span>   Role string `json:"role"`
+<a id="__codelineno-56-3" name="__codelineno-56-3" href="#__codelineno-56-3"></a><span class="w"> </span>}
+<a id="__codelineno-56-4" name="__codelineno-56-4" href="#__codelineno-56-4"></a>
+<a id="__codelineno-56-5" name="__codelineno-56-5" href="#__codelineno-56-5"></a><span class="w"> </span>var form StoreMember
+<a id="__codelineno-56-6" name="__codelineno-56-6" href="#__codelineno-56-6"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-56-7" name="__codelineno-56-7" href="#__codelineno-56-7"></a><span class="gd">-   rule.Field(&amp;form.Role, rule.Contains("admin")),</span>
+<a id="__codelineno-56-8" name="__codelineno-56-8" href="#__codelineno-56-8"></a><span class="gi">+   rule.Field(&amp;form.Role, rule.In("admin")),</span>
+<a id="__codelineno-56-9" name="__codelineno-56-9" href="#__codelineno-56-9"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4389,16 +4405,16 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a><span class="w"> </span>type ResetPassword struct {
-<a id="__codelineno-56-2" name="__codelineno-56-2" href="#__codelineno-56-2"></a><span class="w"> </span>   Password string `json:"password"`
-<a id="__codelineno-56-3" name="__codelineno-56-3" href="#__codelineno-56-3"></a><span class="w"> </span>   Confirm  string `json:"confirm"`
-<a id="__codelineno-56-4" name="__codelineno-56-4" href="#__codelineno-56-4"></a><span class="w"> </span>}
-<a id="__codelineno-56-5" name="__codelineno-56-5" href="#__codelineno-56-5"></a>
-<a id="__codelineno-56-6" name="__codelineno-56-6" href="#__codelineno-56-6"></a><span class="w"> </span>var form ResetPassword
-<a id="__codelineno-56-7" name="__codelineno-56-7" href="#__codelineno-56-7"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-56-8" name="__codelineno-56-8" href="#__codelineno-56-8"></a><span class="gd">-   rule.Field(&amp;form.Confirm, rule.Same(&amp;form.Confirm)),</span>
-<a id="__codelineno-56-9" name="__codelineno-56-9" href="#__codelineno-56-9"></a><span class="gi">+   rule.Field(&amp;form.Confirm, rule.Same(&amp;form.Password)),</span>
-<a id="__codelineno-56-10" name="__codelineno-56-10" href="#__codelineno-56-10"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a><span class="w"> </span>type ResetPassword struct {
+<a id="__codelineno-57-2" name="__codelineno-57-2" href="#__codelineno-57-2"></a><span class="w"> </span>   Password string `json:"password"`
+<a id="__codelineno-57-3" name="__codelineno-57-3" href="#__codelineno-57-3"></a><span class="w"> </span>   Confirm  string `json:"confirm"`
+<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a><span class="w"> </span>}
+<a id="__codelineno-57-5" name="__codelineno-57-5" href="#__codelineno-57-5"></a>
+<a id="__codelineno-57-6" name="__codelineno-57-6" href="#__codelineno-57-6"></a><span class="w"> </span>var form ResetPassword
+<a id="__codelineno-57-7" name="__codelineno-57-7" href="#__codelineno-57-7"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-57-8" name="__codelineno-57-8" href="#__codelineno-57-8"></a><span class="gd">-   rule.Field(&amp;form.Confirm, rule.Same(&amp;form.Confirm)),</span>
+<a id="__codelineno-57-9" name="__codelineno-57-9" href="#__codelineno-57-9"></a><span class="gi">+   rule.Field(&amp;form.Confirm, rule.Same(&amp;form.Password)),</span>
+<a id="__codelineno-57-10" name="__codelineno-57-10" href="#__codelineno-57-10"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4419,11 +4435,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a><span class="w"> </span>var form struct{ Code string }
-<a id="__codelineno-57-2" name="__codelineno-57-2" href="#__codelineno-57-2"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-57-3" name="__codelineno-57-3" href="#__codelineno-57-3"></a><span class="gd">-   rule.Field(&amp;form.Code, rule.DigitsBetween(6, 4)),</span>
-<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a><span class="gi">+   rule.Field(&amp;form.Code, rule.DigitsBetween(4, 6)),</span>
-<a id="__codelineno-57-5" name="__codelineno-57-5" href="#__codelineno-57-5"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a><span class="w"> </span>var form struct{ Code string }
+<a id="__codelineno-58-2" name="__codelineno-58-2" href="#__codelineno-58-2"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-58-3" name="__codelineno-58-3" href="#__codelineno-58-3"></a><span class="gd">-   rule.Field(&amp;form.Code, rule.DigitsBetween(6, 4)),</span>
+<a id="__codelineno-58-4" name="__codelineno-58-4" href="#__codelineno-58-4"></a><span class="gi">+   rule.Field(&amp;form.Code, rule.DigitsBetween(4, 6)),</span>
+<a id="__codelineno-58-5" name="__codelineno-58-5" href="#__codelineno-58-5"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4432,11 +4448,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a><span class="w"> </span>var form struct{ Password string }
-<a id="__codelineno-58-2" name="__codelineno-58-2" href="#__codelineno-58-2"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-58-3" name="__codelineno-58-3" href="#__codelineno-58-3"></a><span class="gd">-   rule.Field(&amp;form.Password, rule.Password.Max(6)),</span>
-<a id="__codelineno-58-4" name="__codelineno-58-4" href="#__codelineno-58-4"></a><span class="gi">+   rule.Field(&amp;form.Password, rule.Password.Max(64)),</span>
-<a id="__codelineno-58-5" name="__codelineno-58-5" href="#__codelineno-58-5"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a><span class="w"> </span>var form struct{ Password string }
+<a id="__codelineno-59-2" name="__codelineno-59-2" href="#__codelineno-59-2"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-59-3" name="__codelineno-59-3" href="#__codelineno-59-3"></a><span class="gd">-   rule.Field(&amp;form.Password, rule.Password.Max(6)),</span>
+<a id="__codelineno-59-4" name="__codelineno-59-4" href="#__codelineno-59-4"></a><span class="gi">+   rule.Field(&amp;form.Password, rule.Password.Max(64)),</span>
+<a id="__codelineno-59-5" name="__codelineno-59-5" href="#__codelineno-59-5"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4490,11 +4506,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a><span class="w"> </span>var form struct{ Terms string }
-<a id="__codelineno-59-2" name="__codelineno-59-2" href="#__codelineno-59-2"></a><span class="w"> </span>validation.For(&amp;form,
-<a id="__codelineno-59-3" name="__codelineno-59-3" href="#__codelineno-59-3"></a><span class="gd">-   rule.Field(&amp;form.Terms, MustAgree{}),</span>
-<a id="__codelineno-59-4" name="__codelineno-59-4" href="#__codelineno-59-4"></a><span class="gi">+   rule.Field(&amp;form.Terms, &amp;MustAgree{}),</span>
-<a id="__codelineno-59-5" name="__codelineno-59-5" href="#__codelineno-59-5"></a><span class="w"> </span>)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a><span class="w"> </span>var form struct{ Terms string }
+<a id="__codelineno-60-2" name="__codelineno-60-2" href="#__codelineno-60-2"></a><span class="w"> </span>validation.For(&amp;form,
+<a id="__codelineno-60-3" name="__codelineno-60-3" href="#__codelineno-60-3"></a><span class="gd">-   rule.Field(&amp;form.Terms, MustAgree{}),</span>
+<a id="__codelineno-60-4" name="__codelineno-60-4" href="#__codelineno-60-4"></a><span class="gi">+   rule.Field(&amp;form.Terms, &amp;MustAgree{}),</span>
+<a id="__codelineno-60-5" name="__codelineno-60-5" href="#__codelineno-60-5"></a><span class="w"> </span>)
 </code></pre></div>
 
 </td>
@@ -4536,12 +4552,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">UpdateProfile</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-60-2" name="__codelineno-60-2" href="#__codelineno-60-2"></a><span class="w">    </span><span class="nx">Bio</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="o">*</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`json:"bio"`</span>
-<a id="__codelineno-60-3" name="__codelineno-60-3" href="#__codelineno-60-3"></a><span class="w">    </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`json:"name"`</span>
-<a id="__codelineno-60-4" name="__codelineno-60-4" href="#__codelineno-60-4"></a><span class="p">}</span>
-<a id="__codelineno-60-5" name="__codelineno-60-5" href="#__codelineno-60-5"></a>
-<a id="__codelineno-60-6" name="__codelineno-60-6" href="#__codelineno-60-6"></a><span class="nx">r</span><span class="p">.</span><span class="nx">Validate</span><span class="p">[</span><span class="nx">UpdateProfile</span><span class="p">]()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">UpdateProfile</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-61-2" name="__codelineno-61-2" href="#__codelineno-61-2"></a><span class="w">    </span><span class="nx">Bio</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="o">*</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`json:"bio"`</span>
+<a id="__codelineno-61-3" name="__codelineno-61-3" href="#__codelineno-61-3"></a><span class="w">    </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`json:"name"`</span>
+<a id="__codelineno-61-4" name="__codelineno-61-4" href="#__codelineno-61-4"></a><span class="p">}</span>
+<a id="__codelineno-61-5" name="__codelineno-61-5" href="#__codelineno-61-5"></a>
+<a id="__codelineno-61-6" name="__codelineno-61-6" href="#__codelineno-61-6"></a><span class="nx">r</span><span class="p">.</span><span class="nx">Validate</span><span class="p">[</span><span class="nx">UpdateProfile</span><span class="p">]()</span>
 </code></pre></div>
 
 </td>
@@ -4550,12 +4566,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">UpdateProfile</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-61-2" name="__codelineno-61-2" href="#__codelineno-61-2"></a><span class="w">    </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span>
-<a id="__codelineno-61-3" name="__codelineno-61-3" href="#__codelineno-61-3"></a><span class="p">}</span>
-<a id="__codelineno-61-4" name="__codelineno-61-4" href="#__codelineno-61-4"></a>
-<a id="__codelineno-61-5" name="__codelineno-61-5" href="#__codelineno-61-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">UpdateProfile</span><span class="p">{}</span>
-<a id="__codelineno-61-6" name="__codelineno-61-6" href="#__codelineno-61-6"></a><span class="nx">r</span><span class="p">.</span><span class="nx">BindInto</span><span class="p">(</span><span class="nx">form</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-62-1" name="__codelineno-62-1" href="#__codelineno-62-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">UpdateProfile</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-62-2" name="__codelineno-62-2" href="#__codelineno-62-2"></a><span class="w">    </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span>
+<a id="__codelineno-62-3" name="__codelineno-62-3" href="#__codelineno-62-3"></a><span class="p">}</span>
+<a id="__codelineno-62-4" name="__codelineno-62-4" href="#__codelineno-62-4"></a>
+<a id="__codelineno-62-5" name="__codelineno-62-5" href="#__codelineno-62-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">UpdateProfile</span><span class="p">{}</span>
+<a id="__codelineno-62-6" name="__codelineno-62-6" href="#__codelineno-62-6"></a><span class="nx">r</span><span class="p">.</span><span class="nx">BindInto</span><span class="p">(</span><span class="nx">form</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4564,15 +4580,15 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-62-1" name="__codelineno-62-1" href="#__codelineno-62-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Person</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-62-2" name="__codelineno-62-2" href="#__codelineno-62-2"></a>
-<a id="__codelineno-62-3" name="__codelineno-62-3" href="#__codelineno-62-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreUser</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-62-4" name="__codelineno-62-4" href="#__codelineno-62-4"></a><span class="w">    </span><span class="nx">Person</span>
-<a id="__codelineno-62-5" name="__codelineno-62-5" href="#__codelineno-62-5"></a><span class="w">    </span><span class="nx">Name</span><span class="w">     </span><span class="kt">string</span>
-<a id="__codelineno-62-6" name="__codelineno-62-6" href="#__codelineno-62-6"></a><span class="w">    </span><span class="nx">Nickname</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"name"`</span>
-<a id="__codelineno-62-7" name="__codelineno-62-7" href="#__codelineno-62-7"></a><span class="p">}</span>
-<a id="__codelineno-62-8" name="__codelineno-62-8" href="#__codelineno-62-8"></a>
-<a id="__codelineno-62-9" name="__codelineno-62-9" href="#__codelineno-62-9"></a><span class="nx">r</span><span class="p">.</span><span class="nx">Validate</span><span class="p">[</span><span class="nx">StoreUser</span><span class="p">]()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-63-1" name="__codelineno-63-1" href="#__codelineno-63-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Person</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-63-2" name="__codelineno-63-2" href="#__codelineno-63-2"></a>
+<a id="__codelineno-63-3" name="__codelineno-63-3" href="#__codelineno-63-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreUser</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-63-4" name="__codelineno-63-4" href="#__codelineno-63-4"></a><span class="w">    </span><span class="nx">Person</span>
+<a id="__codelineno-63-5" name="__codelineno-63-5" href="#__codelineno-63-5"></a><span class="w">    </span><span class="nx">Name</span><span class="w">     </span><span class="kt">string</span>
+<a id="__codelineno-63-6" name="__codelineno-63-6" href="#__codelineno-63-6"></a><span class="w">    </span><span class="nx">Nickname</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"name"`</span>
+<a id="__codelineno-63-7" name="__codelineno-63-7" href="#__codelineno-63-7"></a><span class="p">}</span>
+<a id="__codelineno-63-8" name="__codelineno-63-8" href="#__codelineno-63-8"></a>
+<a id="__codelineno-63-9" name="__codelineno-63-9" href="#__codelineno-63-9"></a><span class="nx">r</span><span class="p">.</span><span class="nx">Validate</span><span class="p">[</span><span class="nx">StoreUser</span><span class="p">]()</span>
 </code></pre></div>
 
 </td>
@@ -4581,13 +4597,13 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-63-1" name="__codelineno-63-1" href="#__codelineno-63-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreUser</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-63-2" name="__codelineno-63-2" href="#__codelineno-63-2"></a><span class="w">    </span><span class="nx">Name</span><span class="w">     </span><span class="kt">string</span>
-<a id="__codelineno-63-3" name="__codelineno-63-3" href="#__codelineno-63-3"></a><span class="w">    </span><span class="nx">FullName</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"Name"`</span>
-<a id="__codelineno-63-4" name="__codelineno-63-4" href="#__codelineno-63-4"></a><span class="w">    </span><span class="nx">City</span><span class="w">     </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"address.city"`</span>
-<a id="__codelineno-63-5" name="__codelineno-63-5" href="#__codelineno-63-5"></a><span class="p">}</span>
-<a id="__codelineno-63-6" name="__codelineno-63-6" href="#__codelineno-63-6"></a>
-<a id="__codelineno-63-7" name="__codelineno-63-7" href="#__codelineno-63-7"></a><span class="nx">r</span><span class="p">.</span><span class="nx">Bind</span><span class="p">[</span><span class="nx">StoreUser</span><span class="p">]()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-64-1" name="__codelineno-64-1" href="#__codelineno-64-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreUser</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-64-2" name="__codelineno-64-2" href="#__codelineno-64-2"></a><span class="w">    </span><span class="nx">Name</span><span class="w">     </span><span class="kt">string</span>
+<a id="__codelineno-64-3" name="__codelineno-64-3" href="#__codelineno-64-3"></a><span class="w">    </span><span class="nx">FullName</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"Name"`</span>
+<a id="__codelineno-64-4" name="__codelineno-64-4" href="#__codelineno-64-4"></a><span class="w">    </span><span class="nx">City</span><span class="w">     </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"address.city"`</span>
+<a id="__codelineno-64-5" name="__codelineno-64-5" href="#__codelineno-64-5"></a><span class="p">}</span>
+<a id="__codelineno-64-6" name="__codelineno-64-6" href="#__codelineno-64-6"></a>
+<a id="__codelineno-64-7" name="__codelineno-64-7" href="#__codelineno-64-7"></a><span class="nx">r</span><span class="p">.</span><span class="nx">Bind</span><span class="p">[</span><span class="nx">StoreUser</span><span class="p">]()</span>
 </code></pre></div>
 
 </td>
@@ -4596,17 +4612,17 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-64-1" name="__codelineno-64-1" href="#__codelineno-64-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Guard</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
-<a id="__codelineno-64-2" name="__codelineno-64-2" href="#__codelineno-64-2"></a>
-<a id="__codelineno-64-3" name="__codelineno-64-3" href="#__codelineno-64-3"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Guard</span><span class="p">)</span><span class="w"> </span><span class="nx">Authorize</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-64-4" name="__codelineno-64-4" href="#__codelineno-64-4"></a>
-<a id="__codelineno-64-5" name="__codelineno-64-5" href="#__codelineno-64-5"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreOrder</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-64-6" name="__codelineno-64-6" href="#__codelineno-64-6"></a><span class="w">    </span><span class="o">*</span><span class="nx">Guard</span>
-<a id="__codelineno-64-7" name="__codelineno-64-7" href="#__codelineno-64-7"></a><span class="w">    </span><span class="nx">Email</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"billing.email"`</span>
-<a id="__codelineno-64-8" name="__codelineno-64-8" href="#__codelineno-64-8"></a><span class="p">}</span>
-<a id="__codelineno-64-9" name="__codelineno-64-9" href="#__codelineno-64-9"></a>
-<a id="__codelineno-64-10" name="__codelineno-64-10" href="#__codelineno-64-10"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="nx">StoreOrder</span>
-<a id="__codelineno-64-11" name="__codelineno-64-11" href="#__codelineno-64-11"></a><span class="nx">r</span><span class="p">.</span><span class="nx">ValidateInto</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-65-1" name="__codelineno-65-1" href="#__codelineno-65-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Guard</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
+<a id="__codelineno-65-2" name="__codelineno-65-2" href="#__codelineno-65-2"></a>
+<a id="__codelineno-65-3" name="__codelineno-65-3" href="#__codelineno-65-3"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Guard</span><span class="p">)</span><span class="w"> </span><span class="nx">Authorize</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-65-4" name="__codelineno-65-4" href="#__codelineno-65-4"></a>
+<a id="__codelineno-65-5" name="__codelineno-65-5" href="#__codelineno-65-5"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreOrder</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-65-6" name="__codelineno-65-6" href="#__codelineno-65-6"></a><span class="w">    </span><span class="o">*</span><span class="nx">Guard</span>
+<a id="__codelineno-65-7" name="__codelineno-65-7" href="#__codelineno-65-7"></a><span class="w">    </span><span class="nx">Email</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"billing.email"`</span>
+<a id="__codelineno-65-8" name="__codelineno-65-8" href="#__codelineno-65-8"></a><span class="p">}</span>
+<a id="__codelineno-65-9" name="__codelineno-65-9" href="#__codelineno-65-9"></a>
+<a id="__codelineno-65-10" name="__codelineno-65-10" href="#__codelineno-65-10"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="nx">StoreOrder</span>
+<a id="__codelineno-65-11" name="__codelineno-65-11" href="#__codelineno-65-11"></a><span class="nx">r</span><span class="p">.</span><span class="nx">ValidateInto</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4615,13 +4631,13 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-65-1" name="__codelineno-65-1" href="#__codelineno-65-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">UpdateProfile</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-65-2" name="__codelineno-65-2" href="#__codelineno-65-2"></a><span class="w">    </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span>
-<a id="__codelineno-65-3" name="__codelineno-65-3" href="#__codelineno-65-3"></a><span class="p">}</span>
-<a id="__codelineno-65-4" name="__codelineno-65-4" href="#__codelineno-65-4"></a>
-<a id="__codelineno-65-5" name="__codelineno-65-5" href="#__codelineno-65-5"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">UpdateProfile</span><span class="p">)</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-65-6" name="__codelineno-65-6" href="#__codelineno-65-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">f</span><span class="p">)</span>
-<a id="__codelineno-65-7" name="__codelineno-65-7" href="#__codelineno-65-7"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-66-1" name="__codelineno-66-1" href="#__codelineno-66-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">UpdateProfile</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-66-2" name="__codelineno-66-2" href="#__codelineno-66-2"></a><span class="w">    </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span>
+<a id="__codelineno-66-3" name="__codelineno-66-3" href="#__codelineno-66-3"></a><span class="p">}</span>
+<a id="__codelineno-66-4" name="__codelineno-66-4" href="#__codelineno-66-4"></a>
+<a id="__codelineno-66-5" name="__codelineno-66-5" href="#__codelineno-66-5"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">UpdateProfile</span><span class="p">)</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-66-6" name="__codelineno-66-6" href="#__codelineno-66-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">f</span><span class="p">)</span>
+<a id="__codelineno-66-7" name="__codelineno-66-7" href="#__codelineno-66-7"></a><span class="p">}</span>
 </code></pre></div>
 
 </td>
@@ -4630,14 +4646,14 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-66-1" name="__codelineno-66-1" href="#__codelineno-66-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StorePost</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-66-2" name="__codelineno-66-2" href="#__codelineno-66-2"></a><span class="w">    </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span>
-<a id="__codelineno-66-3" name="__codelineno-66-3" href="#__codelineno-66-3"></a><span class="p">}</span>
-<a id="__codelineno-66-4" name="__codelineno-66-4" href="#__codelineno-66-4"></a>
-<a id="__codelineno-66-5" name="__codelineno-66-5" href="#__codelineno-66-5"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">StorePost</span><span class="p">)</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rule</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-66-6" name="__codelineno-66-6" href="#__codelineno-66-6"></a>
-<a id="__codelineno-66-7" name="__codelineno-66-7" href="#__codelineno-66-7"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="nx">StorePost</span>
-<a id="__codelineno-66-8" name="__codelineno-66-8" href="#__codelineno-66-8"></a><span class="nx">r</span><span class="p">.</span><span class="nx">ValidateInto</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-67-1" name="__codelineno-67-1" href="#__codelineno-67-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StorePost</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-67-2" name="__codelineno-67-2" href="#__codelineno-67-2"></a><span class="w">    </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span>
+<a id="__codelineno-67-3" name="__codelineno-67-3" href="#__codelineno-67-3"></a><span class="p">}</span>
+<a id="__codelineno-67-4" name="__codelineno-67-4" href="#__codelineno-67-4"></a>
+<a id="__codelineno-67-5" name="__codelineno-67-5" href="#__codelineno-67-5"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">StorePost</span><span class="p">)</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rule</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-67-6" name="__codelineno-67-6" href="#__codelineno-67-6"></a>
+<a id="__codelineno-67-7" name="__codelineno-67-7" href="#__codelineno-67-7"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="nx">StorePost</span>
+<a id="__codelineno-67-8" name="__codelineno-67-8" href="#__codelineno-67-8"></a><span class="nx">r</span><span class="p">.</span><span class="nx">ValidateInto</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -4646,13 +4662,13 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-67-1" name="__codelineno-67-1" href="#__codelineno-67-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Report</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-67-2" name="__codelineno-67-2" href="#__codelineno-67-2"></a><span class="w">    </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span>
-<a id="__codelineno-67-3" name="__codelineno-67-3" href="#__codelineno-67-3"></a><span class="p">}</span>
-<a id="__codelineno-67-4" name="__codelineno-67-4" href="#__codelineno-67-4"></a>
-<a id="__codelineno-67-5" name="__codelineno-67-5" href="#__codelineno-67-5"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Report</span><span class="p">)</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-67-6" name="__codelineno-67-6" href="#__codelineno-67-6"></a>
-<a id="__codelineno-67-7" name="__codelineno-67-7" href="#__codelineno-67-7"></a><span class="p">(</span><span class="o">&amp;</span><span class="nx">Report</span><span class="p">{}).</span><span class="nx">Rules</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-68-1" name="__codelineno-68-1" href="#__codelineno-68-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Report</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-68-2" name="__codelineno-68-2" href="#__codelineno-68-2"></a><span class="w">    </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span>
+<a id="__codelineno-68-3" name="__codelineno-68-3" href="#__codelineno-68-3"></a><span class="p">}</span>
+<a id="__codelineno-68-4" name="__codelineno-68-4" href="#__codelineno-68-4"></a>
+<a id="__codelineno-68-5" name="__codelineno-68-5" href="#__codelineno-68-5"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Report</span><span class="p">)</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-68-6" name="__codelineno-68-6" href="#__codelineno-68-6"></a>
+<a id="__codelineno-68-7" name="__codelineno-68-7" href="#__codelineno-68-7"></a><span class="p">(</span><span class="o">&amp;</span><span class="nx">Report</span><span class="p">{}).</span><span class="nx">Rules</span><span class="p">()</span>
 </code></pre></div>
 
 </td>
@@ -4661,11 +4677,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-68-1" name="__codelineno-68-1" href="#__codelineno-68-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Ruled</span><span class="w"> </span><span class="kd">interface</span><span class="p">{</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-68-2" name="__codelineno-68-2" href="#__codelineno-68-2"></a>
-<a id="__codelineno-68-3" name="__codelineno-68-3" href="#__codelineno-68-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StorePost</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Ruled</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-68-4" name="__codelineno-68-4" href="#__codelineno-68-4"></a>
-<a id="__codelineno-68-5" name="__codelineno-68-5" href="#__codelineno-68-5"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">Validate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">StorePost</span><span class="p">{})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-69-1" name="__codelineno-69-1" href="#__codelineno-69-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Ruled</span><span class="w"> </span><span class="kd">interface</span><span class="p">{</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-69-2" name="__codelineno-69-2" href="#__codelineno-69-2"></a>
+<a id="__codelineno-69-3" name="__codelineno-69-3" href="#__codelineno-69-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StorePost</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Ruled</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-69-4" name="__codelineno-69-4" href="#__codelineno-69-4"></a>
+<a id="__codelineno-69-5" name="__codelineno-69-5" href="#__codelineno-69-5"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">Validate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">StorePost</span><span class="p">{})</span>
 </code></pre></div>
 
 </td>
@@ -4709,7 +4725,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-69-1" name="__codelineno-69-1" href="#__codelineno-69-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="nx">pattern</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-70-1" name="__codelineno-70-1" href="#__codelineno-70-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="nx">pattern</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4718,8 +4734,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-70-1" name="__codelineno-70-1" href="#__codelineno-70-1"></a><span class="nx">regex</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span>
-<a id="__codelineno-70-2" name="__codelineno-70-2" href="#__codelineno-70-2"></a><span class="nx">regex</span><span class="p">(</span><span class="s">"^[A-Z"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-71-1" name="__codelineno-71-1" href="#__codelineno-71-1"></a><span class="nx">regex</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span>
+<a id="__codelineno-71-2" name="__codelineno-71-2" href="#__codelineno-71-2"></a><span class="nx">regex</span><span class="p">(</span><span class="s">"^[A-Z"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4728,7 +4744,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-71-1" name="__codelineno-71-1" href="#__codelineno-71-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="s">"^[A-Z]{3"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-72-1" name="__codelineno-72-1" href="#__codelineno-72-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="s">"^[A-Z]{3"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4737,7 +4753,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-72-1" name="__codelineno-72-1" href="#__codelineno-72-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="s">"/[a-z]+/"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-73-1" name="__codelineno-73-1" href="#__codelineno-73-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="s">"/[a-z]+/"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4746,7 +4762,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-73-1" name="__codelineno-73-1" href="#__codelineno-73-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="s">"(?m)/^[a-z]+$/"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-74-1" name="__codelineno-74-1" href="#__codelineno-74-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">Regex</span><span class="p">(</span><span class="s">"(?m)/^[a-z]+$/"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4755,10 +4771,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-74-1" name="__codelineno-74-1" href="#__codelineno-74-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">StartsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">EndsOn</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">Date</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-74-2" name="__codelineno-74-2" href="#__codelineno-74-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-74-3" name="__codelineno-74-3" href="#__codelineno-74-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">EndsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsOn</span><span class="p">)),</span>
-<a id="__codelineno-74-4" name="__codelineno-74-4" href="#__codelineno-74-4"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-75-1" name="__codelineno-75-1" href="#__codelineno-75-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">StartsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">EndsOn</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">Date</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-75-2" name="__codelineno-75-2" href="#__codelineno-75-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-75-3" name="__codelineno-75-3" href="#__codelineno-75-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">EndsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsOn</span><span class="p">)),</span>
+<a id="__codelineno-75-4" name="__codelineno-75-4" href="#__codelineno-75-4"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4767,8 +4783,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-75-1" name="__codelineno-75-1" href="#__codelineno-75-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">launch</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"2026-01-01"</span>
-<a id="__codelineno-75-2" name="__codelineno-75-2" href="#__codelineno-75-2"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="nx">launch</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-76-1" name="__codelineno-76-1" href="#__codelineno-76-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">launch</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"2026-01-01"</span>
+<a id="__codelineno-76-2" name="__codelineno-76-2" href="#__codelineno-76-2"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="nx">launch</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4777,7 +4793,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-76-1" name="__codelineno-76-1" href="#__codelineno-76-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">DateFormat</span><span class="p">(</span><span class="s">"2006-01-02"</span><span class="p">,</span><span class="w"> </span><span class="s">"unknown"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-77-1" name="__codelineno-77-1" href="#__codelineno-77-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">DateFormat</span><span class="p">(</span><span class="s">"2006-01-02"</span><span class="p">,</span><span class="w"> </span><span class="s">"unknown"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4786,7 +4802,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-77-1" name="__codelineno-77-1" href="#__codelineno-77-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">DateFormat</span><span class="p">(</span><span class="s">"Y-m-d 15:04"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-78-1" name="__codelineno-78-1" href="#__codelineno-78-1"></a><span class="nx">rule</span><span class="p">.</span><span class="nx">DateFormat</span><span class="p">(</span><span class="s">"Y-m-d 15:04"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4795,9 +4811,9 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-78-1" name="__codelineno-78-1" href="#__codelineno-78-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-78-2" name="__codelineno-78-2" href="#__codelineno-78-2"></a><span class="nx">items</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>
-<a id="__codelineno-78-3" name="__codelineno-78-3" href="#__codelineno-78-3"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">,</span><span class="w"> </span><span class="nx">items</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-79-1" name="__codelineno-79-1" href="#__codelineno-79-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-79-2" name="__codelineno-79-2" href="#__codelineno-79-2"></a><span class="nx">items</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>
+<a id="__codelineno-79-3" name="__codelineno-79-3" href="#__codelineno-79-3"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">,</span><span class="w"> </span><span class="nx">items</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -4806,12 +4822,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-79-1" name="__codelineno-79-1" href="#__codelineno-79-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-79-2" name="__codelineno-79-2" href="#__codelineno-79-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-79-3" name="__codelineno-79-3" href="#__codelineno-79-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">,</span>
-<a id="__codelineno-79-4" name="__codelineno-79-4" href="#__codelineno-79-4"></a><span class="w">        </span><span class="nx">rule</span><span class="p">.</span><span class="nx">When</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">))),</span>
-<a id="__codelineno-79-5" name="__codelineno-79-5" href="#__codelineno-79-5"></a><span class="w">    </span><span class="p">),</span>
-<a id="__codelineno-79-6" name="__codelineno-79-6" href="#__codelineno-79-6"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-80-1" name="__codelineno-80-1" href="#__codelineno-80-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Title</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-80-2" name="__codelineno-80-2" href="#__codelineno-80-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-80-3" name="__codelineno-80-3" href="#__codelineno-80-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">,</span>
+<a id="__codelineno-80-4" name="__codelineno-80-4" href="#__codelineno-80-4"></a><span class="w">        </span><span class="nx">rule</span><span class="p">.</span><span class="nx">When</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">))),</span>
+<a id="__codelineno-80-5" name="__codelineno-80-5" href="#__codelineno-80-5"></a><span class="w">    </span><span class="p">),</span>
+<a id="__codelineno-80-6" name="__codelineno-80-6" href="#__codelineno-80-6"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4820,10 +4836,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-80-1" name="__codelineno-80-1" href="#__codelineno-80-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">TagIDs</span><span class="w"> </span><span class="p">[]</span><span class="kt">int64</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-80-2" name="__codelineno-80-2" href="#__codelineno-80-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-80-3" name="__codelineno-80-3" href="#__codelineno-80-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">TagIDs</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">model</span><span class="p">.</span><span class="nx">Exists</span><span class="p">[</span><span class="nx">Tag</span><span class="p">]())),</span>
-<a id="__codelineno-80-4" name="__codelineno-80-4" href="#__codelineno-80-4"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-81-1" name="__codelineno-81-1" href="#__codelineno-81-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">TagIDs</span><span class="w"> </span><span class="p">[]</span><span class="kt">int64</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-81-2" name="__codelineno-81-2" href="#__codelineno-81-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-81-3" name="__codelineno-81-3" href="#__codelineno-81-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">TagIDs</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">model</span><span class="p">.</span><span class="nx">Exists</span><span class="p">[</span><span class="nx">Tag</span><span class="p">]())),</span>
+<a id="__codelineno-81-4" name="__codelineno-81-4" href="#__codelineno-81-4"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4832,8 +4848,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-81-1" name="__codelineno-81-1" href="#__codelineno-81-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Tag</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-81-2" name="__codelineno-81-2" href="#__codelineno-81-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Tag</span><span class="p">,</span><span class="w"> </span><span class="nx">model</span><span class="p">.</span><span class="nx">Exists</span><span class="p">[</span><span class="nx">Tag</span><span class="p">]()))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-82-1" name="__codelineno-82-1" href="#__codelineno-82-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Tag</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-82-2" name="__codelineno-82-2" href="#__codelineno-82-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Tag</span><span class="p">,</span><span class="w"> </span><span class="nx">model</span><span class="p">.</span><span class="nx">Exists</span><span class="p">[</span><span class="nx">Tag</span><span class="p">]()))</span>
 </code></pre></div>
 
 </td>
@@ -4842,14 +4858,14 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-82-1" name="__codelineno-82-1" href="#__codelineno-82-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Codes</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span>
-<a id="__codelineno-82-2" name="__codelineno-82-2" href="#__codelineno-82-2"></a>
-<a id="__codelineno-82-3" name="__codelineno-82-3" href="#__codelineno-82-3"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">Codes</span><span class="p">)</span><span class="w"> </span><span class="nx">Value</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nx">driver</span><span class="p">.</span><span class="nx">Value</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-82-4" name="__codelineno-82-4" href="#__codelineno-82-4"></a>
-<a id="__codelineno-82-5" name="__codelineno-82-5" href="#__codelineno-82-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Codes</span><span class="w"> </span><span class="nx">Codes</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-82-6" name="__codelineno-82-6" href="#__codelineno-82-6"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-82-7" name="__codelineno-82-7" href="#__codelineno-82-7"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Codes</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Exists</span><span class="p">(</span><span class="s">"products"</span><span class="p">,</span><span class="w"> </span><span class="s">"codes"</span><span class="p">)),</span>
-<a id="__codelineno-82-8" name="__codelineno-82-8" href="#__codelineno-82-8"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-83-1" name="__codelineno-83-1" href="#__codelineno-83-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Codes</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span>
+<a id="__codelineno-83-2" name="__codelineno-83-2" href="#__codelineno-83-2"></a>
+<a id="__codelineno-83-3" name="__codelineno-83-3" href="#__codelineno-83-3"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">Codes</span><span class="p">)</span><span class="w"> </span><span class="nx">Value</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nx">driver</span><span class="p">.</span><span class="nx">Value</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-83-4" name="__codelineno-83-4" href="#__codelineno-83-4"></a>
+<a id="__codelineno-83-5" name="__codelineno-83-5" href="#__codelineno-83-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Codes</span><span class="w"> </span><span class="nx">Codes</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-83-6" name="__codelineno-83-6" href="#__codelineno-83-6"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-83-7" name="__codelineno-83-7" href="#__codelineno-83-7"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Codes</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Exists</span><span class="p">(</span><span class="s">"products"</span><span class="p">,</span><span class="w"> </span><span class="s">"codes"</span><span class="p">)),</span>
+<a id="__codelineno-83-8" name="__codelineno-83-8" href="#__codelineno-83-8"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4858,10 +4874,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-83-1" name="__codelineno-83-1" href="#__codelineno-83-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-83-2" name="__codelineno-83-2" href="#__codelineno-83-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-83-3" name="__codelineno-83-3" href="#__codelineno-83-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Tags</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Distinct</span><span class="p">)),</span>
-<a id="__codelineno-83-4" name="__codelineno-83-4" href="#__codelineno-83-4"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-84-1" name="__codelineno-84-1" href="#__codelineno-84-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-84-2" name="__codelineno-84-2" href="#__codelineno-84-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-84-3" name="__codelineno-84-3" href="#__codelineno-84-3"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Tags</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Distinct</span><span class="p">)),</span>
+<a id="__codelineno-84-4" name="__codelineno-84-4" href="#__codelineno-84-4"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4870,8 +4886,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-84-1" name="__codelineno-84-1" href="#__codelineno-84-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">File</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-84-2" name="__codelineno-84-2" href="#__codelineno-84-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">File</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Image</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-85-1" name="__codelineno-85-1" href="#__codelineno-85-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">File</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-85-2" name="__codelineno-85-2" href="#__codelineno-85-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">File</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Image</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -4880,10 +4896,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-85-1" name="__codelineno-85-1" href="#__codelineno-85-1"></a><span class="nx">image</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Image</span>
-<a id="__codelineno-85-2" name="__codelineno-85-2" href="#__codelineno-85-2"></a>
-<a id="__codelineno-85-3" name="__codelineno-85-3" href="#__codelineno-85-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Photos</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Upload</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-85-4" name="__codelineno-85-4" href="#__codelineno-85-4"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Photos</span><span class="p">,</span><span class="w"> </span><span class="nx">image</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-86-1" name="__codelineno-86-1" href="#__codelineno-86-1"></a><span class="nx">image</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Image</span>
+<a id="__codelineno-86-2" name="__codelineno-86-2" href="#__codelineno-86-2"></a>
+<a id="__codelineno-86-3" name="__codelineno-86-3" href="#__codelineno-86-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Photos</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Upload</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-86-4" name="__codelineno-86-4" href="#__codelineno-86-4"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Photos</span><span class="p">,</span><span class="w"> </span><span class="nx">image</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -4892,13 +4908,13 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-86-1" name="__codelineno-86-1" href="#__codelineno-86-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-86-2" name="__codelineno-86-2" href="#__codelineno-86-2"></a><span class="w">    </span><span class="nx">StartsAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
-<a id="__codelineno-86-3" name="__codelineno-86-3" href="#__codelineno-86-3"></a><span class="w">    </span><span class="nx">EndsOn</span><span class="w">   </span><span class="kt">string</span>
-<a id="__codelineno-86-4" name="__codelineno-86-4" href="#__codelineno-86-4"></a><span class="p">}</span>
-<a id="__codelineno-86-5" name="__codelineno-86-5" href="#__codelineno-86-5"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-86-6" name="__codelineno-86-6" href="#__codelineno-86-6"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">EndsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsAt</span><span class="p">)),</span>
-<a id="__codelineno-86-7" name="__codelineno-86-7" href="#__codelineno-86-7"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-87-1" name="__codelineno-87-1" href="#__codelineno-87-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-87-2" name="__codelineno-87-2" href="#__codelineno-87-2"></a><span class="w">    </span><span class="nx">StartsAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<a id="__codelineno-87-3" name="__codelineno-87-3" href="#__codelineno-87-3"></a><span class="w">    </span><span class="nx">EndsOn</span><span class="w">   </span><span class="kt">string</span>
+<a id="__codelineno-87-4" name="__codelineno-87-4" href="#__codelineno-87-4"></a><span class="p">}</span>
+<a id="__codelineno-87-5" name="__codelineno-87-5" href="#__codelineno-87-5"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-87-6" name="__codelineno-87-6" href="#__codelineno-87-6"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">EndsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsAt</span><span class="p">)),</span>
+<a id="__codelineno-87-7" name="__codelineno-87-7" href="#__codelineno-87-7"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4907,8 +4923,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-87-1" name="__codelineno-87-1" href="#__codelineno-87-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">StartsOn</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-87-2" name="__codelineno-87-2" href="#__codelineno-87-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Date</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-88-1" name="__codelineno-88-1" href="#__codelineno-88-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">StartsOn</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-88-2" name="__codelineno-88-2" href="#__codelineno-88-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Date</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -4917,11 +4933,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-88-1" name="__codelineno-88-1" href="#__codelineno-88-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">StartsOn</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">Date</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-88-2" name="__codelineno-88-2" href="#__codelineno-88-2"></a><span class="kd">var</span><span class="w"> </span><span class="nx">launch</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">()</span>
-<a id="__codelineno-88-3" name="__codelineno-88-3" href="#__codelineno-88-3"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-88-4" name="__codelineno-88-4" href="#__codelineno-88-4"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="nx">launch</span><span class="p">)),</span>
-<a id="__codelineno-88-5" name="__codelineno-88-5" href="#__codelineno-88-5"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-89-1" name="__codelineno-89-1" href="#__codelineno-89-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">StartsOn</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">Date</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-89-2" name="__codelineno-89-2" href="#__codelineno-89-2"></a><span class="kd">var</span><span class="w"> </span><span class="nx">launch</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">()</span>
+<a id="__codelineno-89-3" name="__codelineno-89-3" href="#__codelineno-89-3"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-89-4" name="__codelineno-89-4" href="#__codelineno-89-4"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">StartsOn</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">After</span><span class="p">(</span><span class="nx">launch</span><span class="p">)),</span>
+<a id="__codelineno-89-5" name="__codelineno-89-5" href="#__codelineno-89-5"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4930,13 +4946,13 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-89-1" name="__codelineno-89-1" href="#__codelineno-89-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-89-2" name="__codelineno-89-2" href="#__codelineno-89-2"></a><span class="w">    </span><span class="nx">Limit</span><span class="w"> </span><span class="kt">any</span>
-<a id="__codelineno-89-3" name="__codelineno-89-3" href="#__codelineno-89-3"></a><span class="w">    </span><span class="nx">Count</span><span class="w"> </span><span class="kt">int</span>
-<a id="__codelineno-89-4" name="__codelineno-89-4" href="#__codelineno-89-4"></a><span class="p">}</span>
-<a id="__codelineno-89-5" name="__codelineno-89-5" href="#__codelineno-89-5"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-89-6" name="__codelineno-89-6" href="#__codelineno-89-6"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Limit</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">GT</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Count</span><span class="p">)),</span>
-<a id="__codelineno-89-7" name="__codelineno-89-7" href="#__codelineno-89-7"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-90-1" name="__codelineno-90-1" href="#__codelineno-90-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-90-2" name="__codelineno-90-2" href="#__codelineno-90-2"></a><span class="w">    </span><span class="nx">Limit</span><span class="w"> </span><span class="kt">any</span>
+<a id="__codelineno-90-3" name="__codelineno-90-3" href="#__codelineno-90-3"></a><span class="w">    </span><span class="nx">Count</span><span class="w"> </span><span class="kt">int</span>
+<a id="__codelineno-90-4" name="__codelineno-90-4" href="#__codelineno-90-4"></a><span class="p">}</span>
+<a id="__codelineno-90-5" name="__codelineno-90-5" href="#__codelineno-90-5"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-90-6" name="__codelineno-90-6" href="#__codelineno-90-6"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Limit</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">GT</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Count</span><span class="p">)),</span>
+<a id="__codelineno-90-7" name="__codelineno-90-7" href="#__codelineno-90-7"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4945,10 +4961,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-90-1" name="__codelineno-90-1" href="#__codelineno-90-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Address</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">City</span><span class="p">,</span><span class="w"> </span><span class="nx">Street</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-90-2" name="__codelineno-90-2" href="#__codelineno-90-2"></a>
-<a id="__codelineno-90-3" name="__codelineno-90-3" href="#__codelineno-90-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Shipping</span><span class="w"> </span><span class="nx">Address</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-90-4" name="__codelineno-90-4" href="#__codelineno-90-4"></a><span class="nx">r</span><span class="p">.</span><span class="nx">ValidateInto</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Shipping</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Min</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-91-1" name="__codelineno-91-1" href="#__codelineno-91-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Address</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">City</span><span class="p">,</span><span class="w"> </span><span class="nx">Street</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-91-2" name="__codelineno-91-2" href="#__codelineno-91-2"></a>
+<a id="__codelineno-91-3" name="__codelineno-91-3" href="#__codelineno-91-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Shipping</span><span class="w"> </span><span class="nx">Address</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-91-4" name="__codelineno-91-4" href="#__codelineno-91-4"></a><span class="nx">r</span><span class="p">.</span><span class="nx">ValidateInto</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Shipping</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Min</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span>
 </code></pre></div>
 
 </td>
@@ -4957,15 +4973,15 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-91-1" name="__codelineno-91-1" href="#__codelineno-91-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreOrder</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-91-2" name="__codelineno-91-2" href="#__codelineno-91-2"></a><span class="w">    </span><span class="nx">Shipping</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">City</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-91-3" name="__codelineno-91-3" href="#__codelineno-91-3"></a><span class="p">}</span>
-<a id="__codelineno-91-4" name="__codelineno-91-4" href="#__codelineno-91-4"></a>
-<a id="__codelineno-91-5" name="__codelineno-91-5" href="#__codelineno-91-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="nx">StoreOrder</span>
-<a id="__codelineno-91-6" name="__codelineno-91-6" href="#__codelineno-91-6"></a><span class="nx">shipping</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Shipping</span>
-<a id="__codelineno-91-7" name="__codelineno-91-7" href="#__codelineno-91-7"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-91-8" name="__codelineno-91-8" href="#__codelineno-91-8"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">shipping</span><span class="p">.</span><span class="nx">City</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">),</span>
-<a id="__codelineno-91-9" name="__codelineno-91-9" href="#__codelineno-91-9"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-92-1" name="__codelineno-92-1" href="#__codelineno-92-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StoreOrder</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-92-2" name="__codelineno-92-2" href="#__codelineno-92-2"></a><span class="w">    </span><span class="nx">Shipping</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">City</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-92-3" name="__codelineno-92-3" href="#__codelineno-92-3"></a><span class="p">}</span>
+<a id="__codelineno-92-4" name="__codelineno-92-4" href="#__codelineno-92-4"></a>
+<a id="__codelineno-92-5" name="__codelineno-92-5" href="#__codelineno-92-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="nx">StoreOrder</span>
+<a id="__codelineno-92-6" name="__codelineno-92-6" href="#__codelineno-92-6"></a><span class="nx">shipping</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Shipping</span>
+<a id="__codelineno-92-7" name="__codelineno-92-7" href="#__codelineno-92-7"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-92-8" name="__codelineno-92-8" href="#__codelineno-92-8"></a><span class="w">    </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">shipping</span><span class="p">.</span><span class="nx">City</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">),</span>
+<a id="__codelineno-92-9" name="__codelineno-92-9" href="#__codelineno-92-9"></a><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -4974,11 +4990,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-92-1" name="__codelineno-92-1" href="#__codelineno-92-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">rules</span><span class="p">(</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">other</span><span class="w"> </span><span class="o">*</span><span class="nx">StoreProduct</span><span class="p">)</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-92-2" name="__codelineno-92-2" href="#__codelineno-92-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">form</span><span class="p">,</span>
-<a id="__codelineno-92-3" name="__codelineno-92-3" href="#__codelineno-92-3"></a><span class="w">        </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">other</span><span class="p">.</span><span class="nx">SKU</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">),</span>
-<a id="__codelineno-92-4" name="__codelineno-92-4" href="#__codelineno-92-4"></a><span class="w">    </span><span class="p">)</span>
-<a id="__codelineno-92-5" name="__codelineno-92-5" href="#__codelineno-92-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-93-1" name="__codelineno-93-1" href="#__codelineno-93-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">rules</span><span class="p">(</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">other</span><span class="w"> </span><span class="o">*</span><span class="nx">StoreProduct</span><span class="p">)</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-93-2" name="__codelineno-93-2" href="#__codelineno-93-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">form</span><span class="p">,</span>
+<a id="__codelineno-93-3" name="__codelineno-93-3" href="#__codelineno-93-3"></a><span class="w">        </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">other</span><span class="p">.</span><span class="nx">SKU</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">),</span>
+<a id="__codelineno-93-4" name="__codelineno-93-4" href="#__codelineno-93-4"></a><span class="w">    </span><span class="p">)</span>
+<a id="__codelineno-93-5" name="__codelineno-93-5" href="#__codelineno-93-5"></a><span class="p">}</span>
 </code></pre></div>
 
 </td>
@@ -4987,8 +5003,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-93-1" name="__codelineno-93-1" href="#__codelineno-93-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-93-2" name="__codelineno-93-2" href="#__codelineno-93-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Tags</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-94-1" name="__codelineno-94-1" href="#__codelineno-94-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Tags</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-94-2" name="__codelineno-94-2" href="#__codelineno-94-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Tags</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Required</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -4997,16 +5013,16 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-94-1" name="__codelineno-94-1" href="#__codelineno-94-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StorePage</span><span class="p">[</span><span class="nx">T</span><span class="w"> </span><span class="kt">any</span><span class="p">]</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-94-2" name="__codelineno-94-2" href="#__codelineno-94-2"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="kt">int</span>
-<a id="__codelineno-94-3" name="__codelineno-94-3" href="#__codelineno-94-3"></a><span class="w">    </span><span class="nx">Items</span><span class="w"> </span><span class="p">[]</span><span class="nx">T</span>
-<a id="__codelineno-94-4" name="__codelineno-94-4" href="#__codelineno-94-4"></a><span class="p">}</span>
-<a id="__codelineno-94-5" name="__codelineno-94-5" href="#__codelineno-94-5"></a>
-<a id="__codelineno-94-6" name="__codelineno-94-6" href="#__codelineno-94-6"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">StorePage</span><span class="p">[</span><span class="nx">T</span><span class="p">])</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-94-7" name="__codelineno-94-7" href="#__codelineno-94-7"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">f</span><span class="p">,</span>
-<a id="__codelineno-94-8" name="__codelineno-94-8" href="#__codelineno-94-8"></a><span class="w">        </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">f</span><span class="p">.</span><span class="nx">Total</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">))),</span>
-<a id="__codelineno-94-9" name="__codelineno-94-9" href="#__codelineno-94-9"></a><span class="w">    </span><span class="p">)</span>
-<a id="__codelineno-94-10" name="__codelineno-94-10" href="#__codelineno-94-10"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-95-1" name="__codelineno-95-1" href="#__codelineno-95-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">StorePage</span><span class="p">[</span><span class="nx">T</span><span class="w"> </span><span class="kt">any</span><span class="p">]</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-95-2" name="__codelineno-95-2" href="#__codelineno-95-2"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="kt">int</span>
+<a id="__codelineno-95-3" name="__codelineno-95-3" href="#__codelineno-95-3"></a><span class="w">    </span><span class="nx">Items</span><span class="w"> </span><span class="p">[]</span><span class="nx">T</span>
+<a id="__codelineno-95-4" name="__codelineno-95-4" href="#__codelineno-95-4"></a><span class="p">}</span>
+<a id="__codelineno-95-5" name="__codelineno-95-5" href="#__codelineno-95-5"></a>
+<a id="__codelineno-95-6" name="__codelineno-95-6" href="#__codelineno-95-6"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">StorePage</span><span class="p">[</span><span class="nx">T</span><span class="p">])</span><span class="w"> </span><span class="nx">Rules</span><span class="p">()</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rules</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-95-7" name="__codelineno-95-7" href="#__codelineno-95-7"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">f</span><span class="p">,</span>
+<a id="__codelineno-95-8" name="__codelineno-95-8" href="#__codelineno-95-8"></a><span class="w">        </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">f</span><span class="p">.</span><span class="nx">Total</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Each</span><span class="p">(</span><span class="nx">rule</span><span class="p">.</span><span class="nx">Max</span><span class="p">(</span><span class="mi">10</span><span class="p">))),</span>
+<a id="__codelineno-95-9" name="__codelineno-95-9" href="#__codelineno-95-9"></a><span class="w">    </span><span class="p">)</span>
+<a id="__codelineno-95-10" name="__codelineno-95-10" href="#__codelineno-95-10"></a><span class="p">}</span>
 </code></pre></div>
 
 </td>
@@ -5015,8 +5031,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-95-1" name="__codelineno-95-1" href="#__codelineno-95-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Address</span><span class="w"> </span><span class="nx">netip</span><span class="p">.</span><span class="nx">Addr</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-95-2" name="__codelineno-95-2" href="#__codelineno-95-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Address</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">IP</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-96-1" name="__codelineno-96-1" href="#__codelineno-96-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Address</span><span class="w"> </span><span class="nx">netip</span><span class="p">.</span><span class="nx">Addr</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-96-2" name="__codelineno-96-2" href="#__codelineno-96-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Address</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">IP</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -5025,10 +5041,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-96-1" name="__codelineno-96-1" href="#__codelineno-96-1"></a><span class="nx">check</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">low</span><span class="p">,</span><span class="w"> </span><span class="nx">high</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Check</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-96-2" name="__codelineno-96-2" href="#__codelineno-96-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Between</span><span class="p">(</span><span class="nx">low</span><span class="p">,</span><span class="w"> </span><span class="nx">high</span><span class="p">)</span>
-<a id="__codelineno-96-3" name="__codelineno-96-3" href="#__codelineno-96-3"></a><span class="p">}</span>
-<a id="__codelineno-96-4" name="__codelineno-96-4" href="#__codelineno-96-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">check</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-97-1" name="__codelineno-97-1" href="#__codelineno-97-1"></a><span class="nx">check</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">low</span><span class="p">,</span><span class="w"> </span><span class="nx">high</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Check</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-97-2" name="__codelineno-97-2" href="#__codelineno-97-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Between</span><span class="p">(</span><span class="nx">low</span><span class="p">,</span><span class="w"> </span><span class="nx">high</span><span class="p">)</span>
+<a id="__codelineno-97-3" name="__codelineno-97-3" href="#__codelineno-97-3"></a><span class="p">}</span>
+<a id="__codelineno-97-4" name="__codelineno-97-4" href="#__codelineno-97-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">check</span>
 </code></pre></div>
 
 </td>
@@ -5037,9 +5053,9 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-97-1" name="__codelineno-97-1" href="#__codelineno-97-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Terms</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-97-2" name="__codelineno-97-2" href="#__codelineno-97-2"></a><span class="kd">var</span><span class="w"> </span><span class="nx">agree</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">MustAgree</span><span class="p">{}</span>
-<a id="__codelineno-97-3" name="__codelineno-97-3" href="#__codelineno-97-3"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Terms</span><span class="p">,</span><span class="w"> </span><span class="nx">agree</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-98-1" name="__codelineno-98-1" href="#__codelineno-98-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Terms</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-98-2" name="__codelineno-98-2" href="#__codelineno-98-2"></a><span class="kd">var</span><span class="w"> </span><span class="nx">agree</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Rule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">MustAgree</span><span class="p">{}</span>
+<a id="__codelineno-98-3" name="__codelineno-98-3" href="#__codelineno-98-3"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Terms</span><span class="p">,</span><span class="w"> </span><span class="nx">agree</span><span class="p">))</span>
 </code></pre></div>
 
 </td>
@@ -5048,8 +5064,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-98-1" name="__codelineno-98-1" href="#__codelineno-98-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Code</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-98-2" name="__codelineno-98-2" href="#__codelineno-98-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Code</span><span class="p">,</span><span class="w"> </span><span class="nx">KnownCode</span><span class="p">{}))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-99-1" name="__codelineno-99-1" href="#__codelineno-99-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">form</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Code</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-99-2" name="__codelineno-99-2" href="#__codelineno-99-2"></a><span class="nx">validation</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">rule</span><span class="p">.</span><span class="nx">Field</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">form</span><span class="p">.</span><span class="nx">Code</span><span class="p">,</span><span class="w"> </span><span class="nx">KnownCode</span><span class="p">{}))</span>
 </code></pre></div>
 
 </td>

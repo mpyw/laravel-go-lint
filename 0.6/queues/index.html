@@ -2409,7 +2409,7 @@
 <p>A Go value has only the methods with a value receiver, and a pointer has them all. The queue reads the methods of what it is given, so <code>jobs.SendMail{}</code> lacks each method of <code>func (j *SendMail)</code>. The compiler says nothing, since a job is an <code>any</code>.</p>
 <h4 id="a-job-that-the-queue-cant-run">A job that the queue can't run<a class="headerlink" href="#a-job-that-the-queue-cant-run" title="Permanent link">&para;</a></h4>
 <p>What the framework says depends on <code>laravel.Options.Jobs</code>. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.</p>
-<p>Two fixes are right for a <code>Handle</code> with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list <code>&amp;jobs.SendMail{}</code>, and dispatch one. It is no fix for the job of <code>laravel.ListenQueued</code>, as <a href="#a-method-that-the-queue-cant-use">explained below</a>.</p>
+<p>Two fixes are right for a <code>Handle</code> with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list <code>&amp;jobs.SendMail{}</code>, and dispatch one. When a list that the package can see has the pointer already, the report says only <code>dispatch a *jobs.SendMail</code>. It is no fix for the job of <code>laravel.ListenQueued</code>, as <a href="#a-method-that-the-queue-cant-use">explained below</a>.</p>
 <p>A type whose <code>Handle</code> takes a <code>*workflow.Run</code> is a workflow. When you meant a job, declare the method as <code>Handle(ctx context.Context) error</code>.</p>
 <table>
 <thead>
@@ -3399,7 +3399,7 @@
 </table>
 
 <p>List the new callback in <code>laravel.Options.Jobs</code> too. A job can't have a <code>Catch</code> method beside its <code>Handle</code>: such a type stops the boot. A chain's <code>Then</code> is no place for a callback: it takes jobs, which run when all before them have succeeded.</p>
-<p>A callback whose method for the place has a pointer receiver fails each dispatch too, and the report says so in the analyzer's own words, with the fixes of a <a href="#a-method-that-the-queue-cant-use">method that the queue can't use</a>.</p>
+<p>A callback whose method for the place has a pointer receiver or another signature fails each dispatch too, and the report says so in the analyzer's own words, with the fixes of a <a href="#a-method-that-the-queue-cant-use">method that the queue can't use</a>.</p>
 <h4 id="a-chain-or-a-batch-where-the-queue-takes-none">A chain or a batch where the queue takes none<a class="headerlink" href="#a-chain-or-a-batch-where-the-queue-takes-none" title="Permanent link">&para;</a></h4>
 <p>A chain holds jobs and batches, and a batch holds jobs and chains. The queue refuses the others with an error, which the report gives, with a hint in parentheses where the words don't show the fix.</p>
 <p><code>Dispatch</code> returns the error at once. A running job that adds a chain or a batch with <code>AddToBatch</code>, <code>PrependToChain</code>, or <code>AppendToChain</code> gets none. The job does its work, then fails, and does the work again on the next try.</p>
