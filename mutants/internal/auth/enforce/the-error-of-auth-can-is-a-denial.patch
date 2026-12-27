@@ -3,11 +3,11 @@ the error of auth.Can is a denial
 Check: go test -count=1 ./authresult
 
 diff --git a/internal/auth/enforce/enforce.go b/internal/auth/enforce/enforce.go
-index 4b0ae36e29c5..9be3222b7b32 100644
+index c43993b..0b95c48 100644
 --- a/internal/auth/enforce/enforce.go
 +++ b/internal/auth/enforce/enforce.go
-@@ -115,7 +115,7 @@
- 			case !ok:
+@@ -128,7 +128,7 @@ func Run(pass *analysis.Pass) {
+ 			case !ok, attempted(pass.TypesInfo, stack, call):
  			case d.whole:
  				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 -			case c.outcome == answers:

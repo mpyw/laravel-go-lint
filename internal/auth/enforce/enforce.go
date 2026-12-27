@@ -125,7 +125,7 @@ func Run(pass *analysis.Pass) {
 			}
 			c, ok := checkOf(pass.TypesInfo, call)
 			switch {
-			case !ok:
+			case !ok, attempted(pass.TypesInfo, stack, call):
 			case d.whole:
 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 			case c.outcome == answers:
