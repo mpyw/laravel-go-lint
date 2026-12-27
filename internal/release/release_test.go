@@ -2,7 +2,6 @@ package release
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -30,33 +29,45 @@ func TestMirroredIsTheVersionOfGoMod(t *testing.T) {
 	}
 }
 
-// TestNotice runs in a project whose version a replace gives. The go command finds it in the
-// module cache, or gives none.
+// TestNotice runs in a project whose version a replace gives. A folder is the proxy that the go
+// command asks for it.
 func TestNotice(t *testing.T) {
-	dir := t.TempDir()
-	mod := func(replace string) {
+	proxy, dir := t.TempDir(), t.TempDir()
+	write := func(path, text string) {
 		t.Helper()
-		text := "module example.com/a\n\ngo 1.27.0\n\nrequire go.laravel.com v0.6.0\n\nreplace go.laravel.com => " + replace + "\n"
-		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(text), 0o600); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	framework, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "go.laravel.com").Output()
-	if err != nil {
-		t.Fatal(err)
+	for _, version := range []string{"v0.4.0", "v0.6.0", mirrored} {
+		write(filepath.Join(proxy, framework, "@v", version+".mod"), "module "+framework+"\n")
+		write(filepath.Join(proxy, framework, "@v", version+".info"), `{"Version":"`+version+`"}`)
 	}
+	write(filepath.Join(dir, "framework", "go.mod"), "module "+framework+"\n")
+	t.Setenv("GOPROXY", "file://"+filepath.ToSlash(proxy))
+	t.Setenv("GOMODCACHE", t.TempDir())
+	t.Setenv("GOFLAGS", "-mod=mod -modcacherw")
+	t.Setenv("GONOSUMDB", "*")
 	t.Chdir(dir)
-	mod("go.laravel.com " + mirrored)
-	if got := Notice([]string{"./..."}); got != "" {
-		t.Errorf("a project that replaces the framework with ours gets %q", got)
-	}
-	mod(string(framework[:len(framework)-1]))
-	if got := Notice([]string{"./..."}); got != "" {
-		t.Errorf("a project that replaces the framework with a folder gets %q", got)
+	for _, c := range []struct {
+		replace, arg string
+		want         bool
+	}{
+		{framework + " v0.4.0", "./...", true},
+		{framework + " v0.4.0", "-V=full", false},
+		{framework + " " + mirrored, "./...", false},
+		{"./framework", "./...", false},
+	} {
+		write("go.mod", "module example.com/a\n\ngo 1.27.0\n\nrequire "+framework+" v0.6.0\n\nreplace "+framework+" => "+c.replace+"\n")
+		if got := Notice([]string{c.arg}); (got != "") != c.want {
+			t.Errorf("a run with %s in a project that replaces the framework with %s gets %q", c.arg, c.replace, got)
+		}
 	}
 }
 
-// TestGoVetGetsNoNotice asks for the version of each package that go vet would run the linter on.
 func TestGoVetGetsNoNotice(t *testing.T) {
 	for _, args := range [][]string{{"-V=full"}, {"-flags"}, {"-model", "/tmp/vet.cfg"}} {
 		if !byVet(args) {
