@@ -3,15 +3,15 @@ each of two middleware of a type has a fix of its own
 Check: go test -count=1 ./middlewarestack
 
 diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
-index 02852346..726ceb7d 100644
+index 24b1aa5..80df1f5 100644
 --- a/internal/app/stack/stack.go
 +++ b/internal/app/stack/stack.go
-@@ -265,7 +265,7 @@ func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
+@@ -305,7 +305,7 @@ func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
  		if first.settings == nil || seen[first.kind] || slices.Contains(own.Types, first.kind) {
  			continue
  		}
 -		seen[first.kind] = true
 +		seen[first.kind] = false
- 		l := Loose{Kind: first.kind, Func: name, Param: fn.Param.Name, Settings: first.settings, Last: first.last, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
+ 		l := Loose{Kind: first.kind, Func: nameOf(fn), Param: fn.Param.Name, Settings: first.settings, Last: first.last, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
  		// Replace puts one middleware in the place of each of its type. So another one that
  		// is stricter, that runs under another condition, or in another stack, would go.

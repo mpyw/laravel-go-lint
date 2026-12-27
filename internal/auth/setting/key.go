@@ -54,7 +54,7 @@ func keyCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	}
 	switch fn.FullName() {
 	case "go.laravel.com/crypt.ParseCipher":
-		name, ok := keyText(pass, call.Args[0])
+		name, ok := variable.Text(pass.TypesInfo, call.Args[0])
 		if ok && !keyMayBeSecret(name) && !slices.ContainsFunc(keyCiphers, func(c struct {
 			name string
 			size int
@@ -72,7 +72,7 @@ func keyCheck(pass *analysis.Pass, call *ast.CallExpr) {
 
 // keyOfNew reports the first key of a call of crypt.New that it refuses (crypt/crypt.go:156-181).
 func keyOfNew(pass *analysis.Pass, call *ast.CallExpr) {
-	key, ok := keyText(pass, call.Args[0])
+	key, ok := variable.Text(pass.TypesInfo, call.Args[0])
 	if !ok {
 		return
 	}
@@ -105,7 +105,7 @@ func keyOfNew(pass *analysis.Pass, call *ast.CallExpr) {
 		return
 	}
 	for i, argument := range call.Args[2:] {
-		previous, ok := keyText(pass, argument)
+		previous, ok := variable.Text(pass.TypesInfo, argument)
 		if !ok {
 			// It may be refused first, with another number.
 			return
@@ -116,19 +116,6 @@ func keyOfNew(pass *analysis.Pass, call *ast.CallExpr) {
 			return
 		}
 	}
-}
-
-// keyText returns the constant string that e is. An empty one counts only when it is written
-// out: code compares a named one with "" before it uses it.
-func keyText(pass *analysis.Pass, e ast.Expr) (string, bool) {
-	value := pass.TypesInfo.Types[e].Value
-	if value == nil || value.Kind() != constant.String {
-		return "", false
-	}
-
-	text := constant.StringVal(value)
-
-	return text, text != "" || variable.Literal(e)
 }
 
 // keyLength returns the number of bytes of a key, or false for one that isn't valid base64

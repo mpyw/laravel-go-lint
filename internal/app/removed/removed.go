@@ -251,3 +251,26 @@ func Functions(pass *analysis.Pass, in *inspector.Inspector) []Function {
 
 	return found
 }
+
+// Repeats reports whether the code inside stack, the nodes around it, may run more than once
+// or at another time, in a loop or in a function.
+func Repeats(stack []ast.Node) bool {
+	return slices.ContainsFunc(stack, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.ForStmt, *ast.RangeStmt, *ast.FuncLit:
+			return true
+		}
+
+		return false
+	})
+}
+
+// Block gives the innermost node of stack that holds statements.
+func Block(stack []ast.Node) ast.Node {
+	for i := len(stack) - 1; ; i-- {
+		switch stack[i].(type) {
+		case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
+			return stack[i]
+		}
+	}
+}

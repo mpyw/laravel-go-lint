@@ -53,7 +53,8 @@ func roundsCheck(pass *analysis.Pass, in inspector.Cursor, call *ast.CallExpr) {
 func roundsOf(info *types.Info, in inspector.Cursor, e ast.Expr) (int64, bool) {
 	e = ast.Unparen(e)
 	if id, ok := e.(*ast.Ident); ok {
-		if e, ok = roundsHeld(info, in, id); !ok {
+		e, ok = variable.Start(info, in, id, func(s *types.Selection) bool { return s.Kind() == types.MethodVal })
+		if !ok || e == nil {
 			return 0, false
 		}
 	}
@@ -74,44 +75,4 @@ func roundsOf(info *types.Info, in inspector.Cursor, e ast.Expr) (int64, bool) {
 	}
 
 	return constant.Int64Val(constant.ToInt(info.Types[value].Value))
-}
-
-// roundsHeld returns the value that the variable named by id is declared with, when the
-// function that declares it does nothing to it but call its methods.
-func roundsHeld(info *types.Info, in inspector.Cursor, id *ast.Ident) (value ast.Expr, ok bool) {
-	v, ok := info.Uses[id].(*types.Var)
-	if !ok || v.Parent() == nil || v.Parent() == v.Pkg().Scope() {
-		return nil, false
-	}
-	// The outermost function around the name declares the variable, or holds the one that
-	// does.
-	function := in
-	for enclosing := range in.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
-		function = enclosing
-	}
-	for c := range function.Preorder((*ast.Ident)(nil)) {
-		other := c.Node().(*ast.Ident)
-		switch {
-		case info.Defs[other] == v:
-			switch parent := c.Parent().Node().(type) {
-			case *ast.AssignStmt:
-				if len(parent.Lhs) == len(parent.Rhs) {
-					_, i := c.ParentEdge()
-					value = parent.Rhs[i]
-				}
-			case *ast.ValueSpec:
-				if len(parent.Names) == len(parent.Values) {
-					_, i := c.ParentEdge()
-					value = parent.Values[i]
-				}
-			}
-		case info.Uses[other] == v:
-			selector, ok := c.Parent().Node().(*ast.SelectorExpr)
-			if !ok || info.Selections[selector].Kind() != types.MethodVal {
-				return nil, false
-			}
-		}
-	}
-
-	return value, value != nil
 }
