@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, authconfig.Analyzer, "example.com/app/auth/guards/...", "example.com/app/auth/session/shared/...", "example.com/app/auth/social/...", "example.com/app/auth/enrolling/...")
+	analysistest.Run(t, dir, authconfig.Analyzer, "example.com/app/auth/guards/...", "example.com/app/auth/session/shared/...", "example.com/app/auth/social/...", "example.com/app/auth/enrolling/...", "example.com/app/auth/lacking/...")
 }
