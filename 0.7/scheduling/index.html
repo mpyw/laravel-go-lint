@@ -1,0 +1,3194 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+      
+      
+      
+        <link rel="canonical" href="https://mpyw.github.io/laravel-go-lint/latest/scheduling/">
+      
+      
+        <link rel="prev" href="../mail/">
+      
+      
+        <link rel="next" href="../queues/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/icon.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Scheduling, ticks, tasks and processes - laravel-go-lint</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/docs-extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+    
+  
+  
+  
+  
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="laravel-go-lint">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Scheduling, ticks, tasks and processes · laravel-go-lint">
+  <meta property="og:description" content="Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+  <meta property="og:image" content="https://mpyw.github.io/laravel-go-lint/latest/assets/social-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="laravel-go-lint — Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+  
+  <meta property="og:url" content="https://mpyw.github.io/laravel-go-lint/latest/scheduling/">
+  
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Scheduling, ticks, tasks and processes · laravel-go-lint">
+  <meta name="twitter:description" content="Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+  <meta name="twitter:image" content="https://mpyw.github.io/laravel-go-lint/latest/assets/social-preview.png">
+  <meta name="twitter:image:alt" content="laravel-go-lint — Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#scheduling-ticks-tasks-and-processes" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="laravel-go-lint" class="md-header__button md-logo" aria-label="laravel-go-lint" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            laravel-go-lint
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Scheduling, ticks, tasks and processes
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mpyw/laravel-go-lint" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpyw/laravel-go-lint
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="laravel-go-lint" class="md-nav__button md-logo" aria-label="laravel-go-lint" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    laravel-go-lint
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mpyw/laravel-go-lint" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpyw/laravel-go-lint
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../what-it-checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What it checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Across the framework
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Across the framework
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dropped-results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dropped results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../json/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Application
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config and feature flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requests and authentication
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Requests and authentication
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../routes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Routes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Middleware and CORS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web requests and responses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and authorization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Data
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../factories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Factories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Values and text
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Values and text
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dates and durations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../localization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Localization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging and tracing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging and tracing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging and tracing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_12" id="__nav_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Console
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_13" >
+        
+          
+          <label class="md-nav__link" for="__nav_13" id="__nav_13_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and cache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Files and cache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache and Redis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_14" >
+        
+          
+          <label class="md-nav__link" for="__nav_14" id="__nav_14_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    External APIs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    External APIs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../http-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_15" >
+        
+          
+          <label class="md-nav__link" for="__nav_15" id="__nav_15_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Events and messages
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_15_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_15">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Events and messages
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Events and broadcasting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail and notifications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_16" id="__nav_16_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work in the background
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_16_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Work in the background
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduling, ticks, tasks and processes
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduling, ticks, tasks and processes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it reports
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it reports">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#schedule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        schedule
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="schedule">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scheduled-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduled tasks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasks-that-never-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasks that never run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasks-due-at-other-times" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasks due at other times
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concurrent-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrent tasks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-it-stays-silent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When it stays silent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../queues/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Queues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../background-work/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Background work
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-is-checked/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it is checked
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it reports
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it reports">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#schedule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        schedule
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="schedule">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scheduled-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduled tasks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasks-that-never-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasks that never run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasks-due-at-other-times" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasks due at other times
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ticks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ticks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concurrent-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrent tasks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-it-stays-silent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When it stays silent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="scheduling-ticks-tasks-and-processes">Scheduling, ticks, tasks and processes<a class="headerlink" href="#scheduling-ticks-tasks-and-processes" title="Permanent link">&para;</a></h1>
+<p>Four things are checked today, by one analyzer. Each report is in the framework's own words, but for a task that <a href="#tasks-that-never-run">never runs or never starts</a>, or <a href="#tasks-due-at-other-times">is due at other times</a>, where the framework says nothing. Where the framework's words don't show the cause, a hint in parentheses follows them.</p>
+<table>
+<thead>
+<tr>
+<th>Analyzer</th>
+<th>Reports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#schedule"><code>schedule</code></a></td>
+<td><a href="#scheduled-tasks">Scheduled tasks</a> of <code>go.laravel.com/schedule</code> whose cron fields, times, or options the framework rejects, <a href="#tasks-that-never-run">tasks that never run</a>, <a href="#tasks-due-at-other-times">tasks due at other times than their chains read</a>, <a href="#ticks"><code>laravel.Tick</code> literals</a> that it rejects, and <a href="#concurrent-tasks">calls of <code>go.laravel.com/task</code></a> that panic for their arguments</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-it-reports">What it reports<a class="headerlink" href="#what-it-reports" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>❌</td>
+<td>The code fails when it runs: a panic, an error, an error response, or a boot that stops</td>
+</tr>
+<tr>
+<td>⚠️</td>
+<td>Nothing fails, but the result is wrong</td>
+</tr>
+</tbody>
+</table>
+<p>Each example is a diff. The code with the <code>-</code> lines has the report, and the code with the <code>+</code> lines has none.</p>
+<h3 id="schedule">schedule<a class="headerlink" href="#schedule" title="Permanent link">&para;</a></h3>
+<h4 id="scheduled-tasks">Scheduled tasks<a class="headerlink" href="#scheduled-tasks" title="Permanent link">&para;</a></h4>
+<p><code>laravel.New</code> runs <code>Schedule.Check</code>, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs.</p>
+<p>It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (<code>Call</code>, <code>Command</code>, <code>Exec</code>, <code>Shell</code>, or <code>Job</code>) through each method chained on it. A schedule function is a function or method shaped <code>func(context.Context, *schedule.Schedule)</code>, as <code>Options.Schedule</code> and <code>Registrar.Schedule</code> take, that never assigns its schedule or takes its address. <code>laravel.New</code> calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: <code>laravel.New</code> calls the function and then <code>Check</code> once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields and the task's options, and reports at the call that wrote the field or option that <code>Check</code> rejects, or that failed.</p>
+<p><code>s</code> is the <code>*schedule.Schedule</code> that the application's <code>Schedule</code> function receives, <code>run</code> a <code>func(context.Context) error</code>, and <code>SendEmails</code> a job. The application registers the command <code>emails:send</code>.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gd">-s.Command("emails:send").Cron("*/5 8-17 * *")</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gi">+s.Command("emails:send").Cron("*/5 8-17 * * *")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "*/5 8-17 * *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gd">-s.Command("emails:send").Cron("0 0 * * 8")</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gi">+s.Command("emails:send").Cron("0 0 * * 7")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "0 0 * * 8": the day of the week "8" isn't from 0 to 7</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="gd">-s.Command("emails:send").Cron("*/0 * * * *")</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="gi">+s.Command("emails:send").Cron("*/5 * * * *")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "*/0 * * * *": the minute step "0" isn't a whole number above zero</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gd">-s.Command("emails:send").Cron("* 17-8 * * *")</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="gi">+s.Command("emails:send").Cron("* 17-23,0-8 * * *")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "* 17-8 * * *": the hour range "17-8" runs backward (to go past 23, write 17-23,0-8)</code>. Every day has these hours. For the nights of some days only, use one task for each part, since the hours after midnight are of the next day</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="gd">-s.Command("emails:send").DailyAt("8am")</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="gi">+s.Command("emails:send").DailyAt("08:00")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the time "8am" isn't a time of day such as 13:00</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="gd">-s.Command("emails:send").Between("08:00", "nine")</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="gi">+s.Command("emails:send").Between("08:00", "09:00")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the time "nine" isn't a time of day such as 13:00</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="gd">-s.Command("emails:send").HourlyAt(60)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="gi">+s.Command("emails:send").HourlyAt(0)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "60 * * * *": the minute "60" isn't from 0 to 59</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="gd">-s.Command("emails:send").HourlyAt(-1)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="gi">+s.Command("emails:send").HourlyAt(59)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "-1 * * * *": the minute "" isn't from 0 to 59 ("-1" is read as a range without a start)</code>. In place of a negative day of the month, use <code>LastDayOfMonth</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="gd">-s.Command("emails:send").MonthlyOn(0, "10:00")</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="gi">+s.Command("emails:send").MonthlyOn(1, "10:00")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "0 10 0 * *": the day of the month "0" isn't from 1 to 31</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="gd">-s.Command("emails:send").TwiceDaily(9, 24)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="gi">+s.Command("emails:send").TwiceDaily(9, 0)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "0 9,24 * * *": the hour "24" isn't from 0 to 23</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="gd">-s.Command("emails:send").Days()</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="gi">+s.Command("emails:send").</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="gi">+   Days(time.Monday, time.Thursday).At("08:00")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "* * * * " needs five fields, such as */5 8-17 * * MON-FRI (give Days a day, such as time.Monday)</code>. For every day, leave <code>Days</code> out</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="gd">-s.Command("emails:send").DaysOfMonth()</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="gi">+s.Command("emails:send").DaysOfMonth(1, 15)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="w"> </span>s.Call("report", run).
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="gd">-   At("nine").</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="gd">-   Cron("* * *")</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="gi">+   At("09:00")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task report: the time "nine" isn't a time of day such as 13:00</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="gd">-s.Call("", run).Hourly()</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="gi">+s.Call("report", run).Hourly()</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task : a function needs a name</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="gd">-s.Call("report", run).SendOutputTo("report.log")</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="gi">+s.Call("report", run)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task report: only commands, programs, and shell commands have output to send to a file: log from a function or job instead</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="gd">-s.Command("emails:send").OnQueue("emails")</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="gi">+s.Command("emails:send")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send: OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="w"> </span>s.Command("emails:send").Hourly()
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="gd">-s.Command("schedule:run").Hourly()</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task schedule:run: the scheduler's commands can't be scheduled</code>. Let the server's cron run <code>schedule:run</code>, and schedule only commands of your own</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="gd">-s.Command(`emails:send "unclosed`)</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="gi">+s.Command(`emails:send "unclosed"`)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task emails:send "unclosed: the command line "emails:send \"unclosed" has an unmatched quote or escape</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="gd">-s.Command("# a comment")</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="gi">+s.Command("emails:send # a comment")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task # a comment: the command line is empty (put the command before the #, which starts a comment)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="gd">-s.Call("report", run).WithoutOverlappingFor(0)</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="gi">+s.Call("report", run).WithoutOverlapping()</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>Only a job runs on a queue. To put work on one, write a job, and schedule it with <code>s.Job</code>.</p>
+<p>The report is <code>Check</code>'s error without its <code>schedule:</code> prefix, but for the hint. The task's name is the one the framework gives it: the name passed to <code>Call</code> or <code>Name</code>, the trimmed command line with its arguments quoted, the program line, the shell script, or <code>%T</code> of the job, such as <code>jobs.Digest</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>Check</code> reports one problem per task: the first method that failed, such as <code>At</code> with a time it can't parse, <code>WithoutOverlappingFor</code> with a lifetime of zero, or <code>Command</code> with a line it can't split, then the task's kind and options, then the first field that doesn't parse, as the last method to write it left it. In the <code>At("nine")</code> example, <code>Cron</code> fails too, but <code>At</code> failed first. <code>HourlyAt(60).Hourly()</code> is not reported: <code>Hourly</code> writes the minute again.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A method that writes a number, such as <code>HourlyAt</code> or <code>MonthlyOn</code>, writes it as text and checks nothing, so <code>Check</code> finds the problem when it parses the fields. <code>Days()</code> and <code>DaysOfMonth()</code> with no arguments leave a field empty, so the expression has four fields.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Before it parses the fields, <code>Check</code> checks the task's kind and options, in this order: a function needs a name, only commands, programs, and shell scripts send output to a file, only jobs take <code>OnQueue</code> and <code>OnConnection</code>, a command can't be one of the scheduler's own, whose first word starts with <code>schedule:</code>, and a command must be one the application registers. The analyzer reports all but the last. It reports a kind check at the call that last wrote the name, the output, or the queue (else the connection), and the scheduler's command at <code>Command</code>. When a command isn't registered, <code>Check</code> fails with <code>the application has no command named</code> before it parses the fields, and the analyzer's report of a field is the problem <code>Check</code> gives once the command is registered.</p>
+</div>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go"><code>testdata/schedule/cron</code></a>. The oracle runs each case on the framework and holds <code>Check</code>'s error to the report.</p>
+<h4 id="tasks-that-never-run">Tasks that never run<a class="headerlink" href="#tasks-that-never-run" title="Permanent link">&para;</a></h4>
+<p>Two mistakes pass <code>Check</code>, so the application boots, and the task does nothing. The reports are in the analyzer's own words.</p>
+<p>A day that no year has, such as February 30, is never due. <code>schedule:list</code> shows that the task has no next run, and nothing else says so. The day of the month and the month must both match, unless the day of the week is restricted too.</p>
+<p><code>Exec</code> takes its first argument as the name of a program, and runs it without a shell. A whole command line is the name of no program, so each run fails. A name may hold a space, so a line is reported only when it has what a name hardly has: an option, a script after its interpreter, a pipe or another character of a shell, a variable such as <code>TZ=UTC</code> at its start, or a tool at its start, such as <code>git</code> or <code>php</code>.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="gd">-s.Call("report", run).YearlyOn(time.February, 30, "00:00")</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="gi">+s.Call("report", run).Cron("0 0 L 2 *")</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>the task report never runs, since no month of the cron expression "0 0 30 2 *" has a day 30 or later</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="gd">-s.Exec("node scripts/report.js").Daily()</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="gi">+s.Exec("node", "scripts/report.js").Daily()</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>this task never starts its program, since Exec takes all of "node scripts/report.js" as its name: write Exec("node", "scripts/report.js")</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="gd">-s.Exec("du -sh . | mail admin").Daily()</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="gi">+s.Shell("du -sh . | mail admin").Daily()</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as its name: call Shell</code></td>
+</tr>
+</tbody>
+</table>
+
+<h4 id="tasks-due-at-other-times">Tasks due at other times<a class="headerlink" href="#tasks-due-at-other-times" title="Permanent link">&para;</a></h4>
+<p>These chains pass <code>Check</code>, and the scheduler follows them. It runs the task at other times than the chain reads, or never, without a word. The reports are in the analyzer's own words.</p>
+<ul>
+<li>A window such as <code>Between</code> is asked at the due minute only, and <code>Daily</code> is due at 00:00.</li>
+<li>Each frequency method writes its fields again, so the last call wins. The report says to call the two the other way round only where the task then runs at the times that both name. After <code>HourlyAt</code>, a method such as <code>Daily</code> has no such order: the task runs once a day, or every hour.</li>
+<li>A task that restricts both the day of the month and the day of the week runs on a day that matches either.</li>
+<li>A method such as <code>Mondays</code> picks a day and no time, so the task runs every minute of that day. Call <code>EveryMinute</code> to say that you mean it.</li>
+</ul>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="gd">-s.Command("emails:send").Daily().Between("08:00", "17:00")</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="gi">+s.Command("emails:send").DailyAt("08:00").Between("08:00", "17:00")</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>the task emails:send never runs, since it is due at 00:00, outside Between("08:00", "17:00"): give it a time inside, such as At("08:00")</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="gd">-s.Command("emails:send").At("08:00").Weekly()</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="gi">+s.Command("emails:send").Weekly().At("08:00")</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>Weekly replaces the time that At gives the task emails:send, since the last call wins: call At after Weekly</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="gd">-s.Command("emails:send").Monthly().Mondays()</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="gi">+s.Command("emails:send").Monthly()</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>the task emails:send runs on the days of Monthly and also on those of Mondays, since cron runs a task when either matches</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="gd">-s.Command("emails:send").Mondays()</span>
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="gi">+s.Command("emails:send").Mondays().At("08:00")</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>the task emails:send runs every minute of every Monday, since Mondays picks no time: add one, such as At("08:00"), or call EveryMinute if you mean each minute</code></td>
+</tr>
+</tbody>
+</table>
+
+<h4 id="ticks">Ticks<a class="headerlink" href="#ticks" title="Permanent link">&para;</a></h4>
+<p><code>laravel.New</code> joins the ticks that packages register with those of <code>Options.Ticks</code>, and a tick it rejects stops the application from booting. The analyzer reads the ticks of:</p>
+<ul>
+<li>a <code>laravel.Options</code> literal that a function returns, or that is given to <code>laravel.New</code> or <code>laravel.Run</code>,</li>
+<li>a call of <code>Registrar.Ticks</code> in a function or method shaped <code>func(*laravel.Registrar) error</code>, as <code>Package.Register</code> and <code>Options.Register</code> are. As in a schedule function, it doesn't read a closure inside one.</li>
+</ul>
+<p>It can't see whether a function that returns options is the application's, whether its caller changes them, or whether a package is installed, so it takes the shape as the sign.</p>
+<p><code>flush</code> is a function.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="w"> </span>func Options() laravel.Options {
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="w"> </span>   return laravel.Options{
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="w"> </span>       Ticks: []laravel.Tick{
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="gd">-           {Every: time.Second, Run: flush},</span>
+<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="gi">+           {Name: "flush", Every: time.Second, Run: flush},</span>
+<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a><span class="w"> </span>       },
+<a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="w"> </span>   }
+<a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the tick "" has no name: give it one, such as flush-view-counts</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="w"> </span>func Options() laravel.Options {
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w"> </span>   return laravel.Options{
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="w"> </span>       Ticks: []laravel.Tick{
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="w"> </span>           {Name: "a", Every: time.Second, Run: flush},
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="gd">-           {Name: "a", Every: time.Minute, Run: flush},</span>
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a><span class="gi">+           {Name: "b", Every: time.Minute, Run: flush},</span>
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a><span class="w"> </span>       },
+<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a><span class="w"> </span>   }
+<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the tick "a" has the name of another tick: give each a name of its own</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="w"> </span>func Options() laravel.Options {
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="w"> </span>   return laravel.Options{
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="w"> </span>       Ticks: []laravel.Tick{
+<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a><span class="gd">-           {Name: "a", Every: time.Second},</span>
+<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a><span class="gi">+           {Name: "a", Every: time.Second, Run: flush},</span>
+<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a><span class="w"> </span>       },
+<a id="__codelineno-29-7" name="__codelineno-29-7" href="#__codelineno-29-7"></a><span class="w"> </span>   }
+<a id="__codelineno-29-8" name="__codelineno-29-8" href="#__codelineno-29-8"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the tick "a" has no Run function</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="w"> </span>func Options() laravel.Options {
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w"> </span>   return laravel.Options{
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w"> </span>       Ticks: []laravel.Tick{
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="gd">-           {Name: "a", Run: flush},</span>
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="gi">+           {Name: "a", Every: time.Second, Run: flush},</span>
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="w"> </span>       },
+<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="w"> </span>   }
+<a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the tick "a" needs an interval longer than zero in Every</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="w"> </span>func Options() laravel.Options {
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w"> </span>   return laravel.Options{
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="w"> </span>       Ticks: []laravel.Tick{
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="w"> </span>           {
+<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="w"> </span>               Name:   "a",
+<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="w"> </span>               Every:  time.Second,
+<a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="gd">-               Jitter: time.Second,</span>
+<a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="gi">+               Jitter: time.Second / 10,</span>
+<a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a><span class="w"> </span>               Run:    flush,
+<a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="w"> </span>           },
+<a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a><span class="w"> </span>       },
+<a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a><span class="w"> </span>   }
+<a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the tick "a" has a jitter of 1s, which must be shorter than its interval of 1s</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="w"> </span>func (Package) Register(app *laravel.Registrar) error {
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="gd">-   app.Ticks(laravel.Tick{Name: "a", Run: flush})</span>
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="gi">+   app.Ticks(laravel.Tick{</span>
+<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a><span class="gi">+       Name: "a", Every: time.Second, Run: flush,</span>
+<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="gi">+   })</span>
+<a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="w"> </span>   return nil
+<a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the tick "a" needs an interval longer than zero in Every</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>The report is <code>laravel.New</code>'s error without its <code>laravel:</code> prefix. It is at the field that is wrong, or at the tick when the tick leaves the field out.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>laravel.New</code> reports one problem per tick, the first in the order of the table: the name, <code>Run</code>, <code>Every</code>, then <code>Jitter</code>. A negative <code>Jitter</code> has the last problem too. The analyzer reports a problem only when it can tell that every check before it passes. A name counts as taken even when its tick has another problem.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Names are compared across the whole application, but the analyzer reads one list at a time: one <code>Options.Ticks</code>, or one call of <code>Registrar.Ticks</code>. It doesn't report a name that two lists share. When a reported tick shares its name with a tick of an earlier list, <code>laravel.New</code> says that first, and the report is what it says once the name is changed.</p>
+</div>
+<h4 id="concurrent-tasks">Concurrent tasks<a class="headerlink" href="#concurrent-tasks" title="Permanent link">&para;</a></h4>
+<p><code>task.Map</code> and <code>task.Each</code> need a limit of at least 1, and <code>task.First</code> needs at least one function.</p>
+<p><code>items</code> is a slice of ints, and <code>double</code>, <code>show</code>, <code>fromCache</code>, and <code>fromDisk</code> are functions.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="gd">-task.Map(ctx, items, 0, double)</span>
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="gi">+task.Map(ctx, items, 5, double)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>task.Map: the limit is 0, but it must be at least 1, such as 5</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="gd">-task.Each(ctx, items, -1, show)</span>
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="gi">+task.Each(ctx, items, 5, show)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>task.Each: the limit is -1, but it must be at least 1, such as 5</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="gd">-task.First[int](ctx)</span>
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="gi">+task.First(ctx, fromCache, fromDisk)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>task.First: pass at least one function</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>The report is the framework's whole panic message. It is at the limit, or at the call of <code>task.First</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Each function checks this before anything else, so the call panics even when <code>items</code> is empty. The analyzer reports it wherever the call is, also in code that never runs, or that recovers from the panic.</p>
+</div>
+<h2 id="when-it-stays-silent">When it stays silent<a class="headerlink" href="#when-it-stays-silent" title="Permanent link">&para;</a></h2>
+<p>On a scheduled task:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">Cron</span><span class="p">(</span><span class="nx">expr</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The expression isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="nx">schedule</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="nx">schedule</span><span class="p">.</span><span class="nx">Config</span><span class="p">{}).</span>
+<a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a><span class="w">    </span><span class="nx">Command</span><span class="p">(</span><span class="s">"emails:send"</span><span class="p">).</span>
+<a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a><span class="w">    </span><span class="nx">Cron</span><span class="p">(</span><span class="s">"0 0 * * 8"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The schedule isn't one a schedule function receives, so nothing shows that <code>laravel.New</code> checks it.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">register</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">schedule</span><span class="p">.</span><span class="nx">Schedule</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a><span class="w">    </span><span class="nx">s</span><span class="p">.</span><span class="nx">Command</span><span class="p">(</span><span class="s">"emails:send"</span><span class="p">).</span><span class="nx">Cron</span><span class="p">(</span><span class="s">"0 0 * * 8"</span><span class="p">)</span>
+<a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The function isn't shaped as a schedule function, so nothing shows that <code>laravel.New</code> checks <code>s</code>.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a><span class="w">    </span><span class="nx">s</span><span class="p">.</span><span class="nx">Command</span><span class="p">(</span><span class="s">"emails:send"</span><span class="p">).</span><span class="nx">Cron</span><span class="p">(</span><span class="s">"0 0 * * 8"</span><span class="p">)</span>
+<a id="__codelineno-39-3" name="__codelineno-39-3" href="#__codelineno-39-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-39-4" name="__codelineno-39-4" href="#__codelineno-39-4"></a><span class="p">})</span>
+</code></pre></div>
+
+</td>
+<td>The chain is in a closure, here the task's run function. <code>Check</code> runs once, before any task runs, so it never sees a task a closure adds later.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">HourlyAt</span><span class="p">(</span><span class="mi">60</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The message names the task, by a name that isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="nx">t</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">)</span>
+<a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a><span class="nx">t</span><span class="p">.</span><span class="nx">HourlyAt</span><span class="p">(</span><span class="mi">60</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The task is in a variable, which other code may configure.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">At</span><span class="p">(</span><span class="nx">at</span><span class="p">).</span><span class="nx">HourlyAt</span><span class="p">(</span><span class="mi">60</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>An earlier time that isn't a constant may fail first, and <code>At</code> may write the minute that <code>HourlyAt</code> overwrites.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Command</span><span class="p">(</span><span class="s">"reports:missing"</span><span class="p">).</span><span class="nx">Hourly</span><span class="p">()</span>
+</code></pre></div>
+
+</td>
+<td><code>Check</code> fails on a command the application doesn't register, which the analyzer can't see.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">SendOutputTo</span><span class="p">(</span><span class="nx">name</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The output isn't a constant, so the analyzer can't tell whether the output check fails, or the checks after it.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">Cron</span><span class="p">(</span><span class="s">"1/9223372036854775807 99 * * *"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The minute's loop passes the largest int and panics with a runtime error, before the hour is read.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Command</span><span class="p">(</span><span class="s">"emails:send"</span><span class="p">).</span><span class="nx">Weekdays</span><span class="p">()</span>
+</code></pre></div>
+
+</td>
+<td><code>Weekdays</code> and <code>Weekends</code> read as a limit on a task that runs each minute.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Command</span><span class="p">(</span><span class="s">"emails:send"</span><span class="p">).</span>
+<a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a><span class="w">    </span><span class="nx">Mondays</span><span class="p">().</span>
+<a id="__codelineno-47-3" name="__codelineno-47-3" href="#__codelineno-47-3"></a><span class="w">    </span><span class="nx">When</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-47-4" name="__codelineno-47-4" href="#__codelineno-47-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Minute</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-47-5" name="__codelineno-47-5" href="#__codelineno-47-5"></a><span class="w">    </span><span class="p">})</span>
+</code></pre></div>
+
+</td>
+<td>A <code>When</code>, a <code>Skip</code>, or a window may pick the minutes.</td>
+</tr>
+</tbody>
+</table>
+
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/unsure.go"><code>unsure.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/receiver.go"><code>receiver.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/later.go"><code>later.go</code></a>, and the kinds and options in <code>Kinds</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go"><code>cron.go</code></a>.</p>
+<p>On a tick, where <code>run</code>, <code>name</code>, <code>every</code>, and <code>more</code> are variables:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Options</span><span class="p">()</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-48-2" name="__codelineno-48-2" href="#__codelineno-48-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-48-3" name="__codelineno-48-3" href="#__codelineno-48-3"></a><span class="w">        </span><span class="nx">Ticks</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{</span>
+<a id="__codelineno-48-4" name="__codelineno-48-4" href="#__codelineno-48-4"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">Every</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">},</span>
+<a id="__codelineno-48-5" name="__codelineno-48-5" href="#__codelineno-48-5"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-48-6" name="__codelineno-48-6" href="#__codelineno-48-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-48-7" name="__codelineno-48-7" href="#__codelineno-48-7"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The message names the tick, by a name that isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Options</span><span class="p">()</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-49-3" name="__codelineno-49-3" href="#__codelineno-49-3"></a><span class="w">        </span><span class="nx">Ticks</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{</span>
+<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">Every</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">,</span><span class="w"> </span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="nx">flush</span><span class="p">},</span>
+<a id="__codelineno-49-5" name="__codelineno-49-5" href="#__codelineno-49-5"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="nx">flush</span><span class="p">},</span>
+<a id="__codelineno-49-6" name="__codelineno-49-6" href="#__codelineno-49-6"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-49-7" name="__codelineno-49-7" href="#__codelineno-49-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-49-8" name="__codelineno-49-8" href="#__codelineno-49-8"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The first tick may be named <code>a</code> too. Then the second's first problem is its name, not its interval.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Options</span><span class="p">()</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-50-3" name="__codelineno-50-3" href="#__codelineno-50-3"></a><span class="w">        </span><span class="nx">Ticks</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{</span>
+<a id="__codelineno-50-4" name="__codelineno-50-4" href="#__codelineno-50-4"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="nx">run</span><span class="p">},</span>
+<a id="__codelineno-50-5" name="__codelineno-50-5" href="#__codelineno-50-5"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-50-6" name="__codelineno-50-6" href="#__codelineno-50-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-50-7" name="__codelineno-50-7" href="#__codelineno-50-7"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td><code>run</code> is a variable, which may be nil. Then the tick's first problem is that it has no <code>Run</code>.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Options</span><span class="p">()</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-51-3" name="__codelineno-51-3" href="#__codelineno-51-3"></a><span class="w">        </span><span class="nx">Ticks</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{</span>
+<a id="__codelineno-51-4" name="__codelineno-51-4" href="#__codelineno-51-4"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="nx">Every</span><span class="p">:</span><span class="w"> </span><span class="nx">every</span><span class="p">,</span><span class="w"> </span><span class="nx">Jitter</span><span class="p">:</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="nx">flush</span><span class="p">},</span>
+<a id="__codelineno-51-5" name="__codelineno-51-5" href="#__codelineno-51-5"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-51-7" name="__codelineno-51-7" href="#__codelineno-51-7"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The interval isn't a constant. When it is zero, that is the first problem.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Options</span><span class="p">()</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a><span class="w">    </span><span class="nx">o</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a><span class="w">        </span><span class="nx">Ticks</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">}},</span>
+<a id="__codelineno-52-4" name="__codelineno-52-4" href="#__codelineno-52-4"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-52-5" name="__codelineno-52-5" href="#__codelineno-52-5"></a><span class="w">    </span><span class="nx">o</span><span class="p">.</span><span class="nx">Ticks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-52-6" name="__codelineno-52-6" href="#__codelineno-52-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">o</span>
+<a id="__codelineno-52-7" name="__codelineno-52-7" href="#__codelineno-52-7"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The options are in a variable, which other code may change before <code>laravel.New</code> gets them. An assignment to <code>Ticks</code> isn't read either.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Options</span><span class="p">()</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-53-3" name="__codelineno-53-3" href="#__codelineno-53-3"></a><span class="w">        </span><span class="nx">Ticks</span><span class="p">:</span><span class="w"> </span><span class="nb">append</span><span class="p">([]</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{</span>
+<a id="__codelineno-53-4" name="__codelineno-53-4" href="#__codelineno-53-4"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">},</span>
+<a id="__codelineno-53-5" name="__codelineno-53-5" href="#__codelineno-53-5"></a><span class="w">        </span><span class="p">},</span><span class="w"> </span><span class="nx">more</span><span class="p">...),</span>
+<a id="__codelineno-53-6" name="__codelineno-53-6" href="#__codelineno-53-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-53-7" name="__codelineno-53-7" href="#__codelineno-53-7"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The list is the result of a call.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">add</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><span class="o">*</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Registrar</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a><span class="w">    </span><span class="nx">app</span><span class="p">.</span><span class="nx">Ticks</span><span class="p">(</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Tick</span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">})</span>
+<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The function isn't shaped as a <code>Register</code> function, so nothing shows that <code>laravel.New</code> calls it.</td>
+</tr>
+</tbody>
+</table>
+
+<p>A tick with an index, as in <code>1: {...}</code>, isn't read, and neither are the ticks that an index leaves out, which have no name. A <code>Run</code> that is a call, a conversion, or a generic function with its type argument, as <code>work[int]</code>, isn't read either.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go"><code>tick.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/unsure.go"><code>unsure.go</code></a>.</p>
+<p>On a call of <code>go.laravel.com/task</code>, where <code>limit</code> and <code>fns</code> are variables:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="nx">task</span><span class="p">.</span><span class="nx">Map</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">limit</span><span class="p">,</span><span class="w"> </span><span class="nx">double</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The limit isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a><span class="nx">each</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">task</span><span class="p">.</span><span class="nx">Each</span><span class="p">[</span><span class="kt">int</span><span class="p">]</span>
+<a id="__codelineno-56-2" name="__codelineno-56-2" href="#__codelineno-56-2"></a><span class="nx">each</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">show</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The call is through a variable, which may hold any function.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a><span class="nx">task</span><span class="p">.</span><span class="nx">First</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">fns</span><span class="p">...)</span>
+</code></pre></div>
+
+</td>
+<td>The functions are in a slice, which may be empty. The analyzer doesn't read the slice, even when it is <code>nil</code> or an empty literal.</td>
+</tr>
+</tbody>
+</table>
+
+<p>A call whose arguments are one call of several results, as in <code>task.Map(args())</code>, isn't read either.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/task.go"><code>task.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/imports.go"><code>imports.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/unsure.go"><code>unsure.go</code></a>.</p>
+<p>On a task that never runs or starts:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">Cron</span><span class="p">(</span><span class="s">"0 0 29 2 *"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>February 29 comes each leap year.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Call</span><span class="p">(</span><span class="s">"report"</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="p">).</span><span class="nx">Cron</span><span class="p">(</span><span class="s">"0 0 30 2 MON"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>With a day of the week too, either day will do, so the task runs on the Mondays of February.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Exec</span><span class="p">(</span><span class="s">"/opt/My App/bin/tool"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>This may be the path of a program. A line whose first word has a path is never reported.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a><span class="nx">s</span><span class="p">.</span><span class="nx">Exec</span><span class="p">(</span><span class="s">"My Tool.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"--all"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>A program's name may hold a space.</td>
+</tr>
+</tbody>
+</table>
+
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/never/never.go"><code>never</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/commandline/commandline.go"><code>commandline</code></a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../mail/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Mail and notifications">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Mail and notifications
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../queues/" class="md-footer__link md-footer__link--next" aria-label="Next: Queues">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Queues
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.expand", "navigation.top", "navigation.footer", "content.code.copy", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
