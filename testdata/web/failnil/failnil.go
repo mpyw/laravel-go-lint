@@ -83,4 +83,28 @@ var Handlers = []func(*web.Request) *web.Response{
 
 		return web.Text("ok")
 	},
+	// The error of the first if is one of its own, so the second reads the one that was nil
+	// before it, and no request gets into it.
+	func(r *web.Request) *web.Response {
+		err := find(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if err := find(r); errors.Is(err, errGone) {
+			return web.Text("gone")
+		}
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		return web.Text("ok")
+	},
+	func(*web.Request) *web.Response {
+		var err error
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		return web.Text("ok")
+	},
 }

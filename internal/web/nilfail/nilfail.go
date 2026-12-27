@@ -59,8 +59,7 @@ func check(pass *analysis.Pass, calls map[token.Pos]*ast.CallExpr, instr ssa.Ins
 		return
 	}
 	arg := call.Common().Args[0]
-	constant, literal := arg.(*ssa.Const)
-	if (!literal || !constant.IsNil()) && !checked(instr.Block(), arg) {
+	if !certain(instr.Block(), arg) {
 		return
 	}
 	at := calls[instr.Pos()]
@@ -71,9 +70,11 @@ func check(pass *analysis.Pass, calls map[token.Pos]*ast.CallExpr, instr ssa.Ins
 	pass.ReportRangef(at, "%s", hint.Add(words, name))
 }
 
-// checked reports whether a comparison with nil, on every way to block, has
-// found v to be nil.
-func checked(block *ssa.BasicBlock, v ssa.Value) bool {
+// certain reports whether v is nil on every way to block: a nil of its own, or one that a
+// comparison with nil has found. It isn't when another comparison there has found it not to
+// be nil, since no run then gets to block.
+func certain(block *ssa.BasicBlock, v ssa.Value) bool {
+	found := isNil(v)
 	for ; block.Idom() != nil; block = block.Idom() {
 		above := block.Idom()
 		branch, ok := above.Instrs[len(above.Instrs)-1].(*ssa.If)
@@ -82,15 +83,26 @@ func checked(block *ssa.BasicBlock, v ssa.Value) bool {
 			continue
 		}
 		compare, ok := branch.Cond.(*ssa.BinOp)
-		if !ok || !isNil(compare.X) && !isNil(compare.Y) || compare.X != v && compare.Y != v {
+		if !ok || !comparesWithNil(compare, v) {
 			continue
 		}
-		if compare.Op == token.EQL && block == above.Succs[0] || compare.Op == token.NEQ && block == above.Succs[1] {
-			return true
+		if (compare.Op == token.EQL) != (block == above.Succs[0]) {
+			return false
 		}
+		found = true
 	}
 
-	return false
+	return found
+}
+
+// comparesWithNil reports whether compare has v on one side and nil on the other.
+func comparesWithNil(compare *ssa.BinOp, v ssa.Value) bool {
+	return isNil(compare.X) && same(compare.Y, v) || isNil(compare.Y) && same(compare.X, v)
+}
+
+// same reports whether two values are one, or both nil, each use of which is a value of its own.
+func same(a, b ssa.Value) bool {
+	return a == b || isNil(a) && isNil(b)
 }
 
 func isNil(v ssa.Value) bool {

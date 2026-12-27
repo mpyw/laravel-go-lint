@@ -1,6 +1,8 @@
 package builder
 
 import (
+	"errors"
+
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -135,6 +137,40 @@ var UnsureModels = []func(q *model.Builder[Post]){
 	func(q *model.Builder[Post]) {
 		_ = q.WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { return q.Where("votes", ">", 1) })
 	},
+}
+
+// UnsureRecovered are functions that turn the panic for a wrong name into an error.
+var UnsureRecovered = []func(q *model.Builder[Post]) error{
+	func(q *model.Builder[Post]) (err error) {
+		defer func() {
+			if refusal := recover(); refusal != nil {
+				err = errors.New("no such relationship")
+			}
+		}()
+		q.With("author")
+
+		return nil
+	},
+	func(q *model.Builder[Post]) (err error) {
+		defer turned(&err)
+		if q != nil {
+			q.Where("status", "=", "live").Limit(1)
+		}
+
+		return nil
+	},
+	func(q *model.Builder[Post]) (err error) {
+		defer turned(&err)
+		func() { q.With("author") }()
+
+		return nil
+	},
+}
+
+func turned(err *error) {
+	if refusal := recover(); refusal != nil {
+		*err = errors.New("the query is refused")
+	}
 }
 
 // UnsureAnswers are handlers that use the response.

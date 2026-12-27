@@ -56,7 +56,7 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			fn, b, ok := called(pass, call)
-			if !ok || meant(pass, call, assigned) || !quiet(pass, call, fn, b) {
+			if !ok || meant(pass, call, assigned) || recovers(pass, stack) && refuses(pass, call, true) || !quiet(pass, call, fn, b) {
 				continue
 			}
 			switch {
@@ -89,17 +89,68 @@ func Run(pass *analysis.Pass) {
 func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
 	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
 
-	return test && assigned || (test || assigned) && refuses(pass, call)
+	return test && assigned || (test || assigned) && refuses(pass, call, false)
+}
+
+// recovers says whether a function around a statement, whose nodes stack has, defers one that
+// calls recover. A call that may refuse its value with a panic may then be a check of the value.
+func recovers(pass *analysis.Pass, stack []ast.Node) bool {
+	return slices.ContainsFunc(stack, func(n ast.Node) bool {
+		var body *ast.BlockStmt
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			body = n.Body
+		case *ast.FuncLit:
+			body = n.Body
+		default:
+			return false
+		}
+
+		return slices.ContainsFunc(body.List, func(s ast.Stmt) bool {
+			later, ok := s.(*ast.DeferStmt)
+
+			return ok && callsRecover(pass, later.Call)
+		})
+	})
+}
+
+// callsRecover says whether the function of a deferred call, a literal or one that the package
+// declares, calls recover.
+func callsRecover(pass *analysis.Pass, call *ast.CallExpr) bool {
+	var body ast.Node
+	if lit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok {
+		body = lit.Body
+	} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
+		for _, file := range pass.Files {
+			for _, decl := range file.Decls {
+				if d, ok := decl.(*ast.FuncDecl); ok && pass.TypesInfo.Defs[d.Name] == fn.Origin() {
+					body = d
+				}
+			}
+		}
+	}
+	found := false
+	if body != nil {
+		ast.Inspect(body, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			found = found || ok && pass.TypesInfo.Uses[id] == types.Universe.Lookup("recover")
+
+			return !found
+		})
+	}
+
+	return found
 }
 
 // refuses says whether a builder in an expression may refuse its value: the call itself,
-// one before it in the chain, one in an argument, or one in a function that it is given.
-func refuses(pass *analysis.Pass, e ast.Expr) bool {
+// one before it in the chain, one in an argument, or one in a function that it is given. With
+// unknown, so may a call of any other function.
+func refuses(pass *analysis.Pass, e ast.Expr, unknown bool) bool {
 	may := false
 	ast.Inspect(e, func(n ast.Node) bool {
 		if call, ok := n.(*ast.CallExpr); ok {
-			_, b, _ := called(pass, call)
-			may = may || b.Refuses
+			_, b, known := called(pass, call)
+			may = may || b.Refuses || unknown && !known
 		}
 
 		return !may

@@ -29,6 +29,14 @@ var Queries = []Case[*db.Query]{
 		func(q *db.Query) { q.WhereEqIf(true, "status", "live") }, // want "this WhereEqIf changes nothing, since it returns a new query, which is dropped: use the query it returns"
 		func(q *db.Query) *db.Query { return q.WhereEqIf(true, "status", "live") },
 	},
+	// Limit refuses no value, so nobody calls it to see whether it panics.
+	{
+		func(q *db.Query) {
+			defer func() { _ = recover() }()
+			q.Limit(5) // want "this Limit changes nothing, since it returns a new query, which is dropped: use the query it returns"
+		},
+		func(q *db.Query) *db.Query { return q.Limit(5) },
+	},
 	// The function of a group only adds to the query that it returns.
 	{
 		func(q *db.Query) {
@@ -98,6 +106,14 @@ var Models = []Case[*model.Builder[Post]]{
 	},
 	{
 		func(q *model.Builder[Post]) { q.Latest("id") }, // want "this Latest changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
+		func(q *model.Builder[Post]) *model.Builder[Post] { return q.Latest("id") },
+	},
+	// Nothing recovers from the panic for a wrong column.
+	{
+		func(q *model.Builder[Post]) {
+			defer func() { _ = q }()
+			q.Latest("id") // want "this Latest changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
+		},
 		func(q *model.Builder[Post]) *model.Builder[Post] { return q.Latest("id") },
 	},
 	{

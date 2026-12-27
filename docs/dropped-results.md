@@ -466,6 +466,20 @@ _ = model.Query[Post]().Where("slug", "=", "first")
 <td>
 
 ```go
+func hasSlug() (ok bool) {
+	defer func() { ok = recover() == nil }()
+	model.Query[Post]().Where("slug", "=", "first")
+	return
+}
+```
+
+</td>
+<td>A wrong name panics, and the function recovers from it, so the call is a check of the name.</td>
+</tr>
+<tr>
+<td>
+
+```go
 web.JSON("closed").WithStatus(422)
 ```
 
