@@ -577,7 +577,7 @@ These writes compile, and return no error. The framework says nothing about them
 
 Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
 
-A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report.
+A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report. A pointer field that was set to `&form.Body` is the exception, when the call gives `form.Body` itself.
 
 <table>
 <thead>

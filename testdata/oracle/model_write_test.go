@@ -100,6 +100,24 @@ func TestUpdateLeavesAValueThatTheModelHolds(t *testing.T) {
 	}
 }
 
+// TestASharedSliceIsWritten shows why a pointer to a value with a slice in it has no report.
+func TestASharedSliceIsWritten(t *testing.T) {
+	ctx := writeContext(t)
+	if _, err := db.Exec(ctx, "create table labeleds (id integer primary key, tags text)"); err != nil {
+		t.Fatal(err)
+	}
+	post := held.Labeled{}
+	if err := model.Create(ctx, &post); err != nil {
+		t.Fatal(err)
+	}
+	if err := held.Labels(ctx, &post, db.JSON[[]string]{V: []string{"new"}}); err != nil {
+		t.Fatal(err)
+	}
+	if row, err := model.Find[held.Labeled](ctx, post.ID); err != nil || row.Tags == nil || !slices.Equal(row.Tags.V, []string{"new"}) {
+		t.Errorf("the row is %+v, %v", row, err)
+	}
+}
+
 // TestAHookWritesAValueThatTheModelHolds shows why a model with a hook has no report.
 func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
 	ctx := writeContext(t)

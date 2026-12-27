@@ -3,14 +3,14 @@ a value that shares memory with the field isn't written
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index 8392eb8..a5d259a 100644
+index 0bfbd7cc..fe705e11 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -110,7 +110,7 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+@@ -113,7 +113,7 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
  		// Two nil values share nothing, but those of a *time.Time aren't equal
  		// (model/events.go:111). An untyped nil is compared before that (:86).
  		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil() && !typename.Is(columns[i].Field.Type(), "*time.Time")
--		if mayShare(columns[i].Field.Type()) && !none {
+-		if mayShare(columns[i].Field.Type()) && !none && !copied {
 +		if none && !none {
  			continue
  		}

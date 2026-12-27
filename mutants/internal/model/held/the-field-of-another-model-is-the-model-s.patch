@@ -3,10 +3,10 @@ the field of another model is the model's
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index 8392eb8..7896aed 100644
+index 0bfbd7cc..7fef31da 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -179,7 +179,7 @@ func has(t types.Type, method string) bool {
+@@ -182,7 +182,7 @@ func has(t types.Type, method string) bool {
  func (f field) is(e ast.Expr) bool {
  	selector, ok := e.(*ast.SelectorExpr)
  
@@ -14,4 +14,4 @@ index 8392eb8..7896aed 100644
 +	return ok && f.info.Uses[selector.Sel] == f.of
  }
  
- // mayShare reports whether two equal values of type t may share memory, as sharesMemory
+ // addressed reports whether a is the address of b.

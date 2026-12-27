@@ -1,0 +1,17 @@
+a pointer to a value with a slice shares nothing
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 0bfbd7cc..066bf31e 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -104,7 +104,7 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+ 		assigned := f.assigned(stack)
+ 		// The framework copies a value into a new pointer for the field, which shares
+ 		// nothing with the address of the value but what the value itself does.
+-		copied := addressed(pass.TypesInfo, assigned, value) && !mayShare(pass.TypesInfo.TypeOf(value))
++		copied := addressed(pass.TypesInfo, assigned, value)
+ 		if !f.is(value) {
+ 			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) && !copied {
+ 				continue

@@ -102,15 +102,18 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 		f := field{pass.TypesInfo, model, root, columns[i].Field}
 		value := ast.Unparen(entry.Value)
 		assigned := f.assigned(stack)
+		// The framework copies a value into a new pointer for the field, which shares
+		// nothing with the address of the value but what the value itself does.
+		copied := addressed(pass.TypesInfo, assigned, value) && !mayShare(pass.TypesInfo.TypeOf(value))
 		if !f.is(value) {
-			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) {
+			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) && !copied {
 				continue
 			}
 		}
 		// Two nil values share nothing, but those of a *time.Time aren't equal
 		// (model/events.go:111). An untyped nil is compared before that (:86).
 		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil() && !typename.Is(columns[i].Field.Type(), "*time.Time")
-		if mayShare(columns[i].Field.Type()) && !none {
+		if mayShare(columns[i].Field.Type()) && !none && !copied {
 			continue
 		}
 		name := types.ExprString(model) + "." + columns[i].Field.Name()
@@ -180,6 +183,13 @@ func (f field) is(e ast.Expr) bool {
 	selector, ok := e.(*ast.SelectorExpr)
 
 	return ok && f.info.Uses[selector.Sel] == f.of && same(f.info, selector.X, f.model)
+}
+
+// addressed reports whether a is the address of b.
+func addressed(info *types.Info, a, b ast.Expr) bool {
+	address, ok := a.(*ast.UnaryExpr)
+
+	return ok && address.Op == token.AND && same(info, address.X, b)
 }
 
 // mayShare reports whether two equal values of type t may share memory, as sharesMemory

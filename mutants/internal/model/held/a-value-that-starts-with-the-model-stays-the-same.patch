@@ -3,15 +3,15 @@ a value that starts with the model stays the same
 Check: go test -count=1 ./modelwrite
 
 diff --git a/internal/model/held/held.go b/internal/model/held/held.go
-index c896c7e41afe..5768d20fac09 100644
+index 0bfbd7cc..f1a6d9bb 100644
 --- a/internal/model/held/held.go
 +++ b/internal/model/held/held.go
-@@ -97,7 +97,7 @@
- 		value := ast.Unparen(entry.Value)
- 		assigned := f.assigned(stack)
+@@ -106,7 +106,7 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+ 		// nothing with the address of the value but what the value itself does.
+ 		copied := addressed(pass.TypesInfo, assigned, value) && !mayShare(pass.TypesInfo.TypeOf(value))
  		if !f.is(value) {
--			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) {
-+			if !same(pass.TypesInfo, value, value) || assigned == nil || !same(pass.TypesInfo, assigned, value) {
+-			if !same(pass.TypesInfo, value, value) || rootOf(pass.TypesInfo, value) == root || assigned == nil || !same(pass.TypesInfo, assigned, value) && !copied {
++			if !same(pass.TypesInfo, value, value) || assigned == nil || !same(pass.TypesInfo, assigned, value) && !copied {
  				continue
  			}
  		}
