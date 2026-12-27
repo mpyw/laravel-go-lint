@@ -23,6 +23,9 @@ type stamped struct {
 // pointed gets its ID through an embedded pointer.
 type pointed struct{ *keyed }
 
+// outer gets its ID from a struct in an embedded one.
+type outer struct{ stamped }
+
 // late's ID is its second field.
 type late struct {
 	UserID int64
@@ -132,6 +135,11 @@ var Stored = []func(){
 	func() { posts.For(stamped{keyed: keyed{ID: 0}}) },         // want `For takes a relation\.stamped that exists, but its ID is zero: create it first`
 	func() { posts.For(pointed{&keyed{}}) },                    // want `For takes a relation\.pointed that exists, but its ID is zero: create it first`
 	func() { posts.For(named{}) },                              // want `For takes a relation\.named that exists, but its ID is zero: create it first`
+	func() { posts.For(stamped{ID: 0}, "user") },               // want `For takes a relation\.stamped that exists, but its ID is zero: create it first`
+	func() { posts.For(outer{ID: 0}, "user") },                 // want `For takes a relation\.outer that exists, but its ID is zero: create it first`
+	func() { posts.For(stamped{ID: 1}, "user") },               // want `Post's user refers to a models\.User, but factory\.For was given a relation\.stamped`
+	func() { posts.For(outer{ID: 1}, "user") },                 // want `Post's user refers to a models\.User, but factory\.For was given a relation\.outer`
+	func() { posts.For(outer{keyed: keyed{ID: 1}}, "user") },   // want `Post's user refers to a models\.User, but factory\.For was given a relation\.outer`
 	func() { posts.For(stamped{keyed: keyed{ID: 1}}, "user") }, // want `Post's user refers to a models\.User, but factory\.For was given a relation\.stamped`
 
 	// A model that exists goes on to the relationship.
