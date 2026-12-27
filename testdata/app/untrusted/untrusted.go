@@ -195,6 +195,17 @@ var Unsure = []laravel.Options{
 
 var proxies = []string{"load-balancer"}
 
+type server struct{}
+
+// options is a method, which a command names by its receiver.
+func (server) options() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.TrustedProxies = []string{"load-balancer"}
+	}}
+}
+
+var _ = server.options
+
 func headers() ([]string, error) { return []string{"X-Real-IP"}, nil }
 
 // Called runs in another function too, which may change what it sets.

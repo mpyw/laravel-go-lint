@@ -44,4 +44,12 @@ func unknown(app *laravel.Registrar, action slack.Action, list func() []slack.Ac
 	app.SlackActions(list()...)
 }
 
-var _ = unknown
+// corrected lists actions after other code took the mistakes out.
+func corrected(app *laravel.Registrar) {
+	actions.Correct()
+	actions.Replaced = []slack.Action{&actions.Assign{}}
+	app.SlackActions(actions.Swapped...)
+	app.SlackActions(actions.Replaced...)
+}
+
+var _, _ = unknown, corrected

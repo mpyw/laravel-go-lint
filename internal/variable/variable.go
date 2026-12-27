@@ -18,11 +18,7 @@ import (
 // the value it points to (*v = ...), which drops what was added before, or takes
 // v's address, which lets other code assign it. It doesn't read the statements of but.
 func Changed(info *types.Info, code ast.Node, v *types.Var, but ...ast.Node) bool {
-	is := func(e ast.Expr) bool {
-		id, ok := ast.Unparen(e).(*ast.Ident)
-
-		return ok && info.Uses[id] == v
-	}
+	is := func(e ast.Expr) bool { return names(info, e, v) }
 	found := false
 	ast.Inspect(code, func(n ast.Node) bool {
 		if slices.Contains(but, n) {
@@ -47,6 +43,40 @@ func Changed(info *types.Info, code ast.Node, v *types.Var, but ...ast.Node) boo
 	})
 
 	return found
+}
+
+// ChangedElement reports whether code assigns an element of the list v, as in
+// All[0] = jobs.Ping{}, or takes the address of one.
+func ChangedElement(info *types.Info, code ast.Node, v *types.Var) bool {
+	element := func(e ast.Expr) bool {
+		index, ok := ast.Unparen(e).(*ast.IndexExpr)
+
+		return ok && names(info, index.X, v)
+	}
+	found := false
+	ast.Inspect(code, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			found = found || slices.ContainsFunc(n.Lhs, element)
+		case *ast.UnaryExpr:
+			found = found || n.Op == token.AND && element(n.X)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// names reports whether e is the name of v, with that of its package or without.
+func names(info *types.Info, e ast.Expr, v *types.Var) bool {
+	e = ast.Unparen(e)
+	if selector, ok := e.(*ast.SelectorExpr); ok {
+		e = selector.Sel
+	}
+	id, ok := e.(*ast.Ident)
+
+	return ok && info.Uses[id] == v
 }
 
 // Literal reports whether e is a value written out, without a name in it. A constant with a

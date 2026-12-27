@@ -80,7 +80,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 
 #### A setting that stops the boot
 
-`laravel.New` checks the settings beside the stacks when the application starts, and refuses a text that it can't use. `TrustedProxies` takes IP addresses, networks, and `*`, and no host names. The report is in the framework's words, and is in package `main`, as for a middleware, since another package may change the setting later.
+`laravel.New` checks the settings beside the stacks when the application starts, and refuses a text that it can't use. `TrustedProxies` takes IP addresses, networks, and `*`, and no host names. The report is in the framework's words, and is in package `main`, as for a middleware, since another package may change the setting later. It is in each `main` that names the function or the variable with the options.
 
 <table>
 <thead>
@@ -102,7 +102,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 ```
 
 </td>
-<td>❌ <code>"load-balancer" isn't an IP address or network, such as 10.0.0.0/8</code>. Without a fixed address, use <code>*</code>, which trusts whichever proxy calls the application</td>
+<td>❌ <code>"load-balancer" isn't an IP address or network, such as 10.0.0.0/8</code>. Use <code>*</code> only when nothing but your proxy can reach the application: with it, a visitor who gets there directly chooses the IP address and the host that the application sees</td>
 </tr>
 <tr>
 <td>

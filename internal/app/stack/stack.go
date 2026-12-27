@@ -69,9 +69,11 @@ type Package struct {
 }
 
 // A Refused is a setting of the function Func, or "" for a literal, that stops the boot with
-// Words. Field and Place say which it is, and where.
+// Words. Field and Place say which it is, and where. In are the functions and variables of the
+// package that give an application the function.
 type Refused struct {
 	Func, Words, Field, Place string
+	In                        []string
 	at                        token.Pos
 }
 
@@ -153,6 +155,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	if assigned && given > 1 {
 		return nil
 	}
+	named := names(pass)
 	for _, p := range fact.Packages {
 		// report has the words for a report at at, or for one at the main function.
 		report := func(at token.Pos, here, there string) {
@@ -169,7 +172,9 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 			}
 		}
 		for _, r := range p.Refused {
-			if !slices.Contains(calls, r.Func) {
+			// Another command may start the application that has it.
+			used := p.Path == pass.Pkg.Path() || slices.ContainsFunc(r.In, func(name string) bool { return named[p.Path+"."+name] })
+			if used && !slices.Contains(calls, r.Func) {
 				report(r.at, r.Words, hint.Add(r.Words, r.Field+" at "+r.Place))
 			}
 		}
@@ -260,11 +265,60 @@ func read(pass *analysis.Pass) Package {
 	for _, fn := range functions {
 		p.Loose = append(p.Loose, loose(pass, fn)...)
 		for _, r := range refused.Of(pass, fn) {
-			p.Refused = append(p.Refused, Refused{nameOf(fn), r.Words, r.Field, program.Place(pass, r.At.Pos()), r.At.Pos()})
+			p.Refused = append(p.Refused, Refused{nameOf(fn), r.Words, r.Field, program.Place(pass, r.At.Pos()), holders(pass, fn), r.At.Pos()})
 		}
 	}
 
 	return p
+}
+
+// names are the functions and variables of other packages that the package names, but for its
+// tests, each with the path of its package.
+func names(pass *analysis.Pass) map[string]bool {
+	all := map[string]bool{}
+	tests := testfile.Of(pass)
+	for id, object := range pass.TypesInfo.Uses {
+		if object.Pkg() != nil && object.Parent() == object.Pkg().Scope() && !tests.Has(id.Pos()) {
+			all[object.Pkg().Path()+"."+object.Name()] = true
+		}
+	}
+
+	return all
+}
+
+// holders are the functions and variables of the package whose declaration has the literal fn,
+// or names the function fn.
+func holders(pass *analysis.Pass, fn removed.Function) (all []string) {
+	holds := func(n ast.Node) (found bool) {
+		ast.Inspect(n, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			found = found || n == fn.Body || ok && fn.Object != nil && pass.TypesInfo.Uses[id] == fn.Object
+
+			return !found
+		})
+
+		return found
+	}
+	for _, file := range pass.Files {
+		for _, decl := range file.Decls {
+			switch decl := decl.(type) {
+			case *ast.FuncDecl:
+				if decl.Recv == nil && holds(decl) {
+					all = append(all, decl.Name.Name)
+				}
+			case *ast.GenDecl:
+				for _, spec := range decl.Specs {
+					if spec, ok := spec.(*ast.ValueSpec); ok && holds(spec) {
+						for _, name := range spec.Names {
+							all = append(all, name.Name)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return all
 }
 
 func option(pass *analysis.Pass, id *ast.Ident) bool {

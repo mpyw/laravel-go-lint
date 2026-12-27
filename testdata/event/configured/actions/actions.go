@@ -79,3 +79,12 @@ var Used = []slack.Action{Shared{}}
 
 // All is a list with a mistake.
 var All = []slack.Action{0: Assign{}, 1: Approve{}}
+
+// These start with a mistake that other code takes out.
+var (
+	Swapped  = []slack.Action{Assign{}}
+	Replaced = []slack.Action{Assign{}}
+)
+
+// Correct gives Swapped an action whose options the framework finds.
+func Correct() { Swapped[0] = &Assign{} }

@@ -180,7 +180,7 @@ func (r *reader) read() {
 	})
 	for _, set := range r.pass.TypesInfo.InitOrder {
 		v := set.Lhs[0]
-		if !isList(v.Type()) || slices.ContainsFunc(r.pass.Files, func(f *ast.File) bool { return variable.Changed(r.pass.TypesInfo, f, v) }) {
+		if !isList(v.Type()) || r.changed(v) {
 			continue
 		}
 		if names, ok := r.list(set.Rhs); ok {
@@ -424,7 +424,15 @@ func (r *reader) list(e ast.Expr) (names []string, ok bool) {
 	return fact.Names, ok
 }
 
-// variable gives the fact of the variable e, and whether there is one.
+// changed reports whether the package changes the list v, or an action in it.
+func (r *reader) changed(v *types.Var) bool {
+	return slices.ContainsFunc(r.pass.Files, func(f *ast.File) bool {
+		return variable.Changed(r.pass.TypesInfo, f, v) || variable.ChangedElement(r.pass.TypesInfo, f, v)
+	})
+}
+
+// variable gives the fact of the variable e, and whether there is one. The package of the
+// variable gives none when it changes the list, and this package may change it too.
 func (r *reader) variable(e ast.Expr) (fact *ListFact, ok bool) {
 	e = ast.Unparen(e)
 	id, _ := e.(*ast.Ident)
@@ -434,7 +442,7 @@ func (r *reader) variable(e ast.Expr) (fact *ListFact, ok bool) {
 	fact = new(ListFact)
 	v, isVar := r.pass.TypesInfo.Uses[id].(*types.Var)
 
-	return fact, isVar && r.pass.ImportObjectFact(v, fact)
+	return fact, isVar && !r.changed(v) && r.pass.ImportObjectFact(v, fact)
 }
 
 // reports gives a report for each action that none of all lists. An action that the
