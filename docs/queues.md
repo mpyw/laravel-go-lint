@@ -962,7 +962,7 @@ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai
 
 The request that dispatches `RefundOrder` sets `MayRefund: auth.TokenCan(r, "orders:refund")`. When the job isn't to run at all without the scope, check it there, and don't dispatch the job.
 
-`auth.TokenCanFor` has no report. It is true in a job, for any user and any scope, since it asks about the token of a request, and a job has none.
+`auth.TokenCanFor` has no report. It is true in a job, for any user but nil and any scope, since it asks about the token of a request, and a job has none.
 
 The analyzer reads the `Handle` and `Failed` of a type that its package dispatches or lists, or that has `JobOptions`.
 

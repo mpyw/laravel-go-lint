@@ -80,7 +80,7 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 
 #### A setting that stops the boot
 
-`laravel.New` checks the settings beside the stacks when the application starts, and refuses a text that it can't use. `TrustedProxies` takes IP addresses, networks, and `*`, and no host names. The report is in the framework's words, and is in package `main`, as for a middleware, since another package may change the setting later. It is in each `main` that names the function or the variable with the options.
+`laravel.New` checks the settings beside the stacks when the application starts, and refuses a text that it can't use. `TrustedProxies` takes IP addresses, networks, and `*`, and no host names. The report is in the framework's words, and is in package `main`, as for a middleware, since another package may change the setting later. It is in each `main` that names the function or the variable with the options, or one of the same package that uses it.
 
 <table>
 <thead>
