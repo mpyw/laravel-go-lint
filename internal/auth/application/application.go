@@ -59,7 +59,8 @@ type Options struct {
 	Providers []Provider
 	// Served is set when one of the options is of no use but to a request. An application that
 	// answers one serves all its routes. A worker may have routes only for the URLs in its
-	// mails, and has none of these options.
+	// mails, and has none of these options. Users isn't one, since a job may look users up
+	// (auth/guard.go:342).
 	Served bool
 }
 
@@ -217,7 +218,7 @@ func given(pass *analysis.Pass, e ast.Expr, own *Fact) (Options, bool) {
 func read(pass *analysis.Pass, lit *ast.CompositeLit) (o Options) {
 	fields := fieldsOf(lit)
 	o.Providers, o.Listed = providersOf(pass, fields["Users"])
-	for _, name := range []string{"Middleware", "Users", "SocialProviders"} {
+	for _, name := range []string{"Middleware", "SocialProviders"} {
 		o.Served = o.Served || fields[name] != nil && !pass.TypesInfo.Types[fields[name]].IsNil()
 	}
 	if e := fields["Middleware"]; e != nil {

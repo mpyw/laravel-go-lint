@@ -3,12 +3,12 @@ an application whose API reads tokens starts with two guards
 Check: go test -count=1 ./authconfig
 
 diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
-index 01b035f..45bf098 100644
+index 54b1ebb1..a2baca49 100644
 --- a/internal/auth/stacks/stacks.go
 +++ b/internal/auth/stacks/stacks.go
-@@ -81,7 +81,7 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
- 		f := Function{Name: name, Web: only(added["Web"])}
- 		stops := guardsAPI(pass, body, pass.TypesInfo.Defs[param])
+@@ -85,7 +85,7 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
+ 		// The boot makes a guard for API routes of the one of the web stack.
+ 		stops := on["Tokens"] || on["StatefulAPI"]
  		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
 -			if stack == "Web" && stops {
 +			if stack == "Web" && stops && false {

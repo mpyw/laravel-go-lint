@@ -365,6 +365,9 @@ func nothing(pkg *packages.Package, e ast.Expr) bool {
 	if v := tv.Value; v != nil {
 		return v.String() == "0" || v.String() == "false" || v.String() == `""` || v.String() == `"."`
 	}
+	if call, ok := ast.Unparen(e).(*ast.CallExpr); ok {
+		return pkg.TypesInfo.Types[call.Fun].IsType() && nothing(pkg, call.Args[0])
+	}
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
 	if !ok {
 		return types.ExprString(e) == "nil"

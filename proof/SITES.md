@@ -27,7 +27,7 @@ Together they hold all the framework code that a call into a checked package can
 `queuejob` has words of its own for a job that releases itself in its only try (J16), since those of `queue/worker.go:159` come later, on a worker. So that row is Missed.
 `modelcolumn` has words of its own for a column with a table before it that `OrderBySum` is given (E27 in `INVARIANTS.md`), since what happens then is in the words of the database.
 `dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed. So has it for a `LockOnly` that names a table by another name than its alias (Q55), since the words are the database's.
-`servicetype` checks calls of `laravel`, which is listed. It reports the panic of `laravel/laravel.go:862` only for a pointer to an interface. Services that nothing registers have no report (MR309, MR310).
+`servicetype` checks calls of `laravel`, which is listed. It reports the panic of `laravel/laravel.go:862` only for a pointer to an interface, and for the pointer that a named pointer type is declared as. Services that nothing registers have no report (MR309, MR310).
 `inertiapage` has words of its own for a scroll prop that isn't a page of items and for a schema with an empty value, since those of `inertia/resolve.go:215` and `head/render.go:431` name a prop and the first empty value, which the literal alone doesn't settle. So those rows are Missed.
 `consolecommand` checks the types of `laravel` and `flag` that a command has. It has words of its own for an option that is lost, since the framework says nothing, and for a method that stops the boot when the package doesn't show what the framework's words hold (M11 in `INVARIANTS.md`).
 `aiagent` and `aischema` check calls of `ai`, which is listed, and have words of their own (AI2 to AI7 and AI13 in `INVARIANTS.md`), but for a provider that lacks a capability (AI14), since the framework says nothing, or, for an enum or a type read from text, names the answer and not the declaration. So the rows that they are about are Missed. `db` calls its embedder too.
@@ -119,7 +119,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `factory` | 16 | 6 | 2 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
-| `auth` | 3 | 20 | 16 | 0 | 39 |
+| `auth` | 9 | 14 | 16 | 0 | 39 |
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 11 | 5 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
@@ -166,7 +166,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 22 | 14 | 20 | 5 | 61 |
 | `str` | 0 | 0 | 0 | 1 | 1 |
-| total | 306 | 683 | 409 | 69 | 1467 |
+| total | 312 | 677 | 409 | 69 | 1467 |
 
 ## Sites
 
@@ -327,8 +327,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/auth.go:92` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6, MR260 |
 | `auth/auth.go:153` | error | `"Unauthenticated."` | Out of scope | `ErrUnauthenticated` answers a guest who asks for what needs a user. Whether a request is a guest's depends on what the client sent, or on the user that the application gives `WithUser`. |
 | `auth/auth.go:172` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
-| `auth/auth.go:183` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; %s"` | Missed | #6, MR53, MR260 |
-| `auth/auth.go:192` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |
+| `auth/auth.go:183` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; %s"` | Reported | authconfig: U63 |
+| `auth/auth.go:192` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; %v"` | Reported | authconfig: U63 |
 | `auth/credentials.go:97` | error | `"auth: invalid two-factor secret length"` | Out of scope | The secret is what a `two_factor` column holds, decrypted. |
 | `auth/credentials.go:181` | error | `"auth: TwoFactorCredentials doesn't encode as JSON, so secrets stay on the server; tag the field json:\"-\""` | Missed | MR20 |
 | `auth/credentials.go:295` | error | `"auth: couldn't generate two-factor QR code: %w"` | Out of scope | The text is too long for a QR code only when the name of the application or of the account is, which the configuration and the user give. |
@@ -339,9 +339,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/guard.go:144` | error | `"auth: Via[%s].OrSession() needs a session guard: move the route to the web group, add auth.Session[%[1]s]{} after StartSession, or remove .OrSession() on stateless routes"` | Missed | MR53 |
 | `auth/guard.go:150` | error | `"auth: Via[%s].OrSession() needs auth.Session[%[1]s]{}, but this route's session guard logs in %s"` | Missed | MR53 |
 | `auth/guard.go:817` | panic | `"auth: RequireVerifiedEmail reads whether %s verified their email, but %[1]s doesn't implement auth.MustVerifyEmail: add HasVerifiedEmail and EmailForVerification methods with value receivers"` | Missed | #6 |
-| `auth/guard.go:887` | error | `"auth: %s needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session"` | Missed | MR53 |
+| `auth/guard.go:887` | error | `"auth: %s needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session"` | Reported | authconfig: U63 |
 | `auth/middleware.go:79` | error | `"Your email address is not verified."` | Out of scope | It answers a user who hasn't verified their email address, which the database says. |
-| `auth/middleware.go:116` | error | `"auth: RequirePassword needs a session: use it on routes with StartSession and auth.Session"` | Missed | MR53 |
+| `auth/middleware.go:116` | error | `"auth: RequirePassword needs a session: use it on routes with StartSession and auth.Session"` | Reported | authconfig: U63 |
 | `auth/middleware.go:132` | error | `"Password confirmation required."` | Out of scope | It answers a user who hasn't confirmed their password lately, which the session says. |
 | `auth/middleware.go:181` | panic | `"auth: Via requires a non-nil guard function"` | Missed | MR53 |
 | `auth/middleware.go:201` | panic | `"auth: RequestGuard.Or requires a non-nil guard function"` | Missed | MR53 |
@@ -349,8 +349,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/scopes.go:104` | error | `"Invalid scope provided."` | Missed | MR53 |
 | `auth/scopes.go:108` | error | `"Invalid scope provided."` | Missed | MR53 |
 | `auth/tokens.go:58` | error | `"auth: load the token with auth.FindToken before revoking it"` | Reported | authresult: U59 |
-| `auth/tokens.go:152` | error | `"auth: enable personal access tokens by setting m.Tokens = true in bootstrap/app.go"` | Missed | MR53 |
-| `auth/tokens.go:155` | error | `"auth: personal access tokens belong to %s, not %s"` | Missed | MR53 |
+| `auth/tokens.go:152` | error | `"auth: enable personal access tokens by setting m.Tokens = true in bootstrap/app.go"` | Reported | authconfig: U62 |
+| `auth/tokens.go:155` | error | `"auth: personal access tokens belong to %s, not %s"` | Reported | authconfig: U62 |
 | `auth/two_factor.go:52` | error | `"Two-factor authentication is required."` | Out of scope | `ErrTwoFactorRequired` asks a user who set up two-factor authentication for a code. Whether one did is in the database. |
 | `auth/two_factor.go:180` | error | `"auth: %s implements auth.TwoFactorAuthenticatable, so Laravel needs a route named %q to show the two-factor challenge form"` | Missed | MR53 |
 | `auth/two_factor.go:449` | error | `"Your two-factor settings changed. Please try again."` | Out of scope | It answers a user whose settings another request changed. |
@@ -916,8 +916,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/lang_publish.go:53` | error | `` "`%s` isn't a language code, such as `es` or `pt_BR`" `` | Missed | MR30 |
 | `laravel/lang_publish.go:65` | error | `"%s isn't valid: %w"` | Out of scope | It reports a translation file of the application that isn't valid, which is a file. |
 | `laravel/lang_publish.go:75` | error | `"%s isn't valid: %w"` | Out of scope | It reports a translation file of the application that isn't valid, which is a file. |
-| `laravel/laravel.go:859` | panic | `"laravel: the application has services of type %s, not %s: pass %s to laravel.ServicesOf, or register %s instead"` | Reported | servicetype: M1 |
-| `laravel/laravel.go:862` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Reported | servicetype: M1 |
+| `laravel/laravel.go:859` | panic | `"laravel: the application has services of type %s, not %s: pass %s to laravel.ServicesOf, or register %s instead"` | Reported | servicetype: M1, M46 |
+| `laravel/laravel.go:862` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Reported | servicetype: M1, M46 |
 | `laravel/laravel.go:878` | error | `"laravel: Options.LogHandler: %w"` | Out of scope | It wraps the error that the application's own `Options.LogHandler` function returns at startup. |
 | `laravel/laravel.go:924` | error | `"laravel: the application has no database: set DATABASE_URL, such as postgres://postgres@127.0.0.1/laravel"` | Missed | MR29 |
 | `laravel/laravel.go:955` | error | `"laravel: the database connection %s has no URL: set it in config.Database.Connections"` | Missed | MR29 |

@@ -15,8 +15,9 @@
 //
 // Another registration may give what is asked for, in an application of its own. The rest
 // of an application's services come from Registrar.Services and laravel.Builder, and
-// from any other function in laravel.Options.Services. These have no report. They
-// only show that there may be such services, and so does each that can't be read.
+// from any other function in laravel.Options.Services. For the report on
+// laravel.BuildServices, they only show that there may be such services, and so does each
+// that can't be read. Such a function has a report of its own in a program (plain.go).
 package services
 
 import (
@@ -33,6 +34,9 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/program"
+	"github.com/mpyw/laravel-go-lint/internal/route/table"
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 )
 
 const (
@@ -99,9 +103,13 @@ var Analyzer = &analysis.Analyzer{
 }
 
 // Run reports each laravel.BuildServices of a package that keeps services as another type
-// than the package, or one that it imports, asks for.
+// than the package, or one that it imports, asks for. In a program it reports the function
+// that does so without laravel.BuildServices.
 func Run(pass *analysis.Pass) {
 	for _, d := range pass.ResultOf[Analyzer].(Reports) {
+		pass.Report(d)
+	}
+	for _, d := range pass.ResultOf[PlainAnalyzer].(program.Reports) {
 		pass.Report(d)
 	}
 }
@@ -120,7 +128,10 @@ func check(pass *analysis.Pass) (reports Reports) {
 	if !slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return p.Path() == laravel }) {
 		return nil
 	}
-	fact, builds := read(pass)
+	this := read(pass, nil)
+	fact := this.fact
+	// The function may register services of any type here.
+	fact.Unknown = fact.Unknown || len(this.plain) > 0
 	exported := fact
 	pass.ExportPackageFact(&exported)
 	fact.add(Fact{Registered: own})
@@ -133,10 +144,12 @@ func check(pass *analysis.Pass) (reports Reports) {
 	if fact.Unknown {
 		return nil
 	}
-	for _, b := range builds {
+	for _, b := range this.builds {
 		for _, asked := range near(b.kept) {
-			if fact.lacks(asked, b.kept) {
-				reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.kept, asked)})
+			want, _ := nameOf(asked)
+			have, _ := nameOf(b.kept)
+			if fact.lacks(want, have, methodical(asked)) {
+				reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.kept, asked, true)})
 			}
 		}
 	}
@@ -172,16 +185,18 @@ func pointerOf(t types.Type) types.Type {
 	return nil
 }
 
-// lacks reports whether an application is asked for services of the type asked, and is
-// certain to hold none, but those of the type kept. ServicesOf names the first of the
-// services whose type is near the one asked for, so there is no other of these.
-func (f *Fact) lacks(asked, kept types.Type) bool {
-	want, _ := nameOf(asked)
-	have, _ := nameOf(kept)
+// methodical reports whether t has methods, so that it may be what an interface holds.
+func methodical(t types.Type) bool { return types.NewMethodSet(t).Len() > 0 }
+
+// lacks reports whether an application is asked for services of the type want, and is
+// certain to hold none, but those of the type have. ServicesOf names the first of the
+// services whose type is near the one asked for, so there is no other of these. The last
+// argument is whether want has methods.
+func (f *Fact) lacks(want, have string, methods bool) bool {
 	if !slices.Contains(f.Asked, want) || slices.Contains(f.Asked, have) || slices.Contains(f.Registered, want) {
 		return false
 	}
-	if f.Methodical && types.NewMethodSet(asked).Len() > 0 {
+	if f.Methodical && methods {
 		return false
 	}
 
@@ -191,8 +206,8 @@ func (f *Fact) lacks(asked, kept types.Type) bool {
 }
 
 // words says what ServicesOf panics with when it is asked for the type asked, and the
-// application holds services of the type kept.
-func words(kept, asked types.Type) string {
+// application holds services of the type kept, which laravel.BuildServices built or not.
+func words(kept, asked types.Type, built bool) string {
 	const none = "the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"
 	unnamed := pointerOf(kept)
 	switch {
@@ -202,7 +217,7 @@ func words(kept, asked types.Type) string {
 		return hint.Add(schema.TypeWords(none, asked), schema.TypeWords("pass %s to laravel.ServicesOf, the type that the application keeps", kept))
 	}
 	registered := ""
-	if !isPointerOrInterface(asked) {
+	if built && !isPointerOrInterface(asked) {
 		registered = "change laravel.ServicesOf: laravel.BuildServices always keeps a pointer"
 	}
 
@@ -227,24 +242,61 @@ func isPointerOrInterface(t types.Type) bool {
 	return false
 }
 
-// read finds what a package asks for and registers.
-func read(pass *analysis.Pass) (fact Fact, builds []built) {
+// An ask is a laravel.ServicesOf of the type of a name, in a declaration of the package.
+type ask struct {
+	name string
+	in   ast.Decl
+}
+
+// A reading is what a package does with services.
+type reading struct {
+	fact Fact
+	asks []ask
+	// open is whether it asks for a type that its caller chooses.
+	open bool
+	// built counts the laravel.BuildServices that laravel.Options.Services is given, and plain
+	// are the other functions.
+	built  int
+	plain  []ast.Expr
+	builds []built
+}
+
+// read finds what a package asks for and registers, but for what is in a file of skipped.
+func read(pass *analysis.Pass, skipped testfile.Files) (r reading) {
 	// known are the names of Registrar.Services and of laravel.Options.Services
 	// where what they are given is read. Any other use of them may register
 	// anything.
 	known := map[*ast.Ident]bool{}
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
+	give := func(id *ast.Ident, value ast.Expr) {
+		option := program.Option(pass.TypesInfo, id) == "Services"
+		switch {
+		case option && buildsServices(pass.TypesInfo, value):
+			known[id] = true
+			r.built++
+		case option && isFunction(pass.TypesInfo, value):
+			known[id] = true
+			r.plain = append(r.plain, value)
+		}
+	}
+	// in is the declaration of the package that has the node.
+	var in ast.Decl
+	inspected := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	inspected.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.GenDecl)(nil), (*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
+		if skipped.Has(n.Pos()) {
+			return
+		}
+		if decl, ok := n.(ast.Decl); ok && (in == nil || in.End() < n.Pos()) {
+			in = decl
+		}
 		switch n := n.(type) {
 		case *ast.KeyValueExpr:
-			if id, ok := n.Key.(*ast.Ident); ok && buildsServices(pass.TypesInfo, n.Value) {
-				known[id] = true
+			if id, ok := n.Key.(*ast.Ident); ok {
+				give(id, n.Value)
 			}
 		case *ast.AssignStmt:
 			for i, target := range n.Lhs {
-				field, ok := ast.Unparen(target).(*ast.SelectorExpr)
-				if ok && len(n.Lhs) == len(n.Rhs) && buildsServices(pass.TypesInfo, n.Rhs[i]) {
-					known[field.Sel] = true
+				if field, ok := ast.Unparen(target).(*ast.SelectorExpr); ok && len(n.Lhs) == len(n.Rhs) {
+					give(field.Sel, n.Rhs[i])
 				}
 			}
 		case *ast.CallExpr:
@@ -254,7 +306,7 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 			}
 			known[ast.Unparen(n.Fun).(*ast.SelectorExpr).Sel] = true
 			// A method expression is given the registrar first.
-			fact.register(pass.TypesInfo.TypeOf(n.Args[len(n.Args)-1]))
+			r.fact.register(pass.TypesInfo.TypeOf(n.Args[len(n.Args)-1]))
 		case *ast.Ident:
 			if known[n] {
 				return
@@ -262,28 +314,50 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 			switch obj := pass.TypesInfo.Uses[n].(type) {
 			case *types.Var:
 				if obj.Name() == "Services" && obj.Pkg().Path() == laravel {
-					fact.Unknown = true
+					r.fact.Unknown = true
 				}
 			case *types.Func:
 				switch name := obj.FullName(); {
 				case name == laravel+".ServicesOf":
-					if asked, ok := nameOf(argumentOf(pass.TypesInfo, n)); ok {
-						fact.Asked = append(fact.Asked, asked)
+					argument := argumentOf(pass.TypesInfo, n)
+					r.open = r.open || isParameter(argument)
+					if asked, ok := nameOf(argument); ok {
+						r.fact.Asked = append(r.fact.Asked, asked)
+						r.asks = append(r.asks, ask{asked, in})
 					}
 				case name == laravel+".Builder":
-					fact.register(types.NewPointer(argumentOf(pass.TypesInfo, n)))
+					r.fact.register(types.NewPointer(argumentOf(pass.TypesInfo, n)))
 				case name == laravel+".BuildServices":
 					kept := keptAs(argumentOf(pass.TypesInfo, n))
-					fact.register(kept)
-					builds = append(builds, built{n, kept})
+					r.fact.register(kept)
+					r.builds = append(r.builds, built{n, kept})
 				case name == registrar || mayBeRegistrars(obj):
-					fact.Unknown = true
+					r.fact.Unknown = true
 				}
 			}
 		}
 	})
 
-	return fact, builds
+	return r
+}
+
+// isFunction reports whether e is written as a function, or names one.
+func isFunction(info *types.Info, e ast.Expr) bool {
+	_, literal := ast.Unparen(e).(*ast.FuncLit)
+
+	return literal || table.Function(info, e) != nil
+}
+
+// isParameter reports whether t is a type parameter, or a pointer to one.
+func isParameter(t types.Type) bool {
+	switch t := types.Unalias(t).(type) {
+	case *types.Pointer:
+		return isParameter(t.Elem())
+	case *types.TypeParam:
+		return true
+	}
+
+	return false
 }
 
 // buildsServices reports whether e is a call of laravel.BuildServices.

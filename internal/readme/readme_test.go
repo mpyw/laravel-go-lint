@@ -1589,7 +1589,8 @@ var (
 	"mail.md":            {eventsPreamble, nil, "func _(r *web.Request) {\n"},
 	"ai.md":              {aiPreamble, nil, ""},
 	"background-work.md": appPages,
-	"services.md":        appPages,
+	// A function without laravel.BuildServices is reported only in a program.
+	"services.md":        {appPreamble, map[string]string{"func currency(": inProgram(appPreamble, "")}, appPages.fn},
 	"config.md":          appPages,
 	"logging.md":         appPages,
 	"console.md":         appPages,

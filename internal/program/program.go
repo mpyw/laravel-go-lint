@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/mpyw/laravel-go-lint/internal/testfile"
 )
 
 const framework = "go.laravel.com"
@@ -95,6 +97,67 @@ func Option(info *types.Info, id *ast.Ident) string {
 	}
 
 	return ""
+}
+
+// Names are the functions and variables of other packages that the package names, but for its
+// tests, each with the path of its package.
+func Names(pass *analysis.Pass) map[string]bool {
+	all := map[string]bool{}
+	tests := testfile.Of(pass)
+	for id, object := range pass.TypesInfo.Uses {
+		if object.Pkg() != nil && object.Parent() == object.Pkg().Scope() && !tests.Has(id.Pos()) {
+			all[object.Pkg().Path()+"."+object.Name()] = true
+		}
+	}
+
+	return all
+}
+
+// Holders are the names of the functions and variables of the package whose declaration has a
+// node that is reports, and of those that name one of them.
+func Holders(pass *analysis.Pass, is func(ast.Node) bool) (all []string) {
+	held := map[types.Object]bool{}
+	holds := func(n ast.Node) (found bool) {
+		ast.Inspect(n, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			found = found || n != nil && is(n) || ok && held[pass.TypesInfo.Uses[id]]
+
+			return !found
+		})
+
+		return found
+	}
+	// add adds the names of a declaration that holds one, and says whether one is new.
+	add := func(n ast.Node, names ...*ast.Ident) (added bool) {
+		if held[pass.TypesInfo.Defs[names[0]]] || !holds(n) {
+			return false
+		}
+		for _, name := range names {
+			held[pass.TypesInfo.Defs[name]] = true
+			all = append(all, name.Name)
+		}
+
+		return true
+	}
+	for again := true; again; {
+		again = false
+		for _, file := range pass.Files {
+			for _, decl := range file.Decls {
+				switch decl := decl.(type) {
+				case *ast.FuncDecl:
+					again = decl.Recv == nil && add(decl, decl.Name) || again
+				case *ast.GenDecl:
+					for _, spec := range decl.Specs {
+						if spec, ok := spec.(*ast.ValueSpec); ok {
+							again = add(spec, spec.Names...) || again
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return all
 }
 
 // Reports are the reports of an analyzer on a package, which another analyzer makes.

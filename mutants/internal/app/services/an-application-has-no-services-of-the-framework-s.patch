@@ -3,11 +3,11 @@ an application has no services of the framework's
 Check: go test -count=1 ./servicetype
 
 diff --git a/internal/app/services/services.go b/internal/app/services/services.go
-index 93fe08b5a403..894690d1a5ea 100644
+index e71c1dac..c1b8e0f4 100644
 --- a/internal/app/services/services.go
 +++ b/internal/app/services/services.go
-@@ -112,7 +112,6 @@
- 	fact, builds := read(pass)
+@@ -134,7 +134,6 @@ func check(pass *analysis.Pass) (reports Reports) {
+ 	fact.Unknown = fact.Unknown || len(this.plain) > 0
  	exported := fact
  	pass.ExportPackageFact(&exported)
 -	fact.add(Fact{Registered: own})
