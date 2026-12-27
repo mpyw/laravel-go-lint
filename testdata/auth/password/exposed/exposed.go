@@ -759,7 +759,7 @@ var packaged Case = func(r *web.Request) *web.Response {
 }
 
 // Unsure are the cases that the analyzer can't tell.
-var Unsure = []Case{packaged, scrubbedLogin, unexported, token, plain, numbered, interfaced, parameter, linked, tree, escaped, methodValue, given, stored, printed, masked, rehashed, conditional, formed, spread, itself, typed, bound, compound, rangedOver, rangedField, rangedMap, throughMethod, throughMap, pointers, indexed, anonymous, failure, loggedIn, enclosing}
+var Unsure = []Case{packaged, scrubbedLogin, unexported, token, plain, numbered, interfaced, parameter, linked, tree, escaped, methodValue, given, stored, printed, masked, rehashed, conditional, formed, spread, itself, typed, bound, compound, rangedOver, rangedField, rangedMap, throughMethod, throughMap, pointers, indexed, anonymous, failure, loggedIn, enclosing, unread}
 
 func unexported(r *web.Request) *web.Response {
 	user, _ := model.Find[models.Unexported](r, 1)
@@ -1496,4 +1496,11 @@ func blank(query *model.Builder[models.User]) string {
 	*query = *query.WhereEq("password", "")
 
 	return ""
+}
+
+// unread names the fields of the user that it embeds, some of which others may hide.
+func unread(r *web.Request) *web.Response {
+	user := auth.User[models.User](r)
+
+	return web.JSON(Resource{ID: user.ID, Password: user.Password, Role: "admin"})
 }

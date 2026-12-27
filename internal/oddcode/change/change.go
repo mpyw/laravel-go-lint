@@ -39,6 +39,10 @@ const (
 	AliasInside = "aliases inside types"
 )
 
+// Promoted is the name of the change that writes the fields of an embedded struct as those of
+// the literal around it, which Go 1.27 allows. internal/correct makes it too.
+const Promoted = "promoted fields"
+
 // All are the changes.
 var All = slices.Concat([]Change{
 	{"calls of a call with several results", func(c code, n ast.Node, _ []ast.Node) bool {
@@ -279,6 +283,47 @@ var All = slices.Concat([]Change{
 		c.Swap(n, lit.Lbrace+1, lit.Rbrace, strings.Join(values, ", "))
 
 		return false
+	}},
+	{Promoted, func(c code, n ast.Node, _ []ast.Node) bool {
+		lit, ok := n.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		of := c.TypesInfo.TypeOf(lit)
+		if _, ok := of.Underlying().(*types.Struct); !ok {
+			return true
+		}
+		for _, e := range lit.Elts {
+			pair, ok := e.(*ast.KeyValueExpr)
+			if !ok {
+				continue
+			}
+			field, _ := c.TypesInfo.Uses[pair.Key.(*ast.Ident)].(*types.Var)
+			inner, ok := pair.Value.(*ast.CompositeLit)
+			if !ok || !field.Embedded() || len(inner.Elts) == 0 || slices.ContainsFunc(inner.Elts, func(e ast.Expr) bool {
+				pair, ok := e.(*ast.KeyValueExpr)
+				if !ok {
+					return true
+				}
+				// The struct around it may have a field of the name too.
+				name := pair.Key.(*ast.Ident)
+				promoted, _, _ := types.LookupFieldOrMethod(of, true, c.Types, name.Name)
+
+				return promoted != c.TypesInfo.Uses[name]
+			}) {
+				continue
+			}
+			last := inner.Elts[len(inner.Elts)-1].End()
+			// Each line stays where it is, for internal/correct.
+			if c.Fset.Position(last).Line != c.Fset.Position(inner.End()).Line {
+				continue
+			}
+			c.Begin(n)
+			c.Swap(n, pair.Pos(), inner.Lbrace+1, "")
+			c.Swap(n, last, inner.End(), "")
+		}
+
+		return true
 	}},
 	{"list literals with indexes", func(c code, n ast.Node, _ []ast.Node) bool {
 		if lit, ok := n.(*ast.CompositeLit); ok {

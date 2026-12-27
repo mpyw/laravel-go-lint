@@ -354,7 +354,7 @@ There are thousands of patches, and each one takes time in CI and must be made a
 2. Above the diff, write the name, an empty line, and `Check: ` with the command that must fail. No two controls have one name.
 3. Run it: `sandbox-exec -f scripts/nonet.sb env GOPROXY=off mutpatch --fail-fast mutants/<folder of the file>/<name>.patch`.
 
-When the code of a control changes, its patch may no longer apply. It is then `INCONCLUSIVE`, and CI fails. Make the patch again, for the same bug.
+When the code of a control changes, its patch may no longer apply. CI then fails. Make the patch again, for the same bug.
 
 mutpatch keeps the result of a control until something that its check reads changes. `.mutpatch.yaml` says what that is:
 
@@ -363,10 +363,7 @@ mutpatch keeps the result of a control until something that its check reads chan
 - A test that skips or passes when a file is missing hides the mistake, and the kept result can then be wrong. So don't write such a test.
 - A check that no entry matches runs again after each change. So give the package of a new analyzer an entry.
 
-CI runs all controls in 8 shards. It takes the kept results from the last run of the pull request, or of `main`. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them.
-
-> [!WARNING]
-> Don't cancel the run of CI on the newest commit of `main` or of a branch such as `v0.5.x`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
+A pull request runs only the controls that it adds or changes, but for those of the Lean model, and fails when any patch no longer applies. A push to the branch runs none.
 
 `tag.yml` and `release.yml` don't look at CI. So release only a commit whose files were green in CI, on its branch or in its pull request. When the run on `main` is red, fix that before anything else is merged.
 
