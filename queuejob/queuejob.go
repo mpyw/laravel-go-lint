@@ -9,7 +9,7 @@
 // chain, never runs. A chain or a batch in a place that takes none, such as a chain that
 // a running job adds to its batch, fails that job after its work is done. A debounced job
 // about one record without a DebounceID drops the dispatches for other records, and a job
-// reads no user from its context.
+// reads no user, and no scope of a token, from its context.
 package queuejob
 
 import (
@@ -32,10 +32,10 @@ import (
 // Analyzer reports jobs that the queue can't run or doesn't know, listed jobs that stop
 // the boot, methods of a job that the queue refuses, and releases after which it
 // never runs the job again. It reports debounced jobs that remove each other, and
-// reads of a user that a job doesn't have.
+// reads of a user, or of a scope, that a job doesn't have.
 var Analyzer = &analysis.Analyzer{
 	Name:     "queuejob",
-	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has a pointer receiver or another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, jobs that fail each dispatch since an optional method, such as JobOptions, has a pointer receiver or another signature than the framework's, callbacks of a chain or a batch without the method that their place calls, as a job given to a chain's Catch, which never runs, chains and batches where the queue takes none, as a chain that a running job adds to its batch, which fails the job after its work is done, and jobs that ask to run again with queue.Release and never do, since their options allow a single try, debounced jobs about one record without a DebounceID, whose dispatches remove each other, and auth.ID and ai.OwnerFromContext of a job's own context, which has no user",
+	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has a pointer receiver or another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, jobs that fail each dispatch since an optional method, such as JobOptions, has a pointer receiver or another signature than the framework's, callbacks of a chain or a batch without the method that their place calls, as a job given to a chain's Catch, which never runs, chains and batches where the queue takes none, as a chain that a running job adds to its batch, which fails the job after its work is done, and jobs that ask to run again with queue.Release and never do, since their options allow a single try, debounced jobs about one record without a DebounceID, whose dispatches remove each other, and auth.ID and ai.OwnerFromContext of a job's own context, which has no user, and auth.TokenCan of it, which is false for every scope",
 	URL:      "https://mpyw.github.io/laravel-go-lint/latest/queues/#queuejob",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

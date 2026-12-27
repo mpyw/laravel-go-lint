@@ -5,8 +5,8 @@ An email, a text message, or a notification can compile and still never reach it
 | Analyzer | Reports |
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
-| [`queuemessage`](#queuemessage) | An email, a text message, or a notification that is given a delay, a queue, a connection, or tries, and is then sent at once |
-| [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
+| [`queuemessage`](#queuemessage) | An email, a text message, or a notification that is given a delay, a queue, a connection, or tries, and is then sent at once, and an email with a `Backoff` and a single try |
+| [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action, and an action whose `JobOptions` is ignored |
 | [`mailbody`](#mailbody) | An HTML beside a `View`, or a `TextView` beside a `Text`, which the email never holds |
 
 ## What it reports
@@ -275,6 +275,32 @@ The report is in our words, since the framework says nothing.
 
 To send the message at once on purpose, remove the calls before `Send`.
 
+An email that is queued with `Tries(1)` fails for good on its first error, so its `Backoff` is never used:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = mail.To(customer).
+-	Tries(1).
++	Tries(3).
+ 	Backoff(10*time.Second, time.Minute).
+ 	Queue(r, shipped)
+```
+
+</td>
+<td>⚠️ <code>this Backoff is never used, since this email has a single try: set Tries to 2 or more</code></td>
+</tr>
+</tbody>
+</table>
+
+`Tries` counts the first try too, not the retries alone. When one try is right, remove the `Backoff`. Without `Tries`, or with `Tries(0)`, an email has the tries of `MAIL_TRIES`, which are 3 by default. A text message and a notification have no `Tries` of their own.
+
 ### slackaction
 
 A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
@@ -354,6 +380,63 @@ A name with a `#` in it runs on no click, whether the action is listed or not. A
 </tr>
 </tbody>
 </table>
+
+A click runs the action as a job, with the queue, the tries, and the timeout of its `JobOptions` method. Laravel makes the action again as the type that the application lists, and asks that for the method. A value has no method with a pointer receiver, and a method with another signature isn't Laravel's. The action then runs with the default options, without a word: on the default queue, and with a single try. For a job, a dispatch fails.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Charge struct{ Approve }
+
+-func (*Charge) JobOptions() queue.Options {
++func (Charge) JobOptions() queue.Options {
+ 	return queue.Options{Queue: "billing", Tries: 3}
+ }
+
+ func Options(routes laravel.Routes) laravel.Options {
+ 	return laravel.Options{
+ 		Routes:       routes,
+ 		SlackActions: []slack.Action{Charge{}},
+ 	}
+ }
+```
+
+</td>
+<td>⚠️ <code>requests.Charge runs with the default options, since its JobOptions method has a pointer receiver and the action is a value: give the method a value receiver</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Charge struct{ Approve }
+
+-func (Charge) JobOptions() *queue.Options {
+-	return &queue.Options{Queue: "billing", Tries: 3}
++func (Charge) JobOptions() queue.Options {
++	return queue.Options{Queue: "billing", Tries: 3}
+ }
+
+ func Options(routes laravel.Routes) laravel.Options {
+ 	return laravel.Options{
+ 		Routes:       routes,
+ 		SlackActions: []slack.Action{Charge{}},
+ 	}
+ }
+```
+
+</td>
+<td>⚠️ <code>requests.Charge runs with the default options, since its JobOptions method has the wrong signature: declare it as JobOptions() queue.Options</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the action in the list, or at the variable that holds the list. The lists of a package's `Registrar.SlackActions` count too.
 
 ### mailbody
 
@@ -556,10 +639,36 @@ _ = mail.To(customer).Delay(0).Send(r, shipped)
 </td>
 <td>This is right: there is no delay to lose.</td>
 </tr>
+<tr>
+<td>
+
+```go
+mailer := mail.To(customer).Tries(1)
+_ = mailer.Backoff(time.Minute).Queue(r, shipped)
+```
+
+</td>
+<td>The <code>Tries</code> is in another chain. The email has a single try.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func ship(r *web.Request, tries int) error {
+	return mail.To(customer).
+		Tries(tries).
+		Backoff(time.Minute).
+		Queue(r, shipped)
+}
+```
+
+</td>
+<td>The number of tries is known only when the program runs.</td>
+</tr>
 </tbody>
 </table>
 
-A file of a test has no report. The cases are in [`delayed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/delayed/delayed.go).
+A file of a test has no report. The cases are in [`delayed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/delayed/delayed.go) and [`tries.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/delayed/tries.go).
 
 ### Silent cases of `slackaction`
 
@@ -606,6 +715,8 @@ func button(action slack.Action) slack.Button {
 </tr>
 </tbody>
 </table>
+
+The `JobOptions` of an action has no report when the action is listed as a pointer and the method is right, when the type of the action in the list isn't known, or when the list isn't read. One with another signature has none when it has nothing to do with `queue.Options`, or when its package calls it. The cases are in [`configured`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/configured).
 
 Nor is there a report for an action whose `ActionName` returns anything but a constant, for a button in a file of a test, or for options without `Routes` and without a list, as those of a command. The cases are in [`clicked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/clicked).
 

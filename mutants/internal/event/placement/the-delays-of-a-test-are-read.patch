@@ -3,15 +3,14 @@ the delays of a test are read
 Check: go test -count=1 ./queuemessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
-index 841b8e251d87..c995cc34f77d 100644
 --- a/internal/event/placement/placement.go
 +++ b/internal/event/placement/placement.go
-@@ -37,7 +37,7 @@
+@@ -42,7 +42,7 @@ func Run(pass *analysis.Pass) {
  	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
  		call := n.(*ast.CallExpr)
  		fn := sending(pass.TypesInfo, call)
--		if fn == nil || !strings.HasPrefix(fn.Name(), "Send") || dispatch.InTest(pass, call.Pos()) {
-+		if fn == nil || !strings.HasPrefix(fn.Name(), "Send") || dispatch.InTest(pass, call.Pos()) && false {
+-		if fn == nil || dispatch.InTest(pass, call.Pos()) {
++		if fn == nil || dispatch.InTest(pass, call.Pos()) && false {
  			return
  		}
  		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)

@@ -1232,6 +1232,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/notification"
+	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/slack"
 	"go.laravel.com/sms"
@@ -1283,6 +1284,7 @@ var (
 	_ mail.Message
 	_ model.Change
 	_ notification.Messages
+	_ queue.Options
 	_ routing.Channels
 	_ slack.Message
 	_ sms.Text

@@ -1,7 +1,8 @@
 // Package action reports a Slack action of a button or a menu that the application
 // doesn't list. Slack sends the action's name back with a click, and the framework finds
 // no action of that name, logs a warning, and answers with a 200, so nothing happens
-// (slack/action.go:340). Line numbers are those of go.laravel.com v0.7.0.
+// (slack/action.go:340). It reports too a listed action whose JobOptions the framework
+// ignores. Line numbers are those of go.laravel.com v0.7.0.
 //
 // The button, the action, and the list are mostly in three packages. The one that has the
 // laravel.Options imports the others, so what each uses and lists is a fact.
@@ -27,6 +28,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -36,6 +38,8 @@ const (
 	options = "go.laravel.com.Options"
 	slack   = "go.laravel.com/slack."
 	naming  = "ActionName"
+	// queueOptions is what the JobOptions of an action returns.
+	queueOptions = "go.laravel.com/queue.Options"
 	// handle is the signature of the method of a slack.Action.
 	handle = "(context.Context, *go.laravel.com/slack.Interaction) error"
 )
@@ -81,8 +85,9 @@ type Used struct {
 	at    ast.Expr
 }
 
-// A ListFact holds the names of the actions in the list that a variable starts as.
-type ListFact struct{ Names []string }
+// A ListFact holds the names of the actions in the list that a variable starts as, and the
+// reports on the JobOptions of each.
+type ListFact struct{ Names, Ignored []string }
 
 // AFact marks ListFact as an analysis fact.
 func (*ListFact) AFact() {}
@@ -114,8 +119,9 @@ type reader struct {
 	names map[string]string
 	// at is where the package gives an application its list, or would.
 	at ast.Expr
-	// cut are the reports on names that the framework cuts.
-	cut Reports
+	// certain are the reports that need no other list: on names that the framework
+	// cuts, and on options that it ignores.
+	certain Reports
 }
 
 func check(pass *analysis.Pass) Reports {
@@ -147,7 +153,7 @@ func check(pass *analysis.Pass) Reports {
 		pass.ExportPackageFact(&Fact{all})
 	}
 
-	return append(r.cut, r.reports(all)...)
+	return append(r.certain, r.reports(all)...)
 }
 
 // usesSlack reports whether p imports a package that names an action. One that doesn't
@@ -178,7 +184,11 @@ func (r *reader) read() {
 			continue
 		}
 		if names, ok := r.list(set.Rhs); ok {
-			r.pass.ExportObjectFact(v, &ListFact{names})
+			fact := &ListFact{Names: names}
+			for _, d := range r.ignored(set.Rhs) {
+				fact.Ignored = append(fact.Ignored, d.Message)
+			}
+			r.pass.ExportObjectFact(v, fact)
 		}
 	}
 	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil), (*ast.CallExpr)(nil), (*ast.AssignStmt)(nil)}, func(n ast.Node) {
@@ -226,7 +236,7 @@ func (r *reader) separated(fd *ast.FuncDecl, method *types.Func, name string) {
 		return
 	}
 	result := fd.Body.List[0].(*ast.ReturnStmt).Results[0]
-	r.cut = append(r.cut, analysis.Diagnostic{
+	r.certain = append(r.certain, analysis.Diagnostic{
 		Pos: result.Pos(), End: result.End(),
 		Message: fmt.Sprintf(`a click never runs %s, since the framework cuts an action's name at its first "#": take the "#" out of the name`, jobtype.Text(t)),
 	})
@@ -334,6 +344,59 @@ func (r *reader) add(e ast.Expr) {
 	names, ok := r.list(e)
 	r.own.Listed = append(r.own.Listed, names...)
 	r.own.Unknown = r.own.Unknown || !ok
+	r.certain = append(r.certain, r.ignored(e)...)
+}
+
+// ignored gives a report for each action of the list e whose JobOptions the framework
+// ignores: at the action, or at e when that is a variable. A click makes a value of the
+// listed type, and asks that for a method JobOptions() queue.Options (slack/action.go:204,
+// :384). Without one, the action has a single try, on the default queue.
+func (r *reader) ignored(e ast.Expr) (reports Reports) {
+	add := func(at ast.Expr, words string) {
+		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
+	}
+	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
+	if !ok {
+		fact, _ := r.variable(e)
+		for _, words := range fact.Ignored {
+			add(e, words)
+		}
+
+		return reports
+	}
+	for _, element := range lit.Elts {
+		if entry, ok := element.(*ast.KeyValueExpr); ok {
+			element = entry.Value
+		}
+		if words := r.defaults(r.pass.TypesInfo.TypeOf(element)); words != "" {
+			add(element, words)
+		}
+	}
+
+	return reports
+}
+
+// defaults is the report on the JobOptions of t, a listed action, or "". A method with
+// another signature is one that was meant for the framework when that has the
+// framework's options, and the package doesn't call it for a purpose of its own.
+func (r *reader) defaults(t types.Type) string {
+	method := jobtype.Method(jobtype.Addressed(t), "JobOptions")
+	if method == nil {
+		return ""
+	}
+	signature := jobtype.Signature(jobtype.Addressed(t), "JobOptions")
+	if !strings.Contains(signature, queueOptions) || signature != "() "+queueOptions && jobtype.Called(r.pass, method.Origin()) {
+		return ""
+	}
+	cause, fix := optional.Options(r.pass, t, "action")
+	if cause == "" {
+		return ""
+	}
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+
+	return jobtype.Because(jobtype.Text(t)+" runs with the default options, since "+cause, fix)
 }
 
 // list gives the names of the actions of the list e, and whether each is known.
@@ -356,15 +419,22 @@ func (r *reader) list(e ast.Expr) (names []string, ok bool) {
 	if r.pass.TypesInfo.Types[e].IsNil() {
 		return nil, true
 	}
+	fact, ok := r.variable(e)
+
+	return fact.Names, ok
+}
+
+// variable gives the fact of the variable e, and whether there is one.
+func (r *reader) variable(e ast.Expr) (fact *ListFact, ok bool) {
+	e = ast.Unparen(e)
 	id, _ := e.(*ast.Ident)
 	if selector, ok := e.(*ast.SelectorExpr); ok {
 		id = selector.Sel
 	}
-	fact := new(ListFact)
+	fact = new(ListFact)
 	v, isVar := r.pass.TypesInfo.Uses[id].(*types.Var)
-	ok = isVar && r.pass.ImportObjectFact(v, fact)
 
-	return fact.Names, ok
+	return fact, isVar && r.pass.ImportObjectFact(v, fact)
 }
 
 // reports gives a report for each action that none of all lists. An action that the

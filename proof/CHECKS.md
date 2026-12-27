@@ -27,7 +27,7 @@ Some analyzers use other words:
 | `authresult`, on a check without a scope | The framework lets the token in, or refuses each with the words for a missing scope |
 | `webresponse`, on a new token | The response is a 200 without the text of the token |
 | `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
-| `queuejob`, on debounced jobs and on reads of the user | The queue removes the job, or the read gives nothing, without a message |
+| `queuejob`, on debounced jobs and on reads of the user and of a token's scopes | The queue removes the job, or the read gives nothing or false, without a message |
 | `dateformat` | Go writes the layout, without a message |
 | `queuejob`, on options that do nothing | The queue doesn't read them, without a message |
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
@@ -36,8 +36,8 @@ Some analyzers use other words:
 | `workflow`, on a link that expires within a second | The framework says so to the visitor, not where the link is made |
 | `workflow`, on mail and texts outside a step | They are sent twice, without a message |
 | `event`, on `BroadcastOn`, `AtDispatch`, `ShouldQueue`, and listeners | The framework ignores the method or the listener, without a message |
-| `queuemessage` | The framework ignores the delay, the queue, and the tries, without a message |
-| `slackaction` | The framework logs a warning, and only when someone clicks |
+| `queuemessage` | The framework ignores the delay, the queue, the tries, and the waits of a single try, without a message |
+| `slackaction` | The framework logs a warning, and only when someone clicks. It ignores a `JobOptions` without a message |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
 | `rawinput` | The framework takes the text as it is, without a message |
@@ -140,8 +140,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A lock that `cachelock` reports | Never release it, or let the work run beside the owner |
 | A duration that `durationunit` reports for a lock or a value of the cache | End it at once |
 | A close that `redisclient` reports | Leave the connection closed for the next command |
-| A message that `queuemessage` reports | Send it, and queue none |
-| An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
+| A message that `queuemessage` reports | Send it, and queue none, or fail for good on its first error |
+| An action that `slackaction` reports | Not run it on a click, and run it once it is listed, or run it on the default queue and not on that of its `JobOptions` |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
@@ -259,7 +259,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures, compares the errors with the reports, and notes the methods that Laravel calls. It writes a model with each listener, and registers each pattern. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
-[The oracle of `queuemessage`](../testdata/oracle/queue_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run.
+[The oracle of `queuemessage`](../testdata/oracle/queue_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. An email with a `Backoff` and a single try is queued, and a worker runs while the provider is down: one with a report must fail for good on the first error, and each other one must be tried again. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it. [Its buttons of names with a `#`](../testdata/oracle/slack_hashed_test.go) are listed, and those with a report must not run. [Its actions with a `JobOptions`](../testdata/oracle/slack_options_test.go) are clicked: one with a report must go to the default queue, and one whose method is right to the queue that this names.
 
 [The oracle of `mailbody`](../testdata/oracle/mail_body_test.go) sends each email with a fake in place of the provider, and with views of its own. One with a report must go out without the body that it writes, and one without must hold it, or the view that stands in for an empty one.
 
@@ -341,7 +341,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |
 | [Debounced jobs](../testdata/queue/debounced) | The oracle dispatches each for two records, and runs the queue. One with a report must run for one of them, and another for both, on its own or in one run for all. |
-| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. A job that gives `ai` an Owner from its context must get the conversation of another user, or do what else its report says. |
+| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. A job that gives `ai` an Owner from its context must get the conversation of another user, or do what else its report says. No `auth.TokenCan` of a job may be true, though the user who dispatches it has the scope. |
 | [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
