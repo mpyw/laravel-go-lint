@@ -21,8 +21,12 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
+// Backoff is the report on a wait before a retry of what has a single try, with %s for what
+// says so. Package placement reports those of an email with it.
+const Backoff = "this Backoff is never used, since %s a single try: set Tries to 2 or more"
+
 const (
-	backoff   = "this Backoff is never used, since these options allow a single try: set Tries to 2 or more"
+	options   = "these options allow"
 	maxErrors = "this MaxErrors does nothing, since these options allow a single try: set Tries to %s or more"
 )
 
@@ -65,8 +69,8 @@ func check(pass *analysis.Pass, literal *ast.CompositeLit) {
 		}
 		fields[field.Key.(*ast.Ident).Name] = field
 	}
-	if field := fields["Backoff"]; field != nil && !isEmpty(pass.TypesInfo, field.Value) {
-		pass.ReportRangef(field, backoff)
+	if field := fields["Backoff"]; field != nil && !IsEmpty(pass.TypesInfo, field.Value) {
+		pass.ReportRangef(field, Backoff, options)
 	}
 	if field := fields["MaxErrors"]; field != nil {
 		// One error is what a single try allows.
@@ -77,8 +81,8 @@ func check(pass *analysis.Pass, literal *ast.CompositeLit) {
 	}
 }
 
-// isEmpty reports whether e is a nil slice, or the literal of an empty one.
-func isEmpty(info *types.Info, e ast.Expr) bool {
+// IsEmpty reports whether e is a nil slice, or the literal of an empty one.
+func IsEmpty(info *types.Info, e ast.Expr) bool {
 	literal, ok := ast.Unparen(e).(*ast.CompositeLit)
 
 	return ok && len(literal.Elts) == 0 || info.Types[e].IsNil()
