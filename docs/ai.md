@@ -1,13 +1,13 @@
 # AI
 
-These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
+These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, an ID that a stream never sends, a provider that can't do what it is asked for, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
+| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), a [threshold above 1](#a-threshold-above-1), an [ID that the stream never sends](#an-id-that-the-stream-never-sends), and a [provider that can't do what it is asked for](#a-provider-that-cant-do-what-it-is-asked-for) |
 | [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces), and a [type that is read from text](#a-type-that-is-read-from-text) |
 
-Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `lookup` is a tool, and `owner` is an `ai.Owner`.
+Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q`, `id`, and `key` are strings, `support` is an `ai.Definition[string]`, `lookup` is a tool, and `owner` is an `ai.Owner`.
 
 A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](background-work.md#work-that-uses-a-canceled-context).
 
@@ -20,7 +20,7 @@ A stream that is answered with a context that the handler cancels is reported by
 
 ### aiagent
 
-The framework says nothing about these mistakes, or fails with an error that doesn't name the cause, so the reports are in the analyzer's own words.
+The framework says nothing about most of these mistakes, or fails with an error that doesn't name the cause, so the reports are in the analyzer's own words, but for those of [a provider](#a-provider-that-cant-do-what-it-is-asked-for).
 
 #### A Provider and a Failover in one chain
 
@@ -160,6 +160,96 @@ A probability, a confidence, and a normalized score are at most 1. A threshold w
 
 </td>
 <td>⚠️ <code>Triage.Spam is always false, since no probability is above its threshold of 80: write 80 as 0.8</code></td>
+</tr>
+</tbody>
+</table>
+
+#### An ID that the stream never sends
+
+`ThreadID` and `RunID` are the IDs of an [AG-UI](https://docs.ag-ui.com) run, and only `AGUI` writes them. A stream that is answered with `Vercel` or `Response` says nothing of them. When the client speaks AG-UI, keep the ID, and end the chain in `AGUI` instead.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = support.Prompt(q).Stream(ctx).
+-	ThreadID(id).
+ 	Vercel()
+```
+
+</td>
+<td>⚠️ <code>ThreadID is never sent, since only AGUI sends it and this stream ends in Vercel: remove ThreadID</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A provider that can't do what it is asked for
+
+Not every provider makes embeddings, images, audio, transcriptions, and classifications. One that doesn't refuses the call before it sends a request. The reports are the framework's errors without their `ai: ` prefix.
+
+| | Embeddings | Images | Audio | Transcription | Classification |
+| --- | --- | --- | --- | --- | --- |
+| `ai.Anthropic` | | | | | |
+| `ai.OpenAI` | Yes | Yes | Yes | Yes | |
+| `ai.Gemini` | Yes | Yes | Yes | Yes | Yes |
+| `ai.LaravelCloud` | Yes | | | | Yes |
+| `ai.XAI` | | Yes | | | |
+| `ai.ElevenLabs` | | | Yes | Yes | |
+| `ai.TypeSafe` | | | | | Yes |
+| `ai.Ollama` | Yes | Yes | Yes | Yes | |
+
+The table says what Laravel sends to each provider, and not which models it has.
+
+A `Failover` doesn't help: the framework looks at each provider of the list before it asks the first, so one that can't do it fails every call. Embeddings take no `Failover` at all, since the vectors of two providers can't be compared.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _, _ = ai.Embed(q).
+-	Provider(ai.Anthropic(key)).
++	Provider(ai.OpenAI(key)).
+ 	Run(ctx)
+```
+
+</td>
+<td>❌ <code>provider &quot;anthropic&quot; does not support embeddings</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _, _ = ai.Image(q).
+-	Failover(ai.OpenAI(key), ai.Anthropic(key)).
++	Failover(ai.OpenAI(key)).
+ 	Run(ctx)
+```
+
+</td>
+<td>❌ <code>provider &quot;anthropic&quot; does not support image generation (remove it: every provider in a Failover must support it)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _, _ = ai.Embed(q).
+-	Provider(ai.Failover(ai.OpenAI(key), ai.Gemini(key))).
++	Provider(ai.OpenAI(key)).
+ 	Run(ctx)
+```
+
+</td>
+<td>❌ <code>embeddings does not support failover chains; select a single provider</code></td>
 </tr>
 </tbody>
 </table>
@@ -377,6 +467,46 @@ _, _ = ai.Classify(q).Decide("Is it spam?").Threshold(1).Bool(ctx)
 
 </td>
 <td>An answer can reach 1.</td>
+</tr>
+</tbody>
+</table>
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+stream := support.Prompt(q).Stream(ctx).ThreadID(id)
+_ = stream.Vercel()
+```
+
+</td>
+<td>The stream is in a variable, and other code may answer with its <code>AGUI</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = ai.Embed(q).Provider(ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td>The application may register another provider under that name. The same goes for <code>ai.Driver</code>, <code>ai.Custom</code>, <code>ai.CustomService</code>, and <code>ai.OpenAICompatible</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+provider := ai.Anthropic(key)
+_, _ = ai.Embed(q).Provider(provider).Run(ctx)
+```
+
+</td>
+<td>The provider is in a variable, which may hold another one.</td>
 </tr>
 </tbody>
 </table>

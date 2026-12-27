@@ -1391,10 +1391,11 @@ type input struct{}
 var (
 	ctx     context.Context
 	q, id   string
+	key     string
 	support ai.Definition[string]
 	lookup  ai.Tool
 	owner   ai.Owner
-	_       = []any{ctx, q, id, support, lookup, owner, numeric.Parse}
+	_       = []any{ctx, q, id, key, support, lookup, owner, numeric.Parse}
 )
 `
 
