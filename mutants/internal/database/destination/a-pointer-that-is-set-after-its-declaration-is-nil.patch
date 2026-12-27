@@ -1,0 +1,17 @@
+a pointer that is set after its declaration is nil
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index f54d9498..b64c80e3 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -186,7 +186,7 @@ func unset(pass *analysis.Pass, e ast.Expr) *types.Var {
+ 
+ 		return !null
+ 	})
+-	if !null || variable.Changed(pass.TypesInfo, file, v) {
++	if !null || false && variable.Changed(pass.TypesInfo, file, v) {
+ 		return nil
+ 	}
+ 

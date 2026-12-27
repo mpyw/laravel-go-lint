@@ -30,7 +30,7 @@ func TestADateRuleFailsOnAnotherKindOfDate(t *testing.T) {
 	const asks = "asks for the clock"
 	for group, cases := range map[string][]dated.Case{
 		"Rules": dated.Rules, "Fields": dated.Fields, "Limits": dated.Limits, "Elements": dated.Elements,
-		"Direct": dated.Direct, "Skipped": dated.Skipped, "Today": dated.Today,
+		"Texts": dated.Texts, "Direct": dated.Direct, "Skipped": dated.Skipped, "Today": dated.Today,
 	} {
 		if len(cases) == 0 {
 			t.Errorf("%s has no cases", group)

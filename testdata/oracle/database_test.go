@@ -23,7 +23,7 @@ import (
 // A case of a default creates a table with its column, and one of a blueprint
 // creates or alters a table.
 // The cases of packages bound and cursor aren't here: cursor_test.go runs them.
-// The Unsure of each package, its later, embedding's generic, list's generic
+// The Unsure of each package, its later or Later, embedding's generic, list's generic
 // and unbound, destination's generic, and defaults's Later and
 // generic, aren't here (see their comments).
 var databaseArea = func() area {
@@ -81,6 +81,7 @@ var databaseArea = func() area {
 		"database/write.Values":        write.Values,
 		"database/write.Subqueries":    write.Subqueries,
 		"database/write.Calls":         write.Calls,
+		"database/write.Models":        write.Models,
 		"database/rows.Inserts":        rows.Inserts,
 	} {
 		for _, c := range cases {

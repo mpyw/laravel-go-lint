@@ -1,0 +1,78 @@
+name: Controls
+
+# Runs each control in mutants: a bug, and the check that must fail with it. A pull
+# request runs only those that it changes, in ci.yml.
+on:
+  schedule:
+    # Monday, 03:17 in Japan.
+    - cron: "17 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controls-${{ github.ref }}
+
+jobs:
+  # .mutpatch.yaml says what the checks read. The results are kept, so only the controls
+  # whose files changed since the last run are run again. GitHub may delete them after 7 days,
+  # and all run again then.
+  controls:
+    name: Controls ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    # Some runners take 1.5 times as long as others.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Set up mise
+        uses: jdx/mise-action@v5
+
+      - name: Download the testdata module's dependencies
+        working-directory: testdata
+        run: go mod download
+
+      # GitHub answers some downloads with a 503, so each one is tried 5 times:
+      # the script, elan, and Lean, which the first lake in proof installs. The
+      # script goes to a file, since sh takes the empty output of a failed curl
+      # in a pipe for a script that works.
+      - name: Install elan and Lean
+        working-directory: proof
+        run: |
+          install() {
+            curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh &&
+              sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none &&
+              "$HOME/.elan/bin/lake" --version
+          }
+          for pause in 10 20 40 60 0; do
+            if install; then
+              echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+              exit 0
+            fi
+            sleep "$pause"
+          done
+          echo "::error::elan or Lean can't be downloaded"
+          exit 1
+
+      # Some checks take 5 to 7 GB of memory. serial in .mutpatch.yaml runs one of
+      # those at a time. A slow runner has taken over 10 minutes for one, which is the
+      # default of --timeout.
+      - name: Run the controls
+        uses: mpyw/mutpatch@v0.2.0
+        with:
+          shard: ${{ matrix.shard }}
+          # Each line is one argument.
+          args: |
+            --fail-fast
+            --timeout=20m

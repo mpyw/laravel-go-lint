@@ -38,7 +38,7 @@ var Analyzer = &analysis.Analyzer{
 	URL:      "https://mpyw.github.io/laravel-go-lint/latest/workflows/#workflow",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
-		workflows := dispatch.Workflows(pass)
+		workflows := known.Forms(pass, dispatch.Workflows(pass))
 		check.Run(pass, workflows)
 		boot.Workflows(pass, workflows)
 		repeat.Run(pass)

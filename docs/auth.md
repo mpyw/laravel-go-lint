@@ -546,7 +546,7 @@ These functions are read:
 | Functions | What the code has to do with the result |
 | --- | --- |
 | `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
-| `auth.ConfirmPassword`, `auth.LogoutOtherDevices`, `auth.CompleteTwoFactorChallenge`, `auth.ConfirmTwoFactor`, and `auth.VerifyTwoFactor` | The same. Each does nothing for a wrong password or code but return the error |
+| `auth.ConfirmPassword`, `auth.LogoutOtherDevices`, `auth.CompleteTwoFactorChallenge`, `auth.ConfirmTwoFactor`, and `auth.VerifyTwoFactor` | The same. Each does nothing for a wrong password or code but return the error. An `auth.ConfirmPassword` after an `auth.Attempt` whose error is kept has no report, since the login has checked the password |
 | `auth.LoginWithTwoFactor` | The same. For a user with two-factor login it logs nobody in, and returns the error that leads to the page for the code |
 | `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it. [#966](https://github.com/laravel/go-framework/pull/966) gives it the status 403. It isn't released yet, and v0.6.0 still has the bug |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
@@ -707,7 +707,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td>❌ <code>API authentication needs a single auth.Session in the web middleware group (keep one of them)</code>. With <code>m.Tokens</code> or <code>m.StatefulAPI</code>, the API routes log in the users of that guard, so <code>laravel.New</code> returns this error for two. The report has these words when the function sets one of the two to <code>true</code>, whatever the configuration is</td>
+<td>❌ <code>API authentication needs a single auth.Session in the web middleware group (keep one of them)</code>. With <code>m.Tokens</code> or <code>m.StatefulAPI</code>, the API routes log in the users of that guard, so <code>laravel.New</code> returns this error for two, also for two of one user type. The report has these words when the function sets one of the two to <code>true</code>, whatever the configuration is</td>
 </tr>
 </tbody>
 </table>

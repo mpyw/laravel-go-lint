@@ -4,9 +4,6 @@ import (
 	"context"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
-
-	. "example.com/app/model/models"
 )
 
 var (
@@ -69,7 +66,4 @@ var Unsure = []func() Built{
 	// Other writes to a subquery.
 	func() Built { return done{db.TableSub(posts, "j").Insert(ctx, db.Values{"tries": 1})} },
 	func() Built { return done{db.TableSub(posts, "j").Truncate(ctx)} },
-
-	// A model's builder gives its writes to a db.Query.
-	func() Built { return ran(model.Query[Post]().OrderBy("id").Delete(ctx)) },
 }

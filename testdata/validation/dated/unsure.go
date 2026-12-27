@@ -18,6 +18,7 @@ type rare struct {
 	StartsOn date.Date
 	LeavesAt time.Time
 	Extra    any
+	Text     string
 	Items    []any
 	Loop     looped
 	Boxes    []shared.Page[struct{ ID int }]
@@ -62,6 +63,9 @@ func Unsure(f *rare) []validation.Rules {
 		validation.For(f, rule.Field(&f.StartsOn, rule.After(&f.Extra))),
 		validation.For(f, rule.Field(&f.StartsOn, rule.After(some))),
 		given(f, started),
+		// The rule that settles the kind of date is on a condition, or reads other layouts.
+		validation.For(f, rule.Field(&f.Text, rule.When(true, rule.Date), rule.After(started))),
+		validation.For(f, rule.Field(&f.Text, rule.Date, rule.DateFormat("2006-01-02"), rule.After(started))),
 		// The rule isn't written in the call.
 		validation.For(f, rule.Field(&f.LeavesAt, isDate)),
 		validation.For(f, rule.Field(&f.StartsOn, after(&f.LeavesAt))),

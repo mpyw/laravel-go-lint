@@ -1,0 +1,17 @@
+an empty column of an OrderBySum isn't reported
+
+Check: go test -count=1 -run TestAnalyzer ./modelcolumn
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index e95111d0..de92b708 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -1067,7 +1067,7 @@ func ordering(name string) string {
+ // framework gets past the column.
+ func (ch *checker) unordered(m *schema.Model, s str) bool {
+ 	if s.value == "" {
+-		if ch.cat&Columns != 0 {
++		if ch.cat&Relations != 0 {
+ 			ch.report(s.expr, "%s", hint.Add(ordering(ch.call.Name)+"(*) isn't an aggregate: only count takes *", fmt.Sprintf(`name one of %s's columns instead of ""`, m.Name)))
+ 		}
+ 		return true

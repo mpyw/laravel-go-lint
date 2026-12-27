@@ -27,7 +27,7 @@ A Go value has only the methods with a value receiver, and a pointer has them al
 
 What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
 
-Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-cant-use).
+Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. When a list that the package can see has the pointer already, the report says only `dispatch a *jobs.SendMail`. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-cant-use).
 
 A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a job, declare the method as `Handle(ctx context.Context) error`.
 
@@ -1055,7 +1055,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 
 List the new callback in `laravel.Options.Jobs` too. A job can't have a `Catch` method beside its `Handle`: such a type stops the boot. A chain's `Then` is no place for a callback: it takes jobs, which run when all before them have succeeded.
 
-A callback whose method for the place has a pointer receiver fails each dispatch too, and the report says so in the analyzer's own words, with the fixes of a [method that the queue can't use](#a-method-that-the-queue-cant-use).
+A callback whose method for the place has a pointer receiver or another signature fails each dispatch too, and the report says so in the analyzer's own words, with the fixes of a [method that the queue can't use](#a-method-that-the-queue-cant-use).
 
 #### A chain or a batch where the queue takes none
 

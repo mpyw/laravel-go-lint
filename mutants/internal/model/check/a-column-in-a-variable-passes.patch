@@ -3,18 +3,18 @@ a column in a variable passes
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/model/check/check.go b/internal/model/check/check.go
-index b81c989df14c..d45863915ec7 100644
+index 711b7708..2f745c0c 100644
 --- a/internal/model/check/check.go
 +++ b/internal/model/check/check.go
-@@ -70,7 +70,10 @@
- 		ss := ch.strings(arg)
+@@ -70,7 +70,10 @@ func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
+ 		exprs, ss := ch.exprs(arg), ch.strings(arg)
  		// m is T, or the model at the end of the path before the column. A
  		// morph_to relationship's interface isn't Usable.
--		if m == nil || !m.Usable() || len(ss) == 0 {
+-		if m == nil || !m.Usable() || len(ss) == 0 || len(ss) < len(exprs) || arg.Shape == calls.Last && len(exprs) > 1 {
 +		if len(ss) == 0 {
 +			continue
 +		}
-+		if m == nil || !m.Usable() {
++		if m == nil || !m.Usable() || len(ss) < len(exprs) || arg.Shape == calls.Last && len(exprs) > 1 {
  			return false
  		}
  		if arg.Role == calls.RelationPath {

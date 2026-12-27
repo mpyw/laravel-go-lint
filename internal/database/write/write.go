@@ -2,9 +2,9 @@
 // refuses for what their query holds, such as
 // db.Table("jobs").OrderBy("id").Limit(10).Delete(ctx): a query with joins,
 // groups, an order, or a limit, and one that reads a subquery. It replays the
-// query's calls from db.Table or db.TableSub, with a table of what each method
-// adds and clears, and is silent when it can't follow one of them. The method
-// that writes returns the error, and runs no statement.
+// query's calls from db.Table, db.TableSub, or model.Query, with a table of what
+// each method adds and clears, and is silent when it can't follow one of them. The
+// method that writes returns the error, and runs no statement.
 package write
 
 import (
@@ -21,6 +21,8 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
 
 // A clause is a set of the parts of a query that an update or delete can't
@@ -50,7 +52,9 @@ type effect struct {
 // that is known. When and Scope aren't here, since a function of the caller's
 // makes the query that they return. Offset replaces the offset, and added
 // reads whether the new one is a clause. TestEffectsAreTheFrameworks reads
-// them from the framework's source.
+// them from the framework's source. A method of model.Builder with one of these
+// names has the same effect, but for Select, as TestAModelsBuilderDoesTheSame
+// holds.
 var effects = map[string]effect{
 	"Join": {adds: joins}, "LeftJoin": {adds: joins}, "RightJoin": {adds: joins}, "CrossJoin": {adds: joins},
 	"JoinOn": {adds: joins}, "LeftJoinOn": {adds: joins}, "RightJoinOn": {adds: joins},
@@ -104,7 +108,8 @@ const none = -1
 
 // writes holds, for each method of db.Query that always ends in the check of
 // the clauses, the place of its values among its arguments. UpdateOrInsert
-// isn't here, since it ends there only when it finds a row.
+// isn't here, since it ends there only when it finds a row. model.Builder has
+// some of them, with the values in the same place.
 // TestWritesAreTheFrameworks reads them from the framework's source.
 var writes = map[string]int{
 	"Update": 1, "UpdateReturning": 1, "UpdateReturningInto": 2, "UpdateFrom": 3,
@@ -126,6 +131,7 @@ const tableHint = "write to a table with db.Table, and filter it by a subquery"
 // query. An update without values does nothing, or fails in words of its own,
 // so one is reported only when its values are known to hold one.
 func Run(pass *analysis.Pass) {
+	r := reader{pass, schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
@@ -133,13 +139,17 @@ func Run(pass *analysis.Pass) {
 		if !ok {
 			return
 		}
-		// A method called on a chain is db.Query's own, whatever its name.
-		q, ok := read(pass.TypesInfo, c.Receiver)
+		// A method called on a chain is the builder's own, whatever its name.
+		q, ok := r.read(c.Receiver)
 		if !ok {
 			return
 		}
 		// The arguments may be one call of several results.
 		if values != none && (values >= len(c.Args) || !hold(pass.TypesInfo, c.Args[values])) {
+			return
+		}
+		// A model's builder panics first on a column that the model lacks.
+		if !c.ReachesQuery(pass, r.models) {
 			return
 		}
 		// The framework looks for a subquery first.
@@ -165,10 +175,17 @@ type query struct {
 	alias    constant.Value
 }
 
-// read replays the calls that make the query e, from db.Table or db.TableSub
-// on. It gives false when e isn't written as such a chain, or when a method in
-// it has no known effect.
-func read(info *types.Info, e ast.Expr) (query, bool) {
+// A reader replays the calls that make a query.
+type reader struct {
+	pass   *analysis.Pass
+	models *schema.Reader
+}
+
+// read replays the calls that make the query e, from db.Table, db.TableSub, or
+// model.Query on. It gives false when e isn't written as such a chain, when a
+// method in it has no known effect, or when a model's builder may panic there.
+func (r reader) read(e ast.Expr) (query, bool) {
+	info := r.pass.TypesInfo
 	expr, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
 		return query{}, false
@@ -182,10 +199,16 @@ func read(info *types.Info, e ast.Expr) (query, bool) {
 		}
 
 		return q, q.subquery || c.Name == "Table"
-	case call.Query:
+	case call.Model:
+		return query{}, c.Name == "Query" && c.ReachesQuery(r.pass, r.models)
+	case call.Query, call.Builder:
 		does, known := effects[c.Name]
-		q, ok := read(info, c.Receiver)
-		if !known || !ok {
+		// Select of a model's union reads it as a subquery.
+		if !known || c.Owner == call.Builder && c.Name == "Select" {
+			return query{}, false
+		}
+		q, ok := r.read(c.Receiver)
+		if !ok || !c.ReachesQuery(r.pass, r.models) {
 			return query{}, false
 		}
 		q.clauses = q.clauses&^does.clears | does.added(info, c)

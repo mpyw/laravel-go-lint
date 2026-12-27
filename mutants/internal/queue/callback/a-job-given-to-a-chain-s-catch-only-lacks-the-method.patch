@@ -3,14 +3,15 @@ a job given to a chain's Catch only lacks the method
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+index 2ec99b2..fb750ed 100644
 --- a/internal/queue/callback/callback.go
 +++ b/internal/queue/callback/callback.go
-@@ -78,7 +78,7 @@
- 	switch {
- 	case job && pointer != "":
- 		return jobtype.PointerReceiver(method, "callback") + ": give " + method + " a type of its own, with the method " + source, true
--	case job:
-+	case false:
- 		return "it is a job, not a callback: give " + method + " a type of its own, with the method " + source, true
- 	case pointer == "":
- 		fix := ""
+@@ -78,7 +78,7 @@ func apart(method, source string) string {
+ // the call names.
+ func missing(pass *analysis.Pass, value dispatch.Value, method string, job bool) string {
+ 	source := jobtype.Source(method, handle.Callbacks[method][0])
+-	if job {
++	if false {
+ 		return jobtype.Because("it is a job, not a callback", apart(method, source))
+ 	}
+ 	fix := ""

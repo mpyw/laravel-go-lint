@@ -60,7 +60,8 @@ type Package struct {
 	// Calls are the functions of a *laravel.Middleware that it names for anything but that
 	// option, so that another function may call them after it takes a default one out.
 	Calls []string
-	// Stateful is whether it names the StatefulAPI of a laravel.Middleware.
+	// Stateful is whether it names the StatefulAPI of a laravel.Middleware for anything but to
+	// set it to false, which it is without that.
 	Stateful bool
 	Loose    []Loose
 }
@@ -182,6 +183,8 @@ func read(pass *analysis.Pass) Package {
 	// given are the names of the option where it is given a function, and values those of the
 	// functions.
 	given, values := map[*ast.Ident]bool{}, map[*ast.Ident]bool{}
+	// off are the names of StatefulAPI where it is set to false.
+	off := map[*ast.Ident]bool{}
 	value := func(e ast.Expr) {
 		switch e := ast.Unparen(e).(type) {
 		case *ast.Ident:
@@ -203,7 +206,15 @@ func read(pass *analysis.Pass) Package {
 			}
 		case *ast.AssignStmt:
 			for i, lhs := range n.Lhs {
-				if sel, ok := ast.Unparen(lhs).(*ast.SelectorExpr); ok && option(pass, sel.Sel) {
+				sel, ok := ast.Unparen(lhs).(*ast.SelectorExpr)
+				if !ok {
+					continue
+				}
+				if len(n.Lhs) == len(n.Rhs) {
+					id, _ := ast.Unparen(n.Rhs[i]).(*ast.Ident)
+					off[sel.Sel] = pass.TypesInfo.Uses[id] == types.Universe.Lookup("false")
+				}
+				if option(pass, sel.Sel) {
 					given[sel.Sel] = true
 					p.Assigned = true
 					if len(n.Lhs) == len(n.Rhs) {
@@ -220,7 +231,7 @@ func read(pass *analysis.Pass) Package {
 				p.Given++
 			case option(pass, n):
 				p.Read = true
-			case removed.Stateful(pass.TypesInfo, n):
+			case removed.Stateful(pass.TypesInfo, n) && !off[n]:
 				p.Stateful = true
 			}
 		}

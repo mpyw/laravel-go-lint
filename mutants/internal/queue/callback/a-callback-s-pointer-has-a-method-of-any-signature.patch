@@ -3,15 +3,15 @@ a callback's pointer has a method of any signature
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
-index 0f1a1dcb6e65..e5e63b72bfea 100644
+index f15a603..ced632a 100644
 --- a/internal/queue/callback/callback.go
 +++ b/internal/queue/callback/callback.go
-@@ -72,7 +72,7 @@
- 		}
- 
- 		return jobtype.Because(none+method+" method", fix), true
--	case slices.Contains(signatures, pointer):
-+	case pointer != "" || slices.Contains(signatures, pointer):
- 		return jobtype.Because(jobtype.PointerReceiver(method, "callback"), value.Fix(pass, method, source, "list and give a pointer")), true
- 	}
- 
+@@ -107,7 +107,7 @@ func refused(pass *analysis.Pass, value dispatch.Value, method, signature, point
+ 		fix = apart(method, source)
+ 	case signature != "":
+ 		fix = jobtype.Fix(pass, value.Type, method, source, "it", "declare %s as "+source)
+-	case slices.Contains(allowed, pointer):
++	case pointer != "":
+ 		fix = value.Fix(pass, method, source, "give")
+ 	default:
+ 		// A value receiver alone would leave the signature.

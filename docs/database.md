@@ -26,7 +26,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 | The list of `WhereIn` | The same, and `db.In` | The same |
 | The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
-| An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
+| An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builders of `db.Table`, `db.TableSub`, and `model.Query` | The method returns an error, and writes nothing |
 | The rows and the columns of `db.Rows` | Any call of it | The method that runs the query returns an error |
 | A slice for `in (?)` | Raw SQL that is a constant | The query fails, or doesn't look for the slice's items |
 | More values than placeholders | Raw SQL that is a constant | SQLite runs the query with other values than the code says, and the others refuse it |
@@ -428,11 +428,11 @@ The report is at the destination. It is the framework's panic without its `db: `
 They panic before the query runs, so a write changes nothing. `SelectInto`, `SelectOneInto`, and `SelectSets` are checked as functions of `db` and as methods of `*db.DB`.
 
 > [!TIP]
-> Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
+> Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. A `var user *User` that nothing sets is nil, and panics too: declare `var user User`, and give `&user`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
 
 #### Updates and deletes that the query can't take
 
-Laravel refuses an update or delete with joins, groups, a `Having`, an order, a limit, or an offset. The method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
+Laravel refuses an update or delete with joins, groups, a `Having`, an order, a limit, or an offset. The method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all. The same goes for `Update`, `UpdateFrom`, `Increment`, `Decrement`, and `Delete` on `model.Query[Post]()`.
 
 > [!IMPORTANT]
 > This is a rule of Laravel's query builder, not of your database. It refuses these on every database, even where the SQL is valid, such as `delete … order by … limit` on MySQL. To run such a statement, write it as raw SQL with `db.Exec`.
@@ -1530,13 +1530,14 @@ db.Table("users").
 <td>
 
 ```go
-var dst *[]User
-db.Table("users").
-	GetInto(ctx, dst)
+func(dst *[]User) error {
+	return db.Table("users").
+		GetInto(ctx, dst)
+}(nil)
 ```
 
 </td>
-<td>The pointer is nil, which its type doesn't say. The framework panics on it.</td>
+<td>The pointer is nil only in this call of the function. The framework panics on it.</td>
 </tr>
 <tr>
 <td>
@@ -1608,18 +1609,6 @@ db.Table("posts").
 
 </td>
 <td>The values may be empty, and such an update does nothing. A <code>validation.Sometimes</code> among them may be absent, so it doesn't count as a value either.</td>
-</tr>
-<tr>
-<td>
-
-```go
-model.Query[Post]().
-	OrderBy("votes").
-	Delete(ctx)
-```
-
-</td>
-<td>The updates and deletes of a model's builder aren't checked. The framework refuses them in the same way.</td>
 </tr>
 <tr>
 <td>
@@ -1738,7 +1727,7 @@ A call through an interface isn't read, and neither is one whose arguments are o
 
 A value whose type is declared in a generic function isn't reported, since Go adds the function's type arguments to the type's name, as in `app.row[int]`. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`, or a type declared in a function there, such as `Box[row]`.
 
-For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant.
+For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant. On `model.Query`, each column must be a constant that the model has, and not the name of an embedded struct. A chain with a method that only a model's builder has, such as `With`, `Has`, or `OrderByCount`, isn't read for this, nor is one that `model.Related` starts.
 
 A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
 

@@ -2,12 +2,21 @@ package oracle_test
 
 import (
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 
+	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/hash"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"example.com/app/auth/lookup"
 	"example.com/app/auth/unenforced"
 	"example.com/app/auth/user"
 	"example.com/app/web/unasked"
@@ -89,6 +98,49 @@ func TestADroppedCheckRefusesNobody(t *testing.T) {
 			return func(r *web.Request) { f(r) }
 		}
 		check("Plains", c.Dropped, plain(c.Dropped), plain(c.Kept), 1)
+	}
+}
+
+// TestACheckedLoginConfirmsThePassword runs the handlers of unenforced.Attempted, which drop
+// the error of auth.ConfirmPassword and have no report. With the wrong password, the login
+// stops each. With the right one, a second ConfirmPassword gives no error.
+func TestACheckedLoginConfirmsThePassword(t *testing.T) {
+	for i, handler := range unenforced.Attempted {
+		file, line := placeOf(handler)
+		if len(wantsAt(t, file, line)) != 0 {
+			t.Errorf("an analyzer reports case %d", i)
+		}
+		var confirmed error
+		client := laraveltest.New(t, laravel.Options{
+			Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler),
+			Users: []laravel.UserProvider{laravel.Users[lookup.Member](auth.ModelUsers[lookup.Member]{})},
+			Middleware: func(m *laravel.Middleware, _ *config.Config) {
+				m.Web.Append(auth.Session[lookup.Member]{})
+			},
+			Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+				route.Get("/login", func(r *web.Request) *web.Response {
+					response := handler(r)
+					confirmed = auth.ConfirmPassword(r, r.FormValue("password"))
+
+					return response
+				})
+			}},
+		})
+		createTables(t, client, "members")
+		hashed, err := hash.From(client.Context()).Make("secret")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(client.Context(), "insert into members (id, email, password, banned) values (1, 'ann@example.com', ?, 0)", hashed); err != nil {
+			t.Fatal(err)
+		}
+		for password, right := range map[string]bool{"wrong": false, "secret": true} {
+			unenforced.Done = false
+			client.GetJSON("/login?email=ann@example.com&password=" + password)
+			if unenforced.Done != right || (confirmed == nil) != right {
+				t.Errorf("case %d goes on with the password %s: %t, and its confirmation gives %v", i, password, unenforced.Done, confirmed)
+			}
+		}
 	}
 }
 

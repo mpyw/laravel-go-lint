@@ -54,12 +54,12 @@ func Run(pass *analysis.Pass, cat Category) {
 }
 
 // Passes reports whether the framework is known to get past every name that
-// c, a call of a Builder method that checks a column, gives it, and to
-// compare a single column. So each name is a constant, the relationship path
+// c, a call of a Builder method that checks a column, gives it, and to use
+// each as a single column. So each name is a constant, the relationship path
 // ends at a model, and each column is one that the framework finds, or
-// leaves to the database as another table's. A column that names an embedded
-// struct doesn't pass, since the framework compares its columns in a way of
-// its own. It doesn't look for a mistake in the tag or the models of a
+// leaves to the database as another table's, which an update can't write. A
+// column that names an embedded struct doesn't pass, since the framework
+// compares and writes its columns in a way of its own. It doesn't look for a mistake in the tag or the models of a
 // relationship on the path, which can panic before the column is used.
 // Passes reports no mistake: Run does, for the calls it finds one in.
 func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
@@ -67,10 +67,10 @@ func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
 	ch := &checker{pass: pass, reader: reader, call: c}
 	m := reader.Read(c.Model)
 	for _, arg := range c.Spec.Args {
-		ss := ch.strings(arg)
+		exprs, ss := ch.exprs(arg), ch.strings(arg)
 		// m is T, or the model at the end of the path before the column. A
 		// morph_to relationship's interface isn't Usable.
-		if m == nil || !m.Usable() || len(ss) == 0 {
+		if m == nil || !m.Usable() || len(ss) == 0 || len(ss) < len(exprs) || arg.Shape == calls.Last && len(exprs) > 1 {
 			return false
 		}
 		if arg.Role == calls.RelationPath {
@@ -81,14 +81,34 @@ func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
 			m = reader.Read(r.Related)
 			continue
 		}
-		column := ss[0].value
-		name, read := m.ReadColumn(column)
-		if m.HasEmbed(column) || read && !m.HasColumn(name) || !read && m.Table() == "" {
+		if slices.ContainsFunc(ss, func(s str) bool { return !finds(m, arg.Role, s.value) }) {
 			return false
 		}
 	}
 
 	return true
+}
+
+// finds reports whether the framework is known to take column, given for a
+// parameter of role, as a single column of m, or as another table's.
+func finds(m *schema.Model, role calls.Role, column string) bool {
+	if m.HasEmbed(column) {
+		return false
+	}
+	if role == calls.WriteColumn {
+		return m.HasColumn(written(column))
+	}
+	name, read := m.ReadColumn(column)
+
+	return read && m.HasColumn(name) || !read && m.Table() != ""
+}
+
+// written is the column that an update looks for, given name, which may have a
+// JSON path after it.
+func written(name string) string {
+	column, _, _ := strings.Cut(name, "->")
+
+	return column
 }
 
 // Login gives the words that FindForLogin of an auth.ModelUsers of user panics with when
@@ -244,9 +264,11 @@ func (ch *checker) run() bool {
 			}
 			for _, s := range ch.strings(arg) {
 				// Without the aggregate's field, a function that needs one
-				// panics before it reads the column. The others don't check
-				// an empty column.
-				if arg.Role == calls.AggregateColumn && (c.Spec.Aggregate != "" && !first.Has(c.Spec.Aggregate, s.value) || c.Spec.Aggregate == "" && s.value == "") {
+				// panics before it reads the column.
+				if arg.Role == calls.AggregateColumn && c.Spec.Aggregate != "" && !first.Has(c.Spec.Aggregate, s.value) {
+					continue
+				}
+				if arg.Role == calls.AggregateColumn && c.Spec.Aggregate == "" && ch.unordered(related, s) {
 					continue
 				}
 				ch.column(related, role, s)
@@ -420,35 +442,13 @@ type str struct {
 // strings returns the constant strings that the call passes for arg.
 // Strings that aren't constants are left out, since they could be anything.
 func (ch *checker) strings(arg calls.Arg) []str {
-	args := ch.call.Expr.Args
-	if arg.Index >= len(args) {
-		if arg.Shape == calls.Last && ch.call.Spec.Default != "" && !ch.call.Expr.Ellipsis.IsValid() {
-			// The framework names its default column, which the call
-			// doesn't spell, so the report goes on the call.
-			return []str{{ch.call.Spec.Default, ch.call.Expr}}
-		}
-		return nil
-	}
-	var exprs []ast.Expr
-	switch arg.Shape {
-	case calls.One:
-		exprs = args[arg.Index : arg.Index+1]
-	case calls.Variadic, calls.Last:
-		if ch.call.Expr.Ellipsis.IsValid() {
-			return nil
-		}
-		exprs = args[arg.Index:]
-	case calls.List:
-		if lit, ok := ast.Unparen(args[arg.Index]).(*ast.CompositeLit); ok {
-			exprs = lit.Elts
-		}
-	case calls.FullText:
-		if lit, ok := ast.Unparen(fullTextColumns(args[arg.Index])).(*ast.CompositeLit); ok {
-			exprs = lit.Elts
-		}
+	if arg.Index >= len(ch.call.Expr.Args) && arg.Shape == calls.Last && ch.call.Spec.Default != "" && !ch.call.Expr.Ellipsis.IsValid() {
+		// The framework names its default column, which the call
+		// doesn't spell, so the report goes on the call.
+		return []str{{ch.call.Spec.Default, ch.call.Expr}}
 	}
 	var out []str
-	for _, e := range exprs {
+	for _, e := range ch.exprs(arg) {
 		tv, ok := ch.pass.TypesInfo.Types[e]
 		if ok && tv.Value != nil && tv.Value.Kind() == constant.String {
 			out = append(out, str{constant.StringVal(tv.Value), e})
@@ -456,6 +456,41 @@ func (ch *checker) strings(arg calls.Arg) []str {
 	}
 
 	return out
+}
+
+// exprs returns the expressions that the call writes out for arg.
+func (ch *checker) exprs(arg calls.Arg) []ast.Expr {
+	args := ch.call.Expr.Args
+	if arg.Index >= len(args) {
+		return nil
+	}
+	switch arg.Shape {
+	case calls.One:
+		return args[arg.Index : arg.Index+1]
+	case calls.Variadic, calls.Last:
+		if !ch.call.Expr.Ellipsis.IsValid() {
+			return args[arg.Index:]
+		}
+	case calls.List:
+		if lit, ok := ast.Unparen(args[arg.Index]).(*ast.CompositeLit); ok {
+			return lit.Elts
+		}
+	case calls.FullText:
+		if lit, ok := ast.Unparen(fullTextColumns(args[arg.Index])).(*ast.CompositeLit); ok {
+			return lit.Elts
+		}
+	case calls.Keys:
+		if lit, ok := ast.Unparen(args[arg.Index]).(*ast.CompositeLit); ok {
+			var keys []ast.Expr
+			for _, elt := range lit.Elts {
+				// Each element of a map literal has a key.
+				keys = append(keys, elt.(*ast.KeyValueExpr).Key)
+			}
+			return keys
+		}
+	}
+
+	return nil
 }
 
 // fullTextColumns returns the Columns of a db.FullText literal, or nil.
@@ -558,9 +593,8 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 		case c.Name == "Related":
 			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph", m.Name, name)
 		default:
-			// Only OrderByCount, OrderBySum, and the like get here, whose names hold the function's.
-			fn := strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(c.Name, "OrderBy"), "Desc"))
-			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which refers to one model, so it has no %s to order by", m.Name, name, fn)
+			// Only OrderByCount, OrderBySum, and the like get here.
+			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which refers to one model, so it has no %s to order by", m.Name, name, ordering(c.Name))
 		}
 	case calls.JoinTable:
 		if r.Kind.Joined() {
@@ -994,7 +1028,7 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 			}
 			return
 		}
-		name, _, _ = strings.Cut(v, "->")
+		name = written(v)
 	case calls.CreateColumn:
 		if m.HasEmbed(v) {
 			return
@@ -1017,6 +1051,40 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 		rename = func(near string) string { return near }
 	}
 	ch.reportName(s, name, m.Columns, rename, format, m.Name, name, columns)
+}
+
+// ordering is the aggregate that OrderBySum, or the like, orders by.
+func ordering(name string) string {
+	return strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(name, "OrderBy"), "Desc"))
+}
+
+// unordered reports a column that OrderBySum, or the like, takes without a
+// panic, and with which its query then fails each time it runs. An empty one
+// is read as *, which db refuses (db/query.go:1213). One with a table before it
+// gets into the name of the subquery that the framework joins
+// (model/relation.go:1131), whose dot the database reads as one of its own. The
+// name of the table is right, so the words are ours. It reports whether the
+// framework gets past the column.
+func (ch *checker) unordered(m *schema.Model, s str) bool {
+	if s.value == "" {
+		if ch.cat&Columns != 0 {
+			ch.report(s.expr, "%s", hint.Add(ordering(ch.call.Name)+"(*) isn't an aggregate: only count takes *", fmt.Sprintf(`name one of %s's columns instead of ""`, m.Name)))
+		}
+		return true
+	}
+	name, read := m.ReadColumn(s.value)
+	if !strings.Contains(s.value, ".") || strings.Contains(s.value, "->") || read && !m.HasColumn(name) {
+		return false
+	}
+	if ch.cat&Columns != 0 {
+		fix := ""
+		if read {
+			fix = fmt.Sprintf(": write %q", name)
+		}
+		ch.report(s.expr, "this query fails when it runs, since %q has a table before the column%s", s.value, fix)
+	}
+
+	return true
 }
 
 // givenNil reports whether the call passes a constant nil for its spec's

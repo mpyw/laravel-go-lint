@@ -11,8 +11,7 @@
 // returns, the framework panics on the fourth, and the method that writes
 // returns the last as an error. It checks the methods of db.Query and those of
 // model.Builder, which pass their arguments to one, and the functions of db and
-// the methods of db.DB that scan rows. It checks the updates and deletes of
-// db.Query only.
+// the methods of db.DB that scan rows.
 //
 // It also reports a db.Rows whose rows lack a column that it is given, or can't
 // be rows, a slice that raw SQL binds to in (?), which db.In is for, more values

@@ -1,6 +1,6 @@
 // Package write holds the cases of the updates and deletes that dbquery
-// checks. The oracle runs each case of Clauses, Kept, Values, Subqueries, and
-// Calls.
+// checks. The oracle runs each case of Clauses, Kept, Values, Subqueries,
+// Calls, and Models.
 package write
 
 import (
@@ -26,7 +26,7 @@ func ran[T any](_ T, err error) Built { return done{err} }
 // write to, which has no rows.
 func Use(c context.Context) {
 	ctx, conn = c, db.From(c)
-	if _, err := conn.Exec(ctx, "create table write_jobs (id integer primary key, queue text, tries integer)"); err != nil {
+	if _, err := conn.Exec(ctx, "create table write_jobs (id integer primary key, queue text, tries integer, meta text, width integer, height integer, created_at datetime)"); err != nil {
 		panic(err)
 	}
 }

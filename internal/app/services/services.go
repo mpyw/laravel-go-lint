@@ -145,14 +145,31 @@ func check(pass *analysis.Pass) (reports Reports) {
 }
 
 // near returns the types that code may ask for in place of kept. A pointer to an
-// interface has none but its own pointer, since other services may implement it.
+// interface has none but its own pointer, since other services may implement it. A
+// pointer type with a name is another type than the pointer that it is declared as.
 func near(kept types.Type) []types.Type {
 	asked := []types.Type{types.NewPointer(kept)}
+	if unnamed := pointerOf(kept); unnamed != nil {
+		asked = append(asked, unnamed)
+	}
 	if pointer, ok := types.Unalias(kept).(*types.Pointer); ok && !types.IsInterface(pointer.Elem()) {
 		asked = append(asked, pointer.Elem())
 	}
 
 	return asked
+}
+
+// pointerOf is the pointer that t is declared as, or nil when t is no pointer type with a
+// name.
+func pointerOf(t types.Type) types.Type {
+	if _, ok := types.Unalias(t).(*types.Named); !ok {
+		return nil
+	}
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		return pointer
+	}
+
+	return nil
 }
 
 // lacks reports whether an application is asked for services of the type asked, and is
@@ -176,11 +193,13 @@ func (f *Fact) lacks(asked, kept types.Type) bool {
 // words says what ServicesOf panics with when it is asked for the type asked, and the
 // application holds services of the type kept.
 func words(kept, asked types.Type) string {
-	if types.IsInterface(kept) {
-		return hint.Add(
-			schema.TypeWords("the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages", asked),
-			schema.TypeWords("pass %s to laravel.ServicesOf, not a pointer to it", kept),
-		)
+	const none = "the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"
+	unnamed := pointerOf(kept)
+	switch {
+	case types.IsInterface(kept):
+		return hint.Add(schema.TypeWords(none, asked), schema.TypeWords("pass %s to laravel.ServicesOf, not a pointer to it", kept))
+	case unnamed != nil && types.Identical(asked, unnamed):
+		return hint.Add(schema.TypeWords(none, asked), schema.TypeWords("pass %s to laravel.ServicesOf, the type that the application keeps", kept))
 	}
 	registered := ""
 	if !isPointerOrInterface(asked) {

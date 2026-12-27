@@ -60,7 +60,7 @@ A check that presupposes another is reported only when that other passes. A coun
 
 `coverage.sh` shows that a test ran a branch. It doesn't show that a test fails when the branch is wrong.
 
-- For each branch you add, add a control to `mutants` that deletes or flips it, and name the test that must then fail. [AGENTS.md](../../../AGENTS.md#the-controls) says how to write one. A fixture added only to reach 100% coverage often passes with its branch removed. Write the check as a `go test` of one package, as the others are. `.mutpatch.yaml` says what such a check reads. Any other check runs again after each change.
+- For each branch you add, take it out by hand once, and see a test fail. A fixture added only to reach 100% coverage often passes with its branch removed. Keep the bug as a control in `mutants` only when it would matter to a user, and at most one for a function. [AGENTS.md](../../../AGENTS.md#the-controls) says how to write one. Write the check as a `go test` of one package, as the others are. `.mutpatch.yaml` says what such a check reads. Any other check runs again in each run.
 - Put a fixture that confirms a report in a case function that the area's oracle lists in `groups`, such as `column.Columns` in `testdata/oracle/model_test.go`. The oracle fails on a want that no case runs, unless `unrun` in `testdata/oracle/wants_test.go` names its declaration with a reason. Only `analysistest` checks those, which holds the analyzer to its own wants.
 - Moving a fixture to another package changes the package path in the framework's messages, such as `example.com/app/model/tag.Post`. Update the wants, and run the oracle, which compares them with the framework.
 
@@ -71,6 +71,6 @@ A check that presupposes another is reported only when that other passes. A coun
 3. If the change reads schemas, the schema oracle passes: `go test -tags schemaoracle ./internal/model/schema`.
 4. If the change alters an algorithm that `proof/` ports, update the port, and pass both the proofs and the differential test. The [lean-proofs](../lean-proofs/SKILL.md) skill covers this.
 
-5. Each new branch has a control in `mutants`, and the control is caught. Each shard in CI ends with "N of N caught".
+5. A test fails without each new branch, and each control that you added is caught.
 
 The oracles and the analyzer tests run the framework's code. Run them only in the sandbox that [AGENTS.md](../../../AGENTS.md) names.

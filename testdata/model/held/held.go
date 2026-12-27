@@ -66,6 +66,12 @@ type (
 		Other T `db:"-"`
 	}
 
+	// A Labeled points to a value with a slice in it.
+	Labeled struct {
+		ID   int64
+		Tags *db.JSON[[]string]
+	}
+
 	// Hooked has a hook that adds the column to the values.
 	Hooked struct {
 		ID    int64
@@ -75,6 +81,7 @@ type (
 
 	Form struct {
 		Title  string
+		Text   string
 		Slug   string
 		Body   *string
 		Status Status
@@ -100,7 +107,7 @@ func (h *Hooked) Updating(_ context.Context, values db.Values) error {
 	return nil
 }
 
-var form = Form{Title: "new", Slug: "new-slug", Status: "done"}
+var form = Form{Title: "new", Text: "new", Slug: "new-slug", Status: "done"}
 
 // A Case changes a post that was read from the database.
 type Case func(ctx context.Context, post *Post) error
@@ -258,6 +265,18 @@ func rename(post *Post) { post.Title = "renamed" }
 
 // Before are the cases that give a value which the statements before put into the field.
 var Before = []Case{
+	// The field points to the value.
+	func(ctx context.Context, post *Post) error {
+		post.Body = &form.Text
+
+		return model.Update(ctx, post, db.Values{"body": form.Text}) // want `^model\.Update doesn't write body, since post\.Body already holds the new value: remove the assignment to post\.Body$`
+	},
+	func(ctx context.Context, post *Post) error {
+		now := time.Now()
+		post.PublishedAt, post.Slug = (&now), "x"
+
+		return model.Update(ctx, post, db.Values{"published_at": now}) // want `^model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: remove the assignment to post\.PublishedAt$`
+	},
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
 
@@ -327,6 +346,15 @@ var Before = []Case{
 
 // Written are the cases that write what they are given.
 var Written = []Case{
+	func(ctx context.Context, post *Post) error {
+		return model.Update(ctx, post, db.Values{"body": form.Text})
+	},
+	// The field points to another value than the one that is given.
+	func(ctx context.Context, post *Post) error {
+		post.Body = &form.Slug
+
+		return model.Update(ctx, post, db.Values{"body": form.Text})
+	},
 	func(ctx context.Context, post *Post) error {
 		return model.Update(ctx, post, db.Values{"title": form.Title})
 	},
@@ -635,4 +663,11 @@ func Date(ctx context.Context, post *Stamped, at time.Time) error {
 	post.UpdatedAt = at
 
 	return model.Update(ctx, post, db.Values{"updated_at": post.UpdatedAt}) // want `^model\.Update doesn't write updated_at, since post\.UpdatedAt already holds the new value: pass at to it, and remove the assignment to post\.UpdatedAt$`
+}
+
+// Labels writes the column, since the new pointer shares the slice of the old one.
+func Labels(ctx context.Context, post *Labeled, tags db.JSON[[]string]) error {
+	post.Tags = &tags
+
+	return model.Update(ctx, post, db.Values{"tags": tags})
 }

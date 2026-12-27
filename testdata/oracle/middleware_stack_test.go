@@ -21,6 +21,7 @@ import (
 	"example.com/app/app/loosened/bare"
 	loosened "example.com/app/app/loosened/beside"
 	"example.com/app/app/loosened/stateful"
+	"example.com/app/app/loosened/stateless"
 )
 
 // The reports of middlewarestack aren't an area of the oracle: the framework says nothing
@@ -177,15 +178,16 @@ func TestAMiddlewareBesideADefaultOneLoosensNothing(t *testing.T) {
 // site of the same domain to an API route that package stateful excepts. The analyzer is silent
 // on the application where the setting works, and reports the one where it doesn't.
 func TestStatefulAPIRunsTheLastMiddlewareOfTheWebStack(t *testing.T) {
-	excepted := func(t *testing.T, options laravel.Options) bool {
-		options.Routes = laravel.Routes{API: func(route *routing.Router, _ *config.Config) {
+	excepted := func(t *testing.T, options laravel.Options, path string) bool {
+		routes := func(route *routing.Router, _ *config.Config) {
 			route.Post("/hooks/paid", func(*web.Request) *web.Response { return web.NoContent() })
-		}}
+		}
+		options.Routes = laravel.Routes{API: routes, Web: routes}
 		app, err := setUp(t, options)
 		if err != nil {
 			t.Fatal(err)
 		}
-		request := httptest.NewRequest("POST", "/api/hooks/paid", nil)
+		request := httptest.NewRequest("POST", path, nil)
 		request.Header.Set("Sec-Fetch-Site", "same-site")
 		request.AddCookie(&http.Cookie{Name: app.Config().Session.Cookie, Value: "a"})
 		recorder := httptest.NewRecorder()
@@ -199,10 +201,15 @@ func TestStatefulAPIRunsTheLastMiddlewareOfTheWebStack(t *testing.T) {
 	_, appended := startOf(stateful.Appended.Middleware)
 	_, prepended := startOf(stateful.Prepended.Middleware)
 	wants := commandWants(t, "app/loosened/statefulapp", []int{appended, prepended})
-	if len(wants[appended]) != 0 || !excepted(t, stateful.Appended) {
+	if len(wants[appended]) != 0 || !excepted(t, stateful.Appended, "/api/hooks/paid") {
 		t.Errorf("the appended middleware has no effect, or the wants %v", wants[appended])
 	}
-	if len(wants[prepended]) == 0 || excepted(t, stateful.Prepended) {
+	if len(wants[prepended]) == 0 || excepted(t, stateful.Prepended, "/api/hooks/paid") {
 		t.Errorf("the prepended middleware works, but has the wants %v", wants[prepended])
+	}
+	// Without it, API routes check nothing, and web routes run both.
+	_, off := startOf(stateless.Off.Middleware)
+	if len(commandWants(t, "app/loosened/statelessapp", []int{off})[off]) == 0 || excepted(t, stateless.Off, "/hooks/paid") {
+		t.Error("the middleware works where StatefulAPI is false, or has no want")
 	}
 }

@@ -1,0 +1,17 @@
+a pointer type with a name is found as its pointer
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 3ac9d64..f97b1a0 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -149,7 +149,7 @@ func check(pass *analysis.Pass) (reports Reports) {
+ // pointer type with a name is another type than the pointer that it is declared as.
+ func near(kept types.Type) []types.Type {
+ 	asked := []types.Type{types.NewPointer(kept)}
+-	if unnamed := pointerOf(kept); unnamed != nil {
++	if unnamed := pointerOf(kept); false {
+ 		asked = append(asked, unnamed)
+ 	}
+ 	if pointer, ok := types.Unalias(kept).(*types.Pointer); ok && !types.IsInterface(pointer.Elem()) {

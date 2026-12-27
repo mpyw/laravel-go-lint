@@ -3,15 +3,16 @@ a column that names an embedded struct passes
 Check: go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
 
 diff --git a/internal/model/check/check.go b/internal/model/check/check.go
-index b81c989df14c..ad05f841bb53 100644
+index 711b7708..6629fdb8 100644
 --- a/internal/model/check/check.go
 +++ b/internal/model/check/check.go
-@@ -83,7 +83,7 @@
- 		}
- 		column := ss[0].value
- 		name, read := m.ReadColumn(column)
--		if m.HasEmbed(column) || read && !m.HasColumn(name) || !read && m.Table() == "" {
-+		if read && !m.HasColumn(name) || !read && m.Table() == "" {
- 			return false
- 		}
+@@ -92,9 +92,6 @@ func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
+ // finds reports whether the framework is known to take column, given for a
+ // parameter of role, as a single column of m, or as another table's.
+ func finds(m *schema.Model, role calls.Role, column string) bool {
+-	if m.HasEmbed(column) {
+-		return false
+-	}
+ 	if role == calls.WriteColumn {
+ 		return m.HasColumn(written(column))
  	}

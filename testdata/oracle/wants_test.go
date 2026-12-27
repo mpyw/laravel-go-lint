@@ -52,9 +52,9 @@ var unrun = map[string][]string{
 		"web/raw/holes.RFile", "web/raw/holes.Submodules", "web/raw/holes.Taskset", "web/raw/holes.Tsx", "web/raw/holes.UvRun",
 	},
 	"a case of its package does the same in a plainer way": {
-		"json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "infra/uploadname.store",
+		"auth/unenforced.Unchecked", "json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "infra/uploadname.store",
 	},
-	"a case of another package lists or dispatches such a type in a plainer way": {"queue/optional.Stick", "queue/optional.Unsure", "queue/uncalled.Unsure", "queue/unknown.Unsure", "queue/unstarted.Unsure"},
+	"a case of another package lists or dispatches such a type in a plainer way": {"queue/optional.Stick", "queue/optional.Unsure", "queue/uncalled.Unsure", "queue/unknown.Unsure", "queue/onlypointer.Unsure", "queue/unstarted.Unsure"},
 	"another case loses the same column":                                         {"json/hidden.Handle"},
 	"a package registers its routes":                                             {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                                                        {"schedule/tick.Main", "infra/rate.VAT"},
@@ -65,7 +65,7 @@ var unrun = map[string][]string{
 	"it is a handler's, not a case's":                                            {"app/outlived.Served", "route/named/routes.Redirect"},
 	"it takes the application, which no case of package writing does":            {"app/writing.Application", "app/writing.Handlers", "app/writing.Serve"},
 	"its check is another case's, in a function with other results": {
-		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Visited",
+		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Unattempted", "auth/unenforced.Visited",
 	},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"queue/wholemodel.Embedding", "queue/wholemodel.Onboard", "queue/wholemodel.Remind",

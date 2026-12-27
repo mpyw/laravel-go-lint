@@ -31,8 +31,12 @@ type (
 	Jar    struct{ Count int }
 	Jug    struct{ Count int }
 	Lid    struct{ Count int }
+	Cup    struct{ Count int }
+	Mug    struct{ Count int }
 	// Handle is a pointer with a name of its own.
 	Handle *Lid
+	Saucer *Cup
+	Coffee *Mug
 	// Binder is an alias.
 	Binder = Folder
 	// Box is generic.
@@ -55,6 +59,8 @@ func newShelf(*config.Env, *laravel.App) Shelf     { return Shelf{} }
 func newChest(*config.Env, *laravel.App) *Chest    { return &Chest{} }
 func newVase(*config.Env, *laravel.App) *Vase      { return &Vase{} }
 func newHandle(*config.Env, *laravel.App) Handle   { return &Lid{} }
+func newSaucer(*config.Env, *laravel.App) Saucer   { return &Cup{} }
+func newCoffee(*config.Env, *laravel.App) Coffee   { return &Mug{} }
 func newGauge(*config.Env, *laravel.App) Gauge     { return Dial{} }
 func newScale(*config.Env, *laravel.App) Scale     { return Dial{} }
 
@@ -124,6 +130,12 @@ var Built = []func() func(env *config.Env, app *laravel.App) any{
 
 		return laravel.BuildServices(newHandle) // want `the application has services of type registered\.Handle, not \*registered\.Handle: pass registered\.Handle to laravel\.ServicesOf, or register \*registered\.Handle instead$`
 	},
+	// The pointer that it is declared as is another type.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Cup](ctx) }
+
+		return laravel.BuildServices(newSaucer) // want `the application has no services of type \*registered\.Cup: build them in laravel\.Options\.Services, or install the package that registers them in laravel\.Options\.Packages(?<hint> \(pass registered\.Saucer to laravel\.ServicesOf, the type that the application keeps\))$`
+	},
 	// An interface is kept as what it holds. A pointer to one was right before v0.6.0.
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Gauge](ctx) }
@@ -131,6 +143,11 @@ var Built = []func() func(env *config.Env, app *laravel.App) any{
 		return laravel.BuildServices(newGauge) // want `the application has no services of type \*registered\.Gauge: build them in laravel\.Options\.Services, or install the package that registers them in laravel\.Options\.Packages(?<hint> \(pass registered\.Gauge to laravel\.ServicesOf, not a pointer to it\))$`
 	},
 	// These are right.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[Coffee](ctx) }
+
+		return laravel.BuildServices(newCoffee)
+	},
 	func() func(env *config.Env, app *laravel.App) any {
 		Ask = func(ctx context.Context) { laravel.ServicesOf[*Shelf](ctx) }
 

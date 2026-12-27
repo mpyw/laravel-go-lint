@@ -260,6 +260,18 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 
 ```diff
  model.Query[User]().
+-	OrderBySumDesc("posts", "posts.votes")
++	OrderBySumDesc("posts", "votes")
+```
+
+</td>
+<td>❌ <code>this query fails when it runs, since "posts.votes" has a table before the column: write "votes"</code>. The same goes for <code>OrderByAvg</code>, <code>OrderByMin</code>, and <code>OrderByMax</code>. An empty column fails too</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Query[User]().
 -	Where("address", "!=", a)
 +	Where("address_street", "!=", a.Street).
 +	OrWhere("address_city", "!=", a.City)
@@ -565,7 +577,7 @@ These writes compile, and return no error. The framework says nothing about them
 
 Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
 
-A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report.
+A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report. A pointer field that was set to `&form.Body` is the exception, when the call gives `form.Body` itself.
 
 <table>
 <thead>

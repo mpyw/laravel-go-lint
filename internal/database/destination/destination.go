@@ -7,6 +7,7 @@ package destination
 import (
 	"go/ast"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -15,6 +16,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 // A need is what a function or a method does with its destination, which
@@ -81,8 +83,12 @@ func Run(pass *analysis.Pass) {
 			needed, values = rows, elements(c.Args[place])
 		}
 		for _, value := range values {
-			if words := refused(pass.TypesInfo, needed, value); words != "" {
-				pass.ReportRangef(value, "%s", hint.Add(words, fix(pass.TypesInfo.TypeOf(value), c.Name)))
+			if words := refused(pass, needed, value); words != "" {
+				change := fix(pass.TypesInfo.TypeOf(value), c.Name)
+				if v := unset(pass, value); v != nil && change == "" {
+					change = v.Name() + " is nil here: set it with new first"
+				}
+				pass.ReportRangef(value, "%s", hint.Add(words, change))
 			}
 		}
 	})
@@ -135,11 +141,11 @@ func elements(e ast.Expr) []ast.Expr {
 
 // refused gives the words of the panic that value raises where needed says,
 // or "" when the framework takes it, or when that isn't known: its type is an
-// interface's or a type parameter's, it is a pointer that may be nil, or the
+// interface's or a type parameter's, it is a pointer that isn't known to be nil, or the
 // words name a type that %T prints in a way schema.TypeString doesn't follow.
-func refused(info *types.Info, needed need, value ast.Expr) string {
+func refused(pass *analysis.Pass, needed need, value ast.Expr) string {
 	words := panics[needed]
-	t := info.TypeOf(value)
+	t := pass.TypesInfo.TypeOf(value)
 	// A type parameter's underlying type is its constraint, an interface.
 	switch u := t.Underlying().(type) {
 	case *types.Interface:
@@ -148,7 +154,7 @@ func refused(info *types.Info, needed need, value ast.Expr) string {
 		if _, ok := u.Elem().Underlying().(*types.Slice); !ok && needed == rows {
 			break
 		}
-		if !convertsNil(info, value) {
+		if !convertsNil(pass.TypesInfo, value) && unset(pass, value) == nil {
 			return ""
 		}
 
@@ -156,6 +162,40 @@ func refused(info *types.Info, needed need, value ast.Expr) string {
 	}
 
 	return schema.TypeWords(words.other, t)
+}
+
+// unset gives the variable that e names when it is nil on every run: a function
+// declares it without a value, or with a nil one, and no code of the file
+// assigns it or takes its address. It is nil for any other expression.
+func unset(pass *analysis.Pass, e ast.Expr) *types.Var {
+	id, ok := ast.Unparen(e).(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	v, ok := pass.TypesInfo.Uses[id].(*types.Var)
+	if !ok || v.Parent() == pass.Pkg.Scope() {
+		return nil
+	}
+	in := slices.IndexFunc(pass.Files, func(f *ast.File) bool { return f.FileStart <= id.Pos() && id.Pos() < f.FileEnd })
+	file, null := pass.Files[in], false
+	ast.Inspect(file, func(n ast.Node) bool {
+		if spec, ok := n.(*ast.ValueSpec); ok {
+			i := slices.IndexFunc(spec.Names, func(name *ast.Ident) bool { return pass.TypesInfo.Defs[name] == v })
+			null = null || i >= 0 && (len(spec.Values) == 0 || i < len(spec.Values) && isNil(pass.TypesInfo, spec.Values[i]))
+		}
+
+		return !null
+	})
+	if !null || variable.Changed(pass.TypesInfo, file, v) {
+		return nil
+	}
+
+	return v
+}
+
+// isNil reports whether e is nil, or a conversion of it.
+func isNil(info *types.Info, e ast.Expr) bool {
+	return info.Types[ast.Unparen(e)].IsNil() || convertsNil(info, e)
 }
 
 // convertsNil reports whether e is a conversion of nil, as (*User)(nil).
