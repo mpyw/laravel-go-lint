@@ -1138,14 +1138,15 @@ func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
 // type Request = web.Request does, and demands the same reports on the same lines. All
 // fixtures are written at once, so that what an analyzer learns of a package that another
 // one imports has the aliases too. No type is left out: one that a declaration can't name is
-// for declarable in internal/oddcode/change.
+// for declarable in internal/oddcode/change. It writes the fields of embedded structs as
+// promoted ones too.
 func TestAliasesChangeNoReport(t *testing.T) {
 	if !once.Runs {
 		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
 	}
 	fixtures := load(t)
 	for _, c := range change.All {
-		if c.Name != change.Alias && c.Name != change.AliasInside {
+		if c.Name != change.Alias && c.Name != change.AliasInside && c.Name != change.Promoted {
 			continue
 		}
 		t.Run(c.Name, func(t *testing.T) {
