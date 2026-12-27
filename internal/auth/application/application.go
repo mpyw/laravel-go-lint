@@ -67,9 +67,9 @@ type Options struct {
 type Provider struct {
 	// User is the Key of its user type.
 	User string
-	// Reset and Remember are set when auth.ModelUsers has the FindByEmail and the
-	// UpdateRememberToken that run for the provider.
-	Reset, Remember bool
+	// Reset, Remember, and TwoFactor are set when auth.ModelUsers has the FindByEmail, the
+	// UpdateRememberToken, and the UpdateTwoFactor that run for the provider.
+	Reset, Remember, TwoFactor bool
 	// Unverified is what auth.VerifyEmail returns, when the provider can't store a
 	// verification.
 	Unverified string
@@ -277,7 +277,7 @@ func providersOf(pass *analysis.Pass, list ast.Expr) (all []Provider, ok bool) {
 		p := Provider{User: typename.Whole(user), Place: program.Place(pass, at), at: at}
 		// What a value of an interface holds isn't known, and nil holds none.
 		if t := pass.TypesInfo.TypeOf(call.Args[0]); !types.IsInterface(t) && t != types.Typ[types.UntypedNil] {
-			p.Reset, p.Remember, p.Unverified = ofModelUsers(t, "FindByEmail"), ofModelUsers(t, "UpdateRememberToken"), unverified(t, user)
+			p.Reset, p.Remember, p.TwoFactor, p.Unverified = ofModelUsers(t, "FindByEmail"), ofModelUsers(t, "UpdateRememberToken"), ofModelUsers(t, "UpdateTwoFactor"), unverified(t, user)
 		}
 		all = append(all, p)
 	}

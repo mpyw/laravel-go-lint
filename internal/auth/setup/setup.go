@@ -26,6 +26,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/auth/application"
 	"github.com/mpyw/laravel-go-lint/internal/auth/stacks"
+	"github.com/mpyw/laravel-go-lint/internal/auth/twofactor"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/check"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
@@ -73,7 +74,9 @@ type Session struct {
 	// Login is the panic of the lookup of a login by ModelUsers.FindForLogin, and Key
 	// that of UpdateRememberToken.
 	Login, Key string
-	At         Site
+	// TwoFactor is the error of UpdateTwoFactor, and Advice that of a hint after it, or "".
+	TwoFactor, Advice string
+	At                Site
 }
 
 // A Replaced is a guard of the middleware function In whose place a later one takes, with the
@@ -85,7 +88,7 @@ type Replaced struct {
 
 // A Call is a call of a function of auth, such as ResetPassword, in the function called In.
 // User is its type argument, or "" for a function without one, and Words the panic of its
-// lookup by email. One of auth.Via has neither.
+// lookup by email. One of auth.Via, or of auth.ConfirmTwoFactor, has neither.
 type Call struct {
 	Name, User, Words string
 	In                string
@@ -101,7 +104,7 @@ type Site struct {
 
 // Reports are the reports on a package, by what is wrong.
 type Reports struct {
-	// Columns are the panics of auth.ModelUsers for a column that the user model lacks,
+	// Columns are the panics and errors of auth.ModelUsers for a column that the user model lacks,
 	// Verifications the errors of auth.VerifyEmail, and Guards the guards that a later one
 	// replaces.
 	Columns, Verifications, Guards program.Reports
@@ -204,7 +207,7 @@ func read(pass *analysis.Pass) Package {
 			p.Sessions = append(p.Sessions, session(pass, reader, cur, installed, user, at()))
 		case *types.Func:
 			switch typename.Function(object.Origin()) {
-			case authPath + ".Attempt", authPath + ".AttemptThrottled", authPath + ".Logout", authPath + ".Via":
+			case authPath + ".Attempt", authPath + ".AttemptThrottled", authPath + ".Logout", authPath + ".Via", authPath + ".ConfirmTwoFactor":
 				p.Calls = append(p.Calls, Call{Name: object.Name(), In: around(pass, cur), At: at()})
 			case authPath + ".Validate", authPath + ".VerifyEmail", authPath + ".SendResetLink", authPath + ".SendResetLinkWith", authPath + ".ValidateResetToken", authPath + ".ResetPassword":
 				// A generic function that calls one says nothing of the type.
@@ -292,6 +295,7 @@ func session(pass *analysis.Pass, reader *schema.Reader, cur inspector.Cursor, i
 		}
 	}
 	s.At.pos, s.In, s.Key = lit.Pos(), installed[lit], columnWords(reader, user, "id")
+	s.TwoFactor, s.Advice = twofactor.Column(pass, reader, user)
 	if username != nil {
 		value := pass.TypesInfo.Types[username].Value
 		if value == nil {
@@ -448,6 +452,13 @@ func serving(pass *analysis.Pass, app *application.Application, packages []Packa
 			}
 			if p, ok := providers[guard.User]; !ok || p.Remember {
 				column(call.At, "auth.Logout", guard.Key, all.advice(guard.User, ok, "UpdateRememberToken"))
+			}
+		case "ConfirmTwoFactor":
+			if guard == nil || !app.WebRuns[call.In] {
+				continue
+			}
+			if p, ok := providers[guard.User]; !ok || p.TwoFactor {
+				column(call.At, "auth.ConfirmTwoFactor", guard.TwoFactor, guard.Advice)
 			}
 		case "Validate":
 			// Validate looks a login up by the Username of the session's guard when the
