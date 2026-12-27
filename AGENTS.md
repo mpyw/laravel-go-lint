@@ -348,13 +348,20 @@ Before claiming the full gate passes, run `scripts/sandboxed.sh`.
 
 Each patch in `mutants` is a control: a bug, and the check that must fail with it. [mutpatch](https://github.com/mpyw/mutpatch) runs them.
 
-There are thousands of patches, and each one takes time in CI and must be made again when its code changes. So a new one needs a bug that would matter to a user, such as a wrong report or a lost one, or a test that would pass without testing anything. Don't add one for each operand, comparison, or branch. To add one:
+Each one takes time in CI, and must be made again when its code changes. There were once 4677, which took 400 minutes of CI twice for each pull request. So keep them few:
+
+- Most changes need none. The fixtures, the oracle, and the coverage of 100% test the code. A control only tests a test.
+- Add one for a bug that would matter to a user, such as a false report or a lost one, and that a test could miss. Add no more than one for a function, and none for each operand, comparison, or branch.
+- Before you add a second one for a function, take the first away.
+- Give the fastest check that catches the bug, which is most often the analyzer's own test. Avoid `internal/readme`, `internal/correct`, and the oracle, which take minutes.
+
+To add one:
 
 1. Put the bug in the code, and save `git diff` to `mutants/<folder of the file>/<name>.patch`. Take the bug out again.
 2. Above the diff, write the name, an empty line, and `Check: ` with the command that must fail. No two controls have one name.
 3. Run it: `sandbox-exec -f scripts/nonet.sb env GOPROXY=off mutpatch --fail-fast mutants/<folder of the file>/<name>.patch`.
 
-When the code of a control changes, its patch may no longer apply. It is then `INCONCLUSIVE`, and CI fails. Make the patch again, for the same bug.
+When the code of a control changes, its patch may no longer apply. CI then fails. Make the patch again for the same bug, or delete it when another control of the function is enough.
 
 mutpatch keeps the result of a control until something that its check reads changes. `.mutpatch.yaml` says what that is:
 
@@ -363,10 +370,9 @@ mutpatch keeps the result of a control until something that its check reads chan
 - A test that skips or passes when a file is missing hides the mistake, and the kept result can then be wrong. So don't write such a test.
 - A check that no entry matches runs again after each change. So give the package of a new analyzer an entry.
 
-CI runs all controls in 8 shards. It takes the kept results from the last run of the pull request, or of `main`. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them.
+`controls.yml` runs them all once a week, on `main`, and mails the owner when one isn't caught. It takes the kept results of the week before. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them. You can start it by hand too: `gh workflow run controls.yml --ref main`. Do so before a release that changes a lot, and not for each pull request.
 
-> [!WARNING]
-> Don't cancel the run of CI on the newest commit of `main` or of a branch such as `v0.5.x`, even when a pull request tested the same files. The results of a pull request can't be used on `main`, so only a run of `main` keeps results for the next pull request. You may cancel the run of a commit that a newer one has replaced.
+A pull request runs only the controls that it adds or changes, but for those of the Lean model, and fails when any patch no longer applies. A push to `main` runs none.
 
 `tag.yml` and `release.yml` don't look at CI. So release only a commit whose files were green in CI, on its branch or in its pull request. When the run on `main` is red, fix that before anything else is merged.
 
