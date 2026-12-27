@@ -1,0 +1,17 @@
+a value that needs a pointer has a second report at the list
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 05e1260..8a396ca 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -306,7 +306,7 @@ func (k kind) compare(pass *analysis.Pass, values []dispatch.Value, own *Package
+ 		}
+ 	}
+ 	side.Given = slices.DeleteFunc(side.Given, func(given Given) bool {
+-		return given.refused && pointers[given.Type] && unknown(given) == nil
++		return false
+ 	})
+ 	places := map[string][]string{}
+ 	var below []Given

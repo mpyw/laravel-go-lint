@@ -1,0 +1,17 @@
+a type that is listed in both forms needs a pointer
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 05e1260..c046dea 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -232,7 +232,7 @@ func pointers(packages []Package) map[string]bool {
+ 	}
+ 	only := map[string]bool{}
+ 	for name := range held {
+-		if value, ok := strings.CutPrefix(name, "*"); ok && !held[value] {
++		if value, ok := strings.CutPrefix(name, "*"); ok {
+ 			only[value] = true
+ 		}
+ 	}

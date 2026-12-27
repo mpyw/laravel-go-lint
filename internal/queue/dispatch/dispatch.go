@@ -127,21 +127,29 @@ type Value struct {
 	// At is the place of the value, or of the function that makes it for
 	// laravel.ListenQueued.
 	At analysis.Range
+	// OnlyPointer is whether the lists that the package knows have the pointer to the
+	// value's type, and not the type itself.
+	OnlyPointer bool
 }
 
 // Fix is what makes the method called name, which has a pointer receiver, one that the
 // framework finds on the value, or "" when nothing does. The source is the method as the
-// value's type could declare it (jobtype.Fix), and pointer says to use one, such as
-// "list and dispatch a pointer", when the user can't change the method. A pointer is no fix
-// for the job of laravel.ListenQueued: the boot calls JobName and JobOptions on a nil one
-// (define, queue/job.go:276), which panics for a method with a value receiver.
-func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
+// value's type could declare it (jobtype.Fix), and use is what the program does with the
+// value, such as "dispatch". It says to use a pointer when a list has that, since the
+// application then doesn't know the value, whatever its methods, and when the user can't
+// change the method. A pointer is no fix for the job of laravel.ListenQueued: the boot calls
+// JobName and JobOptions on a nil one (define, queue/job.go:276), which panics for a method
+// with a value receiver.
+func (v Value) Fix(pass *analysis.Pass, name, source, use string) string {
+	if v.OnlyPointer {
+		return use + " a *" + jobtype.Text(v.Type)
+	}
 	fix := jobtype.Fix(pass, v.Type, name, source, "the method", "give %s a value receiver")
 	if fix != "" || v.How == Heard {
 		return fix
 	}
 
-	return pointer
+	return "list and " + use + " a pointer"
 }
 
 // InList reports whether the errors that define gives for v stop the boot, and are known.

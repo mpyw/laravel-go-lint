@@ -55,8 +55,8 @@ func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
 	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "workflow", "start")
 }
 
-// report reports the mistakes in methods once for each type of values: at the first one
-// that is given to be run, and that runs says can run. The error depends on
+// report reports the mistakes in methods once for each type of values, but for one that
+// needs a pointer: at the first one that is given to be run, and that runs says can run. The error depends on
 // laravel.Options: a type that isn't there is unknown to each dispatch, and one that is
 // there stops the boot. So the report says in our words what is true of both. When the
 // package lists the type itself, package boot has the framework's words. The what says
@@ -69,16 +69,25 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 		}
 	}
 	for _, value := range values {
-		if value.How == dispatch.Listed || !runs(value.Type) || seen.Set(value.Type, true) != nil {
+		if value.How == dispatch.Listed || !runs(value.Type) {
 			continue
 		}
+		again := seen.Set(value.Type, true) != nil
 		for _, m := range methods {
+			// A pointer is the fix at each dispatch, and for all such methods at once.
+			pointer := value.OnlyPointer && jobtype.PointerSignature(value.Type, m.name) == m.signature
+			if again && !pointer {
+				continue
+			}
 			cause, fix := m.mistake(pass, value, what, use)
 			if cause == "" {
 				continue
 			}
 			if words := schema.TypeWords("every "+use+" of %s fails, since "+cause, value.Type); words != "" {
 				pass.ReportRangef(value.At, "%s", jobtype.Because(words, fix))
+			}
+			if pointer {
+				break
 			}
 		}
 	}
@@ -99,7 +108,7 @@ func (m method) mistake(pass *analysis.Pass, value dispatch.Value, what, use str
 	case "":
 		return "", ""
 	case m.signature:
-		return jobtype.PointerReceiver(m.name, what), value.Fix(pass, m.name, source, "list and "+use+" a pointer")
+		return jobtype.PointerReceiver(m.name, what), value.Fix(pass, m.name, source, use)
 	}
 
 	// A value receiver alone would leave the signature.

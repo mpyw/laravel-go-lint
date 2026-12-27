@@ -45,6 +45,9 @@ func (*Fact) AFact() {}
 type Package struct {
 	Path            string
 	Jobs, Workflows Side
+	// Held has the jobtype.Name of each type in a list outside a test, of either, also in
+	// a variable that the package gives no application.
+	Held []string
 }
 
 // A Side is what a package says of one of the two.
@@ -66,10 +69,17 @@ type Given struct {
 	// Place is its package, file, and line, on any machine.
 	Place string
 	at    analysis.Range
+	// refused is whether the framework refuses the value for a method that only its
+	// pointer has, which package optional reports, or package callback.
+	refused bool
 }
 
 // Reports are the reports on the jobs and on the workflows of a package.
-type Reports struct{ Jobs, Workflows Report }
+type Reports struct {
+	Jobs, Workflows Report
+	// pointers has the names of the types of which the known lists have only the pointer.
+	pointers map[string]bool
+}
 
 // A Report holds the diagnostics of one of the two.
 type Report struct{ Diagnostics []analysis.Diagnostic }
@@ -82,6 +92,17 @@ var Analyzer = &analysis.Analyzer{
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
 	ResultType: reflect.TypeFor[Reports](),
+}
+
+// Forms returns values, each with whether the lists that the package knows have only the
+// pointer to its type.
+func Forms(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
+	pointers := pass.ResultOf[Analyzer].(Reports).pointers
+	for i, value := range values {
+		values[i].OnlyPointer = pointers[jobtype.Name(value.Type)]
+	}
+
+	return values
 }
 
 // Jobs reports each dispatched job that the application knows only in its other form.
@@ -172,10 +193,25 @@ func check(pass *analysis.Pass) (reports Reports) {
 		imported = append(imported, packages[path])
 	}
 	own := Package{Path: pass.Pkg.Path()}
-	if usesFramework(pass.Pkg) {
-		reports = Reports{jobs.compare(pass, &own, imported), workflows.compare(pass, &own, imported)}
+	for v, fact := range pass.ResultOf[boot.Analyzer].(boot.Lists) {
+		if v.Pkg() == pass.Pkg && !dispatch.InTest(pass, v.Pos()) {
+			own.Held = append(own.Held, fact.Listed...)
+		}
 	}
-	if len(own.Jobs.Listed)+len(own.Jobs.Given)+len(own.Workflows.Listed)+len(own.Workflows.Given) > 0 {
+	if usesFramework(pass.Pkg) {
+		given, started := jobs.values(pass), workflows.values(pass)
+		for _, value := range slices.Concat(given, started) {
+			if (value.How == dispatch.Listed || value.How == dispatch.Heard) && !dispatch.InTest(pass, value.At.Pos()) {
+				own.Held = append(own.Held, jobtype.Name(value.Type))
+			}
+		}
+		reports.pointers = pointers(append(slices.Clone(imported), own))
+		reports.Jobs = jobs.compare(pass, given, &own, imported, reports.pointers)
+		reports.Workflows = workflows.compare(pass, started, &own, imported, reports.pointers)
+	}
+	slices.Sort(own.Held)
+	own.Held = slices.Compact(own.Held)
+	if len(own.Jobs.Listed)+len(own.Jobs.Given)+len(own.Workflows.Listed)+len(own.Workflows.Given)+len(own.Held) > 0 {
 		imported = append(imported, own)
 	}
 	if len(imported) > 0 {
@@ -183,6 +219,25 @@ func check(pass *analysis.Pass) (reports Reports) {
 	}
 
 	return reports
+}
+
+// pointers gives the name of each type of which the lists of packages have the pointer, and
+// not the type itself.
+func pointers(packages []Package) map[string]bool {
+	held := map[string]bool{}
+	for _, p := range packages {
+		for _, name := range p.Held {
+			held[name] = true
+		}
+	}
+	only := map[string]bool{}
+	for name := range held {
+		if value, ok := strings.CutPrefix(name, "*"); ok && !held[value] {
+			only[value] = true
+		}
+	}
+
+	return only
 }
 
 // usesFramework reports whether p imports a package of the framework. One that doesn't
@@ -196,8 +251,10 @@ func usesFramework(p *types.Package) bool {
 // compare reads what a package lists and gives into own, and reports each value that
 // it gives, or that one of imported does, in the form that isn't in its lists. What a
 // test lists or gives has no report. There is none either when a package is known to
-// list that form, since the value may be for another application.
-func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (found Report) {
+// list that form, since the value may be for another application. A value with a report at
+// its dispatch that says to dispatch a pointer has no second one at the list, so it is no
+// part of own.
+func (k kind) compare(pass *analysis.Pass, values []dispatch.Value, own *Package, imported []Package, pointers map[string]bool) (found Report) {
 	side := k.side(own)
 	at := map[string]analysis.Range{}
 	list := func(name string, place analysis.Range) {
@@ -206,7 +263,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 			at[name] = place
 		}
 	}
-	for _, value := range k.values(pass) {
+	for _, value := range values {
 		switch value.How {
 		case dispatch.Listed:
 			list(jobtype.Name(value.Type), value.At)
@@ -248,6 +305,9 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 			add(given.at, hint.Add(given.Words, given.Hint))
 		}
 	}
+	side.Given = slices.DeleteFunc(side.Given, func(given Given) bool {
+		return given.refused && pointers[given.Type] && unknown(given) == nil
+	})
 	places := map[string][]string{}
 	var below []Given
 	for _, p := range imported {
@@ -299,6 +359,10 @@ func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 		do = "give"
 	}
 	place := pass.Fset.Position(value.At.Pos())
+	refused := boot.OnPointer(value.Type, k.workflows)
+	if value.How == dispatch.Called {
+		refused = jobtype.PointerSignature(value.Type, value.Taker[strings.LastIndex(value.Taker, ".")+1:]) != ""
+	}
 
 	return Given{
 		Type:  name,
@@ -307,5 +371,7 @@ func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 		Hint:  schema.TypeWords("the list has "+address+"%s{}: don't add this, and "+do+" that", t),
 		Place: fmt.Sprintf("%s/%s:%d", pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
 		at:    value.At,
+
+		refused: refused,
 	}, true
 }

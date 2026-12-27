@@ -1,0 +1,17 @@
+a pointer that a test lists is the form to dispatch
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 05e1260..2399829 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -201,7 +201,7 @@ func check(pass *analysis.Pass) (reports Reports) {
+ 	if usesFramework(pass.Pkg) {
+ 		given, started := jobs.values(pass), workflows.values(pass)
+ 		for _, value := range slices.Concat(given, started) {
+-			if (value.How == dispatch.Listed || value.How == dispatch.Heard) && !dispatch.InTest(pass, value.At.Pos()) {
++			if value.How == dispatch.Listed || value.How == dispatch.Heard {
+ 				own.Held = append(own.Held, jobtype.Name(value.Type))
+ 			}
+ 		}

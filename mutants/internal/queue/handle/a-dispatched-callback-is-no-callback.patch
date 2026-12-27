@@ -3,13 +3,13 @@ a dispatched callback is no callback
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index 2cbe1203e047..eb85acd79c39 100644
+index ada776b..67ac905 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
-@@ -51,7 +51,7 @@
+@@ -51,7 +51,7 @@ func reason(pass *analysis.Pass, job dispatch.Value) string {
  		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source))
  	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
- 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+ 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "dispatch"))
 -	case IsCallback(t):
 +	case false:
  		return "it is a callback, not a job: give it to " + place(t)

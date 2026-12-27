@@ -3,13 +3,13 @@ a job in a variable's list isn't read for its release
 Check: go test -count=1 ./queuejob
 
 diff --git a/queuejob/queuejob.go b/queuejob/queuejob.go
-index 78e935728d17..73c4835918c1 100644
+index 3449eb4..f87f039 100644
 --- a/queuejob/queuejob.go
 +++ b/queuejob/queuejob.go
-@@ -44,7 +44,7 @@
+@@ -44,7 +44,7 @@ var Analyzer = &analysis.Analyzer{
  		boot.Jobs(pass, jobs)
  		nested.Run(pass)
- 		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
+ 		callback.Run(pass, known.Forms(pass, known.Apart(pass, dispatch.Callbacks(pass))))
 -		unread.Run(pass, release.Run(pass, append(jobs, dispatch.Variables(pass)...)))
 +		unread.Run(pass, release.Run(pass, jobs))
  		optional.Jobs(pass, known.Jobs(pass, jobs))

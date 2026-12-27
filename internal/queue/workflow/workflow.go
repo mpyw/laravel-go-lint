@@ -39,7 +39,7 @@ func reason(pass *analysis.Pass, workflow dispatch.Value) string {
 	case jobtype.Method(t, jobtype.Handle) != nil:
 		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), Redeclare(pass, t))
 	case jobtype.IsWorkflow(types.NewPointer(t)):
-		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "list and start a pointer")
+		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "start")
 
 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "workflow"), fix)
 	}

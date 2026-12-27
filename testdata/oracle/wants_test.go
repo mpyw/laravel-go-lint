@@ -54,7 +54,7 @@ var unrun = map[string][]string{
 	"a case of its package does the same in a plainer way": {
 		"json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "infra/uploadname.store",
 	},
-	"a case of another package lists or dispatches such a type in a plainer way": {"queue/optional.Stick", "queue/optional.Unsure", "queue/uncalled.Unsure", "queue/unknown.Unsure", "queue/unstarted.Unsure"},
+	"a case of another package lists or dispatches such a type in a plainer way": {"queue/optional.Stick", "queue/optional.Unsure", "queue/uncalled.Unsure", "queue/unknown.Unsure", "queue/onlypointer.Unsure", "queue/unstarted.Unsure"},
 	"another case loses the same column":                                         {"json/hidden.Handle"},
 	"a package registers its routes":                                             {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                                                        {"schedule/tick.Main", "infra/rate.VAT"},

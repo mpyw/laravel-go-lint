@@ -1,0 +1,17 @@
+a pointer in a test's variable is the form to dispatch
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/known/known.go b/internal/queue/known/known.go
+index 05e1260..2c2a567 100644
+--- a/internal/queue/known/known.go
++++ b/internal/queue/known/known.go
+@@ -194,7 +194,7 @@ func check(pass *analysis.Pass) (reports Reports) {
+ 	}
+ 	own := Package{Path: pass.Pkg.Path()}
+ 	for v, fact := range pass.ResultOf[boot.Analyzer].(boot.Lists) {
+-		if v.Pkg() == pass.Pkg && !dispatch.InTest(pass, v.Pos()) {
++		if v.Pkg() == pass.Pkg {
+ 			own.Held = append(own.Held, fact.Listed...)
+ 		}
+ 	}

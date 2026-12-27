@@ -17,6 +17,10 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/queue"
 
+	"example.com/app/queue/onlypointer"
+	"example.com/app/queue/onlypointer/jobs"
+	"example.com/app/queue/onlypointerflow"
+	"example.com/app/queue/onlypointerflow/flows"
 	"example.com/app/queue/released"
 	"example.com/app/queue/unknown"
 	"example.com/app/queue/unknown/listing"
@@ -204,6 +208,30 @@ func TestAnApplicationKnowsOneForm(t *testing.T) {
 	}
 	for _, c := range unstarted.Cases {
 		check("Starts", c.Options, func(forms []any) laravel.Options { return laravel.Options{Workflows: forms} }, c.Workflow, c.Run)
+	}
+}
+
+// TestAnApplicationThatListsThePointerDoesntKnowTheValue runs each case of the packages
+// onlypointer and onlypointerflow. One with a want must fail, as the application doesn't
+// know the value, whatever its methods, and one without must run.
+func TestAnApplicationThatListsThePointerDoesntKnowTheValue(t *testing.T) {
+	check := func(name string, options laravel.Options, run func(context.Context) error) {
+		file, at := placeOf(run)
+		t.Run(fmt.Sprintf("%s:%d", name, at), func(t *testing.T) {
+			got, err := failureOn(options, run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if reported := len(wantsAt(t, file, at)) > 0; reported != strings.Contains(got, " the application knows: ") || !reported && got != "" {
+				t.Errorf("an analyzer reports the case: %t, and it gives %q", reported, got)
+			}
+		})
+	}
+	for _, run := range onlypointer.Cases {
+		check("Dispatches", laravel.Options{Jobs: jobs.All}, run)
+	}
+	for _, run := range onlypointerflow.Cases {
+		check("Starts", laravel.Options{Workflows: flows.All}, run)
 	}
 }
 

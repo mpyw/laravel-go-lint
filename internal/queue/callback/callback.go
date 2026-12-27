@@ -108,7 +108,7 @@ func refused(pass *analysis.Pass, value dispatch.Value, method, signature, point
 	case signature != "":
 		fix = jobtype.Fix(pass, value.Type, method, source, "it", "declare %s as "+source)
 	case slices.Contains(allowed, pointer):
-		fix = value.Fix(pass, method, source, "list and give a pointer")
+		fix = value.Fix(pass, method, source, "give")
 	default:
 		// A value receiver alone would leave the signature.
 		fix = jobtype.Fix(pass, value.Type, method, source, "it", "declare %s as "+source+", with a value receiver")

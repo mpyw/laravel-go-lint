@@ -39,11 +39,11 @@ var Analyzer = &analysis.Analyzer{
 	URL:      "https://mpyw.github.io/laravel-go-lint/latest/queues/#queuejob",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
-		jobs := dispatch.Jobs(pass)
+		jobs := known.Forms(pass, dispatch.Jobs(pass))
 		handle.Run(pass, jobs)
 		boot.Jobs(pass, jobs)
 		nested.Run(pass)
-		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
+		callback.Run(pass, known.Forms(pass, known.Apart(pass, dispatch.Callbacks(pass))))
 		unread.Run(pass, release.Run(pass, append(jobs, dispatch.Variables(pass)...)))
 		optional.Jobs(pass, known.Jobs(pass, jobs))
 		debounce.Run(pass)

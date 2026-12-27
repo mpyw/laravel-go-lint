@@ -50,7 +50,7 @@ func reason(pass *analysis.Pass, job dispatch.Value) string {
 	case jobtype.Signature(t, jobtype.Handle) != "":
 		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source))
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
-		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
+		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "dispatch"))
 	case IsCallback(t):
 		return "it is a callback, not a job: give it to " + place(t)
 	case !unnamed && !holdsJobs(t):
