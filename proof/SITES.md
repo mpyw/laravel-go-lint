@@ -36,7 +36,7 @@ Together they hold all the framework code that a call into a checked package can
 `redisclient` checks calls of `redis`, and has words of its own, since the framework says nothing when a shared client is closed (SD16 in `INVARIANTS.md`).
 `schedule` has words of its own for a task whose cron fields name no day that exists (T35), since `laravel/schedule_commands.go:294` says so only in `schedule:list --json`. So that row is Missed.
 `sessionvalue` checks calls of `session`, which has no site for them, and has words of its own, since the framework says nothing (W21 in `INVARIANTS.md`). So has `queuejob` for options that a job with a single try ignores (J31).
-`dbnotfound` checks comparisons of the errors of `db` and `model`, and has words of its own, since the framework says nothing: the code for a missing row doesn't run (Q50 in `INVARIANTS.md`). So have `webresponse` for a status that it answers with a 500 (W24) and for a new token whose text isn't sent (W35), `rawinput` for the text of a request that is read as code (W31 to W33), `routetable` for routes that answer nothing (R40, R41), `slackaction` for a name with a `#` (Z24), and `consolecommand` for a `Many` before the last argument (M42).
+`dbnotfound` checks comparisons of the errors of `db` and `model`, and has words of its own, since the framework says nothing: the code for a missing row doesn't run (Q50 in `INVARIANTS.md`). So have `authconfig` for the two-factor methods that only the pointer of a user type has (U60), since `auth/two_factor.go:548` says so only when a user turns two-factor authentication on, and a login says nothing, `webresponse` for a status that it answers with a 500 (W24) and for a new token whose text isn't sent (W35), `rawinput` for the text of a request that is read as code (W31 to W33), `routetable` for routes that answer nothing (R40, R41), `slackaction` for a name with a `#` (Z24), and `consolecommand` for a `Many` before the last argument (M42).
 `event` checks the methods and the listeners of `event`, `broadcast`, and `laravel`, which are listed, and has words of its own for what the framework ignores without a word. `broadcastchannel` checks calls of `routing`, and has words of its own for encrypted channels and for parameters that a pattern doesn't have.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed, but for those of `laravel.CallSeeder`.
 `storagepath` checks calls of `storage` and `web`, and the analyzer `numeric` those of the package `numeric`. They are listed since the checked packages import them. `storagepath` checks the assertions of `laraveltest` too, which isn't listed: they give the error of the disk.
@@ -119,7 +119,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `factory` | 16 | 6 | 2 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
-| `auth` | 1 | 22 | 16 | 0 | 39 |
+| `auth` | 3 | 20 | 16 | 0 | 39 |
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 11 | 5 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
@@ -131,7 +131,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `console` | 3 | 9 | 7 | 1 | 20 |
 | `search` | 21 | 22 | 14 | 1 | 58 |
 | `ai` | 0 | 84 | 111 | 1 | 196 |
-| `laravel` | 16 | 125 | 23 | 4 | 168 |
+| `laravel` | 17 | 124 | 23 | 4 | 168 |
 | `broadcast` | 2 | 16 | 2 | 2 | 22 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 23 | 32 |
@@ -164,9 +164,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 19 | 10 | 3 | 0 | 32 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 20 | 16 | 20 | 5 | 61 |
+| `web` | 22 | 14 | 20 | 5 | 61 |
 | `str` | 0 | 0 | 0 | 1 | 1 |
-| total | 298 | 691 | 409 | 69 | 1467 |
+| total | 303 | 686 | 409 | 69 | 1467 |
 
 ## Sites
 
@@ -348,7 +348,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/policy.go:84` | error | `"%v"` | Out of scope | `Allow` gives `Deny` the words that a denied user sees. A denial is a policy's answer, not a mistake in the program. |
 | `auth/scopes.go:104` | error | `"Invalid scope provided."` | Missed | MR53 |
 | `auth/scopes.go:108` | error | `"Invalid scope provided."` | Missed | MR53 |
-| `auth/tokens.go:58` | error | `"auth: load the token with auth.FindToken before revoking it"` | Missed | MR53 |
+| `auth/tokens.go:58` | error | `"auth: load the token with auth.FindToken before revoking it"` | Reported | authresult: U59 |
 | `auth/tokens.go:152` | error | `"auth: enable personal access tokens by setting m.Tokens = true in bootstrap/app.go"` | Missed | MR53 |
 | `auth/tokens.go:155` | error | `"auth: personal access tokens belong to %s, not %s"` | Missed | MR53 |
 | `auth/two_factor.go:52` | error | `"Two-factor authentication is required."` | Out of scope | `ErrTwoFactorRequired` asks a user who set up two-factor authentication for a code. Whether one did is in the database. |
@@ -358,7 +358,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/two_factor.go:573` | error | `"auth: %T doesn't implement auth.TwoFactorUpdater[%s]: embed auth.ModelUsers[%[2]s] or implement UpdateTwoFactor"` | Missed | MR53 |
 | `auth/two_factor.go:620` | error | `"auth: couldn't generate random token: %w"` | Out of scope | It fails only when the machine gives no random bytes, which `crypto/rand` never reports. |
 | `auth/users.go:21` | error | `"auth: no user matches"` | Out of scope | The rows of the database decide it. |
-| `auth/users.go:183` | error | `"auth: %s needs a two_factor column"` | Missed | MR53 |
+| `auth/users.go:183` | error | `"auth: %s needs a two_factor column"` | Reported | modelcolumn: U61 |
 | `auth/verification.go:26` | error | `"This verification link is invalid."` | Out of scope | It depends on the link that the user followed, and when. |
 | `auth/verification.go:125` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Reported | authconfig: U55 |
 | `auth/verification.go:146` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
@@ -875,7 +875,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/api_auth.go:28` | error | `"laravel: API authentication needs a single auth.Session in the web middleware group"` | Reported | authconfig: U53 |
 | `laravel/api_auth.go:42` | error | `"laravel: API authentication needs a user type: append auth.Session[models.User]{} to the web middleware group"` | Missed | #183 |
 | `laravel/api_auth.go:48` | error | `"laravel: StatefulAPI needs EncryptCookies, StartSession, and ValidateCSRFToken in the web middleware group"` | Missed | #183 |
-| `laravel/api_auth.go:61` | error | `"laravel: a token prefix may contain only ASCII letters, digits, and -._~+/"` | Missed | #183 |
+| `laravel/api_auth.go:61` | error | `"laravel: a token prefix may contain only ASCII letters, digits, and -._~+/"` | Reported | middlewarestack: M45 |
 | `laravel/auth_commands.go:30` | error | ``"`--hours` must be between 0 and %d"`` | Out of scope | It reports an option of a built-in command, which the person who runs it gives. |
 | `laravel/broadcasting.go:33` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:40` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
@@ -1608,8 +1608,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/error.go:246` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a handler, or in a function given to package `task`, when it runs. |
 | `web/error.go:259` | panic | `"%v"` | Internal | It panics again with `http.ErrAbortHandler`, which net/http's server recovers without logging it. |
 | `web/precognition.go:39` | error | `"precognitive validation passed"` | Out of scope | Whether the request is a live validation that passes depends on what the client sent. `Fail` answers it with a 204. |
-| `web/proxy.go:38` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Missed | #7 |
-| `web/proxy.go:62` | error | `"web: %q isn't a forwarded header: use %s"` | Missed | #183 |
+| `web/proxy.go:38` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Reported | middlewarestack: M45 |
+| `web/proxy.go:62` | error | `"web: %q isn't a forwarded header: use %s"` | Reported | middlewarestack: M45 |
 | `web/request.go:593` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
 | `web/request.go:610` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6, MR260 |
 | `web/request.go:615` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6, MR260 |

@@ -2,14 +2,14 @@
 
 These mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, a social provider that can't be added or that nothing adds, and a constant setting of `hash` or `crypt` that fails. A [page that auth's emails link to](routes.md#pages-that-emails-link-to) without a parameter is one of the [route analyzers](routes.md#routetable). A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
-The guards and the user providers that a program sets up are checked too: a column that a whole program's lookups need and a user model lacks, two `auth.Session` middleware in one stack, two providers for one user type, and a provider that can't store the verification of an email address.
+The guards and the user providers that a program sets up are checked too: a column that a whole program's lookups need and a user model lacks, two `auth.Session` middleware in one stack, two providers for one user type, and a provider that can't store the verification of an email address. So is a user type that can't use two-factor authentication.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`modelcolumn`](#modelcolumn) | A column that `auth.ModelUsers` reads and the user model lacks, such as the one that a `Username` names |
+| [`modelcolumn`](#modelcolumn) | A column that `auth.ModelUsers` reads and the user model lacks, such as the one that a `Username` names, or the one of [two-factor credentials](#the-column-of-two-factor-credentials) |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
-| [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone, and a [check of scopes that names none](#a-check-of-scopes-that-names-none) |
-| [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
+| [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone, a [check of scopes that names none](#a-check-of-scopes-that-names-none), and a [`Revoke` that revokes nothing](#a-token-that-cant-be-revoked) |
+| [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a user type whose [two-factor methods](#two-factor-methods-on-the-pointer) `auth` doesn't find, a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 | [`cryptconfig`](#cryptconfig) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
@@ -286,6 +286,74 @@ Which user type has a provider is known only from the options of a program. So t
 > With a provider, the `Username` of `auth.Session` is no longer the column of a login. A provider that embeds `auth.ModelUsers` looks a login up by the `Username` of that `ModelUsers`, or by `email` without one. So give it the same column, as the report asks. The report has no such hint when the guards of the program don't show the column.
 
 A call is read only in a function that a route of the program is certain to run: a handler that `Options.Routes` registers, in the function that it names or in one that this one gives its router. `auth.Attempt` and `auth.Logout` name no user type, so they are read only in the handler of a web route, not of an API route that uses the session with `m.StatefulAPI`, and only where the one guard of the web stack is an `auth.Session`, and every other `auth.Session` of the program is of the same type.
+
+#### The column of two-factor credentials
+
+`auth.ConfirmTwoFactor` stores the credentials in the column `two_factor`, and fails for each right code when the user type has no field for it. The report is in the framework's words. It is where the program starts, or at the call, as for the [guards of a program](#the-guards-of-a-program), when the type has no provider, or one with the `UpdateTwoFactor` of `auth.ModelUsers`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Owner struct {
+ 	ID int
+ 
+ 	Email, Password, RememberToken string
+ 
+-	Secret *Credentials `json:"-"`
++	Secret *Credentials `db:"two_factor" json:"-"`
+ }
+ 
+ type Credentials = crypt.Encrypted[auth.TwoFactorCredentials]
+ 
+ func (o Owner) AuthIdentifier() string    { return strconv.Itoa(o.ID) }
+ func (o Owner) AuthPassword() string      { return o.Password }
+ func (o Owner) AuthRememberToken() string { return o.RememberToken }
+ func (o Owner) TwoFactorAccount() string  { return o.Email }
+ 
+ func (o Owner) TwoFactorCredentials() *auth.TwoFactorCredentials {
+ 	if o.Secret == nil {
+ 		return nil
+ 	}
+ 
+ 	return &o.Secret.Value
+ }
+ 
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Web.Append(auth.Session[Owner]{})
+ 		},
+ 	})
+ }
+ 
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Get("/challenge", challenge).Name("two-factor.challenge")
+ 	route.Post("/two-factor/confirm", confirm)
+ }
+ 
+ func confirm(r *web.Request) *web.Response {
+ 	if err := auth.ConfirmTwoFactor(r, r.FormValue("code")); err != nil {
+ 		return web.Fail(err)
+ 	}
+ 
+ 	return web.Text("Done")
+ }
+```
+
+</td>
+<td>❌ <code>main.Owner needs a two_factor column (give its field Secret the tag db:"two_factor")</code>. A field called <code>TwoFactor</code> needs no tag</td>
+</tr>
+</tbody>
+</table>
+
+`auth` looks only at the fields of the user type itself. For one in a struct that the type embeds, the report asks to move it, though the table has the column.
 
 ### authuser
 
@@ -606,6 +674,36 @@ The report names no fix when a `return` at that place wouldn't stop the code tha
 
 When the route only needs a logged-in user, use `auth.Authenticate{}` instead.
 
+#### A token that can't be revoked
+
+An `auth.PersonalAccessToken` keeps the ID that `Revoke` deletes in a field that only the framework sets. So the `Revoke` of a token that the code wrote itself always fails, whatever its `ID` is, and the token still works. The report is in the framework's words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func revoke(ctx context.Context, member *Member, id int64) error {
+-	token := auth.PersonalAccessToken{ID: id}
++	token, err := auth.FindToken(ctx, member, id)
++	if err != nil || token == nil {
++		return err
++	}
+ 
+ 	return token.Revoke(ctx)
+ }
+```
+
+</td>
+<td>❌ <code>load the token with auth.FindToken before revoking it</code>. <code>FindToken</code> gives a nil token when the user has none with the ID</td>
+</tr>
+</tbody>
+</table>
+
 ### authconfig
 
 An application is set up with guards and with user providers, and `auth` takes one of each. In the examples, `Clerk` and `Staff` are user types, `clerks` embeds `auth.ModelUsers[Clerk]`, and `lookups` is an `auth.Users[Verified]` without `MarkEmailAsVerified`.
@@ -712,6 +810,39 @@ An application is set up with guards and with user providers, and `auth` takes o
 </tr>
 </tbody>
 </table>
+
+#### Two-factor methods on the pointer
+
+`auth` reads the user as a value, as in `auth.Session[User]`, and asks it for `TwoFactorCredentials` and `TwoFactorAccount`. It doesn't find one that has a pointer receiver. Then `auth.EnableTwoFactor` returns an error for each user. Worse, `auth.Attempt` logs a user in without a code, though the row has credentials, and no error says so. The report is in our words, at each such method, and one is as bad as two.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-func (s *Subscriber) TwoFactorCredentials() *auth.TwoFactorCredentials {
++func (s Subscriber) TwoFactorCredentials() *auth.TwoFactorCredentials {
+ 	if s.TwoFactor == nil {
+ 		return nil
+ 	}
+ 
+ 	return &s.TwoFactor.Value
+ }
+ 
+ func (s Subscriber) TwoFactorAccount() string { return s.Email }
+```
+
+</td>
+<td>❌ <code>auth.EnableTwoFactor fails for a main.Subscriber, and its logins never ask for a code, since its TwoFactorCredentials method has a pointer receiver and the user is a value: give the method a value receiver</code></td>
+</tr>
+</tbody>
+</table>
+
+Once both have a value receiver, the application needs a route called `two-factor.challenge`, and doesn't start without one.
 
 #### A social provider that Laravel refuses
 
@@ -1044,6 +1175,22 @@ func Login[U auth.Authenticatable](ctx context.Context) {
 </td>
 <td><code>U</code> is a type parameter, so the model depends on the caller</td>
 </tr>
+<tr>
+<td>
+
+```go
+type ownUsers struct{ auth.ModelUsers[Member] }
+
+func (ownUsers) UpdateTwoFactor(
+	context.Context, *Member, auth.TwoFactorUpdate,
+) (*Member, error) {
+	return nil, nil
+}
+```
+
+</td>
+<td>A provider with its own <code>UpdateTwoFactor</code> needs no column <code>two_factor</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -1196,10 +1343,27 @@ func routes(route *routing.Router) {
 </td>
 <td><code>Without</code> compares types, so a check without a scope stands for each one</td>
 </tr>
+<tr>
+<td>
+
+```go
+func revokeAll(ctx context.Context, data []byte) error {
+	var token auth.PersonalAccessToken
+	if err := json.Unmarshal(data, &token); err != nil {
+		return err
+	}
+
+	return token.Revoke(ctx)
+}
+```
+
+</td>
+<td>Other code has the address of the token. It is reported only when nothing but its fields and methods are used, and not when it is a parameter, or is assigned again</td>
+</tr>
 </tbody>
 </table>
 
-A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. `auth.WithScopes("orders:*")` isn't reported: it grants that name alone, and no `orders:read`, but the application may check for that very name. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go), and in [`scopeless.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/scopeless/scopeless.go) for scopes.
+A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. `auth.WithScopes("orders:*")` isn't reported: it grants that name alone, and no `orders:read`, but the application may check for that very name. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go), and in [`scopeless.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/scopeless/scopeless.go) for scopes and [`revoked.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/revoked/revoked.go) for tokens.
 
 ### Silent cases of `authconfig`
 
@@ -1319,10 +1483,28 @@ _ = social.Redirect(r, "gitlab")
 </td>
 <td>Only a program is read whole, and this is no package <code>main</code>. A login of a package that a program imports isn't reported when package <code>main</code> isn't seen to route its handler: a worker may import the handlers of the web program, or have its routes only for the URLs in its mails. That leaves out a handler whose routes another package gives the application, one that has its route in an <code>if</code>, options that a variable holds, and a login in a function that a handler calls. Nor is a program read that makes no <code>laravel.Options</code>, or that may add a provider whose name the analyzer can't see: a name that isn't a constant, a map that a function makes or that is written to, or <code>SocialProvider</code> as a value or through an interface</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Reader struct{ ID int64 }
+
+func (*Reader) TwoFactorCredentials() *auth.TwoFactorCredentials {
+	return nil
+}
+
+func (*Reader) TwoFactorAccount() string { return "" }
+```
+
+</td>
+<td><code>Reader</code> is no user type, since it has no <code>AuthIdentifier</code>. Nor is a type reported whose methods have another signature, or that has only one of the two</td>
+</tr>
 </tbody>
 </table>
 
 `VerifyEmail` isn't reported where the provider is given as an interface, nor where the program is one that these checks can't read, as for [`modelcolumn`](#silent-cases-of-modelcolumn).
+
+The cases of the two-factor methods are in [`enrolling`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/enrolling).
 
 ### Silent cases of `userpassword`
 
