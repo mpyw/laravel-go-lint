@@ -165,6 +165,14 @@ var UnsureRecovered = []func(q *model.Builder[Post]) error{
 
 		return nil
 	},
+	func(q *model.Builder[Post]) (err error) {
+		if q != nil {
+			defer turned(&err)
+			q = q.With("author")
+		}
+
+		return nil
+	},
 }
 
 func turned(err *error) {

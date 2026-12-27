@@ -2,6 +2,7 @@ package builder
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -180,6 +181,16 @@ var errSecret = errors.New("secret")
 // Answers are handlers that make a response and go on, and the same ones when they
 // return it. The refusals, such as web.Abort, are authresult's.
 var Answers = []struct{ Drop, Keep web.Handler }{
+	// JSON refuses no value, whatever gives it.
+	{
+		func(r *web.Request) *web.Response {
+			defer func() { _ = recover() }()
+			web.JSON(strings.ToUpper(r.PathValue("id"))) // want "this JSON sends nothing, since its response isn't returned: return it"
+
+			return web.Text("the secret")
+		},
+		func(r *web.Request) *web.Response { return web.JSON(strings.ToUpper(r.PathValue("id"))) },
+	},
 	{
 		func(*web.Request) *web.Response {
 			web.JSON(map[string]bool{"closed": true}) // want "this JSON sends nothing, since its response isn't returned: return it"

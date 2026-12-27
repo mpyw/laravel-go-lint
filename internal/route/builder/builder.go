@@ -56,7 +56,7 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			fn, b, ok := called(pass, call)
-			if !ok || meant(pass, call, assigned) || recovers(pass, stack) && refuses(pass, call, true) || !quiet(pass, call, fn, b) {
+			if !ok || meant(pass, call, assigned) || checked(pass, call, stack) || !quiet(pass, call, fn, b) {
 				continue
 			}
 			switch {
@@ -89,29 +89,41 @@ func Run(pass *analysis.Pass) {
 func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
 	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
 
-	return test && assigned || (test || assigned) && refuses(pass, call, false)
+	return test && assigned || (test || assigned) && refuses(pass, call)
 }
 
-// recovers says whether a function around a statement, whose nodes stack has, defers one that
-// calls recover. A call that may refuse its value with a panic may then be a check of the value.
-func recovers(pass *analysis.Pass, stack []ast.Node) bool {
-	return slices.ContainsFunc(stack, func(n ast.Node) bool {
-		var body *ast.BlockStmt
-		switch n := n.(type) {
-		case *ast.FuncDecl:
-			body = n.Body
-		case *ast.FuncLit:
-			body = n.Body
-		default:
-			return false
+// checked says whether a dropped call may be a check of a value, since a function around the
+// statement, whose nodes stack has, recovers from the panic for a wrong one.
+//
+//declscope:shared // unread.go leaves such a call alone too
+func checked(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) bool {
+	return slices.ContainsFunc(stack, func(n ast.Node) bool { return recovers(pass, n) }) && refuses(pass, call)
+}
+
+// recovers says whether n is a function that defers one that calls recover.
+func recovers(pass *analysis.Pass, n ast.Node) bool {
+	var body *ast.BlockStmt
+	switch n := n.(type) {
+	case *ast.FuncDecl:
+		body = n.Body
+	case *ast.FuncLit:
+		body = n.Body
+	}
+	// A function that is written in assembly has none, and a type in its head may hold a statement.
+	if body == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if later, ok := n.(*ast.DeferStmt); ok {
+			found = found || callsRecover(pass, later.Call)
 		}
+		_, inner := n.(*ast.FuncLit)
 
-		return slices.ContainsFunc(body.List, func(s ast.Stmt) bool {
-			later, ok := s.(*ast.DeferStmt)
-
-			return ok && callsRecover(pass, later.Call)
-		})
+		return !inner && !found
 	})
+
+	return found
 }
 
 // callsRecover says whether the function of a deferred call, a literal or one that the package
@@ -143,14 +155,13 @@ func callsRecover(pass *analysis.Pass, call *ast.CallExpr) bool {
 }
 
 // refuses says whether a builder in an expression may refuse its value: the call itself,
-// one before it in the chain, one in an argument, or one in a function that it is given. With
-// unknown, so may a call of any other function.
-func refuses(pass *analysis.Pass, e ast.Expr, unknown bool) bool {
+// one before it in the chain, one in an argument, or one in a function that it is given.
+func refuses(pass *analysis.Pass, e ast.Expr) bool {
 	may := false
 	ast.Inspect(e, func(n ast.Node) bool {
 		if call, ok := n.(*ast.CallExpr); ok {
-			_, b, known := called(pass, call)
-			may = may || b.Refuses || unknown && !known
+			_, b, _ := called(pass, call)
+			may = may || b.Refuses
 		}
 
 		return !may

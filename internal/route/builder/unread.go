@@ -20,10 +20,10 @@ func runUnread(pass *analysis.Pass) {
 	// names in them that stand for the variable.
 	changed := map[*types.Var][]*ast.CallExpr{}
 	own := map[*ast.Ident]bool{}
-	in.Preorder([]ast.Node{(*ast.AssignStmt)(nil)}, func(n ast.Node) {
+	in.WithStack([]ast.Node{(*ast.AssignStmt)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		assign := n.(*ast.AssignStmt)
-		if assign.Tok != token.ASSIGN || len(assign.Lhs) != len(assign.Rhs) {
-			return
+		if !push || assign.Tok != token.ASSIGN || len(assign.Lhs) != len(assign.Rhs) {
+			return true
 		}
 		for i, e := range assign.Lhs {
 			id, ok := e.(*ast.Ident)
@@ -39,10 +39,14 @@ func runUnread(pass *analysis.Pass) {
 				continue
 			}
 			if from := startOf(pass, call); from != nil && pass.TypesInfo.Uses[from] == v {
-				changed[v] = append(changed[v], call)
+				if !checked(pass, call, stack) {
+					changed[v] = append(changed[v], call)
+				}
 				own[id], own[from] = true, true
 			}
 		}
+
+		return true
 	})
 	for id, obj := range pass.TypesInfo.Uses {
 		if v, ok := obj.(*types.Var); ok && !own[id] {
