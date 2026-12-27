@@ -30,5 +30,6 @@ func TestAnalyzer(t *testing.T) {
 		"example.com/app/app/registered/loose/typed",
 		"example.com/app/app/registered/loose/empty",
 		"example.com/app/app/registered/loose/failing",
+		"example.com/app/app/plainly/...",
 	)
 }
