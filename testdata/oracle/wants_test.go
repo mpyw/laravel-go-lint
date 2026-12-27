@@ -52,7 +52,7 @@ var unrun = map[string][]string{
 		"web/raw/holes.RFile", "web/raw/holes.Submodules", "web/raw/holes.Taskset", "web/raw/holes.Tsx", "web/raw/holes.UvRun",
 	},
 	"a case of its package does the same in a plainer way": {
-		"json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "infra/uploadname.store",
+		"auth/unenforced.Unchecked", "json/acted.Unsure", "json/answered.Unsure", "json/cached.Unsure", "json/carried.Sure", "json/carried.literal", "json/broadcasted.BroadcastWith", "json/jsoncolumn.Column", "json/mailed.Unsure", "infra/uploadname.store",
 	},
 	"a case of another package lists or dispatches such a type in a plainer way": {"queue/optional.Stick", "queue/optional.Unsure", "queue/uncalled.Unsure", "queue/unknown.Unsure", "queue/onlypointer.Unsure", "queue/unstarted.Unsure"},
 	"another case loses the same column":                                         {"json/hidden.Handle"},

@@ -5,7 +5,9 @@ package enforce
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -141,9 +143,10 @@ func Run(pass *analysis.Pass) {
 }
 
 // loggedIn reports whether the innermost function of stack calls auth.Attempt before the last
-// node. That has checked the password of the user whom it logs in, so auth.ConfirmPassword then
-// only notes the time. How the code writes the password or the check of the error isn't read,
-// since each other way to write them would bring a false report.
+// node, in no branch that rules that node out, and keeps the error. That has checked the
+// password of the user whom it logs in, so auth.ConfirmPassword then only notes the time. How
+// the code writes the password or the check of the error isn't read, since each other way to
+// write them would bring a false report.
 func loggedIn(info *types.Info, stack []ast.Node) bool {
 	within := stack[len(stack)-1]
 	end := within.Pos()
@@ -155,17 +158,46 @@ func loggedIn(info *types.Info, stack []ast.Node) bool {
 	}
 	found := false
 	ast.Inspect(within, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok && id.Pos() < end {
-			if fn, ok := info.Uses[id].(*types.Func); ok {
-				name := typename.Function(fn)
-				found = found || name == "go.laravel.com/auth.Attempt" || name == "go.laravel.com/auth.AttemptThrottled"
+		if n == nil || n.Pos() >= end || slices.ContainsFunc(stack, func(around ast.Node) bool { return apart(around, n, end) }) {
+			return false
+		}
+		if s, ok := n.(ast.Stmt); ok {
+			// A login whose error is dropped lets a wrong password go on.
+			for _, d := range dropsOf(s) {
+				if call, ok := ast.Unparen(d.value).(*ast.CallExpr); ok && isLogin(typeutil.StaticCallee(info, call)) {
+					return false
+				}
 			}
+		}
+		if id, ok := n.(*ast.Ident); ok {
+			fn, _ := info.Uses[id].(*types.Func)
+			found = found || isLogin(fn)
 		}
 
 		return !found
 	})
 
 	return found
+}
+
+// apart reports whether n is a branch of the statement around, and what is at end is in a later
+// one, so that only one of the two runs.
+func apart(around, n ast.Node, end token.Pos) bool {
+	switch around := around.(type) {
+	case *ast.IfStmt:
+		return n == around.Body && n.End() <= end
+	case *ast.BlockStmt:
+		switch n.(type) {
+		case *ast.CaseClause, *ast.CommClause:
+			return slices.Contains(around.List, n.(ast.Stmt)) && n.End() <= end
+		}
+	}
+
+	return false
+}
+
+func isLogin(fn *types.Func) bool {
+	return fn != nil && (typename.Function(fn) == "go.laravel.com/auth.Attempt" || typename.Function(fn) == "go.laravel.com/auth.AttemptThrottled")
 }
 
 // checkOf is the check that call runs. A method of a response that returns one only changes

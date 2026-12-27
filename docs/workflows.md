@@ -644,7 +644,7 @@ A job's field that is tagged `queue:"model"` is stored as the model's ID, and th
 </tbody>
 </table>
 
-Each method with a mistake has a report of its own, at each value of the list, or at the first start of the type in a package that doesn't list it. A pointer is the other fix for a pointer receiver, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
+Each method with a mistake has a report of its own, at each value of the list, or at the first start of the type in a package that doesn't list it. A pointer is the other fix for a pointer receiver, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere. When a list that the package can see has the pointer already, the report says only `start a *workflows.Checkout`.
 
 > [!WARNING]
 > Up to v0.5.0, the framework ignored such a method without a word. Once it calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
