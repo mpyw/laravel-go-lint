@@ -451,6 +451,44 @@ func (f Fact) Routed(roots ...string) map[string]bool {
 	return routed
 }
 
+// Within gives the functions that get a router from roots alone, by their Name: those of roots
+// that nothing else gives one, those that they give it to, and the handlers of the routes that
+// these register. A handler that a program uses in any other way isn't there.
+func (f Fact) Within(roots ...string) map[string]bool {
+	p := f.program()
+	// inside has what is known of each slot. One that gives itself a router isn't inside.
+	inside := map[string]bool{}
+	var within func(slot string) bool
+	within = func(slot string) bool {
+		if known, ok := inside[slot]; ok || slot == "" || p.loose[function(slot)] {
+			return known
+		}
+		inside[slot] = false
+		mounts := p.mounts[slot]
+		if slices.Contains(roots, function(slot)) {
+			// The options that name the root give it one router.
+			inside[slot] = len(mounts) == 1
+		} else {
+			inside[slot] = len(mounts) > 0 && !slices.ContainsFunc(mounts, func(m Mount) bool { return !within(m.From) })
+		}
+
+		return inside[slot]
+	}
+	all := map[string]bool{}
+	for slot := range p.mounts {
+		if within(slot) {
+			all[function(slot)] = true
+		}
+	}
+	for handler, routes := range p.routes {
+		if !p.loose[handler] && !slices.ContainsFunc(routes, func(r Route) bool { return !within(r.From) }) {
+			all[handler] = true
+		}
+	}
+
+	return all
+}
+
 // A serving is a route of a handler with its whole domain and path, and its parameters.
 type serving struct {
 	Route
