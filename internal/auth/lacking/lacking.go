@@ -302,7 +302,7 @@ func read(pass *analysis.Pass) Package {
 		case *types.TypeName:
 			within := func(node ast.Node) bool { return node.Pos() <= id.Pos() && id.Pos() < node.End() }
 			switch {
-			case removed.Named(object.Type(), authPath) == "Session" && !slices.ContainsFunc(installed, within):
+			case removed.Named(object.Type(), authPath) == "Session" && !slices.ContainsFunc(installed, within) && !renames(info, cur):
 				p.Session = true
 			case removed.Named(object.Type(), middlewarePath) == "StartSession":
 				p.Starts = true
@@ -320,6 +320,18 @@ func read(pass *analysis.Pass) Package {
 	}
 
 	return p
+}
+
+// renames reports whether cur is where an alias gets another name for a type of middleware. The
+// names that use the alias count, and not this one.
+func renames(info *types.Info, cur inspector.Cursor) bool {
+	for c := range cur.Enclosing((*ast.TypeSpec)(nil)) {
+		spec := c.Node().(*ast.TypeSpec)
+
+		return spec.Assign.IsValid() && removed.Named(info.TypeOf(spec.Type), authPath) != ""
+	}
+
+	return false
 }
 
 // changes reports whether the name of a stack at cur only calls a method of it, as

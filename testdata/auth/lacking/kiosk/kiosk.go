@@ -16,11 +16,14 @@ import (
 	"example.com/app/auth/lacking/calls"
 )
 
+// session has another name, and is the same guard.
+type session = auth.Session[people.User]
+
 func main() {
 	laravel.Run(laravel.Options{
 		Routes: laravel.Routes{Web: pages, API: api},
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
-			m.Web.Append(auth.Session[people.User]{})
+			m.Web.Append(session{})
 			m.TokenPrefix = "kiosk_"
 		},
 	})
