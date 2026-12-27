@@ -1613,18 +1613,6 @@ db.Table("posts").
 <td>
 
 ```go
-model.Query[Post]().
-	OrderBy("votes").
-	Delete(ctx)
-```
-
-</td>
-<td>The updates and deletes of a model's builder aren't checked. The framework refuses them in the same way.</td>
-</tr>
-<tr>
-<td>
-
-```go
 db.TableSub(posts, "p").
 	Truncate(ctx)
 ```
