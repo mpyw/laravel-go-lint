@@ -25,6 +25,7 @@ Together they hold all the framework code that a call into a checked package can
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
 `jsontype` checks the jobs and callbacks given to `queue`, what `workflow` stores of a run, and the values that `cache`, `httpclient`, `web`, `inertia`, `head`, `session`, `crypt`, `db`, `feature`, `broadcast`, and `slack` are given to store or send. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643`, those of `workflow`, and the others go on with the words of `encoding/json/v2`, which vary. So the rows are Missed, and name what has no report. A mail `TransportOption` is encoded only when its email is queued, and a hidden value of `log` only when a job on a connection that stores it or a workflow carries it, so each has its report only where a call is certain to do so: a dispatch has none, since the `sync` connection stores no job. A route and a message of a notification have none, since the queue skips a notifiable without a route.
 `queuejob` has words of its own for a job that releases itself in its only try (J16), since those of `queue/worker.go:159` come later, on a worker. So that row is Missed.
+`modelcolumn` has words of its own for a column with a table before it that `OrderBySum` is given (E27 in `INVARIANTS.md`), since what happens then is in the words of the database.
 `dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed.
 `servicetype` checks calls of `laravel`, which is listed. It reports the panic of `laravel/laravel.go:861` only for a pointer to an interface. Services that nothing registers have no report (MR309, MR310).
 `inertiapage` has words of its own for a scroll prop that isn't a page of items and for a schema with an empty value, since those of `inertia/resolve.go:215` and `head/render.go:431` name a prop and the first empty value, which the literal alone doesn't settle. So those rows are Missed.
@@ -136,7 +137,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 23 | 32 |
 | `crypt` | 5 | 7 | 0 | 1 | 13 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 27 | 64 | 48 | 9 | 148 |
+| `db` | 28 | 63 | 48 | 9 | 148 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -165,7 +166,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 20 | 16 | 20 | 5 | 61 |
 | `str` | 0 | 0 | 0 | 1 | 1 |
-| total | 297 | 689 | 408 | 69 | 1463 |
+| total | 298 | 688 | 408 | 69 | 1463 |
 
 ## Sites
 
@@ -1169,7 +1170,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/query.go:409` | error | `"db: a %s needs a condition: add one in the function, or use CrossJoin"` | Missed | #10 |
 | `db/query.go:435` | error | `"db: %q isn't an operator: use one of %s"` | Reported | dbquery: Q1, Q3 |
 | `db/query.go:687` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Reported | dbquery: Q6, Q9 |
-| `db/query.go:1213` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
+| `db/query.go:1213` | error | `"db: %s isn't an aggregate: only count takes *"` | Reported | modelcolumn: E26 |
 | `db/query.go:1300` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |
 | `db/read.go:36` | error | `"db: a query with a union can't lock its rows or use LimitPer"` | Missed | #10 |
 | `db/read.go:950` | error | `"db: the aggregate reads %s from the rows of a union, but the union doesn't select it: select it in each query"` | Missed | MR18 |

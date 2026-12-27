@@ -3,15 +3,15 @@ the column of an OrderBySum isn't read
 Check: go test -count=1 ./modelcolumn
 
 diff --git a/internal/model/check/check.go b/internal/model/check/check.go
-index c446f41..8aa9907 100644
+index e95111d0..26679581 100644
 --- a/internal/model/check/check.go
 +++ b/internal/model/check/check.go
-@@ -246,7 +246,7 @@ func (ch *checker) run() bool {
+@@ -265,7 +265,7 @@ func (ch *checker) run() bool {
+ 			for _, s := range ch.strings(arg) {
  				// Without the aggregate's field, a function that needs one
- 				// panics before it reads the column. The others don't check
- 				// an empty column.
--				if arg.Role == calls.AggregateColumn && (c.Spec.Aggregate != "" && !first.Has(c.Spec.Aggregate, s.value) || c.Spec.Aggregate == "" && s.value == "") {
-+				if arg.Role == calls.AggregateColumn && (!first.Has(c.Spec.Aggregate, s.value) || c.Spec.Aggregate == "" && s.value == "") {
+ 				// panics before it reads the column.
+-				if arg.Role == calls.AggregateColumn && c.Spec.Aggregate != "" && !first.Has(c.Spec.Aggregate, s.value) {
++				if arg.Role == calls.AggregateColumn && !first.Has(c.Spec.Aggregate, s.value) {
  					continue
  				}
- 				ch.column(related, role, s)
+ 				if arg.Role == calls.AggregateColumn && c.Spec.Aggregate == "" && ch.unordered(related, s) {

@@ -260,6 +260,18 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 
 ```diff
  model.Query[User]().
+-	OrderBySumDesc("posts", "posts.votes")
++	OrderBySumDesc("posts", "votes")
+```
+
+</td>
+<td>❌ <code>this query fails when it runs, since "posts.votes" has a table before the column: write "votes"</code>. The same goes for <code>OrderByAvg</code>, <code>OrderByMin</code>, and <code>OrderByMax</code>. An empty column fails too</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Query[User]().
 -	Where("address", "!=", a)
 +	Where("address_street", "!=", a.Street).
 +	OrWhere("address_city", "!=", a.City)

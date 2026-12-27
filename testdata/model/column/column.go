@@ -50,14 +50,17 @@ var Columns = []func(){
 	func() { model.Query[User]().WhereRelationEq("posts", "titel", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
 	func() { model.Query[User]().WhereRelationEq("posts.comments", "body", "x") },
 	func() { model.Query[User]().WithSum("posts", "votes") },
-	// OrderBySum and the like need no field for the sum. They don't check an empty column.
+	// OrderBySum and the like need no field for the sum. An empty column is *, which the
+	// method that runs the query refuses.
 	func() {
-		model.Query[User]().OrderBySum("posts", "votes").OrderByAvg("posts", "posts.votes").OrderByMin("posts", "")
+		ran(model.Query[User]().OrderBySum("posts", "votes").OrderByAvg("posts", "votes").ToSQL(ctx))
 	},
-	func() { model.Query[User]().OrderBySum("posts", "vots") },           // want `Post has no column "vots": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "votes"\?\))$`
-	func() { model.Query[User]().OrderByAvgDesc("posts", "posts.vots") }, // want `Post has no column "vots": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "votes"\?\))$`
-	func() { model.Query[User]().OrderByMinDesc("posts", "address") },    // want `Post has no column "address": its columns are id, user_id, title, votes, options$`
-	func() { model.Query[User]().OrderByMax("posts", "titel") },          // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
+	func() { ran(model.Query[User]().OrderBySum("posts", "").ToSQL(ctx)) },               // want `sum\(\*\) isn't an aggregate: only count takes \*(?<hint> \(name one of Post's columns instead of ""\))$`
+	func() { ran(model.Query[User]().OrderByMinDesc("posts", "").Reorder().ToSQL(ctx)) }, // want `min\(\*\) isn't an aggregate: only count takes \*(?<hint> \(name one of Post's columns instead of ""\))$`
+	func() { model.Query[User]().OrderBySum("posts", "vots") },                           // want `Post has no column "vots": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "votes"\?\))$`
+	func() { model.Query[User]().OrderByAvgDesc("posts", "posts.vots") },                 // want `Post has no column "vots": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "votes"\?\))$`
+	func() { model.Query[User]().OrderByMinDesc("posts", "address") },                    // want `Post has no column "address": its columns are id, user_id, title, votes, options$`
+	func() { model.Query[User]().OrderByMax("posts", "titel") },                          // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
 	// Latest and Oldest order by created_at when they are given no column.
 	func() { model.Query[User]().Latest() },                   // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(Latest\(\) orders by created_at: name another column, such as "id"\))$`
 	func() { model.Query[User]().Oldest("id", "name") },       // want `model\.Oldest accepts at most one column, got 2; chain calls to break ties`
@@ -66,6 +69,13 @@ var Columns = []func(){
 	func() { model.Query[User]().WhereContainsIf(false, "nmae", "x").WhereEqIf(false, "nmae", 1) },
 	func() { _, _ = model.FromRoute[User](nil, "user", "id") },         // want `model\.FromRoute accepts at most one route parameter; pass the name that identifies the model`
 	func() { _, _ = model.Query[User]().FromRoute(nil, "user", "id") }, // want `model\.FromRoute accepts at most one route parameter; pass the name that identifies the model`
+}
+
+// ran panics with what a query fails with, as the names of these cases do.
+func ran(_ string, _ []any, err error) {
+	if err != nil {
+		panic(err.Error())
+	}
 }
 
 func paired(q *db.Query) *db.Query { return q.WhereColumn("posts.user_id", "=", "users.id") }

@@ -10,8 +10,8 @@ index 7b9fc1ca..2173f109 100644
  | Test | 141 |
  | Out of scope | 2 |
  | Open | 0 |
--| Total | 603 |
-+| Total | 604 |
+-| Total | 605 |
++| Total | 606 |
  
  `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It also fails when a row names a control that isn't in `mutants`, or when two controls have one name. `test_all.sh` and CI run it.
  
