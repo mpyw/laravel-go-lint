@@ -1245,9 +1245,9 @@ var prefixRE = regexp.MustCompile(`^(?:[a-z]+|%s: %s): `)
 
 // instance gives a regexp that matches the words of format with any
 // values, without what prefixRE matches. The reports keep the start of
-// mustCompile and of bareElem, which names no package of the framework.
+// mustCompile, which names no package of the framework.
 func instance(format string) *regexp.Regexp {
-	if format != mustCompile && format != bareElem {
+	if format != mustCompile {
 		format = prefixRE.ReplaceAllString(format, "")
 	}
 	var b strings.Builder

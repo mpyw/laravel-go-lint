@@ -1,6 +1,6 @@
-a report on a method names only the event that embeds it
+a report on a method names only the command that embeds it
 
-Check: go test -count=1 ./event
+Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/queue/jobtype/jobtype.go b/internal/queue/jobtype/jobtype.go
 index da273eff0095..2b80350e2559 100644
