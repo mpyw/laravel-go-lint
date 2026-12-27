@@ -10,6 +10,7 @@ import (
 	"io"
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,15 +21,16 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 
+	"example.com/app/database/aliasedlock"
 	"example.com/app/database/online"
 	"example.com/app/database/placed"
 	lists "example.com/app/database/seeded"
 )
 
-// The cases of packages placed and online pass on SQLite, and fail on MySQL or on
+// The cases of packages placed, online, and aliasedlock pass on SQLite, and fail on MySQL or on
 // PostgreSQL, which no test here has. So their SQL for that database goes to a
 // recording driver, and the tests compare it with what the database refuses, by its
-// manual.
+// manual, or, for a lock, as PostgreSQL 18.6 and MySQL 26.7.0 did when they were given it.
 
 // A statement is SQL that the framework gave to a recorder.
 type statement struct {
@@ -42,6 +44,8 @@ type statement struct {
 type recorder struct {
 	dialect    db.Dialect
 	statements []statement
+	// queries are the statements that return rows.
+	queries []string
 }
 
 func (*recorder) Schemes() []string { return []string{"recorded"} }
@@ -84,6 +88,7 @@ func (c *recorded) ExecContext(_ context.Context, sql string, _ []driver.NamedVa
 }
 
 func (c *recorded) QueryContext(_ context.Context, sql string, _ []driver.NamedValue) (driver.Rows, error) {
+	c.queries = append(c.queries, sql)
 	switch {
 	case strings.HasPrefix(sql, "select 1 from set_config("), strings.HasPrefix(sql, "select count(*) from information_schema"):
 		return &row{value: int64(1)}, nil
@@ -187,6 +192,63 @@ func TestAnIndexBuiltOnlineIsInATransaction(t *testing.T) {
 			}
 			if reported := len(wantsWithin(t, file, line)) > 0; reported != refused {
 				t.Errorf("the case has a report: %t, but PostgreSQL gets %+v", reported, r.statements)
+			}
+		})
+	}
+}
+
+var (
+	// lockedNames are the names of a lock.
+	lockedNames = regexp.MustCompile("for (?:update|share) of ([^ ]+(?:, [^ ]+)*)")
+	// tableNames are what a query calls a table: its alias in the second group, or its own
+	// name in the first. A subquery has its alias in the third.
+	tableNames = regexp.MustCompile("(?:from|join) (?:[\"`]\\w+[\"`]\\.)?([\"`]\\w+[\"`])(?: as ([\"`]\\w+[\"`]))?|\\) as ([\"`]\\w+[\"`])")
+)
+
+// unresolved reports whether a query locks a name that it gives no table.
+func unresolved(sql string) bool {
+	lock := lockedNames.FindStringSubmatch(sql)
+	if lock == nil {
+		return false
+	}
+	named := map[string]bool{}
+	for _, m := range tableNames.FindAllStringSubmatch(sql, -1) {
+		switch {
+		case m[3] != "":
+			named[m[3]] = true
+		case m[2] != "":
+			named[m[2]] = true
+		default:
+			named[m[1]] = true
+		}
+	}
+
+	return slices.ContainsFunc(strings.Split(lock[1], ", "), func(name string) bool { return !named[strings.TrimSuffix(name, ")")] })
+}
+
+// TestALockOfANameThatIsntTheAliasIsInItsSQL runs each case of package aliasedlock. SQLite
+// must take it, and so must MariaDB, whose lock has no names. PostgreSQL and MySQL must get
+// a lock of a name that the query gives no table exactly when the case has a want.
+func TestALockOfANameThatIsntTheAliasIsInItsSQL(t *testing.T) {
+	for i, c := range aliasedlock.Queries {
+		file, line := placeOf(c)
+		t.Run(fmt.Sprintf("%d:%d", i, line), func(t *testing.T) {
+			conn, _ := openFile(t, "create table orders (id integer primary key, customer_id integer)", "create table customers (id integer primary key)",
+				"insert into customers values (1)", "insert into orders values (1, 1)")
+			if err := c(conn.Context(t.Context())); err != nil {
+				t.Errorf("SQLite refuses the case with %v", err)
+			}
+			reported := len(wantsWithin(t, file, line)) > 0
+			for _, dialect := range []db.Dialect{db.Postgres, db.MySQL, db.MariaDB} {
+				conn, r := recording(t, dialect)
+				// No query finds a row, which some of the cases take for an error.
+				_ = c(conn.Context(t.Context()))
+				if len(r.queries)+len(r.statements) == 0 {
+					t.Fatalf("%s gets no statement", dialect)
+				}
+				if refused := slices.ContainsFunc(r.queries, unresolved); refused != (reported && dialect != db.MariaDB) {
+					t.Errorf("the case has a report: %t, but %s gets %q", reported, dialect, r.queries)
+				}
 			}
 		})
 	}
