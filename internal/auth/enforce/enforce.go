@@ -180,16 +180,25 @@ func loggedIn(info *types.Info, stack []ast.Node) bool {
 	return found
 }
 
-// apart reports whether n is a branch of the statement around, and what is at end is in a later
-// one, so that only one of the two runs.
+// apart reports whether n is in a branch of the statement around, and what is at end is in a
+// later one, so that only one of the two runs. What decides between the branches, such as the
+// condition of a case, runs before both.
 func apart(around, n ast.Node, end token.Pos) bool {
 	switch around := around.(type) {
 	case *ast.IfStmt:
 		return n == around.Body && n.End() <= end
 	case *ast.BlockStmt:
-		switch n.(type) {
-		case *ast.CaseClause, *ast.CommClause:
-			return slices.Contains(around.List, n.(ast.Stmt)) && n.End() <= end
+		for _, branch := range around.List {
+			var body []ast.Stmt
+			switch branch := branch.(type) {
+			case *ast.CaseClause:
+				body = branch.Body
+			case *ast.CommClause:
+				body = branch.Body
+			}
+			if s, ok := n.(ast.Stmt); ok && branch.End() <= end && slices.Contains(body, s) {
+				return true
+			}
 		}
 	}
 

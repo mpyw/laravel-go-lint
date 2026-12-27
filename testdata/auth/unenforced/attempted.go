@@ -26,6 +26,18 @@ var Attempted = []Handler{
 		return done()
 	},
 	func(r *web.Request) *web.Response {
+		password := r.FormValue("password")
+		switch {
+		case password == "":
+			return web.Back()
+		case auth.Attempt(r, r.FormValue("email"), password, false) != nil:
+			return web.Back()
+		default:
+			_ = auth.ConfirmPassword(r, password)
+			return done()
+		}
+	},
+	func(r *web.Request) *web.Response {
 		var err error
 		if r.FormValue("remember") == "" {
 			err = auth.AttemptThrottled(r, r.FormValue("email"), r.FormValue("password"), false, rate.PerMinute(3))
