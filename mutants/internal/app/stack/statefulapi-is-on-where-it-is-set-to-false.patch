@@ -1,0 +1,17 @@
+StatefulAPI is on where it is set to false
+
+Check: go test -count=1 ./middlewarestack
+
+diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
+index d3241cb..c7c02dc 100644
+--- a/internal/app/stack/stack.go
++++ b/internal/app/stack/stack.go
+@@ -231,7 +231,7 @@ func read(pass *analysis.Pass) Package {
+ 				p.Given++
+ 			case option(pass, n):
+ 				p.Read = true
+-			case removed.Stateful(pass.TypesInfo, n) && !off[n]:
++			case removed.Stateful(pass.TypesInfo, n):
+ 				p.Stateful = true
+ 			}
+ 		}
