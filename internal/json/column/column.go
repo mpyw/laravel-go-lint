@@ -1,7 +1,7 @@
 // Package column reports the values of a column that go.laravel.com/db can't write as
 // JSON: those of a db.JSON or a crypt.Encrypted field, the values that a
 // query looks for in a JSON document, and those that it writes into one. Line numbers
-// are those of go.laravel.com v0.6.0.
+// are those of go.laravel.com v0.7.0.
 package column
 
 import (
@@ -28,7 +28,7 @@ const (
 	model = "go.laravel.com/model"
 )
 
-// contains are the methods that encode the value that they look for (db/json.go:280).
+// contains are the methods that encode the value that they look for (db/json.go:296).
 var contains = map[string]bool{
 	"(*" + db + ".Query).WhereJSONContains":              true,
 	"(*" + db + ".Query).WhereJSONDoesntContain":         true,
@@ -38,7 +38,7 @@ var contains = map[string]bool{
 }
 
 // updates are the functions that update a row with the values of their last argument, and
-// encode the value of a path into a JSON column (db/json.go:520). The values that another
+// encode the value of a path into a JSON column (db/json.go:540). The values that another
 // function takes may be those of a lookup, which compares what the path holds:
 // laraveltest's AssertDatabaseHas, and the attributes of UpdateOrInsert.
 var updates = map[string]bool{

@@ -3,7 +3,7 @@
 // framework overwrites what is there (web/upload.go:90-93), so that one upload
 // replaces another's. It reports only an upload that a function reads from its
 // request itself: a caller that gives one may have checked its name. Line numbers
-// are those of go.laravel.com v0.6.0.
+// are those of go.laravel.com v0.7.0.
 package upload
 
 import (

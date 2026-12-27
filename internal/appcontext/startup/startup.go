@@ -1,9 +1,9 @@
 // Package startup tells whether a call is given the context that ViewFuncs has while
 // the application starts, which has no application. Line numbers are those of
-// go.laravel.com v0.6.0.
+// go.laravel.com v0.7.0.
 //
 // laravel.New parses the views, and calls every ViewFuncs with context.Background()
-// for the names of the functions (views.go:88, internal/viewset/viewset.go:238). A
+// for the names of the functions (views.go:88, internal/viewset/viewset.go:241). A
 // later render calls it again with its own context. So a call that runs each time
 // ViewFuncs does panics when the application starts. When the views are read from
 // disk, as in debug mode, it panics at the first render (views.go:31).

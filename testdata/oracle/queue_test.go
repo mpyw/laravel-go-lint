@@ -110,6 +110,12 @@ var callbackArea = func() area {
 		a.groups["queue/callback.Cases"] = append(a.groups["queue/callback.Cases"], func() { batch = c })
 		a.origins["queue/callback.Cases"] = append(a.origins["queue/callback.Cases"], c.Run)
 	}
+	for _, c := range uncaught.Cases {
+		a.groups["queue/uncaught.Cases"] = append(a.groups["queue/uncaught.Cases"], func() {
+			batch = callback.Case{Known: []any{uncaught.Charge{}, c.Callback}, Run: c.Run}
+		})
+		a.origins["queue/uncaught.Cases"] = append(a.origins["queue/uncaught.Cases"], c.Run)
+	}
 
 	return a
 }()
@@ -449,12 +455,14 @@ func TestADispatchWithACallbackOfAnotherFormFails(t *testing.T) {
 	}
 }
 
-// TestAChainNeverRunsACallbackWithoutACatch runs each chain of package uncaught, whose
-// job fails. The chain must run the callback of a case without a want, and none of the
-// methods of one with a want. The dispatch says nothing of it: it gives the job's error.
-func TestAChainNeverRunsACallbackWithoutACatch(t *testing.T) {
+// TestAChainRunsItsCallback runs each chain of package uncaught without a want, whose job
+// fails. The chain must run the callback.
+func TestAChainRunsItsCallback(t *testing.T) {
 	for _, c := range uncaught.Cases {
 		file, line := placeOf(c.Run)
+		if len(wantsAt(t, file, line)) > 0 {
+			continue
+		}
 		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
 			app, err := queueApp(laravel.Options{Jobs: []any{uncaught.Charge{}, c.Callback}})
 			if err != nil {
@@ -465,11 +473,7 @@ func TestAChainNeverRunsACallbackWithoutACatch(t *testing.T) {
 			if err := c.Run(app.Context(context.Background())); !errors.Is(err, uncaught.ErrCharge) {
 				t.Errorf("the dispatch gives %v, not the error of the job", err)
 			}
-			want := []string{"Catch"}
-			if len(wantsAt(t, file, line)) > 0 {
-				want = nil
-			}
-			if !slices.Equal(shared.Called, want) {
+			if want := []string{"Catch"}; !slices.Equal(shared.Called, want) {
 				t.Errorf("the chain calls %q on the callback, not %q", shared.Called, want)
 			}
 		})

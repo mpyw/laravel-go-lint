@@ -1,7 +1,7 @@
 // Package destination reports the values that go.laravel.com/db can't scan
 // rows into, such as a slice in q.GetInto(ctx, users), whose pointer it needs.
 // The framework panics on one before the query runs. Line numbers are those of
-// go.laravel.com v0.6.0.
+// go.laravel.com v0.7.0.
 package destination
 
 import (

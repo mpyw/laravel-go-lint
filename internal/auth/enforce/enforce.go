@@ -25,8 +25,6 @@ type outcome int
 const (
 	// denies gives an error, which is the denial.
 	denies outcome = iota
-	// verifies gives one error, which has no status, so web.Fail would answer with a 500.
-	verifies
 	// answers gives a bool, and an error only when the check itself fails.
 	answers
 	// finds gives a user, which is nil for a refusal, and an error only when the check itself
@@ -71,8 +69,8 @@ var checks = map[string]check{
 	"go.laravel.com/auth.CompleteTwoFactorChallenge":  {"auth.CompleteTwoFactorChallenge", denies, ""},
 	"go.laravel.com/auth.ConfirmTwoFactor":            {"auth.ConfirmTwoFactor", denies, ""},
 	"go.laravel.com/auth.VerifyTwoFactor":             {"auth.VerifyTwoFactor", denies, ""},
-	"go.laravel.com/urls.Verify":                      {"urls.Verify", verifies, ""},
-	"(*go.laravel.com/urls.Generator).Verify":         {"Generator.Verify", verifies, ""},
+	"go.laravel.com/urls.Verify":                      {"urls.Verify", denies, ""},
+	"(*go.laravel.com/urls.Generator).Verify":         {"Generator.Verify", denies, ""},
 	"go.laravel.com/auth.Can":                         {"auth.Can", answers, "auth.Authorize"},
 	"go.laravel.com/auth.Allows":                      {"auth.Allows", answers, "auth.AuthorizeFor"},
 	"(go.laravel.com/auth.Ability[U]).Allowed":        {"Ability.Allowed", answers, "auth.Authorize with the ability"},
@@ -337,13 +335,6 @@ func (c check) dropped(at place) string {
 		fixes = map[place]string{
 			handler: "return web.Fail(err) when its error isn't nil",
 			failing: "return its error when it isn't nil",
-			plain:   "stop when its error isn't nil",
-		}
-	case verifies:
-		why = "its error is dropped"
-		fixes = map[place]string{
-			handler: "return web.Abort(403) when its error isn't nil",
-			failing: `return web.Errorf(403, "Invalid signature.") when its error isn't nil`,
 			plain:   "stop when its error isn't nil",
 		}
 	case answers:

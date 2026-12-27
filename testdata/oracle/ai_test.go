@@ -24,7 +24,6 @@ import (
 	"example.com/app/ai/leaving"
 	"example.com/app/ai/leaving/replacing"
 	"example.com/app/ai/settings"
-	"example.com/app/ai/subagent"
 	"example.com/app/ai/typed"
 	"example.com/app/app/streamed"
 )
@@ -150,52 +149,6 @@ func TestAResumedRunHasNoConversation(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// TestASubAgentThatPausesAnswersNothing gives each sub-agent to a parent, and has both
-// models call their tools. The test changes the exported variables, as another package may.
-func TestASubAgentThatPausesAnswersNothing(t *testing.T) {
-	approved, billing := subagent.Approved, subagent.Billing
-	subagent.Approved, subagent.Billing = subagent.Refund, ai.Agent("billing").Tools(subagent.Refund)
-	defer func() { subagent.Approved, subagent.Billing = approved, billing }()
-	for _, c := range slices.Concat(subagent.Pausing, subagent.Running) {
-		eachAgent(t, "SubAgents", c, func(t *testing.T, client *laraveltest.Client, reported bool) {
-			refunded := false
-			subagent.Refunded = func() { refunded = true }
-			defer func() { subagent.Refunded = func() {} }()
-			aitest.New(client).
-				For("parent", aitest.Call("billing", map[string]any{"prompt": "refund it"}), aitest.Text("done")).
-				For("billing", aitest.Call("refund", map[string]any{}), aitest.Text(`{"Refunded":true}`))
-			res, err := ai.Agent("parent").Tools(c()).Prompt("go").Run(client.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(res.ToolResults) != 1 {
-				t.Fatalf("the parent has %d results", len(res.ToolResults))
-			}
-			got := res.ToolResults[0]
-			empty := slices.Contains([]string{`""`, `{}`, `{"Refunded":false}`}, string(got.Output))
-			if got.IsError || empty != reported || refunded == reported {
-				t.Errorf("the parent reads %s, the refund runs: %t, and an analyzer says that it never does: %t", got.Output, refunded, reported)
-			}
-		})
-	}
-}
-
-// TestTheAgentOfTheHandlerAsksForTheApproval runs the agent that the reports ask for.
-func TestTheAgentOfTheHandlerAsksForTheApproval(t *testing.T) {
-	client := laraveltest.New(t, agentOptions())
-	refunded := false
-	subagent.Refunded = func() { refunded = true }
-	defer func() { subagent.Refunded = func() {} }()
-	aitest.New(client).For("parent", aitest.Call("refund", map[string]any{}), aitest.Text("done"))
-	res, err := subagent.Asking.Prompt("go").Run(client.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !res.AwaitingApproval() || res.ApprovalToken.IsZero() || refunded {
-		t.Errorf("the run asks for approval: %t, and the refund runs: %t", res.AwaitingApproval(), refunded)
 	}
 }
 

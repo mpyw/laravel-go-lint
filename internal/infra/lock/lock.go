@@ -1,7 +1,7 @@
 // Package lock reports the locks of go.laravel.com/cache that keep nobody out, and
 // those that are never released. The framework says nothing of either. Package duration
 // reads their lifetimes, and asks here which one nobody reads. Line numbers
-// are those of go.laravel.com v0.6.0.
+// are those of go.laravel.com v0.7.0.
 package lock
 
 import (

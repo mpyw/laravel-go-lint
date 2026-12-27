@@ -1,5 +1,5 @@
 // Package chain reports the settings of go.laravel.com/ai that have no effect because
-// of what else the method chain holds. Line numbers are those of go.laravel.com v0.6.0.
+// of what else the method chain holds. Line numbers are those of go.laravel.com v0.7.0.
 //
 // It reads one method chain, as it is written. A setting that is made in one statement
 // and undone in another may be meant, as an override of a prompt on its agent is.
@@ -164,7 +164,7 @@ func named(info *types.Info, e ast.Expr) (string, bool) {
 	if fn == nil || fn.FullName() != pkg+".Provider" {
 		return "", false
 	}
-	// An empty name stands for the default provider (ai/provider.go:158), whose name the
+	// An empty name stands for the default provider (ai/provider.go:177), whose name the
 	// configuration gives.
 	v := info.Types[expr.Args[0]].Value
 	if v == nil || constant.StringVal(v) == "" {
@@ -184,10 +184,10 @@ var starts = []string{"ContinueWith", "Messages", "Prompt"}
 
 // stored reports the settings of a stored conversation in a chain that goes from the
 // start of a prompt to Run or Stream, and never stores one. Only flushConversation reads
-// them, and it returns at once without remember (ai/loop.go:149).
+// them, and it returns at once without remember (ai/loop.go:171).
 //
 // A run that a token resumes makes no conversation, whatever remember says
-// (ai/loop.go:77). With Remember or ForUser it would store messages without the ID of one,
+// (ai/loop.go:96). With Remember or ForUser it would store messages without the ID of one,
 // so there is no fix for it.
 func stored(pass *analysis.Pass, run call) {
 	if run.of != "Pending" {
@@ -245,7 +245,7 @@ const defaultSteps = 10
 
 // steps reports a StepCountIs that asks for more steps than the run may take, in a
 // chain that goes from ai.Agent, ai.AgentOf, ai.Prompt, or ai.Structured to Run or
-// Stream. The run fails at the step after its limit (ai/loop.go:337), before the
+// Stream. The run fails at the step after its limit (ai/loop.go:423), before the
 // condition, which is read after a step, can hold.
 //
 // Any other condition may stop the run first, so there is no report when there is one.
@@ -295,7 +295,7 @@ func steps(pass *analysis.Pass, run call) {
 		most = max(n, 1)
 	case repairs != nil:
 		// RepairUnknownTools adds a step to a limit that MaxSteps didn't set
-		// (ai/loop.go:37). One that isn't constant may.
+		// (ai/loop.go:38). One that isn't constant may.
 		if v := info.Types[repairs].Value; v == nil || constant.BoolVal(v) {
 			most++
 		}

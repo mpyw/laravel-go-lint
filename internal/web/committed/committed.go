@@ -2,11 +2,11 @@
 // given to db.Transaction answers a failed write with web.Fail, and returns a nil error.
 //
 // A transaction rolls back for an error or a panic of its function alone
-// (db/tx.go:79-94). A failed response is neither, so the transaction is committed. SQLite
+// (db/tx.go:81-96). A failed response is neither, so the transaction is committed. SQLite
 // and MySQL keep what an earlier write wrote. PostgreSQL refuses the commit after a failed
 // statement, so the call gives that error in place of the response, unless
 // db.Config.StatementSavepoints keeps the transaction usable: then it keeps the
-// write too. Line numbers are those of go.laravel.com v0.6.0.
+// write too. Line numbers are those of go.laravel.com v0.7.0.
 package committed
 
 import (

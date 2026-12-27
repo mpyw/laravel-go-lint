@@ -30,7 +30,7 @@ var places = map[string]map[string]int{
 	call.Builder: {"WhereIn": 1, "WhereNotIn": 1, "FindMany": 1},
 }
 
-// The framework's words (db/query.go:687, db/expand.go:22), with the type
+// The framework's words (db/query.go:729, db/expand.go:22), with the type
 // that its %T prints. TestCheckIsTheFrameworks reads them from its source.
 const (
 	whereInFormat = "WhereIn needs a slice or a subquery, but it was given %s"
@@ -137,7 +137,7 @@ func isByte(t types.Type) bool {
 }
 
 // refused mirrors elements (db/expand.go:32), which takes a value whose kind
-// is slice or array, and whereIn (db/query.go:670), which takes a *db.Query
+// is slice or array, and whereIn (db/query.go:712), which takes a *db.Query
 // before it. It gives a refused value's type as %T prints it, and false when
 // the framework takes the value, or when its type isn't known: it is an
 // interface's or a type parameter's, or one that %T prints in a way

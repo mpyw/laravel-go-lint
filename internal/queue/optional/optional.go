@@ -1,7 +1,7 @@
 // Package optional reports the jobs and the workflows that a program dispatches or starts
 // and that fail each time for an optional method, such as JobOptions: only a pointer has it
 // and the job or the workflow is a value, or it has another signature than the framework's.
-// Line numbers are those of go.laravel.com v0.6.0.
+// Line numbers are those of go.laravel.com v0.7.0.
 package optional
 
 import (

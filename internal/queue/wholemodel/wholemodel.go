@@ -1,7 +1,7 @@
 // Package wholemodel reports the fields of a workflow that are tagged queue:"model". Only a
 // job's tag is read (modelsOf, queue/models.go:92), so the run stores the whole model, as it
 // was at the start. Nothing says so. Line numbers are those
-// of go.laravel.com v0.6.0.
+// of go.laravel.com v0.7.0.
 package wholemodel
 
 import (

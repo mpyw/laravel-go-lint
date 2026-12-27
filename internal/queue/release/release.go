@@ -1,6 +1,6 @@
 // Package release reports a job that asks to run again with queue.Release, and never
 // does, since its options allow a single try. The framework says nothing where the job
-// asks. Line numbers are those of go.laravel.com v0.6.0.
+// asks. Line numbers are those of go.laravel.com v0.7.0.
 //
 // Each run of a job is a try, and so is one that ends in a release. A worker fails a
 // job before it runs once it has had more tries than Tries, which is 1 when it isn't

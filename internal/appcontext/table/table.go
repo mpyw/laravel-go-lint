@@ -75,7 +75,7 @@ var Needs = map[string]string{
 	"go.laravel.com/ai.CreateTables":                          "db.From",
 	"go.laravel.com/ai.From":                                  "ai.From",
 	"go.laravel.com/ai.OrderBySimilarity":                     "ai.From",
-	"go.laravel.com/ai.PruneConversations":                    "a db.Table query",
+	"go.laravel.com/ai.PruneConversations":                    "db.Writer",
 	"go.laravel.com/ai.SimilarTo":                             "ai.From",
 	"go.laravel.com/auth.CreateToken":                         "auth.CreateToken",
 	"go.laravel.com/auth.CreateTokensTable":                   "db.From",

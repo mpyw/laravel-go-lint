@@ -1,13 +1,13 @@
 # AI
 
-These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a sub-agent that drops a pause, a limit that a run or a probability never reaches, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
+These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses), a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
+| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), and a [threshold above 1](#a-threshold-above-1) |
 | [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces), and a [type that is read from text](#a-type-that-is-read-from-text) |
 
-Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
+Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `lookup` is a tool, and `owner` is an `ai.Owner`.
 
 A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](background-work.md#work-that-uses-a-canceled-context).
 
@@ -96,43 +96,6 @@ Don't add `Remember` or `ForUser` to a prompt that goes on from an `ai.ApprovalT
 
 </td>
 <td>⚠️ <code>ConversationTitle is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
-</tr>
-</tbody>
-</table>
-
-#### A sub-agent that pauses
-
-A run that reaches a tool with `NeedsApproval` pauses, and returns a token, no error, and an answer that is empty or the zero value of its type. `AgentTool` passes only the answer on. The parent model may read `{"Refunded":false}`, which looks like a real answer. Nobody can give the approval, and the tool never runs.
-
-Give the tool that needs approval to the agent that the handler runs, or run the sub-agent yourself and handle its pause.
-
-> [!WARNING]
-> Don't remove `NeedsApproval` to make the report go away. The tool would then run, and nobody would be asked.
-
-> [!NOTE]
-> Reported upstream as [#943](https://github.com/laravel/go-framework/issues/943).
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- agent := ai.Agent("support").Tools(
--	ai.AgentTool(
--		"billing", "Handles refunds.",
--		ai.Agent("billing").Tools(refund.NeedsApproval()),
--	),
-+	refund.NeedsApproval(),
- )
- _ = agent
-```
-
-</td>
-<td>⚠️ <code>refund never runs in this sub-agent, since AgentTool can't ask for its approval: give refund.NeedsApproval() to the agent that the handler runs, not to this one</code></td>
 </tr>
 </tbody>
 </table>
@@ -373,57 +336,6 @@ _, _ = pending.Meta("ticket", id).Run(ctx)
 
 </td>
 <td>The chain starts at a variable, which may store its conversation already.</td>
-</tr>
-<tr>
-<td>
-
-```go
-billing := ai.Agent("billing").Tools(refund.NeedsApproval())
-_ = ai.AgentTool("billing", "Handles refunds.", billing)
-```
-
-</td>
-<td>A local variable isn't followed: only what the call writes, or an unexported package variable that nothing sets again. Another package may change an exported one.</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(
-	refund.NeedsApprovalWhen(func(context.Context, input) (bool, error) {
-		return false, nil
-	}),
-))
-```
-
-</td>
-<td>The check may answer no.</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = ai.AgentTool(
-	"billing", "Handles refunds.",
-	ai.Agent("billing").Tools(refund.NeedsApproval(), lookup),
-)
-```
-
-</td>
-<td>The name of <code>lookup</code> isn't known. When both tools have one name, the later one takes the place of <code>refund</code>.</td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = ai.AgentTool(
-	"billing", "Handles refunds.",
-	ai.Agent("billing").Tools(refund.NeedsApproval()).OnStepStart(trim),
-)
-```
-
-</td>
-<td>A hook of <code>OnStepStart</code> or <code>PrepareStep</code>, or a middleware, may give the step other tools.</td>
 </tr>
 </tbody>
 </table>

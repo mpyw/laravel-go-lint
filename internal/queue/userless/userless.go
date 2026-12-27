@@ -2,8 +2,8 @@
 // its own Handle or Failed. A job has no user on any connection, sync too: the
 // context of a run is without the guard (queues.go:94), so auth.ID is "" (auth/auth.go:115),
 // and ai.OwnerFromContext gives an empty Owner, whose ownership nothing checks
-// (ai/conversation.go:235). Nothing fails. Line numbers are those of go.laravel.com
-// v0.6.0. auth.User and auth.Check panic there, with a message that says why.
+// (ai/conversation.go:241). Nothing fails. Line numbers are those of go.laravel.com
+// v0.7.0. auth.User and auth.Check panic there, with a message that says why.
 package userless
 
 import (
@@ -42,7 +42,7 @@ const (
 )
 
 // owned says what each function of ai does with an Owner without a user (ai/agent.go:415,
-// :769, :794, and ai/conversation.go:227 to :325). No other function of ai with
+// :769, :794, and ai/conversation.go:233 to :331). No other function of ai with
 // one of these names takes an Owner.
 var owned = map[string]string{
 	"ListFor":        "lists no conversation",

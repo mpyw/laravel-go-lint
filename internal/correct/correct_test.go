@@ -221,35 +221,6 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 	if ofLock(pkg, e) {
 		return true
 	}
-	// A variable that gets a struct is a copy of it, which == compares with it on
-	// purpose.
-	switch ast.Unparen(e).(type) {
-	case *ast.Ident, *ast.StarExpr:
-		_, isStruct := pkg.TypesInfo.TypeOf(e).Underlying().(*types.Struct)
-		switch stack[len(stack)-2].(type) {
-		case *ast.AssignStmt, *ast.ValueSpec:
-			if isStruct {
-				return true
-			}
-		}
-	}
-	// Nor does numeric report a comparison with that copy, which it knows by
-	// the name on each side.
-	if up, ok := stack[len(stack)-2].(*ast.BinaryExpr); ok && (up.Op == token.EQL || up.Op == token.NEQ) {
-		if _, isStruct := pkg.TypesInfo.TypeOf(e).Underlying().(*types.Struct); isStruct {
-			return true
-		}
-	}
-	// It knows a copy in another field of one value by the name of that value.
-	if up, ok := stack[len(stack)-2].(*ast.SelectorExpr); ok && len(stack) > 2 {
-		_, isStruct := pkg.TypesInfo.TypeOf(up).Underlying().(*types.Struct)
-		switch stack[len(stack)-3].(type) {
-		case *ast.BinaryExpr, *ast.AssignStmt:
-			if isStruct {
-				return true
-			}
-		}
-	}
 	// A later argument of inertia.Render replaces the props of an earlier one,
 	// which the analyzer then leaves alone.
 	if up, ok := stack[len(stack)-2].(*ast.CallExpr); ok && slices.Index(up.Args, e) > 1 {
@@ -288,13 +259,19 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 			}
 		}
 	}
-	// So does a call that may refuse its value in a function that defers another, which may
-	// recover from the panic.
-	if call, ok := stack[len(stack)-2].(*ast.CallExpr); ok && call.Fun == e || isChained(e, stack) {
+	// droppedresult leaves a call that may refuse its value alone in a function that recovers
+	// from the panic, as some of its own fixtures do.
+	if call, ok := stack[len(stack)-2].(*ast.CallExpr); pkg.PkgPath == "example.com/app/route/builder" && (ok && call.Fun == e || isChained(e, stack)) {
 		for _, n := range stack {
 			if f, ok := n.(*ast.FuncLit); ok && slices.ContainsFunc(f.Body.List, func(s ast.Stmt) bool { _, later := s.(*ast.DeferStmt); return later }) {
 				return true
 			}
+		}
+	}
+	// webresponse tells the code that no run gets to by the comparisons of an error with nil.
+	for _, n := range stack[len(stack)-2:] {
+		if compare, ok := n.(*ast.BinaryExpr); ok && types.ExprString(compare.Y) == "nil" && types.Identical(pkg.TypesInfo.TypeOf(compare.X), types.Universe.Lookup("error").Type()) {
+			return true
 		}
 	}
 	// userpassword knows which variable a pointer to an error writes only where the

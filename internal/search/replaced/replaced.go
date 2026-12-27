@@ -1,8 +1,8 @@
 // Package replaced reports the option of a search of go.laravel.com/search that replaces
 // the filter that the engine builds of the search's Where methods. An option has the place
-// of the framework's parameter of its name (search/meilisearch/meilisearch.go:136,
+// of the framework's parameter of its name (search/meilisearch/meilisearch.go:141,
 // search/typesense/typesense.go:193-195), so the conditions are never sent. Line numbers
-// are those of go.laravel.com v0.6.0.
+// are those of go.laravel.com v0.7.0.
 package replaced
 
 import (

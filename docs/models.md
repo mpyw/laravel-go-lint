@@ -620,7 +620,7 @@ A value that shares memory with the field, as a pointer, a map, or a slice does,
 
 The report has no fix when something between the assignment and the call reads the field, or when the function doesn't assign it.
 
-An `updated_at` that the model holds is reported only when it is the call's one value, since `model.Update` writes it once it writes another. A nil is reported for a field that holds one. But the framework finds two nil values of `*time.Time` different, so `p.PublishedAt = nil` and then `"published_at": p.PublishedAt` does write `NULL`. An untyped `nil` as the value writes nothing.
+An `updated_at` that the model holds is reported only when it is the call's one value, since `model.Update` writes it once it writes another. A nil is reported for a field that holds one.
 
 #### A model that a request is read into
 

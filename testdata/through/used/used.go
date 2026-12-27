@@ -95,7 +95,7 @@ func Keep(ctx context.Context, c *made.Console) {
 	_ = made.Store.Put(ctx, "a", 1, 60)
 	_, _ = made.Store.Lock("a", time.Minute).Acquire(ctx)
 	_ = made.Disk.Put(ctx, "../a", nil)
-	_ = made.Price == made.Price
+	_ = made.Price
 	_, _ = c.Confirm(ctx, "Sure?", true)
 	_ = made.Tick{Name: "a"}
 	_ = made.Text{}

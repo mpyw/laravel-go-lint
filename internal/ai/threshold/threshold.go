@@ -1,7 +1,7 @@
 // Package threshold reports a threshold above 1 that a probability of go.laravel.com/ai
 // is compared with. A probability, a confidence, and a normalized score are at most 1, so
 // that no answer passes, and nothing says why. Line numbers are those of go.laravel.com
-// v0.6.0.
+// v0.7.0.
 package threshold
 
 import (

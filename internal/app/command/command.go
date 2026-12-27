@@ -4,7 +4,7 @@
 // whose method has a pointer receiver. It refuses a WithTicks without a LongRunning too.
 // It reports the options that package binding finds lost too, and the Many that the
 // framework doesn't read, on an argument that isn't the last.
-// Line numbers are those of go.laravel.com v0.6.0.
+// Line numbers are those of go.laravel.com v0.7.0.
 //
 // The framework's message names the command and the list that it is from. A package that
 // shows both has a report in these words. Most commands are in a list such as

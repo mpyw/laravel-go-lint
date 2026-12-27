@@ -3,8 +3,8 @@
 //
 // model.Update, and the Update and UpdateFrom of a Builder and of a Query, leave out a
 // value with an OptionalValue method that says that it is absent, as a Sometimes does
-// (model/write.go:347-370, db/write.go:770-791). Its Value is an ordinary value. Line
-// numbers are those of go.laravel.com v0.6.0.
+// (model/write.go:347-370, db/write.go:796-817). Its Value is an ordinary value. Line
+// numbers are those of go.laravel.com v0.7.0.
 package absent
 
 import (

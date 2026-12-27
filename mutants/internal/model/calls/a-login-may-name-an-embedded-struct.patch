@@ -3,12 +3,11 @@ a login may name an embedded struct
 Check: go test -count=1 -run TestAnalyzer ./modelcolumn
 
 diff --git a/internal/model/calls/calls.go b/internal/model/calls/calls.go
-index 560b680..b82f50e 100644
 --- a/internal/model/calls/calls.go
 +++ b/internal/model/calls/calls.go
-@@ -449,7 +449,7 @@ func viaFactory(fn string, name Arg) *Spec {
- // login is what ModelUsers.FindForLogin (auth/users.go:129-133 of
- // go.laravel.com v0.6.0) checks: it calls WhereEq on a Query[U] with
+@@ -449,7 +449,7 @@
+ // login is what ModelUsers.FindForLogin (auth/users.go:135-139 of
+ // go.laravel.com v0.7.0) checks: it calls WhereEq on a Query[U] with
  // Username and the login, a string.
 -var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}
 +var login = Spec{Args: []Arg{where(0)}, Compares: "="}

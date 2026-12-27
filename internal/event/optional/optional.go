@@ -38,7 +38,7 @@ type method struct {
 
 const channel = "go.laravel.com/broadcast.Channel"
 
-// broadcasts makes an event one that is broadcast (broadcast/broadcast.go:177).
+// broadcasts makes an event one that is broadcast (broadcast/broadcast.go:178).
 var broadcasts = method{"BroadcastOn", "[]" + channel, "%s is never broadcast by a dispatch", func(sig *types.Signature) bool {
 	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(typename.Of(t), channel) })
 }}
@@ -58,7 +58,7 @@ var atDispatch = method{"AtDispatch", "bool", "in a transaction, the listeners o
 var shouldQueue = method{"ShouldQueue", "bool", "%s is queued for every event", func(*types.Signature) bool { return true }}
 
 // checked are the methods that a broadcaster checks before it broadcasts an event, in its
-// order (optionalBroadcastMethods, broadcast/broadcast.go:363).
+// order (optionalBroadcastMethods, broadcast/broadcast.go:364).
 var checked = []method{
 	{name: "BroadcastAs", results: "string"},
 	{name: "BroadcastVia", results: "string"},
@@ -147,7 +147,7 @@ func isBroadcast(t types.Type) bool {
 }
 
 // refusal is the error of a broadcaster for m of an event of type t, without its prefix
-// (checkEventMethods, broadcast/broadcast.go:381), or "" when it has none, or when a type
+// (checkEventMethods, broadcast/broadcast.go:382), or "" when it has none, or when a type
 // in it has a text that isn't known. A purpose that the package has for the method changes
 // nothing.
 func (m method) refusal(t types.Type) string {

@@ -314,6 +314,16 @@ var Before = []Case{
 		return model.Update(ctx, post, db.Values{"published_at": nil}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: remove the assignment to post\.PublishedAt`
 	},
 	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = nil
+
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: pass the new value to it, and remove the assignment to post\.PublishedAt`
+	},
+	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = nil
+
+		return model.Update(ctx, post, db.Values{"title": form.Title, "published_at": post.PublishedAt}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: pass the new value to it, and remove the assignment to post\.PublishedAt`
+	},
+	func(ctx context.Context, post *Post) error {
 		post.Body = nil
 
 		return model.Update(ctx, post, db.Values{"body": nil}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: remove the assignment to post\.Body`
@@ -435,22 +445,6 @@ var Written = []Case{
 		post.Title = form.Title
 
 		return write(ctx, post, db.Values{"title": post.Title})
-	},
-	// Two pointers to a time that are nil aren't equal, so the column becomes null.
-	func(ctx context.Context, post *Post) error {
-		post.PublishedAt = nil
-
-		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt})
-	},
-	func(ctx context.Context, post *Post) error {
-		post.PublishedAt = form.At
-
-		return model.Update(ctx, post, db.Values{"published_at": form.At})
-	},
-	func(ctx context.Context, post *Post) error {
-		post.PublishedAt = nil
-
-		return model.Update(ctx, post, db.Values{"title": form.Title, "published_at": post.PublishedAt})
 	},
 	// The condition changes the title after the assignment.
 	func(ctx context.Context, post *Post) error {

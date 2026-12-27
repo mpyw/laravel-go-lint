@@ -1,6 +1,6 @@
 // Package cached reports the values that go.laravel.com/cache can't store or give
 // back: every value is stored as JSON, and read into the type that the reader names.
-// Line numbers are those of go.laravel.com v0.6.0.
+// Line numbers are those of go.laravel.com v0.7.0.
 package cached
 
 import (

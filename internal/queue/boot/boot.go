@@ -1,7 +1,7 @@
 // Package boot reports the values that a program lists as its jobs or workflows, and
 // that stop the boot: laravel.New returns an error for each. It reads a list that is
 // written in place, and one in a variable of a package, such as jobs.All, also from
-// another package. Line numbers are those of go.laravel.com v0.6.0.
+// another package. Line numbers are those of go.laravel.com v0.7.0.
 package boot
 
 import (

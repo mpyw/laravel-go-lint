@@ -3,6 +3,7 @@ package oracle_test
 import (
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -16,7 +17,6 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"example.com/app/auth/lookup"
 	"example.com/app/auth/unenforced"
 	"example.com/app/auth/user"
 	"example.com/app/web/unasked"
@@ -113,9 +113,9 @@ func TestACheckedLoginConfirmsThePassword(t *testing.T) {
 		var confirmed error
 		client := laraveltest.New(t, laravel.Options{
 			Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler),
-			Users: []laravel.UserProvider{laravel.Users[lookup.Member](auth.ModelUsers[lookup.Member]{})},
+			Users: []laravel.UserProvider{laravel.Users[member](auth.ModelUsers[member]{})},
 			Middleware: func(m *laravel.Middleware, _ *config.Config) {
-				m.Web.Append(auth.Session[lookup.Member]{})
+				m.Web.Append(auth.Session[member]{})
 			},
 			Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 				route.Get("/login", func(r *web.Request) *web.Response {
@@ -126,7 +126,9 @@ func TestACheckedLoginConfirmsThePassword(t *testing.T) {
 				})
 			}},
 		})
-		createTables(t, client, "members")
+		if _, err := db.Exec(client.Context(), "create table members (id integer primary key, email text not null, password text not null, banned integer not null)"); err != nil {
+			t.Fatal(err)
+		}
 		hashed, err := hash.From(client.Context()).Make("secret")
 		if err != nil {
 			t.Fatal(err)
@@ -189,3 +191,14 @@ func TestAReadFormIsNotAuthorized(t *testing.T) {
 		}
 	})
 }
+
+// member is a user who logs in with a password.
+type member struct {
+	ID       int64
+	Email    string
+	Password string
+}
+
+func (m member) AuthIdentifier() string  { return strconv.FormatInt(m.ID, 10) }
+func (m member) AuthPassword() string    { return m.Password }
+func (member) AuthRememberToken() string { return "" }

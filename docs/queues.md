@@ -4,7 +4,7 @@ The jobs that `go.laravel.com/queue` is given are checked today. The queue looks
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback that never runs](#a-callback-that-never-runs), such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback without the method](#a-callback-without-its-method) that its place calls, such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take |
 
 <a id="workflow"></a>[`workflow`](workflows.md#workflow) is on the page of workflows.
 
@@ -935,14 +935,11 @@ A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai
 
 The analyzer reads the `Handle` and `Failed` of a type that its package dispatches or lists, or that has `JobOptions`.
 
-#### A callback that never runs
+#### A callback without its method
 
-The `Catch` of a chain takes a callback: a type with a method `Catch`, which runs when a job of the chain fails for good. It takes a job as well, and says nothing. When a job of the chain fails, the callback doesn't run, and nothing tells why.
+The `Catch` of a chain takes a callback: a type with a method `Catch`, which runs when a job of the chain fails for good. It takes a job as well, and any other value. The queue looks up the method when the chain is dispatched, so each dispatch returns an error. The same holds for the `Then`, `Catch`, and `Finally` of a batch.
 
-A batch looks up the method when it is dispatched. So the dispatch returns an error, and the report is that error. It ends with a hint of the linter's in parentheses, when the reason isn't in the framework's words.
-
-> [!NOTE]
-> Reported upstream as [#937](https://github.com/laravel/go-framework/issues/937), for the chain, and fixed by [#961](https://github.com/laravel/go-framework/pull/961). It isn't released yet, and v0.6.0 still has the bug.
+The report is that error. It ends with a hint of the linter's in parentheses, when the reason isn't in the framework's words.
 
 <table>
 <thead>
@@ -975,7 +972,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 ```
 
 </td>
-<td>⚠️ <code>the chain never runs requests.SendApology when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch(ctx context.Context, err error) error</code></td>
+<td>❌ <code>the chain's Catch callback requests.SendApology has no Catch method (it is a job, not a callback: give Catch a type of its own, with the method Catch(ctx context.Context, err error) error)</code></td>
 </tr>
 <tr>
 <td>
@@ -999,7 +996,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 ```
 
 </td>
-<td>⚠️ <code>the chain never runs requests.OrderEnded when a job fails, since it has no Catch method: declare Catch(ctx context.Context, err error) error on requests.OrderEnded</code></td>
+<td>❌ <code>the chain's Catch callback requests.OrderEnded has no Catch method</code></td>
 </tr>
 <tr>
 <td>

@@ -1,6 +1,6 @@
 // Package exclusion reports the calls that leave out or replace a middleware
 // and match none: the framework says nothing, and the middleware runs as it
-// did. Line numbers are those of go.laravel.com v0.6.0.
+// did. Line numbers are those of go.laravel.com v0.7.0.
 package exclusion
 
 import (

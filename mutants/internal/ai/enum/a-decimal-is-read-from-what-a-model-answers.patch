@@ -8,7 +8,7 @@ diff --git a/internal/ai/enum/enum.go b/internal/ai/enum/enum.go
 @@ -431,7 +431,7 @@ func (w *walker) text(owner types.Type, f *types.Var, t types.Type, depth int) (
  		return report{}, false
  	}
- 	// numeric.Decimal reads a number too, and no other JSON (numeric/numeric.go:324).
+ 	// numeric.Decimal reads a number too, and no other JSON (numeric/numeric.go:325).
 -	decimal := isNamed(t, "go.laravel.com/numeric", "Decimal")
 +	decimal := isNamed(t, "go.laravel.com/numeric", "Number")
  	asked := ""

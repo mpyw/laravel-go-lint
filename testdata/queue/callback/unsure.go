@@ -20,4 +20,7 @@ func generic[T any](ctx context.Context) {
 	type local struct{ Finished }
 	_, _ = queue.NewBatch(Import{}).Catch(local{}).Dispatch(ctx)
 	_, _ = queue.NewChain(Import{}).Catch(local{}).Dispatch(ctx)
+	// Only the pointer of this one has the method.
+	type half struct{ Ended }
+	_, _ = queue.NewBatch(Import{}).Then(half{}).Dispatch(ctx)
 }

@@ -9,7 +9,7 @@
 // model.Update and model.Save write values, after the hook has added to it
 // (model/write.go:446). A field of the model that the hook sets is never read, so the
 // row keeps what it had. A Creating hook does write its fields. Line numbers are
-// those of go.laravel.com v0.6.0.
+// those of go.laravel.com v0.7.0.
 //
 // A field is reported only when nothing may write it: its column is no key of values
 // that the hook reads or writes, the hook reads the field nowhere else, and neither the

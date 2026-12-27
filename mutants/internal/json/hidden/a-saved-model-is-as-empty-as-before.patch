@@ -11,6 +11,6 @@ diff --git a/internal/json/hidden/hidden.go b/internal/json/hidden/hidden.go
  	for _, u := range r.uses {
 -		if saved.IsValid() && saved < u.at.Pos() {
 +		if false && saved.IsValid() {
- 			// The save has read the row back into the model (update, model/write.go:901).
+ 			// The save has read the row back into the model (update, model/write.go:902).
  			continue
  		}

@@ -71,11 +71,16 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	"golang.org/x/tools/go/analysis/multichecker"
 
 	"github.com/mpyw/laravel-go-lint/analyzers"
+	"github.com/mpyw/laravel-go-lint/internal/release"
 )
 
 func main() {
+	_, _ = fmt.Fprint(os.Stderr, release.Notice(os.Args[1:]))
 	multichecker.Main(analyzers.All...)
 }

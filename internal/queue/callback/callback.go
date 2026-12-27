@@ -1,8 +1,7 @@
 // Package callback reports the callbacks of a chain or a batch without the method that
-// their place calls, such as a job given to a chain's Catch. A chain says nothing and
-// never runs the callback, and a batch fails each dispatch. When only the pointer of the
-// callback has the method, or it has another signature, a dispatch of either fails. Line numbers are those of
-// go.laravel.com v0.6.0.
+// their place calls, such as a job given to a chain's Catch. Each dispatch of either fails,
+// and so it does when only the pointer of the callback has the method, or it has another
+// signature. Line numbers are those of go.laravel.com v0.7.0.
 package callback
 
 import (
@@ -19,10 +18,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
-// Run reports each of callbacks whose type lacks the method that its place calls. A
-// batch looks it up when it is dispatched (build, queue/batch.go:257). A chain doesn't,
-// and calls nothing when a job fails (callbackMethod.call, queue/job.go:390). A value
-// that has no such method in any form, and is no job and no callback, has no report here.
+// Run reports each of callbacks whose type lacks the method that its place calls. The
+// queue looks it up when it is dispatched (encodeCallback, queue/queue.go:677). A value that
+// has no such method in any form, and is no job and no callback, has no report here.
 func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
 	for _, value := range callbacks {
 		owner, method, _ := strings.Cut(strings.TrimPrefix(value.Taker, "(*go.laravel.com/queue."), ").")
@@ -39,15 +37,13 @@ func Run(pass *analysis.Pass, callbacks []dispatch.Value) {
 			words = begin("every dispatch with the callback %s fails, since ", value.Type, refused(pass, value, method, signature, pointer, job))
 		case !job && !handle.IsCallback(value.Type):
 			continue
-		case owner == "Chain":
-			words = begin("the chain never runs %s when a job fails, since ", value.Type, missing(pass, value, method, job))
 		default:
 			why := missing(pass, value, method, job)
 			if strings.HasPrefix(why, none) {
 				// The framework's words say so.
 				why = ""
 			}
-			words = hint.Add(schema.TypeWords("the batch's "+method+" callback %s has no "+method+" method", value.Type), why)
+			words = hint.Add(schema.TypeWords("the "+strings.ToLower(strings.TrimPrefix(owner, "Pending"))+"'s "+method+" callback %s has no "+method+" method", value.Type), why)
 		}
 		if words != "" {
 			pass.ReportRangef(value.At, "%s", words)

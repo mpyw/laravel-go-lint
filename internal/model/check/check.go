@@ -1060,7 +1060,7 @@ func ordering(name string) string {
 
 // unordered reports a column that OrderBySum, or the like, takes without a
 // panic, and with which its query then fails each time it runs. An empty one
-// is read as *, which db refuses (db/query.go:1213). One with a table before it
+// is read as *, which db refuses (db/query.go:1257). One with a table before it
 // gets into the name of the subquery that the framework joins
 // (model/relation.go:1131), whose dot the database reads as one of its own. The
 // name of the table is right, so the words are ours. It reports whether the

@@ -1,8 +1,8 @@
 // Package known reports a job or a workflow that is given to the framework as a
 // pointer and listed as a value, or the other way round. The application knows the
 // types in its lists, each as it is written, so it returns an error for the other form
-// (definitionOf, queue/queue.go:685, and workflow/workflow.go:274). Line numbers are
-// those of go.laravel.com v0.6.0.
+// (definitionOf, queue/queue.go:688, and workflow/workflow.go:274). Line numbers are
+// those of go.laravel.com v0.7.0.
 //
 // No other list can have the missing form, since both have one name, and the boot
 // refuses two types of one name (queue/queue.go:163, workflow/workflow.go:156).
