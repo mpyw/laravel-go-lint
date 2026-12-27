@@ -280,7 +280,7 @@ jobs:
         id: changed
         run: |
           git diff --name-only --no-renames --diff-filter=AM HEAD^1 HEAD -- 'mutants/*.patch' |
-            while IFS= read -r patch; do grep -qE '^Check: .*(-tags |proof)' "$patch" || echo "$patch"; done > "$RUNNER_TEMP/controls"
+            while IFS= read -r patch; do grep -qE '^Check: .*(-tags (leanmodel|factoryoracle|scheduleoracle)|proof)' "$patch" || echo "$patch"; done > "$RUNNER_TEMP/controls"
           echo "count=$(wc -l < "$RUNNER_TEMP/controls" | tr -d ' ')" >> "$GITHUB_OUTPUT"
 
       - name: Set up Go

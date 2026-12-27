@@ -891,7 +891,7 @@ Commits are on `main`.
 
 ## Controls
 
-Each file in [`mutants`](../mutants) is a control: a bug, and the check that must fail with it. The first line is its name. CI runs every control with [mutpatch](https://github.com/mpyw/mutpatch), and fails when one isn't caught.
+Each file in [`mutants`](../mutants) is a control: a bug, and the check that must fail with it. The first line is its name. CI runs every control once a week with [mutpatch](https://github.com/mpyw/mutpatch), and fails when one isn't caught.
 
 ## Missed reports still open
 

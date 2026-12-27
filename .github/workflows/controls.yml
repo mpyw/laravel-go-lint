@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   # .mutpatch.yaml says what the checks read. The results are kept, so only the controls
-  # whose files changed since the last run are run again.
+  # whose files changed since the last run are run again. GitHub may delete them after 7 days,
+  # and all run again then.
   controls:
     name: Controls ${{ matrix.shard }}
     runs-on: ubuntu-latest

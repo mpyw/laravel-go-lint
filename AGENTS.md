@@ -368,11 +368,11 @@ mutpatch keeps the result of a control until something that its check reads chan
 - `packages` stands for the packages that the tests are built from. They are found in the code.
 - `files` has the rest, such as the folders in `testdata` whose fixtures a test loads. When a test loads another folder, add it there. The check runs with only these files, so most tests fail without a bug when one is missing.
 - A test that skips or passes when a file is missing hides the mistake, and the kept result can then be wrong. So don't write such a test.
-- A check that no entry matches runs again after each change. So give the package of a new analyzer an entry.
+- A check that no entry matches runs again in each run. So give the package of a new analyzer an entry.
 
-`controls.yml` runs them all once a week, on `main`, and mails the owner when one isn't caught. It takes the kept results of the week before. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them. You can start it by hand too: `gh workflow run controls.yml --ref main`. Do so before a release that changes a lot, and not for each pull request.
+`controls.yml` runs them all once a week, on `main`, and mails the owner when one isn't caught. It takes the kept results of the week before when GitHub still has them, which it may delete after 7 days. A change of `env` in `.mutpatch.yaml`, or of `mise.toml` outside mutpatch's own version, runs them all again. A change of a `go.mod` runs again those whose check reads that file, which are most of them. You can start it by hand too: `gh workflow run controls.yml --ref main`. Do so before a release that changes a lot, and not for each pull request.
 
-A pull request runs only the controls that it adds or changes, but for those of the Lean model, and fails when any patch no longer applies. A push to `main` runs none.
+A pull request runs only the controls that it adds or changes, but for those of the Lean model, and fails when any patch no longer applies. A push to `main` runs none. The schedule is for `main` alone, so start the workflow by hand on a branch such as `v0.6.x`.
 
 `tag.yml` and `release.yml` don't look at CI. So release only a commit whose files were green in CI, on its branch or in its pull request. When the run on `main` is red, fix that before anything else is merged.
 
