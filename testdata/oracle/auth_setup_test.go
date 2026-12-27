@@ -283,6 +283,11 @@ func TestTwoSessionsStopTheBootOfAnAPI(t *testing.T) {
 		file, line := startOf(c.Middleware)
 		refused(fmt.Sprint("case ", i), c, wantsAt(t, file, line))
 	}
+	for i, c := range single.Clean {
+		if _, err := setUp(t, c); err != nil {
+			t.Errorf("clean case %d gives the error %v", i, err)
+		}
+	}
 	refused("singleapp", laravel.Options{Middleware: single.Tokens}, wantsOfMain(t, "auth/guards/singleapp"))
 }
 

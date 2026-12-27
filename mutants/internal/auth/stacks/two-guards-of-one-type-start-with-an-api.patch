@@ -1,0 +1,17 @@
+two guards of one type start with an API
+
+Check: go test -count=1 ./authconfig
+
+diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
+index 01b035f..f6d951f 100644
+--- a/internal/auth/stacks/stacks.go
++++ b/internal/auth/stacks/stacks.go
+@@ -83,7 +83,7 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
+ 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
+ 			if stack == "Web" && stops {
+ 				// The boot looks at the user type of none, nor at what is between them.
+-				if guards := certain(added[stack]); len(guards) > 1 {
++				if guards := certain(added[stack]); len(Overtaken(pass, guards, "")) > 0 {
+ 					f.Replaced = append(f.Replaced, Replaced{guards[1].Pos(), single, "keep one of them"})
+ 				}
+ 				continue

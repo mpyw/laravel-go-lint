@@ -707,7 +707,7 @@ An application is set up with guards and with user providers, and `auth` takes o
 ```
 
 </td>
-<td>❌ <code>API authentication needs a single auth.Session in the web middleware group (keep one of them)</code>. With <code>m.Tokens</code> or <code>m.StatefulAPI</code>, the API routes log in the users of that guard, so <code>laravel.New</code> returns this error for two. The report has these words when the function sets one of the two to <code>true</code>, whatever the configuration is</td>
+<td>❌ <code>API authentication needs a single auth.Session in the web middleware group (keep one of them)</code>. With <code>m.Tokens</code> or <code>m.StatefulAPI</code>, the API routes log in the users of that guard, so <code>laravel.New</code> returns this error for two, also for two of one user type. The report has these words when the function sets one of the two to <code>true</code>, whatever the configuration is</td>
 </tr>
 </tbody>
 </table>

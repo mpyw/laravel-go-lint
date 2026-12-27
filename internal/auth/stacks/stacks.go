@@ -29,7 +29,8 @@ type Function struct {
 	Name string
 	// Web is the literal of the only guard of the web stack, or nil.
 	Web ast.Node
-	// Replaced are the reports of the guards whose place a later one takes.
+	// Replaced are the reports of the guards whose place a later one takes, and of the second
+	// guard of a stack that takes one.
 	Replaced []Replaced
 }
 
@@ -80,12 +81,15 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
 		f := Function{Name: name, Web: only(added["Web"])}
 		stops := guardsAPI(pass, body, pass.TypesInfo.Defs[param])
 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
-			for _, d := range Overtaken(pass, added[stack], param.Name+"."+stack) {
-				r := Replaced{d.Pos, d.Message, ""}
-				if stack == "Web" && stops {
-					r.Words, r.Advice = single, "keep one of them"
+			if stack == "Web" && stops {
+				// The boot looks at the user type of none, nor at what is between them.
+				if guards := certain(added[stack]); len(guards) > 1 {
+					f.Replaced = append(f.Replaced, Replaced{guards[1].Pos(), single, "keep one of them"})
 				}
-				f.Replaced = append(f.Replaced, r)
+				continue
+			}
+			for _, d := range Overtaken(pass, added[stack], param.Name+"."+stack) {
+				f.Replaced = append(f.Replaced, Replaced{d.Pos, d.Message, ""})
 			}
 		}
 		all = append(all, f)
@@ -242,9 +246,14 @@ func RouterMethod(pass *analysis.Pass, call *ast.CallExpr) string {
 	return name
 }
 
+// certain gives the guards of a stack without the nils.
+func certain(stack []ast.Expr) []ast.Expr {
+	return slices.DeleteFunc(slices.Clone(stack), func(e ast.Expr) bool { return e == nil })
+}
+
 // only gives the literal of the single guard of a stack, or nil.
 func only(stack []ast.Expr) ast.Node {
-	stack = slices.DeleteFunc(slices.Clone(stack), func(e ast.Expr) bool { return e == nil })
+	stack = certain(stack)
 	if len(stack) != 1 {
 		return nil
 	}
