@@ -29,9 +29,9 @@ var Attempted = []Handler{
 		password := r.FormValue("password")
 		switch {
 		case password == "":
-			return web.Back()
+			return web.Abort(422)
 		case auth.Attempt(r, r.FormValue("email"), password, false) != nil:
-			return web.Back()
+			return web.Abort(422)
 		default:
 			_ = auth.ConfirmPassword(r, password)
 			return done()
