@@ -2,14 +2,14 @@
 
 These mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, a check that refuses nobody, since its result is dropped, a social provider that can't be added or that nothing adds, and a constant setting of `hash` or `crypt` that fails. A [page that auth's emails link to](routes.md#pages-that-emails-link-to) without a parameter is one of the [route analyzers](routes.md#routetable). A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
-The guards and the user providers that a program sets up are checked too: a column that a whole program's lookups need and a user model lacks, two `auth.Session` middleware in one stack, two providers for one user type, and a provider that can't store the verification of an email address. So is a user type that can't use two-factor authentication.
+The guards and the user providers that a program sets up are checked too: a column that a whole program's lookups need and a user model lacks, two `auth.Session` middleware in one stack, two providers for one user type, and a provider that can't store the verification of an email address. So are a user type that can't use two-factor authentication, a personal access token in an application that has none for the user, and a login on a route without a session.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`modelcolumn`](#modelcolumn) | A column that `auth.ModelUsers` reads and the user model lacks, such as the one that a `Username` names, or the one of [two-factor credentials](#the-column-of-two-factor-credentials) |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone, a [check of scopes that names none](#a-check-of-scopes-that-names-none), and a [`Revoke` that revokes nothing](#a-token-that-cant-be-revoked) |
-| [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a user type whose [two-factor methods](#two-factor-methods-on-the-pointer) `auth` doesn't find, a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
+| [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a user type whose [two-factor methods](#two-factor-methods-on-the-pointer) `auth` doesn't find, a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers), a call that needs [personal access tokens](#personal-access-tokens-that-arent-set-up), and one that needs [a session](#a-login-on-a-route-without-a-session), where the application has none |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 | [`cryptconfig`](#cryptconfig) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
 
@@ -129,9 +129,11 @@ func Options() laravel.Options {
 | A password reset for a model without `email`, or a logout for one without `id` | `modelcolumn` | `main.go` |
 | A provider that [can't store a verification](#a-provider-that-cant-store-a-verification) | `authconfig` | `main.go` |
 | A login with a [social provider that nothing registers](#a-login-with-a-provider-that-nothing-registers) | `authconfig` | `main.go` |
+| A [personal access token](#personal-access-tokens-that-arent-set-up) without `m.Tokens`, or for another user type | `authconfig` | `main.go` |
+| A [login or a logout](#a-login-on-a-route-without-a-session) on an API route | `authconfig` | `main.go` |
 | [Two guards in one stack, or two providers](#authconfig) of one type | `authconfig` | `bootstrap/app.go` |
 
-A report in `main.go` names the file and the line of the mistake. Three things keep the first four rows working:
+A report in `main.go` names the file and the line of the mistake. Three things keep the rows of `main.go` working:
 
 - `Options` only returns the literal. When it builds the options in several statements, the analyzers are silent, since another statement may change what the literal says.
 - `main` has one call of `laravel.Run` or `laravel.New`, and gives it `bootstrap.Options()` directly. The function may have another name, be in another package that `main` imports, or be a method.
@@ -923,6 +925,167 @@ A package adds a social login provider with `SocialProvider` of its `laravel.Reg
 </tbody>
 </table>
 
+#### Personal access tokens that aren't set up
+
+`auth.CreateToken`, `auth.FindToken`, `auth.Tokens`, and `auth.RevokeAllTokens` return an error in an application that doesn't set `m.Tokens`. With it, only the user type of the `auth.Session` in `m.Web` has tokens, and the four return an error for any other. A call is reported in a function that the [program](#an-application-of-laravel-new) is certain to run for a route. In package `main`, the report is at the call. For a call in another package, it is at the `main` function, and names the place. Without `m.Tokens`, a program has one report, since one line is the fix for all its calls.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Web.Append(auth.Session[Staff]{})
++			m.Tokens = true
+ 		},
+ 	})
+ }
+
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Middleware(auth.Authenticate{}).Post("/tokens", issue)
+ }
+
+ func issue(r *web.Request) *web.Response {
+ 	token, err := auth.CreateToken(r, r.User[Staff](), "phone")
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Text(token.PlainText())
+ }
+```
+
+</td>
+<td>❌ <code>enable personal access tokens by setting m.Tokens = true in bootstrap/app.go</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+ 		Routes: laravel.Routes{API: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-			m.Web.Append(auth.Session[Staff]{})
++			m.Web.Append(auth.Session[Clerk]{})
+ 			m.Tokens = true
+ 		},
+ 	})
+ }
+
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/tokens", issue)
+ }
+
+ func issue(r *web.Request) *web.Response {
+ 	clerk, err := auth.Validate[Clerk](r, r.FormValue("email"),
+ 		r.FormValue("password"))
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+ 	if clerk == nil {
+ 		return web.Abort(401)
+ 	}
+ 	token, err := auth.CreateToken(r, clerk, "phone")
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Text(token.PlainText())
+ }
+```
+
+</td>
+<td>❌ <code>personal access tokens belong to main.Staff, not main.Clerk</code>. An application has tokens for one user type. Users of another type need a guard of your own, with <code>auth.Via</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A login on a route without a session
+
+The routes of `Routes.API` and `Routes.Bare` have no session, unless the application adds one there or sets `m.StatefulAPI`. So `auth.Attempt`, `auth.Login`, `auth.Logout`, `auth.ConfirmPassword`, the functions for two-factor authentication, and the middleware `auth.RequirePassword` fail on them. When the application sets `m.Tokens`, they return an error, and else they panic. `laravel.New` says nothing. The report is where that of [a token](#personal-access-tokens-that-arent-set-up) is. The words in parentheses are ours.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+-		Routes: laravel.Routes{API: routes},
++		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Web.Append(auth.Session[Clerk]{})
+ 			m.Tokens = true
+ 		},
+ 	})
+ }
+
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/login", login)
+ }
+
+ func login(r *web.Request) *web.Response {
+ 	err := auth.Attempt(r, r.FormValue("email"), r.FormValue("password"),
+ 		false)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Redirect("/")
+ }
+```
+
+</td>
+<td>❌ <code>Attempt needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session (only the routes of Routes.Web have auth.Session: register it there)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func main() {
+ 	laravel.Run(laravel.Options{
+-		Routes: laravel.Routes{API: routes},
++		Routes: laravel.Routes{Web: routes},
+ 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 			m.Web.Append(auth.Session[Clerk]{})
+ 		},
+ 	})
+ }
+
+ func routes(route *routing.Router, _ *config.Config) {
+ 	route.Post("/logout", logout)
+ }
+
+ func logout(r *web.Request) *web.Response {
+ 	if err := auth.Logout(r); err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Redirect("/")
+ }
+```
+
+</td>
+<td>❌ <code>ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, enable personal access tokens with m.Tokens = true, or protect the route with auth.Via; a queued job, a command, and a scheduled task have no logged-in user, so pass one with auth.WithUser(ctx, &user) (only the routes of Routes.Web have auth.Session: register it there)</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!TIP]
+> A client without cookies, such as a mobile app, needs no session. Check its password with `auth.Validate`, and answer with a token of `auth.CreateToken`, as in the second example of [personal access tokens](#personal-access-tokens-that-arent-set-up). To log it out, revoke the token.
+
 ### userpassword
 
 Laravel for PHP hashes a password that a model casts as `hashed`, and leaves out of JSON what a model names in `$hidden`. Laravel Go does neither: a field is stored as it is, and every exported field is in the JSON. Both mistakes are security holes that no request fails for. A user type is one with the methods of `auth.Authenticatable`, and its password and remember token are the fields that `AuthPassword` and `AuthRememberToken` return.
@@ -1501,6 +1664,17 @@ func (*Reader) TwoFactorAccount() string { return "" }
 </tr>
 </tbody>
 </table>
+
+A call that needs personal access tokens or a session is reported only in a program that is read whole. These have no report:
+
+- a program that names `m.Tokens` anywhere, such as in `m.Tokens = cfg.App.Debug`, has none for tokens that are off. So has one that a package sets it for
+- a program that names `auth.Session` anywhere but in one `m.Web.Append`, that names `m.StatefulAPI`, or that reads `m.Web`, as a loop over it does, has none for a session. A route may get one there
+- a handler that a web route has too, or that the program also uses in another way
+- a call behind a condition that the configuration, a feature flag, a variable of a package, or a function of the program decides. So is one after an `if` of that kind that returns
+- a call in a function that a handler calls, in a job, in a command, or in a test
+- any call of a program that starts a second application, or that imports a package that starts one, since the call may be for that
+
+The cases are in [`lacking`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lacking), and each of its other programs shows one of these.
 
 `VerifyEmail` isn't reported where the provider is given as an interface, nor where the program is one that these checks can't read, as for [`modelcolumn`](#silent-cases-of-modelcolumn).
 

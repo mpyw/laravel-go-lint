@@ -3,15 +3,17 @@ a setting that may be false stops the boot
 Check: go test -count=1 ./authconfig
 
 diff --git a/internal/auth/stacks/stacks.go b/internal/auth/stacks/stacks.go
-index aab4f6d7..33546afc 100644
+index 54b1ebb1..d5401eef 100644
 --- a/internal/auth/stacks/stacks.go
 +++ b/internal/auth/stacks/stacks.go
-@@ -178,7 +178,7 @@ func guardsAPI(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) boo
- 		}
+@@ -186,8 +186,8 @@ func turnedOn(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) map[
  	}
  
--	return slices.ContainsFunc([]string{"Tokens", "StatefulAPI"}, func(name string) bool { return sets[name] > 0 && sets[name] == uses[name] })
-+	return slices.ContainsFunc([]string{"Tokens", "StatefulAPI"}, func(name string) bool { return uses[name] > 0 })
- }
+ 	on := map[string]bool{}
+-	for name, times := range sets {
+-		on[name] = times == uses[name]
++	for name, times := range uses {
++		on[name] = times > 0
+ 	}
  
- // leaves reports whether body may leave its function, or jump, before its end.
+ 	return on

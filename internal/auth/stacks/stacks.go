@@ -29,6 +29,8 @@ type Function struct {
 	Name string
 	// Web is the literal of the only guard of the web stack, or nil.
 	Web ast.Node
+	// Tokens is set when it is certain to turn personal access tokens on.
+	Tokens bool
 	// Replaced are the reports of the guards whose place a later one takes, and of the second
 	// guard of a stack that takes one.
 	Replaced []Replaced
@@ -78,8 +80,10 @@ func Of(pass *analysis.Pass, in *inspector.Inspector) (all []Function) {
 		case *ast.FuncLit:
 			name = handler.Name(pass, n)
 		}
-		f := Function{Name: name, Web: only(added["Web"])}
-		stops := guardsAPI(pass, body, pass.TypesInfo.Defs[param])
+		on := turnedOn(pass, body, pass.TypesInfo.Defs[param])
+		f := Function{Name: name, Web: only(added["Web"]), Tokens: on["Tokens"]}
+		// The boot makes a guard for API routes of the one of the web stack.
+		stops := on["Tokens"] || on["StatefulAPI"]
 		for _, stack := range []string{"Global", "Web", "API", "Reverb"} {
 			if stack == "Web" && stops {
 				// The boot looks at the user type of none, nor at what is between them.
@@ -152,10 +156,9 @@ func additions(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) (ad
 	return added, ok
 }
 
-// guardsAPI reports whether body, of a middleware function that doesn't leave early, is
-// certain to set Tokens or StatefulAPI, so that the boot makes a guard for API routes of the
-// one of the web stack.
-func guardsAPI(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) bool {
+// turnedOn gives the settings, such as Tokens and StatefulAPI, that body, of a middleware
+// function that doesn't leave early, is certain to set to true.
+func turnedOn(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) map[string]bool {
 	// uses counts the names of each of the two, and sets the statements that set it to true.
 	uses, sets := map[string]int{}, map[string]int{}
 	setting := func(e ast.Expr) string {
@@ -182,7 +185,12 @@ func guardsAPI(pass *analysis.Pass, body *ast.BlockStmt, param types.Object) boo
 		}
 	}
 
-	return slices.ContainsFunc([]string{"Tokens", "StatefulAPI"}, func(name string) bool { return sets[name] > 0 && sets[name] == uses[name] })
+	on := map[string]bool{}
+	for name, times := range sets {
+		on[name] = times == uses[name]
+	}
+
+	return on
 }
 
 // leaves reports whether body may leave its function, or jump, before its end.
