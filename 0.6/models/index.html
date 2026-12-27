@@ -1,0 +1,3412 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+      
+      
+      
+        <link rel="canonical" href="https://mpyw.github.io/laravel-go-lint/latest/models/">
+      
+      
+        <link rel="prev" href="../auth/">
+      
+      
+        <link rel="next" href="../database/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/icon.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Models - laravel-go-lint</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/docs-extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+    
+  
+  
+  
+  
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="laravel-go-lint">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Models · laravel-go-lint">
+  <meta property="og:description" content="Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+  <meta property="og:image" content="https://mpyw.github.io/laravel-go-lint/latest/assets/social-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="laravel-go-lint — Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+  
+  <meta property="og:url" content="https://mpyw.github.io/laravel-go-lint/latest/models/">
+  
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Models · laravel-go-lint">
+  <meta name="twitter:description" content="Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+  <meta name="twitter:image" content="https://mpyw.github.io/laravel-go-lint/latest/assets/social-preview.png">
+  <meta name="twitter:image:alt" content="laravel-go-lint — Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#models" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="laravel-go-lint" class="md-header__button md-logo" aria-label="laravel-go-lint" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            laravel-go-lint
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Models
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mpyw/laravel-go-lint" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpyw/laravel-go-lint
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="laravel-go-lint" class="md-nav__button md-logo" aria-label="laravel-go-lint" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    laravel-go-lint
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mpyw/laravel-go-lint" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpyw/laravel-go-lint
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../what-it-checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What it checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Across the framework
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Across the framework
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dropped-results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dropped results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../json/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Application
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app-context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config and feature flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requests and authentication
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Requests and authentication
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../routes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Routes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Middleware and CORS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web requests and responses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and authorization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Data
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it reports
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it reports">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#modelrelation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modelrelation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelcolumn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modelcolumn
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="modelcolumn">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-condition-on-an-encrypted-column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A condition on an encrypted column
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modeltag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modeltag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelwrite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modelwrite
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="modelwrite">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-update-that-writes-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An update that writes nothing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-model-that-a-request-is-read-into" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A model that a request is read into
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-field-that-updating-sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A field that Updating sets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-delete-that-isnt-soft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A delete that isn't soft
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-value-that-a-request-omitted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A value that a request omitted
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-it-stays-silent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When it stays silent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../factories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Factories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Values and text
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Values and text
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dates and durations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../localization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Localization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging and tracing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging and tracing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging and tracing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_12" id="__nav_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Console
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_13" >
+        
+          
+          <label class="md-nav__link" for="__nav_13" id="__nav_13_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and cache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Files and cache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache and Redis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_14" >
+        
+          
+          <label class="md-nav__link" for="__nav_14" id="__nav_14_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    External APIs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    External APIs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../http-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_15" >
+        
+          
+          <label class="md-nav__link" for="__nav_15" id="__nav_15_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Events and messages
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_15_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_15">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Events and messages
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Events and broadcasting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail and notifications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_16" >
+        
+          
+          <label class="md-nav__link" for="__nav_16" id="__nav_16_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work in the background
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_16_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_16">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Work in the background
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduling, ticks, tasks and processes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../queues/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Queues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../background-work/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Background work
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-is-checked/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it is checked
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it reports
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it reports">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#modelrelation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modelrelation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelcolumn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modelcolumn
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="modelcolumn">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-condition-on-an-encrypted-column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A condition on an encrypted column
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modeltag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modeltag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelwrite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        modelwrite
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="modelwrite">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-update-that-writes-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An update that writes nothing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-model-that-a-request-is-read-into" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A model that a request is read into
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-field-that-updating-sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A field that Updating sets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-delete-that-isnt-soft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A delete that isn't soft
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-value-that-a-request-omitted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A value that a request omitted
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-it-stays-silent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When it stays silent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h1>
+<p>The <code>go.laravel.com/model</code> package is checked today.</p>
+<table>
+<thead>
+<tr>
+<th>Analyzer</th>
+<th>Reports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#modelrelation"><code>modelrelation</code></a></td>
+<td>Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the <a href="../factories/#modelrelation">parents</a> that a factory's <code>For</code> and <code>Recycle</code> can't take</td>
+</tr>
+<tr>
+<td><a href="#modelcolumn"><code>modelcolumn</code></a></td>
+<td>Column names that calls pass, and types passed as models that aren't models. Also the <a href="../auth/#modelcolumn"><code>Username</code> of <code>auth.ModelUsers</code></a></td>
+</tr>
+<tr>
+<td><a href="#modeltag"><code>modeltag</code></a></td>
+<td><code>model</code> and <code>db</code> struct tags the framework can't read, and tags that name a column or relationship the models don't have</td>
+</tr>
+<tr>
+<td><a href="#modelwrite"><code>modelwrite</code></a></td>
+<td>An <a href="#an-update-that-writes-nothing">update</a> of a value that the model already holds, a <a href="#a-model-that-a-request-is-read-into">request</a> that is read into a model and so chooses its ID, a <a href="#a-delete-that-isnt-soft">delete</a> of a model with a <code>DeletedAt</code>, which removes the row, a <a href="#a-field-that-updating-sets">field that an <code>Updating</code> hook sets</a> and no write takes, and an update of <a href="#a-value-that-a-request-omitted">the <code>Value</code> of a <code>Sometimes</code></a></td>
+</tr>
+</tbody>
+</table>
+<p><a href="../overview/#overview">Overview</a> shows a program and the reports on it.</p>
+<p>The examples below call into a package <code>models</code> that holds these models, from <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/model/models/models.go"><code>testdata/model/models</code></a>. Each report is the output of <code>laravelgolint</code> on the example:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">ID</span><span class="w">          </span><span class="kt">int64</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nx">Name</span><span class="w">        </span><span class="kt">string</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nx">Email</span><span class="w">       </span><span class="kt">string</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nx">CountryID</span><span class="w">   </span><span class="kt">int64</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nx">Address</span><span class="w">     </span><span class="nx">Address</span><span class="w">    </span><span class="s">`db:",embed"`</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nx">Country</span><span class="w">     </span><span class="o">*</span><span class="nx">Country</span><span class="w">   </span><span class="s">`model:"belongs_to"`</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nx">Posts</span><span class="w">       </span><span class="p">[]</span><span class="nx">Post</span><span class="w">     </span><span class="s">`model:"has_many"`</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nx">PostsCount</span><span class="w">  </span><span class="o">*</span><span class="kt">int</span><span class="w">       </span><span class="s">`model:"count"`</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nx">PostsVotes</span><span class="w">  </span><span class="o">*</span><span class="kt">int64</span><span class="w">     </span><span class="s">`model:"sum=posts.votes"`</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nx">Roles</span><span class="w">       </span><span class="p">[]</span><span class="nx">UserRole</span><span class="w"> </span><span class="s">`model:"belongs_to_many"`</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nx">Image</span><span class="w">       </span><span class="o">*</span><span class="nx">Image</span><span class="w">     </span><span class="s">`model:"morph_one,name=imageable"`</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nx">Comments</span><span class="w">    </span><span class="p">[]</span><span class="nx">Comment</span><span class="w">  </span><span class="s">`model:"has_many_through,through=posts.comments"`</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="nx">RolesExists</span><span class="w"> </span><span class="kt">bool</span><span class="w">       </span><span class="s">`model:"exists=roles"`</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">}</span>
+</code></pre></div>
+<h2 id="what-it-reports">What it reports<a class="headerlink" href="#what-it-reports" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>❌</td>
+<td>The code fails when it runs: a panic, an error, an error response, or a boot that stops</td>
+</tr>
+<tr>
+<td>⚠️</td>
+<td>Nothing fails, but the result is wrong</td>
+</tr>
+</tbody>
+</table>
+<p>Each example is a diff. The code with the <code>-</code> lines has the report, and the code with the <code>+</code> lines has none. <code>u</code>, <code>p</code>, <code>c</code>, and <code>a</code> are a <code>User</code>, a <code>Post</code>, a <code>Comment</code>, and an <code>Address</code>, <code>admin</code> is a <code>Role</code>, and <code>comments</code> is a function of a <code>*model.Builder[Comment]</code>.</p>
+<p>A report is in the framework's words, but for those of <a href="#modelwrite"><code>modelwrite</code></a>. Where these don't show what to change, a hint follows them in parentheses.</p>
+<h3 id="modelrelation">modelrelation<a class="headerlink" href="#modelrelation" title="Permanent link">&para;</a></h3>
+<p>A name and a type that don't fit have two fixes: another type, or another name. The examples show one of them. <code>HasWhere("posts", comments)</code> may be meant for the comments of the posts, as below, or for the posts.</p>
+<p>A <code>has_many</code> relationship has no join table. The key is a column of the related row, so an <code>AttachTo</code> becomes an update of that column.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gd">-   With("posts.coments")</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gi">+   With("posts.comments")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="w"> </span>model.Query[Image]().
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="gd">-   With("imageable.posts")</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="gi">+   WithWhere("imageable", func(</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="gi">+       q *model.Builder[User],</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="gi">+   ) *model.Builder[User] {</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="gi">+       return q.With("posts")</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="gi">+   })</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithWhere("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) }) (M is a model that imageable holds: add a WithWhere for each)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="gd">-   HasWhere("posts", comments)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="gi">+   HasWhere("posts.comments", comments)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User's posts are models.Post models, but HasWhere was given a function of a *model.Builder[models.Comment]</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="gd">-model.Related[Comment](&amp;u, "posts")</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="gi">+model.Related[Post](&amp;u, "posts")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User's posts are models.Post models, but Related was given a function of a *model.Builder[models.Comment] (make the type argument of Related models.Post, or name another relationship)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="gd">-model.AttachTo(ctx, &amp;u, "posts", 1)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="gi">+model.Query[Post]().</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="gi">+   WhereEq("id", 1).</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="gi">+   Update(ctx, db.Values{"user_id": u.ID})</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Post's user_id instead)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="gd">-model.Attach(ctx, &amp;u, "roles", "admin")</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="gi">+model.AttachTo(ctx, &amp;u, "roles", admin.ID)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>pass a relationship name to model.AttachTo when using keys of type string (call AttachTo: the relationship's name first, then the IDs)</code>. <code>Attach</code> takes no name, so both strings are keys</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="gd">-model.Associate(&amp;p, &amp;c, "comments")</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="gi">+model.Relate(&amp;p, &amp;c, "comments")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (call Relate instead, which sets Comment's post_id)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="w"> </span>type Writer struct {
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w"> </span>   ID         int64
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w"> </span>   Posts      []Post `model:"has_many,` +
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w"> </span>       `foreign_key=user_id"`
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="gi">+   PostsVotes *int64 `model:"sum=posts.votes"`</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w"> </span>}
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w"> </span>model.Query[Writer]().
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w"> </span>   WithSum("posts", "votes")
+</code></pre></div>
+
+</td>
+<td>❌ <code>Writer has no field for the sum of its posts: add a field tagged model:"sum=posts.votes"</code>. The result needs a field of the model to go to. Its name is free</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="w"> </span>model.Query[Post]().
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="gd">-   WhereBelongsTo(&amp;c, "user")</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="gi">+   WhereBelongsTo(&amp;u, "user")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Post's user refers to a models.User, not a models.Comment</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="gd">-   HasCount("posts", "like", 2)</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="gi">+   HasCount("posts", "&gt;=", 2)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>a count compares with =, &lt;&gt;, &lt;, &lt;=, &gt;, or &gt;=, not "like"</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="gd">-posts.For(u, "comments")</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="gi">+posts.For(u, "user")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="gd">-users.HasWith(1, posts, nil, "posts")</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="gi">+users.Has(1, posts, "posts")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>The last two are factories of <code>go.laravel.com/factory</code>, whose <code>users</code> and <code>posts</code> are a <code>*factory.Factory[User]</code> and a <code>*factory.Factory[Post]</code>. A factory method that takes a relationship name finds the relationship by it, then calls model functions with it, so it gets their checks, in their words, which may name a function that a factory doesn't have. <code>For</code> also checks that the relationship accepts the parent, then calls <code>Associated</code>. <code>Has</code> and <code>HasOne</code> call <code>Relate</code>, and <code>HasWith</code> calls <code>Relate</code>, then <code>AttachWith</code>. <code>AttachTo</code> and <code>AttachWith</code> call the model functions of their names when <code>Create</code> runs, and are reported where they are called. See <a href="../factories/">Factories</a>.</p>
+<p>A relationship name is the last argument of most calls, as in <code>model.Relate(&amp;u, &amp;p, "posts")</code>. Without it, the framework picks the one relationship that fits the models' types, and panics when none or several do. The analyzers don't check that choice yet, and check only how many names a call passes: more than one panics.</p>
+<h3 id="modelcolumn">modelcolumn<a class="headerlink" href="#modelcolumn" title="Permanent link">&para;</a></h3>
+<p><code>Latest</code> and <code>Oldest</code> have a second fix. When the table has a <code>created_at</code> column, add a field for it, such as <code>CreatedAt time.Time</code>.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="gd">-   Where("nmae", "=", "x")</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="gi">+   Where("name", "=", "x")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city (did you mean "name"?)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="gd">-   Where("users.whatever", "=", 1)</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="gi">+   Where("users.country_id", "=", 1)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User has no column "whatever": its columns are id, name, email, country_id, address_street, address_city</code>. A column of the model's own table is checked. Another table's is left alone, as the framework leaves it</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="gd">-   WhereRelationEq("posts", "titel", "x")</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="gi">+   WhereRelationEq("posts", "title", "x")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Post has no column "titel": its columns are id, user_id, title, votes, options (did you mean "title"?)</code>. The column is the related model's</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="w"> </span>model.Query[User]().
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="gd">-   Where("address", "!=", a)</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="gi">+   Where("address_street", "!=", a.Street).</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="gi">+   OrWhere("address_city", "!=", a.City)</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="w"> </span>model.Update(ctx, &amp;u, db.Values{
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="gd">-   "emal": "a@example.com",</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="gi">+   "email": "a@example.com",</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w"> </span>})
+</code></pre></div>
+
+</td>
+<td>❌ <code>User has no column "emal": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code>. The keys of a <code>db.Values</code> literal are checked</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="gd">-model.Query[User]().Latest()</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="gi">+model.Query[User]().Latest("id")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city (Latest() orders by created_at: name another column, such as "id")</code>. <code>Latest</code> and <code>Oldest</code> order by <code>created_at</code> when they are given no column</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="gd">-model.Unique[User]("emali")</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="gi">+model.Unique[User]("email")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>User has no column "emali": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="gd">-model.Query[*User]()</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="gi">+model.Query[User]()</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>a model is a struct value with an ID field, not a pointer: use models.User instead of *models.User</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="gd">-model.Unique[UserRole]("name")</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="gi">+model.Unique[Role]("name")</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Unique[models.UserRole] requires a model type, not a join-row wrapper (use models.Role, which has no join row)</code>. A <code>UserRole</code> is a <code>Role</code> with its row of the join table</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="w"> </span>type Invoice struct {
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w"> </span>   ID     int64
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="w"> </span>   Status string
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="w"> </span>}
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a><span class="gd">-func (i *Invoice) Creating() {</span>
+<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="gi">+func (i *Invoice) Creating(</span>
+<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a><span class="gi">+   ctx context.Context,</span>
+<a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a><span class="gi">+) error {</span>
+<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a><span class="w"> </span>   i.Status = "draft"
+<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a><span class="gi">+</span>
+<a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a><span class="gi">+   return nil</span>
+<a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a><span class="w"> </span>}
+<a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>
+<a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a><span class="w"> </span>model.Create(ctx, &amp;Invoice{})
+</code></pre></div>
+
+</td>
+<td>❌ <code>requests.Invoice's Creating method is func(*requests.Invoice), but a hook is func(context.Context) error, so it would never run (declare it as Creating(ctx context.Context) error)</code></td>
+</tr>
+</tbody>
+</table>
+
+<h4 id="a-condition-on-an-encrypted-column">A condition on an encrypted column<a class="headerlink" href="#a-condition-on-an-encrypted-column" title="Permanent link">&para;</a></h4>
+<p>Each encryption of a value gives another text, and a <code>crypt.Encrypted</code> column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, <code>model.Unique</code> lets a duplicate through, and <code>FirstOrCreate</code> makes a row on each call. The report is in the analyzer's own words.</p>
+<p>To find a row by such a value, keep a keyed hash (HMAC) of it in a column of its own, and compare that. Laravel Go has no function for one, and Go has <code>crypto/hmac</code>. The examples use this function:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">keyedHash</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="w">    </span><span class="nx">mac</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">hmac</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="nx">sha256</span><span class="p">.</span><span class="nx">New</span><span class="p">,</span><span class="w"> </span><span class="nx">hashKey</span><span class="p">)</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="w">    </span><span class="nx">mac</span><span class="p">.</span><span class="nx">Write</span><span class="p">([]</span><span class="kt">byte</span><span class="p">(</span><span class="nx">value</span><span class="p">))</span>
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">hex</span><span class="p">.</span><span class="nx">EncodeToString</span><span class="p">(</span><span class="nx">mac</span><span class="p">.</span><span class="nx">Sum</span><span class="p">(</span><span class="kc">nil</span><span class="p">))</span>
+<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="p">}</span>
+</code></pre></div>
+<p><code>hashKey</code> is a long random secret of its own, read from the environment. Don't use <code>APP_KEY</code>: when you rotate it, no stored hash matches any more.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>With an empty <code>hashKey</code>, <code>keyedHash</code> works and says nothing, and anyone can compute the same hashes. So the program must refuse to start without the key. <code>env.Require</code> in your <code>configure</code> function does that, when the variable is missing or empty:</p>
+</div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nx">hashKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">(</span><span class="nx">env</span><span class="p">.</span><span class="nx">Require</span><span class="p">(</span><span class="s">"HASH_KEY"</span><span class="p">))</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Other hash</th>
+<th>Why not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hash.Make</code></td>
+<td>It gives another text each time, as the encryption does, so nothing equals it</td>
+</tr>
+<tr>
+<td>A plain SHA-256</td>
+<td>Someone who reads the table can hash every phone number or email address and compare. It is safe only for long random tokens</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="gd">-model.Query[Account]().WhereEq("github_token", token).First(ctx)</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="gi">+model.Query[Account]().WhereEq("token_hash", keyedHash(token)).First(ctx)</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>no row matches this, since github_token is encrypted differently each time: store a keyed hash (HMAC) of it in its own column, and compare that</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="w"> </span>func (f *Link) Rules() validation.Rules {
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="w"> </span>   return validation.For(f,
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="gd">-       rule.Field(&amp;f.Token,</span>
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="gd">-           model.Unique[Account]("github_token"),</span>
+<a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="gd">-       ),</span>
+<a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="gi">+       rule.Field(&amp;f.Token, rule.Func(unused)),</span>
+<a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="w"> </span>   )
+<a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="w"> </span>}
+<a id="__codelineno-26-9" name="__codelineno-26-9" href="#__codelineno-26-9"></a><span class="gi">+</span>
+<a id="__codelineno-26-10" name="__codelineno-26-10" href="#__codelineno-26-10"></a><span class="gi">+func unused(</span>
+<a id="__codelineno-26-11" name="__codelineno-26-11" href="#__codelineno-26-11"></a><span class="gi">+   ctx context.Context,</span>
+<a id="__codelineno-26-12" name="__codelineno-26-12" href="#__codelineno-26-12"></a><span class="gi">+   field validation.Field,</span>
+<a id="__codelineno-26-13" name="__codelineno-26-13" href="#__codelineno-26-13"></a><span class="gi">+) error {</span>
+<a id="__codelineno-26-14" name="__codelineno-26-14" href="#__codelineno-26-14"></a><span class="gi">+   taken, err := model.Query[Account]().</span>
+<a id="__codelineno-26-15" name="__codelineno-26-15" href="#__codelineno-26-15"></a><span class="gi">+       WhereEq("token_hash", keyedHash(field.String())).</span>
+<a id="__codelineno-26-16" name="__codelineno-26-16" href="#__codelineno-26-16"></a><span class="gi">+       Exists(ctx)</span>
+<a id="__codelineno-26-17" name="__codelineno-26-17" href="#__codelineno-26-17"></a><span class="gi">+   if err != nil || !taken {</span>
+<a id="__codelineno-26-18" name="__codelineno-26-18" href="#__codelineno-26-18"></a><span class="gi">+       return err</span>
+<a id="__codelineno-26-19" name="__codelineno-26-19" href="#__codelineno-26-19"></a><span class="gi">+   }</span>
+<a id="__codelineno-26-20" name="__codelineno-26-20" href="#__codelineno-26-20"></a><span class="gi">+</span>
+<a id="__codelineno-26-21" name="__codelineno-26-21" href="#__codelineno-26-21"></a><span class="gi">+   return field.Fail("The :attribute has already been taken.")</span>
+<a id="__codelineno-26-22" name="__codelineno-26-22" href="#__codelineno-26-22"></a><span class="gi">+}</span>
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>model.Unique accepts a value that is already taken, since github_token is encrypted differently each time: store a keyed hash (HMAC) of it in its own column, and query for that in place of this rule</code></td>
+</tr>
+</tbody>
+</table>
+
+<p><code>model.Unique</code> and <code>model.Exists</code> compare the field's own value with the column. So they don't work with the name of the hash's column either, and a query of your own has to take their place.</p>
+<p>The column is checked in <code>WhereEq</code>, <code>WhereIn</code>, <code>Where</code> with a comparison, and their like, in the lookup of <code>FirstOrCreate</code> and <code>UpdateOrCreate</code>, in the columns of <code>Upsert</code> that conflict, and in <code>model.Unique</code> and <code>model.Exists</code>. <code>WhereNull</code> and <code>WhereNotNull</code> work, and have no report. Neither has a condition on <code>nil</code> or <code>""</code>, one whose value may be <code>nil</code>, <code>db.Raw</code>, or a subquery, or one of <code>db.Table</code>, whose model isn't known.</p>
+<p>The report on an order, such as that of <code>WhereLt</code>, names no fix, since a hash doesn't keep the order of the values. A value of type <code>crypt.Encrypted</code> that was read from the column has a report too: it is encrypted again, to another text.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>One report is wrong: that on the stored text itself, as <code>db.Table("accounts").Pluck[string](ctx, "github_token")</code> reads it. As a <code>string</code>, it isn't encrypted again, so <code>WhereEq("github_token", stored)</code> finds its row. Find the row by its ID instead, or silence the line. With golangci-lint, a <code>//nolint:laravelgolint</code> on it works.</p>
+</div>
+<h3 id="modeltag">modeltag<a class="headerlink" href="#modeltag" title="Permanent link">&para;</a></h3>
+<p>A report on a scope says that the related model has the method, and means that it needs it.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="w"> </span>type Owner struct {
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="w"> </span>   ID    int64
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="gd">-   Posts []Post `model:"hasmany"`</span>
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="gi">+   Posts []Post `model:"has_many"`</span>
+<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>Owner.Posts's tag is model:"hasmany", but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="w"> </span>type Owner struct {
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w"> </span>   ID    int64
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="gd">-   Posts *Post `model:"has_many"`</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="gi">+   Posts []Post `model:"has_many"`</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>Owner.Posts is a has_many relationship, so it's a slice of models, but it's a *models.Post</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="w"> </span>type Owner struct {
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="w"> </span>   ID         int64
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="w"> </span>   Posts      []Post `model:"has_many"`
+<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a><span class="gd">-   Total      *int   `model:"count"`</span>
+<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a><span class="gi">+   PostsCount *int   `model:"count"`</span>
+<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>Owner.Total is a count, so its name is a relationship's followed by Count, such as CommentsCount for Comments</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="w"> </span>type Owner struct {
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w"> </span>   ID       int64
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w"> </span>   Posts    []Post    `model:"has_many"`
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="w"> </span>   Comments []Comment `model:"has_many_through,` +
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="gd">-       `through=posts.coments"`</span>
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="gi">+       `through=posts.comments"`</span>
+<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>Post has no relationship "coments": its relationships are user, comments</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="w"> </span>type Owner struct {
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w"> </span>   ID    int64
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="w"> </span>   Posts []Post `model:"has_many,` +
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="w"> </span>       `scope=Featured"`
+<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="w"> </span>}
+<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>
+<a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="w"> </span>type Post struct {
+<a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="w"> </span>   ID    int64
+<a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a><span class="w"> </span>   Votes int64
+<a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="w"> </span>}
+<a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a><span class="gi">+</span>
+<a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a><span class="gi">+func (Post) Featured(</span>
+<a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a><span class="gi">+   q *model.Builder[Post],</span>
+<a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a><span class="gi">+) *model.Builder[Post] {</span>
+<a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a><span class="gi">+   return q.Where("votes", "&gt;=", 100)</span>
+<a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a><span class="gi">+}</span>
+</code></pre></div>
+
+</td>
+<td>❌ <code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post] (declare it on Post)</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="w"> </span>type Reply struct {
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="w"> </span>   ID     int64
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="w"> </span>   Body   string
+<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a><span class="gi">+   UserID int64</span>
+<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="w"> </span>   User   *User `model:"belongs_to"`
+<a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>❌ <code>the user relationship reads Reply's user_id column, but Reply has no field for it (add the field UserID to Reply, or name its column with foreign_key)</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>The tags above are split across lines to fit here. In Go, a tag is one literal.</p>
+<p>modeltag checks a struct type that declares a field tagged <code>model:</code> or <code>db:</code>, since it reports only on those fields. The framework's base struct, <code>model.Model</code>, has only unexported fields. Embedding it, by value or by pointer, adds no column and no relationship, so the analyzers read the model as they would without it.</p>
+<h3 id="modelwrite">modelwrite<a class="headerlink" href="#modelwrite" title="Permanent link">&para;</a></h3>
+<p>These writes compile, and return no error. The framework says nothing about them, so the reports are in the analyzer's own words.</p>
+<h4 id="an-update-that-writes-nothing">An update that writes nothing<a class="headerlink" href="#an-update-that-writes-nothing" title="Permanent link">&para;</a></h4>
+<p><code>model.Update</code> compares each value with the model's field, and leaves out one that is equal. So a field that is set before the call hides its own change: the model in memory looks right, and the row keeps the old value. In Laravel for PHP, <code>$post-&gt;title = $title; $post-&gt;update([...])</code> saves both.</p>
+<p>Give <code>model.Update</code> the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call <code>model.Save(ctx, &amp;p)</code>, which writes every column.</p>
+<p>A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="gd">-p.Title = name</span>
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="w"> </span>if err := model.Update(ctx, &amp;p, db.Values{
+<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a><span class="gd">-   "title": p.Title,</span>
+<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a><span class="gi">+   "title": name,</span>
+<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a><span class="w"> </span>}); err != nil {
+<a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a><span class="w"> </span>   return
+<a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>model.Update doesn't write title, since p.Title already holds the new value: pass name to it, and remove the assignment to p.Title</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="gd">-p.Title = name</span>
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="w"> </span>if err := model.Update(ctx, &amp;p, db.Values{
+<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="w"> </span>   "title": name,
+<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a><span class="w"> </span>}); err != nil {
+<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a><span class="w"> </span>   return
+<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>model.Update doesn't write title, since p.Title already holds the new value: remove the assignment to p.Title</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>The report has no fix when something between the assignment and the call reads the field, or when the function doesn't assign it.</p>
+<p>An <code>updated_at</code> that the model holds is reported only when it is the call's one value, since <code>model.Update</code> writes it once it writes another. A nil is reported for a field that holds one. But the framework finds two nil values of <code>*time.Time</code> different, so <code>p.PublishedAt = nil</code> and then <code>"published_at": p.PublishedAt</code> does write <code>NULL</code>. An untyped <code>nil</code> as the value writes nothing.</p>
+<h4 id="a-model-that-a-request-is-read-into">A model that a request is read into<a class="headerlink" href="#a-model-that-a-request-is-read-into" title="Permanent link">&para;</a></h4>
+<p>A request sets each field that JSON shows. That includes the ID: <code>model.Create</code> stores the one that it is given, and <code>model.Save</code>, <code>model.Update</code>, and <code>model.Delete</code> write the row that has it. So a client can take an ID that the database gives to a later row, or change a row that the handler never loaded or authorized.</p>
+<p>The client can also set the other columns, such as <code>is_admin</code> or <code>user_id</code>. Laravel's documentation says never to validate a request into a model. The analyzer reports only the ID, since a form may be meant to have the others.</p>
+<p>Read the request into a struct that has only the fields that it may set. When the model has a <code>Rules</code> or an <code>Authorize</code> method that <code>r.Validate</code> runs, the struct needs it too. There is no fix in the report of a filled or loaded model with such a method: on a new struct, an <code>Authorize</code> that refuses a locked post would find no post locked. Call it on the model before you copy the fields. <code>r.ValidateInto</code> and <code>r.BindInto</code> empty each field that the request leaves out, the ID too, in a model as in a struct. <code>r.JSONInto</code> keeps them, so fill its struct from the model first.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="gi">+type StorePost struct {</span>
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="gi">+   Title string `json:"title"`</span>
+<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="gi">+}</span>
+<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a><span class="gi">+</span>
+<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a><span class="w"> </span>func Store(r *web.Request) *web.Response {
+<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a><span class="gd">-   post, err := r.Validate[Post]()</span>
+<a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a><span class="gi">+   form, err := r.Validate[StorePost]()</span>
+<a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a><span class="w"> </span>   }
+<a id="__codelineno-35-11" name="__codelineno-35-11" href="#__codelineno-35-11"></a><span class="gi">+   post := Post{Title: form.Title}</span>
+<a id="__codelineno-35-12" name="__codelineno-35-12" href="#__codelineno-35-12"></a><span class="w"> </span>   err = model.Create(r, &amp;post)
+<a id="__codelineno-35-13" name="__codelineno-35-13" href="#__codelineno-35-13"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a><span class="w"> </span>   }
+<a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a>
+<a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a><span class="w"> </span>   return web.NoContent()
+<a id="__codelineno-35-18" name="__codelineno-35-18" href="#__codelineno-35-18"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>a request can choose the ID of the new requests.Post, since Validate reads "id" into it: read the request into a struct with only the fields that it may set, and copy them</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="gi">+type EditPost struct {</span>
+<a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a><span class="gi">+   Title string `json:"title"`</span>
+<a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a><span class="gi">+}</span>
+<a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a><span class="gi">+</span>
+<a id="__codelineno-36-5" name="__codelineno-36-5" href="#__codelineno-36-5"></a><span class="w"> </span>func Edit(r *web.Request) *web.Response {
+<a id="__codelineno-36-6" name="__codelineno-36-6" href="#__codelineno-36-6"></a><span class="w"> </span>   post, err := model.FromRoute[Post](r)
+<a id="__codelineno-36-7" name="__codelineno-36-7" href="#__codelineno-36-7"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-36-8" name="__codelineno-36-8" href="#__codelineno-36-8"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-36-9" name="__codelineno-36-9" href="#__codelineno-36-9"></a><span class="w"> </span>   }
+<a id="__codelineno-36-10" name="__codelineno-36-10" href="#__codelineno-36-10"></a><span class="gd">-   err = r.ValidateInto(&amp;post)</span>
+<a id="__codelineno-36-11" name="__codelineno-36-11" href="#__codelineno-36-11"></a><span class="gi">+   form, err := r.Validate[EditPost]()</span>
+<a id="__codelineno-36-12" name="__codelineno-36-12" href="#__codelineno-36-12"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-36-13" name="__codelineno-36-13" href="#__codelineno-36-13"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-36-14" name="__codelineno-36-14" href="#__codelineno-36-14"></a><span class="w"> </span>   }
+<a id="__codelineno-36-15" name="__codelineno-36-15" href="#__codelineno-36-15"></a><span class="gi">+   post.Title = form.Title</span>
+<a id="__codelineno-36-16" name="__codelineno-36-16" href="#__codelineno-36-16"></a><span class="w"> </span>   err = model.Save(r, &amp;post)
+<a id="__codelineno-36-17" name="__codelineno-36-17" href="#__codelineno-36-17"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-36-18" name="__codelineno-36-18" href="#__codelineno-36-18"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-36-19" name="__codelineno-36-19" href="#__codelineno-36-19"></a><span class="w"> </span>   }
+<a id="__codelineno-36-20" name="__codelineno-36-20" href="#__codelineno-36-20"></a>
+<a id="__codelineno-36-21" name="__codelineno-36-21" href="#__codelineno-36-21"></a><span class="w"> </span>   return web.NoContent()
+<a id="__codelineno-36-22" name="__codelineno-36-22" href="#__codelineno-36-22"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>a request can overwrite any requests.Post, since ValidateInto reads "id" into the one that model.Save writes: read the request into a struct with only the fields that it may set, and copy them</code></td>
+</tr>
+</tbody>
+</table>
+
+<h4 id="a-field-that-updating-sets">A field that <code>Updating</code> sets<a class="headerlink" href="#a-field-that-updating-sets" title="Permanent link">&para;</a></h4>
+<p><code>model.Update</code> and <code>model.Save</code> run the <code>Updating</code> hook, and then write <code>values</code>. A field that the hook sets on the model is in no value, so the row keeps what it had, while the model in memory holds the new one. <code>Creating</code> does write its fields, and so does <code>updating</code> in Laravel for PHP.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="w"> </span>type Article struct {
+<a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a><span class="w"> </span>   ID    int64
+<a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a><span class="w"> </span>   Title string
+<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a><span class="w"> </span>   Slug  string
+<a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a><span class="w"> </span>}
+<a id="__codelineno-37-6" name="__codelineno-37-6" href="#__codelineno-37-6"></a>
+<a id="__codelineno-37-7" name="__codelineno-37-7" href="#__codelineno-37-7"></a><span class="w"> </span>func (a *Article) Updating(
+<a id="__codelineno-37-8" name="__codelineno-37-8" href="#__codelineno-37-8"></a><span class="w"> </span>   ctx context.Context,
+<a id="__codelineno-37-9" name="__codelineno-37-9" href="#__codelineno-37-9"></a><span class="w"> </span>   values db.Values,
+<a id="__codelineno-37-10" name="__codelineno-37-10" href="#__codelineno-37-10"></a><span class="w"> </span>) error {
+<a id="__codelineno-37-11" name="__codelineno-37-11" href="#__codelineno-37-11"></a><span class="gd">-   a.Slug = slug(a.Title)</span>
+<a id="__codelineno-37-12" name="__codelineno-37-12" href="#__codelineno-37-12"></a><span class="gi">+   if title, ok := values["title"].(string); ok {</span>
+<a id="__codelineno-37-13" name="__codelineno-37-13" href="#__codelineno-37-13"></a><span class="gi">+       values["slug"] = slug(title)</span>
+<a id="__codelineno-37-14" name="__codelineno-37-14" href="#__codelineno-37-14"></a><span class="gi">+   }</span>
+<a id="__codelineno-37-15" name="__codelineno-37-15" href="#__codelineno-37-15"></a><span class="w"> </span>   return nil
+<a id="__codelineno-37-16" name="__codelineno-37-16" href="#__codelineno-37-16"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>this slug is never written, since an update writes what is in values, not the model: set values["slug"]</code></td>
+</tr>
+</tbody>
+</table>
+
+<p>Read the new title from <code>values["title"]</code>, as above. In <code>model.Update</code>, the model holds the fields from before the update, so <code>slug(a.Title)</code> gives the slug of the old title.</p>
+<p>There is no report when the field may be written, or is set for other code: when the hook names the column as a key of <code>values</code>, or reads the field, or gives the model or <code>values</code> to anything, or has a key of <code>values</code> that isn't a constant, or when the package calls the method itself. Neither has a field that is no column, the <code>ID</code>, or <code>UpdatedAt</code>, to which the framework writes its own time.</p>
+<h4 id="a-delete-that-isnt-soft">A delete that isn't soft<a class="headerlink" href="#a-delete-that-isnt-soft" title="Permanent link">&para;</a></h4>
+<p>Laravel Go has no soft deletes. <code>table.SoftDeletes()</code> makes a <code>deleted_at</code> column, and nothing in the framework uses it. <code>model.Delete</code>, <code>model.Destroy</code>, and the <code>Delete</code> of a query remove the rows, also of a model with a <code>DeletedAt</code> field.</p>
+<p>The analyzer reports such a delete when no package of the program sets <code>deleted_at</code>. An application that sets it has soft deletes of its own, and may remove rows on purpose.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="w"> </span>func Destroy(r *web.Request) *web.Response {
+<a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a><span class="w"> </span>   post, err := Live().FromRoute(r)
+<a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a><span class="w"> </span>   }
+<a id="__codelineno-38-6" name="__codelineno-38-6" href="#__codelineno-38-6"></a><span class="gd">-   err = model.Delete(r, &amp;post)</span>
+<a id="__codelineno-38-7" name="__codelineno-38-7" href="#__codelineno-38-7"></a><span class="gi">+   err = model.Update(r, &amp;post, db.Values{</span>
+<a id="__codelineno-38-8" name="__codelineno-38-8" href="#__codelineno-38-8"></a><span class="gi">+       "deleted_at": date.Now(r),</span>
+<a id="__codelineno-38-9" name="__codelineno-38-9" href="#__codelineno-38-9"></a><span class="gi">+   })</span>
+<a id="__codelineno-38-10" name="__codelineno-38-10" href="#__codelineno-38-10"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-38-11" name="__codelineno-38-11" href="#__codelineno-38-11"></a><span class="w"> </span>       return web.Fail(err)
+<a id="__codelineno-38-12" name="__codelineno-38-12" href="#__codelineno-38-12"></a><span class="w"> </span>   }
+<a id="__codelineno-38-13" name="__codelineno-38-13" href="#__codelineno-38-13"></a>
+<a id="__codelineno-38-14" name="__codelineno-38-14" href="#__codelineno-38-14"></a><span class="w"> </span>   return web.NoContent()
+<a id="__codelineno-38-15" name="__codelineno-38-15" href="#__codelineno-38-15"></a><span class="w"> </span>}
+<a id="__codelineno-38-16" name="__codelineno-38-16" href="#__codelineno-38-16"></a>
+<a id="__codelineno-38-17" name="__codelineno-38-17" href="#__codelineno-38-17"></a><span class="w"> </span>func Live() *model.Builder[Post] {
+<a id="__codelineno-38-18" name="__codelineno-38-18" href="#__codelineno-38-18"></a><span class="w"> </span>   return model.Query[Post]().
+<a id="__codelineno-38-19" name="__codelineno-38-19" href="#__codelineno-38-19"></a><span class="w"> </span>       WhereNull("deleted_at")
+<a id="__codelineno-38-20" name="__codelineno-38-20" href="#__codelineno-38-20"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>model.Delete removes the rows of main.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at</code></td>
+</tr>
+</tbody>
+</table>
+
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The report names no fix, since an update alone isn't one. Each query of the model then has to leave the deleted rows out, as <code>Live</code> does here. A query that doesn't still finds them: a deleted user can log in, and a deleted post is on the page.</p>
+</div>
+<p>When the rows are to go, drop the <code>deleted_at</code> column, or give the function a name that says so, such as <code>ForceDelete</code> or <code>PurgePosts</code>.</p>
+<p>The delete is mostly in another package than <code>main</code>. Then the report is at the <code>main</code> function, since only the program has every package, and names each place, as in <code>model.Delete at app/handlers/posts/posts.go:42 removes the rows of models.Post for good</code>.</p>
+<h4 id="a-value-that-a-request-omitted">A value that a request omitted<a class="headerlink" href="#a-value-that-a-request-omitted" title="Permanent link">&para;</a></h4>
+<p><code>model.Update</code>, and the <code>Update</code> and <code>UpdateFrom</code> of a query, leave out a <code>validation.Sometimes</code> that the request didn't send. Its <code>Value</code> is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the <code>Sometimes</code> itself. A form that both <code>PATCH</code> and <code>PUT</code> use has the report too, since an omitted field is zero for both. When <code>PUT</code> is to replace the whole row, give it a form of its own, without <code>Sometimes</code>, and keep this one for <code>PATCH</code>.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="w"> </span>type Changes struct {
+<a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a><span class="w"> </span>   Title validation.Sometimes[string] `json:"title"`
+<a id="__codelineno-39-3" name="__codelineno-39-3" href="#__codelineno-39-3"></a><span class="w"> </span>}
+<a id="__codelineno-39-4" name="__codelineno-39-4" href="#__codelineno-39-4"></a>
+<a id="__codelineno-39-5" name="__codelineno-39-5" href="#__codelineno-39-5"></a><span class="w"> </span>func rename(r *web.Request, post *Post) error {
+<a id="__codelineno-39-6" name="__codelineno-39-6" href="#__codelineno-39-6"></a><span class="w"> </span>   form, err := r.Validate[Changes]()
+<a id="__codelineno-39-7" name="__codelineno-39-7" href="#__codelineno-39-7"></a><span class="w"> </span>   if err != nil {
+<a id="__codelineno-39-8" name="__codelineno-39-8" href="#__codelineno-39-8"></a><span class="w"> </span>       return err
+<a id="__codelineno-39-9" name="__codelineno-39-9" href="#__codelineno-39-9"></a><span class="w"> </span>   }
+<a id="__codelineno-39-10" name="__codelineno-39-10" href="#__codelineno-39-10"></a>
+<a id="__codelineno-39-11" name="__codelineno-39-11" href="#__codelineno-39-11"></a><span class="gd">-   return model.Update(r, post, db.Values{"title": form.Title.Value})</span>
+<a id="__codelineno-39-12" name="__codelineno-39-12" href="#__codelineno-39-12"></a><span class="gi">+   return model.Update(r, post, db.Values{"title": form.Title})</span>
+<a id="__codelineno-39-13" name="__codelineno-39-13" href="#__codelineno-39-13"></a><span class="w"> </span>}
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>model.Update sets title to a zero value for a request without one, since form.Title.Value is a zero value then: pass form.Title</code></td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="when-it-stays-silent">When it stays silent<a class="headerlink" href="#when-it-stays-silent" title="Permanent link">&para;</a></h2>
+<p>A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">User</span><span class="p">]().</span><span class="nx">With</span><span class="p">(</span><span class="nx">name</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The name isn't a constant</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Load</span><span class="p">[</span><span class="nx">T</span><span class="w"> </span><span class="kt">any</span><span class="p">]()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a><span class="w">    </span><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">T</span><span class="p">]().</span><span class="nx">With</span><span class="p">(</span><span class="s">"posts"</span><span class="p">)</span>
+<a id="__codelineno-41-3" name="__codelineno-41-3" href="#__codelineno-41-3"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td><code>T</code> is a type parameter, so the model depends on the caller</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">Box</span><span class="p">[</span><span class="kt">int</span><span class="p">]]().</span>
+<a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a><span class="w">    </span><span class="nx">Where</span><span class="p">(</span><span class="s">"boxes.nme"</span><span class="p">,</span><span class="w"> </span><span class="s">"="</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The model is an instance of a generic type, which the analyzers don't read</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Search</span><span class="p">[</span><span class="nx">F</span><span class="w"> </span><span class="kt">any</span><span class="p">](</span><span class="nx">filter</span><span class="w"> </span><span class="nx">F</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="w">    </span><span class="kd">type</span><span class="w"> </span><span class="nx">row</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">ID</span><span class="w"> </span><span class="kt">int64</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="w">    </span><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">row</span><span class="p">]().</span>
+<a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="w">        </span><span class="nx">Where</span><span class="p">(</span><span class="s">"nmae"</span><span class="p">,</span><span class="w"> </span><span class="s">"="</span><span class="p">,</span><span class="w"> </span><span class="nx">filter</span><span class="p">)</span>
+<a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The model is declared in a generic function, so its name in the framework's message holds the type arguments, as in <code>row[int]</code>. One declared in any other function is checked</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">User</span><span class="p">]().</span>
+<a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a><span class="w">    </span><span class="nx">Where</span><span class="p">(</span><span class="s">"posts.whatever"</span><span class="p">,</span><span class="w"> </span><span class="s">"="</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The column is another table's. The framework leaves those to the database</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">Land</span><span class="p">)</span><span class="w"> </span><span class="nx">TableName</span><span class="p">()</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">tableFromConfig</span><span class="p">()</span>
+<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The table isn't a constant, so a column qualified with a table can't be told from another table's. A <code>TableName</code> that returns a constant is read, from any package</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">Broken</span><span class="p">]().</span><span class="nx">With</span><span class="p">(</span><span class="s">"posts"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td><code>Broken</code>'s tags are wrong, so the framework panics on the tags first. <code>modeltag</code> reports them where they are declared</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="nx">shops</span><span class="p">.</span><span class="nx">For</span><span class="p">(</span><span class="nx">Nokey</span><span class="p">{},</span><span class="w"> </span><span class="s">"owner"</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td><code>Shop</code>'s owner is a <code>Nokey</code>, which has no ID. The framework panics on <code>Nokey</code> past the checks the analyzers make, as <code>Relate</code> does for <code>Has</code> on a relationship to it</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="nx">userRoles</span><span class="p">.</span><span class="nx">AttachTo</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td><code>UserRole</code> holds a join row, so <code>Create</code> panics on it before it makes the <code>AttachTo</code></td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Related</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="o">&amp;</span><span class="nx">u</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>Without a name, the framework picks the relationship that holds <code>Post</code>, which the analyzers don't mirror yet</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Query</span><span class="p">[</span><span class="nx">User</span><span class="p">]().</span>
+<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a><span class="w">    </span><span class="nx">WhereEqIf</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="s">"nmae"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The <code>If</code> methods check the column only when the condition, known at run time, is true</td>
+</tr>
+</tbody>
+</table>
+
+<p><code>modelwrite</code> leaves these cases alone too, though some of them go wrong:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Edits</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a><span class="w">    </span><span class="nx">Title</span><span class="w"> </span><span class="nx">validation</span><span class="p">.</span><span class="nx">Sometimes</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`json:"title"`</span>
+<a id="__codelineno-51-3" name="__codelineno-51-3" href="#__codelineno-51-3"></a><span class="p">}</span>
+<a id="__codelineno-51-4" name="__codelineno-51-4" href="#__codelineno-51-4"></a>
+<a id="__codelineno-51-5" name="__codelineno-51-5" href="#__codelineno-51-5"></a><span class="kd">func</span><span class="w"> </span><span class="nx">retitle</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="w"> </span><span class="o">*</span><span class="nx">Post</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a><span class="w">    </span><span class="nx">form</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Validate</span><span class="p">[</span><span class="nx">Edits</span><span class="p">]()</span>
+<a id="__codelineno-51-7" name="__codelineno-51-7" href="#__codelineno-51-7"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">.</span><span class="nx">Present</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-51-8" name="__codelineno-51-8" href="#__codelineno-51-8"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<a id="__codelineno-51-9" name="__codelineno-51-9" href="#__codelineno-51-9"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-51-10" name="__codelineno-51-10" href="#__codelineno-51-10"></a>
+<a id="__codelineno-51-11" name="__codelineno-51-11" href="#__codelineno-51-11"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">model</span><span class="p">.</span><span class="nx">Update</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">,</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">Values</span><span class="p">{</span><span class="s">"title"</span><span class="p">:</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">Title</span><span class="p">.</span><span class="nx">Value</span><span class="p">})</span>
+<a id="__codelineno-51-12" name="__codelineno-51-12" href="#__codelineno-51-12"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The function asks whether the request had the field. So may a method of the form, or of a struct in it, in any package: one that uses the field or gives the form to a function. A <code>Rules</code> method that only gives the field to <code>rule.Field</code> doesn't count, since an omitted <code>Sometimes</code> runs no rule. It stays silent too for a <code>Sometimes</code> of a <code>bool</code>, a slice, a map, or an array or a struct of these alone, or of a pointer to one, since a browser sends nothing for a checkbox that isn't checked, when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="nx">p</span><span class="p">.</span><span class="nx">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">name</span>
+<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a><span class="nx">values</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">Values</span><span class="p">{</span><span class="s">"title"</span><span class="p">:</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">Title</span><span class="p">}</span>
+<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Update</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">values</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The values are in a variable. The update writes nothing all the same</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="nx">p</span><span class="p">.</span><span class="nx">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">name</span>
+<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a><span class="nx">model</span><span class="p">.</span><span class="nx">Update</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">Values</span><span class="p">{</span><span class="s">"votes"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">})</span>
+</code></pre></div>
+
+</td>
+<td>The title isn't saved, but a program may set a field only to show it</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">Import</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Response</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a><span class="w">    </span><span class="nx">post</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Validate</span><span class="p">[</span><span class="nx">Post</span><span class="p">]()</span>
+<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-54-4" name="__codelineno-54-4" href="#__codelineno-54-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Fail</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-54-5" name="__codelineno-54-5" href="#__codelineno-54-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a><span class="w">    </span><span class="nx">post</span><span class="p">.</span><span class="nx">ID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+<a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">model</span><span class="p">.</span><span class="nx">Create</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">post</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Fail</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-54-10" name="__codelineno-54-10" href="#__codelineno-54-10"></a>
+<a id="__codelineno-54-11" name="__codelineno-54-11" href="#__codelineno-54-11"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">NoContent</span><span class="p">()</span>
+<a id="__codelineno-54-12" name="__codelineno-54-12" href="#__codelineno-54-12"></a><span class="p">}</span>
+</code></pre></div>
+
+</td>
+<td>The function sets or reads the ID itself. The request can still set every other field</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="nx">db</span><span class="p">.</span><span class="nx">Table</span><span class="p">(</span><span class="s">"posts"</span><span class="p">).</span><span class="nx">WhereEq</span><span class="p">(</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="nx">Delete</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>A query without a model removes rows in Laravel for PHP too</td>
+</tr>
+</tbody>
+</table>
+
+<p>Nor does it report anything when one of these is true:</p>
+<ul>
+<li>The model has an <code>Updating</code> hook, which may add the column to the update, or a <code>Creating</code> or <code>Deleting</code> hook, which may set the ID or keep a copy of the row.</li>
+<li>The ID that <code>model.Create</code> stores isn't a number. A client may make a UUID on purpose.</li>
+<li>A rule of the model names its ID, as <code>rule.Field(&amp;p.ID, rule.Prohibited)</code> does, and <code>r.Validate</code> runs it, or the model has an <code>UnmarshalJSON</code> of its own.</li>
+<li>The function compares the models with <code>model.Is</code> before the write.</li>
+<li>The function that deletes names <code>deleted_at</code> or <code>DeletedAt</code> itself, or its name says that the rows go, such as <code>Purge</code> or <code>Prune</code>.</li>
+<li>The code is in a test.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>These reports are wrong, and need a <code>//nolint:laravelgolint</code> in golangci-lint:</p>
+<ul>
+<li>An import whose clients are meant to choose the number of an ID, or a request whose ID a middleware refuses.</li>
+<li>A delete, when something else than the Go code of this program sets <code>deleted_at</code>: a trigger in a <code>.sql</code> file, or another program on the same database, such as a second command of the module. Also when the column is left over, or when a listener for <code>model.Deleted</code> keeps a copy.</li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../auth/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Authentication and authorization">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Authentication and authorization
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../database/" class="md-footer__link md-footer__link--next" aria-label="Next: Database">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Database
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.expand", "navigation.top", "navigation.footer", "content.code.copy", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
