@@ -2450,7 +2450,7 @@
 </table>
 
 <p>A file of a test has no report: it may take a lock wrongly to see what happens. Nor has a lock in a field, or one that another function is given too.</p>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/locked.go"><code>locked.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/unsure.go"><code>unsure.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.6.x/testdata/infra/locked/locked.go"><code>locked.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.6.x/testdata/infra/locked/unsure.go"><code>unsure.go</code></a>.</p>
 <h3 id="silent-cases-of-redisclient">Silent cases of <code>redisclient</code><a class="headerlink" href="#silent-cases-of-redisclient" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2482,7 +2482,7 @@
 
 <p>A package that calls <code>Add</code> or <code>Remove</code> of <code>redis.Manager(ctx)</code> anywhere has no report, and neither has one that imports such a package, itself or through others: <code>Add</code> leaves a replaced client open, so closing it is right. A file of a test has no report: it may close a client to make its commands fail. Nor has the <code>main</code> function of a program, which ends right after. A client in a field or a package variable has none, and neither has one of a registry that <code>redis.New</code> makes.</p>
 <p>One right <code>Close</code> still has a report: that of a replaced client in a package that doesn't import the one that calls <code>Add</code>. It is rare, since the client must be taken before the <code>Add</code> and closed after it, and the two packages can keep that order only through <code>main</code>, or through a function or an interface that one of them is given. Close the client in the package that replaces it, or silence the line. With golangci-lint, a <code>//nolint:laravelgolint</code> on it works.</p>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/closed/closed.go"><code>closed.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/swapped/freed/freed.go"><code>freed.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.6.x/testdata/infra/closed/closed.go"><code>closed.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.6.x/testdata/infra/swapped/freed/freed.go"><code>freed.go</code></a>.</p>
 
 
 
