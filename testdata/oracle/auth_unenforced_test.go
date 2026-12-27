@@ -134,7 +134,9 @@ func TestACheckedLoginConfirmsThePassword(t *testing.T) {
 		if _, err := db.Exec(client.Context(), "insert into members (id, email, password, banned) values (1, 'ann@example.com', ?, 0)", hashed); err != nil {
 			t.Fatal(err)
 		}
-		for password, right := range map[string]bool{"wrong": false, "secret": true} {
+		// The wrong password is tried after the right one too, whose session the client keeps.
+		for _, password := range []string{"wrong", "secret", "wrong"} {
+			right := password == "secret"
 			unenforced.Done = false
 			client.GetJSON("/login?email=ann@example.com&password=" + password)
 			if unenforced.Done != right || (confirmed == nil) != right {
