@@ -12,12 +12,20 @@ import (
 // A Waits streams its durations.
 type Waits = iter.Seq2[time.Duration, error]
 
+// A Range has the fields of the struct that it embeds.
+type Range struct {
+	Typed
+	Places int
+}
+
 func forward[T any](v T) *web.Response { return web.JSON(v) }
 
 // Unsure are responses that may be written, or whose mistake isn't read.
 func Unsure(r *web.Request, value any, waits Waits, data []byte, stats chan *Stats) {
 	_ = forward(Stats{})
 	_ = web.JSON(value)
+	// The key names a field of the embedded struct.
+	_ = web.JSON(Range{By: named{took: time.Second}, Places: 1})
 	_ = web.JSON(<-stats)
 	_ = web.StreamJSON(one(value))
 	_ = web.StreamJSON[time.Duration](waits) // want `every stream of time\.Duration fails, since`
@@ -95,3 +103,7 @@ func mapped(events iter.Seq[web.Event]) iter.Seq[web.Event] {
 		}
 	}
 }
+
+type named struct{ took time.Duration }
+
+func (named) Name() string { return "" }
