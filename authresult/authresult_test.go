@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, authresult.Analyzer, "example.com/app/auth/unenforced")
+	analysistest.Run(t, dir, authresult.Analyzer, "example.com/app/auth/unenforced", "example.com/app/auth/scopeless")
 }

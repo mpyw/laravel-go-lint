@@ -18,6 +18,9 @@ import (
 // rule.
 var dateMessage = regexp.MustCompile(`^(The .* field must be (a valid date|a date (after|before|equal to) .*)\.|The .* field must match the format .*\.|Wrong\.)$`)
 
+// comparedMessage is that of a rule that compares dates alone.
+var comparedMessage = regexp.MustCompile(`^The .* field must be a date (after|before) .*\.$`)
+
 // TestADateRuleFailsOnAnotherKindOfDate runs each case of package dated against
 // the framework, with a request that has a good value for every field. The
 // reports are in our words, since the framework's don't tell why the rule fails.
@@ -30,7 +33,7 @@ func TestADateRuleFailsOnAnotherKindOfDate(t *testing.T) {
 	const asks = "asks for the clock"
 	for group, cases := range map[string][]dated.Case{
 		"Rules": dated.Rules, "Fields": dated.Fields, "Limits": dated.Limits, "Elements": dated.Elements,
-		"Texts": dated.Texts, "Direct": dated.Direct, "Skipped": dated.Skipped, "Today": dated.Today,
+		"Texts": dated.Texts, "Layouts": dated.Layouts, "Direct": dated.Direct, "Skipped": dated.Skipped, "Today": dated.Today,
 	} {
 		if len(cases) == 0 {
 			t.Errorf("%s has no cases", group)
@@ -47,7 +50,12 @@ func TestADateRuleFailsOnAnotherKindOfDate(t *testing.T) {
 				}
 				r := httptest.NewRequest("POST", "/", strings.NewReader(dated.Body))
 				r.Header.Set("Content-Type", "application/json")
-				got := outcome(dateMessage, func() (validation.Errors, error) { return c(web.NewRequest(r)) })
+				message := dateMessage
+				if group == "Layouts" {
+					// The text must match its layout.
+					message = comparedMessage
+				}
+				got := outcome(message, func() (validation.Errors, error) { return c(web.NewRequest(r)) })
 				if strings.Contains(got, "date.Now needs the application's context") {
 					got = asks
 				}

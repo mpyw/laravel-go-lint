@@ -8,7 +8,7 @@ The guards and the user providers that a program sets up are checked too: a colu
 | --- | --- |
 | [`modelcolumn`](#modelcolumn) | A column that `auth.ModelUsers` reads and the user model lacks, such as the one that a `Username` names |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
-| [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
+| [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone, and a [check of scopes that names none](#a-check-of-scopes-that-names-none) |
 | [`authconfig`](#authconfig) | Two guards or two providers where one is left, a provider that can't store a [verification](#a-provider-that-cant-store-a-verification), a social provider that [`laravel.New` refuses](#a-social-provider-that-laravel-refuses), and a login with one that [nothing registers](#a-login-with-a-provider-that-nothing-registers) |
 | [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 | [`cryptconfig`](#cryptconfig) | A constant setting of `hash` or `crypt` that fails on each run, such as a key of the wrong length |
@@ -561,6 +561,50 @@ These functions are read:
 An ability that is checked only for what it does itself, such as writing an audit log, is reported too: the check still refuses nobody.
 
 The report names no fix when a `return` at that place wouldn't stop the code that the check is for: in a function literal without a result, and after `go` and `defer`.
+
+#### A check of scopes that names none
+
+`auth.RequireScopes` asks for each scope that it names, so without a name it asks for none. `auth.RequireAnyScope` asks for one of those that it names, so without a name nothing passes, not even a token with every scope. In the examples, `route` is a `*routing.Router`, and `orders` is a handler.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func routes(route *routing.Router) {
+-	route.Get("/orders", orders).Middleware(auth.RequireScopes())
++	route.Get("/orders", orders).Middleware(
++		auth.RequireScopes("orders:read"),
++	)
+ }
+```
+
+</td>
+<td>⚠️ <code>auth.RequireScopes() refuses no token, since it names no scope: name the scopes that a token needs</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func routes(route *routing.Router) {
+-	route.Get("/orders", orders).Middleware(auth.RequireAnyScope())
++	route.Get("/orders", orders).Middleware(
++		auth.RequireAnyScope("orders:read", "orders:write"),
++	)
+ }
+```
+
+</td>
+<td>❌ <code>auth.RequireAnyScope() refuses everyone, since it names no scope: name the scopes, any of which is enough</code></td>
+</tr>
+</tbody>
+</table>
+
+When the route only needs a logged-in user, use `auth.Authenticate{}` instead.
 
 ### authconfig
 
@@ -1140,10 +1184,22 @@ func log(r *web.Request) *web.Response {
 </td>
 <td>The code reads the error and goes on, which may be what it is for</td>
 </tr>
+<tr>
+<td>
+
+```go
+func routes(route *routing.Router) {
+	route.Get("/orders", orders).Without(auth.RequireScopes())
+}
+```
+
+</td>
+<td><code>Without</code> compares types, so a check without a scope stands for each one</td>
+</tr>
 </tbody>
 </table>
 
-A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go).
+A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. `auth.WithScopes("orders:*")` isn't reported: it grants that name alone, and no `orders:read`, but the application may check for that very name. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go), and in [`scopeless.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/scopeless/scopeless.go) for scopes.
 
 ### Silent cases of `authconfig`
 

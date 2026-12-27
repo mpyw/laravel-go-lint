@@ -381,6 +381,91 @@ var Texts = []Case{
 	},
 }
 
+// noted is a form of a text alone, and of a day to compare it with.
+type noted struct {
+	At    string
+	Until date.Date
+}
+
+// Layouts are rules of one text that a rule.DateFormat passes. The other rules read it by the
+// layouts of that one.
+var Layouts = []Case{
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "10:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("15:04"), rule.After(starts))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a time of day with a date\.Date$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "10:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.Before(started), rule.DateFormat("15:04", "15:04:05"))) // want `^rule\.Before on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a time of day with a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "03/01/2026"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("02/01/2006"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a day with a time\.Time: write date\.Of\(started\), the day in its time zone$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.Date, rule.DateFormat("2006-01-02"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a day with a time\.Time: write date\.Of\(started\), the day in its time zone$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03T10:00+01:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02T15:04Z07:00"), rule.After(starts))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a moment with a date\.Date: use rule\.AfterOrEqual with starts\.AddDays\(1\)\.In\(loc\), the midnight that ends the day$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03T10:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02T15:04"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a date and time without an offset with a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01"), rule.AfterOrEqual(starts))) // want `^rule\.AfterOrEqual on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare text without a whole date with a date\.Date$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "Sat, 03 Jan 2026 10:00:00 UTC"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat(time.RFC1123), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare the name of a time zone with a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "10:00 +0100"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("15:04 -0700"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare an offset without a whole date with a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "10:00", Until: starts}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("15:04"), rule.Before(&f.Until))) // want `^rule\.Before on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a time of day with Until, a date\.Date$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "10:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("15:04"), rule.AfterToday)) // want `^rule\.AfterToday on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a time of day with a day$`
+	},
+	// The texts are of two kinds, so what makes one comparable doesn't help the other.
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "10:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("15:04", "2006-01-02", "02/01/2006"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a time of day or a day with a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02", "15:04"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a day or a time of day with a time\.Time$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "03/01/2026"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02", "02/01/2006"), rule.After(started))) // want `^rule\.After on dated\.noted\.At fails for every value that rule\.DateFormat passes, since it can't compare a day with a time\.Time: write date\.Of\(started\), the day in its time zone$`
+	},
+	// The rules agree, or one of the layouts does.
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "03/01/2026"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("02/01/2006"), rule.After(date.Of(started))))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03T10:00+01:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02T15:04Z07:00"), rule.AfterOrEqual(starts.AddDays(1).In(time.UTC))))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("15:04", "2006-01-02"), rule.After(starts)))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03T10:00:00Z"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02T15:04:05Z"), rule.After(started)))
+	},
+}
+
 // Elements are lists of dates, and the rules of their elements.
 var Elements = []Case{
 	func(r *web.Request) (validation.Errors, error) {
@@ -555,6 +640,11 @@ var Today = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		var f trip
 		return sent(r.ValidateInto(&f, rule.Field(&f.Stops, rule.Each(rule.TodayOrBefore))))
+	},
+	// Today's date is compared with one that has a time and no offset too.
+	func(r *web.Request) (validation.Errors, error) {
+		f := noted{At: "2026-01-03T10:00"}
+		return validation.Validate(r.Context(), &f, rule.Field(&f.At, rule.DateFormat("2006-01-02T15:04"), rule.AfterToday))
 	},
 }
 

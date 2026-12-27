@@ -1208,6 +1208,28 @@ A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are fille
 </td>
 <td>❌ <code>rule.After on struct { EndsOn string }.EndsOn fails for every value that rule.Date passes, since it can't compare a day with a time.Time: write date.Of(time.Now()), the day in its time zone</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ type StoreShift struct {
+-	Day      string
+-	StartsAt string
++	StartsAt time.Time
+ }
+
+ var form StoreShift
+ validation.For(&form,
+-	rule.Field(&form.Day, rule.Date),
+-	rule.Field(&form.StartsAt,
+-		rule.DateFormat("15:04"), rule.After(date.Today(r))),
++	rule.Field(&form.StartsAt, rule.After(time.Now())),
+ )
+```
+
+</td>
+<td>❌ <code>rule.After on requests.StoreShift.StartsAt fails for every value that rule.DateFormat passes, since it can't compare a time of day with a date.Date</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -1215,9 +1237,9 @@ The report is in the linter's own words, at the rule. To compare a day with a mo
 
 | Question | Answer |
 | --- | --- |
-| Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. The nine read it by the layouts of the field's own `rule.DateFormat` too, which may give a date and time without an offset, or a time of day. A comparison fails when the two sides aren't of one kind, and the analyzer reads no kind from a layout. A pointer or a `validation.Sometimes` counts as the type inside |
+| Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. The nine read it by the layouts of the field's own `rule.DateFormat` too, which may give a date and time without an offset, or a time of day. A comparison fails when the two sides aren't of one kind. A pointer or a `validation.Sometimes` counts as the type inside |
 | What of a type of your own | `type Stamp time.Time`, or a struct that embeds a `time.Time`, is another type. No date rule reads it |
-| Which comparisons are reported | One of a `date.Date` with a `time.Time`, whether the rule is given a field or a value, and one with a field that never holds a date, such as an `int`. A `string` beside a `rule.Date` is a day, and one beside a `rule.DateTime` a moment, so `rule.Date` and `rule.DateTime` on one field are reported too. The rules on today's date compare the day of both kinds |
+| Which comparisons are reported | One of a `date.Date` with a `time.Time`, whether the rule is given a field or a value, and one with a field that never holds a date, such as an `int`. A `string` beside a `rule.Date` is a day, and one beside a `rule.DateTime` a moment, so `rule.Date` and `rule.DateTime` on one field are reported too. Beside a `rule.DateFormat`, the layouts say what the text is: `02/01/2006` gives a day, a date and time with an offset gives a moment, and a time of day, a month, or a date and time without an offset can't be compared with a `date.Date` or a `time.Time` at all. With layouts of several kinds, as in `rule.DateFormat("15:04", "2006-01-02")`, the report names no fix, since none is right for each. Two `string` fields can have such texts, so a comparison of those isn't reported. The rules on today's date compare the day of both kinds |
 | How to compare a `time.Time` field with a day `d` | By a midnight. For the day itself to pass or fail as a whole, the rule must fit: `rule.AfterOrEqual(d.In(zone))` for from `d` on, `rule.AfterOrEqual(d.AddDays(1).In(zone))` for after `d`, `rule.Before(d.In(zone))` for before `d`, and `rule.Before(d.AddDays(1).In(zone))` for until the end of `d`. For the day `d` alone, give the first and the last of these |
 | What a field without a value does | The framework doesn't check one that is missing, null, or blank |
 | Whether a `date.Date` or a `time.Time` needs `rule.Date` or `rule.DateTime` | No. The framework refuses any other text before the rules run |
@@ -2089,6 +2111,21 @@ validation.For(&form, rule.Field(&form.Code, KnownCode{}))
 
 </td>
 <td>The <code>Bail</code> of <code>KnownCode</code> has a pointer receiver, so validation doesn't find it, and checks the code. With a pointer, it would never run the check.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ StartsAt, EndsAt string }
+validation.For(&form,
+	rule.Field(&form.StartsAt, rule.DateFormat("15:04")),
+	rule.Field(&form.EndsAt,
+		rule.DateFormat("15:04"), rule.After(&form.StartsAt)),
+)
+```
+
+</td>
+<td>The rule reads both fields by the layout, and compares two times of day. Nor is a rule reported when one of the layouts gives a date that it can compare, or isn't a constant.</td>
 </tr>
 </tbody>
 </table>

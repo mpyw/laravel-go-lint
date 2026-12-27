@@ -19,6 +19,7 @@ type rare struct {
 	LeavesAt time.Time
 	Extra    any
 	Text     string
+	Other    string
 	Items    []any
 	Loop     looped
 	Boxes    []shared.Page[struct{ ID int }]
@@ -63,9 +64,19 @@ func Unsure(f *rare) []validation.Rules {
 		validation.For(f, rule.Field(&f.StartsOn, rule.After(&f.Extra))),
 		validation.For(f, rule.Field(&f.StartsOn, rule.After(some))),
 		given(f, started),
-		// The rule that settles the kind of date is on a condition, or reads other layouts.
+		// The rule that settles the kind of date is on a condition.
 		validation.For(f, rule.Field(&f.Text, rule.When(true, rule.Date), rule.After(started))),
-		validation.For(f, rule.Field(&f.Text, rule.Date, rule.DateFormat("2006-01-02"), rule.After(started))),
+		// A layout isn't a constant, is none, or gives a text that the rules read without it.
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("15:04", f.Text), rule.After(started))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat(), rule.After(started))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("Y-m-d", "15:04"), rule.After(started))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("2006-01-15"), rule.After(started))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("2006-01-02T15:04:05Z"), rule.After(started))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("2006-13"), rule.After(started))),
+		// What the rule compares it with isn't known, or may have the same layouts.
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("15:04"), rule.After(some))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("15:04"), rule.After(&f.Other))),
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("15:04"), rule.Date)),
 		// The rule isn't written in the call.
 		validation.For(f, rule.Field(&f.LeavesAt, isDate)),
 		validation.For(f, rule.Field(&f.StartsOn, after(&f.LeavesAt))),

@@ -3,12 +3,12 @@ a date rule on a field that isn't known is read
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/rules/date.go b/internal/validation/rules/date.go
-index 77629557..f786216a 100644
+index d93fef9..b502204 100644
 --- a/internal/validation/rules/date.go
 +++ b/internal/validation/rules/date.go
-@@ -52,7 +52,7 @@ var (
+@@ -55,7 +55,7 @@ var (
  //declscope:shared // rules.go calls it for each rule
- func (c *check) date(name string, e ast.Expr, field, limit *form.Field, beside string) {
+ func (c *check) date(name string, e ast.Expr, field, limit *form.Field, beside dateTexts) {
  	rule, ok := dateRules[name]
 -	if !ok || field == nil {
 +	if !ok {

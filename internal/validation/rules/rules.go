@@ -59,6 +59,8 @@ var targets = map[string]int{
 // another field, which validation.For looks up as it does the field's own
 // (validation/for.go:105). TestComparisonsAreTheFrameworks reads the
 // framework's source for them.
+//
+//declscope:shared // date.go asks whether a rule compares its field with another
 var comparisons = map[string]bool{
 	"After":         true,
 	"AfterOrEqual":  true,
@@ -228,7 +230,7 @@ func (c *check) pointer(e ast.Expr, movable bool) *form.Field {
 // panics at the first mistake. Each of the others is one that it panics on
 // once that is fixed.
 func (c *check) rules(list []ast.Expr, field *form.Field) {
-	beside := c.dateKind(list)
+	beside := c.dateText(list)
 	for _, e := range list {
 		switch name, call := c.built(e); name {
 		case "When":
