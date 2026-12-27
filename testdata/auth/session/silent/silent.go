@@ -111,6 +111,7 @@ func providers() { use(laravel.Users[Guest]) }
 func handle(r *web.Request) *web.Response {
 	_ = auth.Attempt(r, "a", "secret", false)
 	_ = auth.Logout(r)
+	_ = auth.ConfirmTwoFactor(r, "123456")
 	keep(auth.Validate[Admin](r, "a", "secret"))
 	keep(auth.Validate[Guest](r, "a", "secret"))
 	keep(auth.Validate[Member](r, "a", "secret"))
@@ -130,3 +131,8 @@ func main() {
 	_, _, _, _, _ = guards, handlers, made, nothing, providers
 	laravel.Run(options())
 }
+
+// named only names a guard, and makes none.
+var named *auth.Session[Admin]
+
+var _ = named

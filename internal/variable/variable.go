@@ -1,15 +1,17 @@
 // Package variable tells whether a function may change a variable that a check
-// takes for the value it started with, and whether a constant has a name that code may
-// compare.
+// takes for the value it started with, what that value is, and whether a constant has a name
+// that code may compare.
 package variable
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/ast/inspector"
 )
 
 // Changed reports whether code, such as a function's body, assigns v, assigns
@@ -62,6 +64,18 @@ func Literal(e ast.Expr) bool {
 	return !named
 }
 
+// Text returns the constant string that e is. An empty one counts only when it is written
+// out: code compares a named one with "" before it uses it.
+func Text(info *types.Info, e ast.Expr) (string, bool) {
+	value := info.Types[e].Value
+	if value == nil || value.Kind() != constant.String {
+		return "", false
+	}
+	text := constant.StringVal(value)
+
+	return text, text != "" || Literal(e)
+}
+
 // Seen reports whether the name of v, written at pos, stands for v.
 func Seen(pass *analysis.Pass, v *types.Var, pos token.Pos) bool {
 	_, seen := pass.Pkg.Scope().Innermost(pos).LookupParent(v.Name(), pos)
@@ -76,4 +90,47 @@ func Names(pass *analysis.Pass, code ast.Node, id *ast.Ident, pos token.Pos) boo
 	v := pass.TypesInfo.Defs[id].(*types.Var)
 
 	return Seen(pass, v, pos) && !Changed(pass.TypesInfo, code, v)
+}
+
+// Start returns the value that the local variable named by id is declared with, or nil for one
+// that starts as the zero value of its type. It reports false when the variable is declared in
+// another way, such as a parameter, or when the function that declares it uses it for anything
+// but to select what keeps allows. in is a node of that function.
+func Start(info *types.Info, in inspector.Cursor, id *ast.Ident, keeps func(*types.Selection) bool) (value ast.Expr, ok bool) {
+	v, ok := info.Uses[id].(*types.Var)
+	if !ok || v.Parent() == nil || v.Parent() == v.Pkg().Scope() {
+		return nil, false
+	}
+	// The outermost function around the name declares the variable, or holds the one that
+	// does.
+	function := in
+	for enclosing := range in.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+		function = enclosing
+	}
+	declared := false
+	for c := range function.Preorder((*ast.Ident)(nil)) {
+		other := c.Node().(*ast.Ident)
+		switch {
+		case info.Defs[other] == v:
+			_, i := c.ParentEdge()
+			switch parent := c.Parent().Node().(type) {
+			case *ast.AssignStmt:
+				if len(parent.Lhs) == len(parent.Rhs) {
+					value, declared = parent.Rhs[i], true
+				}
+			case *ast.ValueSpec:
+				if len(parent.Names) == len(parent.Values) {
+					value = parent.Values[i]
+				}
+				declared = value != nil || len(parent.Values) == 0
+			}
+		case info.Uses[other] == v:
+			selector, ok := c.Parent().Node().(*ast.SelectorExpr)
+			if !ok || !keeps(info.Selections[selector]) {
+				return nil, false
+			}
+		}
+	}
+
+	return value, declared
 }

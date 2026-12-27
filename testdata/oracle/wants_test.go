@@ -58,7 +58,7 @@ var unrun = map[string][]string{
 	"another case loses the same column":                                         {"json/hidden.Handle"},
 	"a package registers its routes":                                             {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                                                        {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":                                            {"infra/closed/daemon.main", "route/signed/signer.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "auth/guards/aliased.main", "auth/session/ownapp.main", "auth/social/added.Own", "auth/session/ownapp.routes", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main", "web/unrun/publisher.note"},
+	"no package can import a command":                                            {"infra/closed/daemon.main", "route/signed/signer.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "app/untrustedcommand.main", "auth/guards/aliased.main", "auth/session/ownapp.main", "auth/social/added.Own", "auth/session/ownapp.routes", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main", "web/unrun/publisher.note"},
 	"no package can import a test":                                               {"app/ignored.Aliases", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":                                          {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":                                        {"infra/unitless.given"},
@@ -68,6 +68,7 @@ var unrun = map[string][]string{
 		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Unattempted", "auth/unenforced.Visited",
 	},
 	"its report is at a method or a field, or at the first of the calls that share it": {
+		"auth/enrolling.Member",
 		"queue/wholemodel.Embedding", "queue/wholemodel.Onboard", "queue/wholemodel.Remind",
 		"validation/distinct.Rules",
 		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Return", "validation/naming.Shipment", "validation/naming.Table",
@@ -139,7 +140,7 @@ func commandWants(t *testing.T, folder string, starts []int) map[int][]*regexp.R
 	}
 	wants := map[int][]*regexp.Regexp{}
 	for _, want := range wantsAt(t, file, line) {
-		at := regexp.MustCompile(`\.go:(\d+)`).FindStringSubmatch(want.String())
+		at := regexp.MustCompile(`\.go:(\d+)`).FindStringSubmatch(want.String() + hintOf[want])
 		if at == nil {
 			t.Fatalf("the want %s names no line", want)
 		}

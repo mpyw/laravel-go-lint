@@ -62,7 +62,8 @@ Some analyzers use other words:
 | `authconfig`, on two guards of one stack | The framework takes the later guard without a message. When the application sets `Tokens` or `StatefulAPI`, the boot stops, and the report has its words |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `authconfig`, on a login with a provider that nothing registers | The framework answers 404, without a message |
-| `middlewarestack` | The framework runs both middleware, without a message |
+| `authconfig`, on two-factor methods of a pointer | The framework logs the user in without a code and without a message, and has an error only for a user who turns two-factor authentication on |
+| `middlewarestack`, on a second middleware | The framework runs both middleware, without a message |
 | `corsorigin` | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
 | `storagepath`, on an upload under its visitor's name | The framework overwrites the file, without a message |
@@ -132,6 +133,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A link that `workflow` reports | Answer 403 a second later |
 | A guard that `authconfig` says a later one replaces | Not be there when the logged-in user is read as its type, or stop the boot with the words of the report |
 | A login that `authconfig` reports | Answer 404 on an application that has the registered providers |
+| A user type that `authconfig` reports for its two-factor methods | Log in without a code though it has credentials, and fail to turn two-factor authentication on |
 | A body that `mailbody` reports | Be left out of the email that is sent |
 | A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, a message to Slack mentions its channel, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
@@ -209,6 +211,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Writes of a request](../testdata/app/writing) | The oracle serves a request with each case with a report. The next request must see the write. |
 | [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. Three texts without a report must print as they are meant to. |
 | [Middleware beside a default one](../testdata/app/loosened) | The oracle sends a request to an application with each case. One with a report must answer as without the setting, and must work as the report says to write it. The reports are in package `main`, so a test runs whole programs as `go vet` does. |
+| [Settings that stop the boot](../testdata/oracle/middleware_untrusted_test.go) | `laravel.New` gets each application of [`untrusted.go`](../testdata/app/untrusted/untrusted.go). One with a report must fail with its words, and each of `Clean` must start. |
 | [Controls](../mutants) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
@@ -223,7 +226,9 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 
 The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
-It runs each route of [`scopeless.go`](../testdata/auth/scopeless/scopeless.go) with tokens of every scope, of one, and of none.
+It runs each route of [`scopeless.go`](../testdata/auth/scopeless/scopeless.go) with tokens of every scope, of one, and of none. It runs each case of [`revoked.go`](../testdata/auth/revoked/revoked.go) with the ID of a token that is there, which must stay.
+
+[The oracle of two-factor authentication](../testdata/oracle/auth_two_factor_test.go) logs each user type of [`enrolling.go`](../testdata/auth/enrolling/enrolling.go) in, with credentials and without. One with a report must get in without a code. It confirms the setup of each program such as [`uncolumned`](../testdata/auth/session/uncolumned/uncolumned.go) with a right code, which must fail with the words of its report.
 
 [The oracle of a program's guards](../testdata/oracle/auth_setup_test.go) builds an application for each case. Each call of [`misspelled`](../testdata/auth/session/misspelled/misspelled.go), [`unmailed`](../testdata/auth/session/unmailed/unmailed.go), [`unkeyed`](../testdata/auth/session/unkeyed/unkeyed.go), [`provided`](../testdata/auth/session/provided/provided.go), and [`named`](../testdata/auth/session/named/named.go) is made through a route of its program, and must panic with the words of the report. A member of `named` must log in once the program has the provider that the hints ask for. Each request to [`mistaken`](../testdata/auth/skeleton/mistaken/bootstrap/app.go), an application as `laravel new` lays one out, must fail with the words of its report, and none to [`right`](../testdata/auth/skeleton/right/bootstrap/app.go) may fail. [A test](../authconfig/skeleton_test.go) runs the auth analyzers together on both, and [another](../internal/auth/setup/setup_test.go) runs them as `go vet` does. The guards of [`stacks`](../testdata/auth/guards/stacks/stacks.go) with a report must leave no guard of the type that it names. `laravel.New` gets each list of [`providers`](../testdata/auth/guards/providers/providers.go), and a user of each type of [`verify`](../testdata/auth/guards/verify/verify.go) follows a verification link.
 
