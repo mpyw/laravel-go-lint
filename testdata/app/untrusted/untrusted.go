@@ -198,9 +198,10 @@ var proxies = []string{"load-balancer"}
 // Start gives an application the options that another function takes from a variable.
 func Start() { laravel.Run(chosen()) }
 
-func chosen() laravel.Options { return behindBalancer }
+func chosen() laravel.Options { return Balanced }
 
-var behindBalancer = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+// Balanced is what untrustedstart starts.
+var Balanced = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 	m.TrustedProxies = []string{"balancer"}
 }}
 

@@ -34,6 +34,10 @@ func TestASettingThatStopsTheBoot(t *testing.T) {
 			t.Errorf("the application of line %d gives %q, not %v", starts[i], got, all)
 		}
 	}
+	_, line := startOf(untrusted.Balanced.Middleware)
+	if all, got := commandWants(t, "app/untrustedstart", []int{line})[line], boot(t, untrusted.Balanced); len(all) != 1 || matching(all, got) == nil {
+		t.Errorf("the application of untrustedstart gives %q, not %v", got, all)
+	}
 	for i, c := range untrusted.Clean {
 		if got := boot(t, c); got != "" {
 			t.Errorf("clean case %d gives %q", i, got)
