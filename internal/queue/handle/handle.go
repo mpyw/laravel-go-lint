@@ -17,7 +17,7 @@ import (
 // Run reports each dispatch of a value without a Handle method. The framework
 // has two messages, and which one it gives depends on laravel.Options.Jobs. A
 // type that isn't in it fails each dispatch, with words that say to add the type
-// (definitionOf, queue/queue.go:685). When it is there, laravel.New fails (define,
+// (definitionOf, queue/queue.go:688). When it is there, laravel.New fails (define,
 // queue/job.go:368), or each dispatch does when the type is a callback
 // (encode, queue/queue.go:642). A report says what is true of all three.
 func Run(pass *analysis.Pass, jobs []dispatch.Value) {

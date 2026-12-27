@@ -444,8 +444,8 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 //     a factory, whose ID it doesn't read.
 //   - HasWith: AttachWith on a new(M) returns requireID's error.
 //   - Attach and AttachWith, at Create: joinOf runs requireID on the M
-//     that Create inserted (model/attach.go:585), then reads the
-//     relationship's model (:455), which panics with its Problem or on its
+//     that Create inserted (model/attach.go:588), then reads the
+//     relationship's model (:458), which panics with its Problem or on its
 //     tag. What follows returns its errors. Create leaves a zero key out of
 //     the insert (model/write.go:262-263), and generates one only for the
 //     standard library's uuid.UUID or a string tagged db:",uuid" or

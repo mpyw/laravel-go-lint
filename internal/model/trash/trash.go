@@ -1,6 +1,6 @@
 // Package trash reports the models with a deleted_at column that a program deletes with
 // go.laravel.com/model, when nothing in the program sets that column. Line numbers are
-// those of go.laravel.com v0.6.0.
+// those of go.laravel.com v0.7.0.
 //
 // Laravel for PHP has soft deletes: a model that uses them sets deleted_at when it is
 // deleted. Laravel Go only makes the column (SoftDeletes, db/schema_blueprint.go:432).

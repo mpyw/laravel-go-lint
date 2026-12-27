@@ -7,7 +7,7 @@ diff --git a/internal/event/pattern/pattern.go b/internal/event/pattern/pattern.
 +++ b/internal/event/pattern/pattern.go
 @@ -177,7 +177,7 @@
  // isChannelName reports whether the framework takes name as that of a public channel
- // (broadcast.Channel.Validate, broadcast/broadcast.go:141).
+ // (broadcast.Channel.Validate, broadcast/broadcast.go:142).
  func isChannelName(name string) bool {
 -	return name != "" && len(name) <= 200 && !strings.ContainsFunc(name, func(r rune) bool {
 +	return name != "" && len(name) < 200 && !strings.ContainsFunc(name, func(r rune) bool {

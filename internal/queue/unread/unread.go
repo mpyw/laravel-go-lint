@@ -1,6 +1,6 @@
 // Package unread reports the options of a job that only matter to one that runs again,
 // when the options allow a single try. The framework says nothing. Line numbers are
-// those of go.laravel.com v0.6.0.
+// those of go.laravel.com v0.7.0.
 //
 // A worker asks the job for its options once in each run (options, queue/worker.go:120).
 // On the first error, it fails a job with a single try for good (outOfRetries, :259)

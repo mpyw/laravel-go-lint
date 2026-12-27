@@ -1384,11 +1384,9 @@ var (
 	ctx     context.Context
 	q, id   string
 	support ai.Definition[string]
-	refund  ai.FunctionTool[input]
 	lookup  ai.Tool
-	trim    ai.StepStartHookFn
 	owner   ai.Owner
-	_       = []any{ctx, q, id, support, refund, lookup, trim, owner, numeric.Parse}
+	_       = []any{ctx, q, id, support, lookup, owner, numeric.Parse}
 )
 `
 

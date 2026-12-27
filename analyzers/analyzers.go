@@ -9,7 +9,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/aischema"
 	"github.com/mpyw/laravel-go-lint/appcontext"
 	"github.com/mpyw/laravel-go-lint/authconfig"
-	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
@@ -110,7 +109,6 @@ var All = []*analysis.Analyzer{
 	middlewarestack.Analyzer,
 	corsorigin.Analyzer,
 	authresult.Analyzer,
-	authlookup.Analyzer,
 	authconfig.Analyzer,
 	userpassword.Analyzer,
 	cryptconfig.Analyzer,

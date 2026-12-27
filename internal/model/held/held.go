@@ -1,14 +1,14 @@
 // Package held reports the values that model.Update leaves as they are in the database,
 // since the model that it is given holds them already. The framework says nothing. Line
-// numbers are those of go.laravel.com v0.6.0.
+// numbers are those of go.laravel.com v0.7.0.
 //
 // Update drops each value that its field of the model equals (model/write.go:320, dirty
-// and holds, model/events.go:65-117). It returns no error, runs no hook, and dispatches no
+// and holds, model/events.go:65-121). It returns no error, runs no hook, and dispatches no
 // event when none is left. So a value that the program put into the field before is never
 // written: post.Title = t, then model.Update(ctx, &post, db.Values{"title": post.Title}).
 //
 // It writes a value that shares memory with the field, such as the same pointer, slice, or
-// map (sharesMemory, :122). It writes the updated_at that it is given when it writes any
+// map (sharesMemory, :126). It writes the updated_at that it is given when it writes any
 // other value (model/write.go:325).
 package held
 
@@ -27,7 +27,6 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/testfile"
-	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
 const (
@@ -110,9 +109,8 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 				continue
 			}
 		}
-		// Two nil values share nothing, but those of a *time.Time aren't equal
-		// (model/events.go:111). An untyped nil is compared before that (:86).
-		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil() && !typename.Is(columns[i].Field.Type(), "*time.Time")
+		// Two nil values are equal, and share nothing.
+		none := pass.TypesInfo.Types[value].IsNil() || pass.TypesInfo.Types[assigned].IsNil()
 		if mayShare(columns[i].Field.Type()) && !none && !copied {
 			continue
 		}

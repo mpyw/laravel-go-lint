@@ -51,7 +51,7 @@ var readers = map[string]reader{
 	"(*go.laravel.com/routing.Channels).Presence":   {"Channels.Presence[%s] panics on every subscription", "declare the callback's second parameter as a pointer to", ", and check there that this user may join"},
 }
 
-// authenticatable is auth.Authenticatable (auth/users.go:269), which a package that
+// authenticatable is auth.Authenticatable (auth/users.go:276), which a package that
 // reads the user of a web.Request needn't import.
 var authenticatable = func() *types.Interface {
 	text := types.NewTuple(types.NewParam(token.NoPos, nil, "", types.Typ[types.String]))

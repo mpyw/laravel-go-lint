@@ -1,6 +1,6 @@
 // Package ended finds the functions that fail when the context that they are
 // given has ended, or its transaction has, since they run a query or an HTTP
-// request with it. Line numbers are those of go.laravel.com v0.6.0.
+// request with it. Line numbers are those of go.laravel.com v0.7.0.
 package ended
 
 import (
@@ -28,7 +28,7 @@ const (
 // A Need is a parameter of a function that must be a live context, or a request
 // with one. Call is the framework's function that fails when it isn't, such as
 // model.Create. Joins says that a query runs on the connection of the context, so
-// that it fails when the transaction of the context has ended (db/tx.go:275).
+// that it fails when the transaction of the context has ended (db/tx.go:291).
 type Need struct {
 	Param int
 	Call  string
@@ -218,7 +218,7 @@ func (f *Functions) Given(call *ast.CallExpr) (given []Given) {
 
 // joins reports whether call, of a function for which runs is true, runs its query
 // on the connection of its context. One that has a receiver may have a connection
-// of its own: a *db.DB, a query that On gives one (db/query.go:181), and one whose
+// of its own: a *db.DB, a query that On gives one (db/query.go:183), and one whose
 // start isn't in the call.
 func (f *Functions) joins(fn *types.Func, call *ast.CallExpr) bool {
 	switch {

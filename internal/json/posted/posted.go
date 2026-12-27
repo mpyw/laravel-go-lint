@@ -1,6 +1,6 @@
 // Package posted reports the bodies that go.laravel.com/httpclient can't send as
 // JSON: the client keeps the error, and returns it for each request (JSON,
-// httpclient/client.go:308 of go.laravel.com v0.6.0). The server's answer is another
+// httpclient/client.go:308 of go.laravel.com v0.7.0). The server's answer is another
 // matter: what decodes it reads JSON that the program doesn't write.
 package posted
 

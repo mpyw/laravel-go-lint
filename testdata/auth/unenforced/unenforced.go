@@ -568,24 +568,24 @@ var Strangers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			urls.Verify(r, r.URL) // want `^urls\.Verify refuses nobody here, since its error is dropped: return web\.Abort\(403\) when its error isn't nil$`
+			urls.Verify(r, r.URL) // want `^urls\.Verify refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
 			return done()
 		},
 		func(r *web.Request) *web.Response {
 			if err := urls.Verify(r, r.URL); err != nil {
-				return web.Abort(403)
+				return web.Fail(err)
 			}
 			return done()
 		},
 	},
 	{
 		func(r *web.Request) *web.Response {
-			(&urls.Generator{Key: "key"}).Verify(r.URL) // want `^Generator\.Verify refuses nobody here, since its error is dropped: return web\.Abort\(403\) when its error isn't nil$`
+			(&urls.Generator{Key: "key"}).Verify(r.URL) // want `^Generator\.Verify refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
 			return done()
 		},
 		func(r *web.Request) *web.Response {
 			if err := (&urls.Generator{Key: "key"}).Verify(r.URL); err != nil {
-				return web.Abort(403)
+				return web.Fail(err)
 			}
 			return done()
 		},
@@ -634,13 +634,13 @@ var Strangers = []Case[Handler]{
 var Links = []Case[Failing]{
 	{
 		func(ctx context.Context) error {
-			urls.Verify(ctx, &url.URL{Path: "/invoice"}) // want `^urls\.Verify refuses nobody here, since its error is dropped: return web\.Errorf\(403, "Invalid signature\."\) when its error isn't nil$`
+			urls.Verify(ctx, &url.URL{Path: "/invoice"}) // want `^urls\.Verify refuses nobody here, since its error is dropped: return its error when it isn't nil$`
 			done()
 			return nil
 		},
 		func(ctx context.Context) error {
 			if err := urls.Verify(ctx, &url.URL{Path: "/invoice"}); err != nil {
-				return web.Errorf(403, "Invalid signature.")
+				return err
 			}
 			done()
 			return nil

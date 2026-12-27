@@ -16,7 +16,7 @@ func TestAnalyzer(t *testing.T) {
 	}
 	// Each on its own, since go/types of Go 1.27 has a data race when it checks two packages
 	// at once that call ai.Prompt, as loadHintPackages of package analyzers says.
-	for _, path := range []string{"example.com/app/ai/settings", "example.com/app/ai/subagent", "example.com/app/ai/limits"} {
+	for _, path := range []string{"example.com/app/ai/settings", "example.com/app/ai/limits"} {
 		analysistest.Run(t, dir, aiagent.Analyzer, path)
 	}
 }

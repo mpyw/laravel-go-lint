@@ -1,7 +1,7 @@
 // Package placeholder reports a text of go.laravel.com/lang with a placeholder that no
 // name fills, while a name that is given fills nothing. The framework leaves such a
-// placeholder as written (internal/translations/replace.go:50). Line numbers are those of
-// go.laravel.com v0.6.0.
+// placeholder as written (internal/translations/replace.go:49). Line numbers are those of
+// go.laravel.com v0.7.0.
 //
 // lang.Get fills the placeholders of the translation of the text, or of the text itself
 // when the language has no translation. So a report needs the text to be wrong, and no
@@ -136,7 +136,7 @@ func compare(texts, names []string, own string) (unused, left []string) {
 }
 
 // placeholders returns the names after each colon of text, as replace reads them
-// (internal/translations/replace.go:35).
+// (internal/translations/replace.go:34).
 func placeholders(text string) []string {
 	var out []string
 	for {
@@ -161,7 +161,7 @@ func named(c byte) bool {
 }
 
 // filled reports whether name fills placeholder: as it is written, with its first letter
-// in capitals, or all in capitals (internal/translations/replace.go:69).
+// in capitals, or all in capitals (internal/translations/replace.go:68).
 func filled(placeholder, name string) bool {
 	_, size := utf8.DecodeRuneInString(name)
 

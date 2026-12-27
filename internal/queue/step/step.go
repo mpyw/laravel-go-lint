@@ -1,6 +1,6 @@
 // Package step reports the calls of workflow.CurrentStep that are given the run in place
 // of the context of a step. They panic in the worker, each time that the run gets there.
-// Line numbers are those of go.laravel.com v0.6.0.
+// Line numbers are those of go.laravel.com v0.7.0.
 package step
 
 import (

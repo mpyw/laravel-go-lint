@@ -7,7 +7,7 @@
 // (internal/dot/struct.go:17-36, web/bind.go:644-659), and of the tags of a form the
 // framework reads json and transform alone. A call of web.Request.Validate checks the rules
 // that it is given, or else those of the Rules methods (validation/structs.go). Line
-// numbers are those of go.laravel.com v0.6.0.
+// numbers are those of go.laravel.com v0.7.0.
 package untagged
 
 import (

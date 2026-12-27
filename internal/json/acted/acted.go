@@ -3,7 +3,7 @@
 // JSON (encode, slack/action.go:405), which the check of the message refuses when it
 // fails (slack/check.go:136), and the job of a click decodes it into the type that the
 // application lists (decode, slack/action.go:205). Line numbers are those of
-// go.laravel.com v0.6.0.
+// go.laravel.com v0.7.0.
 package acted
 
 import (

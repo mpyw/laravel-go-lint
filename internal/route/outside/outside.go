@@ -4,7 +4,7 @@
 // and Domain give a derived router and leave the first as it was
 // (routing/router.go:250-291), and Group only calls the function with it
 // (:346-348). So the route has none of them. Line numbers are those of
-// go.laravel.com v0.6.0.
+// go.laravel.com v0.7.0.
 package outside
 
 import (

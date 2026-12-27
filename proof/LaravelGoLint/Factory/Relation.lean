@@ -7,7 +7,7 @@ import LaravelGoLint.Model.Tag
 
 `go.laravel.com/factory`'s `Factory[M]` has methods that find a
 relationship of M by the name they are given, then call model functions
-on a `new(M)` with it (`factory/factory.go` of v0.6.0). The name is the
+on a `new(M)` with it (`factory/factory.go` of v0.7.0). The name is the
 last argument, except AttachTo's. Without one, the framework picks the
 relationship by the types, which this file doesn't model: the analyzer
 stays silent there. The finding is `hooks.FactoryRelation`
@@ -292,7 +292,7 @@ inductive Msg where
   | through (m : Nat) (n : String) (intermediate : Nat) (hop : String)
   /-- Relate's on another model (`model/associate.go:102-105`). -/
   | wrongModel (m : Nat) (n : String) (want got : Nat)
-  /-- `joinOf`'s (`model/attach.go:582-584`). -/
+  /-- `joinOf`'s (`model/attach.go:585-587`). -/
   | notJoined (v : Via) (m : Nat) (n : String) (k : Kind)
   deriving DecidableEq, Repr
 

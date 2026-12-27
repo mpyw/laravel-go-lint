@@ -6,7 +6,7 @@
 // routing.In without values, with which the application boots, and no route answers.
 // The framework goes on as if the route weren't there, so a fallback, a public file, or a
 // route of another domain may answer (routing/table.go:370-405).
-// Line numbers are those of go.laravel.com v0.6.0.
+// Line numbers are those of go.laravel.com v0.7.0.
 //
 // The Where of a router isn't read. It applies to the routes that have the
 // parameter, and leaves the others alone (routing/constraint.go:95-98).

@@ -1,7 +1,7 @@
 // Package dateformat defines an analyzer that reports a date that is formatted by a
 // layout that Go finds no date or time in, such as due.Format("Y-m-d"), the format of
 // PHP. date.Date.Format gives the layout to time.Time.Format (date/civil.go:60),
-// which writes it as it is. Line numbers are those of go.laravel.com v0.6.0.
+// which writes it as it is. Line numbers are those of go.laravel.com v0.7.0.
 //
 // It reads a constant layout only. time.Time.Format is the standard library's, and a
 // package that imports the framework may format times that have nothing to do with it.

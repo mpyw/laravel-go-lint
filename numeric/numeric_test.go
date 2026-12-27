@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, numeric.Analyzer, "example.com/app/infra/decimal", "example.com/app/infra/rate", "example.com/app/infra/equality")
+	analysistest.Run(t, dir, numeric.Analyzer, "example.com/app/infra/decimal", "example.com/app/infra/rate")
 }

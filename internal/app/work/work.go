@@ -1,6 +1,6 @@
 // Package work reports work that runs later, with a context that is over by then,
 // in place of the context that the work is given. Line numbers are those of
-// go.laravel.com v0.6.0.
+// go.laravel.com v0.7.0.
 //
 // The kernel cancels a request's context as soon as its handler has answered
 // (web/kernel.go:173), and net/http does too. The work's own context keeps the
@@ -11,7 +11,7 @@
 // the query always fails.
 //
 // Work that a transaction's callback starts with its context waits for the commit
-// (db/tx.go:338), and the transaction has ended by then (:326). So a query of the
+// (db/tx.go:358), and the transaction has ended by then (:346). So a query of the
 // work with that context always fails. The same holds of a function that runs when
 // the request or the job finishes, as that of laravel.OnFinish does, or when the
 // response is made or sent, as that of web.Stream: the function around it has
@@ -95,7 +95,7 @@ var takers = map[string]taker{
 }
 
 // errTransactionEnded is the framework's error of a query on a transaction that has
-// ended (db/tx.go:272).
+// ended (db/tx.go:288).
 const errTransactionEnded = "the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"
 
 // Run reports each use of a context that is over in work that is a function
@@ -759,7 +759,7 @@ func (c *check) cancel(start token.Pos, when lapsing) {
 }
 
 // canceled is the report on a call that is given a context of c.made, or "". The framework
-// looks at the transaction of one first (db/tx.go:275). Where the cache may run the function
+// looks at the transaction of one first (db/tx.go:291). Where the cache may run the function
 // at once, in a transaction, dbtransaction reports one of another context.
 func (c *check) canceled(own *ast.Field, given ended.Given) string {
 	if tx := c.source(given.Arg); given.Joins && slices.Contains(c.over, tx) {

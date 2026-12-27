@@ -17,7 +17,7 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
 ## Overview
 
 > [!IMPORTANT]
-> The analyzers mirror `go.laravel.com` `v0.6.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
+> The analyzers mirror `go.laravel.com` `v0.7.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
 
 For example, `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
 
@@ -160,14 +160,17 @@ Use the release whose minor version is that of your `go.laravel.com`:
 
 | laravel-go-lint | `go.laravel.com` |
 | --- | --- |
+| `v0.7.x` | `v0.7` |
 | `v0.6.x` | `v0.6` |
 | `v0.5.x` | `v0.5` |
 | `v0.4.x` | `v0.4` |
 | `v0.3.x` | `v0.3` |
 
+With another minor version, `laravelgolint` says so on its first line, and names the release to use.
+
 A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is for the newest framework version that laravel-go-lint supports.
 
-The newest two minor versions get fixes of false reports. New checks go into the newest one only.
+The newest minor version gets the fixes and the new checks. An older one gets a fix only when somebody asks for it in an [issue](https://github.com/mpyw/laravel-go-lint/issues).
 
 > [!NOTE]
 > This is how releases are numbered today, not a promise. Both projects are before v1.0, and the scheme may change, for example when a change here needs a minor version of its own. The release notes will say so.
@@ -214,7 +217,6 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
-| | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
 | | [`authconfig`](docs/auth.md#authconfig) | Guards and providers set up twice or wrongly, and social logins that nothing registers |
 | | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
 | | [`cryptconfig`](docs/auth.md#cryptconfig) | Constant hash rounds, cipher names, and keys that fail on each run |
@@ -244,7 +246,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | --- | --- | --- |
 | [Dates and durations](docs/dates.md) | [`dateformat`](docs/dates.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
 | | [`durationunit`](docs/dates.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
-| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
+| [Numbers](docs/numbers.md) | [`numeric`](docs/numbers.md#numeric) | Constant texts that aren't a decimal number |
 | [Localization](docs/localization.md) | [`translation`](docs/localization.md#translation) | Translated texts that show a placeholder such as `:name` |
 
 ### Logging and tracing
@@ -274,7 +276,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
 | [HTTP client](docs/http-client.md) | [`httpresult`](docs/http-client.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
-| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that are never stored or are undone, and sub-agents that answer nothing |
+| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that are never stored or are undone |
 | | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
 
 ### Events and messages

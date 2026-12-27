@@ -175,7 +175,7 @@ func paired(pattern string) bool {
 }
 
 // isChannelName reports whether the framework takes name as that of a public channel
-// (broadcast.Channel.Validate, broadcast/broadcast.go:141).
+// (broadcast.Channel.Validate, broadcast/broadcast.go:142).
 func isChannelName(name string) bool {
 	return name != "" && len(name) <= 200 && !strings.ContainsFunc(name, func(r rune) bool {
 		return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && !strings.ContainsRune("_-=@,.;", r)

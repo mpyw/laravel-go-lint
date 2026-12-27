@@ -1,6 +1,6 @@
 // Package held reports a session value that is read as a type that the session never
 // holds. The framework says nothing: the assertion gives a zero value, or the comparison
-// is false. Line numbers are those of go.laravel.com v0.6.0.
+// is false. Line numbers are those of go.laravel.com v0.7.0.
 //
 // Each function that puts a value in a session keeps what JSON reads back of it
 // (jsonCopy, session/session.go:228), and a stored session is read from JSON. So Get

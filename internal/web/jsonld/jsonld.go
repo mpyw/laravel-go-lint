@@ -1,6 +1,6 @@
 // Package jsonld reports the JSON-LD schemas of a head of go.laravel.com/head that the
 // framework refuses each time that the page renders: one with an empty @type, and one with
-// an empty value. Line numbers are those of go.laravel.com v0.6.0.
+// an empty value. Line numbers are those of go.laravel.com v0.7.0.
 package jsonld
 
 import (

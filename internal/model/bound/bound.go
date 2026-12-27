@@ -1,6 +1,6 @@
 // Package bound reports a request that is read into a model which the program then writes,
 // so that the request chooses the model's ID. The framework says nothing. Line numbers are
-// those of go.laravel.com v0.6.0.
+// those of go.laravel.com v0.7.0.
 //
 // A request sets each field that JSON shows (web/bind.go:49, web/body.go:104).
 // model.Create stores an ID that isn't zero (model/write.go:262), and Save, Update, and

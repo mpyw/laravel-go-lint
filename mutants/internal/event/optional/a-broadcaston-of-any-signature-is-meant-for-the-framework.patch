@@ -7,7 +7,7 @@ diff --git a/internal/event/optional/optional.go b/internal/event/optional/optio
 +++ b/internal/event/optional/optional.go
 @@ -40,7 +40,7 @@
  
- // broadcasts makes an event one that is broadcast (broadcast/broadcast.go:177).
+ // broadcasts makes an event one that is broadcast (broadcast/broadcast.go:178).
  var broadcasts = method{"BroadcastOn", "[]" + channel, "%s is never broadcast by a dispatch", func(sig *types.Signature) bool {
 -	return returns(sig, func(t types.Type) bool { return strings.HasSuffix(typename.Of(t), channel) })
 +	return returns(sig, func(t types.Type) bool { return !typename.Is(t, "") })

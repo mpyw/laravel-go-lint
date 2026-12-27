@@ -1,13 +1,13 @@
 // Package services reports the services of an application that laravel.ServicesOf asks
 // for as another type than laravel.BuildServices keeps, so that it panics.
-// Line numbers are those of go.laravel.com v0.6.0.
+// Line numbers are those of go.laravel.com v0.7.0.
 //
 // laravel.BuildServices keeps a pointer or an interface as its function returns it, and
 // a pointer to any other value (laravel.go:819-831). ServicesOf takes the first of the
 // application's services that a type assertion to its type argument accepts (:845-850).
 // It panics for a *T when it is asked for a T or a **T, and names both types
 // (:851-860). For an interface, it is asked for a pointer to it, which was right before
-// v0.6.0, and says that there are no such services (:861).
+// v0.7.0, and says that there are no such services (:861).
 //
 // The code that asks is mostly a From function beside the type, which the
 // package that builds the services imports. So what a package asks for is a fact,

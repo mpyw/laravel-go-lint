@@ -2,7 +2,7 @@
 // can't be stored or read back: a workflow that is started, the result of a step, the
 // output of a run, and the value that a run is resumed with. The framework encodes
 // each as it is, also a workflow with a field tagged queue:"model". Line numbers are
-// those of go.laravel.com v0.6.0.
+// those of go.laravel.com v0.7.0.
 package run
 
 import (

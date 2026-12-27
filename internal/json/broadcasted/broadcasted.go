@@ -1,7 +1,7 @@
 // Package broadcasted reports the payloads and the Inertia props of broadcast events
-// that can't be written as JSON (prepare, broadcast/broadcast.go:552, :609). The
-// payload is the event itself, or what its BroadcastWith returns (:378). Line numbers
-// are those of go.laravel.com v0.6.0.
+// that can't be written as JSON (prepare, broadcast/broadcast.go:553, :610). The
+// payload is the event itself, or what its BroadcastWith returns (:379). Line numbers
+// are those of go.laravel.com v0.7.0.
 package broadcasted
 
 import (

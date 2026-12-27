@@ -1,7 +1,7 @@
 // Package binding finds the options of a console command that are lost: those that its
 // Flags method binds to a field of its receiver, when that is a copy of the command.
 // The framework calls Flags and then Run on one value (command.go:517, :230 of
-// go.laravel.com v0.6.0), so Run sees the field as it was before Flags.
+// go.laravel.com v0.7.0), so Run sees the field as it was before Flags.
 package binding
 
 import (

@@ -2,7 +2,7 @@
 // JSON leaves out for their tag json:"-", such as a password. A field that holds a model is
 // stored whole, as JSON, unless a job's field is tagged queue:"model". So in the worker the
 // column has its zero value: code that reads it gets nothing, and model.Save writes that
-// over the row's. Nothing fails. Line numbers are those of go.laravel.com v0.6.0.
+// over the row's. Nothing fails. Line numbers are those of go.laravel.com v0.7.0.
 package hidden
 
 import (
@@ -594,7 +594,7 @@ func (r *reader) kept() []use {
 	var kept []use
 	for _, u := range r.uses {
 		if saved.IsValid() && saved < u.at.Pos() {
-			// The save has read the row back into the model (update, model/write.go:901).
+			// The save has read the row back into the model (update, model/write.go:902).
 			continue
 		}
 		from := u.columns

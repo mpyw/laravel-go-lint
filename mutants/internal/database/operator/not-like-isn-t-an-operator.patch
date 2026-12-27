@@ -3,12 +3,11 @@ not like isn't an operator
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/operator/operator.go b/internal/database/operator/operator.go
-index c9a6678..670fb8d 100644
 --- a/internal/database/operator/operator.go
 +++ b/internal/database/operator/operator.go
-@@ -45,7 +45,7 @@ var places = map[string]map[string]int{
+@@ -45,7 +45,7 @@
  
- // The framework's operators and words (db/query.go:427, :435), which
+ // The framework's operators and words (db/query.go:429, :437), which
  // TestCheckIsTheFrameworks reads from its source.
 -var operators = []string{"=", "<>", "!=", "<", "<=", ">", ">=", "like", "not like"}
 +var operators = []string{"=", "<>", "!=", "<", "<=", ">", ">=", "like"}
