@@ -2,6 +2,7 @@ package builder
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -28,6 +29,14 @@ var Queries = []Case[*db.Query]{
 	{
 		func(q *db.Query) { q.WhereEqIf(true, "status", "live") }, // want "this WhereEqIf changes nothing, since it returns a new query, which is dropped: use the query it returns"
 		func(q *db.Query) *db.Query { return q.WhereEqIf(true, "status", "live") },
+	},
+	// Limit refuses no value, so nobody calls it to see whether it panics.
+	{
+		func(q *db.Query) {
+			defer func() { _ = recover() }()
+			q.Limit(5) // want "this Limit changes nothing, since it returns a new query, which is dropped: use the query it returns"
+		},
+		func(q *db.Query) *db.Query { return q.Limit(5) },
 	},
 	// The function of a group only adds to the query that it returns.
 	{
@@ -100,6 +109,14 @@ var Models = []Case[*model.Builder[Post]]{
 		func(q *model.Builder[Post]) { q.Latest("id") }, // want "this Latest changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
 		func(q *model.Builder[Post]) *model.Builder[Post] { return q.Latest("id") },
 	},
+	// Nothing recovers from the panic for a wrong column.
+	{
+		func(q *model.Builder[Post]) {
+			defer func() { _ = q }()
+			q.Latest("id") // want "this Latest changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
+		},
+		func(q *model.Builder[Post]) *model.Builder[Post] { return q.Latest("id") },
+	},
 	{
 		func(q *model.Builder[Post]) {
 			q.When(true, // want "this When changes nothing, since it returns a new builder, which is dropped: use the builder it returns"
@@ -164,6 +181,16 @@ var errSecret = errors.New("secret")
 // Answers are handlers that make a response and go on, and the same ones when they
 // return it. The refusals, such as web.Abort, are authresult's.
 var Answers = []struct{ Drop, Keep web.Handler }{
+	// JSON refuses no value, whatever gives it.
+	{
+		func(r *web.Request) *web.Response {
+			defer func() { _ = recover() }()
+			web.JSON(strings.ToUpper(r.PathValue("id"))) // want "this JSON sends nothing, since its response isn't returned: return it"
+
+			return web.Text("the secret")
+		},
+		func(r *web.Request) *web.Response { return web.JSON(strings.ToUpper(r.PathValue("id"))) },
+	},
 	{
 		func(*web.Request) *web.Response {
 			web.JSON(map[string]bool{"closed": true}) // want "this JSON sends nothing, since its response isn't returned: return it"

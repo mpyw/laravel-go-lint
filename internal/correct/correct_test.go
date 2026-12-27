@@ -194,6 +194,19 @@ func sitesOf(pkg *packages.Package) []site {
 	return sites
 }
 
+// isChained says whether a method is called on an expression, the last node of stack.
+func isChained(e ast.Expr, stack []ast.Node) bool {
+	sel, ok := stack[len(stack)-2].(*ast.SelectorExpr)
+
+	return ok && sel.X == e && len(stack) > 2 && isCall(stack[len(stack)-3])
+}
+
+func isCall(n ast.Node) bool {
+	_, ok := n.(*ast.CallExpr)
+
+	return ok
+}
+
 // evidence says whether an expression is a constant that keeps an analyzer
 // silent, so that one that hides it may report. The name in a call of the urls
 // package is: admin.home, beside a route home, shows that the router of that
@@ -271,6 +284,15 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 	if call, ok := stack[len(stack)-2].(*ast.CallExpr); ok && call.Fun == e {
 		for _, n := range stack {
 			if assign, ok := n.(*ast.AssignStmt); ok && types.ExprString(assign.Lhs[0]) == "_" {
+				return true
+			}
+		}
+	}
+	// So does a call that may refuse its value in a function that defers another, which may
+	// recover from the panic.
+	if call, ok := stack[len(stack)-2].(*ast.CallExpr); ok && call.Fun == e || isChained(e, stack) {
+		for _, n := range stack {
+			if f, ok := n.(*ast.FuncLit); ok && slices.ContainsFunc(f.Body.List, func(s ast.Stmt) bool { _, later := s.(*ast.DeferStmt); return later }) {
 				return true
 			}
 		}

@@ -56,7 +56,7 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			fn, b, ok := called(pass, call)
-			if !ok || meant(pass, call, assigned) || !quiet(pass, call, fn, b) {
+			if !ok || meant(pass, call, assigned) || checked(pass, call, stack) || !quiet(pass, call, fn, b) {
 				continue
 			}
 			switch {
@@ -90,6 +90,68 @@ func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
 	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
 
 	return test && assigned || (test || assigned) && refuses(pass, call)
+}
+
+// checked says whether a dropped call may be a check of a value, since a function around the
+// statement, whose nodes stack has, recovers from the panic for a wrong one.
+//
+//declscope:shared // unread.go leaves such a call alone too
+func checked(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) bool {
+	return slices.ContainsFunc(stack, func(n ast.Node) bool { return recovers(pass, n) }) && refuses(pass, call)
+}
+
+// recovers says whether n is a function that defers one that calls recover.
+func recovers(pass *analysis.Pass, n ast.Node) bool {
+	var body *ast.BlockStmt
+	switch n := n.(type) {
+	case *ast.FuncDecl:
+		body = n.Body
+	case *ast.FuncLit:
+		body = n.Body
+	}
+	// A function that is written in assembly has none, and a type in its head may hold a statement.
+	if body == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if later, ok := n.(*ast.DeferStmt); ok {
+			found = found || callsRecover(pass, later.Call)
+		}
+		_, inner := n.(*ast.FuncLit)
+
+		return !inner && !found
+	})
+
+	return found
+}
+
+// callsRecover says whether the function of a deferred call, a literal or one that the package
+// declares, calls recover.
+func callsRecover(pass *analysis.Pass, call *ast.CallExpr) bool {
+	var body ast.Node
+	if lit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok {
+		body = lit.Body
+	} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
+		for _, file := range pass.Files {
+			for _, decl := range file.Decls {
+				if d, ok := decl.(*ast.FuncDecl); ok && pass.TypesInfo.Defs[d.Name] == fn.Origin() {
+					body = d
+				}
+			}
+		}
+	}
+	found := false
+	if body != nil {
+		ast.Inspect(body, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			found = found || ok && pass.TypesInfo.Uses[id] == types.Universe.Lookup("recover")
+
+			return !found
+		})
+	}
+
+	return found
 }
 
 // refuses says whether a builder in an expression may refuse its value: the call itself,
