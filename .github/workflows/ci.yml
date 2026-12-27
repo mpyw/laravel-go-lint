@@ -226,8 +226,7 @@ jobs:
       # the script, elan, and Lean, which the first lake in proof installs. The
       # script goes to a file, since sh takes the empty output of a failed curl
       # in a pipe for a script that works.
-      - &install-lean
-        name: Install elan and Lean
+      - name: Install elan and Lean
         working-directory: proof
         run: |
           install() {
@@ -297,10 +296,12 @@ jobs:
       # A framework upgrade changes most of them, so it runs the first 100.
       - name: Run them
         if: steps.changed.outputs.count != '0'
+        env:
+          COUNT: ${{ steps.changed.outputs.count }}
         run: |
           (cd testdata && go mod download)
-          if [ "${{ steps.changed.outputs.count }}" -gt 100 ]; then
-            echo "::notice::This runs 100 of the ${{ steps.changed.outputs.count }} changed controls. Run the workflow Controls on this branch for all of them."
+          if [ "$COUNT" -gt 100 ]; then
+            echo "::notice::This runs 100 of the $COUNT changed controls. Run the workflow Controls on this branch for all of them."
           fi
           head -n 100 "$RUNNER_TEMP/controls" | xargs mutpatch --fail-fast --timeout=20m
 
