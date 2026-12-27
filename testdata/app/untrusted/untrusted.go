@@ -195,6 +195,15 @@ var Unsure = []laravel.Options{
 
 var proxies = []string{"load-balancer"}
 
+// Start gives an application the options that another function takes from a variable.
+func Start() { laravel.Run(chosen()) }
+
+func chosen() laravel.Options { return behindBalancer }
+
+var behindBalancer = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+	m.TrustedProxies = []string{"balancer"}
+}}
+
 type server struct{}
 
 // options is a method, which a command names by its receiver.

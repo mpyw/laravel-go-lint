@@ -1001,6 +1001,7 @@ var fixtures = map[string]string{
 	"loosens":          "middlewarestack",
 	"untrustedapp":     "middlewarestack",
 	"untrustedcommand": "middlewarestack",
+	"untrustedstart":   "middlewarestack",
 	"untrustedworker":  "middlewarestack",
 	"kit":              "middlewarestack",
 	"inline":           "middlewarestack",

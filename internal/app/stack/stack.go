@@ -287,30 +287,42 @@ func names(pass *analysis.Pass) map[string]bool {
 }
 
 // holders are the functions and variables of the package whose declaration has the literal fn,
-// or names the function fn.
+// or names the function fn, and those that name one of them.
 func holders(pass *analysis.Pass, fn removed.Function) (all []string) {
+	held := map[types.Object]bool{fn.Object: fn.Object != nil}
 	holds := func(n ast.Node) (found bool) {
 		ast.Inspect(n, func(n ast.Node) bool {
 			id, ok := n.(*ast.Ident)
-			found = found || n == fn.Body || ok && fn.Object != nil && pass.TypesInfo.Uses[id] == fn.Object
+			found = found || n == fn.Body || ok && held[pass.TypesInfo.Uses[id]]
 
 			return !found
 		})
 
 		return found
 	}
-	for _, file := range pass.Files {
-		for _, decl := range file.Decls {
-			switch decl := decl.(type) {
-			case *ast.FuncDecl:
-				if decl.Recv == nil && holds(decl) {
-					all = append(all, decl.Name.Name)
-				}
-			case *ast.GenDecl:
-				for _, spec := range decl.Specs {
-					if spec, ok := spec.(*ast.ValueSpec); ok && holds(spec) {
-						for _, name := range spec.Names {
-							all = append(all, name.Name)
+	// add adds the names of a declaration that holds fn, and says whether one is new.
+	add := func(n ast.Node, names ...*ast.Ident) (added bool) {
+		if held[pass.TypesInfo.Defs[names[0]]] || !holds(n) {
+			return false
+		}
+		for _, name := range names {
+			held[pass.TypesInfo.Defs[name]] = true
+			all = append(all, name.Name)
+		}
+
+		return true
+	}
+	for again := true; again; {
+		again = false
+		for _, file := range pass.Files {
+			for _, decl := range file.Decls {
+				switch decl := decl.(type) {
+				case *ast.FuncDecl:
+					again = decl.Recv == nil && add(decl, decl.Name) || again
+				case *ast.GenDecl:
+					for _, spec := range decl.Specs {
+						if spec, ok := spec.(*ast.ValueSpec); ok {
+							again = add(spec, spec.Names...) || again
 						}
 					}
 				}
