@@ -55,6 +55,8 @@ func Unsure(f *rare) []validation.Rules {
 		validation.For(f, rule.Field(&f.Items, rule.Each(rule.Date))),
 		validation.For(f, rule.Field(&f.Loop, rule.Date)),
 		typed[struct{ Year int }](),
+		// An any may hold a text of the same layout, and the rule then compares the two.
+		validation.For(f, rule.Field(&f.Text, rule.DateFormat("15:04"), rule.After(&f.Extra))),
 		// Its text isn't.
 		validation.For(f, rule.Field(&f.Boxes, rule.Date)),
 		// The field isn't.

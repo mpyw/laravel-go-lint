@@ -71,7 +71,7 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field, beside d
 	if value == nil || read&want != 0 {
 		// A field of text that the rule compares with may have the same layouts, and one that
 		// isn't known any date.
-		unsure := beside.rule == "DateFormat" && (rule.reads != dateOfEither.reads || comparisons[name] && (limit == nil || held&form.DateText != 0))
+		unsure := beside.rule == "DateFormat" && (rule.reads != dateOfEither.reads || comparisons[name] && (limited == nil || held&form.DateText != 0))
 		if read&form.DateText != 0 && beside.rule != "" && beside.reads&want == 0 && !unsure {
 			c.dateBeside(name, e, field, limit, held, beside)
 		}
