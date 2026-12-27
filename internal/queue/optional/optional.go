@@ -93,6 +93,15 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 	}
 }
 
+// Options says why the framework doesn't take the JobOptions of t for its own, with the fix, or
+// returns "" when it does, or when t has none. The what says what a value of t is. It is for
+// what a dispatch or a list of jobs doesn't hold, such as a Slack action.
+func Options(pass *analysis.Pass, t types.Type, what string) (cause, fix string) {
+	m := methods[len(methods)-1]
+
+	return m.mistake(pass, dispatch.Value{Type: t, How: dispatch.Heard}, what, "")
+}
+
 // mistake says why the framework refuses m of value, with the fix, or returns "" when
 // it doesn't.
 func (m method) mistake(pass *analysis.Pass, value dispatch.Value, what, use string) (cause, fix string) {
