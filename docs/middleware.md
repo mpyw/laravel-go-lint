@@ -6,7 +6,7 @@ The middleware that an application adds, leaves out, or replaces, and the origin
 | --- | --- |
 | [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
 | [`corsorigin`](#corsorigin) | [CORS settings](#cors-that-lets-other-sites-in) that let other sites in |
-| [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
+| [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware), and a `Without` that takes off [every check of scopes](#a-check-of-scopes-that-takes-off-the-others) |
 
 ## What it reports
 
@@ -262,6 +262,38 @@ The report is only in a program, package `main`, since `main` may change the opt
 ⚠️ `cmd/server/main.go:9:6: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings in this application, since Laravel runs it on every request before it chooses a route`
 
 This report names no fix. Another application of the module may share the route and move the middleware, and then it needs the call.
+
+#### A check of scopes that takes off the others
+
+`auth.RequireScopes` and `auth.RequireAnyScope` make middleware of one type, whatever scopes they name, and `Without` matches middleware by its type. So a `Without` of one check takes off each other that the route has, or gets later. The route is then open to a token with any scopes.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-route.Middleware(auth.RequireScopes("orders:read")).Group(
+-	func(route *routing.Router) {
+-		route.Get("/orders", show)
+-		route.Post("/orders", show).
+-			Middleware(auth.RequireScopes("orders:write")).
+-			Without(auth.RequireScopes("orders:read"))
+-	})
++route.Get("/orders", show).
++	Middleware(auth.RequireScopes("orders:read"))
++route.Post("/orders", show).
++	Middleware(auth.RequireScopes("orders:write"))
+```
+
+</td>
+<td>⚠️ <code>Without takes off auth.RequireScopes("orders:write") too, since it leaves out every check of scopes, whatever it names: remove it, and register the route on a router without auth.RequireScopes("orders:read")</code></td>
+</tr>
+</tbody>
+</table>
 
 ## When it stays silent
 
@@ -567,6 +599,29 @@ route.Get("/about", show).Without(middleware.ValidateCSRFToken{})
 
 </td>
 <td>The <code>web</code> group runs this middleware, and <code>Without</code> takes it out.</td>
+</tr>
+<tr>
+<td>
+
+```go
+orders := route.Middleware(auth.RequireScopes("orders:read"),
+	auth.RequireScopes("orders:write"))
+orders.Get("/orders", show).Without(auth.RequireScopes())
+```
+
+</td>
+<td>A check that names no scope stands for all of them. So does a <code>Without</code> that names each one. The order of the names makes no difference: <code>auth.RequireScopes("a", "b")</code> and <code>auth.RequireScopes("b", "a")</code> are one check.</td>
+</tr>
+<tr>
+<td>
+
+```go
+orders := route.Middleware(auth.RequireScopes("orders:write"))
+orders.Get("/orders", show).Without(auth.RequireScopes("any"))
+```
+
+</td>
+<td>No check with that name is there, so the <code>Without</code> may be meant for the one that is. Nor is one reported beside a check whose scopes aren't constants, or on a router that the package gets from elsewhere without a check that shows here.</td>
 </tr>
 </tbody>
 </table>

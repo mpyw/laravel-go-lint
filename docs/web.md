@@ -7,7 +7,7 @@ What a handler does is checked today. `webform` reads what a request gives it: t
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), for a [title template](#a-title-template-without-s) without exactly one `%s`, for a [scroll prop](#a-scroll-prop-that-isnt-a-page-of-items) or a [page](#a-page-that-isnt-a-struct) of the wrong type, or for a [schema](#a-schema-that-laravel-refuses) with an empty value |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
-| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back) |
+| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, a [failed response that rolls no transaction back](#a-failed-response-that-rolls-no-transaction-back), and a [new token whose text is never shown](#a-new-token-whose-text-is-never-shown) |
 | [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), of [Slack markup](#a-requests-text-in-slack-markup), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, a script, or a mention of their own |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`droppedresult`](dropped-results.md#droppedresult) the dropped results of `web` and `view`.
@@ -1286,6 +1286,38 @@ The report is in our words. To keep a record of the failure, write it with `db.O
 </tbody>
 </table>
 
+#### A new token whose text is never shown
+
+`auth.CreateToken` returns the record of a token and its text. The database has only a hash of the text, so this response is the one chance to show it. The JSON of an `*auth.NewAccessToken` holds the record alone: the user gets an ID and a name, and no token. In the example, `user` is the logged-in user.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func store(r *web.Request, user *Operator) *web.Response {
+ 	token, err := auth.CreateToken(r, user, "phone")
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+-	return web.JSON(token)
++	return web.JSON(token.PlainText())
+ }
+```
+
+</td>
+<td>⚠️ <code>web.JSON never shows the text of the new token, since the JSON of auth.NewAccessToken leaves it out: send its PlainText()</code></td>
+</tr>
+</tbody>
+</table>
+
+To send the record too, give both: `map[string]any{"token": token.PlainText(), "record": token.Token}`.
+
 ### rawinput
 
 A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`, `slack.Markdown`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
@@ -2084,6 +2116,23 @@ func update(r *web.Request) *web.Response {
 </td>
 <td>A function literal shares the variable, so its value isn't known.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func store(r *web.Request, user *Operator) *web.Response {
+	token, err := auth.CreateToken(r, user, "phone")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(token).WithHeader("X-Token", token.PlainText())
+}
+```
+
+</td>
+<td>The text is shown beside the JSON. Nor is a token reported that the function gives to another function, or puts in a struct, since the text may be shown from there</td>
+</tr>
 </tbody>
 </table>
 
@@ -2151,7 +2200,7 @@ func unlock(r *web.Request, member *Member) {
 </tbody>
 </table>
 
-A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status) and [`committed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/committed/committed.go).
+A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status), [`committed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/committed/committed.go), and [`unshown.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unshown/unshown.go).
 
 ### Silent cases of `rawinput`
 

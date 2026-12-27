@@ -4,7 +4,7 @@ The workflows that `go.laravel.com/workflow` is given, and the names of their st
 
 | Analyzer | Reports |
 | --- | --- |
-| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, a [`workflow.CurrentStep` of the run](#a-step-that-asks-the-run), which panics, a [`queue:"model"` tag](#a-model-that-a-workflow-stores-whole), which does nothing on a workflow, [mail or a text that is sent again](#mail-or-a-text-that-is-sent-again), an [optional method](#a-method-that-the-framework-cant-use), such as `WorkflowOptions`, that has a pointer receiver or another signature, so that the boot stops or each start fails, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, a [sleep or a token](#a-sleep-while-a-task-is-outstanding) that fails it, since a task of `run.Go` is outstanding, a [`workflow.CurrentStep` of the run](#a-step-that-asks-the-run), which panics, a [`queue:"model"` tag](#a-model-that-a-workflow-stores-whole), which does nothing on a workflow, [mail or a text that is sent again](#mail-or-a-text-that-is-sent-again), an [optional method](#a-method-that-the-framework-cant-use), such as `WorkflowOptions`, that has a pointer receiver or another signature, so that the boot stops or each start fails, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round, and a [link that expires within a second](#a-link-that-expires-within-a-second) |
 
 ## What it reports
 
@@ -686,6 +686,34 @@ As for a [job](queues.md#a-job-in-a-form-that-the-application-doesnt-know), a va
 </tbody>
 </table>
 
+#### A link that expires within a second
+
+`workflow.Expires` counts from the moment that the link is made. A link's end is a whole second, so with a duration of zero, the link works until the second in which it is made is over, and with a negative one it may never work. Whoever opens it later gets a 403, and the run goes on waiting. Zero doesn't mean that the link never expires. For that, leave the option out.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Decision = workflow.Token[bool]
+
+ func link(ctx context.Context) (string, error) {
+ 	return workflow.ResumeURL(ctx, Decision("order-1"), true,
+-		workflow.Expires(0))
++		workflow.Expires(72*time.Hour))
+ }
+```
+
+</td>
+<td>❌ <code>this link expires within a second, since workflow.Expires(0) gives it no time: give it a positive duration</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `workflow`
@@ -1048,7 +1076,22 @@ func (w Remind) Handle(run *workflow.Run) error {
 </td>
 <td>The run may end before it sleeps. Only the statements of a <code>Handle</code> that returns only an error are read, those that every run goes through, up to the first that can return without an error. So a send under an <code>if</code>, in a loop, or in another function isn't reported, nor is one in a <code>Handle</code> with a <code>goto</code> or a named result, or in one that the package calls itself.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Decision = workflow.Token[bool]
+
+func link(ctx context.Context, at time.Time) (string, error) {
+	return workflow.ResumeURL(ctx, Decision("order-1"), true,
+		workflow.Expires(0), workflow.ExpiresAt(at))
+}
+```
+
+</td>
+<td>The last option decides, and its time isn't known. A duration that isn't a constant isn't read either, nor is a link in a test.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags, in [`abandoned`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/abandoned) for goroutines, and in [`replayed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/replayed) for mail and texts that are sent again.
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags, in [`abandoned`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/abandoned) for goroutines, in [`replayed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/replayed) for mail and texts that are sent again, and in [`expired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/expired) for links.

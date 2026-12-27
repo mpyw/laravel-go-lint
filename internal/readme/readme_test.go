@@ -489,6 +489,8 @@ func (p Profile) AuthRememberToken() string { return "" }
 
 func find(*web.Request) *Profile { return nil }
 
+var orders web.Handler
+
 func prepareProfile(*Profile) {}
 
 func UpdateTeam(team *Team) auth.Ability[Member] {
@@ -714,6 +716,12 @@ type User struct {
 type TeamSize struct {
 	TeamID int64
 }
+
+type Operator struct{ ID int64 }
+
+func (Operator) AuthIdentifier() string    { return "" }
+func (Operator) AuthPassword() string      { return "" }
+func (Operator) AuthRememberToken() string { return "" }
 
 type ListUsers struct {
 	Sort string
