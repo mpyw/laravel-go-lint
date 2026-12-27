@@ -430,15 +430,20 @@ func (f *Function) literal(lit *ast.CompositeLit) []Secret {
 			value = kv.Value
 		}
 		if fields != nil {
-			field := fields.Field(i)
 			if keyed {
-				field = f.Pass.TypesInfo.Uses[kv.Key.(*ast.Ident)].(*types.Var)
+				name := kv.Key.(*ast.Ident).Name
+				i = slices.IndexFunc(slices.Collect(fields.Fields()), func(field *types.Var) bool { return field.Name() == name })
 			}
+			// The key names a field of an embedded struct, some of whose fields others may hide.
+			if i < 0 {
+				continue
+			}
+			field := fields.Field(i)
 			values[field.Origin()] = value
 			// The secrets of an embedded user are those of the struct around it, which
 			// has its methods. One with a field in the place of a method may have one in
 			// the place of a secret too.
-			if !field.Exported() && !field.Embedded() || dropped(fields, field) || field.Embedded() && (user || credential.Authenticatable(field.Type())) {
+			if !field.Exported() && !field.Embedded() || reflect.StructTag(fields.Tag(i)).Get("json") == "-" || field.Embedded() && (user || credential.Authenticatable(field.Type())) {
 				continue
 			}
 		}
@@ -1091,16 +1096,6 @@ func (f *Function) keeps(call *ast.CallExpr) bool {
 	}
 
 	return true
-}
-
-// dropped reports whether the tag of field leaves it out of the JSON.
-func dropped(fields *types.Struct, field *types.Var) bool {
-	i := 0
-	for fields.Field(i).Origin() != field.Origin() {
-		i++
-	}
-
-	return reflect.StructTag(fields.Tag(i)).Get("json") == "-"
 }
 
 // marshals reports whether t writes its own JSON.
