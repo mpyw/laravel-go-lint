@@ -1990,7 +1990,7 @@
 <tbody>
 <tr>
 <td><strong><a href="https://mise.jdx.dev/">mise</a></strong> <em>(recommended)</em></td>
-<td><code>mise use "github:mpyw/laravel-go-lint@0.7.1"</code></td>
+<td><code>mise use "github:mpyw/laravel-go-lint@0.7.2"</code></td>
 <td>Nothing. Installs the prebuilt binary</td>
 </tr>
 <tr>
@@ -2017,7 +2017,7 @@
 <summary id="pin-a-version-run-through-go-vet-or-golangci-lint-or-install-from-an-archive">Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
 <p><code>mise use</code> pins the version in the project's <code>mise.toml</code>, so every checkout and CI run the same one. Add <code>-g</code> to install it for every project on your machine instead.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[tools]</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s2">"github:mpyw/laravel-go-lint"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.7.1"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s2">"github:mpyw/laravel-go-lint"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.7.2"</span>
 </code></pre></div>
 <p>As a tool dependency in <code>go.mod</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>go<span class="w"> </span>get<span class="w"> </span>-tool<span class="w"> </span>github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest
@@ -2030,7 +2030,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest<span class="w"> </span>./...
 </code></pre></div>
 <p>From a release archive, verified against the published checksums:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.7.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.7.2
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">REPO</span><span class="o">=</span>https://github.com/mpyw/laravel-go-lint
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nv">BASE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">/releases/download/v</span><span class="si">${</span><span class="nv">VERSION</span><span class="si">}</span><span class="s2">"</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>curl<span class="w"> </span>-LO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">BASE</span><span class="si">}</span><span class="s2">/laravelgolint_</span><span class="si">${</span><span class="nv">VERSION</span><span class="si">}</span><span class="s2">_darwin_arm64.tar.gz"</span>
@@ -2043,7 +2043,7 @@
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">plugins</span><span class="p">:</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">module</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github.com/mpyw/laravel-go-lint</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">import</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github.com/mpyw/laravel-go-lint/plugin</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v0.7.1</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v0.7.2</span>
 </code></pre></div>
 <p>Turn it on in <code>.golangci.yml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>

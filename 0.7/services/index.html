@@ -2147,7 +2147,7 @@
 <tbody>
 <tr>
 <td><a href="#servicetype"><code>servicetype</code></a></td>
-<td><a href="#services-of-another-type">Services</a> that <code>laravel.BuildServices</code> keeps as another type than <code>laravel.ServicesOf</code> asks for</td>
+<td><a href="#services-of-another-type">Services</a> that an application keeps as another type than <code>laravel.ServicesOf</code> asks for</td>
 </tr>
 </tbody>
 </table>
@@ -2174,6 +2174,7 @@
 <h3 id="servicetype">servicetype<a class="headerlink" href="#servicetype" title="Permanent link">&para;</a></h3>
 <h4 id="services-of-another-type">Services of another type<a class="headerlink" href="#services-of-another-type" title="Permanent link">&para;</a></h4>
 <p><code>laravel.ServicesOf[T]</code> finds only services whose type is exactly <code>T</code>, so a <code>Services</code> and a <code>*Services</code> are two types. <code>laravel.BuildServices(New)</code> keeps a struct as a pointer: a <code>*Services</code>, whether <code>New</code> returns a <code>Services</code> or a <code>*Services</code>. So <code>laravel.ServicesOf[Services]</code> panics. When <code>New</code> returns an interface, <code>BuildServices</code> keeps that interface, and <code>laravel.ServicesOf</code> takes it without a <code>*</code>.</p>
+<p>Without <code>laravel.BuildServices</code>, the application keeps exactly what your function returns, so a function that returns a <code>Services</code> needs <code>laravel.ServicesOf[Services]</code>.</p>
 <p>The framework's message for a struct has two fixes. Its second, to register a <code>Services</code>, doesn't help with <code>laravel.BuildServices</code>, so a hint in parentheses names the one that does.</p>
 <table>
 <thead>
@@ -2229,8 +2230,43 @@
 </tbody>
 </table>
 
-<p>The report is at <code>laravel.BuildServices</code>. The code that asks is often in another package, such as the <code>From</code> function of a <code>services</code> package. The analyzer finds it in the package that builds the services and in those that the package imports itself.</p>
-<p>It assumes that the code that asks runs in the application that builds these services. It doesn't see a registration in a package that is imported only indirectly.</p>
+<p>A function without <code>laravel.BuildServices</code> is reported only in a program, package <code>main</code>:</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="w"> </span>type Services struct{ Currency string }
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w"> </span>func From(ctx context.Context) *Services {
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w"> </span>   return laravel.ServicesOf[*Services](ctx)
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w"> </span>}
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w"> </span>func currency(r *web.Request) *web.Response {
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w"> </span>   return web.Text(From(r).Currency)
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w"> </span>}
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w"> </span>laravel.New(laravel.Options{
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w"> </span>   Services: func(*config.Env, *laravel.App) any {
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="gd">-       return Services{Currency: "EUR"}</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="gi">+       return &amp;Services{Currency: "EUR"}</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w"> </span>   },
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w"> </span>})
+</code></pre></div>
+
+</td>
+<td>❌ <code>the application has services of type main.Services, not *main.Services: pass main.Services to laravel.ServicesOf, or register *main.Services instead</code></td>
+</tr>
+</tbody>
+</table>
+
+<p><code>laravel.BuildServices(New)</code> is the usual way to write this, and it can't make this mistake.</p>
+<p>When the function is in another package, the report is at the <code>main</code> function, and ends with the place, such as <code>(returned at example.com/app/bootstrap/app.go:36)</code>. There the analyzer sees every package of the program.</p>
+<p>The report on <code>laravel.BuildServices</code> is at its call. The code that asks is often in another package, such as the <code>From</code> function of a <code>services</code> package. The analyzer finds it in the package that builds the services and in those that the package imports itself.</p>
+<p>For <code>laravel.BuildServices</code>, it assumes that the code that asks runs in the application that builds these services. It doesn't see a registration in a package that is imported only indirectly.</p>
 <h2 id="when-it-stays-silent">When it stays silent<a class="headerlink" href="#when-it-stays-silent" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2240,11 +2276,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Services</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kd">func</span><span class="w"> </span><span class="nx">From</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="nx">Services</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">ServicesOf</span><span class="p">[</span><span class="nx">Services</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Services</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kd">func</span><span class="w"> </span><span class="nx">From</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="nx">Services</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">ServicesOf</span><span class="p">[</span><span class="nx">Services</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
 </code></pre></div>
 
 </td>
@@ -2253,47 +2289,58 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Quotes</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">q</span><span class="w"> </span><span class="nx">Quotes</span><span class="p">)</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><span class="o">*</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Registrar</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nx">app</span><span class="p">.</span><span class="nx">Services</span><span class="p">(</span><span class="nx">q</span><span class="p">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="kd">func</span><span class="w"> </span><span class="nx">From</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Quotes</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">ServicesOf</span><span class="p">[</span><span class="o">*</span><span class="nx">Quotes</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Quotes</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">q</span><span class="w"> </span><span class="nx">Quotes</span><span class="p">)</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><span class="o">*</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Registrar</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nx">app</span><span class="p">.</span><span class="nx">Services</span><span class="p">(</span><span class="nx">q</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kd">func</span><span class="w"> </span><span class="nx">From</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Quotes</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">ServicesOf</span><span class="p">[</span><span class="o">*</span><span class="nx">Quotes</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">}</span>
 </code></pre></div>
 
 </td>
-<td>The application holds a <code>Quotes</code>, so this panics too. The analyzer reports only <code>laravel.BuildServices</code>.</td>
+<td>The application holds a <code>Quotes</code>, so this panics too. The analyzer reports only <code>laravel.Options.Services</code>.</td>
 </tr>
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Services</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kd">func</span><span class="w"> </span><span class="nx">From</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Services</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">ServicesOf</span><span class="p">[</span><span class="o">*</span><span class="nx">Services</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">}</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nx">laravel</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nx">Services</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><span class="nx">config</span><span class="p">.</span><span class="nx">Env</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">App</span><span class="p">)</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">Services</span><span class="p">{}</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Services</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kd">func</span><span class="w"> </span><span class="nx">From</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Services</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">laravel</span><span class="p">.</span><span class="nx">ServicesOf</span><span class="p">[</span><span class="o">*</span><span class="nx">Services</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nx">laravel</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nx">Services</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">_</span><span class="w"> </span><span class="o">*</span><span class="nx">config</span><span class="p">.</span><span class="nx">Env</span><span class="p">,</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">*</span><span class="nx">laravel</span><span class="p">.</span><span class="nx">App</span><span class="p">)</span><span class="w"> </span><span class="kt">any</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">app</span><span class="p">.</span><span class="nx">Config</span><span class="p">().</span><span class="nx">App</span><span class="p">.</span><span class="nx">Debug</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">Services</span><span class="p">{}</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="p">})</span>
 </code></pre></div>
 
 </td>
-<td>This panics too. The analyzer doesn't read what a function of your own returns.</td>
+<td>This panics too. The analyzer reads a function of your own only when each <code>return</code> has the same type. It is also silent on one that returns an <code>any</code> or another interface, that names its result, or that is kept in a variable.</td>
 </tr>
 </tbody>
 </table>
 
 <p>It is silent too when it sees another registration, in the package or in one that it imports, that is of the type asked for or that may be, such as <code>app.Services(v)</code> with an <code>any</code>. The code that asks may then run in another application. The same holds when something asks for the pointer to the pointer.</p>
-<p>Two common ways to write <code>laravel.Options.Services</code> silence it for the package and for those that import it directly: a plain function, and a <code>laravel.BuildServices(New)</code> that is kept in a variable first.</p>
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/registered.go"><code>registered.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/unsure/unsure.go"><code>unsure.go</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered/loose"><code>loose</code></a>.</p>
+<p>In a program, it is silent on a plain function in these cases too:</p>
+<ul>
+<li>The program sets <code>laravel.Options.Services</code> in more than one place, as for a second application.</li>
+<li>Nothing in the program calls the function that asks, or only a test does.</li>
+<li>The function that asks calls <code>recover</code>, as one that checks whether a package is installed.</li>
+<li><code>main</code> names nothing that holds the options.</li>
+</ul>
+<p>Two common ways to write <code>laravel.Options.Services</code> silence the report on <code>laravel.BuildServices</code> for the package and for those that import it directly: a plain function, and a <code>laravel.BuildServices(New)</code> that is kept in a variable first.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/registered.go"><code>registered.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/unsure/unsure.go"><code>unsure.go</code></a>, <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered/loose"><code>loose</code></a>, and <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/plainly"><code>plainly</code></a>.</p>
 
 
 
