@@ -3,10 +3,10 @@ a destination that %T prints in a way of its own is named
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index 950d97d..8de93a5 100644
+index f54d9498..89f384de 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -155,7 +155,7 @@ func refused(info *types.Info, needed need, value ast.Expr) string {
+@@ -161,7 +161,7 @@ func refused(pass *analysis.Pass, needed need, value ast.Expr) string {
  		return schema.TypeWords(words.null, t)
  	}
  
@@ -14,4 +14,4 @@ index 950d97d..8de93a5 100644
 +	return words.other[:len(words.other)-2] + schema.TypeString(t)
  }
  
- // convertsNil reports whether e is a conversion of nil, as (*User)(nil).
+ // unset gives the variable that e names when it is nil on every run: a function

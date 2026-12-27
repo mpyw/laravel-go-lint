@@ -1,0 +1,17 @@
+a nil pointer in a variable isn't reported
+
+Check: go test -count=1 -run TestAnalyzer ./dbquery
+
+diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
+index f54d9498..a04e3aa2 100644
+--- a/internal/database/destination/destination.go
++++ b/internal/database/destination/destination.go
+@@ -154,7 +154,7 @@ func refused(pass *analysis.Pass, needed need, value ast.Expr) string {
+ 		if _, ok := u.Elem().Underlying().(*types.Slice); !ok && needed == rows {
+ 			break
+ 		}
+-		if !convertsNil(pass.TypesInfo, value) && unset(pass, value) == nil {
++		if !convertsNil(pass.TypesInfo, value) {
+ 			return ""
+ 		}
+ 

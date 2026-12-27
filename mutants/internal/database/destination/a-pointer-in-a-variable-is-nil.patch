@@ -3,14 +3,14 @@ a pointer in a variable is nil
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index 274583c..c4b0636 100644
+index f54d9498..63ffb85a 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -152,7 +152,7 @@ func refused(info *types.Info, needed need, value ast.Expr) string {
+@@ -154,7 +154,7 @@ func refused(pass *analysis.Pass, needed need, value ast.Expr) string {
  		if _, ok := u.Elem().Underlying().(*types.Slice); !ok && needed == rows {
  			break
  		}
--		if !convertsNil(info, value) {
+-		if !convertsNil(pass.TypesInfo, value) && unset(pass, value) == nil {
 +		if false {
  			return ""
  		}

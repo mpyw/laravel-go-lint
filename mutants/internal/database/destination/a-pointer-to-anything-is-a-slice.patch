@@ -3,10 +3,10 @@ a pointer to anything is a slice
 Check: go test -count=1 -run TestAnalyzer ./dbquery
 
 diff --git a/internal/database/destination/destination.go b/internal/database/destination/destination.go
-index 274583c..9296913 100644
+index f54d9498..cdbdacc3 100644
 --- a/internal/database/destination/destination.go
 +++ b/internal/database/destination/destination.go
-@@ -149,7 +149,7 @@ func refused(info *types.Info, needed need, value ast.Expr) string {
+@@ -151,7 +151,7 @@ func refused(pass *analysis.Pass, needed need, value ast.Expr) string {
  	case *types.Interface:
  		return ""
  	case *types.Pointer:
@@ -14,4 +14,4 @@ index 274583c..9296913 100644
 +		if _, ok := u.Elem().Underlying().(*types.Slice); !ok && needed == sets {
  			break
  		}
- 		if !convertsNil(info, value) {
+ 		if !convertsNil(pass.TypesInfo, value) && unset(pass, value) == nil {

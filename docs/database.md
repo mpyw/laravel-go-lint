@@ -428,7 +428,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 They panic before the query runs, so a write changes nothing. `SelectInto`, `SelectOneInto`, and `SelectSets` are checked as functions of `db` and as methods of `*db.DB`.
 
 > [!TIP]
-> Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
+> Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. A `var user *User` that nothing sets is nil, and panics too: declare `var user User`, and give `&user`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
 
 #### Updates and deletes that the query can't take
 
@@ -1530,13 +1530,14 @@ db.Table("users").
 <td>
 
 ```go
-var dst *[]User
-db.Table("users").
-	GetInto(ctx, dst)
+func(dst *[]User) error {
+	return db.Table("users").
+		GetInto(ctx, dst)
+}(nil)
 ```
 
 </td>
-<td>The pointer is nil, which its type doesn't say. The framework panics on it.</td>
+<td>The pointer is nil only in this call of the function. The framework panics on it.</td>
 </tr>
 <tr>
 <td>

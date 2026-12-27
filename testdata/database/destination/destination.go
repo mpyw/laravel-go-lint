@@ -52,6 +52,10 @@ type (
 
 func (copier) GetInto(context.Context, any) error { return nil }
 
+func both() (*member, *member) { return &one, &one }
+
+func first(into *member) error { return members().FirstInto(ctx, into) }
+
 // SelectInto isn't db's.
 func SelectInto(context.Context, any, string) error { return nil }
 
@@ -124,6 +128,54 @@ var Queries = []func() Built{
 	func() Built { return ran{members().FirstInto(ctx, (*member)(nil))} },            // want `scanning a row needs a non-nil pointer, but it was given a nil \*destination\.member$`
 	func() Built { return ran{members().SoleInto(ctx, (*member)(nil))} },             // want `^Sole needs a non-nil pointer, but it was given a nil \*destination\.member$`
 	func() Built { return ran{nobody().DeleteReturningInto(ctx, (*[]member)(nil))} }, // want `scanning a row needs a non-nil pointer, but it was given a nil \*\[\]destination\.member$`
+
+	// So is one in a variable that nothing sets.
+	func() Built {
+		var into *member
+		return ran{members().FirstInto(ctx, into)} // want `scanning a row needs a non-nil pointer, but it was given a nil \*destination\.member(?<hint> \(into is nil here: set it with new first\))$`
+	},
+	func() Built {
+		var into *[]member = nil
+		return ran{members().GetInto(ctx, (into))} // want `scanning rows needs a non-nil pointer to a slice, but it was given a nil \*\[\]destination\.member(?<hint> \(into is nil here: set it with new first\))$`
+	},
+	func() Built {
+		var _, into = &one, (*member)(nil)
+		return ran{members().SoleInto(ctx, into)} // want `^Sole needs a non-nil pointer, but it was given a nil \*destination\.member(?<hint> \(into is nil here: set it with new first\))$`
+	},
+	func() Built {
+		var into *member
+		return ran{members().GetInto(ctx, into)} // want `scanning rows needs a pointer to a slice, but it was given \*destination\.member(?<hint> \(for one row, use FirstInto\))$`
+	},
+	func() Built {
+		into := new(member)
+		return ran{members().FirstInto(ctx, into)}
+	},
+	func() Built {
+		var into *member
+		into = new(member)
+		return ran{members().FirstInto(ctx, into)}
+	},
+	func() Built {
+		var into *member
+		set := func(p **member) { *p = &one }
+		set(&into)
+		return ran{members().FirstInto(ctx, into)}
+	},
+	func() Built {
+		var into *member
+		func() { into = &one }()
+		return ran{members().FirstInto(ctx, into)}
+	},
+	func() Built {
+		var into = &one
+		return ran{members().FirstInto(ctx, into)}
+	},
+	func() Built {
+		var other, into = both()
+		_ = other
+		return ran{members().FirstInto(ctx, into)}
+	},
+	func() Built { return ran{first(&one)} },
 
 	// SoleInto needs any pointer.
 	func() Built { return ran{members().SoleInto(ctx, one)} },    // want `Sole needs a pointer, but it was given destination\.member`
