@@ -2,7 +2,7 @@
 // takes none: a chain in a chain, a batch in a batch, and either as a job. A dispatch
 // returns the error at once. A running job that adds one gets no error, and fails once its
 // Handle method is done, so its work runs again on each try. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package nested
 
 import (
@@ -18,15 +18,15 @@ import (
 )
 
 const (
-	// chainInChain is the error of links (queue/chain.go:146), for the steps of a chain
+	// chainInChain is the error of links (queue/chain.go:145), for the steps of a chain
 	// and for what a running job adds (add, queue/attempt.go:198).
 	chainInChain = "a chain can't hold another chain: add its jobs with Then"
 	// batchInMember is the error of build (queue/batch.go:234), for a batch that is a
 	// member of another, or a step of a chain that is.
 	batchInMember = "a chain in a batch can't hold another batch"
-	// batchInBatch is the error of continueChain (queue/worker.go:537).
+	// batchInBatch is the error of continueChain (queue/worker.go:538).
 	batchInBatch = "a batch can't hold another batch"
-	// unknown is the error of definitionOf (queue/queue.go:652). No application knows
+	// unknown is the error of definitionOf (queue/queue.go:688). No application knows
 	// either type as a job, since a list with one stops the boot.
 	unknown = "%[1]s isn't a job the application knows: add %[1]s{} to laravel.Options.Jobs"
 )

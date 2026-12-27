@@ -1,10 +1,10 @@
 // Package bound reports a request that is read into a model which the program then writes,
 // so that the request chooses the model's ID. The framework says nothing. Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 //
-// A request sets each field that JSON shows (web/bind.go:48, web/body.go:104).
+// A request sets each field that JSON shows (web/bind.go:49, web/body.go:104).
 // model.Create stores an ID that isn't zero (model/write.go:262), and Save, Update, and
-// Delete find their row by it (model/write.go:278, :319, :437). docs/models.md:858 says
+// Delete find their row by it (model/write.go:279, :314, :462). docs/models.md:858 says
 // never to validate a request into a model.
 //
 // The other columns that a request can set may be meant, as in the form of an admin. An ID

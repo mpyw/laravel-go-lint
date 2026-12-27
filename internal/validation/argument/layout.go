@@ -13,7 +13,7 @@ import (
 // Layouts returns our words for call, a rule.DateFormat, when it accepts no
 // text but its layouts, or "" when it isn't known to. The rule accepts a text
 // that time.Parse reads by a layout, and that the layout then gives back
-// (validation/rule/date.go:63). When Go finds no element in a layout, such as
+// (validation/rule/date.go:76). When Go finds no element in a layout, such as
 // 2006 or 01, that is the layout alone.
 //
 // A layout beside one with an element isn't reported. It may be there to accept

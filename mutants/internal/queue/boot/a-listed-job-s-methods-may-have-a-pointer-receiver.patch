@@ -1,0 +1,16 @@
+a listed job's methods may have a pointer receiver
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -268,7 +268,7 @@
+ // before the errors of a type that is no job, or a job and a callback, which hold
+ // once it is gone.
+ func refuseJob(pass *analysis.Pass, t types.Type) (all []refusal) {
+-	all = pointed(t, jobNames, "the queue")
++	all = pointed(t, nil, "the queue")
+ 	for _, method := range jobSignatures {
+ 		if method.wrong(t) {
+ 			all = append(all, method.refusal(redeclare(pass, t, method.name, method.allowed)))

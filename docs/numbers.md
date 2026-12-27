@@ -71,7 +71,7 @@ In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` com
 A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
 
 > [!NOTE]
-> Reported upstream as [#936](https://github.com/laravel/go-framework/issues/936).
+> Reported upstream as [#936](https://github.com/laravel/go-framework/issues/936), and fixed by [#965](https://github.com/laravel/go-framework/pull/965). It isn't released yet, and v0.6.0 still has the bug.
 
 <table>
 <thead>

@@ -1,8 +1,8 @@
 // Package flagged reports the flags of go.laravel.com/feature whose values can't be
 // stored as JSON, or read back. A flag keeps each value but the zero one as JSON
-// (encode, feature/check.go:221), and resolves a feature again each time that the
+// (encode, feature/check.go:209), and resolves a feature again each time that the
 // stored value doesn't decode (decode, :239). Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package flagged
 
 import (

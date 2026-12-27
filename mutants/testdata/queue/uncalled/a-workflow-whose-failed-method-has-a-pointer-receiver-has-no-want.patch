@@ -1,0 +1,16 @@
+a workflow whose Failed method has a pointer receiver has no want
+
+Check: cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnotherFormFailsEachDispatch ./oracle
+
+diff --git a/testdata/queue/uncalled/uncalled.go b/testdata/queue/uncalled/uncalled.go
+--- a/testdata/queue/uncalled/uncalled.go
++++ b/testdata/queue/uncalled/uncalled.go
+@@ -154,7 +154,7 @@
+ 		return err
+ 	}},
+ 	{Mixed{}, func(ctx context.Context) error {
+-		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{}) // want `every start of uncalled\.Mixed fails, since its Failed method has a pointer receiver and the workflow is a value: give the method a value receiver`
++		_, err := workflow.StartOnce(ctx, "mixed.1", Mixed{})
+ 		return err
+ 	}},
+ 	{Embedding{}, func(ctx context.Context) error {

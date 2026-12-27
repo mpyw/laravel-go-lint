@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/date"
@@ -122,8 +123,21 @@ var Names = []func(){
 		ctx := context.Background()
 		_ = date.Today(ctx) // want `date\.Now needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(the call here is date\.Today\) \(ctx starts from context\.Background\(\)\))$`
 	},
+	func() {
+		_, _ = auth.Tokens(context.Background(), &person{}) // want `auth\.CreateToken needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(the call here is auth\.Tokens\))$`
+	},
+	func() {
+		_, _ = auth.ModelUsers[person]{}.Find(context.Background(), "1") // want `db\.Writer needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(the call here is auth\.ModelUsers\.Find\))$`
+	},
 	func() { laravel.Background(context.Background(), func(context.Context) error { return nil }) }, // want `laravel\.Background needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
 }
+
+// A person can be logged in.
+type person struct{ ID int64 }
+
+func (person) AuthIdentifier() string    { return "1" }
+func (person) AuthPassword() string      { return "" }
+func (person) AuthRememberToken() string { return "" }
 
 // A Suite has the methods of its test.
 type Suite struct{ *testing.T }

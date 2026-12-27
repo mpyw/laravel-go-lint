@@ -34,7 +34,7 @@ type Field struct {
 }
 
 // Lookup mirrors how validation.For looks up the field pointer &v.A.B
-// (validation/for.go:242, :365), where index leads from v to the field, as
+// (validation/for.go:242, :367), where index leads from v to the field, as
 // types.Selection's Index does. It returns the field when For takes the
 // pointer, and what For panics with, without its prefix, when For is known to
 // refuse it. It returns neither when it can't tell. pointed is the struct that the
@@ -204,7 +204,7 @@ func indexFields(t types.Type, around indexed) []indexed {
 			at.syntax = f.name
 		}
 		out = append(out, at)
-		// For looks into a plain struct only (validation/paths.go:697).
+		// For looks into a plain struct only (validation/paths.go:638).
 		if t := f.v.Type(); isPlain(t) {
 			out = append(out, indexFields(t, at)...)
 		}
@@ -214,7 +214,7 @@ func indexFields(t types.Type, around indexed) []indexed {
 }
 
 // An embedded is what For also knows of when the embedded pointers of a form
-// aren't nil (validation/for.go:314).
+// aren't nil (validation/for.go:321).
 type embedded struct {
 	// structs are the types that they point to, in one another too.
 	structs []types.Type
@@ -264,7 +264,7 @@ func isStruct(t types.Type) bool {
 	return ok
 }
 
-// isPlain mirrors isPlainStruct (validation/paths.go:697): it reports whether t is a
+// isPlain mirrors isPlainStruct (validation/paths.go:638): it reports whether t is a
 // struct whose fields input names, not one value to it.
 func isPlain(t types.Type) bool {
 	return isStruct(t) && sometimesValue(t) == nil && !readsText(t)

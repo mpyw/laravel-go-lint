@@ -3,10 +3,10 @@ one call that gives the arguments of a disk has several
 Check: go test -count=1 ./storagepath
 
 diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
-index a4cfec473c92..77b382693d08 100644
+index 17bbfce..0c529a9 100644
 --- a/internal/infra/path/path.go
 +++ b/internal/infra/path/path.go
-@@ -145,7 +145,7 @@
+@@ -149,7 +149,7 @@ func root(name, path string) string {
  func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error) {
  	for _, path := range paths {
  		// One call may give all the arguments, as in storage.Put(file(r)).
@@ -14,4 +14,4 @@ index a4cfec473c92..77b382693d08 100644
 +		if false {
  			break
  		}
- 		written := text(info, args[path.at], unknown)
+ 		given := args[path.at : path.at+1]

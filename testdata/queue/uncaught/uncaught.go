@@ -30,23 +30,6 @@ func (Notify) Handle(context.Context) error {
 	return nil
 }
 
-// Alert is a job, whose pointer has a Catch.
-type Alert struct{}
-
-// Handle runs the job.
-func (Alert) Handle(context.Context) error {
-	shared.Call("Handle")
-
-	return nil
-}
-
-// Catch runs the callback.
-func (*Alert) Catch(context.Context, error) error {
-	shared.Call("Catch")
-
-	return nil
-}
-
 // Ended runs when a batch has ended.
 type Ended struct{}
 
@@ -103,10 +86,6 @@ var Cases = []Case{
 		_, err := queue.NewChain(Charge{}).Catch(Notify{}).Dispatch(ctx) // want `the chain never runs uncaught\.Notify when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch\(ctx context\.Context, err error\) error$`
 		return err
 	}},
-	{Alert{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Charge{}).Catch(Alert{}).Dispatch(ctx) // want `the chain never runs uncaught\.Alert when a job fails, since it is a job, not a callback: give Catch a type of its own, with the method Catch\(ctx context\.Context, err error\) error$`
-		return err
-	}},
 	{Ended{}, func(ctx context.Context) error {
 		_, err := queue.NewChain(Charge{}).Catch(Ended{}).Dispatch(ctx) // want `the chain never runs uncaught\.Ended when a job fails, since it has no Catch method: declare Catch\(ctx context\.Context, err error\) error on uncaught\.Ended$`
 		return err
@@ -115,11 +94,6 @@ var Cases = []Case{
 		_, err := queue.OnQueue("slow").Chain(Charge{}).Catch(&Ended{}).Dispatch(ctx) // want `the chain never runs \*uncaught\.Ended when a job fails, since it has no Catch method: declare Catch\(ctx context\.Context, err error\) error on uncaught\.Ended$`
 		return err
 	}},
-	{Refund{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Charge{}).Catch(Refund{}).Dispatch(ctx) // want `the chain never runs uncaught\.Refund when a job fails, since its Catch method has a pointer receiver and the callback is a value: give the method a value receiver$`
-		return err
-	}},
-
 	{Boxed[int]{}, func(ctx context.Context) error {
 		_, err := queue.NewChain(Charge{}).Catch(Boxed[int]{}).Dispatch(ctx) // want `the chain never runs uncaught\.Boxed\[int\] when a job fails, since it has no Catch method$`
 		return err

@@ -44,7 +44,7 @@ var routeArea = func() area {
 
 // otherRouteErrors are the starts of the errors of a route whose path the
 // framework can read, and of a route without a handler
-// (routing/table.go:182, :192, :234, routing/pattern.go:192). An error
+// (routing/table.go:182, :192, :234, routing/pattern.go:189). An error
 // of any other words is taken as one of a path, so that a case without a
 // want fails on it.
 var otherRouteErrors = []string{"the handler is nil", "it redirects to ", "parsing "}

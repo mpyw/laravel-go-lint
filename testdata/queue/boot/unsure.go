@@ -63,6 +63,19 @@ var both = queue.Options{Unique: true, DebounceFor: time.Minute}
 // JobOptions returns a variable.
 func (Copied) JobOptions() queue.Options { return both }
 
+// A Changed has options that its method sets one by one.
+type Changed struct{}
+
+// Handle runs the job.
+func (Changed) Handle(context.Context) error { return nil }
+
+// JobOptions returns a variable of its own.
+func (Changed) JobOptions() queue.Options {
+	options := both
+
+	return options
+}
+
 func generic[T any](app *laravel.Registrar, value T) {
 	type local struct{ Value T }
 	app.Jobs(value, Box[T]{}, local{})
@@ -85,7 +98,7 @@ func Unsure(app *laravel.Registrar, value any, runner Runner, jobs []any) {
 	_ = laravel.Options{Jobs: Mixed}
 	_ = laravel.Options{Jobs: jobs}
 	_ = laravel.Options{Jobs: append(Jobs, User{})}
-	_ = laravel.Options{Jobs: []any{Asked{}, Given{}, Copied{}}}
+	_ = laravel.Options{Jobs: []any{Asked{}, Given{}, Copied{}, Changed{}}}
 	var options laravel.Options
 	options.Jobs = []any{User{}}
 

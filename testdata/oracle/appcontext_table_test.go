@@ -43,6 +43,8 @@ import (
 	"go.laravel.com/view"
 	"go.laravel.com/vite"
 	"go.laravel.com/workflow"
+
+	"example.com/app/auth/guards/people"
 )
 
 // A holder is one that a feature is checked for, and that a notification is
@@ -56,6 +58,12 @@ type thing struct {
 	ID    int64
 	Name  string
 	Votes int64
+}
+
+// A tokened is a user whose table has a remember token.
+type tokened struct {
+	people.User
+	RememberToken string
 }
 
 // A commentable is an interface of the kind that a morph_to relationship has.
@@ -110,6 +118,10 @@ func needyCalls(t *testing.T, ctx context.Context) map[string]func() {
 		"(go.laravel.com/ai.GeneratedImage).Store":                func() { new(ai.GeneratedImage).Store(ctx, "") },
 		"(go.laravel.com/ai.GeneratedImage).StoreAs":              func() { new(ai.GeneratedImage).StoreAs(ctx, "", "") },
 		"(go.laravel.com/ai.Pending[T]).Run":                      func() { new(ai.Pending[string]).Run(ctx) },
+		"(go.laravel.com/auth.ModelUsers[U]).Find":                func() { new(auth.ModelUsers[people.User]).Find(ctx, "1") },
+		"(go.laravel.com/auth.ModelUsers[U]).FindByEmail":         func() { new(auth.ModelUsers[people.User]).FindByEmail(ctx, "") },
+		"(go.laravel.com/auth.ModelUsers[U]).FindForLogin":        func() { new(auth.ModelUsers[people.User]).FindForLogin(ctx, "") },
+		"(go.laravel.com/auth.ModelUsers[U]).UpdateRememberToken": func() { new(auth.ModelUsers[tokened]).UpdateRememberToken(ctx, new(tokened), "") },
 		"(go.laravel.com/auth.ResetPasswordEmail).Build":          func() { new(auth.ResetPasswordEmail).Build(ctx) },
 		"(go.laravel.com/auth.VerificationEmail).Build":           func() { new(auth.VerificationEmail).Build(ctx) },
 		"(go.laravel.com/date.Date).CompactForHumans":             func() { new(date.Date).CompactForHumans(ctx) },
@@ -137,6 +149,11 @@ func needyCalls(t *testing.T, ctx context.Context) map[string]func() {
 		"go.laravel.com/ai.OrderBySimilarity":                     func() { ai.OrderBySimilarity(ctx, nil, "", "") },
 		"go.laravel.com/ai.PruneConversations":                    func() { ai.PruneConversations(ctx, 0) },
 		"go.laravel.com/ai.SimilarTo":                             func() { ai.SimilarTo(ctx, nil, "", "", 0) },
+		"go.laravel.com/auth.CreateToken":                         func() { auth.CreateToken(ctx, new(people.User), "") },
+		"go.laravel.com/auth.CreateTokensTable":                   func() { auth.CreateTokensTable(ctx) },
+		"go.laravel.com/auth.FindToken":                           func() { auth.FindToken(ctx, new(people.User), 1) },
+		"go.laravel.com/auth.RevokeAllTokens":                     func() { auth.RevokeAllTokens(ctx, new(people.User)) },
+		"go.laravel.com/auth.Tokens":                              func() { auth.Tokens(ctx, new(people.User)) },
 		"go.laravel.com/broadcast.From":                           func() { broadcast.From(ctx) },
 		"go.laravel.com/broadcast.Send":                           func() { broadcast.Send(ctx, broadcast.Channel{}, "", nil) },
 		"go.laravel.com/broadcast.SendNow":                        func() { broadcast.SendNow(ctx, broadcast.Channel{}, "", nil) },
@@ -291,6 +308,7 @@ func needyCalls(t *testing.T, ctx context.Context) map[string]func() {
 		"go.laravel.com/storage.CopyToDisk":                       func() { storage.CopyToDisk(ctx, "", nil, "") },
 		"go.laravel.com/storage.Delete":                           func() { storage.Delete(ctx, "") },
 		"go.laravel.com/storage.DeleteDirectory":                  func() { storage.DeleteDirectory(ctx, "") },
+		"go.laravel.com/storage.DeleteMany":                       func() { storage.DeleteMany(ctx, nil) },
 		"go.laravel.com/storage.Directories":                      func() { storage.Directories(ctx, "") },
 		"go.laravel.com/storage.DirectoryExists":                  func() { storage.DirectoryExists(ctx, "") },
 		"go.laravel.com/storage.Exists":                           func() { storage.Exists(ctx, "") },

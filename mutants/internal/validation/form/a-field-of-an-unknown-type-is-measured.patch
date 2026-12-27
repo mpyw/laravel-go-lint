@@ -3,11 +3,11 @@ a field of an unknown type is measured
 Check: go test -count=1 ./validationrule
 
 diff --git a/internal/validation/form/measure.go b/internal/validation/form/measure.go
-index e4caefb63a7e..6a9aaf5c6bd4 100644
+index bf6c5b013a08..cce3dc79990d 100644
 --- a/internal/validation/form/measure.go
 +++ b/internal/validation/form/measure.go
 @@ -24,9 +24,6 @@ const (
- // unmeasured too (web/bind.go:189).
+ // unmeasured too (web/bind.go:201).
  func MeasureOf(t types.Type) Measure {
  	t = unwrap(t)
 -	if t == nil {

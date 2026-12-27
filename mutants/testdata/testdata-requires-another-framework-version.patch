@@ -3,14 +3,14 @@ testdata requires another framework version
 Check: go test -count=1 -run Version ./internal/readme
 
 diff --git a/testdata/go.mod b/testdata/go.mod
-index c3f199985f9b..b703779db0df 100644
+index 6681645e..2477978d 100644
 --- a/testdata/go.mod
 +++ b/testdata/go.mod
-@@ -4,7 +4,7 @@
- 
+@@ -5,7 +5,7 @@ go 1.27.0
  require (
+ 	github.com/gabriel-vasile/mimetype v1.4.16
  	github.com/google/uuid v1.6.0
--	go.laravel.com v0.5.0
+-	go.laravel.com v0.6.0
 +	go.laravel.com v0.3.0
  	go.opentelemetry.io/otel v1.47.0
  	go.opentelemetry.io/otel/sdk v1.47.0

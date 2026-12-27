@@ -1,6 +1,6 @@
 // Package startup tells whether a call is given the context that ViewFuncs has while
 // the application starts, which has no application. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 //
 // laravel.New parses the views, and calls every ViewFuncs with context.Background()
 // for the names of the functions (views.go:88, internal/viewset/viewset.go:238). A

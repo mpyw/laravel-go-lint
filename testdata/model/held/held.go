@@ -6,6 +6,9 @@ package held
 
 import (
 	"context"
+	"database/sql"
+	"database/sql/driver"
+	"fmt"
 	"strings"
 	"time"
 
@@ -33,6 +36,20 @@ type (
 		Status      Status
 		Pinned      bool
 		PublishedAt *time.Time
+		EditedAt    time.Time
+		Note        sql.NullString
+		Code        Code
+		Tags        db.JSON[[]string]
+	}
+
+	// A Code is an array, as an ID of 16 bytes is.
+	Code [2]byte
+
+	// A Stamped model has an updated_at, which each write sets.
+	Stamped struct {
+		ID        int64
+		Title     string
+		UpdatedAt time.Time
 	}
 
 	// Vault has a secret, which is written again when a previous key decrypted it.
@@ -65,6 +82,15 @@ type (
 	}
 )
 
+func (c Code) Value() (driver.Value, error) { return string(c[:]), nil }
+
+func (c *Code) Scan(value any) error {
+	copy(c[:], fmt.Sprint(value))
+
+	return nil
+}
+
+func (Stamped) TableName() string  { return "posts" }
 func (Hooked) TableName() string   { return "posts" }
 func (Named[T]) TableName() string { return "posts" }
 
@@ -128,12 +154,6 @@ var Same = []Case{
 		return model.Update(ctx, post, db.Values{"editor": post.Editor}) // want `model\.Update doesn't write editor, since post\.Editor already holds the new value: pass the new value to it, and remove the assignment to post\.Editor`
 	},
 	func(ctx context.Context, post *Post) error {
-		body := "new"
-		post.Body = &body
-
-		return model.Update(ctx, post, db.Values{"body": post.Body}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: pass the new value to it, and remove the assignment to post\.Body`
-	},
-	func(ctx context.Context, post *Post) error {
 		post.Title = strings.ToUpper(post.Title)
 
 		return model.Update(ctx, post, db.Values{"title": post.Title}) // want `model\.Update doesn't write title, since post\.Title already holds the new value: pass the new value to it, and remove the assignment to post\.Title`
@@ -162,15 +182,25 @@ var Same = []Case{
 		})
 	},
 	func(ctx context.Context, post *Post) error {
-		now := time.Now()
-		post.PublishedAt = &now
+		post.EditedAt = time.Now()
 
-		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: pass the new value to it, and remove the assignment to post\.PublishedAt`
+		return model.Update(ctx, post, db.Values{"edited_at": post.EditedAt}) // want `model\.Update doesn't write edited_at, since post\.EditedAt already holds the new value: pass the new value to it, and remove the assignment to post\.EditedAt`
 	},
 	func(ctx context.Context, post *Post) error {
-		post.PublishedAt = new(time.Now())
+		post.Note = sql.NullString{String: "new", Valid: true}
 
-		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt}) // want `model\.Update doesn't write published_at, since post\.PublishedAt already holds the new value: pass the new value to it, and remove the assignment to post\.PublishedAt`
+		return model.Update(ctx, post, db.Values{"note": post.Note}) // want `model\.Update doesn't write note, since post\.Note already holds the new value: pass the new value to it, and remove the assignment to post\.Note`
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Code = Code{'b', 'b'}
+
+		return model.Update(ctx, post, db.Values{"code": post.Code}) // want `model\.Update doesn't write code, since post\.Code already holds the new value: pass the new value to it, and remove the assignment to post\.Code`
+	},
+	// Two nil pointers share nothing.
+	func(ctx context.Context, post *Post) error {
+		post.Body = nil
+
+		return model.Update(ctx, post, db.Values{"body": post.Body}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: pass the new value to it, and remove the assignment to post\.Body`
 	},
 	// A change of the assignment alone would give the slug of the old title.
 	func(ctx context.Context, post *Post) error {
@@ -292,12 +322,6 @@ var Before = []Case{
 		}
 
 		return nil
-	},
-	func(ctx context.Context, post *Post) error {
-		body := "new"
-		post.Body = &body
-
-		return model.Update(ctx, post, db.Values{"body": &body}) // want `model\.Update doesn't write body, since post\.Body already holds the new value: remove the assignment to post\.Body`
 	},
 }
 
@@ -438,6 +462,35 @@ var Written = []Case{
 
 		return nil
 	},
+	// The value shares memory with the field, so the field would hide a change of it too.
+	func(ctx context.Context, post *Post) error {
+		body := "new"
+		post.Body = &body
+
+		return model.Update(ctx, post, db.Values{"body": post.Body})
+	},
+	func(ctx context.Context, post *Post) error {
+		now := time.Now()
+		post.PublishedAt = &now
+
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.PublishedAt = new(time.Now())
+
+		return model.Update(ctx, post, db.Values{"published_at": post.PublishedAt})
+	},
+	func(ctx context.Context, post *Post) error {
+		body := "new"
+		post.Body = &body
+
+		return model.Update(ctx, post, db.Values{"body": &body})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Tags = db.JSON[[]string]{V: []string{"new"}}
+
+		return model.Update(ctx, post, db.Values{"tags": post.Tags})
+	},
 	// Save writes each field.
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
@@ -568,4 +621,18 @@ func Hooks(ctx context.Context, h *Hooked) error {
 	h.Title = "hooked"
 
 	return model.Update(ctx, h, db.Values{"title": h.Title, "slug": "other"})
+}
+
+// Dates gives an updated_at that the model holds, which is written once another value is.
+func Dates(ctx context.Context, post *Stamped, at time.Time) error {
+	post.UpdatedAt = at
+
+	return model.Update(ctx, post, db.Values{"title": "new", "updated_at": post.UpdatedAt})
+}
+
+// Date gives it alone.
+func Date(ctx context.Context, post *Stamped, at time.Time) error {
+	post.UpdatedAt = at
+
+	return model.Update(ctx, post, db.Values{"updated_at": post.UpdatedAt}) // want `^model\.Update doesn't write updated_at, since post\.UpdatedAt already holds the new value: pass at to it, and remove the assignment to post\.UpdatedAt$`
 }

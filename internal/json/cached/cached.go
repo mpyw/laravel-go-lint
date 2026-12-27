@@ -1,6 +1,6 @@
 // Package cached reports the values that go.laravel.com/cache can't store or give
 // back: every value is stored as JSON, and read into the type that the reader names.
-// Line numbers are those of go.laravel.com v0.5.0.
+// Line numbers are those of go.laravel.com v0.6.0.
 package cached
 
 import (
@@ -24,13 +24,13 @@ const path = "go.laravel.com/cache"
 type op int
 
 const (
-	// put stores args[at] (encode, cache/cache.go:573).
+	// put stores args[at] (encode, cache/cache.go:576).
 	put op = iota
-	// putMany stores each value of the map at args[at] (cache/cache.go:257).
+	// putMany stores each value of the map at args[at] (cache/cache.go:260).
 	putMany
 	// remember stores what its function returns, and reads it back (cache.go:383, :405).
 	remember
-	// get reads what is stored (decode, cache/cache.go:548).
+	// get reads what is stored (decode, cache/cache.go:551).
 	get
 )
 

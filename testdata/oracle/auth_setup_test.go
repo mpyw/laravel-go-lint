@@ -27,6 +27,7 @@ import (
 
 	"example.com/app/auth/guards/people"
 	"example.com/app/auth/guards/providers"
+	"example.com/app/auth/guards/single"
 	"example.com/app/auth/guards/stacked"
 	"example.com/app/auth/guards/stacks"
 	"example.com/app/auth/guards/verify"
@@ -267,6 +268,22 @@ func TestALaterSessionTakesThePlaceOfAnEarlier(t *testing.T) {
 			lost(t, wants[i], got)
 		}
 	})
+}
+
+// TestTwoSessionsStopTheBootOfAnAPI holds the reports on package single to the error of
+// laravel.New.
+func TestTwoSessionsStopTheBootOfAnAPI(t *testing.T) {
+	refused := func(name string, options laravel.Options, wants []*regexp.Regexp) {
+		_, err := setUp(t, options)
+		if err == nil || matching(wants, strings.TrimPrefix(err.Error(), "laravel: ")) == nil {
+			t.Errorf("%s gives the error %v, want %v", name, err, wants)
+		}
+	}
+	for i, c := range single.Middleware {
+		file, line := startOf(c.Middleware)
+		refused(fmt.Sprint("case ", i), c, wantsAt(t, file, line))
+	}
+	refused("singleapp", laravel.Options{Middleware: single.Tokens}, wantsOfMain(t, "auth/guards/singleapp"))
 }
 
 // TestTwoProvidersOfOneTypeStopTheBoot gives laravel.New each case of package providers.

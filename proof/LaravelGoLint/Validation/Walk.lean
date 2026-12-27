@@ -5,7 +5,7 @@ Before the framework reads any rule, it walks the type of a form and
 panics on a `validation.Sometimes` that isn't the type of a struct's named
 field. It has two such walks: `checkSometimes`
 (`internal/dot/struct.go:214-248`), for a call of `web.Request`, and
-`checkSchema` (`validation/structs.go:446-499`), last for such a call that
+`checkSchema` (`validation/structs.go:429-482`), last for such a call that
 validates, and alone for `validation.Validate`. Between the two, a call of
 `web.Request` makes the walk of `Bind.lean`, and one that validates also that of
 `Authorize.lean`.

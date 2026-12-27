@@ -23,7 +23,7 @@ import (
 )
 
 // modelEvents are the events that the model package dispatches for a write, each as a
-// value, whose type argument is the model's struct (model/write.go:56, :411, :448,
+// value, whose type argument is the model's struct (model/write.go:56, :436, :473,
 // :671). A model of another type panics before that (model/model.go:229, :232).
 // TestModelEventsAreTheFrameworks reads the framework's source for them.
 var modelEvents = map[string]bool{
@@ -46,7 +46,15 @@ var authEvents = map[string]bool{
 	"go.laravel.com/auth.OtherDevicesLoggedOut":  true,
 	"go.laravel.com/auth.PasswordResetLinkSent":  true,
 	"go.laravel.com/auth.PasswordReset":          true,
+	"go.laravel.com/auth.PasswordUpdated":        true,
 	"go.laravel.com/auth.EmailVerified":          true,
+	"go.laravel.com/auth.TwoFactorChallenged":    true,
+	"go.laravel.com/auth.TwoFactorFailed":        true,
+	"go.laravel.com/auth.TwoFactorThrottled":     true,
+	"go.laravel.com/auth.TwoFactorEnabled":       true,
+	"go.laravel.com/auth.TwoFactorDisabled":      true,
+	"go.laravel.com/auth.RecoveryCodesGenerated": true,
+	"go.laravel.com/auth.RecoveryCodeUsed":       true,
 }
 
 // A Fact holds the events of modelEvents and authEvents that a package dispatches or makes

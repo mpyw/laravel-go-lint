@@ -3,15 +3,15 @@ the root of a disk is a path to copy a file to
 Check: go test -count=1 ./storagepath
 
 diff --git a/internal/infra/path/path.go b/internal/infra/path/path.go
-index a4cfec473c92..4431bdb302ba 100644
+index 17bbfce..462ebee 100644
 --- a/internal/infra/path/path.go
 +++ b/internal/infra/path/path.go
-@@ -152,7 +152,7 @@
- 		if path.takes == orSame && written == "" {
- 			continue
+@@ -161,7 +161,7 @@ func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error
+ 			if path.takes == orSame && written == "" {
+ 				continue
+ 			}
+-			if why := reason(written, path.takes == orRoot); why != nil {
++			if why := reason(written, path.takes != file); why != nil {
+ 				return arg, why
+ 			}
  		}
--		if why := reason(written, path.takes == orRoot); why != nil {
-+		if why := reason(written, path.takes != file); why != nil {
- 			return args[path.at], why
- 		}
- 	}

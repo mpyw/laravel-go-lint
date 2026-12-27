@@ -3,6 +3,7 @@ package stack_test
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -52,11 +53,12 @@ var others = map[bool][]string{
 		`func Read(o *laravel.Options) any { return &o.Middleware }`,
 		`func Wrap(o *laravel.Options) { base := o.Middleware; o.Middleware = func(m *laravel.Middleware, c *config.Config) { base(m, c) } }`,
 		`func Set(o *laravel.Options, f func(*laravel.Middleware, *config.Config)) { o.Middleware = f }`,
+		`func Change(m *laravel.Middleware) { m.StatefulAPI = true }`,
 	},
 	false: {
 		`func Change(m *laravel.Middleware) { m.Remove(middleware.TrimStrings{}) }`,
 		`func Change(m *laravel.Middleware) { m.Web.Append(middleware.TrustHosts{}) }`,
-		`func Change(m *laravel.Middleware) { m.Proxies = nil }`,
+		`func Change(m *laravel.Middleware) { m.TrustedProxies, m.TrustedHeaders, m.Tokens, m.TokenPrefix = nil, nil, true, "app_" }`,
 		`func Read(m *laravel.Middleware) int { return len(names(m.Web, m)) }; func names(s web.Stack, _ *laravel.Middleware) []string { return s.Names() }`,
 		`func Read(m *laravel.Middleware, f func(*laravel.Middleware)) { f(m); for _, one := range m.Web { println(one) } }`,
 		`var Other = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Remove(middleware.ValidateCSRFToken{}) }}`,
@@ -77,7 +79,7 @@ func TestWholePrograms(t *testing.T) {
 	codes := map[string]string{}
 	for changes, all := range others {
 		for i, code := range all {
-			name := map[bool]string{true: "changes", false: "keeps"}[changes] + string(rune('a'+i))
+			name := map[bool]string{true: "changes", false: "keeps"}[changes] + strconv.Itoa(i)
 			sources[folder+name] = source(name, code)
 			sources[folder+name+"above"] = source("above", "", name)
 			sources[folder+name+"main"] = source("main", "func main() {}", "above", name+"above")

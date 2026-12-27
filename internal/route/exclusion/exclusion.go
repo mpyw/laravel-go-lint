@@ -1,6 +1,6 @@
 // Package exclusion reports the calls that leave out or replace a middleware
 // and match none: the framework says nothing, and the middleware runs as it
-// did. Line numbers are those of go.laravel.com v0.5.0.
+// did. Line numbers are those of go.laravel.com v0.6.0.
 package exclusion
 
 import (
@@ -38,7 +38,7 @@ const (
 
 // literalMethods are the methods that look for a middleware among others, and
 // their reports (routing/router.go:310, :411, web/web.go:217, :225,
-// laravel.go:1045, :1053). Two functions are one middleware only when they have
+// laravel.go:1095, :1103). Two functions are one middleware only when they have
 // the same code (web/web.go:275-282).
 var literalMethods = map[string]string{
 	"(*" + laravel + "/routing.Router).Without": withoutLiteral,
@@ -88,9 +88,9 @@ func isLiteral(info *types.Info, e ast.Expr) bool {
 }
 
 // globals are the middleware that every application runs on each request
-// before it chooses a route (laravel.go:1064-1072, :643-655). A route's
+// before it chooses a route (laravel.go:1114-1122, :656-655). A route's
 // Without takes middleware out of the stack of the route only
-// (routing/router.go:449-457).
+// (routing/router.go:449-464).
 var globals = []string{"SecurityHeaders", "TrustHosts", "HandleCORS", "SpoofMethods", "TrimStrings", "ConvertEmptyStrings"}
 
 // A Fact holds what a package and all those it imports say of the global

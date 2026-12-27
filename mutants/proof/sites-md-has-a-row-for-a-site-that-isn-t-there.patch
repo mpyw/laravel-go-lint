@@ -3,6 +3,7 @@ SITES.md has a row for a site that isn't there
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 
 diff --git a/proof/SITES.md b/proof/SITES.md
+index 07f589aa..059a5266 100644
 --- a/proof/SITES.md
 +++ b/proof/SITES.md
 @@ -114,7 +114,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
@@ -14,20 +15,20 @@ diff --git a/proof/SITES.md b/proof/SITES.md
  | `factory` | 16 | 6 | 2 | 0 | 24 |
  | `schedule` | 19 | 1 | 5 | 0 | 25 |
  | `task` | 3 | 1 | 0 | 0 | 4 |
-@@ -164,7 +164,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
- | `view` | 0 | 27 | 0 | 0 | 27 |
+@@ -165,7 +165,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
  | `vite` | 0 | 0 | 6 | 0 | 6 |
- | `web` | 20 | 15 | 20 | 5 | 60 |
--| total | 281 | 671 | 402 | 66 | 1420 |
-+| total | 281 | 671 | 402 | 67 | 1421 |
+ | `web` | 20 | 16 | 20 | 5 | 61 |
+ | `str` | 0 | 0 | 0 | 1 | 1 |
+-| total | 297 | 689 | 408 | 69 | 1463 |
++| total | 297 | 689 | 408 | 70 | 1464 |
  
  ## Sites
  
-@@ -242,6 +242,7 @@ The packages are in the test's order: the checked ones, then the others by path.
+@@ -243,6 +243,7 @@ The packages are in the test's order: the checked ones, then the others by path.
  | `model/relation.go:652` | panic | `"model: the %s relationship reads %s's %s column, but %s has no field for it"` | Reported | modeltag: H4, N9 |
  | `model/relation.go:902` | panic | `"model: %s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)"` | Reported | modelrelation: D4, E7 |
  | `model/relation.go:952` | panic | `"model: a count compares with =, <>, <, <=, >, or >=, not %q"` | Reported | modelrelation: E18 |
-+| `model/relation.go:953` | panic | `"x"` | Internal | none |
++| `model/relation.go:1` | panic | `"x"` | Internal | none |
  | `model/relation.go:966` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead"` | Reported | modelrelation: D4 |
- | `model/relation.go:1026` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count to order by"` | Reported | modelrelation: D4, E7 |
- | `model/relation.go:1084` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |
+ | `model/relation.go:1123` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no %s to order by"` | Reported | modelrelation: D4, E7 |
+ | `model/relation.go:1187` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |

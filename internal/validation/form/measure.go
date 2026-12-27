@@ -19,9 +19,9 @@ const (
 // MeasureOf mirrors Kind (validation/field.go:93) for a field of type t. Where
 // the type has no size, the framework looks at the value: an interface may hold
 // anything, a request gives the rule a struct as a map, which has items
-// (validation/paths.go:380), and a type with a ContentType method may be a
+// (validation/paths.go:357), and a type with a ContentType method may be a
 // validation.File. A type that a request can't bind, such as a func, is left
-// unmeasured too (web/bind.go:189).
+// unmeasured too (web/bind.go:201).
 func MeasureOf(t types.Type) Measure {
 	t = unwrap(t)
 	if t == nil {

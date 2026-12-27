@@ -15,7 +15,7 @@ import (
 )
 
 // customImplicit is the optional method of a rule that validation asserts on the
-// rule's dynamic value (validation/validation.go:784), and skips the rule on a blank
+// rule's dynamic value (validation/validation.go:807), and skips the rule on a blank
 // field without. It asserts Bail too (:790), and never runs the rule when that
 // gives true, so a Bail that it doesn't find isn't reported: the fix would turn the
 // rule off. TestCustomMethodsAreTheFrameworks reads the framework's source for both.

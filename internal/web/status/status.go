@@ -1,8 +1,8 @@
 // Package status reports a constant status of an error response that the
 // framework answers as a 500. It keeps the status of an error only from 400 to
-// 599 (web/error.go:306-319), so web.Abort(http.StatusFound), web.Errorf(200,
+// 599 (web/error.go:310-323), so web.Abort(http.StatusFound), web.Errorf(200,
 // ...), and a StatusCode method that returns 302 all answer with a 500. Line
-// numbers are those of go.laravel.com v0.5.0.
+// numbers are those of go.laravel.com v0.6.0.
 package status
 
 import (
@@ -98,7 +98,7 @@ func dropped(info *types.Info, e ast.Expr) (int64, bool) {
 
 // method reports a StatusCode method that does nothing but return a status that
 // isn't kept, of an error that the framework renders by its status. An error
-// with a Respond method renders itself (web/error.go:473-480). Zero is left
+// with a Respond method renders itself (web/error.go:477-484). Zero is left
 // alone, since a method may give it to say that there is no status. Another
 // package than a web one may have a StatusCode of its own meaning.
 func method(pass *analysis.Pass, decl *ast.FuncDecl) {
@@ -123,7 +123,7 @@ func method(pass *analysis.Pass, decl *ast.FuncDecl) {
 		return
 	}
 	// A Respond method could answer with a 2xx or 3xx, but the framework would still log
-	// the error as a 500 (web/error.go:373-383).
+	// the error as a 500 (web/error.go:377-387).
 	fix := ""
 	if status < 200 || status >= 400 {
 		fix = ": return such a status"

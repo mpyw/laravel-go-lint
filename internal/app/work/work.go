@@ -1,6 +1,6 @@
 // Package work reports work that runs later, with a context that is over by then,
 // in place of the context that the work is given. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 //
 // The kernel cancels a request's context as soon as its handler has answered
 // (web/kernel.go:173), and net/http does too. The work's own context keeps the
@@ -11,7 +11,7 @@
 // the query always fails.
 //
 // Work that a transaction's callback starts with its context waits for the commit
-// (db/tx.go:336), and the transaction has ended by then (:326). So a query of the
+// (db/tx.go:338), and the transaction has ended by then (:326). So a query of the
 // work with that context always fails. The same holds of a function that runs when
 // the request or the job finishes, as that of laravel.OnFinish does, or when the
 // response is made or sent, as that of web.Stream: the function around it has
@@ -20,7 +20,7 @@
 // A context that a function cancels as it returns, with defer cancel(), is over for
 // the same work. It is over for a stream of go.laravel.com/ai too, when the function
 // returns the response that the stream is answered with: the run starts from
-// web.EventStream, after the handler has returned (ai/stream.go:201, :226, :415).
+// web.EventStream, after the handler has returned (ai/stream.go:217, :242, :456).
 package work
 
 import (
@@ -95,7 +95,7 @@ var takers = map[string]taker{
 }
 
 // errTransactionEnded is the framework's error of a query on a transaction that has
-// ended (db/tx.go:270).
+// ended (db/tx.go:272).
 const errTransactionEnded = "the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"
 
 // Run reports each use of a context that is over in work that is a function
@@ -234,7 +234,8 @@ func (c *check) streamed(call *ast.CallExpr) ast.Expr {
 		switch fn.Origin().FullName() {
 		case "(go.laravel.com/ai.Pending[T]).Stream":
 			return on.Args[0]
-		case "(*go.laravel.com/ai.Stream[T]).OnAbort", "(*go.laravel.com/ai.Stream[T]).OnFinish":
+		case "(*go.laravel.com/ai.Stream[T]).OnAbort", "(*go.laravel.com/ai.Stream[T]).OnError", "(*go.laravel.com/ai.Stream[T]).OnFinish",
+			"(*go.laravel.com/ai.Stream[T]).RunID", "(*go.laravel.com/ai.Stream[T]).ThreadID":
 			e = on.Fun
 		default:
 			return nil
@@ -581,7 +582,7 @@ func (c *check) first(call *ast.CallExpr, to taker) ast.Expr {
 // something, and to c.lapsed the contexts, when that is certain to come after the
 // functions around the call. Background work has an end of its own, which only a context
 // that comes from its own waits for. The request may have ended before it, so that
-// AfterResponse runs its function at once (web/request.go:762).
+// AfterResponse runs its function at once (web/request.go:771).
 func (c *check) end(to taker, first ast.Expr) {
 	if !to.after || c.alone {
 		return
@@ -758,7 +759,7 @@ func (c *check) cancel(start token.Pos, when lapsing) {
 }
 
 // canceled is the report on a call that is given a context of c.made, or "". The framework
-// looks at the transaction of one first (db/tx.go:273). Where the cache may run the function
+// looks at the transaction of one first (db/tx.go:275). Where the cache may run the function
 // at once, in a transaction, dbtransaction reports one of another context.
 func (c *check) canceled(own *ast.Field, given ended.Given) string {
 	if tx := c.source(given.Arg); given.Joins && slices.Contains(c.over, tx) {

@@ -1,6 +1,6 @@
 a listed workflow that stops the boot has no want
 
-Check: cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle
+Check: cd testdata && go test -count=1 -run TestAListedJobStopsTheBoot ./oracle
 
 diff --git a/testdata/queue/listed/listed.go b/testdata/queue/listed/listed.go
 index b0de17d936fc..fed6d4b9ff0f 100644

@@ -4,7 +4,7 @@
 //
 // Its declarations but for the exported ones are the framework's own, taken
 // from internal/routepattern/routepattern.go, routing/pattern.go, and
-// routing/table.go of go.laravel.com v0.5.0 (MIT License, Copyright (c)
+// routing/table.go of go.laravel.com v0.6.0 (MIT License, Copyright (c)
 // Laravel Holdings Inc.).
 // TestTheParserIsTheFrameworks compares each with the framework's source, so
 // change one only when the framework does. proof/LaravelGoLint/Route/Path.lean
@@ -222,7 +222,7 @@ type label struct {
 
 func parseDomain(pattern string) (*domain, error) {
 	parsed := &domain{}
-	for _, text := range strings.Split(pattern, ".") {
+	for text := range strings.SplitSeq(pattern, ".") {
 		if name, ok := strings.CutPrefix(text, "{"); ok && strings.HasSuffix(name, "}") {
 			name = strings.TrimSuffix(name, "}")
 			if !isName(name) {

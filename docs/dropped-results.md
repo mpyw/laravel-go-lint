@@ -314,7 +314,7 @@ These are all the functions and methods of the framework that are given a contex
 
 #### A dropped agent
 
-The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, and a dropped `Approve` leaves the run waiting for an answer.
+The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, a dropped `Timeout` leaves a provider that hangs without a limit, and a dropped `Approve` leaves the run waiting for an answer.
 
 <table>
 <thead>

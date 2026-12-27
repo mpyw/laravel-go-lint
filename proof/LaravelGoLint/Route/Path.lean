@@ -3,8 +3,8 @@
 
 `(*routing.Router).Handler` rejects a route whose path it can't read
 (`routing/table.go:28-30`), and `laravel.New` then fails. `runtime` is a
-port of what it does with a path: `join` (`routing/router.go:476-480`),
-`Parse` (`internal/routepattern/routepattern.go:38-61`), and the checks of
+port of what it does with a path: `join` (`routing/router.go:483-487`),
+`Parse` (`internal/routepattern/routepattern.go:39-62`), and the checks of
 `expand` (`routing/pattern.go:18-66`), without the paths it returns.
 
 The analyzer runs a copy of the same functions, but on less: it sees the
@@ -60,7 +60,7 @@ def trimLeft (s : Str) : Str := s.dropWhile (· == '/')
 /-- `strings.Trim(s, "/")`. -/
 def trim (s : Str) : Str := (trimLeft (trimLeft s).reverse).reverse
 
-/-- `join` (`routing/router.go:476-480`). -/
+/-- `join` (`routing/router.go:483-487`). -/
 def join (pre uri : Str) : Str := '/' :: trim (trim pre ++ '/' :: trim uri)
 
 /-- `strings.Split(s, "/")`. -/
@@ -83,12 +83,12 @@ def cutColon : Str → Str × Option Str
 
 def isLetter (c : Char) : Bool := ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z') || c == '_'
 
-/-- `IsName` (`internal/routepattern/routepattern.go:27-33`). -/
+/-- `IsName` (`internal/routepattern/routepattern.go:28-34`). -/
 def isName : Str → Bool
   | [] => false
   | c :: cs => isLetter c && cs.all fun c => isLetter c || ('0' ≤ c && c ≤ '9')
 
-/-- `Parse` (`internal/routepattern/routepattern.go:38-61`): a segment's
+/-- `Parse` (`internal/routepattern/routepattern.go:39-62`): a segment's
 parameter and its kind. The field after a colon is checked and left out,
 since `expand` doesn't read it. -/
 def parse (segment : Str) : Except Problem (Str × Kind) :=

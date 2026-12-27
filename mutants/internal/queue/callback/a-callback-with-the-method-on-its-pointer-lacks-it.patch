@@ -1,0 +1,16 @@
+a callback with the method on its pointer lacks it
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/callback/callback.go b/internal/queue/callback/callback.go
+--- a/internal/queue/callback/callback.go
++++ b/internal/queue/callback/callback.go
+@@ -37,7 +37,7 @@
+ 		}
+ 		words := ""
+ 		switch {
+-		case pointer != "":
++		case false:
+ 			// The boot stops for the type, or the application doesn't know it.
+ 			words = begin("every dispatch with the callback %s fails, since ", value.Type, why)
+ 		case owner == "Chain":

@@ -1,0 +1,17 @@
+an updated_at is left out beside another value
+
+Check: go test -count=1 ./modelwrite
+
+diff --git a/internal/model/held/held.go b/internal/model/held/held.go
+index 8392eb8..6d4cd8f 100644
+--- a/internal/model/held/held.go
++++ b/internal/model/held/held.go
+@@ -86,7 +86,7 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+ 		return
+ 	}
+ 	columns := columnsOf(pass.TypesInfo.TypeOf(call.Args[1]))
+-	if len(values.Elts) > 1 {
++	if len(values.Elts) > 2 {
+ 		// Update writes the updated_at too when it writes one of the others.
+ 		columns = slices.DeleteFunc(columns, func(c schema.ColumnField) bool { return c.Column == "updated_at" })
+ 	}

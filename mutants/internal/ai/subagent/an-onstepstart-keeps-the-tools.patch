@@ -3,13 +3,13 @@ an OnStepStart keeps the tools
 Check: go test -count=1 ./aiagent
 
 diff --git a/internal/ai/subagent/subagent.go b/internal/ai/subagent/subagent.go
-index 97a673ae4f59..da0282a8599a 100644
+index 72a3f4022467..b5aa910db539 100644
 --- a/internal/ai/subagent/subagent.go
 +++ b/internal/ai/subagent/subagent.go
-@@ -135,7 +135,7 @@
+@@ -140,7 +140,7 @@ func (r *reader) method(e ast.Expr) (name string, on ast.Expr, args *ast.CallExp
  // rebuilds are the methods of an agent after which the tools of a step may not be the
  // ones that are given to Tools. The hooks of PrepareStep and OnStepStart are given the
- // step to change, and its tools are read after them (ai/loop.go:393, :399, :406).
+ // step to change, and its tools are read after them (ai/loop.go:385, :391, :398).
 -var rebuilds = []string{"OnStepStart", "PrepareStep", "ToolChoice", "Use"}
 +var rebuilds = []string{"PrepareStep", "ToolChoice", "Use"}
  

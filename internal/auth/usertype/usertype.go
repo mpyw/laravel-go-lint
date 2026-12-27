@@ -51,7 +51,7 @@ var readers = map[string]reader{
 	"(*go.laravel.com/routing.Channels).Presence":   {"Channels.Presence[%s] panics on every subscription", "declare the callback's second parameter as a pointer to", ", and check there that this user may join"},
 }
 
-// authenticatable is auth.Authenticatable (auth/users.go:146), which a package that
+// authenticatable is auth.Authenticatable (auth/users.go:269), which a package that
 // reads the user of a web.Request needn't import.
 var authenticatable = func() *types.Interface {
 	text := types.NewTuple(types.NewParam(token.NoPos, nil, "", types.Typ[types.String]))
@@ -69,10 +69,10 @@ func Authenticatable(t types.Type) bool { return types.Implements(t, authenticat
 
 // Run reports each use of a reader, called or not, with a type that isn't an
 // auth.Authenticatable. The only guards are those of auth, for users of a type
-// that is one (guard, auth/guard.go:354). Without a guard, the reader panics with
-// one message (auth/auth.go:164, web/request.go:601), and with one, since it asks
-// for another type than the guard's, with another (auth/auth.go:76,
-// web/request.go:606), for a guest too. So a report says what is true of both.
+// that is one (guard, auth/guard.go:420). Without a guard, the reader panics with
+// one message (auth/auth.go:183, web/request.go:610), and with one, since it asks
+// for another type than the guard's, with another (auth/auth.go:92,
+// web/request.go:615), for a guest too. So a report says what is true of both.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.Ident)(nil)}, func(n ast.Node) {

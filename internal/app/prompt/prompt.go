@@ -1,7 +1,7 @@
 // Package prompt reports the options of a go.laravel.com/console prompt that
 // make it fail each time, before it asks: a default or a check of another type
 // than its answer, and a default of a search. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package prompt
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 // The framework's words, without its package's prefix: those of mistyped,
-// checksOf, and Search (console/prompt.go:838, :863, :547).
+// checksOf, and Search (console/prompt.go:770, :795, :532).
 const (
 	mistyped    = "the default %v of the prompt %q is a %v, but its answers are %v"
 	misvalidate = "the prompt %q validates its answers as %v, but they're %v"

@@ -1,0 +1,17 @@
+every order by a relationship counts
+
+Check: go test -count=1 ./modelrelation
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index c446f41..5ceeb91 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -559,7 +559,7 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
+ 			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph", m.Name, name)
+ 		default:
+ 			// Only OrderByCount, OrderBySum, and the like get here, whose names hold the function's.
+-			fn := strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(c.Name, "OrderBy"), "Desc"))
++			fn := "count"
+ 			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which refers to one model, so it has no %s to order by", m.Name, name, fn)
+ 		}
+ 	case calls.JoinTable:

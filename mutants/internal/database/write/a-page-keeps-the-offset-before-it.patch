@@ -3,10 +3,10 @@ a page keeps the offset before it
 Check: go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
 
 diff --git a/internal/database/write/write.go b/internal/database/write/write.go
-index 304d842fe19f..87961770e8da 100644
+index b42ec1a..dec7feb 100644
 --- a/internal/database/write/write.go
 +++ b/internal/database/write/write.go
-@@ -67,7 +67,7 @@
+@@ -67,7 +67,7 @@ var effects = map[string]effect{
  	"Reorder":   {clears: orders},
  
  	"Limit": {adds: limit}, "WithoutLimit": {clears: limit},
@@ -14,4 +14,4 @@ index 304d842fe19f..87961770e8da 100644
 +	"ForPage": {adds: limit}, "Offset": {clears: offset},
  
  	"On": {}, "Select": {}, "Reselect": {}, "SelectRaw": {}, "SelectSub": {}, "SelectExists": {}, "Distinct": {},
- 	"LimitPer": {}, "LockForUpdate": {}, "SharedLock": {}, "SkipLocked": {}, "NoWait": {}, "Union": {}, "UnionAll": {},
+ 	"LimitPer": {}, "LockForUpdate": {}, "LockForNoKeyUpdate": {}, "LockOnly": {}, "SharedLock": {}, "SkipLocked": {}, "NoWait": {}, "Union": {}, "UnionAll": {},

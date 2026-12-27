@@ -1,6 +1,6 @@
 // Package enum walks the types that ai makes a schema of, and reports the enums of ai
 // tags that no answer passes, and the types that are read from text, which the schema
-// asks for in another form. Line numbers are those of go.laravel.com v0.5.0.
+// asks for in another form. Line numbers are those of go.laravel.com v0.6.0.
 //
 // The values of an enum are strings, put on the node of the field itself
 // (ai/schema.go:272), and compared with reflect.DeepEqual (:436). A number, a bool, or a
@@ -42,7 +42,7 @@ type maker struct {
 }
 
 // makers are the functions that make a schema that the framework then holds answers, or
-// the arguments of a tool call, to (ai/loop.go:1113, ai/tool.go:105).
+// the arguments of a tool call, to (ai/loop.go:1066, ai/tool.go:105).
 var makers = map[string]maker{
 	pkg + ".AgentOf":                     {0, "Schema"},
 	pkg + ".Function":                    {0, "WithSchema"},
@@ -431,7 +431,7 @@ func (w *walker) special(t types.Type, seen map[string]bool) bool {
 // text reports a field of the type t, or of a list with items of it, that is
 // read from a string alone, and whose schema isn't that of a string: each string is
 // refused (ai/schema.go:452), and what the schema asks for doesn't decode
-// (ai/loop.go:1113). The report is false for a type that gives its own schema.
+// (ai/loop.go:1066). The report is false for a type that gives its own schema.
 func (w *walker) text(owner types.Type, f *types.Var, t types.Type, depth int) (report, bool) {
 	if depth > deepest || gives(t) || isTime(t) {
 		return report{}, false

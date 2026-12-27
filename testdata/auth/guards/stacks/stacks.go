@@ -30,12 +30,22 @@ var Middleware = []laravel.Options{
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Replace(middleware.ValidateCSRFToken{Except: []string{"hooks/*"}})
 		m.Global.Prepend(middleware.TrimStrings{})
-		m.Proxies = []string{"*"}
+		m.TrustedProxies = []string{"*"}
 		m.Web.Append(users{}, users{Username: "email"}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them` `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
 		m.Web.Append(middleware.TrimStrings{})
 	}},
 	{Middleware: named},
 	{Middleware: named},
+	// The boot stops only for an application that sets one of the two to true.
+	{Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		m.StatefulAPI = cfg.App.Cloud
+		m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
+	}},
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Tokens = true
+		m.Tokens = false
+		m.Web.Append(users{}, admins{}) // want `auth\.Session\[people\.User\] logs no one in on m\.Web, since the auth\.Session\[people\.Admin\] after it replaces it: keep one of them`
+	}},
 }
 
 func named(m *laravel.Middleware, _ *config.Config) {
@@ -44,6 +54,10 @@ func named(m *laravel.Middleware, _ *config.Config) {
 
 // Clean are the cases that keep one guard in each stack, or aren't certain.
 var Clean = []laravel.Options{
+	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Tokens = true
+		m.Web.Append(users{})
+	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Web.Append(users{}, users{Username: "email"})
 	}},
@@ -134,7 +148,7 @@ var Unsure = []laravel.Options{
 	}},
 	{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 		m.Web.Append(users{})
-		if m.Proxies == nil {
+		if m.TrustedProxies == nil {
 			goto end
 		}
 		m.Web.Append(admins{})

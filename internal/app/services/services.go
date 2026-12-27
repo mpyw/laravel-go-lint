@@ -1,19 +1,22 @@
-// Package services reports the services that laravel.BuildServices keeps as a
-// **T, since its function returns a *T, while laravel.ServicesOf asks for the *T.
-// Line numbers are those of go.laravel.com v0.5.0.
+// Package services reports the services of an application that laravel.ServicesOf asks
+// for as another type than laravel.BuildServices keeps, so that it panics.
+// Line numbers are those of go.laravel.com v0.6.0.
 //
-// ServicesOf takes the first of the application's services that is of the type it
-// asks for (laravel.go:822-829), so a *T and a **T are two types.
-// laravel.BuildServices keeps a pointer to what its function returns (:803-809).
+// laravel.BuildServices keeps a pointer or an interface as its function returns it, and
+// a pointer to any other value (laravel.go:819-831). ServicesOf takes the first of the
+// application's services that a type assertion to its type argument accepts (:845-850).
+// It panics for a *T when it is asked for a T or a **T, and names both types
+// (:851-860). For an interface, it is asked for a pointer to it, which was right before
+// v0.6.0, and says that there are no such services (:861).
 //
 // The code that asks is mostly a From function beside the type, which the
 // package that builds the services imports. So what a package asks for is a fact,
 // which the packages that import it read.
 //
-// Another registration may give the *T, in an application of its own. The rest of
-// an application's services come from Registrar.Services and laravel.Builder, and
+// Another registration may give what is asked for, in an application of its own. The rest
+// of an application's services come from Registrar.Services and laravel.Builder, and
 // from any other function in laravel.Options.Services. These have no report. They
-// only show that there may be a *T, and so does each that can't be read.
+// only show that there may be such services, and so does each that can't be read.
 package services
 
 import (
@@ -28,6 +31,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
@@ -36,15 +40,17 @@ const (
 	registrar = "(*go.laravel.com.Registrar).Services"
 )
 
-// own are the services that every application has (laravel.go:685).
+// own are the services that every application has (laravel.go:700).
 var own = []string{"*go.laravel.com/workflow.Workflows", "*go.laravel.com/search.Searcher"}
 
 // A Fact is the types of the services that a package asks for with
 // laravel.ServicesOf, and those of the ones that it registers.
 type Fact struct {
 	Asked, Registered []string
-	// Unknown is whether it may register one of a type that isn't in Registered.
-	Unknown bool
+	// Unknown is whether it may register one of a type that isn't in Registered, and
+	// Methodical whether it may register one that has methods, since an interface asks
+	// for them.
+	Unknown, Methodical bool
 }
 
 // AFact marks Fact as an analysis fact.
@@ -59,16 +65,22 @@ func (f *Fact) add(other Fact) {
 	f.Asked = append(f.Asked, other.Asked...)
 	f.Registered = append(f.Registered, other.Registered...)
 	f.Unknown = f.Unknown || other.Unknown
+	f.Methodical = f.Methodical || other.Methodical
 }
 
-// register adds services of type t.
+// register adds services of type t. An interface holds services of another type.
 func (f *Fact) register(t types.Type) {
 	name, ok := nameOf(t)
-	if !ok {
+	switch {
+	case !ok:
 		f.Unknown = true
-		return
+	case !types.IsInterface(t):
+		f.Registered = append(f.Registered, name)
+	case t.Underlying().(*types.Interface).NumMethods() == 0:
+		f.Unknown = true
+	default:
+		f.Methodical = true
 	}
-	f.Registered = append(f.Registered, name)
 }
 
 // Reports are the reports on a package.
@@ -86,24 +98,23 @@ var Analyzer = &analysis.Analyzer{
 	ResultType: reflect.TypeFor[Reports](),
 }
 
-// Run reports each laravel.BuildServices of a package that keeps a **T, where the
-// package, or one that it imports, asks for the *T.
+// Run reports each laravel.BuildServices of a package that keeps services as another type
+// than the package, or one that it imports, asks for.
 func Run(pass *analysis.Pass) {
 	for _, d := range pass.ResultOf[Analyzer].(Reports) {
 		pass.Report(d)
 	}
 }
 
-// A built is a laravel.BuildServices whose function returns a pointer.
+// A built is a laravel.BuildServices, with the type that it keeps services as.
 type built struct {
-	at      *ast.Ident
-	build   string // the function, as words has it
-	pointer *types.Pointer
+	at   *ast.Ident
+	kept types.Type
 }
 
 // check compares what a package builds with what it and its imports ask for, and
-// exports the Fact. There is no report when one of them may register the *T, or
-// asks for the **T. The code that asks for the *T may then run in another
+// exports the Fact. There is no report when one of them may register what is asked for,
+// or asks for what is kept. The code that asks for another type may then run in another
 // application.
 func check(pass *analysis.Pass) (reports Reports) {
 	if !slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return p.Path() == laravel }) {
@@ -123,46 +134,78 @@ func check(pass *analysis.Pass) (reports Reports) {
 		return nil
 	}
 	for _, b := range builds {
-		name, _ := nameOf(b.pointer)
-		if slices.Contains(fact.Asked, name) && !slices.Contains(fact.Asked, "*"+name) && !slices.Contains(fact.Registered, name) {
-			reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.build, b.pointer)})
+		for _, asked := range near(b.kept) {
+			if fact.lacks(asked, b.kept) {
+				reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.kept, asked)})
+			}
 		}
 	}
 
 	return reports
 }
 
-// words says why ServicesOf doesn't find what BuildServices keeps, and gives the
-// fix. The types have names, so their text is known.
-func words(build string, pointer *types.Pointer) string {
-	return schema.TypeWords("laravel.ServicesOf[%s] panics, since laravel.BuildServices makes a pointer of what %s returns, which is one already: declare %s to return %s",
-		pointer, build, build, pointer.Elem())
+// near returns the types that code may ask for in place of kept. A pointer to an
+// interface has none but its own pointer, since other services may implement it.
+func near(kept types.Type) []types.Type {
+	asked := []types.Type{types.NewPointer(kept)}
+	if pointer, ok := types.Unalias(kept).(*types.Pointer); ok && !types.IsInterface(pointer.Elem()) {
+		asked = append(asked, pointer.Elem())
+	}
+
+	return asked
 }
 
-// builderOf is what words calls the function that a laravel.BuildServices is
-// given: its name as the call has it, when it has one, without the types that it
-// is instantiated with.
-func builderOf(info *types.Info, given ast.Expr) string {
-	given = ast.Unparen(given)
-	switch index := given.(type) {
-	case *ast.IndexExpr:
-		// The index of a slice of functions is a value.
-		if info.Types[index.Index].IsType() {
-			given = index.X
-		}
-	case *ast.IndexListExpr:
-		given = index.X
+// lacks reports whether an application is asked for services of the type asked, and is
+// certain to hold none, but those of the type kept. ServicesOf names the first of the
+// services whose type is near the one asked for, so there is no other of these.
+func (f *Fact) lacks(asked, kept types.Type) bool {
+	want, _ := nameOf(asked)
+	have, _ := nameOf(kept)
+	if !slices.Contains(f.Asked, want) || slices.Contains(f.Asked, have) || slices.Contains(f.Registered, want) {
+		return false
 	}
-	switch given := given.(type) {
-	case *ast.Ident:
-		return given.Name
-	case *ast.SelectorExpr:
-		if base, ok := given.X.(*ast.Ident); ok {
-			return base.Name + "." + given.Sel.Name
-		}
+	if f.Methodical && types.NewMethodSet(asked).Len() > 0 {
+		return false
 	}
 
-	return "the function"
+	return !slices.ContainsFunc(f.Registered, func(name string) bool {
+		return name != have && (name == "*"+want || "*"+name == want)
+	})
+}
+
+// words says what ServicesOf panics with when it is asked for the type asked, and the
+// application holds services of the type kept.
+func words(kept, asked types.Type) string {
+	if types.IsInterface(kept) {
+		return hint.Add(
+			schema.TypeWords("the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages", asked),
+			schema.TypeWords("pass %s to laravel.ServicesOf, not a pointer to it", kept),
+		)
+	}
+	registered := ""
+	if !isPointerOrInterface(asked) {
+		registered = "change laravel.ServicesOf: laravel.BuildServices always keeps a pointer"
+	}
+
+	return hint.Add(schema.TypeWords("the application has services of type %[1]s, not %[2]s: pass %[1]s to laravel.ServicesOf, or register %[2]s instead", kept, asked), registered)
+}
+
+// keptAs returns the type that laravel.BuildServices keeps what its function returns as.
+func keptAs(returned types.Type) types.Type {
+	if isPointerOrInterface(returned) {
+		return returned
+	}
+
+	return types.NewPointer(returned)
+}
+
+func isPointerOrInterface(t types.Type) bool {
+	switch t.Underlying().(type) {
+	case *types.Pointer, *types.Interface:
+		return true
+	}
+
+	return false
 }
 
 // read finds what a package asks for and registers.
@@ -171,9 +214,6 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 	// where what they are given is read. Any other use of them may register
 	// anything.
 	known := map[*ast.Ident]bool{}
-	// given is what each laravel.BuildServices is given, by its name in the call.
-	// The call comes first.
-	given := map[*ast.Ident]ast.Expr{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
@@ -189,15 +229,6 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 				}
 			}
 		case *ast.CallExpr:
-			if buildsServices(pass.TypesInfo, n) {
-				ast.Inspect(n.Fun, func(part ast.Node) bool {
-					if id, ok := part.(*ast.Ident); ok {
-						given[id] = n.Args[0]
-					}
-
-					return true
-				})
-			}
 			fn := typeutil.StaticCallee(pass.TypesInfo, n)
 			if fn == nil || fn.FullName() != registrar {
 				return
@@ -223,11 +254,9 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 				case name == laravel+".Builder":
 					fact.register(types.NewPointer(argumentOf(pass.TypesInfo, n)))
 				case name == laravel+".BuildServices":
-					returned := argumentOf(pass.TypesInfo, n)
-					fact.register(types.NewPointer(returned))
-					if pointer, ok := types.Unalias(returned).(*types.Pointer); ok {
-						builds = append(builds, built{n, builderOf(pass.TypesInfo, given[n]), pointer})
-					}
+					kept := keptAs(argumentOf(pass.TypesInfo, n))
+					fact.register(kept)
+					builds = append(builds, built{n, kept})
 				case name == registrar || mayBeRegistrars(obj):
 					fact.Unknown = true
 				}
@@ -265,8 +294,7 @@ func mayBeRegistrars(fn *types.Func) bool {
 // nameOf is the name of a type with its package's path, one name for each type,
 // whatever alias gives it. It is only of a type that its package declares, one
 // instantiated with such types, and a pointer to one of these. Of any other, such
-// as an interface, a type parameter, or a type declared in a function, it returns
-// false.
+// as a type parameter, or a type declared in a function, it returns false.
 func nameOf(t types.Type) (string, bool) {
 	switch t := types.Unalias(t).(type) {
 	case *types.Pointer:
@@ -278,7 +306,8 @@ func nameOf(t types.Type) (string, bool) {
 		return types.Typ[t.Kind()].Name(), true
 	case *types.Named:
 		obj := t.Obj()
-		if types.IsInterface(t) || obj.Parent() != obj.Pkg().Scope() {
+		// error has no package.
+		if obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
 			return "", false
 		}
 		name := obj.Pkg().Path() + "." + obj.Name()

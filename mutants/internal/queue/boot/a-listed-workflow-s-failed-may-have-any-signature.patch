@@ -1,0 +1,17 @@
+a listed workflow's Failed may have any signature
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+index 3fb5487b..7b26393d 100644
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -330,7 +330,7 @@ func refuseWorkflow(pass *analysis.Pass, t types.Type) (all []refusal) {
+ 		}
+ 		all = append(all, refusal{"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error", fix})
+ 	}
+-	if failed.wrong(t) {
++	if failed.wrong(t) && !jobtype.IsWorkflow(t) {
+ 		all = append(all, failed.refusal(jobtype.Redeclare(pass, t, failed.name, failed.allowed[0])))
+ 	}
+ 

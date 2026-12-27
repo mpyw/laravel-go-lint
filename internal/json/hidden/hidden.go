@@ -2,7 +2,7 @@
 // JSON leaves out for their tag json:"-", such as a password. A field that holds a model is
 // stored whole, as JSON, unless a job's field is tagged queue:"model". So in the worker the
 // column has its zero value: code that reads it gets nothing, and model.Save writes that
-// over the row's. Nothing fails. Line numbers are those of go.laravel.com v0.5.0.
+// over the row's. Nothing fails. Line numbers are those of go.laravel.com v0.6.0.
 package hidden
 
 import (
@@ -32,7 +32,7 @@ import (
 
 // restored are the methods that the framework calls on a job or a workflow that it has
 // decoded, and called those of a callback. A job has none of the second
-// (queue/job.go:336), so one with such a name is its own.
+// (queue/job.go:370), so one with such a name is its own.
 var (
 	restored = []string{jobtype.Handle, jobtype.Failed}
 	called   = []string{"Then", "Catch", "Finally"}
@@ -594,7 +594,7 @@ func (r *reader) kept() []use {
 	var kept []use
 	for _, u := range r.uses {
 		if saved.IsValid() && saved < u.at.Pos() {
-			// The save has read the row back into the model (update, model/write.go:876).
+			// The save has read the row back into the model (update, model/write.go:901).
 			continue
 		}
 		from := u.columns
@@ -622,7 +622,7 @@ func (r *reader) saved() token.Pos {
 }
 
 // emptied returns those of columns that model.Save writes the zero value of over another. It
-// stamps updated_at, leaves created_at, and fails without the ID (model/write.go:278). A
+// stamps updated_at, leaves created_at, and fails without the ID (model/write.go:279). A
 // deleted_at is empty in most rows.
 func emptied(columns []column) []column {
 	last := func(c column) string { return c.path[strings.LastIndex(c.path, ".")+1:] }
@@ -654,7 +654,7 @@ const cache = "go.laravel.com/cache"
 // cachedReads are the functions whose first result may be a value that the cache holds,
 // each with the name that a report gives it. Get reads JSON each time, and Remember and
 // Flexible give the function's value, whole, only on the call that runs it
-// (cache/cache.go:171, :382, :405).
+// (cache/cache.go:174, :385, :408).
 var cachedReads = map[string]string{}
 
 func init() {
@@ -689,7 +689,7 @@ func cachedModel(pass *analysis.Pass, reader *schema.Reader, assign *ast.AssignS
 		return
 	}
 	from := cachedReads[fn.Origin().FullName()]
-	// A value that lasts no time isn't stored (cache/cache.go:230-232). The duration is
+	// A value that lasts no time isn't stored (cache/cache.go:233-235). The duration is
 	// before the function.
 	if from == "" || (from == "cache.Remember" || from == "cache.Flexible") && len(call.Args) > 3 && lasts(pass.TypesInfo, call.Args[len(call.Args)-2]) {
 		return

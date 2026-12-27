@@ -1,8 +1,8 @@
 // Package subagent reports an agent that ai.AgentTool makes a tool of, and that has a
-// tool that needs an approval. Line numbers are those of go.laravel.com v0.5.0.
+// tool that needs an approval. Line numbers are those of go.laravel.com v0.6.0.
 //
 // A run that reaches such a tool pauses, and returns a response with a token, no error,
-// and an Output that is the zero value of its type (ai/loop.go:618). AgentTool gives only
+// and an Output that is the zero value of its type (ai/loop.go:578). AgentTool gives only
 // the Output on (ai/tool.go:361), so the parent model reads an empty answer, or one such as
 // {"Refunded":false}, which looks real. The token is gone, and the tool never runs.
 package subagent
@@ -139,7 +139,7 @@ func (r *reader) method(e ast.Expr) (name string, on ast.Expr, args *ast.CallExp
 
 // rebuilds are the methods of an agent after which the tools of a step may not be the
 // ones that are given to Tools. The hooks of PrepareStep and OnStepStart are given the
-// step to change, and its tools are read after them (ai/loop.go:393, :399, :406).
+// step to change, and its tools are read after them (ai/loop.go:385, :391, :398).
 var rebuilds = []string{"OnStepStart", "PrepareStep", "ToolChoice", "Use"}
 
 // tools are the tools of the agent that e is written as, in their order. It reports
@@ -188,7 +188,7 @@ func (r *reader) function(e ast.Expr) (string, *ast.CallExpr) {
 }
 
 // stays reports whether each of later is certain to have another name than tool. A later
-// tool takes the place of an earlier one of its name (ai/loop.go:1185).
+// tool takes the place of an earlier one of its name (ai/loop.go:1138).
 func (r *reader) stays(tool ast.Expr, later []ast.Expr) bool {
 	name := r.name(tool)
 

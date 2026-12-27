@@ -832,6 +832,7 @@ var fixtures = map[string]string{
 	"marked":          "consolemarkup",
 	"abandoned":       "workflow",
 	"ignored":         "consolecommand",
+	"misdeclared":     "consolecommand",
 	"copied":          "consolecommand",
 	"paired":          "logattr",
 	"outlived":        "backgroundctx",
@@ -899,6 +900,8 @@ var fixtures = map[string]string{
 	"jobsignature":    "queuejob",
 	"callback":        "queuejob",
 	"uncaught":        "queuejob",
+	"pointed":         "queuejob",
+	"disallowed":      "event",
 	"unread":          "queuejob",
 	"enclosed":        "queuejob",
 	"instep":          "workflow",
@@ -926,6 +929,8 @@ var fixtures = map[string]string{
 	"enrolled":        "authlookup",
 	"stacks":          "authconfig",
 	"stacksapp":       "authconfig",
+	"single":          "authconfig",
+	"singleapp":       "authconfig",
 	"providers":       "authconfig",
 	"verifyapp":       "authconfig",
 	"misspelledapp":   "modelcolumn",
@@ -985,6 +990,7 @@ var fixtures = map[string]string{
 	"kit":             "middlewarestack",
 	"inline":          "middlewarestack",
 	"stripped":        "middlewarestack",
+	"statefulapp":     "middlewarestack",
 	"assigned":        "middlewarestack",
 	"dropped":         "httpresult",
 	"chosen":          "httpresult",
@@ -1050,7 +1056,6 @@ var silent = []string{
 	"delimiter",
 	"routes",
 	"background",
-	"registered",
 	"encode",
 	"restored",
 	"stepped",
@@ -1067,6 +1072,7 @@ var silent = []string{
 	"jobsignature",
 	"flowsignature",
 	"uncaught",
+	"pointed",
 	"shadowed",
 	"signedin",
 	"locked",
@@ -1092,6 +1098,7 @@ var silent = []string{
 	"kit",
 	"inline",
 	"stripped",
+	"statefulapp",
 	"assigned",
 	"dropped",
 	"chosen",
@@ -1238,9 +1245,9 @@ var prefixRE = regexp.MustCompile(`^(?:[a-z]+|%s: %s): `)
 
 // instance gives a regexp that matches the words of format with any
 // values, without what prefixRE matches. The reports keep the start of
-// mustCompile and of bareElem, which names no package of the framework.
+// mustCompile, which names no package of the framework.
 func instance(format string) *regexp.Regexp {
-	if format != mustCompile && format != bareElem {
+	if format != mustCompile {
 		format = prefixRE.ReplaceAllString(format, "")
 	}
 	var b strings.Builder
@@ -1821,11 +1828,11 @@ func TestReadWantsReadsEveryPattern(t *testing.T) {
 
 func TestUnreportedPeelsWrappers(t *testing.T) {
 	task := site{"schedule/task.go:287", "error", "schedule: the task %s: %s"}
-	cron := site{"schedule/cron.go:57", "error", "the cron expression %q: %w"}
+	cron := site{"schedule/cron.go:55", "error", "the cron expression %q: %w"}
 	rows := []row{
 		{1, task, "Reported", "schedule: T1"},
 		{2, cron, "Reported", "schedule: T1"},
-		{3, site{"schedule/cron.go:147", "error", "the %s %q isn't from %d to %d"}, "Reported", "schedule: T4"},
+		{3, site{"schedule/cron.go:145", "error", "the %s %q isn't from %d to %d"}, "Reported", "schedule: T4"},
 		{4, site{"schedule/task.go:279", "error", "the application has no command named %s"}, "Missed", "#11"},
 	}
 	wants := map[string][]string{"schedule": {

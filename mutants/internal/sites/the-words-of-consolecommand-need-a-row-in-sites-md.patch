@@ -3,9 +3,10 @@ the words of consolecommand need a row in SITES.md
 Check: go test -count=1 -run TestEverySiteHasARow ./internal/sites
 
 diff --git a/internal/sites/sites_test.go b/internal/sites/sites_test.go
+index 641db3b7998e..9f1d11702495 100644
 --- a/internal/sites/sites_test.go
 +++ b/internal/sites/sites_test.go
-@@ -1064,8 +1064,6 @@ var silent = []string{
+@@ -1060,8 +1060,6 @@ var silent = []string{
  	"subscribed",
  	"authorized",
  	"released",

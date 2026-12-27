@@ -1,12 +1,10 @@
 // Package destination reports the values that go.laravel.com/db can't scan
 // rows into, such as a slice in q.GetInto(ctx, users), whose pointer it needs.
-// The framework panics on one: SoleInto before the query runs, and every other
-// function and method once the query has succeeded, whether or not it found a
-// row. When the query fails, it returns the query's error instead.
+// The framework panics on one before the query runs. Line numbers are those of
+// go.laravel.com v0.6.0.
 package destination
 
 import (
-	"fmt"
 	"go/ast"
 	"go/types"
 
@@ -24,17 +22,14 @@ import (
 type need int
 
 const (
-	// rows scans every row, in scanSet, and needs a pointer to a slice.
+	// rows reads every row, and needs a pointer to a slice.
 	rows need = iota
-	// sets scans each result set as rows does, into an element of a slice.
+	// sets reads each result set as rows does, into an element of a slice.
 	sets
 	// sole reads one row, in SoleInto, and needs a pointer.
 	sole
-	// row scans the first row, in scanOne, which needs a pointer.
+	// row reads the first row, or what a write returns, and needs a pointer.
 	row
-	// returned scans what a write returns, as rows does into a pointer to a
-	// slice, and as row does into anything else.
-	returned
 )
 
 // needs holds each exported function and method that takes a destination.
@@ -44,7 +39,7 @@ var needs = map[string]map[string]need{
 	call.Conn: {"SelectInto": rows, "SelectOneInto": row, "SelectSets": sets},
 	call.Query: {
 		"GetInto": rows, "FirstInto": row, "FindInto": row, "SoleInto": sole,
-		"InsertReturningInto": returned, "UpdateReturningInto": returned, "DeleteReturningInto": returned,
+		"InsertReturningInto": row, "UpdateReturningInto": row, "DeleteReturningInto": row,
 	},
 }
 
@@ -52,15 +47,24 @@ var needs = map[string]map[string]need{
 // the context.
 const place = 1
 
-// The framework's words (db/scan.go:616, db/read.go:688), with the type that
-// its %T prints, and those of reflect's Value.Elem, which scanOne calls
-// without a check (db/scan.go:672), with a kind. TestCheckIsTheFrameworks
-// reads the framework's from its source.
-const (
-	rowsFormat = "scanning rows needs a pointer to a slice, but it was given %s"
-	soleFormat = "Sole needs a pointer, but it was given %s"
-	elemFormat = "reflect: call of reflect.Value.Elem on %s Value"
-)
+// says holds the framework's words for a destination of another type than it
+// needs, and for a nil one of the right type, with the type that its %T prints.
+type says struct{ other, null string }
+
+// panics holds the words of each need but sets (checkSlicePointer and
+// checkRowPointer, db/scan.go:613-637). TestCheckIsTheFrameworks reads them from
+// the framework's source.
+var panics = map[need]says{
+	rows: {
+		"scanning rows needs a pointer to a slice, but it was given %s",
+		"scanning rows needs a non-nil pointer to a slice, but it was given a nil %s",
+	},
+	sole: {"Sole needs a pointer, but it was given %s", "Sole needs a non-nil pointer, but it was given a nil %s"},
+	row: {
+		"scanning a row needs a pointer, but it was given %s",
+		"scanning a row needs a non-nil pointer, but it was given a nil %s",
+	},
+}
 
 // Run reports each destination that the framework panics on. Of the
 // destinations of SelectSets, it reads those that a literal in the call holds.
@@ -77,58 +81,38 @@ func Run(pass *analysis.Pass) {
 			needed, values = rows, elements(c.Args[place])
 		}
 		for _, value := range values {
-			if words := refused(needed, pass.TypesInfo.Types[value]); words != "" {
-				pass.ReportRangef(value, "%s", hint.Add(words, fix(pass.TypesInfo, c.Name, needed, value)))
+			if words := refused(pass.TypesInfo, needed, value); words != "" {
+				pass.ReportRangef(value, "%s", hint.Add(words, fix(pass.TypesInfo.TypeOf(value), c.Name)))
 			}
 		}
 	})
 }
 
 // every holds the function or method that reads every row, for each that reads one of the
-// rows that its query finds. FindInto reads the row of one ID.
+// rows that its query finds. FindInto reads the row of one ID, and SoleInto the only one.
 var every = map[string]string{"FirstInto": "GetInto", "SelectOneInto": "SelectInto"}
 
 // single holds the function or method that reads one row, for each that reads every row
 // into its one destination.
 var single = map[string]string{"GetInto": "FirstInto", "SelectInto": "SelectOneInto"}
 
-// fix is the hint for the destination value, which the function or method name refuses.
-// The words of reflect say nothing of the call, and a pointer to what can hold no column,
-// such as a slice of rows, fails in the driver instead. The other words don't say how to
-// read one row into a pointer to a struct. It is "" when the words show what to change, or
-// when no fix is certain.
-func fix(info *types.Info, name string, needed need, value ast.Expr) string {
-	t := info.TypeOf(value)
-	if formats[needed] == elemFormat {
-		switch u := t.Underlying().(type) {
-		case *types.Slice:
-			if needed == row && !types.Identical(u.Elem().Underlying(), types.Typ[types.Uint8]) {
-				if every[name] == "" {
-					return ""
-				}
-
-				return "to read every row, use " + every[name] + " with a pointer to the slice"
-			}
-		case *types.Struct, *types.Basic:
-		default:
-			return ""
+// fix is the hint for a destination of type t, which the function or method name refuses.
+// The words say that it needs a pointer. They don't say that a pointer to a slice of rows
+// fails in the driver where one row is read, nor how to read one row into a pointer to a
+// struct. It is "" when the words show what to change, or when no fix is certain.
+func fix(t types.Type, name string) string {
+	switch u := t.Underlying().(type) {
+	case *types.Slice:
+		if every[name] != "" && !types.Identical(u.Elem().Underlying(), types.Typ[types.Uint8]) {
+			return "to read every row, use " + every[name] + " with a pointer to the slice"
 		}
-
-		if info.Types[value].Addressable() {
-			return "give " + name + " a pointer, such as &" + types.ExprString(ast.Unparen(value))
+	case *types.Pointer:
+		if _, ok := u.Elem().Underlying().(*types.Struct); ok && single[name] != "" {
+			return "for one row, use " + single[name]
 		}
-
-		return "give " + name + " a pointer"
-	}
-	p, ok := t.Underlying().(*types.Pointer)
-	if !ok || single[name] == "" {
-		return ""
-	}
-	if _, ok := p.Elem().Underlying().(*types.Struct); !ok {
-		return ""
 	}
 
-	return "for one row, use " + single[name]
+	return ""
 }
 
 // elements gives the elements of a composite literal of a slice, and none of
@@ -149,37 +133,34 @@ func elements(e ast.Expr) []ast.Expr {
 	return out
 }
 
-// formats holds the words of the panic of each need but sets.
-var formats = map[need]string{rows: rowsFormat, sole: soleFormat, row: elemFormat, returned: elemFormat}
-
 // refused gives the words of the panic that value raises where needed says,
 // or "" when the framework takes it, or when that isn't known: its type is an
-// interface's or a type parameter's, or the words name a type that %T prints
-// in a way schema.TypeString doesn't follow.
-func refused(needed need, value types.TypeAndValue) string {
-	if value.IsNil() {
-		switch needed {
-		case returned:
-			// The framework crashes on a nil before it has words for it.
-			return ""
-		case row:
-			return fmt.Sprintf(elemFormat, "zero")
-		}
-
-		return fmt.Sprintf(formats[needed], "<nil>")
-	}
+// interface's or a type parameter's, it is a pointer that may be nil, or the
+// words name a type that %T prints in a way schema.TypeString doesn't follow.
+func refused(info *types.Info, needed need, value ast.Expr) string {
+	words := panics[needed]
+	t := info.TypeOf(value)
 	// A type parameter's underlying type is its constraint, an interface.
-	switch t := value.Type.Underlying().(type) {
+	switch u := t.Underlying().(type) {
 	case *types.Interface:
 		return ""
 	case *types.Pointer:
-		if _, ok := t.Elem().Underlying().(*types.Slice); ok || needed != rows {
+		if _, ok := u.Elem().Underlying().(*types.Slice); !ok && needed == rows {
+			break
+		}
+		if !convertsNil(info, value) {
 			return ""
 		}
-	}
-	if formats[needed] == elemFormat {
-		return fmt.Sprintf(elemFormat, schema.ReadKind(value.Type))
+
+		return schema.TypeWords(words.null, t)
 	}
 
-	return schema.TypeWords(formats[needed], value.Type)
+	return schema.TypeWords(words.other, t)
+}
+
+// convertsNil reports whether e is a conversion of nil, as (*User)(nil).
+func convertsNil(info *types.Info, e ast.Expr) bool {
+	c, ok := ast.Unparen(e).(*ast.CallExpr)
+
+	return ok && info.Types[c.Fun].IsType() && info.Types[c.Args[0]].IsNil()
 }

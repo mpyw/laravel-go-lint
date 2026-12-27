@@ -407,9 +407,129 @@ func keptAnswer(ctx context.Context) {
 	done()
 }
 
+// Enrolled is a user who logs in with a second factor.
+type Enrolled struct{ user.Member }
+
+// TwoFactorCredentials are there for each of them.
+func (Enrolled) TwoFactorCredentials() *auth.TwoFactorCredentials {
+	return new(auth.TwoFactorCredentials)
+}
+
+// TwoFactorAccount is the name that an authenticator shows.
+func (Enrolled) TwoFactorAccount() string { return "ada" }
+
 // Strangers are the checks of something else than the member. In the oracle's request, which
-// a guest makes to an unsigned URL, for an account with another password, each refuses.
+// a guest with a session makes to an unsigned URL, for an account with another password, each
+// refuses.
 var Strangers = []Case[Handler]{
+	{
+		func(r *web.Request) *web.Response {
+			auth.ConfirmPassword(r, "wrong") // want `^auth\.ConfirmPassword refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if err := auth.ConfirmPassword(r, "wrong"); err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.LogoutOtherDevices(r, "wrong") // want `^auth\.LogoutOtherDevices refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if err := auth.LogoutOtherDevices(r, "wrong"); err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.LoginWithTwoFactor(r, &Enrolled{}, false) // want `^auth\.LoginWithTwoFactor refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if err := auth.LoginWithTwoFactor(r, &Enrolled{}, false); err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.CompleteTwoFactorChallenge(r, "123456") // want `^auth\.CompleteTwoFactorChallenge refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if err := auth.CompleteTwoFactorChallenge(r, "123456"); err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.ConfirmTwoFactor(r, "123456") // want `^auth\.ConfirmTwoFactor refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if err := auth.ConfirmTwoFactor(r, "123456"); err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			_, _ = auth.VerifyTwoFactor(r, &Enrolled{}, "123456") // want `^auth\.VerifyTwoFactor refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if _, err := auth.VerifyTwoFactor(r, &Enrolled{}, "123456"); err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.TokenCan(r, "orders:write") // want `^auth\.TokenCan refuses nobody here, since its answer is dropped: return web\.Abort\(403\) when it is false$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if !auth.TokenCan(r, "orders:write") {
+				return web.Abort(403)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.TokenCanFor(r, r.User[Enrolled](), "orders:write") // want `^auth\.TokenCanFor refuses nobody here, since its answer is dropped: return web\.Abort\(403\) when it is false$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if !auth.TokenCanFor(r, r.User[Enrolled](), "orders:write") {
+				return web.Abort(403)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			auth.PersonalAccessToken{Scopes: []string{"orders:read"}}.Can("orders:write") // want `^PersonalAccessToken\.Can refuses nobody here, since its answer is dropped: return web\.Abort\(403\) when it is false$`
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			if !(auth.PersonalAccessToken{Scopes: []string{"orders:read"}}.Can("orders:write")) {
+				return web.Abort(403)
+			}
+			return done()
+		},
+	},
 	{
 		func(r *web.Request) *web.Response {
 			auth.Authenticated(r) // want `^auth\.Authenticated refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`

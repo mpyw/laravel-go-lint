@@ -17,7 +17,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
-// The framework's words (db/schema_blueprint.go:785, :781), with the column's
+// The framework's words (db/schema_blueprint.go:783, :779), with the column's
 // name and the type that its %T prints. TestCheckIsTheFrameworks reads them
 // from its source.
 const (
@@ -61,7 +61,7 @@ var kinds = []types.BasicKind{
 	types.Float32, types.Float64,
 }
 
-// literal mirrors the type switch of Default (db/schema_blueprint.go:778),
+// literal mirrors the type switch of Default (db/schema_blueprint.go:776),
 // which takes each type itself, and not one defined as it.
 func literal(t types.Type) bool {
 	b, ok := types.Unalias(t).(*types.Basic)

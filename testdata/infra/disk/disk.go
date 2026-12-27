@@ -104,6 +104,12 @@ var Paths = []func(r *web.Request) error{
 		return storage.Delete(r, "/a") // want `invalid argument: storage paths are relative, with no backslashes or control characters$`
 	},
 	func(r *web.Request) error {
+		return storage.DeleteMany(r, []string{"a", name, "/a/" + name, "../a"}) // want `invalid argument: storage paths are relative, with no backslashes or control characters$`
+	},
+	func(r *web.Request) error {
+		return local.DeleteMany(r, ([]string{"a", ""})) // want `invalid argument: the path names no file$`
+	},
+	func(r *web.Request) error {
 		_, err := storage.Size(r, "/a") // want `invalid argument: storage paths are relative, with no backslashes or control characters$`
 		return err
 	},
@@ -254,6 +260,9 @@ var Paths = []func(r *web.Request) error{
 		return err
 	},
 	func(r *web.Request) error { return storage.DeleteDirectory(r, "thumbnails") },
+	func(r *web.Request) error { return storage.DeleteMany(r, []string{"a.png", "b/" + name}) },
+	func(r *web.Request) error { return storage.DeleteMany(r, []string{0: "a.png"}) },
+	func(r *web.Request) error { return storage.DeleteMany(r, nil) },
 	func(r *web.Request) error { return listed(storage.Files(r, "")) },
 	func(r *web.Request) error { return listed(storage.AllFiles(r, "")) },
 	func(r *web.Request) error { return listed(storage.Directories(r, "")) },

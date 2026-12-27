@@ -1,9 +1,9 @@
 // Package userless reports a job that reads the logged-in user from the context of
 // its own Handle or Failed. A job has no user on any connection, sync too: the
-// context of a run is without the guard (queues.go:94), so auth.ID is "" (auth/auth.go:99),
+// context of a run is without the guard (queues.go:94), so auth.ID is "" (auth/auth.go:115),
 // and ai.OwnerFromContext gives an empty Owner, whose ownership nothing checks
 // (ai/conversation.go:235). Nothing fails. Line numbers are those of go.laravel.com
-// v0.5.0. auth.User and auth.Check panic there, with a message that says why.
+// v0.6.0. auth.User and auth.Check panic there, with a message that says why.
 package userless
 
 import (
@@ -112,7 +112,7 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 // ask whether a read is empty, since it then knows what to do without a user.
 func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 	params := method.Type.Params.List
-	// Both take the context first (queue/job.go:319).
+	// Both take the context first (queue/job.go:353).
 	if len(params) == 0 || len(params[0].Names) == 0 {
 		return
 	}

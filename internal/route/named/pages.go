@@ -20,7 +20,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 )
 
-// pagesUnfilled is the framework's words (internal/authguard/pages.go:33), without its
+// pagesUnfilled is the framework's words (internal/authguard/pages.go:35), without its
 // package's prefix.
 const pagesUnfilled = "the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"
 
@@ -62,7 +62,7 @@ type pagesHandover struct {
 }
 
 // pagesPrefixes are the prefixes that a laravel.Routes literal puts before the paths of the
-// routes of each of its functions (router.go:23-50). The API routes have APIPrefix before
+// routes of each of its functions (router.go:23-54). The API routes have APIPrefix before
 // them, which is left out when the literal has one that isn't a constant, or the package sets
 // it elsewhere.
 //

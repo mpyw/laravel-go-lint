@@ -1,7 +1,7 @@
 // Package threshold reports a threshold above 1 that a probability of go.laravel.com/ai
 // is compared with. A probability, a confidence, and a normalized score are at most 1, so
 // that no answer passes, and nothing says why. Line numbers are those of go.laravel.com
-// v0.5.0.
+// v0.6.0.
 package threshold
 
 import (
@@ -25,7 +25,7 @@ const pkg = "go.laravel.com/ai"
 
 // methods are the methods of ai that are given a threshold, by types.Func.FullName,
 // with what a report says of a call. Their comparisons are at
-// ai/classification.go:137, :140, :143, :154, :211, :610, and :750.
+// ai/classification.go:138, :141, :144, :155, :212, :599, and :750.
 var methods = map[string]string{
 	"(*go.laravel.com/ai.PendingBoolean).Threshold":        "Bool is always false, since no probability",
 	"(*go.laravel.com/ai.PendingSliceChoice[T]).Threshold": "no choice is ever taken, since no probability",
@@ -76,7 +76,7 @@ func advice(n constant.Value) string {
 
 // classified reports the fields of the type of a call of ai.ClassifyAs whose ai tag has
 // a threshold above 1. Only a field of a bool with an ask tag reads it
-// (ai/classification.go:969, :976, :896).
+// (ai/classification.go:958, :965, :885).
 func classified(pass *analysis.Pass, call *ast.CallExpr) {
 	// The call gives a *ai.PendingTypedClassification[T].
 	result := pass.TypesInfo.TypeOf(call).(*types.Pointer).Elem()
@@ -106,7 +106,7 @@ func classified(pass *analysis.Pass, call *ast.CallExpr) {
 }
 
 // threshold is the threshold of an ai tag, as parseClassifyTags reads it
-// (ai/classification.go:1039): the last one counts.
+// (ai/classification.go:1028): the last one counts.
 func threshold(tag string) string {
 	text := ""
 	for _, part := range strings.Split(tag, ",") {

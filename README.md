@@ -17,7 +17,7 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
 ## Overview
 
 > [!IMPORTANT]
-> The analyzers mirror `go.laravel.com` `v0.5.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
+> The analyzers mirror `go.laravel.com` `v0.6.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
 
 For example, `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
 
@@ -66,7 +66,7 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.11"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.6.0"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -84,7 +84,7 @@ Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn o
 
 ```toml
 [tools]
-"github:mpyw/laravel-go-lint" = "0.5.11"
+"github:mpyw/laravel-go-lint" = "0.6.0"
 ```
 
 As a tool dependency in `go.mod`:
@@ -109,7 +109,7 @@ go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.5.11
+VERSION=0.6.0
 REPO=https://github.com/mpyw/laravel-go-lint
 BASE="${REPO}/releases/download/v${VERSION}"
 curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
@@ -125,7 +125,7 @@ version: v2.13.1  # the golangci-lint release to build
 plugins:
   - module: github.com/mpyw/laravel-go-lint
     import: github.com/mpyw/laravel-go-lint/plugin
-    version: v0.5.11
+    version: v0.6.0
 ```
 
 Turn it on in `.golangci.yml`:
@@ -160,11 +160,14 @@ Use the release whose minor version is that of your `go.laravel.com`:
 
 | laravel-go-lint | `go.laravel.com` |
 | --- | --- |
+| `v0.6.x` | `v0.6` |
 | `v0.5.x` | `v0.5` |
 | `v0.4.x` | `v0.4` |
 | `v0.3.x` | `v0.3` |
 
 A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is for the newest framework version that laravel-go-lint supports.
+
+The newest two minor versions get fixes of false reports. New checks go into the newest one only.
 
 > [!NOTE]
 > This is how releases are numbered today, not a promise. Both projects are before v1.0, and the scheme may change, for example when a change here needs a minor version of its own. The release notes will say so.
@@ -254,7 +257,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that are ignored, lost options, and `Many` before the last argument |
+| [Console](docs/console.md) | [`consolecommand`](docs/console.md#consolecommand) | Command methods that stop the boot, lost options, and `Many` before the last argument |
 | | [`consoleprompt`](docs/console.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolemarkup`](docs/console.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
 
@@ -271,17 +274,17 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
 | [HTTP client](docs/http-client.md) | [`httpresult`](docs/http-client.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
-| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
+| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that are never stored or are undone, and sub-agents that answer nothing |
 | | [`aischema`](docs/ai.md#aischema) | Enums and types in an `ai` schema that refuse every answer |
 
 ### Events and messages
 
 | Page | Analyzer | What it finds |
 | --- | --- | --- |
-| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
+| [Events and broadcasting](docs/events.md) | [`event`](docs/events.md#event) | Methods, such as `BroadcastWith`, that are refused or ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | [Mail and notifications](docs/mail.md) | [`notification`](docs/mail.md#notification) | Notifications that can't be delivered |
-| | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
+| | [`queuemessage`](docs/mail.md#queuemessage) | Emails, texts, and notifications with a delay, a queue, or tries that `Send` ignores |
 | | [`slackaction`](docs/mail.md#slackaction) | Slack buttons and menus that run nothing when clicked |
 | | [`mailbody`](docs/mail.md#mailbody) | Email bodies that another body replaces, and are never sent |
 
@@ -291,7 +294,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | --- | --- | --- |
 | [Scheduling, ticks, tasks and processes](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 | [Queues](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
-| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
+| [Workflows](docs/workflows.md) | [`workflow`](docs/workflows.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and mail that is sent twice |
 | [Background work](docs/background-work.md) | [`backgroundctx`](docs/background-work.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 
 ## How it is checked

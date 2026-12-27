@@ -70,7 +70,7 @@ func unordered(words string) func([]constant.Value) string {
 	}
 }
 
-// decimal mirrors the checks of Faker.Decimal (factory/faker.go:266), in order.
+// decimal mirrors the checks of Faker.Decimal (factory/faker.go:259), in order.
 func decimal(args []constant.Value) string {
 	low, high := args[0], args[1]
 	if args[2] == nil {

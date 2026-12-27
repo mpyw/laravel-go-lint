@@ -431,7 +431,7 @@ _, _ = model.Query[User]().Update(context.Background(), values)
 ```
 
 </td>
-<td>The panic has one name or another, by the hooks and the fields of the model. <code>Update</code> does nothing when there are no values. The first call panics.</td>
+<td>The panic has one name or another, by the hooks and the fields of the model. Both calls panic, and so does <code>Update</code> without values.</td>
 </tr>
 <tr>
 <td>

@@ -3,7 +3,7 @@
 // finds the value again. The report gives no fix: a memo in a package variable can't use a
 // variable of the function around it, and it gives the first caller's value to every later
 // one of the unit of work, such as another user's that auth.WithUser put in the context
-// (auth/auth.go:198). Line numbers are those of go.laravel.com v0.5.0.
+// (auth/auth.go:217). Line numbers are those of go.laravel.com v0.6.0.
 package once
 
 import (

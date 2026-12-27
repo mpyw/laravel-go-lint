@@ -27,41 +27,13 @@ import (
 	"example.com/app/queue/jobsignature"
 	"example.com/app/queue/listed"
 	"example.com/app/queue/optional"
+	"example.com/app/queue/pointed"
 	"example.com/app/queue/repeated"
 	"example.com/app/queue/shared"
 	"example.com/app/queue/started"
 	"example.com/app/queue/uncalled"
 	"example.com/app/queue/uncaught"
 )
-
-// workflowArea is the cases of the workflows that an application lists, one of
-// which that can't run stops the boot. listed.Unsure isn't here: the analyzer is
-// silent on it.
-var workflowArea = func() area {
-	var options laravel.Options
-	a := area{
-		groups:  map[string][]func(){},
-		origins: map[string][]any{},
-		use:     func(context.Context) {},
-		outcome: func(run func()) (string, bool) {
-			run()
-			app, err := queueApp(options)
-			if err == nil {
-				_ = app.Close()
-
-				return "", false
-			}
-
-			return strings.CutPrefix(err.Error(), "workflow: ")
-		},
-	}
-	for _, list := range listed.Lists {
-		a.groups["queue/listed.Lists"] = append(a.groups["queue/listed.Lists"], func() { options = list() })
-		a.origins["queue/listed.Lists"] = append(a.origins["queue/listed.Lists"], list)
-	}
-
-	return a
-}()
 
 // repeatedArea is the cases of the operations that a workflow reaches. A run of one
 // that reaches a name twice fails. repeated.Unsure isn't here: the analyzer is silent
@@ -163,16 +135,16 @@ func failureOf(flow any) (string, error) {
 	return run.Error, err
 }
 
-// The other cases of the queue area aren't an area of the oracle. A list of jobs may
-// stop the boot with several errors at once, and each must have a report.
+// The other cases of the queue area aren't an area of the oracle. A list of jobs or of
+// workflows may stop the boot with several errors at once, and each must have a report.
 
-// TestAListedJobStopsTheBoot boots an application with each case of package boot. It
-// must fail with exactly the errors that the case has wants for, whole, or boot when
-// it has none.
+// TestAListedJobStopsTheBoot boots an application with each case of the packages boot and
+// listed. It must fail with exactly the errors that the case has wants for, whole, or boot
+// when it has none.
 func TestAListedJobStopsTheBoot(t *testing.T) {
-	for _, list := range boot.Lists {
+	check := func(prefix string, list func() laravel.Options) {
 		file, line := placeOf(list)
-		t.Run(fmt.Sprintf("Lists:%d", line), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%s%d", prefix, line), func(t *testing.T) {
 			var got []string
 			app, err := queueApp(list())
 			if err == nil {
@@ -182,7 +154,7 @@ func TestAListedJobStopsTheBoot(t *testing.T) {
 			}
 			wants := wantsAt(t, file, line)
 			for _, words := range got {
-				words = strings.TrimPrefix(words, "queue: ")
+				words = strings.TrimPrefix(words, prefix)
 				if matching(wants, words) == nil {
 					t.Errorf("the boot fails with %q, which no report says", words)
 				}
@@ -192,11 +164,17 @@ func TestAListedJobStopsTheBoot(t *testing.T) {
 			}
 		})
 	}
+	for _, list := range boot.Lists {
+		check("queue: ", list)
+	}
+	for _, list := range listed.Lists {
+		check("workflow: ", list)
+	}
 }
 
 // queuejob and workflow report the cases below in words of ours. A dispatch that fails has one message
 // or another, by what laravel.Options.Jobs has, and so has a start, by what
-// laravel.Options.Workflows has. A method that is never called has none.
+// laravel.Options.Workflows has.
 //
 // The Unsure functions aren't here: the analyzer is silent on them.
 
@@ -378,96 +356,95 @@ var optionalMethods = []string{"JobOptions", "Middleware", "Failed", "JobName", 
 
 var neverCalled = regexp.MustCompile(`, since its (\w+) method`)
 
-// TestAMethodWithAPointerReceiverIsNeverCalled runs each case of the packages
-// optional and uncalled. The framework must call each optional method that the type
-// of the job or the workflow, or its pointer, has, but for those that a want of the
-// case names.
-func TestAMethodWithAPointerReceiverIsNeverCalled(t *testing.T) {
-	check := func(name string, place, value any, options laravel.Options, run func(ctx context.Context) error) {
-		file, line := placeOf(place)
+// refusedMethod finds the method in an error that stops the boot.
+var refusedMethod = regexp.MustCompile(`^(?:\w+: )?the method \S+\.(\w+) has `)
+
+// TestAnOptionalMethodOfAnotherFormFailsEachDispatch runs each case of the packages
+// optional, jobsignature, uncalled, and flowsignature. One with wants must fail on an
+// application that doesn't list the type, as it doesn't know it, and must stop the boot of
+// one that does, for exactly the methods that its wants name. One without must run, and the
+// framework must call each optional method that the type of the value, or its pointer, has.
+func TestAnOptionalMethodOfAnotherFormFailsEachDispatch(t *testing.T) {
+	check := func(name string, value any, list func(...any) laravel.Options, run func(ctx context.Context) error) {
+		file, line := placeOf(run)
 		t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
-			var never []string
+			var refused []string
 			for _, want := range wantsAt(t, file, line) {
-				never = append(never, neverCalled.FindStringSubmatch(want.String())[1])
+				refused = append(refused, neverCalled.FindStringSubmatch(want.String())[1])
 			}
+			// The boot calls the methods that give the name and the options.
 			shared.Called = nil
-			app, err := queueApp(options)
+			app, err := queueApp(list(value))
+			if len(refused) > 0 {
+				if err == nil {
+					_ = app.Close()
+					t.Fatalf("an application that lists %T boots", value)
+				}
+				var got []string
+				for line := range strings.Lines(err.Error()) {
+					if m := refusedMethod.FindStringSubmatch(line); m != nil {
+						got = append(got, m[1])
+					} else {
+						t.Errorf("the boot fails with %q, which no report says", line)
+					}
+				}
+				slices.Sort(got)
+				slices.Sort(refused)
+				if !slices.Equal(got, refused) {
+					t.Errorf("the boot fails for the methods %q, and the reports are on %q", got, refused)
+				}
+				if app, err = queueApp(list()); err != nil {
+					t.Fatal(err)
+				}
+				defer func() { _ = app.Close() }()
+				if err := run(app.Context(context.Background())); err == nil || !strings.Contains(err.Error(), fmt.Sprintf(": %T isn't a ", value)) {
+					t.Errorf("an application that doesn't list %T fails with %v", value, err)
+				}
+
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer func() { _ = app.Close() }()
-			if err := run(app.Context(context.Background())); err != nil && !errors.Is(err, optional.ErrTried) {
+			if err := run(app.Context(context.Background())); err != nil && !errors.Is(err, optional.ErrTried) && !errors.Is(err, uncalled.ErrTried) {
 				t.Fatal(err)
 			}
-			typ := reflect.TypeOf(value)
-			if typ.Kind() != reflect.Pointer {
-				typ = reflect.PointerTo(typ)
-			}
-			for _, method := range optionalMethods {
-				if _, ok := typ.MethodByName(method); !ok {
-					continue
-				}
-				called, reported := slices.Contains(shared.Called, method), slices.Contains(never, method)
-				if called == reported {
-					t.Errorf("the framework calls %s: %t, and an analyzer says that it never does: %t", method, called, reported)
-				}
-			}
+			compareCalled(t, value, optionalMethods, shared.Called, nil)
 		})
 	}
+	jobs := func(list ...any) laravel.Options { return laravel.Options{Jobs: list} }
+	workflows := func(list ...any) laravel.Options { return laravel.Options{Workflows: list} }
 	for _, c := range optional.Dispatches {
-		check("Dispatches", c.Run, c.Job, laravel.Options{Jobs: []any{c.Job}}, c.Run)
+		check("optional", c.Job, jobs, c.Run)
 	}
-	for _, l := range optional.Lists {
-		check("Lists", l.Options, l.Job, l.Options(), func(ctx context.Context) error {
-			_, err := queue.Dispatch(ctx, l.Job)
-
-			return err
-		})
+	for _, c := range jobsignature.Dispatches {
+		check("jobsignature", c.Job, jobs, c.Run)
 	}
 	for _, c := range uncalled.Starts {
-		check("Starts", c.Run, c.Workflow, laravel.Options{Workflows: []any{c.Workflow}}, c.Run)
+		check("uncalled", c.Workflow, workflows, c.Run)
 	}
-	for _, l := range uncalled.Lists {
-		check("Workflows", l.Options, l.Workflow, l.Options(), func(ctx context.Context) error {
-			_, err := workflow.Start(ctx, l.Workflow)
-
-			return err
-		})
+	for _, c := range flowsignature.Starts {
+		check("flowsignature", c.Workflow, workflows, c.Run)
 	}
 }
 
-// TestAMethodWithAnotherSignatureIsNeverCalled runs each job of package jobsignature and
-// each workflow of package flowsignature. The framework must call each optional method
-// that the type has, but for those that a want names.
-func TestAMethodWithAnotherSignatureIsNeverCalled(t *testing.T) {
-	check := func(value any, options laravel.Options, never map[string]string, run func(ctx context.Context) error) {
-		t.Run(fmt.Sprintf("%T", value), func(t *testing.T) {
-			shared.Called = nil
-			app, err := queueApp(options)
-			if err != nil {
-				t.Fatal(err)
+// TestADispatchWithACallbackOfThePointerFails runs each case of package pointed. An application that doesn't list
+// it doesn't know it, and one that lists it doesn't boot.
+func TestADispatchWithACallbackOfThePointerFails(t *testing.T) {
+	for _, c := range pointed.Cases {
+		file, line := placeOf(c.Run)
+		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
+			if len(wantsAt(t, file, line)) != 1 {
+				t.Fatal("the case has no want of its own")
 			}
-			defer func() { _ = app.Close() }()
-			if err := run(app.Context(context.Background())); err != nil {
-				t.Fatal(err)
+			known := []any{pointed.Import{}}
+			if err := runQueued(known, c.Run); err == nil || !strings.HasPrefix(err.Error(), fmt.Sprintf("queue: %T isn't a job the application knows: ", c.Callback)) {
+				t.Errorf("an application that doesn't list the callback fails with %v", err)
 			}
-			compareCalled(t, value, optionalMethods, shared.Called, never)
-		})
-	}
-	never := neverCalledMethods(t, jobsignature.Jobs)
-	for _, job := range jobsignature.Jobs() {
-		check(job, laravel.Options{Jobs: []any{job}}, never, func(ctx context.Context) error {
-			_, err := queue.Dispatch(ctx, job)
-
-			return err
-		})
-	}
-	never = neverCalledMethods(t, flowsignature.Workflows)
-	for _, flow := range flowsignature.Workflows() {
-		check(flow, laravel.Options{Workflows: []any{flow}}, never, func(ctx context.Context) error {
-			_, err := workflow.Start(ctx, flow)
-
-			return err
+			if err := runQueued(append(known, c.Callback), c.Run); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the method %T.", c.Callback)) || !strings.Contains(err.Error(), " has a pointer receiver, ") {
+				t.Errorf("an application that lists the callback fails with %v", err)
+			}
 		})
 	}
 }

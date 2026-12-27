@@ -1,7 +1,7 @@
 // Package tick reads the laravel.Tick literals of one list, and reports
 // the problem that laravel.New gives each, in the framework's words. It is
 // the Go side of proof/LaravelGoLint/Schedule/Tick.lean: it follows
-// checkTicks (ticks.go:129-152) over the list, tracks what it can't read,
+// checkTicks (ticks.go:128-151) over the list, tracks what it can't read,
 // and reports only what it knows is a tick's first problem.
 package tick
 
@@ -22,7 +22,7 @@ import (
 
 const pkgPath = "go.laravel.com"
 
-// The framework's words (ticks.go:136-148), which
+// The framework's words (ticks.go:135-147), which
 // TestTickMessagesAreTheFrameworks reads from its source. format is without
 // the "laravel: " that names the package, as every area's reports are.
 const (
@@ -35,7 +35,7 @@ const (
 )
 
 // Run reports each tick that laravel.New rejects, in the two lists it
-// joins and checks (laravel.go:587-588): the Ticks of a laravel.Options
+// joins and checks (laravel.go:597-598): the Ticks of a laravel.Options
 // literal that a function returns, or that is given to laravel.New or
 // laravel.Run, and the ticks that a Register function gives to
 // Registrar.Ticks. Other code may change an Options literal held anywhere
@@ -141,7 +141,7 @@ func check(pass *analysis.Pass, ticks []ast.Expr) {
 			}
 			pass.ReportRangef(at, format, name, problem)
 		}
-		// A name counts though its tick has a problem (ticks.go:146).
+		// A name counts though its tick has a problem (ticks.go:145).
 		before.seen[name] = true
 	}
 }

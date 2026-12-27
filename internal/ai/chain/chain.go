@@ -1,5 +1,5 @@
 // Package chain reports the settings of go.laravel.com/ai that have no effect because
-// of what else the method chain holds. Line numbers are those of go.laravel.com v0.5.0.
+// of what else the method chain holds. Line numbers are those of go.laravel.com v0.6.0.
 //
 // It reads one method chain, as it is written. A setting that is made in one statement
 // and undone in another may be meant, as an override of a prompt on its agent is.
@@ -70,67 +70,19 @@ func method(info *types.Info, e ast.Expr) (call, bool) {
 // Run reports the settings of each chain.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push {
-			return true
-		}
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		c, ok := method(pass.TypesInfo, n.(*ast.CallExpr))
 		if !ok {
-			return true
+			return
 		}
 		switch c.name() {
-		case "Timeout":
-			timeout(pass, c, stack)
 		case "Provider", "Failover":
 			provider(pass, c)
 		case "Run", "Stream":
 			stored(pass, c)
 			steps(pass, c)
 		}
-
-		return true
 	})
-}
-
-// timeout reports a Timeout of an agent or a prompt. Both set runConfig.timeout
-// (ai/agent.go:389, :754), and nothing reads it: the request of a step is built without a
-// timeout (ai/loop.go:845). The Timeout of every other builder and of a tool works.
-func timeout(pass *analysis.Pass, c call, stack []ast.Node) {
-	if c.of != "Definition" && c.of != "Pending" {
-		return
-	}
-	// A timeout that isn't positive sets no limit anywhere, so nothing is lost.
-	if v := pass.TypesInfo.Types[c.expr.Args[0]].Value; v != nil && constant.Sign(v) <= 0 {
-		return
-	}
-	words := "this Timeout limits nothing, since ai never reads it"
-	if runs(pass.TypesInfo, stack) {
-		words += ": give Run a context from context.WithTimeout"
-	}
-	pass.Report(analysis.Diagnostic{Pos: c.sel.Sel.Pos(), End: c.expr.End(), Message: words})
-}
-
-// runs reports whether the chain around the call that ends stack goes on to Run. A
-// stream is answered after its handler has returned, where a context that the handler
-// cancels is over, so there is no such fix for Stream.
-func runs(info *types.Info, stack []ast.Node) bool {
-	// The file, at the start of the stack, ends the loop.
-	for i := len(stack) - 2; ; i-- {
-		switch n := stack[i].(type) {
-		case *ast.ParenExpr, *ast.SelectorExpr, *ast.IndexExpr:
-		case *ast.CallExpr:
-			c, ok := method(info, n)
-			// No method of ai takes an agent or a prompt, so the chain is its receiver.
-			if !ok {
-				return false
-			}
-			if c.name() == "Run" {
-				return true
-			}
-		default:
-			return false
-		}
-	}
 }
 
 // previous is the call of a method that gave the value that c is called on, when both
@@ -212,7 +164,7 @@ func named(info *types.Info, e ast.Expr) (string, bool) {
 	if fn == nil || fn.FullName() != pkg+".Provider" {
 		return "", false
 	}
-	// An empty name stands for the default provider (ai/provider.go:142), whose name the
+	// An empty name stands for the default provider (ai/provider.go:158), whose name the
 	// configuration gives.
 	v := info.Types[expr.Args[0]].Value
 	if v == nil || constant.StringVal(v) == "" {
@@ -232,7 +184,7 @@ var starts = []string{"ContinueWith", "Messages", "Prompt"}
 
 // stored reports the settings of a stored conversation in a chain that goes from the
 // start of a prompt to Run or Stream, and never stores one. Only flushConversation reads
-// them, and it returns at once without remember (ai/loop.go:136).
+// them, and it returns at once without remember (ai/loop.go:149).
 //
 // A run that a token resumes makes no conversation, whatever remember says
 // (ai/loop.go:77). With Remember or ForUser it would store messages without the ID of one,
@@ -293,7 +245,7 @@ const defaultSteps = 10
 
 // steps reports a StepCountIs that asks for more steps than the run may take, in a
 // chain that goes from ai.Agent, ai.AgentOf, ai.Prompt, or ai.Structured to Run or
-// Stream. The run fails at the step after its limit (ai/loop.go:345), before the
+// Stream. The run fails at the step after its limit (ai/loop.go:337), before the
 // condition, which is read after a step, can hold.
 //
 // Any other condition may stop the run first, so there is no report when there is one.

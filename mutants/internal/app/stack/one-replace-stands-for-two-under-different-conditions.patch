@@ -3,15 +3,15 @@ one Replace stands for two under different conditions
 Check: go test -count=1 ./middlewarestack
 
 diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
-index dd776dd75d5c..ba75af5d9a50 100644
+index 02852346..01d9ad7d 100644
 --- a/internal/app/stack/stack.go
 +++ b/internal/app/stack/stack.go
-@@ -256,7 +256,7 @@
+@@ -274,7 +274,7 @@ func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
  			if other.kind != first.kind || other.arg == first.arg {
  				continue
  			}
 -			together = together && other.settings != nil && other.stack == first.stack && other.in == first.in
 +			together = together && other.settings != nil && other.stack == first.stack
  			l.Others++
+ 			l.Last = l.Last || other.last
  		}
- 		if together {

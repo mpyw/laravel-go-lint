@@ -18,7 +18,7 @@ import (
 )
 
 // Handle and HandleSignature are the name and the Signature of the method that
-// makes a type a job (queue/job.go:319). A workflow's Handle has another signature
+// makes a type a job (queue/job.go:353). A workflow's Handle has another signature
 // (IsWorkflow). Failed and FailedSignature are those of an optional method that both
 // may have.
 const (

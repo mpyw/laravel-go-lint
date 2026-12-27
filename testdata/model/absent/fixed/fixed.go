@@ -51,6 +51,22 @@ var Cases = []func(r *web.Request) error{
 		})
 	},
 	func(r *web.Request) error {
+		form, err := r.Validate[absent.Changes]()
+		if err != nil {
+			return err
+		}
+		_, err = db.Table("posts").UpdateFrom(r, "posts as p", paired, db.Values{"title": form.Title})
+		return err
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[absent.Changes]()
+		if err != nil {
+			return err
+		}
+		_, err = model.Query[absent.Post]().UpdateFrom(r, "posts as p", paired, db.Values{"title": form.Title})
+		return err
+	},
+	func(r *web.Request) error {
 		form, err := r.Validate[absent.Limited]()
 		if err != nil {
 			return err
@@ -65,3 +81,5 @@ var Cases = []func(r *web.Request) error{
 		return model.Update(r, stored(r), db.Values{"votes": form.Votes})
 	},
 }
+
+func paired(q *db.Query) *db.Query { return q.WhereColumn("p.id", "=", "posts.id") }

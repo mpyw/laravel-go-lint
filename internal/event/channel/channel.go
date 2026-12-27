@@ -35,7 +35,7 @@ type Channel struct {
 // Mail is the channel that notification.New adds itself (notification/mail.go:14).
 var Mail = Channel{Name: "mail", Notifiable: "mail.Recipient", Method: "MailAddress", Route: "go.laravel.com/mail.Address"}
 
-// Listed are the channels that laravel.New registers (laravel.go:566). An
+// Listed are the channels that laravel.New registers (laravel.go:576). An
 // application that registers another with the same name or message type doesn't
 // start (notification/notification.go:130).
 var Listed = []Channel{

@@ -3,14 +3,13 @@ the Failed method isn't an optional one
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
-index 9a4900d86daf..e2a95f780b8d 100644
 --- a/internal/queue/optional/optional.go
 +++ b/internal/queue/optional/optional.go
-@@ -71,7 +71,6 @@
- var methods = []method{
- 	{options, "() go.laravel.com/queue.Options", "%s runs with the default options, such as a single try", nil, givesOptions},
- 	{"Middleware", "() []go.laravel.com/queue.Middleware", "%s runs without its middleware", nil, nil},
--	{jobtype.Failed, jobtype.FailedSignature, unfailed, nil, nil},
- 	{"JobName", "() string", "%s is stored under the name of its type", nil, nil},
- 	{"UniqueID", "() string", "a unique %s blocks every other, whatever its values", []string{"Unique", "UniqueFor"}, nil},
- 	{"DebounceID", "() string", "a debounced %s replaces the one that waits, whatever its values", []string{"DebounceFor"}, anySignature},
+@@ -29,7 +29,6 @@
+ // (workflowMethodNames, workflow/workflow.go:218).
+ var (
+ 	methods = []method{
+-		{jobtype.Failed, jobtype.FailedSignature},
+ 		{"Middleware", "() []go.laravel.com/queue.Middleware"},
+ 		{"UniqueID", "() string"},
+ 		{"DebounceID", "() string"},

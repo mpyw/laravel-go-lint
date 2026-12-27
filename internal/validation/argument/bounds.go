@@ -11,7 +11,7 @@ import (
 const boundsRules = "go.laravel.com/validation/rule."
 
 // boundsDigits says why no value passes a rule that counts digits, of which
-// there is at least one (validation/rule/text.go:302).
+// there is at least one (validation/rule/text.go:295).
 const boundsDigits = "it takes at least one digit"
 
 // Bounds returns our words for call, a call of the function of that full name,

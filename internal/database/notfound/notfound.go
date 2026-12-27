@@ -1,9 +1,9 @@
 // Package notfound reports a comparison of the error of a query with
 // sql.ErrNoRows by == or !=. A query that finds no row returns a
-// *db.NotFoundError (db/scan.go:682, db/read.go:697, model/query.go:674),
-// whose Is method matches sql.ErrNoRows for errors.Is alone (db/db.go:977). So
+// *db.NotFoundError (db/scan.go:705, db/read.go:700, model/query.go:686),
+// whose Is method matches sql.ErrNoRows for errors.Is alone (db/db.go:982). So
 // == is false for a missing row, and != is true. Line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 //
 // An error is that of a query only when the code shows that each value it can
 // have is one: a call of one of the functions of queries, or nil.

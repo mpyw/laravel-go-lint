@@ -5,7 +5,7 @@ import LaravelGoLint.Schedule.Text
 
 `laravel.New` joins the ticks that packages register with
 `Options.Ticks`, and stops on the ones that `checkTicks` rejects
-(`laravel.go:587-588`, `ticks.go:129-152`). `runtime` is a port of
+(`laravel.go:597-598`, `ticks.go:128-151`). `runtime` is a port of
 `checkTicks`. `analyze` is a port of `internal/schedule/tick`, which reads
 one list of `laravel.Tick` literals, and so sees neither the ticks of the
 lists before it nor a value that isn't a constant.
@@ -48,7 +48,7 @@ inductive Problem where
 
 /-! ## The framework -/
 
-/-- `checkTicks`'s switch (`ticks.go:134-145`), after ticks with `names`. -/
+/-- `checkTicks`'s switch (`ticks.go:133-144`), after ticks with `names`. -/
 def problem (names : List Str) (t : Tick) : Option Problem :=
   if t.name = [] then some .noName
   else if t.name ∈ names then some .sameName
@@ -57,7 +57,7 @@ def problem (names : List Str) (t : Tick) : Option Problem :=
   else if t.jitter < 0 ∨ t.jitter ≥ t.every then some (.jitter t.jitter t.every)
   else none
 
-/-- `checkTicks`'s loop (`ticks.go:132-150`): the error of each tick, its
+/-- `checkTicks`'s loop (`ticks.go:131-149`): the error of each tick, its
 name and its problem, or none. A name counts though its tick has a
 problem. -/
 def runtime (names : List Str) : List Tick → List (Option (Str × Problem))

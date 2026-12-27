@@ -3,14 +3,14 @@ what an imported package asks for isn't read
 Check: go test -count=1 ./servicetype
 
 diff --git a/internal/app/services/services.go b/internal/app/services/services.go
-index 93fe08b5a403..9e0358f1c357 100644
+index 6751e4fd7b96..577c7dbe1179 100644
 --- a/internal/app/services/services.go
 +++ b/internal/app/services/services.go
-@@ -56,7 +56,6 @@
+@@ -62,7 +62,6 @@ func (f *Fact) String() string {
  
  // add adds what another package's fact says.
  func (f *Fact) add(other Fact) {
 -	f.Asked = append(f.Asked, other.Asked...)
  	f.Registered = append(f.Registered, other.Registered...)
  	f.Unknown = f.Unknown || other.Unknown
- }
+ 	f.Methodical = f.Methodical || other.Methodical

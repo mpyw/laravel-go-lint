@@ -2,18 +2,12 @@ package ignored
 
 import (
 	"flag"
-	"os"
-	"time"
 
 	"go.laravel.com"
-	"go.laravel.com/console"
-
-	"example.com/app/app/ignored/base"
 )
 
-// The oracle runs nothing of this file. But for Boxed and one in Registered, no command here
-// has a report: the type is no command, the method has a purpose of its own, or the
-// analyzer isn't sure.
+// The oracle runs nothing of this file. No command here has a report, but for Told: the
+// type is no command, or the package doesn't show that a value of it is listed.
 
 // A Table is no command.
 type Table struct{ runs int }
@@ -27,102 +21,25 @@ func (Table) Arguments() []string { return nil }
 // Flags is no method.
 func Flags(flag.FlagSet) {}
 
-// An Other has methods with a purpose of their own.
-type Other struct{ runs }
-
-// Flags counts the flags.
-func (Other) Flags() int { return 0 }
-
-// Arguments finds the arguments of a query.
-func (Other) Arguments(query string) []string { return []string{query} }
-
-// Isolation gives a level.
-func (Other) Isolation() int { return 0 }
-
-// Signals gives the numbers of the signals.
-func (Other) Signals() []int { return nil }
-
-// Aliases sets the names.
-func (o *Other) Aliases(names ...string) *Other { return o }
-
-// LongRunning gives a limit.
-func (Other) LongRunning() time.Duration { return time.Hour }
-
-// WithTicks sets the ticks.
-func (o *Other) WithTicks(ticks ...laravel.Tick) *Other { return o }
-
-// A Named looks up its names.
-type Named struct{ runs }
-
-// Aliases finds the names in a language.
-func (Named) Aliases(language string) []string { return []string{language} }
-
-// A Used has a method that the package calls, and a Described has one that it calls
-// through an interface.
-type (
-	Used      struct{ runs }
-	Described struct{ runs }
-	describer interface {
-		Arguments() (laravel.Argument, error)
-	}
-)
-
-// Arguments names the arguments.
-func (Used) Arguments() []string { return nil }
-
 // Again is another name of a command that has its report.
-type Again = Bare
+type Again = Wrong
 
-// Arguments gives the argument.
-func (Described) Arguments() (laravel.Argument, error) { return laravel.Argument{}, nil }
-
-func describe(d describer) (laravel.Argument, error) {
-	if len(Used{}.Arguments()) == 0 {
-		return laravel.Argument{}, nil
-	}
-
-	return d.Arguments()
-}
-
-// These are asked for no ticks, or by a method that isn't read.
-type (
-	Quiet struct{ runs }
-	Asked struct {
-		runs
-		base.Ticking
-	}
-	Borrowed struct {
-		runs
-		base.Listed
-	}
-	Working struct {
-		runs
-		base.Working
-	}
-	Off    struct{ runs }
-	Hidden struct {
-		runs
-		ticking
-		declaring
-	}
-	ticking   interface{ WithTicks() bool }
-	declaring interface{ Flags(*flag.FlagSet) }
-)
+// An Off is long-running only by its method, and the framework takes it as it is.
+type Off struct{ runs }
 
 // LongRunning says that the command ends by itself.
-func (*Off) LongRunning() bool { return false }
+func (Off) LongRunning() bool { return false }
 
-// WithTicks asks for none.
-func (*Off) WithTicks() bool { return false }
+// WithTicks asks for ticks.
+func (Off) WithTicks() bool { return true }
 
-// A Boxed is a command of any type.
-type Boxed[T any] struct{ runs }
+// A Hidden has the framework's Flags from an interface.
+type Hidden struct {
+	runs
+	declaring
+}
 
-// Signals gives one signal.
-func (Boxed[T]) Signals() os.Signal { return os.Interrupt } // want `ignored\.Boxed\[T\] traps no signal, since its Signals method has the wrong signature: declare it as Signals\(\) \[\]os\.Signal`
-
-// WithTicks asks for none.
-func (Quiet) WithTicks() bool { return false }
+type declaring interface{ Flags(*flag.FlagSet) }
 
 // Registered are the ways to list a command. Each type has its report once.
 func Registered(app *laravel.Registrar, more []laravel.Command) []laravel.Command {
@@ -130,39 +47,31 @@ func Registered(app *laravel.Registrar, more []laravel.Command) []laravel.Comman
 	app.Commands(more...)
 	app.Commands(several())
 	app.Commands(hidden)
-	(*laravel.Registrar).Commands(app, Told{}, &Told{}) // want `ignored\.Told has no alias, since its Aliases method has a pointer receiver and the command is a value: list a \*ignored\.Told$`
-	app.Commands(Told{}, Off{}, Working{})
-	_ = []any{Late{}}
+	app.Commands(nil)
+	_ = []laravel.Command{Told{}, &Told{}} // want `an application with the command ignored\.Told doesn't start, since its Aliases method has a pointer receiver and the command is a value: list a \*ignored\.Told$`
+	_ = []laravel.Command{Told{}, Off{}}
+	_ = []any{Unlisted{}}
 	own := func(...laravel.Command) {}
-	own(Late{})
-	new(table).Commands(Late{})
+	own(Unlisted{})
+	new(table).Commands(Unlisted{})
 
-	return append(more, Late{})
+	return append(more, Unlisted{})
 }
 
-// Told and Late have a method with a pointer receiver.
+// Told and Unlisted have a method with a pointer receiver.
 type (
-	Told struct{ runs }
-	Late struct{ runs }
+	Told struct {
+		runs
+		aliased
+	}
+	Unlisted struct {
+		runs
+		aliased
+	}
 )
 
-// Aliases gives the other names.
-func (*Told) Aliases() []string { return []string{"told"} }
-
-// Aliases gives the other names.
-func (*Late) Aliases() []string { return []string{"late"} }
-
-// Signals gives the numbers of the signals, and isn't the framework's.
-func (*Told) Signals() []int { return nil }
-
-// A Last is listed in an array.
-type Last struct{ runs }
-
-// Isolation keeps two runs apart.
-func (*Last) Isolation([]string) console.Isolation { return console.Isolation{} }
-
 // Array has a command.
-var Array = [...]laravel.Command{Last{}}
+var Array = [...]laravel.Command{Unlisted{}}
 
 func several() laravel.Command { return Told{} }
 
@@ -170,3 +79,31 @@ type table struct{}
 
 // Commands isn't the registrar's.
 func (*table) Commands(...laravel.Command) {}
+
+// A Common has a command's methods, and is only embedded in one that is listed. Its own
+// Aliases and WithTicks would stop the boot, and Whole declares both as the framework
+// asks for them.
+type (
+	Common struct{ runs }
+	Whole  struct{ Common }
+)
+
+// Aliases gives one name.
+func (Common) Aliases() string { return "common" }
+
+// WithTicks asks for ticks.
+func (Common) WithTicks() bool { return true }
+
+// Aliases gives the names.
+func (w Whole) Aliases() []string { return []string{w.Common.Aliases()} }
+
+// LongRunning says that the command runs on.
+func (Whole) LongRunning() bool { return true }
+
+var _ = []laravel.Command{Whole{}, &Twin{}}
+
+// A Twin embeds what Mixed does, whose method has its report for Mixed.
+type Twin struct {
+	runs
+	aside
+}

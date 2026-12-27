@@ -1,5 +1,8 @@
 (*go.laravel.com/ai.Stream[T]).OnAbort: changes its receiver
+(*go.laravel.com/ai.Stream[T]).OnError: changes its receiver
 (*go.laravel.com/ai.Stream[T]).OnFinish: changes its receiver
+(*go.laravel.com/ai.Stream[T]).RunID: changes its receiver
+(*go.laravel.com/ai.Stream[T]).ThreadID: changes its receiver
 (*go.laravel.com/cache.Cache).Resolve: calls (interface).NamedCache
 (*go.laravel.com/db.Column).After: changes its receiver
 (*go.laravel.com/db.Column).AutoIncrement: changes its receiver
@@ -80,6 +83,7 @@
 (*go.laravel.com/laraveltest.Client).AssertReported: calls (testing.TB).Helper
 (*go.laravel.com/laraveltest.Client).Freeze: calls (testing.TB).Context
 (*go.laravel.com/laraveltest.Client).FreezeSecond: calls (testing.TB).Context
+(*go.laravel.com/laraveltest.Client).PasswordConfirmed: calls (testing.TB).Helper
 (*go.laravel.com/laraveltest.Client).Seed: calls (testing.TB).Helper
 (*go.laravel.com/laraveltest.Client).Travel: calls (testing.TB).Context
 (*go.laravel.com/laraveltest.Client).TravelBack: calls (testing.TB).Context
@@ -350,7 +354,7 @@ go.laravel.com/ai.WithOutput: calls (go.laravel.com/ai.SchemaProvider).Schema
 go.laravel.com/auth/social.Redirect: calls crypto/rand.Text
 go.laravel.com/auth/social.RedirectWith: calls crypto/rand.Text
 go.laravel.com/broadcast.From: calls (interface).Broadcast
-go.laravel.com/cache.From: calls (go.laravel.com/cache.application).Cache
+go.laravel.com/cache.From: calls (interface).Cache
 go.laravel.com/config.ReadEnv: calls github.com/joho/godotenv.Read
 go.laravel.com/config.ReadTestingEnv: calls github.com/joho/godotenv.Read
 go.laravel.com/date.Today: calls (*sync/atomic.Pointer[T]).Load

@@ -1,0 +1,16 @@
+a listed workflow's methods may have a pointer receiver
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/boot/boot.go b/internal/queue/boot/boot.go
+--- a/internal/queue/boot/boot.go
++++ b/internal/queue/boot/boot.go
+@@ -312,7 +312,7 @@
+ // refuseWorkflow gives the errors that define returns for a workflow (workflow/workflow.go:225),
+ // all at once. An empty WorkflowName has one beside them, and isn't read.
+ func refuseWorkflow(pass *analysis.Pass, t types.Type) (all []refusal) {
+-	all = pointed(t, workflowNames, "workflows")
++	all = pointed(t, nil, "workflows")
+ 	for _, method := range workflowSignatures {
+ 		if method.wrong(t) {
+ 			all = append(all, method.refusal(jobtype.Redeclare(pass, t, method.name, method.allowed[0])))

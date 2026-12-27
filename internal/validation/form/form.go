@@ -11,7 +11,7 @@
 // an interface that is nil. Last it walks with checkSchema, as validation.Validate
 // does. That one refuses a misplaced Sometimes and two fields of one name, and also
 // a Rules method that it can't call and a name with path syntax. Line numbers are
-// those of go.laravel.com v0.5.0.
+// those of go.laravel.com v0.6.0.
 //
 //declscope:core
 package form
@@ -123,7 +123,7 @@ func pointerMethod(t types.Type, sig *types.Signature) *types.Signature {
 	return types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
 }
 
-// Validated returns the problem that checkSchema (validation/structs.go:446)
+// Validated returns the problem that checkSchema (validation/structs.go:429)
 // panics on for the struct type t, or nil. It returns nil also when the walk
 // stops without one, as at a type parameter. given is whether
 // the call gives rules for t itself, which take the place of its own Rules
@@ -183,7 +183,7 @@ func isValuer(sig *types.Signature) bool {
 // NeverUpload reports whether the framework never gives a rule one upload as
 // the value of a field of type t. It makes a list of the uploads of a field
 // that Kind (validation/field.go:93) takes for a list, even of a single one
-// (validation/validation.go:829). A type with a ContentType method may be a
+// (validation/validation.go:852). A type with a ContentType method may be a
 // validation.File itself, when it is validated without its input.
 func NeverUpload(t types.Type) bool {
 	t = unwrap(t)
@@ -200,7 +200,7 @@ func NeverUpload(t types.Type) bool {
 
 // HoldsUploads reports whether a request can bind an upload to each item of a
 // field of type t. It binds a list of uploads only to []*web.Upload itself
-// (web/bind.go:295). A named list or an array takes the first upload for its
+// (web/bind.go:307). A named list or an array takes the first upload for its
 // value, which is no list (:390, :405), and a pointer to a list hands it on to
 // decodeUploads, which refuses any value (:461). A map takes them under its keys.
 func HoldsUploads(t types.Type) bool {
@@ -658,7 +658,7 @@ func jsonName(tag string) string {
 	return name
 }
 
-// refusedRules mirrors checkMethods (validation/structs.go:569): it returns the
+// refusedRules mirrors checkMethods (validation/structs.go:552): it returns the
 // Rules method of the struct type t when checkSchema can't call it, and nil
 // otherwise, as when t has none. A method that t has from a struct it embeds
 // counts only when the walk doesn't come to that struct, which has the method
@@ -677,7 +677,7 @@ func (w *walk) refusedRules(t types.Type) *types.Func {
 }
 
 // calls reports whether checkSchema can call a Rules method of signature sig:
-// one of rulesType (validation/structs.go:139), and in a call of web.Request
+// one of rulesType (validation/structs.go:135), and in a call of web.Request
 // also one of requestRulesType (web/validate.go:730).
 func (w *walk) calls(sig *types.Signature) bool {
 	params, results := sig.Params(), sig.Results()
@@ -701,7 +701,7 @@ func isError(t types.Type) bool {
 	return types.Identical(t, errorType)
 }
 
-// embedsRules mirrors embeddedHasRules (validation/structs.go:686): whether
+// embedsRules mirrors embeddedHasRules (validation/structs.go:669): whether
 // the walk comes to a Rules method of a struct or an interface that t embeds.
 func embedsRules(t types.Type, seen []types.Type) bool {
 	if contains(seen, t) {
@@ -740,7 +740,7 @@ func methodNamed(t types.Type, name string) (method *types.Func, own bool) {
 }
 
 // mayRefuseEmbeds reports whether checkAnonymousEmbeds
-// (validation/structs.go:504) may panic on the struct type st, which embeds a
+// (validation/structs.go:487) may panic on the struct type st, which embeds a
 // type whose Rules method Validate can't call. It is true for some that it
 // accepts, such as one that embeds an interface with a Rules method, on which
 // the walk stops without a problem.
@@ -773,7 +773,7 @@ const (
 	interfaceRules        = "the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"
 )
 
-// refusedEmbed mirrors checkAnonymousEmbeds (validation/structs.go:504): it
+// refusedEmbed mirrors checkAnonymousEmbeds (validation/structs.go:487): it
 // returns the problem of the first field that the struct type t embeds that the
 // walk panics on, or nil when it panics on none. field is the one that holds t.
 func (w *walk) refusedEmbed(t types.Type, st *types.Struct, field *types.Var) *Problem {
@@ -830,7 +830,7 @@ func (w *walk) embedRefusal(t types.Type, f *types.Var, tag string) (string, []a
 	return "", nil
 }
 
-// hasRules mirrors structOrEmbedHasRules (validation/structs.go:720): whether
+// hasRules mirrors structOrEmbedHasRules (validation/structs.go:703): whether
 // the struct type t, or a type that it embeds at any depth, has a Rules method.
 func hasRules(t types.Type, seen []types.Type) bool {
 	if contains(seen, t) {
@@ -860,7 +860,7 @@ func hasRules(t types.Type, seen []types.Type) bool {
 }
 
 // mayHaveMethod is true when structOrEmbedHasRules
-// (validation/structs.go:720) is: when t, or a type it embeds at any depth, has
+// (validation/structs.go:703) is: when t, or a type it embeds at any depth, has
 // a method called name. The lookup gives an index also for a method that two
 // embedded types have, so that t itself has none, and for a field called name,
 // which may hide one.
@@ -898,7 +898,7 @@ func oneMethod(name string, params, results []types.Type) *types.Interface {
 	return types.NewInterfaceType([]*types.Func{types.NewFunc(token.NoPos, nil, name, sig)}, nil).Complete()
 }
 
-// readsText mirrors isPlainStruct (validation/paths.go:697), which is false
+// readsText mirrors isPlainStruct (validation/paths.go:638), which is false
 // for a struct type that reads text. The framework also names time.Time,
 // date.Date, and numeric.Decimal there, whose fields hold no Sometimes.
 //

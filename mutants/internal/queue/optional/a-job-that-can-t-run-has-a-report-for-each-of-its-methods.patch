@@ -1,0 +1,16 @@
+a job that can't run has a report for each of its methods
+
+Check: go test -count=1 ./queuejob
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -46,7 +46,7 @@
+ // Jobs reports each method for which every dispatch of one of jobs fails. A value that
+ // isn't a job itself is package handle's to report.
+ func Jobs(pass *analysis.Pass, jobs []dispatch.Value) {
+-	report(pass, jobs, jobtype.IsJob, methods, "job", "dispatch")
++	report(pass, jobs, func(types.Type) bool { return true }, methods, "job", "dispatch")
+ }
+ 
+ // Workflows does the same for a start of one of workflows. A value that isn't a workflow

@@ -2,9 +2,11 @@ package builder
 
 import (
 	"errors"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/pagination"
@@ -225,5 +227,17 @@ var Without = []func(){
 	},
 	func() {
 		web.JSON("closed") // want "this JSON sends nothing, since its response isn't returned$"
+	},
+}
+
+// Mailers are the methods of a mailer that say how a queued email is tried again.
+var Mailers = []Case[*mail.Mailer]{
+	{
+		func(m *mail.Mailer) { m.Tries(8) }, // want "this Tries changes nothing, since it returns a new mailer, which is dropped: use the mailer it returns"
+		func(m *mail.Mailer) *mail.Mailer { return m.Tries(8) },
+	},
+	{
+		func(m *mail.Mailer) { m.Backoff(time.Minute) }, // want "this Backoff changes nothing, since it returns a new mailer, which is dropped: use the mailer it returns"
+		func(m *mail.Mailer) *mail.Mailer { return m.Backoff(time.Minute) },
 	},
 }

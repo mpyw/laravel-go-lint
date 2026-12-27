@@ -1,6 +1,6 @@
 // Package named reports the URL of a named route that is built without a
 // parameter that the route needs. go.laravel.com/urls returns an error for it.
-// Line numbers are those of go.laravel.com v0.5.0.
+// Line numbers are those of go.laravel.com v0.6.0.
 //
 // The call and the route may be in two packages, so a package's routes and
 // calls are a fact, which the packages that import it read. A call that sees
@@ -11,7 +11,7 @@
 // router has. With one, its routes have other names, and another route of the
 // application may have the name that the call gives. So only the routes of a
 // function that the application itself gives its router to count. That router
-// adds nothing to a name (router.go:22-55).
+// adds nothing to a name (router.go:22-59).
 //
 //declscope:core
 package named
@@ -41,7 +41,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-// missing is the framework's words (urls/urls.go:450 and :479), and ofRoute
+// missing is the framework's words (urls/urls.go:440 and :465), and ofRoute
 // those around them (:341, :348), without its package's prefix.
 const (
 	missing = "missing the %q parameter"
@@ -524,7 +524,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall, handovers []pagesHan
 
 // takesRouter reports whether a function has the one shape of those that an
 // application gives its router to: the fields Web, API, and Bare of
-// laravel.Routes (laravel.go:376-387).
+// laravel.Routes (laravel.go:376-386).
 func takesRouter(fn *types.Func) bool {
 	params := fn.Signature().Params()
 

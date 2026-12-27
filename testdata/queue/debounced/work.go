@@ -50,6 +50,21 @@ func (Stamp) JobOptions() queue.Options {
 	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Stamp replaces the waiting one of any other PostID, since Stamp has no DebounceID: declare DebounceID\(\) string on Stamp, and return the PostID as text`
 }
 
+// Retitle writes the record with the values of another table.
+type Retitle struct{ PostID int64 }
+
+func (j Retitle) Handle(ctx context.Context) error {
+	_, err := model.Query[Post]().WhereEq("id", j.PostID).UpdateFrom(ctx, "posts as p", paired, db.Values{"title": date.Now(ctx).String(), "runs": 1})
+
+	return err
+}
+
+func (Retitle) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Retitle replaces the waiting one of any other PostID, since Retitle has no DebounceID: declare DebounceID\(\) string on Retitle, and return the PostID as text`
+}
+
+func paired(q *db.Query) *db.Query { return q.WhereColumn("p.id", "=", "posts.id") }
+
 // RebuildSitemap and the next rebuild everything, and the post is only the cause. One
 // wait for all is right.
 type RebuildSitemap struct{ PostID int64 }

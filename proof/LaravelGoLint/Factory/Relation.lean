@@ -7,7 +7,7 @@ import LaravelGoLint.Model.Tag
 
 `go.laravel.com/factory`'s `Factory[M]` has methods that find a
 relationship of M by the name they are given, then call model functions
-on a `new(M)` with it (`factory/factory.go` of v0.5.0). The name is the
+on a `new(M)` with it (`factory/factory.go` of v0.6.0). The name is the
 last argument, except AttachTo's. Without one, the framework picks the
 relationship by the types, which this file doesn't model: the analyzer
 stays silent there. The finding is `hooks.FactoryRelation`
@@ -241,7 +241,7 @@ and the others model functions. -/
 inductive Via where
   /-- `hooks.FactoryRelation` of Has, HasOne, HasWith, and AttachWith:
   `schemaFor(M)`, then `schema.relation`. With one name, each method's
-  `relationFor` is the lookup alone (`model/relation.go:1101-1104`). -/
+  `relationFor` is the lookup alone (`model/relation.go:1204-1207`). -/
   | lookup
   /-- `hooks.FactoryRelation` of For: the lookup, then `checkParent`,
   then `acceptsParent`. -/
@@ -340,7 +340,7 @@ def read (w : World) (t : Nat) (rest : Result) : Result :=
   | .unread => .other (.unread t)
   | .model | .joinRow _ => rest
 
-/-- `acceptsParent` (`model/relation.go:1133-1135`): a belongs_to
+/-- `acceptsParent` (`model/relation.go:1236-1238`): a belongs_to
 relationship takes a parent of its model's type, and a morph_to one a
 type whose pointer implements its interface. -/
 def accepts (w : World) (r : Nat) (rel : Rel) : Bool :=

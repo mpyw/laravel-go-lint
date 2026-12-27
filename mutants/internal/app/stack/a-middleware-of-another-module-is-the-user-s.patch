@@ -3,11 +3,11 @@ a middleware of another module is the user's
 Check: go test -count=1 ./internal/app/stack
 
 diff --git a/internal/app/stack/stack.go b/internal/app/stack/stack.go
-index 7f6011198521..0c6c462f8766 100644
+index 02852346..2a8840b9 100644
 --- a/internal/app/stack/stack.go
 +++ b/internal/app/stack/stack.go
-@@ -132,7 +132,7 @@
- 			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
+@@ -147,7 +147,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
+ 			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func), stateful && l.Last:
  			case p.Path == pass.Pkg.Path():
  				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("")})
 -			case hint.Ours(pass, types.NewPackage(p.Path, "")):

@@ -43,13 +43,13 @@ var places = map[string]map[string]int{
 	},
 }
 
-// The framework's operators and words (db/query.go:425, :433), which
+// The framework's operators and words (db/query.go:427, :435), which
 // TestCheckIsTheFrameworks reads from its source.
 var operators = []string{"=", "<>", "!=", "<", "<=", ">", ">=", "like", "not like"}
 
 const refusedFormat = "%q isn't an operator: use one of %s"
 
-// refused mirrors checkOperator (db/query.go:427), which ignores case and
+// refused mirrors checkOperator (db/query.go:429), which ignores case and
 // the spaces around an operator.
 func refused(operator string) bool {
 	return !slices.Contains(operators, normal(operator))

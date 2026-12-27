@@ -243,9 +243,10 @@ func (ch *checker) run() bool {
 				role = calls.Column
 			}
 			for _, s := range ch.strings(arg) {
-				// Without the aggregate's field, the framework panics
-				// before it reads the column.
-				if arg.Role == calls.AggregateColumn && !first.Has(c.Spec.Aggregate, s.value) {
+				// Without the aggregate's field, a function that needs one
+				// panics before it reads the column. The others don't check
+				// an empty column.
+				if arg.Role == calls.AggregateColumn && (c.Spec.Aggregate != "" && !first.Has(c.Spec.Aggregate, s.value) || c.Spec.Aggregate == "" && s.value == "") {
 					continue
 				}
 				ch.column(related, role, s)
@@ -557,8 +558,9 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 		case c.Name == "Related":
 			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph", m.Name, name)
 		default:
-			// Only OrderByCount and OrderByCountDesc get here.
-			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which refers to one model, so it has no count to order by", m.Name, name)
+			// Only OrderByCount, OrderBySum, and the like get here, whose names hold the function's.
+			fn := strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(c.Name, "OrderBy"), "Desc"))
+			problem = fmt.Sprintf("%s's %s is a morph_to relationship, which refers to one model, so it has no %s to order by", m.Name, name, fn)
 		}
 	case calls.JoinTable:
 		if r.Kind.Joined() {

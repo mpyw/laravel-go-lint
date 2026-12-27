@@ -1,0 +1,17 @@
+BuildServices keeps a pointer to an interface
+
+Check: go test -count=1 ./servicetype
+
+diff --git a/internal/app/services/services.go b/internal/app/services/services.go
+index 6751e4fd7b96..9ddcf1aeaf20 100644
+--- a/internal/app/services/services.go
++++ b/internal/app/services/services.go
+@@ -201,7 +201,7 @@ func keptAs(returned types.Type) types.Type {
+ 
+ func isPointerOrInterface(t types.Type) bool {
+ 	switch t.Underlying().(type) {
+-	case *types.Pointer, *types.Interface:
++	case *types.Pointer:
+ 		return true
+ 	}
+ 

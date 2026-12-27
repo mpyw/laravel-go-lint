@@ -1,7 +1,7 @@
 // Package kept reports the values that go.laravel.com/session and go.laravel.com/crypt
 // can't write as JSON. The session panics (jsonCopy, session/session.go:228), and
 // crypt returns an error (crypt/crypt.go:264). The line numbers are those of
-// go.laravel.com v0.5.0.
+// go.laravel.com v0.6.0.
 package kept
 
 import (

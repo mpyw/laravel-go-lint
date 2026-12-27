@@ -4,7 +4,7 @@ The methods, the prompts, and the markup of a console command are checked.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, [options](#an-option-that-is-lost) that `Run` never sees, and [`Many`](#many-before-the-last-argument) on an argument that isn't the last |
+| [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-stops-the-boot), such as `Flags`, that stop the boot, [options](#an-option-that-is-lost) that `Run` never sees, and [`Many`](#many-before-the-last-argument) on an argument that isn't the last |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolemarkup`](#consolemarkup) | [Tags that `Markup` prints as text](#a-tag-that-is-printed), such as `<info>` |
 
@@ -21,16 +21,9 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 ### consolecommand
 
-#### A method that is never called
+#### A method that stops the boot
 
-A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `LongRunning`, or `WithTicks` method. Laravel looks for each by its exact signature, in the value that is listed. It ignores a method with another signature, or one with a pointer receiver when the command is listed as a value. It runs the command as if the method weren't there. Without `Isolation`, the command has no `--isolated` option. Without `LongRunning`, no tick runs while the command does.
-
-`WithTicks` counts only for a command whose `LongRunning` returns `true`.
-
-The framework says nothing about the mistake, so the report is in the analyzer's own words.
-
-> [!NOTE]
-> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, each of these mistakes stops the boot.
+A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `LongRunning`, or `WithTicks` method. Laravel looks for each by its exact signature, in the value that is listed. `laravel.New` returns an error for a method with another signature, whatever it is for, and for one with a pointer receiver when the command is listed as a value. It does so too for a `WithTicks` method without a `LongRunning` method.
 
 <table>
 <thead>
@@ -48,25 +41,14 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 +func (p *Prune) Arguments() []laravel.Argument {
 +	return []laravel.Argument{{Name: "TEAM"}}
  }
+
+ laravel.New(laravel.Options{
+ 	Commands: []laravel.Command{&Prune{}},
+ })
 ```
 
 </td>
-<td>❌ <code>requests.Prune accepts no arguments, since its Arguments method has the wrong signature: declare it as Arguments() []laravel.Argument</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Prune struct{ Base }
-
--func (p *Prune) Isolation() console.Isolation {
-+func (p *Prune) Isolation(args []string) console.Isolation {
- 	return console.Isolation{Always: true}
- }
-```
-
-</td>
-<td>⚠️ <code>requests.Prune has no --isolated option, so two runs may overlap, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
+<td>❌ <code>the Arguments method of command drafts:prune (*requests.Prune) from Options.Commands has signature func(*requests.Prune) []string, so Laravel would ignore it: declare it as Arguments() []laravel.Argument</code></td>
 </tr>
 <tr>
 <td>
@@ -77,10 +59,14 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 +func (w *Work) LongRunning() bool { return true }
 +
  func (w *Work) WithTicks() bool { return true }
+
+ laravel.New(laravel.Options{
+ 	Commands: []laravel.Command{&Work{}},
+ })
 ```
 
 </td>
-<td>⚠️ <code>no tick runs while requests.Work does, since WithTicks needs a LongRunning method: declare LongRunning() bool on requests.Work, and return true</code></td>
+<td>❌ <code>command drafts:prune (*requests.Work) from Options.Commands defines WithTicks without LongRunning, so ticks would never run: declare LongRunning() bool returning true</code></td>
 </tr>
 <tr>
 <td>
@@ -99,12 +85,31 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td>⚠️ <code>requests.Prune traps no signal, since its Signals method has a pointer receiver and the command is a value: list a *requests.Prune</code></td>
+<td>❌ <code>the Signals method of command drafts:prune (requests.Prune) from Options.Commands has a pointer receiver, so Laravel would ignore it: register a *requests.Prune instead, or use a value receiver</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ var All = []laravel.Command{&Prune{}}
+
+ type Prune struct{ Base }
+
+-func (p *Prune) Isolation() console.Isolation {
++func (p *Prune) Isolation(args []string) console.Isolation {
+ 	return console.Isolation{Always: true}
+ }
+```
+
+</td>
+<td>❌ <code>an application with the command requests.Prune doesn't start, since its Isolation method has the wrong signature: declare it as Isolation(args []string) console.Isolation</code></td>
 </tr>
 </tbody>
 </table>
 
-A user who gives an ignored option or argument gets an error, such as ``unexpected argument `--days` ``, which doesn't name the cause. The other methods are ignored without a trace. In the second example, two runs overlap though the command asks to run alone.
+The framework's message has the name of the command and the list that it is in. When the package doesn't show both, as in the last example, the report is in the analyzer's own words. The package shows them when the command is in the `Commands` of a `laravel.Options` literal, or is given to a registrar's `Commands`, and its `Name` method returns a constant.
+
+A `WithTicks` method beside a `LongRunning` that returns `false` does nothing. Neither Laravel nor the analyzer says so.
 
 #### An option that is lost
 
@@ -324,6 +329,18 @@ The results of a `Search` come from its function, so it takes no default. A prom
 <td>
 
 ```go
+type Shared struct{ Base }
+
+func (Shared) Aliases() string { return "shared" }
+```
+
+</td>
+<td>The package doesn't list this command. One that it lists may embed the type, and declare the method again.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type Report struct{ ID int64 }
 
 func (r Report) Arguments() []string { return nil }
@@ -331,36 +348,6 @@ func (r Report) Arguments() []string { return nil }
 
 </td>
 <td>The type has no <code>Run</code> method of a command, so the method is its own.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Prune struct{ Base }
-
-func (p *Prune) Arguments() []string {
-	return []string{"team"}
-}
-
-func (p *Prune) Usage() string {
-	return strings.Join(p.Arguments(), " ")
-}
-```
-
-</td>
-<td>The package calls the method itself, or the same method of an interface. A call in a test doesn't count, and one in another package isn't seen. A method that the command has from a type of another package isn't reported, since that package may call it.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Prune struct{ Base }
-
-func (p *Prune) LongRunning() time.Duration { return time.Hour }
-```
-
-</td>
-<td>The method has a purpose of its own. Each method is reported only when it gives or takes what the framework's does, such as a <code>bool</code> here, or when it takes and returns nothing.</td>
 </tr>
 <tr>
 <td>
@@ -414,7 +401,7 @@ func add(list []laravel.Command) []laravel.Command {
 ```
 
 </td>
-<td>This alias is ignored too. Only a command in a <code>[]laravel.Command{...}</code>, or given to a registrar's <code>Commands</code>, is read as a value.</td>
+<td>This stops the boot too. Only a command in a <code>[]laravel.Command{...}</code>, or given to a registrar's <code>Commands</code>, is read as a value.</td>
 </tr>
 <tr>
 <td>
@@ -442,7 +429,7 @@ func (p *Push) Run(ctx context.Context, c *console.Console) error {
 
 It is silent too on an option bound with `flags.Var` or `flags.TextVar`, whose value may keep the pointer, and on a `Flags` method that keeps the copy, a field's address, or the flag set in any other way.
 
-The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored), [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied), and [`arguments`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/arguments).
+The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored), [`misdeclared`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/misdeclared), [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied), and [`arguments`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/arguments).
 
 ### Silent cases of `consoleprompt`
 

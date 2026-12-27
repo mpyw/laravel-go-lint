@@ -28,7 +28,7 @@ func TestADroppedCheckRefusesNobody(t *testing.T) {
 		unenforced.Done, status = false, 0
 		path := "/member"
 		if id == 0 {
-			path = "/guest"
+			path = "/session"
 		}
 		got := visit(path, "", func(r *web.Request) {
 			if id != 0 {

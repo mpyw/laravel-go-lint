@@ -1,10 +1,10 @@
 // Package unregistered reports the logins of go.laravel.com/auth/social with a provider
 // that nothing in the program registers. social.Redirect answers 404 then, and social.User
-// gives that error (auth/social/social.go:221-224, :294-297). Line numbers are those of
-// go.laravel.com v0.5.0.
+// gives that error (auth/social/social.go:225-228, :294-297). Line numbers are those of
+// go.laravel.com v0.6.0.
 //
 // A provider is one of Laravel's, or one that Options.SocialProviders or a package's
-// (*laravel.Registrar).SocialProvider adds (auth/social/drivers.go:146-158). Any package of
+// (*laravel.Registrar).SocialProvider adds (auth/social/drivers.go:140-151). Any package of
 // the program may add one, so what each adds and logs in with is a fact, and the report is in
 // package main. A program that may add a provider whose name isn't seen has no report.
 //

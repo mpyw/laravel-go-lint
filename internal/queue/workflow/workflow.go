@@ -1,6 +1,6 @@
 // Package workflow reports the values that a program starts as workflows and that the
-// framework can't run, such as a value whose Handle has a pointer receiver. It gives
-// the errors for a listed one to package boot.
+// framework can't run for their Handle, such as a value whose Handle has a pointer
+// receiver.
 package workflow
 
 import (
@@ -14,69 +14,44 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/typename"
 )
 
-// Run reports each start of a workflow that the framework refuses. The error depends
-// on laravel.Options.Workflows: a type that isn't there is unknown to the start
-// (definitionOf, workflow/workflow.go:274), and one that is there stops the boot. So
+// Run reports each start of a value that is no workflow. The error depends on
+// laravel.Options.Workflows: a type that isn't there is unknown to the start
+// (definitionOf, workflow/workflow.go:309), and one that is there stops the boot. So
 // the report says in our words what is true of both.
 func Run(pass *analysis.Pass, workflows []dispatch.Value) {
 	for _, workflow := range workflows {
-		if workflow.How == dispatch.Listed || Runs(workflow.Type) {
+		if workflow.How == dispatch.Listed || jobtype.IsWorkflow(workflow.Type) {
 			continue
 		}
 		if words := schema.TypeWords("every start of %s fails, since ", workflow.Type); words != "" {
-			pass.ReportRangef(workflow.At, "%s", words+Refuse(pass, workflow).start)
+			pass.ReportRangef(workflow.At, "%s", words+reason(pass, workflow))
 		}
 	}
 }
 
-// Runs reports whether the framework can run a workflow of type t.
-func Runs(t types.Type) bool {
-	failed := jobtype.Signature(t, jobtype.Failed)
-
-	return jobtype.IsWorkflow(t) && (failed == "" || failed == jobtype.FailedSignature)
-}
-
-// A Refusal is why the framework can't run a workflow.
-type Refusal struct {
-	// Boot is the error that stops the boot when the workflow is listed, with %s for its
-	// type, and Hint what to add to it, or "".
-	Boot, Hint string
-	// start is the reason in our words, with the fix.
-	start string
-}
-
-const (
-	none      = "isn't a workflow: give it a method Handle(run *workflow.Run) error"
-	badHandle = "has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"
-	badFailed = "has the wrong signature: it takes (ctx context.Context, err error) and returns an error"
-)
-
-// Refuse gives the first of the errors that define returns for a workflow that doesn't
-// Runs (workflow/workflow.go:219). An empty WorkflowName comes before these, and isn't
-// read: these errors hold with another name too.
-func Refuse(pass *analysis.Pass, workflow dispatch.Value) Refusal {
+// reason says why the framework can't run workflow, and the fix.
+func reason(pass *analysis.Pass, workflow dispatch.Value) string {
 	t := workflow.Type
 	switch {
-	case jobtype.IsWorkflow(t):
-		fix := jobtype.Redeclare(pass, t, jobtype.Failed, jobtype.FailedSignature)
-
-		return Refusal{"the method %s.Failed " + badFailed, fix, jobtype.Because(jobtype.WrongSignature(jobtype.Failed), fix)}
+	// It may be a job that is given in the wrong place.
+	case jobtype.IsJob(t):
+		return "it is a job: dispatch it with queue.Dispatch"
 	case jobtype.Method(t, jobtype.Handle) != nil:
-		source := handleOf(t)
-		fix := jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source)
-		// It may be a job that is given in the wrong place.
-		if jobtype.IsJob(t) {
-			return Refusal{"the method %s.Handle " + badHandle, jobtype.Or(fix, "list it with the jobs"), "it is a job: dispatch it with queue.Dispatch"}
-		}
-
-		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because(jobtype.WrongSignature(jobtype.Handle), fix)}
+		return jobtype.Because(jobtype.WrongSignature(jobtype.Handle), Redeclare(pass, t))
 	case jobtype.IsWorkflow(types.NewPointer(t)):
 		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "list and start a pointer")
 
-		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "workflow"), fix)}
+		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "workflow"), fix)
 	}
 
-	return Refusal{"%s " + none, "", "it " + none}
+	return "it isn't a workflow: give it a method Handle(run *workflow.Run) error"
+}
+
+// Redeclare is the fix of the Handle method of t, whose signature isn't a workflow's.
+func Redeclare(pass *analysis.Pass, t types.Type) string {
+	source := handleOf(t)
+
+	return jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source)
 }
 
 // handleOf is the Handle method of a workflow as t could declare it, with the output of the

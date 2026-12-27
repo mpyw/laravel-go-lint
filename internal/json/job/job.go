@@ -23,7 +23,7 @@ import (
 
 // Run reports each dispatch of a job, and each callback of a batch or a chain, that
 // can't be encoded, or that the worker can't decode. The queue looks for the job's
-// Handle method first (encode, queue/queue.go:601), so package handle reports one
+// Handle method first (encode, queue/queue.go:637), so package handle reports one
 // without it. A job that is only listed isn't encoded. The sync connection decodes the
 // job too, and so do the fakes of a test (readBack, queue/models.go:381).
 func Run(pass *analysis.Pass) {
@@ -43,7 +43,7 @@ func Run(pass *analysis.Pass) {
 func report(pass *analysis.Pass, value dispatch.Value, v stored.Value) {
 	e := value.At.(ast.Expr)
 	as := stored.Pointed(value.Type, e)
-	// The queue stores the struct that a pointer points to (marshal, queue/job.go:407).
+	// The queue stores the struct that a pointer points to (marshal, queue/job.go:441).
 	if s, ok := as.Underlying().(*types.Struct); ok {
 		as = keyed(as, s)
 	}
@@ -52,7 +52,7 @@ func report(pass *analysis.Pass, value dispatch.Value, v stored.Value) {
 }
 
 // asked are the methods that the dispatch calls on the job that it is given, before it is
-// stored (encode, queue/queue.go:613, :620, :627).
+// stored (encode, queue/queue.go:649, :656, :663).
 var asked = []string{"JobOptions", "UniqueID", "DebounceID"}
 
 // Asks reports whether one of the methods called names, which the framework calls on a

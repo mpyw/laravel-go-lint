@@ -49,6 +49,10 @@ var Names = []func(){
 	func() { model.Query[User]().Has("posts.comments").DoesntHave("roles").OrHas("image") },
 	func() { model.Query[User]().Has("posts.user.postz") }, // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
 	func() { model.Query[User]().OrderByCount("posts") },
+	func() {
+		model.Query[User]().OrderBySum("posts", "votes").OrderByAvg("posts", "votes").OrderByMinDesc("posts", "votes").OrderByMax("posts", "votes")
+	},
+	func() { model.Query[User]().OrderBySumDesc("postz", "votes") }, // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
 	func() { model.Query[User]().HasCount("posts", ">=", 2).HasCount("posts", "!=", 0) },
 	func() { model.Query[User]().HasCount("posts", "like", 2) },           // want `a count compares with =, <>, <, <=, >, or >=, not "like"`
 	func() { model.Query[User]().HasCountWhere("posts", "=>", 2, posts) }, // want `a count compares with =, <>, <, <=, >, or >=, not "=>"`
@@ -137,9 +141,14 @@ var Kinds = []func(){
 	func() { model.Query[Post]().WhereBelongsTo(nil, "user") }, // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given <nil>`
 	// WhereBelongsTo checks the parent before it finds the relationship.
 	func() { model.Query[Post]().WhereBelongsTo(&u) },
-	func() { model.Query[Post]().WhereBelongsTo(u, "zzz") },             // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given models.User`
-	func() { model.Query[Post]().OrWhereBelongsTo(&u, "user", "user") }, // want `pass at most one relationship name to OrWhereBelongsTo`
-	func() { model.Query[Image]().OrderByCount("imageable") },           // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
+	func() { model.Query[Post]().WhereBelongsTo(u, "zzz") },              // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given models.User`
+	func() { model.Query[Post]().OrWhereBelongsTo(&u, "user", "user") },  // want `pass at most one relationship name to OrWhereBelongsTo`
+	func() { model.Query[Image]().OrderBySum("imageable", "votes") },     // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no sum to order by`
+	func() { model.Query[Image]().OrderByAvgDesc("imageable", "votes") }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no avg to order by`
+	func() { model.Query[Image]().OrderByMin("imageable", "votes") },     // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no min to order by`
+	func() { model.Query[Image]().OrderByMaxDesc("imageable", "votes") }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no max to order by`
+	func() { model.Query[Image]().OrderByCountDesc("imageable") },        // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
+	func() { model.Query[Image]().OrderByCount("imageable") },            // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
 	// Both of Twin's relationships are user_id, and the framework finds
 	// the last, a belongs_to_many.
 	func() { _ = model.AttachTo(ctx, &twin, "user_id", 1) },

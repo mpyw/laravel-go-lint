@@ -1,13 +1,13 @@
 // Package release reports a job that asks to run again with queue.Release, and never
 // does, since its options allow a single try. The framework says nothing where the job
-// asks. Line numbers are those of go.laravel.com v0.5.0.
+// asks. Line numbers are those of go.laravel.com v0.6.0.
 //
 // Each run of a job is a try, and so is one that ends in a release. A worker fails a
 // job before it runs once it has had more tries than Tries, which is 1 when it isn't
 // set, unless the job has a RetryFor (exhausted, queue/worker.go:154, and tries,
 // queue/job.go:161). It reads both from the job's JobOptions alone: no connection,
 // flag, or setting changes them. The sync connection runs a job once, and drops a
-// release (runOnce, queue/worker.go:594).
+// release (runOnce, queue/worker.go:595).
 package release
 
 import (
@@ -106,7 +106,7 @@ func declared(t types.Type) any {
 // once reports whether the options of a job of type t are known to allow one try: it
 // has no JobOptions method, or one that does nothing but return a literal with no
 // RetryFor and no Tries above 1. There is none when only a pointer to t has the
-// method: package optional reports that.
+// method, since such a job never runs: package optional reports that.
 func once(pass *analysis.Pass, t types.Type) bool {
 	method := jobtype.Method(t, options)
 	if method == nil {

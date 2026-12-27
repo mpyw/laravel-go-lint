@@ -3,15 +3,15 @@ a long-running command can't ask for ticks
 Check: go test -count=1 ./consolecommand
 
 diff --git a/internal/app/command/command.go b/internal/app/command/command.go
-index 9e12055a2de1..c04abb6fb0c3 100644
+index c5a4ef60..07bf16f0 100644
 --- a/internal/app/command/command.go
 +++ b/internal/app/command/command.go
-@@ -166,7 +166,7 @@
- 				c.once(object{fn}, m.without+", since "+jobtype.WrongSignature(m.name)+": declare it as "+m.source, name)
+@@ -145,7 +145,7 @@ func (c checker) command(declared *types.TypeName, l listing) {
  			}
- 		case m.name == withTicks:
--			if jobtype.Method(t, longRunning) == nil && c.asks(fn) {
-+			if c.asks(fn) {
- 				c.once(object{fn}, m.without+", since WithTicks needs a LongRunning method: declare LongRunning() bool on %s, and return true", name, name)
+ 		case m.name == "Arguments":
+ 			c.arguments(fn)
+-		case m.name == withTicks && jobtype.Method(t, longRunning) == nil:
++		case m.name == withTicks:
+ 			if l.typ != nil {
+ 				c.once(at, m.name, c.withoutLongRunning(declared, l))
  			}
- 		case m.name == flags:

@@ -8,11 +8,11 @@ type Dates uint8
 
 const (
 	// DateCalendar is a date without a time, which calendar reads
-	// (validation/rule/date.go:189).
+	// (validation/rule/date.go:272).
 	DateCalendar Dates = 1 << iota
 	// DateInstant is a date with a time, which instant reads (:201).
 	DateInstant
-	// DateText is text, which stringValue reads (validation/rule/text.go:311).
+	// DateText is text, which stringValue reads (validation/rule/text.go:304).
 	DateText
 )
 

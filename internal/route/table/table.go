@@ -430,7 +430,7 @@ func (w *walk) route(call *ast.CallExpr) {
 	}
 	// The first path has every parameter, and the last none of the optional
 	// ones. No path has those of the domain, which a URL needs too
-	// (urls/urls.go:444-455, :476-480).
+	// (urls/urls.go:434-446, :463-467).
 	added.Needs = slices.DeleteFunc(slices.Clone(params), func(name string) bool {
 		segment := "/{" + name + "}/"
 

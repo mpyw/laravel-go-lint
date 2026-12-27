@@ -10,7 +10,7 @@
 //
 // A handler that a program uses in any other way than to register a route that is known may
 // have a route with the parameter, so it isn't reported. Neither is one of a program that
-// sets a parameter itself. Line numbers are those of go.laravel.com v0.5.0.
+// sets a parameter itself. Line numbers are those of go.laravel.com v0.6.0.
 package handler
 
 import (

@@ -4,10 +4,10 @@
 // framework says nothing, so the form takes any value, or keeps its zero one.
 //
 // Input fills a field by the name of its json tag, or else by its own name
-// (internal/dot/struct.go:17-36, web/bind.go:621-636), and of the tags of a form the
+// (internal/dot/struct.go:17-36, web/bind.go:644-659), and of the tags of a form the
 // framework reads json and transform alone. A call of web.Request.Validate checks the rules
 // that it is given, or else those of the Rules methods (validation/structs.go). Line
-// numbers are those of go.laravel.com v0.5.0.
+// numbers are those of go.laravel.com v0.6.0.
 package untagged
 
 import (

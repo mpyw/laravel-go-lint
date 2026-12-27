@@ -1,0 +1,16 @@
+a workflow that can't run has a report for each of its methods
+
+Check: go test -count=1 ./workflow
+
+diff --git a/internal/queue/optional/optional.go b/internal/queue/optional/optional.go
+--- a/internal/queue/optional/optional.go
++++ b/internal/queue/optional/optional.go
+@@ -52,7 +52,7 @@
+ // Workflows does the same for a start of one of workflows. A value that isn't a workflow
+ // itself is package workflow's to report.
+ func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
+-	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "workflow", "start")
++	report(pass, workflows, func(types.Type) bool { return true }, workflowMethods, "workflow", "start")
+ }
+ 
+ // report reports the mistakes in methods once for each type of values: at the first one

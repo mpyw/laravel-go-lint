@@ -30,7 +30,7 @@ var Cases = []laravel.Options{
 		if cfg.App.Debug {
 			app.Global.Append(middleware.TrimStrings{Except: []string{"bio"}})
 		}
-		app.Proxies = []string{"10.0.0.0/8"}
+		app.TrustedProxies = []string{"10.0.0.0/8"}
 	}},
 	{Middleware: named},
 	// With a Replace for each, only the last one stays.

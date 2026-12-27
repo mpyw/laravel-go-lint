@@ -3,7 +3,6 @@ a text message has no queue
 Check: go test -count=1 ./queuemessage
 
 diff --git a/internal/event/placement/placement.go b/internal/event/placement/placement.go
-index 7b0e39d5a750..2f1e661a436f 100644
 --- a/internal/event/placement/placement.go
 +++ b/internal/event/placement/placement.go
 @@ -22,7 +22,6 @@
@@ -13,4 +12,4 @@ index 7b0e39d5a750..2f1e661a436f 100644
 -	"go.laravel.com/sms":          "this text message",
  }
  
- // setters are the methods that place a message on the queue. Package notification has
+ // setters are the methods that say how the queue sends a message. Package notification has

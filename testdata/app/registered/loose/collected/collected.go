@@ -15,7 +15,7 @@ type Tray struct{ Size int }
 // From asks for a pointer.
 func From(ctx context.Context) *Tray { return laravel.ServicesOf[*Tray](ctx) }
 
-var _ = laravel.BuildServices(func(*config.Env, *laravel.App) *Tray { return nil })
+var _ = laravel.BuildServices(func(*config.Env, *laravel.App) **Tray { return nil })
 
 func collect[T any](app *laravel.Registrar) *T { return laravel.Builder[T](app) }
 

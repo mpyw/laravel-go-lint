@@ -33,7 +33,7 @@ const (
 	shell
 	html
 	// slack is what a conversion to slack.Markdown makes of its text (slack/text.go:9-16 of
-	// go.laravel.com v0.5.0).
+	// go.laravel.com v0.6.0).
 	slack
 	path
 )

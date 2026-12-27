@@ -8,22 +8,6 @@ import (
 	"go.laravel.com/workflow"
 )
 
-// A Renamed has methods with the names of a workflow's, and other signatures.
-// Nothing calls them, but a value receiver would stop the boot, or change nothing.
-type Renamed struct{}
-
-// Handle runs the workflow.
-func (Renamed) Handle(*workflow.Run) error { return nil }
-
-// WorkflowName has a type parameter.
-func (*Renamed) WorkflowName[T any]() string { return "renamed" }
-
-// WorkflowOptions returns something else.
-func (*Renamed) WorkflowOptions() []string { return nil }
-
-// Failed takes no context.
-func (*Renamed) Failed(error) error { return nil }
-
 // An Unused is given to nothing.
 type Unused struct{}
 
@@ -49,20 +33,17 @@ func generic[T any](ctx context.Context) {
 	_, _ = workflow.Start(ctx, Chunk[T]{})
 }
 
-// Unsure are the workflows that have no report, although the framework calls none
-// of their methods with a pointer receiver.
+// Unsure starts workflows that have their report elsewhere, or none.
 func Unsure(ctx context.Context) {
-	_, _ = workflow.Start(ctx, Renamed{})
-
 	// Starts has the reports of this type.
 	_, _ = workflow.Start(ctx, Order{ID: 2})
 
-	_ = laravel.Options{Workflows: All}
+	_ = laravel.Options{Workflows: All} // want `the method uncalled\.Unused\.WorkflowName has a pointer receiver, so workflows would ignore it: use a value receiver, or register a \*uncalled\.Unused instead$`
 
-	// An application of its own knows this one, which Starts has a start of. Lists has
-	// one that knows the value.
+	// An application of its own knows this one, which Starts has a start of, and
+	// another one knows the value.
 	_ = laravel.Options{Workflows: []any{&Kept{}}}
-	_ = laravel.Options{Jobs: []any{Unused{}, Send{}}}
+	_ = laravel.Options{Workflows: []any{Kept{}}}
 	_, _ = queue.Dispatch(ctx, Send{})
 	generic[int](ctx)
 }

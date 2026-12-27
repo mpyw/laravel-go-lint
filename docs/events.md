@@ -1,10 +1,10 @@
 # Events and broadcasting
 
-An event can compile and still broadcast what you meant to keep private, and a listener can compile and never run. Such mistakes are reported today.
+An event can compile and fail each time it is broadcast, and a listener can compile and never run. Such mistakes are reported today.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for an event of a model or a user that never runs |
+| [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel refuses or ignores, and a listener for an event of a model or a user that never runs |
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
 
 <a id="notification"></a>[`notification`](mail.md#notification) is on the page of mail and notifications.
@@ -22,28 +22,21 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 ### event
 
-Laravel looks for an optional method of an event by its exact signature. When yours has another one, or a pointer receiver while the event is a value, Laravel doesn't call it, and says nothing. A listener of the wrong type is as quiet: it never runs. These reports are in our words.
+Laravel looks for an optional method of an event by its exact signature. When yours has another one, or a pointer receiver while the event is a value, the broadcast fails, or Laravel ignores the method without a word. A listener of the wrong type is as quiet: it never runs.
 
-#### A method that Laravel never calls
+#### A method that Laravel can't use
 
-| Method | Without it |
+| Method | With a mistake in it |
 | --- | --- |
+| `BroadcastAs() string`, `BroadcastVia() string`, `BroadcastWith() any`, `BroadcastProps() any`, `BroadcastWhen() bool`, `BroadcastNow() bool`, and `BroadcastQueue() (string, string)` | The broadcast returns an error, and nothing is sent |
 | `BroadcastOn() []broadcast.Channel` | The event isn't broadcast |
-| `BroadcastWith() any` | **The payload is the event itself** |
-| `BroadcastWhen() bool` | The event is broadcast each time |
-| `BroadcastAs() string` | The event has the name of its type |
-| `BroadcastVia() string` | The event goes through the connection of the broadcaster |
-| `BroadcastNow() bool` | The broadcast goes through the queue |
-| `BroadcastQueue() (string, string)` | The broadcast goes to the queue of the broadcaster |
-| `BroadcastProps() any` | Inertia's live props get no values |
 | `AtDispatch() bool` | Inside a transaction, the listeners wait for the commit |
 | `ShouldQueue() bool`, of a queued listener's job | The listener queues a job for every event |
 
-> [!WARNING]
-> A `BroadcastWith` that Laravel never calls leaks data. Subscribers get every field that the event's JSON has, also those that the method was meant to leave out. The report says so when the event is a struct with such fields. An event without exported fields, or one that is no struct, can't be a payload, so its broadcast fails instead. One with a `MarshalJSON` of its own sends what that gives.
+Laravel says nothing about the last three, so their reports are in our words. Those on the others are the framework's error, one for each method.
 
-> [!NOTE]
-> Fixed in the framework by [7efd02d](https://github.com/laravel/go-framework/commit/7efd02d63b3a1ea2e82b9f3b5d88d04fb82fce27), and not released yet. v0.5.0 still has the bug. With the fix, the broadcast returns an error. `BroadcastOn`, `AtDispatch`, and `ShouldQueue` are still ignored without a word.
+> [!WARNING]
+> `event.Dispatch` returns the error of a broadcast, but not inside a transaction. There the broadcast waits for the commit, and its error is only logged. `event.Dispatch` and the transaction both return nil, and no subscriber hears of the event.
 
 <table>
 <thead>
@@ -67,10 +60,35 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 +func (e OrderShipped) BroadcastWith() any {
  	return map[string]any{"order_id": e.OrderID}
  }
+
+ err := event.Dispatch(r, OrderShipped{OrderID: 42})
+ _ = err
 ```
 
 </td>
-<td>⚠️ <code>every subscriber gets the whole requests.OrderShipped, since its BroadcastWith method has the wrong signature: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+<td>❌ <code>the BroadcastWith method of requests.OrderShipped has signature func(requests.OrderShipped) map[string]interface {}, so Laravel would ignore it: declare it as BroadcastWith() any</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type OrderShipped struct{ OrderID int64 }
+
+ func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+ 	return []broadcast.Channel{broadcast.Public("orders")}
+ }
+
+-func (e *OrderShipped) BroadcastWhen() bool {
++func (e OrderShipped) BroadcastWhen() bool {
+ 	return e.OrderID > 0
+ }
+
+ err := event.Dispatch(r, OrderShipped{OrderID: 42})
+ _ = err
+```
+
+</td>
+<td>❌ <code>the BroadcastWhen method of requests.OrderShipped has a pointer receiver, so Laravel would ignore it: use a value receiver, or dispatch a *requests.OrderShipped instead</code></td>
 </tr>
 <tr>
 <td>
@@ -139,7 +157,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 </tbody>
 </table>
 
-A method of a broadcast event with the wrong signature is reported where it is declared. The other reports are at the first dispatch of the type in the package, or at the first queued listener of the job. So is one on a method that the event has from an embedded type.
+Each report is at the first dispatch or broadcast of the type in the package, or at the first queued listener of the job. A pointer is the other fix for a pointer receiver: then dispatch `&OrderShipped{}` everywhere, and give the listeners that type.
 
 If you dispatch a value and also give its pointer to `Broadcaster.Event`, remove that call when you give `BroadcastOn` a value receiver. Otherwise the event is broadcast twice.
 
@@ -241,7 +259,7 @@ The `auth` package does the same for a user who logs in or out: it dispatches `a
 
 ### broadcastchannel
 
-This analyzer checks who may listen on a channel. For what an event sends there, such as a `BroadcastWith` that Laravel ignores, see [A method that Laravel never calls](#a-method-that-laravel-never-calls).
+This analyzer checks who may listen on a channel. For what an event sends there, such as a `BroadcastWith` that Laravel refuses, see [A method that Laravel can't use](#a-method-that-laravel-cant-use).
 
 #### A channel pattern that Laravel can't read
 
@@ -456,6 +474,25 @@ When the function that registers the channels is in another package than `larave
 <td>
 
 ```go
+type OrderShipped struct{ OrderID int64 }
+
+func (e OrderShipped) BroadcastOn() string {
+	return "orders"
+}
+
+func (e OrderShipped) Send(ctx context.Context) error {
+	return broadcast.Send(ctx,
+		broadcast.Public(e.BroadcastOn()), "shipped", e)
+}
+```
+
+</td>
+<td>The package calls the method itself. The same goes for <code>AtDispatch</code> and <code>ShouldQueue</code>. A call in a test doesn't count. One in another package isn't seen, and the report stays</td>
+</tr>
+<tr>
+<td>
+
+```go
 type Report struct{ ID int64 }
 
 func (r Report) BroadcastWith() map[string]any {
@@ -465,29 +502,6 @@ func (r Report) BroadcastWith() map[string]any {
 
 </td>
 <td>The type has no <code>BroadcastOn() []broadcast.Channel</code>, so it is no broadcast event, and the method is its own</td>
-</tr>
-<tr>
-<td>
-
-```go
-type OrderShipped struct{ OrderID int64 }
-
-func (e OrderShipped) BroadcastOn() []broadcast.Channel {
-	return []broadcast.Channel{broadcast.Public("orders")}
-}
-
-func (e OrderShipped) BroadcastWith() map[string]any {
-	return map[string]any{"order_id": e.OrderID}
-}
-
-func (e OrderShipped) Send(ctx context.Context) error {
-	return broadcast.Send(ctx,
-		broadcast.Public("orders"), "shipped", e.BroadcastWith())
-}
-```
-
-</td>
-<td>The package calls the method itself. A call in a test doesn't count. One in another package isn't seen, and the report stays</td>
 </tr>
 <tr>
 <td>

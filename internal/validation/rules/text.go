@@ -12,7 +12,7 @@ type textRule uint8
 
 const (
 	// textOnly reads a string only, with stringValue
-	// (validation/rule/text.go:311).
+	// (validation/rule/text.go:304).
 	textOnly textRule = iota + 1
 	// textOrNumber reads a number as it was submitted too, with textOf (:326).
 	textOrNumber

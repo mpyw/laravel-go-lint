@@ -2,7 +2,7 @@
 // and go.laravel.com/head write into a response as JSON, and that can't be written.
 // Nothing reads them back, so only the encode counts. Each takes the options of models
 // whose loaded relationships are null (internal/modelstate/json.go), which change no
-// type that can be encoded. Line numbers are those of go.laravel.com v0.5.0.
+// type that can be encoded. Line numbers are those of go.laravel.com v0.6.0.
 package answered
 
 import (
@@ -29,7 +29,7 @@ var takers = map[string]bool{
 	web + ".JSON": true, web + ".Created": true,
 	// web/stream.go:97.
 	web + ".StreamJSON": true,
-	// inertia/page.go:343, which panics.
+	// inertia/page.go:336, which panics.
 	inertia + ".Flash": true,
 }
 

@@ -1,7 +1,7 @@
 // Package boot reports the values that a program lists as its jobs or workflows, and
 // that stop the boot: laravel.New returns an error for each. It reads a list that is
 // written in place, and one in a variable of a package, such as jobs.All, also from
-// another package. Line numbers are those of go.laravel.com v0.5.0.
+// another package. Line numbers are those of go.laravel.com v0.6.0.
 package boot
 
 import (
@@ -167,7 +167,7 @@ func Workflows(pass *analysis.Pass, values []dispatch.Value) { report(pass, valu
 
 func report(pass *analysis.Pass, values []dispatch.Value, k kind) {
 	for _, value := range values {
-		if value.How != dispatch.Listed && !hears(value) {
+		if !value.InList() {
 			continue
 		}
 		for _, words := range k.errors(pass, value.Type) {
@@ -184,46 +184,101 @@ func report(pass *analysis.Pass, values []dispatch.Value, k kind) {
 	}
 }
 
-// hears reports whether value is the job of a laravel.ListenQueued whose errors are
-// known. The listener lists the zero value of the type (laravel/listen.go:180). For
-// a pointer, that is nil, and define may panic on it first. A type without a usable
-// Handle fails each dispatch, which package handle reports at the same place.
-func hears(value dispatch.Value) bool {
-	_, pointer := types.Unalias(value.Type).(*types.Pointer)
-
-	return value.How == dispatch.Heard && !pointer && jobtype.IsJob(value.Type)
-}
-
-// signatures are what define says that each method of a job or a callback takes, in
-// its order (queue/job.go:305-323).
-var signatures = []struct {
+// A signature is what define says that a method takes.
+type signature struct {
 	name, takes string
 	allowed     []string
-}{
-	{"Middleware", "no arguments and returns []queue.Middleware", []string{"() []go.laravel.com/queue.Middleware"}},
-	{"UniqueID", "no arguments and returns a string", []string{"() string"}},
-	{jobtype.Handle, "(ctx context.Context) and returns an error", []string{jobtype.HandleSignature}},
-	{jobtype.Failed, "(ctx context.Context, err error) and returns an error", []string{jobtype.FailedSignature}},
-	{"Then", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Then"]},
-	{"Catch", "(ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error", handle.Callbacks["Catch"]},
-	{"Finally", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Finally"]},
 }
 
-// refuseJob gives the errors that define returns for a job (queue/job.go:264), all at
+// jobSignatures are those of the methods of a job or a callback, in the order in which
+// define checks them (queue/job.go:320-359), and jobNames those methods in the order of
+// jobMethodNames (:262).
+var (
+	jobSignatures = []signature{
+		{"Middleware", "no arguments and returns []queue.Middleware", []string{"() []go.laravel.com/queue.Middleware"}},
+		{"UniqueID", "no arguments and returns a string", []string{"() string"}},
+		{"DebounceID", "no arguments and returns a string", []string{"() string"}},
+		{"JobName", "no arguments and returns a string", []string{"() string"}},
+		{jobOptions, "no arguments and returns queue.Options", []string{optionsSignature}},
+		{jobtype.Handle, "(ctx context.Context) and returns an error", []string{jobtype.HandleSignature}},
+		failed,
+		{"Then", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Then"]},
+		{"Catch", "(ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error", handle.Callbacks["Catch"]},
+		{"Finally", "(ctx context.Context) or (ctx context.Context, batch *queue.Batch) and returns an error", handle.Callbacks["Finally"]},
+	}
+	jobNames = []string{jobtype.Handle, jobtype.Failed, "Then", "Catch", "Finally", "Middleware", "UniqueID", "DebounceID", "JobName", jobOptions}
+)
+
+// workflowSignatures are those of the methods of a workflow that define checks before its
+// Handle (workflow/workflow.go:253-264), and workflowNames all its methods in the order of
+// workflowMethodNames (:218).
+var (
+	workflowSignatures = []signature{
+		{"WorkflowName", "no arguments and returns a string", []string{"() string"}},
+		{"WorkflowOptions", "no arguments and returns workflow.Options", []string{"() go.laravel.com/workflow.Options"}},
+	}
+	workflowNames = []string{jobtype.Handle, jobtype.Failed, "WorkflowName", "WorkflowOptions"}
+)
+
+const (
+	jobOptions       = "JobOptions"
+	optionsSignature = "() go.laravel.com/queue.Options"
+)
+
+// failed is that of the Failed method, which a job and a workflow may have.
+var failed = signature{jobtype.Failed, "(ctx context.Context, err error) and returns an error", []string{jobtype.FailedSignature}}
+
+// wrong reports whether t has the method with another signature.
+func (s signature) wrong(t types.Type) bool {
+	got := jobtype.Signature(t, s.name)
+
+	return got != "" && !slices.Contains(s.allowed, got)
+}
+
+// refusal is the error for the method, with a hint.
+func (s signature) refusal(fix string) refusal {
+	return refusal{"the method %s." + s.name + " has the wrong signature: it takes " + s.takes, fix}
+}
+
+// pointed gives the errors for the methods called names that only a pointer to t has,
+// whatever their signatures. The who says what would ignore them.
+func pointed(t types.Type, names []string, who string) (all []refusal) {
+	for _, name := range names {
+		if jobtype.PointerSignature(t, name) != "" {
+			all = append(all, refusal{"the method %[1]s." + name + " has a pointer receiver, so " + who + " would ignore it: use a value receiver, or register a *%[1]s instead", ""})
+		}
+	}
+
+	return all
+}
+
+// OnPointer reports whether a value of type t in a list of jobs, or of workflows, stops the
+// boot for a method that only its pointer has.
+func OnPointer(t types.Type, workflows bool) bool {
+	names := jobNames
+	if workflows {
+		names = workflowNames
+	}
+
+	return len(pointed(t, names, "")) > 0
+}
+
+// refuseJob gives the errors that define returns for a job (queue/job.go:270), all at
 // once. An empty JobName and a queue tag that it refuses aren't read. Either comes
 // before the errors of a type that is no job, or a job and a callback, which hold
 // once it is gone.
 func refuseJob(pass *analysis.Pass, t types.Type) (all []refusal) {
-	for _, method := range signatures {
-		if signature := jobtype.Signature(t, method.name); signature != "" && !slices.Contains(method.allowed, signature) {
-			all = append(all, refusal{"the method %s." + method.name + " has the wrong signature: it takes " + method.takes, redeclare(pass, t, method.name, method.allowed)})
+	all = pointed(t, jobNames, "the queue")
+	for _, method := range jobSignatures {
+		if method.wrong(t) {
+			all = append(all, method.refusal(redeclare(pass, t, method.name, method.allowed)))
 		}
 	}
 	job, callback := jobtype.IsJob(t), handle.IsCallback(t)
 	switch {
 	case len(all) > 0:
 	case !job && !callback:
-		all = append(all, refusal{"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error", unfound(pass, t)})
+		all = append(all, refusal{"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error", ""})
 	case job && callback:
 		all = append(all, refusal{"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own", ""})
 	}
@@ -254,33 +309,32 @@ func redeclare(pass *analysis.Pass, t types.Type, name string, allowed []string)
 	return jobtype.Redeclare(pass, t, name, signature)
 }
 
-// unfound is the hint for a t without a method that makes it a job or a callback, when its
-// pointer has one: the user sees the method that the framework asks for.
-func unfound(pass *analysis.Pass, t types.Type) string {
-	for _, method := range signatures {
-		_, ends := handle.Callbacks[method.name]
-		if method.name != jobtype.Handle && !ends || !slices.Contains(method.allowed, jobtype.PointerSignature(t, method.name)) {
-			continue
+// refuseWorkflow gives the errors that define returns for a workflow (workflow/workflow.go:225),
+// all at once. An empty WorkflowName has one beside them, and isn't read.
+func refuseWorkflow(pass *analysis.Pass, t types.Type) (all []refusal) {
+	all = pointed(t, workflowNames, "workflows")
+	for _, method := range workflowSignatures {
+		if method.wrong(t) {
+			all = append(all, method.refusal(jobtype.Redeclare(pass, t, method.name, method.allowed[0])))
 		}
-		pointer := "list and dispatch a pointer"
-		if ends {
-			pointer = "list a pointer, and give one to the batch or the chain"
+	}
+	switch {
+	case jobtype.IsWorkflow(t), jobtype.PointerSignature(t, jobtype.Handle) != "":
+	case jobtype.Method(t, jobtype.Handle) == nil:
+		all = append(all, refusal{"%s isn't a workflow: give it a method Handle(run *workflow.Run) error", ""})
+	default:
+		fix := workflow.Redeclare(pass, t)
+		// It may be a job that is listed in the wrong place.
+		if jobtype.IsJob(t) {
+			fix = jobtype.Or(fix, "list it with the jobs")
 		}
-
-		return "its " + method.name + " method has a pointer receiver: " + dispatch.Value{Type: t}.Fix(pass, method.name, jobtype.Source(method.name, method.allowed[0]), pointer)
+		all = append(all, refusal{"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error", fix})
+	}
+	if failed.wrong(t) {
+		all = append(all, failed.refusal(jobtype.Redeclare(pass, t, failed.name, failed.allowed[0])))
 	}
 
-	return ""
-}
-
-// refuseWorkflow gives the first of the errors that define returns for a workflow.
-func refuseWorkflow(pass *analysis.Pass, t types.Type) []refusal {
-	if workflow.Runs(t) {
-		return nil
-	}
-	refused := workflow.Refuse(pass, dispatch.Value{Type: t})
-
-	return []refusal{{refused.Boot, refused.Hint}}
+	return all
 }
 
 // options gives the fields of queue.Options that a job of type t is known to set to
@@ -288,10 +342,10 @@ func refuseWorkflow(pass *analysis.Pass, t types.Type) []refusal {
 // when the package declares it.
 func options(pass *analysis.Pass, t types.Type) map[string]bool {
 	set := map[string]bool{}
-	if jobtype.Signature(t, "JobOptions") != "() go.laravel.com/queue.Options" {
+	if jobtype.Signature(t, jobOptions) != optionsSignature {
 		return set
 	}
-	literal := optional.Returned(pass, jobtype.Method(t, "JobOptions").Origin())
+	literal := optional.Returned(pass, jobtype.Method(t, jobOptions).Origin())
 	if literal == nil {
 		return set
 	}
