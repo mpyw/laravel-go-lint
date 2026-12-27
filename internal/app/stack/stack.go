@@ -155,7 +155,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	if assigned && given > 1 {
 		return nil
 	}
-	named := names(pass)
+	named := program.Names(pass)
 	for _, p := range fact.Packages {
 		// report has the words for a report at at, or for one at the main function.
 		report := func(at token.Pos, here, there string) {
@@ -272,65 +272,16 @@ func read(pass *analysis.Pass) Package {
 	return p
 }
 
-// names are the functions and variables of other packages that the package names, but for its
-// tests, each with the path of its package.
-func names(pass *analysis.Pass) map[string]bool {
-	all := map[string]bool{}
-	tests := testfile.Of(pass)
-	for id, object := range pass.TypesInfo.Uses {
-		if object.Pkg() != nil && object.Parent() == object.Pkg().Scope() && !tests.Has(id.Pos()) {
-			all[object.Pkg().Path()+"."+object.Name()] = true
+// holders are the functions and variables of the package that give an application fn.
+func holders(pass *analysis.Pass, fn removed.Function) []string {
+	return program.Holders(pass, func(n ast.Node) bool {
+		if fn.Object == nil {
+			return n == fn.Body
 		}
-	}
+		id, ok := n.(*ast.Ident)
 
-	return all
-}
-
-// holders are the functions and variables of the package whose declaration has the literal fn,
-// or names the function fn, and those that name one of them.
-func holders(pass *analysis.Pass, fn removed.Function) (all []string) {
-	held := map[types.Object]bool{fn.Object: fn.Object != nil}
-	holds := func(n ast.Node) (found bool) {
-		ast.Inspect(n, func(n ast.Node) bool {
-			id, ok := n.(*ast.Ident)
-			found = found || n == fn.Body || ok && held[pass.TypesInfo.Uses[id]]
-
-			return !found
-		})
-
-		return found
-	}
-	// add adds the names of a declaration that holds fn, and says whether one is new.
-	add := func(n ast.Node, names ...*ast.Ident) (added bool) {
-		if held[pass.TypesInfo.Defs[names[0]]] || !holds(n) {
-			return false
-		}
-		for _, name := range names {
-			held[pass.TypesInfo.Defs[name]] = true
-			all = append(all, name.Name)
-		}
-
-		return true
-	}
-	for again := true; again; {
-		again = false
-		for _, file := range pass.Files {
-			for _, decl := range file.Decls {
-				switch decl := decl.(type) {
-				case *ast.FuncDecl:
-					again = decl.Recv == nil && add(decl, decl.Name) || again
-				case *ast.GenDecl:
-					for _, spec := range decl.Specs {
-						if spec, ok := spec.(*ast.ValueSpec); ok {
-							again = add(spec, spec.Names...) || again
-						}
-					}
-				}
-			}
-		}
-	}
-
-	return all
+		return ok && pass.TypesInfo.Uses[id] == fn.Object
+	})
 }
 
 func option(pass *analysis.Pass, id *ast.Ident) bool {
