@@ -163,6 +163,39 @@ func TestAJobHasNoUser(t *testing.T) {
 	}
 }
 
+// TestAJobHasNoScope dispatches userless.Scoped as a user whose session grants every scope.
+// No auth.TokenCan of the job may be true, though it is before the dispatch.
+func TestAJobHasNoScope(t *testing.T) {
+	for _, read := range []any{userless.Scoped.Handle, userless.Scoped.Failed} {
+		file, line := placeOf(read)
+		if len(wantsWithin(t, file, line)) == 0 {
+			t.Fatal("the method has no want")
+		}
+	}
+	app, err := queueApp(laravel.Options{Jobs: []any{userless.Scoped{}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = app.Close() }()
+	ctx := auth.WithUser(app.Context(context.Background()), &userless.User{ID: 7})
+	if !auth.TokenCan(ctx, "orders:refund") || !auth.TokenCan(ctx, "orders:read") {
+		t.Fatal("the dispatcher lacks the scope")
+	}
+	userless.Asked, userless.Granted = 0, 0
+	job := userless.Scoped{OrderID: 1}
+	_, queued := queue.Dispatch(ctx, job)
+	now := queue.DispatchSync(ctx, job)
+	for _, err := range []error{queued, now} {
+		if err == nil || err.Error() != "the token lacks the scope" {
+			t.Errorf("the job ends with %v", err)
+		}
+	}
+	// Both connections run Handle and Failed.
+	if userless.Granted != 0 || userless.Asked != 4 {
+		t.Errorf("the job has the scope %d times in %d runs of its methods", userless.Granted, userless.Asked)
+	}
+}
+
 // TestAnOwnerWithoutAUserIsNotChecked dispatches each case of userless.Chat, as a user who
 // is logged in, for a conversation of another user. The first ten must get it, though
 // ai refuses the user who dispatched them. The next one must store a conversation without
