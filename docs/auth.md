@@ -820,6 +820,9 @@ An application is set up with guards and with user providers, and `auth` takes o
 
 `auth` reads the user as a value, as in `auth.Session[User]`, and asks it for `TwoFactorCredentials` and `TwoFactorAccount`. It doesn't find one that has a pointer receiver. Then `auth.EnableTwoFactor` returns an error for each user. Worse, `auth.Attempt` logs a user in without a code, though the row has credentials, and no error says so. The report is in our words, at each such method, and one is as bad as two.
 
+> [!NOTE]
+> `auth.Attempt` logs such a user in without a code and without an error, which is reported upstream as [#1048](https://github.com/laravel/go-framework/issues/1048).
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
