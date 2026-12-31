@@ -2421,7 +2421,7 @@
 </tr>
 </tbody>
 </table>
-<p>Each report is the output of <code>laravelgolint</code> on the example. In the examples, <code>r</code> is a <code>*web.Request</code>, and <code>terms</code> and <code>column</code> are strings. The searches use these models, from <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/search/models/models.go"><code>testdata/search/models</code></a>:</p>
+<p>Each report is the output of <code>laravelgolint</code> on the example. In the examples, <code>r</code> is a <code>*web.Request</code>, and <code>terms</code> and <code>column</code> are strings. The searches use these models, from <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/search/models/models.go"><code>testdata/search/models</code></a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Post</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">ID</span><span class="w">       </span><span class="kt">int64</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nx">UserID</span><span class="w">   </span><span class="kt">int64</span><span class="w">  </span><span class="s">`search:"filterable"`</span>

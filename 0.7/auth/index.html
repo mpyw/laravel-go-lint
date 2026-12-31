@@ -2727,7 +2727,7 @@
 </tbody>
 </table>
 <p>An <code>auth.ModelUsers</code> finds the user of a login by the column that its <code>Username</code> names, or by <code>email</code>. When the user model has no such column, the first login panics.</p>
-<p>In the examples, <code>r</code> is a <code>*web.Request</code>, and <code>channel</code> is the <code>*routing.Channels</code> that <code>Routes.Channels</code> gets. They use <code>Team</code>, a model, <code>Member</code>, a user type, and <code>Accounts</code>, a provider that embeds <code>auth.ModelUsers</code>, from <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go"><code>testdata/auth/column</code></a>. <code>team</code> is the <code>*Team</code> that a handler loaded. Each report is the output of <code>laravelgolint</code> on the example:</p>
+<p>In the examples, <code>r</code> is a <code>*web.Request</code>, and <code>channel</code> is the <code>*routing.Channels</code> that <code>Routes.Channels</code> gets. They use <code>Team</code>, a model, <code>Member</code>, a user type, and <code>Accounts</code>, a provider that embeds <code>auth.ModelUsers</code>, from <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/column/column.go"><code>testdata/auth/column</code></a>. <code>team</code> is the <code>*Team</code> that a handler loaded. Each report is the output of <code>laravelgolint</code> on the example:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Member</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">ID</span><span class="w">      </span><span class="kt">int64</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nx">Handle</span><span class="w">  </span><span class="kt">string</span>
@@ -3574,6 +3574,10 @@
 
 <h4 id="two-factor-methods-on-the-pointer">Two-factor methods on the pointer<a class="headerlink" href="#two-factor-methods-on-the-pointer" title="Permanent link">&para;</a></h4>
 <p><code>auth</code> reads the user as a value, as in <code>auth.Session[User]</code>, and asks it for <code>TwoFactorCredentials</code> and <code>TwoFactorAccount</code>. It doesn't find one that has a pointer receiver. Then <code>auth.EnableTwoFactor</code> returns an error for each user. Worse, <code>auth.Attempt</code> logs a user in without a code, though the row has credentials, and no error says so. The report is in our words, at each such method, and one is as bad as two.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>auth.Attempt</code> logs such a user in without a code and without an error, which is reported upstream as <a href="https://github.com/laravel/go-framework/issues/1048">#1048</a>.</p>
+</div>
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -4131,7 +4135,7 @@
 </tbody>
 </table>
 
-<p>An ability that a template checks with <code>can</code>, or that is in another interface, isn't read either. Nor is a type whose text in the framework's messages isn't known, such as <code>Box[struct{ ID int64 }]</code>, or one declared in a generic function. <code>middleware.RequireFeature</code> reads the logged-in user as the scope of its flag, unless <code>For</code> gives another, and isn't checked yet. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/user.go"><code>user.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/unsure.go"><code>unsure.go</code></a>.</p>
+<p>An ability that a template checks with <code>can</code>, or that is in another interface, isn't read either. Nor is a type whose text in the framework's messages isn't known, such as <code>Box[struct{ ID int64 }]</code>, or one declared in a generic function. <code>middleware.RequireFeature</code> reads the logged-in user as the scope of its flag, unless <code>For</code> gives another, and isn't checked yet. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/user/user.go"><code>user.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/user/unsure.go"><code>unsure.go</code></a>.</p>
 <h3 id="silent-cases-of-authresult">Silent cases of <code>authresult</code><a class="headerlink" href="#silent-cases-of-authresult" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -4225,7 +4229,7 @@
 </tbody>
 </table>
 
-<p>A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an <code>auth.Ability</code> isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an <code>auth.GuestAbility</code> is right depends on who may do it. <code>auth.WithScopes("orders:*")</code> isn't reported: it grants that name alone, and no <code>orders:read</code>, but the application may check for that very name. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go"><code>unenforced.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go"><code>unsure.go</code></a>, and in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/scopeless/scopeless.go"><code>scopeless.go</code></a> for scopes and <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/revoked/revoked.go"><code>revoked.go</code></a> for tokens.</p>
+<p>A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an <code>auth.Ability</code> isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an <code>auth.GuestAbility</code> is right depends on who may do it. <code>auth.WithScopes("orders:*")</code> isn't reported: it grants that name alone, and no <code>orders:read</code>, but the application may check for that very name. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/unenforced/unenforced.go"><code>unenforced.go</code></a> and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/unenforced/unsure.go"><code>unsure.go</code></a>, and in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/scopeless/scopeless.go"><code>scopeless.go</code></a> for scopes and <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/auth/revoked/revoked.go"><code>revoked.go</code></a> for tokens.</p>
 <h3 id="silent-cases-of-authconfig">Silent cases of <code>authconfig</code><a class="headerlink" href="#silent-cases-of-authconfig" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

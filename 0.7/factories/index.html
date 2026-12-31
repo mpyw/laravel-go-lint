@@ -2390,7 +2390,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/factory"><code>testdata/factory</code></a>, where <code>authors</code> makes the <code>Author</code> of <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go"><code>relation.go</code></a>, whose books are has_many. The oracle runs each case against the framework.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/tree/main/testdata/factory"><code>testdata/factory</code></a>, where <code>authors</code> makes the <code>Author</code> of <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/factory/relation/relation.go"><code>relation.go</code></a>, whose books are has_many. The oracle runs each case against the framework.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The framework calls <code>model.AttachTo</code> and <code>model.AttachWith</code> only when <code>Create</code> runs, after it inserts the model. They are reported where the factory method is called.</p>
@@ -2405,7 +2405,7 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In <code>posts.For(nil, "user").Has(1, comments, "zzz")</code>, both are reported, but <code>For</code> panics on the nil parent before <code>Has</code> runs. In <code>users.Has(1, posts, "zzz").Has(1, posts, "yyy")</code>, both are reported, and the program panics on the first. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go"><code>chain.go</code></a>.</p>
+<p>Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In <code>posts.For(nil, "user").Has(1, comments, "zzz")</code>, both are reported, but <code>For</code> panics on the nil parent before <code>Has</code> runs. In <code>users.Has(1, posts, "zzz").Has(1, posts, "yyy")</code>, both are reported, and the program panics on the first. The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/factory/relation/chain.go"><code>chain.go</code></a>.</p>
 </div>
 <h3 id="modelcolumn">modelcolumn<a class="headerlink" href="#modelcolumn" title="Permanent link">&para;</a></h3>
 <p>A factory of a model the framework can't read, or of a join row in a write, gets the report that <a href="../models/#modelcolumn"><code>modelcolumn</code></a> gives for the model function.</p>
@@ -2669,7 +2669,7 @@
 </tbody>
 </table>
 
-<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go"><code>testdata/factory/relation/cover_keys.go</code></a>, where <code>valuerKey</code> is the <code>driver.Valuer</code> case, <code>Generic</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go"><code>relation.go</code></a>, and <code>Stored</code> and <code>StoredUnsure</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/stored.go"><code>stored.go</code></a>. The faker's are in <a href="https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/faker/faker.go"><code>faker.go</code></a>.</p>
+<p>The cases are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/factory/relation/cover_keys.go"><code>testdata/factory/relation/cover_keys.go</code></a>, where <code>valuerKey</code> is the <code>driver.Valuer</code> case, <code>Generic</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/factory/relation/relation.go"><code>relation.go</code></a>, and <code>Stored</code> and <code>StoredUnsure</code> in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/factory/relation/stored.go"><code>stored.go</code></a>. The faker's are in <a href="https://github.com/mpyw/laravel-go-lint/blob/v0.7.x/testdata/factory/faker/faker.go"><code>faker.go</code></a>.</p>
 
 
 
