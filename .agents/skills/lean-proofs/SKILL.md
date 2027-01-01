@@ -7,6 +7,10 @@ description: "Write or change the Lean proofs in laravel-go-lint's proof/ direct
 
 `proof/verify.sh` checks the mechanics: every file is imported and built, no escape hatch such as `sorry`, `axiom`, or `implemented_by` is used, and every theorem rests on the standard axioms only. This skill covers what no script can judge, which is whether a theorem says anything.
 
+## Prove only what has no largest input
+
+A theorem is for a claim about a path, a list, or a graph of any length. When both sides are one switch over a few cases, or the same code twice, a theorem says nothing: compare the Go code with the framework on random inputs instead, as `TestRelationsAgreeWithTheFramework` does for the tags of relationships and aggregates. A counterexample beside a guard may be one fixed world.
+
 ## Do not hide the risk in a hypothesis
 
 A theorem is only as good as its hypotheses. Column soundness once assumed that the analyzer knew the right table, and two real bugs sat inside that assumption. When a hypothesis states something about the Go code, such as "the table is right" or "the names are distinct", prove it in a theorem of its own (`Table.lean` does this), or make sure a differential test or the oracle covers it. Name the one that does in the doc comment.
