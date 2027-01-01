@@ -52,6 +52,147 @@ func TestFixableAgreesWithLean(t *testing.T) {
 	})
 }
 
+// pathRelations are the relationships' fields of a generated model, with their
+// names in snake case. Two have the same one, and two are one letter apart.
+var pathRelations = [][2]string{{"Posts", "posts"}, {"Ports", "ports"}, {"Author", "author"}, {"URLPath", "url_path"}, {"UrlPath", "url_path"}}
+
+// pathModels are the generated models. Keyless has no ID, so the framework
+// can't read it.
+var pathModels = []string{"Alpha", "Bravo", "Charlie", "Keyless"}
+
+// A pathRelation is a relationship of a generated model, as the Lean model
+// reads it.
+type pathRelation struct {
+	name    string
+	morphTo bool
+	target  int
+}
+
+// A pathCase is the source of the generated models, their relationships, and a
+// path from the first one.
+type pathCase struct {
+	src    string
+	models [][]pathRelation
+	path   []string
+}
+
+func pathCaseOf(r random.Rand) pathCase {
+	c := pathCase{models: make([][]pathRelation, len(pathModels))}
+	var src strings.Builder
+	src.WriteString("package w0\n\nimport \"go.laravel.com/model\"\n\ntype Ownable interface{ owned() }\n\n")
+	for i, name := range pathModels {
+		fmt.Fprintf(&src, "type %s struct {\n", name)
+		if name != "Keyless" {
+			src.WriteString("\tID int64\n")
+		}
+		for _, at := range r.Perm(len(pathRelations))[:r.IntN(len(pathRelations)+1)] {
+			rel := pathRelation{pathRelations[at][1], r.OneIn(5), r.IntN(len(pathModels))}
+			field := fmt.Sprintf("%s []%s `model:\"has_many\"`", pathRelations[at][0], pathModels[rel.target])
+			if rel.morphTo {
+				field = pathRelations[at][0] + " Ownable `model:\"morph_to\"`"
+			}
+			src.WriteString("\t" + field + "\n")
+			c.models[i] = append(c.models[i], rel)
+		}
+		src.WriteString("}\n\n")
+	}
+	c.src = src.String()
+	// Most segments name a relationship of the model that the path is at.
+	at := 0
+	for range 1 + r.IntN(4) {
+		name := random.Pick(r, "posts", "port", "psots", "authr", "urlpath", "zzz", "")
+		rels := c.models[at]
+		if len(rels) > 0 && !r.OneIn(4) {
+			name = rels[r.IntN(len(rels))].name
+		}
+		c.path = append(c.path, name)
+		for _, rel := range rels {
+			if rel.name == name {
+				at = rel.target
+			}
+		}
+	}
+
+	return c
+}
+
+// TestPathsAgreeWithLean holds the walk of a dotted path, and the edit of -fix,
+// to the Lean model's Monotone.reason, Fix.walk, and Fix.round.
+func TestPathsAgreeWithLean(t *testing.T) {
+	model := leanmodel.Start(t)
+	imports := generated.Load(t, "go.laravel.com/model")
+	cases := rapid.Custom(func(t *rapid.T) pathCase { return pathCaseOf(random.From(t)) })
+	var got []analysis.Diagnostic
+	paths := &analysis.Analyzer{
+		Name: "paths", Doc: "the checks of modelrelation", Requires: factoryDiff.Requires,
+		Run: func(pass *analysis.Pass) (any, error) {
+			reporting := *pass
+			reporting.Report = func(d analysis.Diagnostic) { got = append(got, d) }
+			Run(&reporting, Relations)
+
+			return nil, nil
+		},
+	}
+	outcomes := map[string]int{}
+	random.Check(t, 4000, func(t *rapid.T) {
+		c := cases.Draw(t, "case")
+		models := [][]any{}
+		for _, rels := range c.models {
+			encoded := []any{}
+			for _, rel := range rels {
+				encoded = append(encoded, []any{rel.name, []any{rel.morphTo, rel.target}})
+			}
+			models = append(models, encoded)
+		}
+		var lean *struct {
+			Kind, Segment string
+			Model, Index  int
+			Fixed         []string
+		}
+		model.Ask(t, map[string]any{"fn": "pathWalk", "models": models, "known": []bool{true, true, true, false}, "path": c.path}, &lean)
+		path := strings.Join(c.path, ".")
+		src := fmt.Sprintf("%svar _ = model.Query[Alpha]().With(%q)\n", c.src, path)
+		got = nil
+		generated.Reports(t, paths, imports.Check(t, "example.com/app/w0", src))
+		if lean == nil {
+			outcomes["silent"]++
+			if len(got) > 0 {
+				t.Errorf("the analyzer reports %q, but the Lean model nothing, in\n%s", got[0].Message, src)
+			}
+
+			return
+		}
+		name, fixed := pathModels[lean.Model], strings.Join(lean.Fixed, ".")
+		want := fmt.Sprintf("%s has no relationship %q: ", name, lean.Segment)
+		if lean.Kind == "morphPast" {
+			want = fmt.Sprintf("%s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithWhere(%q, ", name, lean.Segment, path, strings.Join(c.path[:lean.Index+1], "."))
+		}
+		if len(got) != 1 || !strings.HasPrefix(got[0].Message, want) {
+			t.Fatalf("the analyzer reports %v, but the Lean model %q, in\n%s", got, want, src)
+		}
+		outcomes[lean.Kind]++
+		if lean.Index > 0 {
+			outcomes[lean.Kind+" later"]++
+		}
+		edited := path
+		for _, fix := range got[0].SuggestedFixes {
+			edited, _ = strconv.Unquote(string(fix.TextEdits[0].NewText))
+		}
+		if edited != fixed {
+			t.Errorf("-fix makes %q of %q, but the Lean model %q, in\n%s", edited, path, fixed, src)
+		}
+		if fixed != path {
+			outcomes["fixed"]++
+		}
+	})
+	t.Logf("outcomes: %v", outcomes)
+	for _, outcome := range []string{"silent", "missing", "missing later", "morphPast", "morphPast later", "fixed"} {
+		if outcomes[outcome] < 40 {
+			t.Errorf("only %d of the generated paths are %s", outcomes[outcome], outcome)
+		}
+	}
+}
+
 // factoryDiff runs both categories, as modelrelation and modelcolumn do
 // between them.
 var factoryDiff = &analysis.Analyzer{

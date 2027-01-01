@@ -1,0 +1,17 @@
+a path goes on past a morph_to relationship
+
+Check: go test -tags leanmodel -count=1 -run TestPathsAgreeWithLean ./internal/model/check
+
+diff --git a/internal/model/check/check.go b/internal/model/check/check.go
+index 3914eb1b..65d6464b 100644
+--- a/internal/model/check/check.go
++++ b/internal/model/check/check.go
+@@ -539,7 +539,7 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
+ 			return nil, nil, false
+ 		}
+ 		if r.Kind == schema.MorphTo {
+-			if !last {
++			if false && !last {
+ 				if ch.cat&Relations != 0 {
+ 					ch.reportFix(s.expr, ch.site(m).PastMorph(segment), "%s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithWhere(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })", cur.Name, segment, s.value, strings.Join(segments[:i+1], "."))
+ 				}
