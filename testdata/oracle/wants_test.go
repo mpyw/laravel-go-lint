@@ -22,7 +22,7 @@ import (
 // only when the oracle can't run it.
 var unrun = map[string][]string{
 	"it is generic, so it can't be a case of a group": {
-		"json/jsoncolumn.Row", "database/defaults.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "infra/closed.ofType", "model/held.Generic", "queue/released.Handle", "schedule/task.race",
+		"json/jsoncolumn.Row", "database/defaults.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "infra/closed.ofType", "queue/released.Handle", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
 		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",

@@ -7,7 +7,7 @@ The `go.laravel.com/model` package is checked today.
 | [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the [parents](factories.md#modelrelation) that a factory's `For` and `Recycle` can't take |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models. Also the [`Username` of `auth.ModelUsers`](auth.md#modelcolumn) |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
-| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, a [field that an `Updating` hook sets](#a-field-that-updating-sets) and no write takes, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
+| [`modelwrite`](#modelwrite) | A [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, a [field that an `Updating` hook sets](#a-field-that-updating-sets) and no write takes, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
 
 [Overview](../README.md#overview) shows a program and the reports on it.
 
@@ -571,57 +571,6 @@ modeltag checks a struct type that declares a field tagged `model:` or `db:`, si
 
 These writes compile, and return no error. The framework says nothing about them, so the reports are in the analyzer's own words.
 
-#### An update that writes nothing
-
-`model.Update` compares each value with the model's field, and leaves out one that is equal. So a field that is set before the call hides its own change: the model in memory looks right, and the row keeps the old value. In Laravel for PHP, `$post->title = $title; $post->update([...])` saves both.
-
-Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
-
-A value that shares memory with the field, as a pointer, a map, or a slice does, is always written, so it has no report. A pointer field that was set to `&form.Body` is the exception, when the call gives `form.Body` itself.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
--p.Title = name
- if err := model.Update(ctx, &p, db.Values{
--	"title": p.Title,
-+	"title": name,
- }); err != nil {
- 	return
- }
-```
-
-</td>
-<td>⚠️ <code>model.Update doesn't write title, since p.Title already holds the new value: pass name to it, and remove the assignment to p.Title</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
--p.Title = name
- if err := model.Update(ctx, &p, db.Values{
- 	"title": name,
- }); err != nil {
- 	return
- }
-```
-
-</td>
-<td>⚠️ <code>model.Update doesn't write title, since p.Title already holds the new value: remove the assignment to p.Title</code></td>
-</tr>
-</tbody>
-</table>
-
-The report has no fix when something between the assignment and the call reads the field, or when the function doesn't assign it.
-
-An `updated_at` that the model holds is reported only when it is the call's one value, since `model.Update` writes it once it writes another. A nil is reported for a field that holds one.
-
 #### A model that a request is read into
 
 A request sets each field that JSON shows. That includes the ID: `model.Create` stores the one that it is given, and `model.Save`, `model.Update`, and `model.Delete` write the row that has it. So a client can take an ID that the database gives to a later row, or change a row that the handler never loaded or authorized.
@@ -981,29 +930,6 @@ func retitle(r *web.Request, post *Post) error {
 
 </td>
 <td>The function asks whether the request had the field. So may a method of the form, or of a struct in it, in any package: one that uses the field or gives the form to a function. A <code>Rules</code> method that only gives the field to <code>rule.Field</code> doesn't count, since an omitted <code>Sometimes</code> runs no rule. It stays silent too for a <code>Sometimes</code> of a <code>bool</code>, a slice, a map, or an array or a struct of these alone, or of a pointer to one, since a browser sends nothing for a checkbox that isn't checked, when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
-</tr>
-<tr>
-<td>
-
-```go
-p.Title = name
-values := db.Values{"title": p.Title}
-model.Update(ctx, &p, values)
-```
-
-</td>
-<td>The values are in a variable. The update writes nothing all the same</td>
-</tr>
-<tr>
-<td>
-
-```go
-p.Title = name
-model.Update(ctx, &p, db.Values{"votes": 1})
-```
-
-</td>
-<td>The title isn't saved, but a program may set a field only to show it</td>
 </tr>
 <tr>
 <td>

@@ -5,11 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/db"
@@ -17,7 +15,6 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"example.com/app/model/held"
 	"example.com/app/model/requested"
 	"example.com/app/model/trashed/handlers"
 	"example.com/app/model/trashed/lost"
@@ -65,96 +62,6 @@ func rowsOf(t *testing.T, ctx context.Context, table string, id int64) int {
 	}
 
 	return count
-}
-
-// TestUpdateLeavesAValueThatTheModelHolds runs each case of package held. After one with
-// a want, the model must hold what its row doesn't, though the case returned no error.
-// After one of Written, the two must be the same. Those of Unsure have no report, and
-// lose a value too.
-func TestUpdateLeavesAValueThatTheModelHolds(t *testing.T) {
-	for group, cases := range map[string][]held.Case{"Same": held.Same, "Before": held.Before, "Written": held.Written, "Unsure": held.Unsure} {
-		for _, c := range cases {
-			file, line := startOf(c)
-			t.Run(fmt.Sprintf("%s:%d", group, line), func(t *testing.T) {
-				if reported := len(wantsAt(t, file, line)) > 0; reported != (group == "Same" || group == "Before") {
-					t.Fatalf("a case of %s has a want: %t", group, reported)
-				}
-				ctx := writeContext(t)
-				post, err := model.Find[held.Post](ctx, 1)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := c(ctx, &post); err != nil {
-					t.Fatal(err)
-				}
-				row, err := model.Find[held.Post](ctx, 1)
-				if err != nil {
-					t.Fatal(err)
-				}
-				post.Model, row.Model = model.Model{}, model.Model{}
-				if lost := !reflect.DeepEqual(post, row); lost != (group != "Written") {
-					t.Errorf("the model is %+v, and its row %+v", post, row)
-				}
-			})
-		}
-	}
-}
-
-// TestASharedSliceIsWritten shows why a pointer to a value with a slice in it has no report.
-func TestASharedSliceIsWritten(t *testing.T) {
-	ctx := writeContext(t)
-	if _, err := db.Exec(ctx, "create table labeleds (id integer primary key, tags text)"); err != nil {
-		t.Fatal(err)
-	}
-	post := held.Labeled{}
-	if err := model.Create(ctx, &post); err != nil {
-		t.Fatal(err)
-	}
-	if err := held.Labels(ctx, &post, db.JSON[[]string]{V: []string{"new"}}); err != nil {
-		t.Fatal(err)
-	}
-	if row, err := model.Find[held.Labeled](ctx, post.ID); err != nil || row.Tags == nil || !slices.Equal(row.Tags.V, []string{"new"}) {
-		t.Errorf("the row is %+v, %v", row, err)
-	}
-}
-
-// TestAHookWritesAValueThatTheModelHolds shows why a model with a hook has no report.
-func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
-	ctx := writeContext(t)
-	post, err := model.Find[held.Hooked](ctx, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := held.Hooks(ctx, &post); err != nil {
-		t.Fatal(err)
-	}
-	if row, err := model.Find[held.Hooked](ctx, 1); err != nil || row.Title != "hooked" {
-		t.Errorf("the title of the row is %q, with the error %v", row.Title, err)
-	}
-}
-
-// TestAnUpdatedAtIsWrittenWithAnotherValue shows why an updated_at has a report only when it
-// is the call's only value.
-func TestAnUpdatedAtIsWrittenWithAnotherValue(t *testing.T) {
-	at := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
-	for i, update := range []func(context.Context, *held.Stamped, time.Time) error{held.Date, held.Dates} {
-		file, line := placeOf(update)
-		reported := len(wantsAt(t, file, line)) > 0
-		if reported != (i == 0) {
-			t.Errorf("%s:%d has a want: %t", file, line, reported)
-		}
-		ctx := writeContext(t)
-		post, err := model.Find[held.Stamped](ctx, 1)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := update(ctx, &post, at); err != nil {
-			t.Fatal(err)
-		}
-		if row, err := model.Find[held.Stamped](ctx, 1); err != nil || row.UpdatedAt.Equal(at) == reported {
-			t.Errorf("the updated_at of the row is %s, with the error %v", row.UpdatedAt, err)
-		}
-	}
 }
 
 // TestARequestChoosesTheIDOfItsModel sends {"id": 7, "ID": 7, "title": "sent"} to each case of
