@@ -215,7 +215,7 @@ Give the tool to the agent that a person talks to. That agent can wait for the a
 ```
 
 </td>
-<td>⚠️ <code>"ask_billing" can never run its tool "refund", since the tool needs an approval and a sub-agent can't wait for one: move "refund" to the parent agent</code></td>
+<td>⚠️ <code>"ask_billing" can never run its tool "refund", since the tool needs an approval and a sub-agent can't wait for one: move it to the parent agent</code></td>
 </tr>
 </tbody>
 </table>
@@ -597,7 +597,7 @@ _ = ai.AgentTool("ask_billing", "", support.Tools(refund))
 ```
 
 </td>
-<td>The code doesn't show how <code>support</code> is made, and it may have a <code>PrepareStep</code>. An agent or a tool is read from a call of <code>ai</code>, or from a variable of the same package that is set once. One from a parameter, a function, a field, or another package isn't read.</td>
+<td>The code doesn't show how <code>support</code> is made, and it may have a <code>PrepareStep</code>. An agent or a tool is read from a call of <code>ai</code>, or from a variable of the same package that is set once. An assignment in another package isn't seen. One from a parameter, a function, a field, or another package isn't read.</td>
 </tr>
 </tbody>
 </table>

@@ -74,7 +74,7 @@ func Run(pass *analysis.Pass) {
 		tools, _ := r.tools(made.Args[2])
 		for _, t := range tools {
 			if t.asks && t.name != "" {
-				pass.ReportRangef(expr, "%q can never run its tool %q, since the tool needs an approval and a sub-agent can't wait for one: move %q to the parent agent", name, t.name, t.name)
+				pass.ReportRangef(expr, "%q can never run its tool %q, since the tool needs an approval and a sub-agent can't wait for one: move it to the parent agent", name, t.name)
 			}
 		}
 	}

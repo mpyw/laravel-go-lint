@@ -45,7 +45,7 @@ type Answer struct{}
 
 // Refused are sub-agents that can't run refund.
 var Refused = []func() ai.Tool{
-	func() ai.Tool { return ai.AgentTool("ask_billing", "Investigates refunds.", Billing) }, // want `^"ask_billing" can never run its tool "refund", since the tool needs an approval and a sub-agent can't wait for one: move "refund" to the parent agent$`
+	func() ai.Tool { return ai.AgentTool("ask_billing", "Investigates refunds.", Billing) }, // want `^"ask_billing" can never run its tool "refund", since the tool needs an approval and a sub-agent can't wait for one: move it to the parent agent$`
 	func() ai.Tool { return ai.AgentTool("ask_billing", "", first.Tools(Refund)) },          // want `can never run its tool "refund"`
 	func() ai.Tool { return (ai.AgentTool("ask_billing", "", (second))) },                   // want `can never run its tool "refund"`
 	func() ai.Tool { return ai.AgentTool("ask_billing", "", Billing).Timeout(time.Minute) }, // want `can never run its tool "refund"`
