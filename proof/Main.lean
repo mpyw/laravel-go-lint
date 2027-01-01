@@ -574,6 +574,25 @@ def encodeFind (j : Json) : Except String Json := do
     | .found path t => toJson (path ++ [t])
     | .stuck => "stuck"
 
+/-- The walk of a path from model 0, and one round of `-fix` with `Name.nearest`. A model
+is its relationships, each a name, whether it is a morph_to, and its target. `known` is
+whether the analyzer reads each model and finds it usable. The answer is null, or the
+report's kind, the model and the segment that it is at, the segment's index, and the path
+after the fix. -/
+def pathWalk (j : Json) : Except String Json := do
+  let models ← j.getObjValAs? (List (List (String × Bool × Nat))) "models"
+  let known ← j.getObjValAs? (List Bool) "known"
+  let path ← j.getObjValAs? (List String) "path"
+  let w : Path.World := fun n => (models.getD n []).map fun (name, morphTo, target) =>
+    { name, kind := if morphTo then .morphTo else .other, target }
+  let known (n : Nat) := known.getD n false
+  let of (kind : String) (m : Nat) (s : String) := Json.mkObj [("kind", kind), ("model", toJson m), ("segment", s),
+    ("index", toJson (Fix.walk w known 0 path).index), ("fixed", toJson (Fix.round w known 0 Name.nearest true path))]
+  return match Monotone.reason w known 0 path with
+    | none => Json.null
+    | some (.missing m s) => of "missing" m s
+    | some (.morphPast m s) => of "morphPast" m s
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -598,6 +617,7 @@ def call (j : Json) : Except String Json := do
     let rels ← j.getObjValAs? (List (String × Bool)) "relations"
     let rels := rels.map fun (n, m) => ({ name := n, kind := if m then .morphTo else .other, target := 0 } : Path.Rel)
     return toJson (Fix.fixable rels (← j.getObjValAs? Bool "last"))
+  | "pathWalk" => pathWalk j
   | "factoryMessage" =>
     return toJson (factoryMessage (← factoryWorld j) (← factoryMsg (← j.getObjValAs? Json "message")))
   | "factory" =>

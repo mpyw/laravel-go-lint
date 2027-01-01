@@ -304,6 +304,8 @@ func oracleCompare(m *Model, want oracleFramework) string {
 	// The framework panics at the first problem, so the Reader's
 	// first must be that one, not merely one of them.
 	switch {
+	case m.Problem != "" && len(m.Issues) > 0:
+		return fmt.Sprintf("the Reader finds the problem %q after the issues %q, but the framework panics once", m.Problem, messages)
 	case want.Panic == "" && (len(messages) > 0 || m.opaque):
 		return fmt.Sprintf("the Reader finds %q, opaque %v, but the framework reads it", messages, m.opaque)
 	case want.Panic != "" && (len(messages) == 0 || messages[0] != panicked):

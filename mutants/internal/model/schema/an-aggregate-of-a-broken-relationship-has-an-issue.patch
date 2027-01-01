@@ -1,0 +1,17 @@
+an aggregate of a broken relationship has an issue
+
+Check: go test -tags schemaoracle -count=1 -run TestRelationsAgreeWithTheFramework ./internal/model/schema
+
+diff --git a/internal/model/schema/relation.go b/internal/model/schema/relation.go
+index 6611cb6e..5596dc68 100644
+--- a/internal/model/schema/relation.go
++++ b/internal/model/schema/relation.go
+@@ -125,7 +125,7 @@ func relationsOf(owner string, st *types.Struct) ([]*Relation, []Issue) {
+ 	for _, a := range aggregates {
+ 		// The framework panics on the broken relationship first, and
+ 		// once it's fixed, an aggregate of it may be right.
+-		if aggregateOfAny(a, broken) {
++		if false && aggregateOfAny(a, broken) {
+ 			continue
+ 		}
+ 		if issue, ok := attachAggregate(owner, a, relations); ok {
